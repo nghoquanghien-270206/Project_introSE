@@ -154,6 +154,34 @@
 
 ---
 
+## Common Features
 
+Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share the common core features:
+
+- Tutor Registration Forms: Both platforms require  tutors to fill out  submission forms to register. These forms collect personal information, educational background, and specific teaching preferences (such as subjects, fields, and teaching areas).
+
+- Class Finding Function: Both apps feature a dedicated "Class Finding" section that displays available classes. Tutors can view class details (like schedule, address, and salary) and evaluate or select classes that fit their preferences.
+
+- Landing Page Structure: Both start with a main page designed to introduce the tutoring center and present the core features of the platform.
+
+- Target Audience: Both cater to a dual user base of parents and tutors, even though their methods for handling parent requests differ.
 
 ---
+
+## Our app will do differently or better
+
+- AI CV Assistant: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
+
+- AI Smart Consultant: Allows parents to search for tutors using natural language queries (e.g., "I need a Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings") instead of manually configuring complex filters.
+
+- Dual-Role Switching: Enables users to switch between Parent Mode and Tutor Mode using a single account, accommodating university students who both teach and wish to hire instructors for themselves.
+
+- Modern and Intuitive UI/UX: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both parents and tutors.
+
+---
+
+## UI/UX patterns plan to adopt
+
+- Class Finding Interface: tuition requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
+
+--
