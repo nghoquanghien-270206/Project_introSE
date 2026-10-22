@@ -6,7 +6,9 @@
 ## 1. Introduction
 >**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
-**TutorBridge** is a comprehensive web-based intermediary platform designed to connect parents and students with verified, high-quality tutors while eliminating the financial and trust risks associated with traditional tutoring agencies. In the current Vietnamese tutoring market, parents struggle to verify an instructor's true academic credentials, while university students working as tutors frequently suffer from rigid upfront brokerage fees and uncompensated class cancellations. TutorBridge solves these problems by offering a $100\%$ free tutor-matching service for parents, rigorous credential verification, flexible one-time commission options ($30\%$ prepaid or $35\%$ postpaid after a successful trial), a 7-day $100\%$ fee refund insurance policy, and AI-powered tools for natural language consultation and automated CV standardization.
+In Vietnam, hiring a private tutor usually relies on traditional brokerage agencies or unmoderated social media groups. This setup creates persistent issues for both sides. Parents often have no reliable way to verify an applicant's student status or academic transcripts, while student tutors frequently pay upfront commissions of 30% to 40% of their projected monthly earnings before meeting the client. When a family cancels after the first session, tutors often lose that deposit entirely or face prolonged dispute handling.
+
+TutorBridge is a web application designed to handle these operational and financial risks. For parents, the matching service is free, and tutor profiles require verified student IDs and transcripts before listing. For tutors, the platform provides a choice between a 30% prepaid fee and a 35% postpaid option settled only after completing 1–2 trial lessons. To protect tutors from uncompensated cancellations, fees are covered by a 7-day refund policy managed through platform support tickets. In addition, the system integrates generative AI in two places: an automated profile builder that structures raw qualifications into standardized bios, and a natural language assistant that helps parents filter tutors using conversational requests.
 
 ---
 
@@ -14,14 +16,14 @@
 >**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ### 2.1. Target Actors (3 User Roles)
-1. **Parents and Students (Learners):** Families and individual learners seeking reliable 1-on-1 home or online tutors across academic subjects without paying intermediary brokerage fees. They use the platform to search and filter verified tutor profiles, consult the 24/7 AI assistant, post tuition requests on the marketplace board, book trial lessons, communicate directly with tutors, and submit post-lesson evaluations.
-2. **Tutors (Instructors):** University students, graduate students, and freelance teachers looking to build a credible teaching portfolio and apply for verified teaching opportunities safely. They use the platform to polish their biographies with AI, upload academic certificates for verification, browse and apply for new classes, settle brokerage fees via flexible prepaid or postpaid plans, manage teaching schedules, and claim class insurance refunds if unexpected cancellations occur.
-3. **System Administrators (Admins):** Platform operators responsible for maintaining marketplace trust, safety, and operational quality. They review uploaded student IDs and academic transcripts to approve or reject tutor profiles, monitor fee payment transactions, and resolve support tickets regarding 7-day insurance refund claims or scheduling disputes.
+1. **Parents and Students (Learners):** Users looking for 1-on-1 tutoring without agency fees. They search verified tutor profiles via criteria filters or the AI chatbot, review credentials and past ratings, request trial sessions on a shared calendar, communicate through integrated chat, and submit post-lesson evaluations.
+2. **Tutors (Instructors):** University students and freelance teachers seeking teaching jobs with lower upfront financial risk. Tutors submit credentials for verification, draft bios using the AI CV assistant, browse tuition listings posted by parents, choose a fee payment model (prepaid or postpaid), manage their teaching schedule, and file refund claims if a class is cancelled during the first week.
+3. **System Administrators (Admins):** Platform operators who inspect uploaded student IDs and academic certificates to approve or reject tutor applications, monitor VietQR fee transactions, and arbitrate support tickets regarding early cancellations and refunds.
 
 ### 2.2. Target Operating Environments
-* **Application Architecture:** Responsive Web Application powered by Next.js 15, Tailwind CSS, and shadcn/ui on the frontend, paired with a Python FastAPI backend and PostgreSQL database hosted on Supabase.
-* **Client Devices & Operating Systems:** Desktop and laptop computers (Windows, macOS, Linux) for comprehensive profile onboarding, administrative verification, and schedule management; smartphones and tablets (iOS, Android) for mobile browsing, QR code fee payments, and real-time chat.
-* **Supported Web Browsers:** Latest stable versions of Google Chrome, Apple Safari, Microsoft Edge, and Mozilla Firefox.
+* **Application Architecture:** Web application built with Next.js 15, Tailwind CSS, and shadcn/ui on the frontend, communicating via RESTful APIs with a Python FastAPI backend and Supabase (PostgreSQL and Object Storage).
+* **Client Devices & Operating Systems:** Desktop and laptop browsers (Windows, macOS, Linux) for administrative verification and profile onboarding; mobile browsers (iOS, Android) for responsive browsing, chat, and QR payment processing.
+* **Supported Web Browsers:** Modern stable releases of Google Chrome, Apple Safari, Microsoft Edge, and Mozilla Firefox.
 
 ---
 
@@ -31,24 +33,24 @@
 ```mermaid
 flowchart TD
     subgraph Parent_Flow["Parent Workflow (100% Free Service)"]
-        P1[Search via Multi-Criteria Filters or Ask 24/7 AI Chatbot] --> P2[View Verified Tutor Profiles & Ratings]
-        P2 --> P3[Request 1-2 Trial Lessons on Tutor's Calendar]
-        P3 --> P4[Communicate via Real-Time Chat to Finalize Details]
-        P4 --> P5[Complete Trial Lessons] --> P6[Submit Star Rating & Written Review]
+        P1[Search via Filters or 24/7 AI Chatbot] --> P2[Inspect Verified Profiles & Ratings]
+        P2 --> P3[Request 1-2 Trial Lessons on Tutor Calendar]
+        P3 --> P4[Coordinate Details via Real-Time Chat]
+        P4 --> P5[Complete Trial Lessons] --> P6[Submit Star Rating & Review]
     end
 
     subgraph Tutor_Flow["Tutor & Class Marketplace Workflow"]
-        T1[Switch to Tutor Mode & Polish Bio with AI CV Assistant] --> T2[Upload Student ID & Academic Certificates]
-        T2 --> T3{Admin Verification?}
+        T1[Switch to Tutor Mode & Format Bio with AI CV Assistant] --> T2[Upload Student ID & Academic Transcripts]
+        T2 --> T3{Admin Review}
         T3 -- Rejected --> T1
-        T3 -- Approved --> T4[Profile Published & Marketplace Access Unlocked]
-        T4 --> T5[Browse New Tuition Requests & Apply for a Class]
-        T5 --> T6{Select Brokerage Fee Option}
-        T6 -- Prepaid Option (Save 5%) --> T7[Pay 30% of First Month Tuition via QR] --> T9[Unlock Parent Contact & Start Teaching]
-        T6 -- Postpaid Option (Risk-Free) --> T8[Complete 1-2 Trial Lessons Successfully] --> T10[Pay 35% of First Month Tuition] --> T9
-        T9 --> T11{Class Cancelled by Parent Within 7 Days?}
-        T11 -- Objective Cancellation --> T12[Submit Support Ticket -> Admin Verifies -> 100% Fee Refund]
-        T11 -- Normal Progression --> T13[Ongoing Official Class]
+        T3 -- Approved --> T4[Profile Listed & Class Board Unlocked]
+        T4 --> T5[Browse New Tuition Requests & Apply]
+        T5 --> T6{Select Commission Plan}
+        T6 -- Prepaid (30% Discount) --> T7[Pay 30% of First Month Tuition via QR] --> T9[Unlock Parent Contact Details]
+        T6 -- Postpaid (Risk-Free) --> T8[Complete 1-2 Trial Lessons] --> T10[Pay 35% of First Month Tuition] --> T9
+        T9 --> T11{Parent Cancels Within 7 Days?}
+        T11 -- Objective Cancellation --> T12[Submit Ticket -> Admin Verifies -> 100% Refund]
+        T11 -- Normal Continuation --> T13[Proceed with Regular Schedule]
     end
 ```
 
@@ -58,31 +60,31 @@ flowchart TD
 >**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Trần Trọng Nhân
 
 ### 4.1. Authentication and Identity Management
-This functional group enables users to register and log into the platform quickly and securely using Google OAuth or mobile phone numbers verified via OTP codes. It also provides essential account security capabilities including password recovery, secure session persistence, and initial role selection during onboarding. By offering frictionless authentication, the system lowers the barrier to entry for parents while preventing unauthorized or duplicate accounts.
+Users can register and authenticate using Google OAuth or their mobile phone number verified via SMS OTP. The module handles session tokens, password resets, and initial account setup. Requiring phone verification limits duplicate accounts and establishes a reliable contact channel for payment notices and schedule updates.
 
 ### 4.2. Profile Management and Dual-Role Switching
-Users can manage their personal details, update contact phone numbers, change passwords, and customize profile avatars within a unified account settings page. Once a user's tutor credentials have been approved by an administrator, an interactive Switch Mode toggle (`Parent Mode <-> Tutor Mode`) becomes available directly on the top navigation bar. This allows university students or teachers who also hire tutors for other skills to transition seamlessly between learner and instructor interfaces without maintaining two separate accounts.
+Users manage personal information, update contact details, and change avatars within account settings. Once a user receives tutor approval from an administrator, a mode switch (`Parent Mode <-> Tutor Mode`) appears on the navigation bar. This enables university students who tutor to also hire instructors for other subjects using a single account.
 
 ### 4.3. Tutor Onboarding and Credential Verification
-Prospective tutors can apply to teach on the platform by completing a structured onboarding form detailing their university, major, teaching experience, tuition rates, available time slots, and uploaded images of student IDs or academic certificates. System administrators are equipped with a dedicated verification dashboard to inspect these supporting documents and either approve or reject applications with specific feedback. This mandatory verification gate ensures that only qualified and trustworthy instructors are listed on the marketplace.
+Prospective tutors complete an application detailing their university, major, GPA, teaching experience, hourly rates, and weekly availability. They must upload photos of their student ID and academic certificates. Administrators review these submissions through a verification dashboard to approve or reject profiles with specific feedback, keeping unverified accounts off the public marketplace.
 
 ### 4.4. Multi-Criteria Search and Marketplace Matching
-From the parent perspective, the platform offers a granular search engine to filter verified tutors by subject, grade level, district, university affiliation, available time blocks, and hourly budget. Conversely, from the tutor perspective, the system provides a live Class Marketplace Board where parents post new tuition requests for verified tutors to browse and apply. This two-way discovery mechanism accelerates the matching process regardless of whether a parent prefers selecting a tutor directly or reviewing incoming applications.
+Parents can filter tutors by subject, grade level, district, university, hourly budget, and open time slots. In addition, parents can post tuition requests to a central marketplace board, where verified tutors review requirements and apply directly. This accommodates parents who prefer direct search as well as those who prefer reviewing applicants.
 
-### 4.5. Trial Booking and Interactive Schedule Management
-Parents can select open time slots directly from a tutor's availability profile to request one or two initial trial lessons before committing to long-term study. Both parents and tutors are provided with an interactive visual calendar interface to track upcoming sessions, confirm bookings, request rescheduling, or cancel appointments. Automated schedule synchronization eliminates manual coordination errors and prevents tutors from accidentally double-booking overlapping classes.
+### 4.5. Trial Booking and Schedule Management
+Parents select open slots on a tutor's availability profile to request 1–2 initial trial sessions. A shared calendar view allows both parties to review upcoming sessions, request rescheduling, or log cancellations. Slot reservations update automatically to prevent overlapping bookings.
 
 ### 4.6. Fee Payment Management and 7-Day Class Insurance
-While parents enjoy a $100\%$ free matching service, tutors pay a transparent one-time brokerage fee via QR code using one of two flexible plans: a discounted Prepaid plan ($30\%$ of the first month's tuition paid before receiving parent contact details) or a safe Postpaid plan ($35\%$ paid only after completing 1–2 successful trial lessons). The system records all transaction histories and automatically updates the tutor's payment status upon settlement. Most importantly, if a class is objectively cancelled by the parent within the first 7 days, the platform's Class Insurance policy guarantees a $100\%$ fee refund to protect the tutor from financial loss.
+The matching service is free for parents. Tutors pay a one-time brokerage fee through VietQR using either a 30% prepaid plan before receiving contact info, or a 35% postpaid plan settled after trial sessions. If a class is cancelled by the parent within the first 7 days for objective reasons, the tutor can file a support ticket to claim a 100% refund of the paid fee.
 
 ### 4.7. Direct Messaging and Dispute Support Center
-An integrated real-time messaging channel allows matched parents and tutors to privately discuss student learning goals, syllabus expectations, and exact meeting locations prior to the trial session. In addition, the platform includes a structured Support Ticket Center where users can report issues such as tutor no-shows, agreement mismatches, or early class cancellations directly to administrators. Centralizing communication and dispute resolution keeps evidence on-platform so administrators can verify and process 7-day refund claims fairly.
+Matched parents and tutors can message each other directly on the platform to clarify syllabus expectations, materials, and meeting addresses before the first session. For issues such as tutor no-shows, mismatched requirements, or early cancellations, either party can file a support ticket with evidence for administrative review and refund processing.
 
 ### 4.8. Verified Review and Reputation System
-After completing scheduled trial or official sessions, parents are invited to evaluate their tutor's teaching quality and punctuality through a 5-star rating scale and written feedback. The platform aggregates these verified reviews to compute a dynamic reputation score for every instructor and automatically awards "Featured Tutor" badges to top performers. Highlighting exemplary tutors on the landing page rewards high teaching standards and helps new parents make confident hiring decisions.
+After completing trial or regular sessions, parents can submit 1–5 star ratings and written reviews regarding tutor punctuality and teaching quality. The platform aggregates these evaluations into a public reputation score and displays "Featured Tutor" badges on high-ranking profiles to guide hiring decisions.
 
 ### 4.9. AI Smart Consultant and CV Assistant
-This functional group integrates generative AI directly into both sides of the marketplace through a 24/7 conversational consultant for parents and an automated profile builder for tutors. Parents can ask natural language questions about platform policies or describe their child's academic needs to receive tailored tutor recommendations, while tutors can transform rough notes into polished pedagogical biographies. Together, these intelligent tools reduce user effort during onboarding and significantly improve matching accuracy.
+The platform integrates LLM capabilities into two key user touchpoints: a conversational consultant that converts everyday search prompts from parents into filtered database queries, and an automated profile tool that turns rough academic notes into structured, readable tutor biographies.
 
 ---
 
@@ -90,12 +92,12 @@ This functional group integrates generative AI directly into both sides of the m
 >**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ### 5.1. AI Smart Consultant (Conversational Tutor Matcher & Policy Assistant)
-* **How It Works:** Powered by a Large Language Model (Gemini/OpenAI API) connected to the FastAPI backend, this role-aware assistant operates dynamically based on the user's active mode (`Parent` or `Tutor`). When a parent enters a natural language request—such as *"I need a patient Mathematics tutor for a 9th grader in District 5, budget around 200,000 VND/session, available on Tuesday and Thursday evenings"*—the AI extracts structured search intents (subject, grade, district, budget, schedule) and queries the PostgreSQL database to recommend the best-matching verified tutors. Simultaneously, it answers 24/7 policy questions regarding trial rules, the $30\%$ vs. $35\%$ fee formula ($\text{First Month Tuition} = \text{Fee per Session} \times \text{Sessions per Week} \times 4$), and the 7-day refund guarantee.
-* **User Experience Enhancement:** Parents no longer need to manually configure multiple filter dropdowns or read lengthy FAQ pages, turning a complex search and inquiry process into a natural 10-second conversation.
+* **How It Works:** Powered by a Large Language Model (Gemini / OpenAI API) accessed through the FastAPI backend, the assistant adjusts its context based on whether the active user is in `Parent` or `Tutor` mode. When a parent enters a natural language query—such as *"I need a patient Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings"*—the service parses parameters (subject, grade, district, budget, schedule) into structured JSON to query the PostgreSQL database. It also handles common policy inquiries regarding trial guidelines, the 30% vs. 35% fee calculation ($\text{First Month Tuition} = \text{Fee per Session} \times \text{Sessions per Week} \times 4$), and the 7-day refund process.
+* **Practical Benefit:** Parents can find matching candidates directly through natural language input without manually configuring multiple filter dropdowns or searching through policy pages.
 
 ### 5.2. AI CV Assistant (Automated Tutor Bio & Profile Polisher)
-* **How It Works:** University students applying to become tutors often struggle to write compelling self-introductions, resulting in sparse or unconvincing profiles. During the tutor onboarding step, applicants simply input raw bullet points (e.g., university name, entrance exam scores, past tutoring experience, and teaching style) and trigger the **AI CV Assistant**. The backend processes these structured inputs using a pedagogical system prompt to generate a coherent, professional biography highlighting academic strengths, teaching methodology, and student commitments.
-* **User Experience Enhancement:** Tutors save significant time crafting their profiles while presenting a standardized, trustworthy, and persuasive portfolio to parents, directly increasing their class application acceptance rate.
+* **How It Works:** University students often struggle to write clear self-introductions when applying to teach. During onboarding, tutors enter raw notes—such as university major, entrance exam scores, subjects taught, and preferred teaching style—and trigger the profile assistant. The backend processes these inputs using a structured pedagogical prompt, generating a clear bio that highlights academic background and practical teaching approach.
+* **Practical Benefit:** Tutors save time formatting their profiles and present an organized, credible overview to parents, leading to faster application reviews and class confirmations.
 
 ---
 
@@ -110,7 +112,6 @@ This functional group integrates generative AI directly into both sides of the m
 | 24127592 | **Ức Nguyễn Anh Võ** | Product & Proposal Lead (Author) | Formulated the Project Proposal, defined system actors, operational workflows, 9 functional groups, and AI capabilities specification. | 100% |
 | 24127092 | **Nguyễn Trần Trọng Nhân** | Research & UI/UX Lead (Contributor) | Provided insights from existing app surveys to refine differentiation points across Functional Groups #4, #6, and #9. | 100% |
 | 24127366 | **Nguyễn Hồ Quang Hiển** | Technical & DevOps Lead (Editor) | Standardized Markdown formatting, validated Mermaid diagram rendering, verified technical environment specifications, and prepared final PDF export. | 100% |
-
 
 ### 6.2. AI Usage Notes
 In compliance with course guidelines on AI-assisted software engineering, the team utilized AI tools transparently during the preparation of this document as follows:
