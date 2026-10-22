@@ -1,10 +1,9 @@
-# B - Project Proposal: TutorBridge – AI-Powered Tutoring Marketplace & Class Insurance Platform
+# B - Project Proposal: TutorBridge
 >**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ---
 
 ## 1. Introduction
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 In Vietnam, the demand for private tutoring has been growing rapidly. Many parents actively look for 1-on-1 tutors to help their children understand difficult school subjects, improve test scores, and prepare for important exams. At the same time, many university students and teachers want part-time tutoring jobs to earn extra income and gain valuable experience.
 
@@ -18,7 +17,6 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ---
 
 ## 2. Target Users and Environments
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ### 2.1. Target Actors
 1. **Parents and Students:** Users looking for 1-on-1 tutoring without agency fees. They search verified tutor profiles via criteria filters or the AI chatbot, review credentials and past ratings, request trial sessions on a shared calendar, communicate through integrated chat, and submit post-lesson evaluations.
@@ -33,7 +31,6 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ---
 
 ## 3. Core Operational Workflows
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ```mermaid
 flowchart TD
@@ -62,7 +59,6 @@ flowchart TD
 ---
 
 ## 4. Key Features
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Trần Trọng Nhân
 
 ### 4.1. Authentication and Identity Management
 Users can register and authenticate using Google OAuth or their mobile phone number verified via SMS OTP. The module handles session tokens, password resets, and initial account setup. Requiring phone verification limits duplicate accounts and establishes a reliable contact channel for payment notices and schedule updates.
@@ -97,7 +93,6 @@ The platform integrates LLM capabilities into two key user touchpoints: a conver
 ---
 
 ## 5. AI-Powered Features
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ### 5.1. AI Smart Consultant
 * **How It Works:** Powered by a Large Language Model (Gemini / OpenAI API) accessed through the FastAPI backend, the assistant adjusts its context based on whether the active user is in `Parent` or `Tutor` mode. When a parent enters a natural language query - such as *"I need a patient Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings"* - the service parses parameters (subject, grade, district, budget, schedule) into structured JSON to query the PostgreSQL database. It also handles common policy inquiries regarding trial guidelines, the 30% vs. 35% fee calculation (First Month Tuition = Fee per Session * Sessions per Week * 4), and the 30-day class insurance refund process (retaining 30% or 35% of taught sessions and refunding the difference).
@@ -110,7 +105,6 @@ The platform integrates LLM capabilities into two key user touchpoints: a conver
 ---
 
 ## 6. Appendix
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ### 6.1. Member Contributions for Section B (Project Proposal)
 
