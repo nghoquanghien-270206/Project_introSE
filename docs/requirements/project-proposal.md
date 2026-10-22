@@ -4,7 +4,6 @@
 ---
 
 ## 1. Introduction
-
 In Vietnam, the demand for private tutoring has been growing rapidly. Many parents actively look for 1-on-1 tutors to help their children understand difficult school subjects, improve test scores, and prepare for important exams. At the same time, many university students and teachers want part-time tutoring jobs to earn extra income and gain valuable experience.
 
 However, finding the right tutor or student remains difficult and stressful. Most people still connect through unmoderated social media groups or traditional tutoring centers. On social media, parents cannot verify whether a tutor's student card, university degree, or grades are real. On the other hand, traditional agencies often charge tutors high upfront commissions with little support or protection if a class gets cancelled.
@@ -17,7 +16,6 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ---
 
 ## 2. Target Users and Environments
-
 ### 2.1. Target Actors
 1. **Parents and Students:** Users looking for 1-on-1 tutoring without agency fees. They search verified tutor profiles via criteria filters or the AI chatbot, review credentials and past ratings, request trial sessions on a shared calendar, communicate through integrated chat, and submit post-lesson evaluations.
 2. **Tutors:** University students and freelance teachers seeking teaching jobs with lower upfront financial risk. Tutors submit credentials for verification, draft bios using the AI CV assistant, browse tuition listings posted by parents, choose a fee payment model (prepaid or postpaid), manage their teaching schedule, and file refund claims under the 30-day class insurance policy if a class ends early during the first month.
@@ -31,7 +29,6 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ---
 
 ## 3. Core Operational Workflows
-
 ```mermaid
 flowchart TD
     subgraph Parent_Flow["Parent Workflow (100% Free Service)"]
@@ -59,7 +56,6 @@ flowchart TD
 ---
 
 ## 4. Key Features
-
 ### 4.1. Authentication and Identity Management
 Users can register and authenticate using Google OAuth or their mobile phone number verified via SMS OTP. The module handles session tokens, password resets, and initial account setup. Requiring phone verification limits duplicate accounts and establishes a reliable contact channel for payment notices and schedule updates.
 
@@ -93,7 +89,6 @@ The platform integrates LLM capabilities into two key user touchpoints: a conver
 ---
 
 ## 5. AI-Powered Features
-
 ### 5.1. AI Smart Consultant
 * **How It Works:** Powered by a Large Language Model (Gemini / OpenAI API) accessed through the FastAPI backend, the assistant adjusts its context based on whether the active user is in `Parent` or `Tutor` mode. When a parent enters a natural language query - such as *"I need a patient Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings"* - the service parses parameters (subject, grade, district, budget, schedule) into structured JSON to query the PostgreSQL database. It also handles common policy inquiries regarding trial guidelines, the 30% vs. 35% fee calculation (First Month Tuition = Fee per Session * Sessions per Week * 4), and the 30-day class insurance refund process (retaining 30% or 35% of taught sessions and refunding the difference).
 * **Practical Benefit:** Parents can find matching candidates directly through natural language input without manually configuring multiple filter dropdowns or searching through policy pages.
@@ -105,9 +100,7 @@ The platform integrates LLM capabilities into two key user touchpoints: a conver
 ---
 
 ## 6. Appendix
-
 ### 6.1. Member Contributions for Section B (Project Proposal)
-
 | Student ID | Member Name | Role in PA1 | Specific Contributions to Project Proposal | Contribution (%) |
 | :---: | :--- | :--- | :--- | :---: |
 | 24127364 | **Nguyễn Thúy Hiền** | Project Manager & BA Lead | Reviewed business logic consistency (30%/35% fee rules, 30-day class insurance), verified compliance with PA1 rubric, and reviewed English clarity. | 100% |
