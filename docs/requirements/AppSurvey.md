@@ -1,6 +1,6 @@
-# Existing Apps Survey
+# C. Existing Apps Survey
 
-## 1. Gia sư Ánh Sao
+## 1. Anh Sao TuTor
 
 ### Main Features and User Flows
 
@@ -27,7 +27,7 @@
 ![Tutor Finding Form](./images/AnhSao/TutorFinding.jpg)
 *Figure 3: The parent information and requirement submission form.*
 
-#### Feature 2: Become a Tutor
+#### 3. Feature 2: Become a Tutor
 *This feature for tutor to assign to be their tutor and can take class appear on their page.*
 
 > The button allows tutors to fill in their information about themselves. Based on this information, the page will connect the tutor with a suitable class.
@@ -78,7 +78,7 @@
 
 ---
 
-#### Feature 3: Class finding feature
+#### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
 
 > This section displays  class information, such as the subject, address, schedule, and salary. Based on these details, tutors can evaluate and choose the class that best fits their needs.
@@ -88,6 +88,72 @@
 
 ---
 
-## 2.
+## 2. Thanh Tai Tutor
 
 ### Main Features and User Flows
+
+---
+
+#### 1. Main Page
+> **Overview:** Presents the core features of the platform and provides an introduction.
+
+![Main Page Overview](./images/ThanhTai/LandingPage.jpg)
+*Figure 10: The landing page interface.*
+
+---
+
+#### 2. Feature 1: Become a Tutor
+*Register to become a tutor of Thanh Tai center*
+
+> There will be no account management system in this website. When clicking on this button, a registration form  will apears.
+
+![TutorButton](./images/ThanhTai/BecomeATutor.jpg)
+*Figure 11: The landing page interface.*
+
+> The form require tutors to fill in personal information, education background, their fields, preferred classes, times and teaching areas.
+
+![FormInterface](./images/ThanhTai/Form1.jpg)
+*Figure 12: Form Interface 1*
+![FormInterface](./images/ThanhTai/Form2.jpg)
+*Figure 13: Form Interface 2*
+![FormInterface](./images/ThanhTai/Form3.jpg)
+*Figure 14: Form Interface 3*
+
+---
+
+#### 3. Feature 2: Class finding feature
+*Class searching feature for tutors*
+
+> In this feature, the site give tutors informations about classes in *Figure 15* and tutors will choose the class based on their preference.
+
+![ClassFinding](./images/ThanhTai/FindingClass.jpg)
+*Figure 15: Class Fiding Interface*
+
+> The class will show that is there any tutor took the class already.
+
+---
+
+#### 4. Feature 3: All the rest features
+*All the rest features in the function bar*
+
+> This site doesn't have any features for parents to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
+
+![Contact](./images/ThanhTai/Comunicate1.jpg)
+*Figure 16: Class Fiding Interface*
+![Contact](./images/ThanhTai/Comunicate2.jpg)
+*Figure 17: Class Fiding Interface*
+![Contact](./images/ThanhTai/Contact.jpg)
+*Figure 18: Class Fiding Interface*
+
+> And some features for news and instruction.
+
+![News](./images/ThanhTai/Parents.jpg)
+*Figure 19: Parents news and instruction*
+![News](./images/ThanhTai/Tutors.jpg)
+*Figure 20: Tutors news and instruction*
+
+---
+
+
+
+---
