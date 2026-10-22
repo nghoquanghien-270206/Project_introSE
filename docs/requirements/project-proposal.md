@@ -32,24 +32,23 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ```mermaid
 flowchart TD
     subgraph Parent_Flow["Parent Workflow (100% Free Service)"]
-        P1[Search via Filters or 24/7 AI Chatbot] --> P2[Inspect Verified Profiles & Ratings]
-        P2 --> P3[Request 1-2 Trial Lessons on Tutor Calendar]
-        P3 --> P4[Coordinate Details via Real-Time Chat]
-        P4 --> P5[Complete Trial Lessons] --> P6[Submit Star Rating & Review]
+        P1["Search via Filters or<br/>24/7 AI Chatbot"] --> P2["Inspect Verified Profiles<br/>& Ratings"]
+        P2 --> P3["Request 1-2 Trial Lessons<br/>on Tutor Calendar"]
+        P3 --> P4["Coordinate Details<br/>via Real-Time Chat"]
+        P4 --> P5["Complete Trial Lessons"] --> P6["Submit Star Rating<br/>& Review"]
     end
-
     subgraph Tutor_Flow["Tutor & Class Marketplace Workflow"]
-        T1[Switch to Tutor Mode & Format Bio with AI CV Assistant] --> T2[Upload Student ID & Academic Transcripts]
-        T2 --> T3{Admin Review}
-        T3 -- Rejected --> T1
-        T3 -- Approved --> T4[Profile Listed & Class Board Unlocked]
-        T4 --> T5[Browse New Tuition Requests & Apply]
-        T5 --> T6{Select Commission Plan}
-        T6 -- Prepaid (30% Discount) --> T7[Pay 30% of First Month Tuition via QR] --> T9[Unlock Parent Contact Details]
-        T6 -- Postpaid (Risk-Free) --> T8[Complete 1-2 Trial Lessons] --> T10[Pay 35% of First Month Tuition] --> T9
-        T9 --> T11{Parent Cancels Within 30 Days?}
-        T11 -- Objective Cancellation --> T12[Submit Ticket -> Deduct 30%/35% of Taught Sessions -> Refund Difference]
-        T11 -- Normal Continuation --> T13[Proceed with Regular Schedule]
+        T1["Switch to Tutor Mode &<br/>Format Bio with AI CV Assistant"] --> T2["Upload Student ID &<br/>Academic Transcripts"]
+        T2 --> T3{"Admin Review"}
+        T3 -- "Rejected" --> T1
+        T3 -- "Approved" --> T4["Profile Listed &<br/>Class Board Unlocked"]
+        T4 --> T5["Browse New Tuition<br/>Requests & Apply"]
+        T5 --> T6{"Select Commission Plan"}
+        T6 -- "Prepaid (30% Discount)" --> T7["Pay 30% of First Month<br/>Tuition via QR"] --> T9["Unlock Parent<br/>Contact Details"]
+        T6 -- "Postpaid (Risk-Free)" --> T8["Complete 1-2 Trial Lessons"] --> T10["Pay 35% of First Month<br/>Tuition"] --> T9
+        T9 --> T11{"Parent Cancels<br/>Within 30 Days?"}
+        T11 -- "Objective Cancellation" --> T12["Submit Ticket → Deduct 30%/35%<br/>of Taught Sessions → Refund"]
+        T11 -- "Normal Continuation" --> T13["Proceed with<br/>Regular Schedule"]
     end
 ```
 
