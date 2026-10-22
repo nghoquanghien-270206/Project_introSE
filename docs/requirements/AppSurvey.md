@@ -1,18 +1,15 @@
 # C. Existing Apps Survey
+> **Author:** Nguyễn Trần Trọng Nhân | **Review:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 ## 1. Anh Sao TuTor
 
 ### Main Features and User Flows
-
----
 
 #### 1. Main Page
 > **Overview:** Presents the core features of the platform and provides introductory information about the unit.
 
 ![Main Page Overview](./images/AnhSao/LandingPage.jpg)
 *Figure 1: The landing page interface.*
-
----
 
 #### 2. Feature 1: Find a Tutor
 *This feature allows parents to quickly submit a tutoring request to the system.*
@@ -76,8 +73,6 @@
 ![Parents](./images/AnhSao/Parent.jpg)
 *Figure 9: Parents button*
 
----
-
 #### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
 
@@ -86,21 +81,14 @@
 ![ClassFinding](./images/AnhSao/FindClass.jpg)
 *Figure 9: Class finding page*
 
----
-
 ## 2. Thanh Tai Tutor
 
 ### Main Features and User Flows
-
----
-
 #### 1. Main Page
 > **Overview:** Presents the core features of the platform and provides an introduction.
 
 ![Main Page Overview](./images/ThanhTai/LandingPage.jpg)
 *Figure 10: The landing page interface.*
-
----
 
 #### 2. Feature 1: Become a Tutor
 *Register to become a tutor of Thanh Tai center*
@@ -119,8 +107,6 @@
 ![FormInterface](./images/ThanhTai/Form3.jpg)
 *Figure 14: Form Interface 3*
 
----
-
 #### 3. Feature 2: Class finding feature
 *Class searching feature for tutors*
 
@@ -130,8 +116,6 @@
 *Figure 15: Class Fiding Interface*
 
 > The class will show that is there any tutor took the class already.
-
----
 
 #### 4. Feature 3: All the rest features
 *All the rest features in the function bar*
@@ -152,8 +136,6 @@
 ![News](./images/ThanhTai/Tutors.jpg)
 *Figure 20: Tutors news and instruction*
 
----
-
 ## Common Features
 
 Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share the common core features:
@@ -166,8 +148,6 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 - Target Audience: Both cater to a dual user base of parents and tutors, even though their methods for handling parent requests differ.
 
----
-
 ## Our app will do differently or better
 
 - AI CV Assistant: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
@@ -178,10 +158,6 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 - Modern and Intuitive UI/UX: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both parents and tutors.
 
----
-
 ## UI/UX patterns plan to adopt
 
 - Class Finding Interface: tuition requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
-
---
