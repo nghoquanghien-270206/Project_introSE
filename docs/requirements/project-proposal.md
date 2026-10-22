@@ -1,10 +1,10 @@
 # B - Project Proposal: TutorBridge – AI-Powered Tutoring Marketplace & Class Insurance Platform
->**Author**: Ức Nguyễn Anh Võ | Reviewer: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
+>**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 ---
 
 ## 1. Introduction
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Ức Nguyễn Anh Võ
+>**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
 
 **TutorBridge** is a comprehensive web-based intermediary platform designed to connect parents and students with verified, high-quality tutors while eliminating the financial and trust risks associated with traditional tutoring agencies. In the current Vietnamese tutoring market, parents struggle to verify an instructor's true academic credentials, while university students working as tutors frequently suffer from rigid upfront brokerage fees and uncompensated class cancellations. TutorBridge solves these problems by offering a $100\%$ free tutor-matching service for parents, rigorous credential verification, flexible one-time commission options ($30\%$ prepaid or $35\%$ postpaid after a successful trial), a 7-day $100\%$ fee refund insurance policy, and AI-powered tools for natural language consultation and automated CV standardization.
 
@@ -55,7 +55,7 @@ flowchart TD
 ---
 
 ## 4. Key Features (9 Functional Groups)
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Ức Nguyễn Anh Võ
+>**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Trần Trọng Nhân
 
 ### 4.1. Authentication and Identity Management
 This functional group enables users to register and log into the platform quickly and securely using Google OAuth or mobile phone numbers verified via OTP codes. It also provides essential account security capabilities including password recovery, secure session persistence, and initial role selection during onboarding. By offering frictionless authentication, the system lowers the barrier to entry for parents while preventing unauthorized or duplicate accounts.
