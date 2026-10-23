@@ -1,5 +1,5 @@
 # C. Existing Apps Survey
-> **Author:** Nguyễn Trần Trọng Nhân | **Review:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 ## 1. Anh Sao TuTor
 
@@ -25,7 +25,7 @@
 *Figure 3: The parent information and requirement submission form.*
 
 #### 3. Feature 2: Become a Tutor
-*This feature for tutor to assign to be their tutor and can take class appear on their page.*
+*This feature allows users to register as a tutor and accept classes that appear on their page.*
 
 > The button allows tutors to fill in their information about themselves. Based on this information, the page will connect the tutor with a suitable class.
 
@@ -44,7 +44,7 @@
 ![Personal information](./images/AnhSao/Personalinformation.jpg)
 *Figure 6: Personal information group*
 
-> This is the information to verify the previous informations of the tutors.
+> This is the information to verify the previous information of the tutors.
 
 ![Verification photo](./images/AnhSao/Verificationphoto.jpg)
 *Figure 7: Verification photo group*
@@ -62,16 +62,16 @@
 > And finally, the teaching information so that they can filter out the field and level as well as area of the class. 
 
 ![Teaching information](./images/AnhSao/TeachingInformation1.jpg)
-*Figure 9: Education level group (1)*
+*Figure 10: Education level group (1)*
 ![Teaching information](./images/AnhSao/TeachingInformation2.jpg)
-*Figure 9: Education level group (2)*
+*Figure 11: Education level group (2)*
 
 > The tutor and parent buttons on the toolbar will include the two buttons mentioned above and the related information
 
 ![Tutor](./images/AnhSao/Tutor.jpg)
-*Figure 9: Tutor button*
+*Figure 12: Tutor button*
 ![Parents](./images/AnhSao/Parent.jpg)
-*Figure 9: Parents button*
+*Figure 13: Parents button*
 
 #### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
@@ -79,7 +79,7 @@
 > This section displays  class information, such as the subject, address, schedule, and salary. Based on these details, tutors can evaluate and choose the class that best fits their needs.
 
 ![ClassFinding](./images/AnhSao/FindClass.jpg)
-*Figure 9: Class finding page*
+*Figure 14: Class finding page*
 
 ## 2. Thanh Tai Tutor
 
@@ -88,32 +88,32 @@
 > **Overview:** Presents the core features of the platform and provides an introduction.
 
 ![Main Page Overview](./images/ThanhTai/LandingPage.jpg)
-*Figure 10: The landing page interface.*
+*Figure 15: The landing page interface.*
 
 #### 2. Feature 1: Become a Tutor
 *Register to become a tutor of Thanh Tai center*
 
-> There will be no account management system in this website. When clicking on this button, a registration form  will apears.
+> There will be no account management system in this website. When clicking on this button, a registration form  will appear.
 
 ![TutorButton](./images/ThanhTai/BecomeATutor.jpg)
-*Figure 11: The landing page interface.*
+*Figure 16: The landing page interface.*
 
 > The form require tutors to fill in personal information, education background, their fields, preferred classes, times and teaching areas.
 
 ![FormInterface](./images/ThanhTai/Form1.jpg)
-*Figure 12: Form Interface 1*
+*Figure 17: Form Interface 1*
 ![FormInterface](./images/ThanhTai/Form2.jpg)
-*Figure 13: Form Interface 2*
+*Figure 18: Form Interface 2*
 ![FormInterface](./images/ThanhTai/Form3.jpg)
-*Figure 14: Form Interface 3*
+*Figure 19: Form Interface 3*
 
 #### 3. Feature 2: Class finding feature
 *Class searching feature for tutors*
 
-> In this feature, the site give tutors informations about classes in *Figure 15* and tutors will choose the class based on their preference.
+> In this feature, the site provides tutors information about classes, detailed items show in *Figure 20* and tutors will choose the class based on their preference.
 
 ![ClassFinding](./images/ThanhTai/FindingClass.jpg)
-*Figure 15: Class Fiding Interface*
+*Figure 20: Class Fiding Interface*
 
 > The class will show that is there any tutor took the class already.
 
@@ -123,18 +123,18 @@
 > This site doesn't have any features for parents to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
 
 ![Contact](./images/ThanhTai/Comunicate1.jpg)
-*Figure 16: Class Fiding Interface*
+*Figure 21: Class Fiding Interface*
 ![Contact](./images/ThanhTai/Comunicate2.jpg)
-*Figure 17: Class Fiding Interface*
+*Figure 22: Class Fiding Interface*
 ![Contact](./images/ThanhTai/Contact.jpg)
-*Figure 18: Class Fiding Interface*
+*Figure 23: Class Fiding Interface*
 
 > And some features for news and instruction.
 
 ![News](./images/ThanhTai/Parents.jpg)
-*Figure 19: Parents news and instruction*
+*Figure 24: Parents news and instruction*
 ![News](./images/ThanhTai/Tutors.jpg)
-*Figure 20: Tutors news and instruction*
+*Figure 25: Tutors news and instruction*
 
 ## Common Features
 
@@ -150,14 +150,18 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 ## Our app will do differently or better
 
-- AI CV Assistant: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
+- **AI CV Assistant**: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
 
-- AI Smart Consultant: Allows parents to search for tutors using natural language queries (e.g., "I need a Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings") instead of manually configuring complex filters.
+- **AI Smart Consultant**: Allows parents to search for tutors using natural language queries (e.g., "I need a Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings") instead of manually configuring complex filters.
 
-- Dual-Role Switching: Enables users to switch between Parent Mode and Tutor Mode using a single account, accommodating university students who both teach and wish to hire instructors for themselves.
+- **Dual-Role Switching**: Enables users to switch between Parent Mode and Tutor Mode using a single account, supporting university students who both teach and wish to hire instructors for themselves.
 
-- Modern and Intuitive UI/UX: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both parents and tutors.
+- **Modern and Intuitive UI/UX**: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both parents and tutors.
+
+- **Multi-Step Registration**: Instead of using one long page like Anh Sao Tutor, we will break the registration process into smaller steps. We will also add a progress bar so tutors know how much is left. This makes filling out the form easier and less overwhelming.
 
 ## UI/UX patterns plan to adopt
 
-- Class Finding Interface: tuition requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
+- **Class Finding Interface**: tuition requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
+
+- **Status Badges**: Adopting the class indicators by implementing a status labels (e.g., "Available", "Assigned") directly on the class cards. This allows tutors to  recognize whether a class is still open for application or already taken.
