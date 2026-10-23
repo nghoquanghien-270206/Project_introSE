@@ -12,17 +12,17 @@
 *Figure 1: The landing page interface.*
 
 #### 2. Feature 1: Find a Tutor
-*This feature allows parents to quickly submit a tutoring request to the system.*
+*This feature allows learners to quickly submit a tutoring request to the system.*
 
 > The **Find Tutor** button allows users to fill in the requirements based on the student's specific needs.
 
 ![Find Tutor Button](./images/AnhSao/FindTutor.jpg)
 *Figure 2: The "Find Tutor" call-to-action button.*
 
-> When click the button, a submission form appears. Parents are required to fill in basic contact details (**Name, Address, Phone number and tutoring requirements**). Once submitted, this request is officially posted on the platform.
+> When click the button, a submission form appears. Learners are required to fill in basic contact details (**Name, Address, Phone number and tutoring requirements**). Once submitted, this request is officially posted on the platform.
 
 ![Tutor Finding Form](./images/AnhSao/TutorFinding.jpg)
-*Figure 3: The parent information and requirement submission form.*
+*Figure 3: The learners information and requirement submission form.*
 
 #### 3. Feature 2: Become a Tutor
 *This feature allows users to register as a tutor and accept classes that appear on their page.*
@@ -49,7 +49,7 @@
 ![Verification photo](./images/AnhSao/Verificationphoto.jpg)
 *Figure 7: Verification photo group*
 
-> The tutor enters their education level and parents will see it to choose who they want to teach their children.
+> The tutor enters their education level and learners will see it to choose who they want to teach their children.
 
 ![Education level](./images/AnhSao/Educationbackground1.jpg)
 *Figure 8: Education level group (1)*
@@ -66,12 +66,12 @@
 ![Teaching information](./images/AnhSao/TeachingInformation2.jpg)
 *Figure 11: Education level group (2)*
 
-> The tutor and parent buttons on the toolbar will include the two buttons mentioned above and the related information
+> The tutors' button and learners' button on the toolbar will include the two buttons mentioned above and the related information
 
 ![Tutor](./images/AnhSao/Tutor.jpg)
 *Figure 12: Tutor button*
-![Parents](./images/AnhSao/Parent.jpg)
-*Figure 13: Parents button*
+![Learners](./images/AnhSao/Parent.jpg)
+*Figure 13: learners' button*
 
 #### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
@@ -120,7 +120,7 @@
 #### 4. Feature 3: All the rest features
 *All the rest features in the function bar*
 
-> This site doesn't have any features for parents to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
+> This site doesn't have any features for learners to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
 
 ![Contact](./images/ThanhTai/Comunicate1.jpg)
 *Figure 21: Class Fiding Interface*
@@ -132,7 +132,7 @@
 > And some features for news and instruction.
 
 ![News](./images/ThanhTai/Parents.jpg)
-*Figure 24: Parents news and instruction*
+*Figure 24: learners news and instruction*
 ![News](./images/ThanhTai/Tutors.jpg)
 *Figure 25: Tutors news and instruction*
 
@@ -146,17 +146,17 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 - Landing Page Structure: Both start with a main page designed to introduce the tutoring center and present the core features of the platform.
 
-- Target Audience: Both cater to a dual user base of parents and tutors, even though their methods for handling parent requests differ.
+- Target Audience: Both cater to a dual user base of learners and tutors, even though their methods for handling learners requests differ.
 
 ## Our app will do differently or better
 
 - **AI CV Assistant**: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
 
-- **AI Smart Consultant**: Allows parents to search for tutors using natural language queries (e.g., "I need a Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings") instead of manually configuring complex filters.
+- **AI Smart Consultant**: Allows learners to search for tutors using natural language queries (e.g., "I need a Math tutor for a 9th grader in District 5, around 200,000 VND per session, available Tuesday and Thursday evenings") instead of manually configuring complex filters.
 
-- **Dual-Role Switching**: Enables users to switch between Parent Mode and Tutor Mode using a single account, supporting university students who both teach and wish to hire instructors for themselves.
+- **Dual-Role Switching**: Enables users to switch between Learner Mode and Tutor Mode using a single account, supporting university students who both teach and wish to hire instructors for themselves.
 
-- **Modern and Intuitive UI/UX**: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both parents and tutors.
+- **Modern and Intuitive UI/UX**: Delivers a more user-friendly interface compared to traditional platforms, ensuring a smoother and more engaging experience for both learners and tutors.
 
 - **Multi-Step Registration**: Instead of using one long page like Anh Sao Tutor, we will break the registration process into smaller steps. We will also add a progress bar so tutors know how much is left. This makes filling out the form easier and less overwhelming.
 
