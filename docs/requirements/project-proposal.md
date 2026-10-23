@@ -95,26 +95,3 @@ The platform integrates LLM capabilities into two key user touchpoints: a conver
 ### 5.2. AI CV Assistant
 * **How It Works:** University students often struggle to write clear self-introductions when applying to teach. During onboarding, tutors enter raw notes-such as university major, entrance exam scores, subjects taught, and preferred teaching style-and trigger the profile assistant. The backend processes these inputs using a structured pedagogical prompt, generating a clear bio that highlights academic background and practical teaching approach.
 * **Practical Benefit:** Tutors save time formatting their profiles and present an organized, credible overview to learners, leading to faster application reviews and class confirmations.
-
----
-
-## 6. Appendix
-### 6.1. Member Contributions for Section B (Project Proposal)
-| Student ID | Member Name | Role in PA1 | Specific Contributions to Project Proposal | Contribution (%) |
-| :---: | :--- | :--- | :--- | :---: |
-| 24127364 | **Nguyễn Thúy Hiền** | Project Manager & BA Lead | Reviewed business logic consistency (30%/35% fee rules, 30-day class insurance), verified compliance with PA1 rubric, and reviewed English clarity. | 100% |
-| 24127592 | **Ức Nguyễn Anh Võ** | Product & Proposal Lead | Formulated the Project Proposal, defined system actors, operational workflows, 9 functional groups, and AI capabilities specification. | 100% |
-| 24127092 | **Nguyễn Trần Trọng Nhân** | Research & UI/UX Lead | Provided insights from existing app surveys to refine differentiation points across Functional Groups #4, #6, and #9. | 100% |
-| 24127366 | **Nguyễn Hồ Quang Hiển** | Technical & DevOps Lead | Standardized Markdown formatting, validated Mermaid diagram rendering, verified technical environment specifications, and prepared final PDF export. | 100% |
-
-### 6.2. AI Usage Notes
-In compliance with course guidelines on AI-assisted software engineering, the team utilized AI tools transparently during the preparation of this document as follows:
-* **Tools Used:** Google Gemini and GitHub Copilot / Cursor.
-* **Purpose & Scope:** AI was used to assist in structuring domain-specific Vietnamese business rules (such as the 30% prepaid vs. 35% postpaid brokerage fee model and 30-day class insurance workflow) into professional English documentation, checking grammar, and validating Mermaid flowchart syntax.
-* **Human Verification:** All project ideas, functional scopes, fee formulas, and operational workflows were conceived, reviewed, and verified by the four team members based on real-world tutoring experiences before committing to the Git repository.
-
-### 6.3. Glossary & Key Definitions
-* **Prepaid Fee Plan:** A 30% one-time matching commission paid by the tutor before receiving the learner's direct contact information.
-* **Postpaid Fee Plan:** A 35% one-time matching commission paid by the tutor only after successfully completing 1 trial lessons.
-* **30-Day Class Insurance:** A policy protecting tutors during their first month of teaching. If the learner cancels the class within the first 30 days due to objective reasons, the platform only retains 30% (or 35%) of the tuition earned from completed sessions and refunds the remaining difference to the tutor (or 100% if cancelled before any session).
-* **AI CV Assistant:** A generative AI feature that structures and polishes raw student credentials into professional tutoring profiles.
