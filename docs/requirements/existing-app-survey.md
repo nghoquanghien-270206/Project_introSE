@@ -6,7 +6,7 @@
 ### Main Features and User Flows
 
 #### 1. Main Page
-> **Overview:** Presents the core features of the platform and provides introductory information about the unit.
+**Overview:** Presents the core features of the platform and provides introductory information about the unit.
 
 ![Main Page Overview](./images/AnhSao/LandingPage.jpg)
 *Figure 1: The landing page interface.*
@@ -14,12 +14,12 @@
 #### 2. Feature 1: Find a Tutor
 *This feature allows learners to quickly submit a tutoring request to the system.*
 
-> The **Find Tutor** button allows users to fill in the requirements based on the student's specific needs.
+The **Find Tutor** button allows users to fill in the requirements based on the student's specific needs.
 
 ![Find Tutor Button](./images/AnhSao/FindTutor.jpg)
 *Figure 2: The "Find Tutor" call-to-action button.*
 
-> When click the button, a submission form appears. Learners are required to fill in basic contact details (**Name, Address, Phone number and tutoring requirements**). Once submitted, this request is officially posted on the platform.
+When click the button, a submission form appears. Learners are required to fill in basic contact details (**Name, Address, Phone number and tutoring requirements**). Once submitted, this request is officially posted on the platform.
 
 ![Tutor Finding Form](./images/AnhSao/TutorFinding.jpg)
 *Figure 3: The learners information and requirement submission form.*
@@ -27,46 +27,46 @@
 #### 3. Feature 2: Become a Tutor
 *This feature allows users to register as a tutor and accept classes that appear on their page.*
 
-> The button allows tutors to fill in their information about themselves. Based on this information, the page will connect the tutor with a suitable class.
+The button allows tutors to fill in their information about themselves. Based on this information, the page will connect the tutor with a suitable class.
 
 ![Screenshot of Feature 1](./images/AnhSao/BeaTutor.jpg)
 *Figure 4: The "Be a tutor" button*
 
-> This button is also their sign up button, which means the web only accept tutor account. When click the button, a submission form with some groups of information will appear and require the tutor to fill in. These group are: **Account information, Personal information, Verification photo, Educational background, Teaching information**.
+This button is also their sign up button, which means the web only accept tutor account. When click the button, a submission form with some groups of information will appear and require the tutor to fill in. These group are: **Account information, Personal information, Verification photo, Educational background, Teaching information**.
 
-> Form to fill the Account infomation
+Form to fill the Account infomation
 
 ![Account information](./images/AnhSao/Accountinformation.jpg)
 *Figure 5: Account information group*
 
-> Form to fill in the tutor personal information
+Form to fill in the tutor personal information
 
 ![Personal information](./images/AnhSao/Personalinformation.jpg)
 *Figure 6: Personal information group*
 
-> This is the information to verify the previous information of the tutors.
+This is the information to verify the previous information of the tutors.
 
 ![Verification photo](./images/AnhSao/Verificationphoto.jpg)
 *Figure 7: Verification photo group*
 
-> The tutor enters their education level and learners will see it to choose who they want to teach their children.
+The tutor enters their education level and learners will see it to choose who they want to teach their children.
 
 ![Education level](./images/AnhSao/Educationbackground1.jpg)
 *Figure 8: Education level group (1)*
 
-> And also need photos to verify the information are true or not
+And also need photos to verify the information are true or not
 
 ![Education level](./images/AnhSao/Educationbackground2.jpg)
 *Figure 9: Education level group (2)*
 
-> And finally, the teaching information so that they can filter out the field and level as well as area of the class. 
+And finally, the teaching information so that they can filter out the field and level as well as area of the class. 
 
 ![Teaching information](./images/AnhSao/TeachingInformation1.jpg)
 *Figure 10: Education level group (1)*
 ![Teaching information](./images/AnhSao/TeachingInformation2.jpg)
 *Figure 11: Education level group (2)*
 
-> The tutors' button and learners' button on the toolbar will include the two buttons mentioned above and the related information
+The tutors' button and learners' button on the toolbar will include the two buttons mentioned above and the related information
 
 ![Tutor](./images/AnhSao/Tutor.jpg)
 *Figure 12: Tutor button*
@@ -76,7 +76,7 @@
 #### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
 
-> This section displays  class information, such as the subject, address, schedule, and salary. Based on these details, tutors can evaluate and choose the class that best fits their needs.
+This section displays  class information, such as the subject, address, schedule, and salary. Based on these details, tutors can evaluate and choose the class that best fits their needs.
 
 ![ClassFinding](./images/AnhSao/FindClass.jpg)
 *Figure 14: Class finding page*
@@ -85,7 +85,7 @@
 
 ### Main Features and User Flows
 #### 1. Main Page
-> **Overview:** Presents the core features of the platform and provides an introduction.
+**Overview:** Presents the core features of the platform and provides an introduction.
 
 ![Main Page Overview](./images/ThanhTai/LandingPage.jpg)
 *Figure 15: The landing page interface.*
@@ -93,12 +93,12 @@
 #### 2. Feature 1: Become a Tutor
 *Register to become a tutor of Thanh Tai center*
 
-> There will be no account management system in this website. When clicking on this button, a registration form  will appear.
+There will be no account management system in this website. When clicking on this button, a registration form  will appear.
 
 ![TutorButton](./images/ThanhTai/BecomeATutor.jpg)
 *Figure 16: The landing page interface.*
 
-> The form require tutors to fill in personal information, education background, their fields, preferred classes, times and teaching areas.
+The form require tutors to fill in personal information, education background, their fields, preferred classes, times and teaching areas.
 
 ![FormInterface](./images/ThanhTai/Form1.jpg)
 *Figure 17: Form Interface 1*
@@ -110,7 +110,7 @@
 #### 3. Feature 2: Class finding feature
 *Class searching feature for tutors*
 
-> In this feature, the site provides tutors information about classes, detailed items show in *Figure 20* and tutors will choose the class based on their preference.
+In this feature, the site provides tutors information about classes, detailed items show in *Figure 20* and tutors will choose the class based on their preference.
 
 ![ClassFinding](./images/ThanhTai/FindingClass.jpg)
 *Figure 20: Class Fiding Interface*
@@ -120,7 +120,7 @@
 #### 4. Feature 3: All the rest features
 *All the rest features in the function bar*
 
-> This site doesn't have any features for learners to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
+This site doesn't have any features for learners to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
 
 ![Contact](./images/ThanhTai/Comunicate1.jpg)
 *Figure 21: Class Fiding Interface*
@@ -129,7 +129,7 @@
 ![Contact](./images/ThanhTai/Contact.jpg)
 *Figure 23: Class Fiding Interface*
 
-> And some features for news and instruction.
+And some features for news and instruction.
 
 ![News](./images/ThanhTai/Parents.jpg)
 *Figure 24: learners news and instruction*
@@ -162,6 +162,6 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 ## UI/UX patterns plan to adopt
 
-- **Class Finding Interface**: tuition requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
+- **Class Finding Interface**: Class requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
 
 - **Status Badges**: Adopting the class indicators by implementing a status labels (e.g., "Available", "Assigned") directly on the class cards. This allows tutors to  recognize whether a class is still open for application or already taken.
