@@ -9,7 +9,7 @@
   <br/><br/>
 
   <h1>🎓 TutorBridge – AI-Powered Tutoring Marketplace</h1>
-  <p><b>Đồ Án Nhập Môn Công Nghệ Phần Mềm (CS300) – Lớp 24C02</b></p>
+  <p><b>Đồ Án Nhập Môn Công Nghệ Phần Mềm – Lớp 24C02</b></p>
   <p><i>Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM – Khoa Công nghệ Thông tin</i></p>
 
 </div>
