@@ -31,11 +31,11 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 ## 3. Core Operational Workflows
 ```mermaid
 flowchart TD
-    subgraph Learner_Flow["Learner Workflow (100% Free Service)"]
+    subgraph Learner_Flow["Learner Workflow"]
         P1["Search via Filters or<br/>24/7 AI Chatbot"] --> P2["Inspect Verified Profiles<br/>& Ratings"]
-        P2 --> P3["Request 1 Trial Lessons<br/>on Tutor Calendar"]
+        P2 --> P3["Request Trial Lesson<br/>on Tutor Calendar"]
         P3 --> P4["Coordinate Details<br/>via Real-Time Chat"]
-        P4 --> P5["Complete Trial Lessons"] --> P6["Submit Star Rating<br/>& Review"]
+        P4 --> P5["Complete Trial Lesson"] --> P6["Submit Star Rating<br/>& Review"]
     end
     subgraph Tutor_Flow["Tutor & Class Marketplace Workflow"]
         T1["Switch to Tutor Mode &<br/>Format Bio with AI CV Assistant"] --> T2["Upload Student ID &<br/>Academic Transcripts"]
@@ -44,11 +44,12 @@ flowchart TD
         T3 -- "Approved" --> T4["Profile Listed &<br/>Class Board Unlocked"]
         T4 --> T5["Browse New Tuition<br/>Requests & Apply"]
         T5 --> T6{"Select Commission Plan"}
-        T6 -- "Prepaid (30% Discount)" --> T7["Pay 30% of First Month<br/>Tuition via QR"] --> T9["Unlock Learner<br/>Contact Details"]
-        T6 -- "Postpaid (Risk-Free)" --> T8["Complete 1-2 Trial Lessons"] --> T10["Pay 35% of First Month<br/>Tuition"] --> T9
-        T9 --> T11{"Learner Cancels<br/>Within 30 Days?"}
-        T11 -- "Objective Cancellation" --> T12["Submit Ticket → Deduct 30%/35%<br/>of Taught Sessions → Refund"]
-        T11 -- "Normal Continuation" --> T13["Proceed with<br/>Regular Schedule"]
+        T6 -- "Prepaid" --> T7["Pay 30% of First Month<br/>Tuition via QR"] --> T8["Unlock Learner<br/>Contact Details"]
+        T6 -- "Postpaid" --> T9["Unlock Learner<br/>Contact Details"] --> T10["Conduct 1-2 Trial Lessons"] --> T11["Pay 35% of First Month<br/>Tuition via QR"]
+        T8 --> T12{"Learner Cancels<br/>Within 30 Days?"}
+        T11 --> T12
+        T12 -- "Objective Cancellation" --> T13["Submit Ticket → Deduct 30%/35%<br/>of Taught Sessions → Refund"]
+        T12 -- "Normal Continuation" --> T14["Proceed with<br/>Regular Schedule"]
     end
 ```
 
