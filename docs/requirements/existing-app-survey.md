@@ -9,7 +9,8 @@
 **Overview:** Presents the core features of the platform and provides introductory information about the unit.
 
 ![Main Page Overview](./images/AnhSao/LandingPage.jpg)
-*Figure 1: The landing page interface.*
+
+<p align="center"><em>Figure 1: The landing page interface.</em></p>
 
 #### 2. Feature 1: Find a Tutor
 *This feature allows learners to quickly submit a tutoring request to the system.*
@@ -17,12 +18,14 @@
 The **Find Tutor** button allows users to fill in the requirements based on the student's specific needs.
 
 ![Find Tutor Button](./images/AnhSao/FindTutor.jpg)
-*Figure 2: The "Find Tutor" call-to-action button.*
+
+<p align="center"><em>Figure 2: The "Find Tutor" call-to-action button.</em></p>
 
 When click the button, a submission form appears. Learners are required to fill in basic contact details (**Name, Address, Phone number and tutoring requirements**). Once submitted, this request is officially posted on the platform.
 
 ![Tutor Finding Form](./images/AnhSao/TutorFinding.jpg)
-*Figure 3: The learners information and requirement submission form.*
+
+<p align="center"><em>Figure 3: The learners information and requirement submission form.</em></p>
 
 #### 3. Feature 2: Become a Tutor
 *This feature allows users to register as a tutor and accept classes that appear on their page.*
@@ -30,48 +33,60 @@ When click the button, a submission form appears. Learners are required to fill 
 The button allows tutors to fill in their information about themselves. Based on this information, the page will connect the tutor with a suitable class.
 
 ![Screenshot of Feature 1](./images/AnhSao/BeaTutor.jpg)
-*Figure 4: The "Be a tutor" button*
+
+<p align="center"><em>Figure 4: The "Be a tutor" button</em></p>
 
 This button is also their sign up button, which means the web only accept tutor account. When click the button, a submission form with some groups of information will appear and require the tutor to fill in. These group are: **Account information, Personal information, Verification photo, Educational background, Teaching information**.
 
 Form to fill the Account infomation
 
 ![Account information](./images/AnhSao/Accountinformation.jpg)
-*Figure 5: Account information group*
+
+<p align="center"><em>Figure 5: Account information group</em></p>
 
 Form to fill in the tutor personal information
 
 ![Personal information](./images/AnhSao/Personalinformation.jpg)
-*Figure 6: Personal information group*
+
+<p align="center"><em>Figure 6: Personal information group</em></p>
 
 This is the information to verify the previous information of the tutors.
 
 ![Verification photo](./images/AnhSao/Verificationphoto.jpg)
-*Figure 7: Verification photo group*
+
+<p align="center"><em>Figure 7: Verification photo group</em></p>
 
 The tutor enters their education level and learners will see it to choose who they want to teach their children.
 
 ![Education level](./images/AnhSao/Educationbackground1.jpg)
-*Figure 8: Education level group (1)*
+
+<p align="center"><em>Figure 8: Education level group (1)</em></p>
 
 And also need photos to verify the information are true or not
 
 ![Education level](./images/AnhSao/Educationbackground2.jpg)
-*Figure 9: Education level group (2)*
+
+<p align="center"><em>Figure 9: Education level group (2)</em></p>
 
 And finally, the teaching information so that they can filter out the field and level as well as area of the class. 
 
 ![Teaching information](./images/AnhSao/TeachingInformation1.jpg)
-*Figure 10: Education level group (1)*
+
+<p align="center"><em>Figure 10: Education level group (1)</em></p>
+
 ![Teaching information](./images/AnhSao/TeachingInformation2.jpg)
-*Figure 11: Education level group (2)*
+
+<p align="center"><em>Figure 11: Education level group (2)</em></p>
 
 The tutors' button and learners' button on the toolbar will include the two buttons mentioned above and the related information
 
 ![Tutor](./images/AnhSao/Tutor.jpg)
-*Figure 12: Tutor button*
+
+<p align="center"><em>Figure 12: Tutor button</em></p>
+
 ![Learners](./images/AnhSao/Parent.jpg)
-*Figure 13: learners' button*
+
+<p align="center"><em>Figure 13: learners' button</em></p>
 
 #### 4. Feature 3: Class finding feature
 *This feature for tutor to find and take the suitable class for themself.*
@@ -79,7 +94,8 @@ The tutors' button and learners' button on the toolbar will include the two butt
 This section displays  class information, such as the subject, address, schedule, and salary. Based on these details, tutors can evaluate and choose the class that best fits their needs.
 
 ![ClassFinding](./images/AnhSao/FindClass.jpg)
-*Figure 14: Class finding page*
+
+<p align="center"><em>Figure 14: Class finding page</em></p>
 
 ## 2. Thanh Tai Tutor
 
@@ -88,7 +104,8 @@ This section displays  class information, such as the subject, address, schedule
 **Overview:** Presents the core features of the platform and provides an introduction.
 
 ![Main Page Overview](./images/ThanhTai/LandingPage.jpg)
-*Figure 15: The landing page interface.*
+
+<p align="center"><em>Figure 15: The landing page interface.</em></p>
 
 #### 2. Feature 1: Become a Tutor
 *Register to become a tutor of Thanh Tai center*
@@ -96,26 +113,33 @@ This section displays  class information, such as the subject, address, schedule
 There will be no account management system in this website. When clicking on this button, a registration form  will appear.
 
 ![TutorButton](./images/ThanhTai/BecomeATutor.jpg)
-*Figure 16: The landing page interface.*
+
+<p align="center"><em>Figure 16: The landing page interface.</em></p>
 
 The form require tutors to fill in personal information, education background, their fields, preferred classes, times and teaching areas.
 
 ![FormInterface](./images/ThanhTai/Form1.jpg)
-*Figure 17: Form Interface 1*
+
+<p align="center"><em>Figure 17: Form Interface 1</em></p>
+
 ![FormInterface](./images/ThanhTai/Form2.jpg)
-*Figure 18: Form Interface 2*
+
+<p align="center"><em>Figure 18: Form Interface 2</em></p>
+
 ![FormInterface](./images/ThanhTai/Form3.jpg)
-*Figure 19: Form Interface 3*
+
+<p align="center"><em>Figure 19: Form Interface 3</em></p>
 
 #### 3. Feature 2: Class finding feature
 *Class searching feature for tutors*
 
-In this feature, the site provides tutors information about classes, detailed items show in *Figure 20* and tutors will choose the class based on their preference.
+In this feature, the site provides tutors information about classes, detailed items show in Figure 20 and tutors will choose the class based on their preference.
 
 ![ClassFinding](./images/ThanhTai/FindingClass.jpg)
-*Figure 20: Class Fiding Interface*
 
-> The class will show that is there any tutor took the class already.
+<p align="center"><em>Figure 20: Class Fiding Interface</em></p>
+
+The class will show that is there any tutor took the class already.
 
 #### 4. Feature 3: All the rest features
 *All the rest features in the function bar*
@@ -123,20 +147,28 @@ In this feature, the site provides tutors information about classes, detailed it
 This site doesn't have any features for learners to post requests; the only way is to connect directly with their support staff through phone numbers or email them and discuss their needs.
 
 ![Contact](./images/ThanhTai/Comunicate1.jpg)
-*Figure 21: Class Fiding Interface*
+
+<p align="center"><em>Figure 21: Class Fiding Interface</em></p>
+
 ![Contact](./images/ThanhTai/Comunicate2.jpg)
-*Figure 22: Class Fiding Interface*
+
+<p align="center"><em>Figure 22: Class Fiding Interface</em></p>
+
 ![Contact](./images/ThanhTai/Contact.jpg)
-*Figure 23: Class Fiding Interface*
+
+<p align="center"><em>Figure 23: Class Fiding Interface</em></p>
 
 And some features for news and instruction.
 
 ![News](./images/ThanhTai/Parents.jpg)
-*Figure 24: learners news and instruction*
-![News](./images/ThanhTai/Tutors.jpg)
-*Figure 25: Tutors news and instruction*
 
-## Common Features
+<p align="center"><em>Figure 24: learners news and instruction</em></p>
+
+![News](./images/ThanhTai/Tutors.jpg)
+
+<p align="center"><em>Figure 25: Tutors news and instruction</em></p>
+
+## 3. Common Features
 
 Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share the common core features:
 
@@ -148,7 +180,7 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 - Target Audience: Both cater to a dual user base of learners and tutors, even though their methods for handling learners requests differ.
 
-## Our app will do differently or better
+## 4. Our app will do differently or better
 
 - **AI CV Assistant**: Automatically structures raw academic notes and test scores into professional, readable tutor CV, saving tutors time on profile creation.
 
@@ -160,7 +192,7 @@ Based on the survey of Anh Sao Tutor and Thanh Tai Tutor, both platforms share t
 
 - **Multi-Step Registration**: Instead of using one long page like Anh Sao Tutor, we will break the registration process into smaller steps. We will also add a progress bar so tutors know how much is left. This makes filling out the form easier and less overwhelming.
 
-## UI/UX patterns plan to adopt
+## 5. UI/UX patterns plan to adopt
 
 - **Class Finding Interface**: Class requests are displayed as individual cards highlighting key details (subject, location, schedule, salary)
 

@@ -1,19 +1,15 @@
 # B - Project Proposal: TutorBridge
->**Author**: Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Thúy Hiền | **Editor**: Nguyễn Hồ Quang Hiển
-
----
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
 
 ## 1. Introduction
 In Vietnam, the demand for private tutoring has been growing rapidly. Many parents actively look for 1-on-1 tutors to help their children understand difficult school subjects, improve test scores, and prepare for important exams. At the same time, many university students and teachers want part-time tutoring jobs to earn extra income and gain valuable experience.
 
 However, finding the right tutor or student remains difficult and stressful. Most people still connect through unmoderated social media groups or traditional tutoring centers. On social media, parents cannot verify whether a tutor's student card, university degree, or grades are real. On the other hand, traditional agencies often charge tutors high upfront commissions with little support or protection if a class gets cancelled.
 
-**TutorBridge** is built to solve these problems by providing a direct, safe, and transparent online matching platform:
+**Tutor Bridge** is built to solve these problems by providing a direct, safe, and transparent online matching platform:
 * **For Learners:** Free to search, filter, and view verified tutor profiles (with checked tutor IDs and transcripts). Learners can easily book trial lessons and chat with tutors directly on the platform.
 * **For Tutors:** A reliable marketplace to find teaching jobs with clear policies and class protection during their first month.
 * **AI Assistance:** A smart AI consultant helps learners quickly find suitable tutors using conversational questions, while an AI CV assistant helps student tutors turn their raw credentials into clean, professional profiles.
-
----
 
 ## 2. Target Users and Environments
 ### 2.1. Target Actors
@@ -26,8 +22,6 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 * **Client Devices & Operating Systems:** Desktop and laptop browsers (Windows, macOS, Linux) for administrative verification and profile onboarding; mobile browsers (iOS, Android) for responsive browsing, chat, and QR payment processing.
 * **Supported Web Browsers:** Modern stable releases of Google Chrome, Apple Safari, Microsoft Edge, and Mozilla Firefox.
 
----
-
 ## 3. Core Operational Workflows
 ```mermaid
 flowchart TD
@@ -37,6 +31,7 @@ flowchart TD
         P3 --> P4["Coordinate Details<br/>via Real-Time Chat"]
         P4 --> P5["Complete Trial Lesson"] --> P6["Submit Star Rating<br/>& Review"]
     end
+
     subgraph Tutor_Flow["Tutor & Class Marketplace Workflow"]
         T1["Switch to Tutor Mode &<br/>Format Bio with AI CV Assistant"] --> T2["Upload Student ID &<br/>Academic Transcripts"]
         T2 --> T3{"Admin Review"}
@@ -44,12 +39,18 @@ flowchart TD
         T3 -- "Approved" --> T4["Profile Listed &<br/>Class Board Unlocked"]
         T4 --> T5["Browse New Tuition<br/>Requests & Apply"]
         T5 --> T6{"Select Commission Plan"}
-        T6 -- "Prepaid" --> T7["Pay 30% of First Month<br/>Tuition via QR"] --> T8["Unlock Learner<br/>Contact Details"]
-        T6 -- "Postpaid" --> T9["Unlock Learner<br/>Contact Details"] --> T10["Conduct 1-2 Trial Lessons"] --> T11["Pay 35% of First Month<br/>Tuition via QR"]
-        T8 --> T12{"Learner Cancels<br/>Within 30 Days?"}
-        T11 --> T12
-        T12 -- "Objective Cancellation" --> T13["Submit Ticket → Deduct 30%/35%<br/>of Taught Sessions → Refund"]
-        T12 -- "Normal Continuation" --> T14["Proceed with<br/>Regular Schedule"]
+        T6 -- "Prepaid" --> T7["Pay 30% of First Month Tuition via QR"]
+        T7 --> T9["Unlock Learner<br/>Contact Details"]
+
+        T6 -- "Postpaid" --> T9
+        T9 --> T8["Complete 1-2 Trial Lessons"]
+        T8 --> T10["Pay 35% of First Month Tuition"]
+
+        T9 --> T11{"Learner Cancels<br/>Within 30 Days?"}
+        T10 --> T11
+
+        T11 -- "Objective Cancellation" --> T12["Submit Ticket → Deduct 30%/35%<br/>of Taught Sessions → Refund"]
+        T11 -- "Normal Continuation" --> T13["Proceed with<br/>Regular Schedule"]
     end
 ```
 
@@ -73,9 +74,11 @@ Learners select open slots on a tutor's availability profile to request 1 initia
 
 ### 4.6. Fee Payment Management and 30-Day Class Insurance
 The matching service is free for learners. Tutors pay a one-time brokerage fee through VietQR using either a 30% prepaid plan before receiving contact info, or a 35% postpaid plan settled after trial sessions. To protect tutors from early cancellations during the first month, the platform provides a **30-Day Class Insurance** policy:
-* If a learner cancels the class within the first 30 days due to objective reasons, TutorBridge only charges 30% (or 35%) of the tuition for the **actual number of sessions taught**.
+* If a learner cancels the class within the first 30 days due to objective reasons, Tutor Bridge only charges 30% (or 35%) of the tuition for the **actual number of sessions taught**.
 * The platform then **refunds the remaining difference** to the tutor (or a 100% refund if cancelled before the first session).
 * *Formula:* Refund Amount = Fee Paid - (Commission Rate * Sessions Taught * Fee per Session)
+
+---
 
 ### 4.7. Direct Messaging and Dispute Support Center
 Matched learners and tutors can message each other directly on the platform to clarify syllabus expectations, materials, and meeting addresses before the first session. For issues such as tutor no-shows, mismatched requirements, or early cancellations, either party can file a support ticket with evidence for administrative review and refund processing.
@@ -85,8 +88,6 @@ After completing trial or regular sessions, learners can submit 1-5 star ratings
 
 ### 4.9. AI Smart Consultant and CV Assistant
 The platform integrates LLM capabilities into two key user touchpoints: a conversational consultant that converts everyday search prompts from learners into filtered database queries, and an automated profile tool that turns rough academic notes into structured, readable tutor biographies.
-
----
 
 ## 5. AI-Powered Features
 ### 5.1. AI Smart Consultant
