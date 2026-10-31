@@ -8,8 +8,8 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-43-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-25%2F10%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Commits-44-blue?style=flat-square&logo=git&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-31%2F10%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
@@ -30,8 +30,8 @@
 
 ---
 
-> 📌 **Giai đoạn hiện tại:** **PA01 – Project Proposal & Environment Setup** (Hoàn thành)  
-> 🕒 **Cập nhật lần cuối:** **00:12 – 25/10/2026**
+> 📌 **Giai đoạn hiện tại:** **PA02 – Project Plan, Vision Document & Spec Kit Initialization** (Đang tiến hành)  
+> 🕒 **Cập nhật lần cuối:** **16:00 – 31/10/2026**
 
 ---
 
@@ -45,13 +45,14 @@
 
 ---
 
-## 📅 NHẬT KÝ HỌP NHÓM (MEETINGS LOG – SPRINT 1)
+## 📅 NHẬT KÝ HỌP NHÓM (MEETINGS LOG)
 
 | Buổi | Ngày họp | Nội dung chính | Trạng thái |
 | :-: | :-: | :--- | :-: |
 | **01** | **15/10/2026** | Xác định chủ đề dự án (Tutor Bridge); phác thảo 8–10 nhóm chức năng, tính năng AI cốt lõi và khảo sát các nền tảng đối thủ tương tự. |  Hoàn thành |
 | **02** | **19/10/2026** | Phân chia vai trò (Lead Roles), phân rã task trên Notion; tinh chỉnh lại danh mục tính năng theo góp ý của Giảng viên sau buổi Meeting 1. |  Hoàn thành |
 | **03** | **22/10/2026** | Họp tập trung: trao đổi, rà soát đối chiếu và tiếp tục hoàn thiện các task được giao trong PA01. Làm phần review cho sprint hiện tại và planning cho sprint tiếp theo. |  Hoàn thành |
+| **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Đang tiến hành |
 
 ---
 
@@ -90,7 +91,7 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (tương ứng
   - Khảo sát các nền tảng tương tự (Gia sư Ánh Sao, Gia sư Thành Tài).
   - Thiết lập Team Contract, phân công vai trò, cấu trúc Git repo và xác thực công cụ AI coding.
 
-- [ ] **PA02 – Sprint 2 (2–3 tuần): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit**
+- [ ] 🟡 **PA02 – Sprint 2 (2–3 tuần): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit** *(Đang tiến hành)*
   - Xây dựng Project Plan sơ bộ (mục tiêu, phạm vi, quản lý rủi ro, kế hoạch build).
   - Soạn thảo Vision Document (Problem Statement, Product Position, Stakeholders, Non-Functional Requirements).
   - Khởi tạo Spec Kit trong thư mục `src/`, hoàn thành tài liệu `constitution.md` và training Spec Kit.
