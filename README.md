@@ -8,8 +8,8 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-44-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-31%2F10%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Commits-45-blue?style=flat-square&logo=git&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-04%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
@@ -31,7 +31,7 @@
 ---
 
 > 📌 **Giai đoạn hiện tại:** **PA02 – Project Plan, Vision Document & Spec Kit Initialization** (Đang tiến hành)  
-> 🕒 **Cập nhật lần cuối:** **16:00 – 31/10/2026**
+> 🕒 **Cập nhật lần cuối:** **16:30 – 04/11/2026**
 
 ---
 
@@ -52,7 +52,8 @@
 | **01** | **15/10/2026** | Xác định chủ đề dự án (Tutor Bridge); phác thảo 8–10 nhóm chức năng, tính năng AI cốt lõi và khảo sát các nền tảng đối thủ tương tự. |  Hoàn thành |
 | **02** | **19/10/2026** | Phân chia vai trò (Lead Roles), phân rã task trên Notion; tinh chỉnh lại danh mục tính năng theo góp ý của Giảng viên sau buổi Meeting 1. |  Hoàn thành |
 | **03** | **22/10/2026** | Họp tập trung: trao đổi, rà soát đối chiếu và tiếp tục hoàn thiện các task được giao trong PA01. Làm phần review cho sprint hiện tại và planning cho sprint tiếp theo. |  Hoàn thành |
-| **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Đang tiến hành |
+| **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Hoàn thành |
+| **05** | **04/11/2026** | **Họp chuẩn bị báo cáo tiến độ (Giảng viên: Thầy Thanh):** Cả nhóm chuẩn bị nội dung theo yêu cầu (rà soát sơ đồ Use Case, xây dựng đặc tả Use Case, thiết kế UI Prototype ban đầu); hoàn thiện Weekly Report cho Tuần 1 của PA02; hoàn tất và kiểm thử bản Web HTML Prototype tương tác đầy đủ để trình bày trước lớp. |  Hoàn thành |
 
 ---
 
