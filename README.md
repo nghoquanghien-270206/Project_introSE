@@ -54,6 +54,7 @@
 | **03** | **22/10/2026** | Họp tập trung: trao đổi, rà soát đối chiếu và tiếp tục hoàn thiện các task được giao trong PA01. Làm phần review cho sprint hiện tại và planning cho sprint tiếp theo. |  Hoàn thành |
 | **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Hoàn thành |
 | **05** | **04/11/2026** | **Họp chuẩn bị báo cáo tiến độ (Giảng viên: Thầy Thanh):** Cả nhóm chuẩn bị nội dung theo yêu cầu (rà soát sơ đồ Use Case, xây dựng đặc tả Use Case, thiết kế UI Prototype ban đầu); hoàn thiện Weekly Report cho Tuần 1 của PA02; hoàn tất và kiểm thử bản Web HTML Prototype tương tác đầy đủ để trình bày trước lớp. |  Hoàn thành |
+| **06** | **07/11/2026** | **Họp Weekly Scrum #2 & Rà soát tiến độ Sprint 2 (PA02):** Tiếp thu ý kiến góp ý của Thầy Thanh sau buổi học; rà soát tiến độ hoàn thành các task (A1–D2); triển khai chi tiết các tài liệu Project Plan, Vision Document và cấu hình Spec Kit (`constitution.md`). | 🗓️ Đã lên lịch |
 
 ---
 
