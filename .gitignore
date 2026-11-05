@@ -11,3 +11,7 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local scripts & logs
+build_finetuned.js
+*.log
