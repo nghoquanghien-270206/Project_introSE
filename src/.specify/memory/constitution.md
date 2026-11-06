@@ -14,7 +14,7 @@ Sync Impact Report:
   * Platform Security, Data Protection & Secrets Management
   * Financial Policies, Commission Models & 30-Day Insurance (Standardized 1 trial lesson)
   * AI Governance, Safety & Liability Boundaries
-  * Development Workflow, Quality Gates & Definition of Done (Relaxed peer review for docs/tooling setup)
+  * Development Workflow, Quality Gates & Definition of Done (Mandatory peer review for feature code and shared governance documents; review exemption limited strictly to personal/minor docs)
   * Governance
 - Removed sections: Placeholder comments, scaffold examples, and pending clarification notices.
 - Follow-up TODOs: None. Officially ratified by team consensus on 2026-11-06.
@@ -90,7 +90,9 @@ Artificial Intelligence features are strictly bounded to productivity augmentati
 ### VII. Test-Driven Verification, Peer Review & Definition of Done (DoD)
 All deliverables across software artifacts, documentation, and source code MUST satisfy rigorous quality gates:
 - **Automated Verification**: Backend endpoints and frontend components MUST be accompanied by unit, integration, and contract tests validating acceptance criteria before deployment.
-- **Pull Request & Peer Review Guidelines**: Direct commits to the `main` branch are strictly prohibited. All work MUST be developed on dedicated branches (e.g., `feat/*`, `docs/*`, `chore/*`). Feature implementations and production code changes SHOULD receive at least 1 approving peer review before merging into `main`. To avoid development bottlenecks, personal documentation updates, experimental work, and tooling/environment setup configurations are EXEMPT from mandatory blocking peer reviews and may be merged directly by the author after self-verification.
+- **Pull Request & Peer Review Guidelines**: Direct commits to the `main` branch are strictly prohibited. All work MUST be developed on dedicated branches (e.g., `feat/*`, `docs/*`, `chore/*`). 
+  * **Mandatory Review (Blocking Quality Gate)**: All production code, feature implementations, and shared team governance documents (including `constitution.md`, team contracts, coding conventions, architectural specifications, and database schema definitions) MUST receive at least 1 approving peer review comment before merging into `main`. No member may unilaterally alter shared governance rules or bypass review checks.
+  * **Exempt from Blocking Review**: Truly personal documentation (individual study summaries, temporary draft notes, or non-shared scratch files) and non-breaking local tooling adjustments are exempt from mandatory blocking peer reviews and may be merged directly by the author after self-verification.
 - **Attribution Metadata**: Every official specification, report, and architecture document MUST include `Author | Reviewer | Editor` attribution metadata in compliance with course submission standards.
 - **Definition of Done (DoD)**: A task is considered "Done" ONLY when:
   1. Code or documentation conforms to repository layout and English Markdown standards.
@@ -161,7 +163,7 @@ All deliverables across software artifacts, documentation, and source code MUST 
    - `feat/*`: Feature development branches created from latest `main`.
    - `docs/*`: Documentation and report branches.
    - `fix/*`: Bug fix and defect remediation branches.
-   - Every developer MUST run `git pull origin main` prior to commencing daily work. Feature branches SHOULD receive peer review prior to merging, while personal documentation and tooling setup branches are exempt.
+   - Every developer MUST run `git pull origin main` prior to commencing daily work. Feature branches and shared team governance documents MUST receive at least 1 peer review comment and approval prior to merging into `main`. Only personal documentation and non-breaking local tooling setup branches are exempt.
 
 2. **Scrum Cadence & Ceremonies**:
    - The project operates in 2–3 week Sprints aligned with course Project Assignments (PA1 to PA5).
