@@ -35,3 +35,49 @@ flowchart TD
 4. The application remains *Pending* until an administrator reviews the submitted documents.
 5. If rejected, the applicant receives feedback and can edit and resubmit the application.
 6. If approved, the tutor's status becomes *Verified*, and Tutor Mode and Class Board access are enabled.
+
+### Workflow 2: lass Application, Trial Booking & Fee Settlement
+
+**Objective:** Illustrate the main Tutor Bridge matching workflow, from a learner posting a class request and verified tutors applying, through trial lesson scheduling and class confirmation, to brokerage fee settlement and email notifications.
+
+**Actors**
+
+- **Learner:** Posts a class request, provides weekly availability, and confirms the proposed trial lesson.
+- **Verified Tutor:** Applies for a class, proposes a trial lesson time, confirms the class, and selects a brokerage fee plan.
+- **System:** Maintains application statuses, manages scheduling and payment records, and sends email notifications.
+
+```mermaid
+flowchart TD
+    A([Start]) --> B["Learner Posts a Class Request"]
+    B --> C["Learner Provides Weekly Availability (At Least 2 Days)"]
+    C --> D["Verified Tutors Apply for the Class"]
+    D --> E["System Keeps Applications Pending"]
+    E --> F["Tutor Selects an Available Time and Proposes a Trial Lesson"]
+    F --> G["System Notifies Learner"]
+    G --> H{"Learner Confirms Trial Schedule?"}
+    H -->|No| I["Revise Proposed Time"]
+    I --> F
+    H -->|Yes| J["Trial Lesson Is Scheduled"]
+    J --> K["Tutor and Learner Proceed with Trial Lesson"]
+    K --> L{"Class Successfully Confirmed?"}
+    L -->|No| M["Application Remains Pending or Matching Continues"]
+    M --> E
+    L -->|Yes| N["System Marks Class as Filled"]
+    N --> O["Email Remaining Pending Tutors: Class Already Taken"]
+    O --> P["Tutor Selects Brokerage Fee Plan"]
+    P --> Q{"Payment Plan?"}
+    Q -->|Prepaid 30%| R["Pay via VietQR Before Learner Contact Details Are Released"]
+    Q -->|Postpaid 35%| S["Pay via VietQR After Trial Lesson(s)"]
+    R --> T["System Records Payment and Sends Email Receipt"]
+    S --> T
+    T --> U["System Sends Class Confirmation Email"]
+    U --> V([End])
+```
+
+### Workflow Description
+
+1. The learner posts a class request and provides available days and hours for the week (at least two days).
+2. Verified tutors apply, and the system keeps their applications in a pending state.
+3. A tutor chooses a time from the learner's availability and proposes a trial lesson. The learner confirms the proposed schedule, or the tutor revises it.
+4. Following the trial lesson, the learner and tutor confirm whether the class will proceed. If a tutor is successfully confirmed, the system marks the class as filled and emails other pending applicants that the position has been taken.
+5. The tutor settles the brokerage fee through VietQR using either the **30% prepaid** option or the **35% postpaid** option. The system records the payment and sends relevant confirmation emails.
