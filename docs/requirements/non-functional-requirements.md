@@ -1,4 +1,4 @@
-## 6. Non-Functional Requirements — Tutor Bridge
+## 6. Non-Functional Requirements
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
 This section defines the non-functional requirements of the Tutor Bridge system, including applicable standards, performance, security, platform compatibility, and other quality attributes.
