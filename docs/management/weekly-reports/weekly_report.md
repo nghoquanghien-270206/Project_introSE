@@ -61,7 +61,7 @@ None
 
     * To-do Tasks:
         * Task A3 (Risk Management): Work with Quang Hiển to list potential project risks (such as tutor verification and refund disputes) and write mitigation plans.
-        * Task B1 (System Vision): Write the project overview, problem statement, and user descriptions (Learner, Tutor, Admin) for the RUP Vision document.
+        * Task B1 (System Vision): Write the project overview, problem statement, and user descriptions (Learner, Tutor, Admin) for the Vision document.
         * Task B2 (Use Case Model): Write brief descriptions and define actor relationships for all 15 use cases based on our finalized diagram.
         * Presentation prep: Check the Use Case flows against Trọng Nhân's UI mockups and prepare slides for the meeting with Mr. Thanh tomorrow.
 
