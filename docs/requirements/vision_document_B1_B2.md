@@ -13,7 +13,7 @@ In Vietnam, many parents and students look for 1-on-1 tutors to help with school
 
 However, both sides face big issues with the current options:
 * **Parents and students** usually find tutors through unmoderated Facebook groups. It is almost impossible to know if a tutor's student card, degree, or grades are real.
-* **Student tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with no refund protection if the class is cancelled early.
+* **Student tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with vague refund policies if the class is cancelled early.
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
 * **Verified Tutor Profiles:** Admins check student cards, grades, and certificates before publishing any tutor profile.
@@ -45,7 +45,7 @@ However, both sides face big issues with the current options:
 #### Problem 2: University Students and Tutors Looking for Classes
 | Element | Description |
 | :--- | :--- |
-| **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and zero protection when classes are cancelled early. |
+| **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
 | **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
 | **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (paying only after trial lessons), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
