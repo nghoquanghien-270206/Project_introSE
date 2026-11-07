@@ -144,30 +144,32 @@ TutorBridge is an online web application that connects learners and tutors direc
 
 ## 5. Product Features
 
-### 5.1. Authentication & Dual-Role Switching
+### 5.1. Core Functional Groups
+
+#### 5.1.1. Authentication & Dual-Role Switching
 This feature allows users to sign up and log in securely using Google OAuth or email verification via OTP, and easily recover their accounts through email if they forget their passwords. Once logged in, users who are verified tutors can toggle between "Learner Mode" and "Tutor Mode" directly on the top navigation bar without creating multiple accounts. We need this because email OTP is free, easy to use for everyone without installing extra chat apps, and university students often tutor one subject while hiring a tutor for another. All users enjoy safe login and quick password recovery, while student tutors benefit from managing both their learning and teaching activities under a single account.
 
-### 5.2. Tutor Onboarding & Academic Verification
+#### 5.1.2. Tutor Onboarding & Academic Verification
 Students who want to become tutors fill in their personal information, university major, GPA, and teaching subjects, and upload photos of their student ID cards and official academic transcripts. System administrators inspect these uploaded proofs through a backend dashboard to either approve the profile or reject it with specific feedback. This check is essential to keep fake degrees, fake information, and unqualified tutors completely off the platform. Learners and parents gain total confidence that their tutor's academic background is genuine, while qualified student tutors gain credibility without having to visit a physical center.
 
-### 5.3. Multi-Criteria Search & Class Board
+#### 5.1.3. Multi-Criteria Search & Class Board
 Learners can filter tutors by subject, grade level, district, and hourly budget, or post tuition requests to a public Class Board where verified tutors can apply. When multiple tutors apply for the same class, the system keeps their applications on hold until one tutor officially confirms the class, then automatically emails the remaining pending tutors to let them know the class has already been taken. Having both direct search and an organized application queue prevents confusion and ensures tutors are not left waiting without an answer. Parents easily find suitable tutors that fit their budget, while tutors get clear status updates on every class they apply for.
 
-### 5.4. Trial Booking & Calendar Management
+#### 5.1.4. Trial Booking & Calendar Management
 Instead of tutors listing their own open slots, learners provide their available days and hours during the week (requiring at least 2 free days) so these options are displayed on the tutor's interface. The tutor then picks a suitable time slot from the learner's available schedule to set a trial date, and the system sends a notification back to the learner to confirm the final trial lesson. Coordinating schedules through back-and-forth messages often causes confusion and delays when trying to find a time that works for both sides. This booking flow helps learners and tutors agree on a trial session quickly and keeps their weekly schedules clear and synchronized.
 
-### 5.5. Fee Settlement & Class Insurance
+#### 5.1.5. Fee Settlement & Class Insurance
 Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid option before receiving student contact info or a 35% postpaid option after trial lessons, with automated email notifications sent for payment receipts and class confirmations. If a class stops early within the first month due to objective reasons, the platform calculates a fair refund by only charging commission on sessions actually taught. Traditional centers take 35%–40% fees upfront and refuse to return money when parents cancel, which puts student tutors in a very risky financial situation. Tutors are fully protected against losing their hard-earned money, while the platform maintains a fair, transparent revenue model.
 
-### 5.6. Direct In-App Messaging
+#### 5.1.6. Direct In-App Messaging
 Matched learners and tutors can send direct text messages to each other within the platform before their first session. The chat interface lets both sides discuss textbook requirements, learning goals, specific student weaknesses, and exact meeting locations. Having a dedicated in-app chat keeps personal phone numbers private initially and helps both parties get aligned before meeting in person. Learners feel comfortable asking questions about the tutor's teaching plan, and tutors can prepare suitable study materials before the first lesson.
 
-### 5.7. Dispute Support Center
+#### 5.1.7. Dispute Support Center
 When problems happen (such as a tutor skipping class without notice, poor teaching quality, or a class stopping early), either the learner or the tutor can submit a support ticket with attached evidence. To protect user privacy, administrators do not directly access private chat logs; instead, they review the submitted ticket and the evidence provided by both sides to make fair decisions, approve VietQR refund transfers, and send an email reply explaining the final resolution. Disagreements happen in private tutoring, and having an official dispute workflow prevents unresolved conflicts and unfair financial losses. Both parties have a reliable safety net with clear email updates, and administrators have an organized queue to handle complaints quickly and fairly.
 
-### 5.8. Verified Rating & Reputation System
+#### 5.1.8. Verified Rating & Reputation System
 After completing a trial lesson or regular teaching period, learners can submit a 1-to-5 star rating and write comments about the tutor's punctuality, attitude, and teaching effectiveness. The platform calculates an average rating score and awards "Featured Tutor" badges to tutors with consistently high ratings. Real feedback helps the community reward dedicated tutors and filters out unreliable ones over time. Parents make informed hiring choices based on honest reviews from other students, and hard-working tutors get recognized with higher profile visibility.
 
-### 5.9. AI Smart Consultant & CV Assistant
+#### 5.1.9. AI Smart Consultant & CV Assistant
 This feature integrates Google Gemini Pro into two practical tools: a conversational chatbot that turns natural language questions into database search filters for parents, and a profile writing helper that formats rough tutor notes into clean biographical summaries. Both tools only generate advisory text and cannot modify the database directly. Writing an attractive teaching CV is hard for first-year university students, and typing multiple search filters can be confusing for non-tech-savvy parents. Parents find matching tutors quickly just by chatting naturally, and student tutors save time presenting their skills in a clear, professional way.
 
