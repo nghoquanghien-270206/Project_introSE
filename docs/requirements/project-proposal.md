@@ -58,7 +58,7 @@ flowchart TD
 
 ## 4. Key Features
 ### 4.1. Authentication and Identity Management
-Users can register and authenticate using Google OAuth or their mobile phone number verified via SMS OTP. The module handles session tokens, password resets, and initial account setup. Requiring phone verification limits duplicate accounts and establishes a reliable contact channel for payment notices and schedule updates.
+Users can register and authenticate using Google OAuth or their mobile phone number verified via OTP sent through a Telegram Bot. The module handles session tokens, password resets, and initial account setup. Requiring phone verification with Telegram Bot OTP limits duplicate accounts, eliminates telecommunications SMS costs, and establishes a reliable contact channel for payment notices and schedule updates.
 
 ### 4.2. Profile Management and Dual-Role Switching
 Users manage personal information, update contact details, and change avatars within account settings. Once a user receives tutor approval from an administrator, a mode switch (`Learner Mode <-> Tutor Mode`) appears on the navigation bar. This enables university students who tutor to also hire instructors for other subjects using a single account.
