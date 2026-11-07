@@ -19,8 +19,8 @@ Software projects always face uncertainties, especially for a student team balan
 
 ### 3. Third-Party API Rate Limits and Quotas (Gemini AI & Supabase Free Tier)
 * **Description:** During classroom demos or testing sessions, our backend might hit Google Gemini Pro rate limits (requests per minute) or run into free-tier storage restrictions on Supabase, causing application errors.
-* **Mitigation:** We activated the 18-month Reliance Jio promotion for Gemini Pro, and we cache frequent search responses locally. We also write safe API wrapper functions with automatic retries and exponential backoff to handle temporary network hiccups.
-* **Contingency:** We built a graceful fallback mechanism into the UI. If the Gemini AI service is temporarily slow or unreachable, the application smoothly displays traditional dropdown search filters so users can still find tutors without any crashes.
+* **Mitigation:** We activated the 18-month Reliance Jio promotion for Gemini Pro, and we cache frequent search responses locally. We also set up automatic retries to handle temporary network errors.
+* **Contingency:** We built a backup plan into the UI. If the Gemini AI service is temporarily slow or unreachable, the application smoothly switches back to normal dropdown search filters so users can still find tutors without any crashes.
 
 ### 4. Git Merge Conflicts and Technical Debt
 * **Description:** Having four developers working simultaneously on documentation, frontend pages, and backend APIs can lead to severe Git merge conflicts and broken builds right before submission deadlines.
@@ -31,9 +31,10 @@ Software projects always face uncertainties, especially for a student team balan
 
 ## 3.2.2. Risk Analysis Matrix
 
-| Risk ID | Risk Name | Category | Likelihood | Impact | Severity | Mitigation Strategy (Phòng ngừa) | Contingency Plan (Kế hoạch ứng phó) |
+| Risk ID | Risk Name | Category | Likelihood | Impact | Severity | Mitigation Strategy | Contingency Plan |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
-| **RSK-01** | Scope Creep | Management | Medium | High | **High** | Strictly adhere to the MVP defined in `constitution.md`; cap AI features to advisory queries only. | Postpone non-essential features to future sprints; fall back to traditional UI filters. |
-| **RSK-02** | Member Unavailability | Team / HR | High | Medium | **High** | Break tasks into small 4–8h cards on Notion; enforce internal deadlines 48h early; conduct 2 stand-ups/week. | Notify 24h in advance; Team Leader redistributes critical tasks according to Team Contract. |
-| **RSK-03** | Third-Party API Rate Limits | Technical | Medium | High | **High** | Utilize verified developer promotional tier; implement local caching and request retry logic. | Graceful degradation in UI: seamlessly switch to standard multi-criteria dropdown search. |
-| **RSK-04** | Git Merge Conflicts | Process | High | Medium | **Medium** | Prohibit direct `main` commits; enforce branch conventions (`feat/*`, `docs/*`); require 1 peer review per PR. | Resolve conflicts collaboratively in offline co-working sessions with Technical Lead guidance. |
+| **RSK-01** | Scope Creep | Management | Medium | High | **High** | Follow the MVP scope in `constitution.md`; limit AI features to search queries and profile drafting only. | Move non-essential features to future sprints; fall back to normal UI forms and filters. |
+| **RSK-02** | Member Unavailability | Team / HR | High | Medium | **High** | Break tasks into small 4–8h cards on Notion; set internal deadlines 48h early; run 2 stand-ups per week. | Notify the team 24h in advance; Team Leader reassigns urgent tasks based on the Team Contract. |
+| **RSK-03** | Third-Party API Rate Limits | Technical | Medium | High | **High** | Use our 18-month Gemini Pro student promo; cache common search results and add automatic request retries. | Switch to normal multi-criteria dropdown filters in the UI if AI is slow or down. |
+| **RSK-04** | Git Merge Conflicts | Process | High | Medium | **Medium** | Block direct `main` commits; use branch naming rules (`feat/*`, `docs/*`); require 1 peer review per PR. | Fix conflicts together during offline team meetings with help from the Technical Lead. |
+
