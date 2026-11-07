@@ -23,7 +23,7 @@ However, both sides face big issues with the current options:
 * **Email Verification & Automated Alerts:** Users sign in with Google or verify their accounts via Email OTP, and receive automated emails for password recovery, fee payments, class confirmations, and dispute updates.
 
 ### 1.3. References
-* *CS300 / CSC13002 - Introduction to Software Engineering - PA2-2026*, Faculty of Information Technology, HCMUS.
+* *CSC13002 - Introduction to Software Engineering - PA2-2026*, Faculty of Information Technology, HCMUS.
 * [Team Contract](../management/team-contract.md), TutorBridge Team 10.
 * [System Constitution](../../src/.specify/memory/constitution.md), TutorBridge Governance & Architecture.
 * [Project Proposal](project-proposal.md) and [Existing App Survey](existing-app-survey.md), PA1 Deliverables.
@@ -71,7 +71,7 @@ However, both sides face big issues with the current options:
 | **Platform Administrator (Admin)** | Internal operations team managing day-to-day platform workflows. | Easy-to-use verification tools to check tutor IDs/transcripts, monitor VietQR transaction receipts, and quickly resolve dispute/refund claims. |
 | **Project Sponsors & Investors** | Project owners and financial supporters. | Platform growth, high user trust and retention, low running costs, and building a trusted user community. |
 | **Payment Gateway Provider (VietQR / Banking)** | Banking service that processes QR code transfers. | Fast and safe bank transfers, accurate transaction codes, zero payment leaks, and payment notifications. |
-| **Academic Instructors & TAs (HCMUS)** | Course evaluators for CS300. | Clean software design, proper Scrum workflow, good documentation, and solid teamwork. |
+| **Academic Instructors & TAs (HCMUS)** | Course evaluators for Introduction to Software Engineering. | Clean software design, proper Scrum workflow, good documentation, and solid teamwork. |
 | **Learners & Tutors (End Users)** | The main community using the platform. | Direct connections, verified credentials, zero hidden fees, and fair refund protections. |
 
 ### 3.2. User Summary
@@ -93,52 +93,51 @@ However, both sides face big issues with the current options:
 ### 3.4. Key User Needs & Solutions
 | ID | User Role | Problem / Need | How TutorBridge Solves It |
 | :--- | :--- | :--- | :--- |
-| **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student cards and transcripts before any profile goes live. |
+| **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student ID and qualifications before any profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
-| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay 35% fee only after completing 1-2 successful trial lessons. |
+| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay 35% fee only after completing 1 successful trial lessons. |
 | **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
-| **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Learners submit at least 2 free days/times per week, tutors pick a suitable slot on their interface, and the system notifies the learner to confirm the trial schedule. |
+| **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Learners submit at least 2 free days and times per week, tutors pick a suitable slot on their interface, and the system notifies the learner to confirm the trial schedule. |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
 
 ### 3.5. Alternatives and Competitors
-We compared TutorBridge with the major alternatives in the Vietnamese tutoring market, based on our PA1 survey:
+We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existing App Survey](existing-app-survey.md)) and unmoderated social media groups:
 
-| Criteria | Gia Sư Bảo Châu (Traditional Agency) | Blacasa (Online Tutoring App) | Facebook Groups (Group FB) | **TutorBridge (Our Platform)** |
+| Criteria | Gia Sư Ánh Sao | Gia Sư Thành Tài | Facebook Groups | **TutorBridge** |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tutor Verification** | High barrier; manual in-person checks; tutors must visit physical center. | Automated phone/email verification; degree check is basic. | Zero verification; high risk of fake profiles and scammers. | **Direct upload & admin check** of student cards, transcripts, and diplomas. |
-| **Search & Discovery** | Call staff to request; slow manual matching by center agents. | Mobile app search with preset filters; no conversational AI. | Messy post feeds; search is noisy and unorganized. | **Multi-criteria filters + 24/7 AI chatbot** understanding natural language queries. |
-| **Tutor Fee Structure** | 35%–40% mandatory upfront fee; tutor takes 100% financial risk. | High platform commission charged on every paid lesson. | 0% commission, but no payment safety or escrow. | **Choice of 30% prepaid or 35% postpaid** (paid only after trial lessons). |
-| **Cancellation & Refund Policy** | Very strict (few days only); difficult refund process; frequent disputes. | Platform credits refund; money remains locked in app wallet. | None; if a class cancels, tutors lose time and parents lose money. | **30-Day Class Insurance** with fair bank refunds based on actual taught sessions via VietQR. |
-| **Communication & Booking** | Unmonitored private phone calls or Zalo chats. | In-app messaging and lesson booking. | Direct messaging on Facebook/Zalo without safety rules. | **Integrated in-app chat** and structured trial booking (learners provide 2+ free days, tutors select, learners confirm). |
-| **Account Role Flexibility** | One fixed role per registration. | Separate student and tutor accounts. | N/A | **Dual-Role switching** (Learner and Tutor in one single account). |
+| **Account & Role System** | Only supports tutor accounts; learners have no accounts and cannot switch roles. | No user account system at all; users only fill out static submission forms. | Personal social media accounts; no tutoring management tools. | **Unified account with Dual-Role switching** (`Learner Mode` and `Tutor Mode`). |
+| **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding + AI CV Assistant** and strict admin check of student IDs and transcripts. |
+| **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
+| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Choice of 30% prepaid or 35% postpaid** (after trial) + **30-Day Class Insurance** via VietQR. |
+| **Communication & Trial Booking** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **In-app chat + structured trial booking** (learners submit 2+ free days, tutors pick, learners confirm). |
 
 ---
 
 ## 4. Product Overview
 
 ### 4.1. Product Perspective
-TutorBridge is an online web application that connects learners and tutors directly without middlemen. The system is built with three main parts (Frontend, Backend, and Database) and connects to external services:
-* **Frontend:** Built with Next.js 15, React, and Tailwind CSS, providing a responsive interface for both desktop and mobile users.
-* **Backend:** Built with Python FastAPI to handle business logic, VietQR payment checks, and AI requests.
-* **Database & Storage:** Hosted on Supabase (PostgreSQL for structured data, Supabase Auth for login tokens, and Supabase Storage for private document uploads).
+TutorBridge is an online web application that connects learners and tutors directly without middlemen. Based on our PA1 architecture, the system is built with three main parts and connects to external services:
+* **Frontend:** Built with Next.js 15, Tailwind CSS, and shadcn/ui, providing a responsive interface for both desktop/laptop browsers (Windows, macOS, Linux) and mobile browsers (iOS, Android).
+* **Backend:** Built with Python FastAPI, communicating with the frontend via RESTful APIs to handle business logic, VietQR payment processing, and AI requests.
+* **Database & Storage:** Hosted on Supabase (PostgreSQL for structured data and Object Storage for uploaded verification documents).
 * **External Services:**
-  * **VietQR:** Provides automated QR codes for instant bank payments and refund transfers.
-  * **Email Service API (Resend / Brevo):** Sends free automated emails for account OTP verification, password resets, payment notifications, class confirmation updates, and dispute feedback.
-  * **Google Gemini Pro API:** Powers the conversational search consultant and the tutor profile CV assistant.
+  * **VietQR:** Generates QR codes for receiving tutor commission fees and processing class insurance refunds.
+  * **Email Service:** Sends automated emails for account OTP verification, password recovery, payment receipts, class confirmation updates, and support ticket replies.
+  * **Google Gemini API:** Powers the AI Smart Consultant for learners and the AI CV Assistant for tutors.
 
 ### 4.2. Assumptions & Dependencies
 
-#### Assumptions
-1. **Device & Internet Access:** Users have a desktop, laptop, tablet, or smartphone connected to the internet and know how to use a standard web browser.
-2. **VietQR / Mobile Banking:** Tutors and learners in Vietnam have active mobile banking applications capable of scanning VietQR codes for payment.
-3. **Active Email Address:** Users have a valid email account to receive verification OTPs, password reset links, and notifications about classes, payments, and support tickets.
-4. **Legitimate Academic Proof:** University students applying to tutor have valid physical or digital copies of their student cards, national IDs, and academic transcripts to submit for verification.
+#### 4.2.1. Assumptions
+1. **Device & Internet Access:** Users have a desktop, laptop, or mobile device (Windows, macOS, Linux, iOS, or Android) with an internet connection.
+2. **VietQR / Mobile Banking:** Tutors and learners have mobile banking apps that can scan VietQR codes for fee payments and refund transfers.
+3. **Active Email Address:** Users have a valid email account to receive verification OTPs, password reset links, and status notifications.
+4. **Academic Documents:** University students applying to become tutors have valid photos or scans of their student IDs and academic certificates/transcripts to upload for admin review.
 
-#### Dependencies
-1. **Third-Party Service Uptime:** TutorBridge relies on the availability of external cloud providers, including Supabase (database and storage), Google Gemini API (AI features), and Email API services (OTP and system notifications).
-2. **VietQR Banking Switch:** Automated payment confirmations depend on the normal operation of the National Payment Corporation of Vietnam (NAPAS) banking switch.
-3. **Web Browser Standards:** The frontend depends on modern browser engines supporting HTML5, ECMAScript 6+, CSS Flexbox/Grid, and WebSockets for real-time messaging.
+#### 4.2.2. Dependencies
+1. **External Cloud & AI Services:** TutorBridge depends on the uptime and availability of Supabase (PostgreSQL and Object Storage), Google Gemini API, and the email notification service.
+2. **VietQR Payment Service:** QR code generation and payment processing depend on the normal operation of the VietQR service and users' banking apps.
+3. **Supported Web Browsers:** As specified in PA1, the web application depends on modern stable releases of **Google Chrome, Apple Safari, Microsoft Edge, and Mozilla Firefox**.
 
 ---
 
@@ -147,29 +146,51 @@ TutorBridge is an online web application that connects learners and tutors direc
 ### 5.1. Core Functional Groups
 
 #### 5.1.1. Authentication & Dual-Role Switching
-This feature allows users to sign up and log in securely using Google OAuth or email verification via OTP, and easily recover their accounts through email if they forget their passwords. Once logged in, users who are verified tutors can toggle between "Learner Mode" and "Tutor Mode" directly on the top navigation bar without creating multiple accounts. We need this because email OTP is free, easy to use for everyone without installing extra chat apps, and university students often tutor one subject while hiring a tutor for another. All users enjoy safe login and quick password recovery, while student tutors benefit from managing both their learning and teaching activities under a single account.
+* Register and log in via Google OAuth or email OTP verification.
+* Recover forgotten passwords through automated email reset links.
+* Manage personal account details, contact information, and profile avatars.
+* Switch between `Learner Mode` and `Tutor Mode` on the navigation bar using a single account (unlocked after tutor verification).
 
 #### 5.1.2. Tutor Onboarding & Academic Verification
-Students who want to become tutors fill in their personal information, university major, GPA, and teaching subjects, and upload photos of their student ID cards and official academic transcripts. System administrators inspect these uploaded proofs through a backend dashboard to either approve the profile or reject it with specific feedback. This check is essential to keep fake degrees, fake information, and unqualified tutors completely off the platform. Learners and parents gain total confidence that their tutor's academic background is genuine, while qualified student tutors gain credibility without having to visit a physical center.
+* Multi-step tutor registration form (personal info, university, major, GPA, teaching subjects, hourly rates, and teaching areas).
+* Upload verification photos of student ID cards and academic certificates/transcripts.
+* Track application verification status (`Pending`, `Approved`, or `Rejected`).
+* Admin verification dashboard to inspect uploaded documents and approve or reject applications with feedback.
 
 #### 5.1.3. Multi-Criteria Search & Class Board
-Learners can filter tutors by subject, grade level, district, and hourly budget, or post tuition requests to a public Class Board where verified tutors can apply. When multiple tutors apply for the same class, the system keeps their applications on hold until one tutor officially confirms the class, then automatically emails the remaining pending tutors to let them know the class has already been taken. Having both direct search and an organized application queue prevents confusion and ensures tutors are not left waiting without an answer. Parents easily find suitable tutors that fit their budget, while tutors get clear status updates on every class they apply for.
+* Search and filter verified tutors by subject, grade level, district, university, and budget.
+* View detailed tutor profiles, verified credentials, and past ratings.
+* Post new tuition requests to the public Class Board with subject, schedule, location, and salary details.
+* Browse available classes on the Class Board with status badges (`Available`, `Assigned`) and submit teaching applications.
+* Hold multiple tutor applications in a queue until one tutor confirms the class, then automatically send email notifications to the remaining applicants that the class has been taken.
 
 #### 5.1.4. Trial Booking & Calendar Management
-Instead of tutors listing their own open slots, learners provide their available days and hours during the week (requiring at least 2 free days) so these options are displayed on the tutor's interface. The tutor then picks a suitable time slot from the learner's available schedule to set a trial date, and the system sends a notification back to the learner to confirm the final trial lesson. Coordinating schedules through back-and-forth messages often causes confusion and delays when trying to find a time that works for both sides. This booking flow helps learners and tutors agree on a trial session quickly and keeps their weekly schedules clear and synchronized.
+* Learners submit their weekly available days and time slots (minimum 2 free days per week) when requesting a trial lesson.
+* Tutors view the learner's available slots on their interface and select a suitable date and time for the trial session.
+* Send automated notifications to the learner to confirm the scheduled trial lesson.
+* View upcoming trial sessions, request rescheduling, or cancel bookings on a shared calendar.
 
 #### 5.1.5. Fee Settlement & Class Insurance
-Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid option before receiving student contact info or a 35% postpaid option after trial lessons, with automated email notifications sent for payment receipts and class confirmations. If a class stops early within the first month due to objective reasons, the platform calculates a fair refund by only charging commission on sessions actually taught. Traditional centers take 35%–40% fees upfront and refuse to return money when parents cancel, which puts student tutors in a very risky financial situation. Tutors are fully protected against losing their hard-earned money, while the platform maintains a fair, transparent revenue model.
+* Select a commission payment plan: **30% prepaid** (before receiving learner contact info) or **35% postpaid** (settled after the trial session).
+* Generate dynamic VietQR codes for commission fee payment and verify transaction status.
+* Send automated email receipts for completed payments and class confirmation updates.
+* Calculate pro-rata refunds under the **30-Day Class Insurance** policy if a class ends early within the first month (`Refund = Fee Paid - Commission Rate * Sessions Taught * Fee per Session`).
+* Process refund transfers back to the tutor via VietQR.
 
 #### 5.1.6. Direct In-App Messaging
-Matched learners and tutors can send direct text messages to each other within the platform before their first session. The chat interface lets both sides discuss textbook requirements, learning goals, specific student weaknesses, and exact meeting locations. Having a dedicated in-app chat keeps personal phone numbers private initially and helps both parties get aligned before meeting in person. Learners feel comfortable asking questions about the tutor's teaching plan, and tutors can prepare suitable study materials before the first lesson.
+* Send and receive real-time text messages between matched learners and tutors.
+* View conversation history to discuss learning goals, study materials, and meeting locations.
 
 #### 5.1.7. Dispute Support Center
-When problems happen (such as a tutor skipping class without notice, poor teaching quality, or a class stopping early), either the learner or the tutor can submit a support ticket with attached evidence. To protect user privacy, administrators do not directly access private chat logs; instead, they review the submitted ticket and the evidence provided by both sides to make fair decisions, approve VietQR refund transfers, and send an email reply explaining the final resolution. Disagreements happen in private tutoring, and having an official dispute workflow prevents unresolved conflicts and unfair financial losses. Both parties have a reliable safety net with clear email updates, and administrators have an organized queue to handle complaints quickly and fairly.
+* Submit support or refund tickets with reason categories and uploaded evidence photos.
+* Admin ticket queue to review submitted evidence from both parties (without accessing private chat logs) and record arbitration decisions.
+* Send automated email responses updating both parties on the ticket resolution and refund status.
 
 #### 5.1.8. Verified Rating & Reputation System
-After completing a trial lesson or regular teaching period, learners can submit a 1-to-5 star rating and write comments about the tutor's punctuality, attitude, and teaching effectiveness. The platform calculates an average rating score and awards "Featured Tutor" badges to tutors with consistently high ratings. Real feedback helps the community reward dedicated tutors and filters out unreliable ones over time. Parents make informed hiring choices based on honest reviews from other students, and hard-working tutors get recognized with higher profile visibility.
+* Submit 1-to-5 star ratings and written reviews after completing trial or regular lessons.
+* Calculate average reputation scores and display `Featured Tutor` badges on top-rated profiles.
 
 #### 5.1.9. AI Smart Consultant & CV Assistant
-This feature integrates Google Gemini Pro into two practical tools: a conversational chatbot that turns natural language questions into database search filters for parents, and a profile writing helper that formats rough tutor notes into clean biographical summaries. Both tools only generate advisory text and cannot modify the database directly. Writing an attractive teaching CV is hard for first-year university students, and typing multiple search filters can be confusing for non-tech-savvy parents. Parents find matching tutors quickly just by chatting naturally, and student tutors save time presenting their skills in a clear, professional way.
+* **AI Smart Consultant:** Parse natural language search queries from learners into structured search filters and answer common policy questions.
+* **AI CV Assistant:** Generate structured, professional tutor biographies from raw academic notes and test scores during onboarding.
 
