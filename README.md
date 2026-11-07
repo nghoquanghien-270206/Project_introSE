@@ -77,7 +77,7 @@
 * **AI Engine:** Google Gemini Pro API.
 * **AI Coding Environment:** Google Antigravity IDE (Gemini Pro, gói khuyến mãi 18 tháng Reliance Jio).
 * **Quy trình làm việc nhóm:**
-  * Áp dụng quy trình Scrum xuyên suốt dự án, mỗi PA tương ứng một Sprint (2–3 tuần).
+  * Áp dụng quy trình Scrum xuyên suốt dự án, mỗi PA tương ứng một Sprint (2 tuần).
   * Làm việc nhóm tập trung trực tiếp 2 buổi/tuần (4 giờ/buổi) để thảo luận, lập trình và rà soát tài liệu.
   * 100% nhiệm vụ được tạo, phân công và theo dõi tiến độ trên Notion.
   * Quy tắc Git: không commit trực tiếp vào `main`, mọi Pull Request phải có ít nhất 1 thành viên review và phê duyệt trước khi merge.
@@ -86,37 +86,63 @@
 
 ## 🗺️ KẾ HOẠCH CÁC GIAI ĐOẠN DỰ ÁN (PROJECT ROADMAP)
 
-Dự án được triển khai theo mô hình Scrum qua 5 Sprints (tương ứng 5 Project Assignments của môn học):
+Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint kéo dài 2 tuần, tương ứng 5 Project Assignments của môn học):
 
-- [x] **PA01 – Sprint 1 (2 tuần): Đề xuất dự án & Thiết lập môi trường**
-  - Đề xuất ý tưởng Tutor Bridge (9 nhóm chức năng, 2 tính năng AI cốt lõi).
-  - Khảo sát các nền tảng tương tự (Gia sư Ánh Sao, Gia sư Thành Tài).
-  - Thiết lập Team Contract, phân công vai trò, cấu trúc Git repo và xác thực công cụ AI coding.
+- [x] **PA01 – Sprint 1 (12/10/2026 – 24/10/2026): Đề xuất dự án & Thiết lập môi trường** *(Đã hoàn thành)*
+  - [x] Đề xuất ý tưởng Tutor Bridge (9 nhóm chức năng, 2 tính năng AI cốt lõi).
+  - [x] Khảo sát các nền tảng tương tự (Gia sư Ánh Sao, Gia sư Thành Tài).
+  - [x] Thiết lập Team Contract, phân công vai trò, cấu trúc Git repo và xác thực công cụ AI coding.
 
-- [x] **PA02 – Sprint 2 (2–3 tuần): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit** *(Đã hoàn thành)*
-  - Xây dựng Project Plan sơ bộ (mục tiêu, phạm vi, quản lý rủi ro, kế hoạch build).
-  - Soạn thảo Vision Document (Problem Statement, Product Position, Stakeholders, Non-Functional Requirements).
-  - Khởi tạo Spec Kit trong thư mục `src/`, hoàn thành tài liệu `constitution.md` và training Spec Kit.
-  - Lập báo cáo sử dụng AI và Weekly Report (Sprint Planning, Scrum meetings, Sprint Review).
+- [x] **PA02 – Sprint 2 (25/10/2026 – 07/11/2026): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit** *(Đã hoàn thành)*
+  - **1. Hạng mục bắt buộc PA2 (Mandatory PA2 Deliverables):**
+    - [x] **Part A – Project Plan:** Giới thiệu dự án, mục tiêu, phạm vi, phân công vai trò, quản lý rủi ro, lịch trình 5 Sprints và kế hoạch 5 bản build (`Build 0` – `Build 4`).
+    - [x] **Part B – Vision Document:** Problem Statement, Product Position, Stakeholders, so sánh đối thủ, mô tả 9 nhóm chức năng, sơ đồ Mermaid Workflow và 17 Non-Functional Requirements.
+    - [x] **Part C – Spec Kit Initialization:** Khởi tạo Spec Kit trong thư mục `/src`, thiết lập `constitution.md` và hoàn thành khóa tự học YouTube tutorial cho cả 4 thành viên.
+    - [x] **Part D – AI Usage Report & Weekly Report:** Ghi nhận toàn bộ lịch sử prompt AI, biên bản họp Scrum, báo cáo `PA2 Review`, `PA3 Planning`, `Git Log` và ảnh chụp bảng Notion.
+  - **2. Công việc làm thêm trong Sprint 2 (Extra Work We Did in Sprint 2):**
+    - [x] **Reviewed Use Cases:** Rà soát lại toàn bộ các Use Cases từ PA1 để đảm bảo tính hợp lý và đồng bộ.
+    - [x] **Wrote Basic Use Case Drafts:** Viết nháp kịch bản các bước tương tác của người học và gia sư trên hệ thống.
+    - [x] **Built an Interactive HTML Prototype (`Build 0`):** Xây dựng bản mẫu HTML tương tác hoàn chỉnh để kiểm thử luồng màn hình và báo cáo với Giảng viên.
 
-- [ ] 🟡 **PA03 – Sprint 3 (2–3 tuần): Use-Case Modeling, UI Prototype & Hiện thực nhóm chức năng 1** *(Chuẩn bị triển khai)*
-  - Hoàn thiện Project Plan và Vision Document (lần 2) kèm file `Changes.md`.
-  - Xây dựng Use-Case Model (Mermaid diagrams) và Use-Case Specifications chi tiết kèm UI Prototype.
-  - Sử dụng Spec Kit để hiện thực full-stack nhóm chức năng đầu tiên (UI + API + Database) và quay video demo.
-  - Lập báo cáo sử dụng AI và Weekly Report.
+- [ ] 🟡 **PA03 – Sprint 3 (08/11/2026 – 21/11/2026): Use-Case Modeling, UI Prototype & Hiện thực cốt lõi (`Build 1 – Alpha`)** *(Chuẩn bị triển khai)*
+  - **1. Hạng mục bắt buộc PA3 (Mandatory PA3 Deliverables):**
+    - [ ] **Part A – Revised Project Plan:** Cập nhật kế hoạch dự án và lịch trình theo góp ý của TA, kèm file `Changes.md`.
+    - [ ] **Part B – Detailed Vision Document:** Cập nhật yêu cầu sản phẩm và phân tích đối thủ trong file `Changes.md`.
+    - [ ] **Part C – Use-Case Model:** Vẽ sơ đồ Use Case bằng Mermaid bao phủ toàn bộ tính năng hệ thống.
+    - [ ] **Part D – Use-Case Specification & UI Prototype:** Viết đặc tả chi tiết các bước Use Case và đính kèm hình ảnh giao diện UI Prototype.
+    - [ ] **Part E – Implement 1 Functional Group using Spec Kit:** Hiện thực full-stack tính năng **Authentication**, quay video demo YouTube có thuyết minh (voice) và nộp code kèm các file Spec Kit.
+    - [ ] **Part F – AI Usage Report & Weekly Report:** Ghi chép biên bản họp Scrum và báo cáo sử dụng công cụ AI.
+  - **2. Công việc làm sớm để đẩy nhanh tiến độ (Extra Tasks to Speed Up Progress):**
+    - [ ] **Supabase Database:** Tạo các bảng dữ liệu (tables), khóa ngoại (foreign keys) và storage buckets lưu trữ hình ảnh.
+    - [ ] **Tutor Profile Page:** Hiện thực trang hồ sơ cho phép gia sư tải lên thẻ sinh viên/bằng cấp và xem thông tin giảng dạy.
+    - [ ] **Class Search and Filters:** Đăng yêu cầu tìm gia sư kèm lịch rảnh hàng tuần của người học (tối thiểu 2 buổi/tuần) và lọc lớp theo môn học hoặc học phí.
+    - [ ] **Trial Booking and 30-Day Insurance:** Hiện thực luồng chọn ngày học thử, hàng đợi gia sư ứng tuyển (pending tutor queue) và quy tắc hoàn phí bảo hiểm 30 ngày.
+    - [ ] **Teaching Schedule:** Xây dựng lịch (calendar) theo dõi ngày học và điểm danh buổi dạy.
 
-- [ ] **PA04 – Sprint 4 (2–3 tuần): Kiến trúc phần mềm & Hiện thực 2 nhóm chức năng tiếp theo**
-  - Hoàn thiện Use-Case Specifications (lần 2) kèm file `Changes.md`.
-  - Thiết kế kiến trúc phần mềm theo mô hình C4 (Level 1 System Context, Level 2 Container, Level 3 Component) và Deployment Diagram.
-  - Sử dụng Spec Kit để hiện thực thêm 2 nhóm chức năng full-stack (kèm video demo có thuyết minh).
-  - Lập báo cáo sử dụng AI và Weekly Report.
+- [ ] **PA04 – Sprint 4 (22/11/2026 – 05/12/2026): Kiến trúc phần mềm C4 & Tích hợp AI / Dịch vụ ngoài (`Build 2 – Beta`)**
+  - **1. Hạng mục bắt buộc PA4 (Mandatory PA4 Deliverables):**
+    - [ ] **Part A – Revised Use-Case Specification:** Chỉnh sửa đặc tả Use Case dựa trên nhận xét của TA và code thực tế, kèm file `Changes.md`.
+    - [ ] **Part B – System Context Architecture:** Giải thích tech stack và vẽ sơ đồ kiến trúc C4 Level 1.
+    - [ ] **Part C – Container & Component Diagrams:** Vẽ sơ đồ kiến trúc C4 Level 2 và Level 3 bằng Mermaid.
+    - [ ] **Part D – Deployment Diagram:** Biểu diễn kiến trúc triển khai hệ thống web trên Cloudflare và Supabase.
+    - [ ] **Part E – Implement 2 Functional Groups via Spec Kit:** Hiện thực thêm 2 nhóm chức năng bằng Spec Kit và nộp 2 video demo.
+    - [ ] **Part F – AI Usage Report & Weekly Report:** Báo cáo họp tuần và ảnh chụp tiến độ task trên Notion.
+  - **2. Công việc tích hợp AI & Dịch vụ ngoài (Extra AI and External Services Tasks):**
+    - [ ] **AI Chatbot:** Thiết lập prompt cho chatbot, giới hạn phạm vi kiến thức trong lĩnh vực gia sư và kiểm thử các câu hỏi.
+    - [ ] **AI CV Generator:** Phân tích và chuyển đổi ghi chú thô từ gia sư thành hồ sơ giảng dạy chỉnh chu.
+    - [ ] **Email OTP and Notifications:** Xác thực tài khoản người dùng, đặt lại mật khẩu, gửi email xác nhận thanh toán / lớp học và tự động báo cho các gia sư đang chờ khi lớp đã được nhận.
+    - [ ] **Cloud Setup:** Kết nối và triển khai giao diện trên Cloudflare Pages với Supabase backend.
 
-- [ ] **PA05 – Sprint 5 (2–3 tuần): Kiểm thử, Báo cáo tổng kết & Demo sản phẩm hoàn chỉnh**
-  - Lập Test Plan và thiết kế tối thiểu 50 test cases cho 5 use cases (bao gồm kiểm thử tính năng AI); chạy test và lập Bug Report.
-  - Hoàn thiện toàn bộ các nhóm chức năng đã đề xuất trong hệ thống.
-  - Thuyết trình và Demo trực tiếp sản phẩm (15 phút, tất cả thành viên tham gia).
-  - Viết Reflective Report (kinh nghiệm nhóm, trải nghiệm Spec Kit, đánh giá AI, phản hồi SDLC và đóng góp cá nhân).
-  - Đóng gói toàn bộ source code và tài liệu cập nhật từ PA1 đến PA5.
+- [ ] **PA05 – Sprint 5 (06/12/2026 – 19/12/2026): Kiểm thử toàn diện, Báo cáo tổng kết & Live Demo (`Build 3 RC & Build 4 Final`)**
+  - **1. Hạng mục bắt buộc PA5 (Mandatory PA5 Deliverables):**
+    - [ ] **Part A – Test Plan & Test Cases:** Viết kế hoạch kiểm thử, rà soát test cases do Spec Kit tạo, thiết kế 50 test cases, chạy test và viết Bug Reports.
+    - [ ] **Part B – Final Product Live Demo:** Demo trực tiếp toàn bộ website hoàn chỉnh trong 15 phút trên lớp với sự tham gia trình bày của tất cả thành viên.
+    - [ ] **Part C – Reflective Report:** Viết báo cáo tổng kết nhóm, đánh giá việc sử dụng Spec Kit, đánh giá công cụ AI và cảm nghĩ cá nhân từng sinh viên.
+    - [ ] **Part D – Final Submission:** Đóng gói toàn bộ tài liệu cập nhật từ PA1 đến PA5, source code và bộ kiểm thử vào `PA5-Group10.zip`.
+  - **2. Công việc kiểm thử & chuẩn bị Demo (Extra Testing and Demo Prep):**
+    - [ ] **Test AI Edge Cases:** Kiểm tra các tình huống biên xem AI Chatbot có trả lời sai hoặc vượt ra ngoài chủ đề quy định hay không.
+    - [ ] **Practice the Demo:** Tập dợt bài thuyết trình 15 phút cùng nhau để đảm bảo luồng demo trôi chảy.
+    - [ ] **Fix UI Bugs:** Kiểm tra hiển thị trên màn hình điện thoại (mobile responsive) và sửa các lỗi giao diện CSS.
 
 ---
 
