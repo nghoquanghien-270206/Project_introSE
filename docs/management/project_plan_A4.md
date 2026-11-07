@@ -15,7 +15,7 @@ We organize the project into 5 sprints. Each sprint matches one project assignme
 | **Sprint 1** | **PA1** | **12/10/2026** | **24/10/2026** | 2 weeks | Project Proposal, competitor analysis, Team Contract, Git repository setup. | **Completed** |
 | **Sprint 2** | **PA2** | **25/10/2026** | **07/11/2026** | 2 weeks | Project Plan, Vision Document, Spec Kit initialization, Weekly Scrum Reports. | **Completed** |
 | **Sprint 3** | **PA3** | **08/11/2026** | **21/11/2026** | 2 weeks | Use-Case Modeling, Use-Case Specification, UI Prototype, database schema, and core web implementation via Spec Kit. | **Planned** |
-| **Sprint 4** | **PA4** | **22/11/2026** | **05/12/2026** | 2 weeks | Software architecture C4 diagrams, deployment modeling, AI Chatbot, AI CV Builder, and Telegram Bot. | **Planned** |
+| **Sprint 4** | **PA4** | **22/11/2026** | **05/12/2026** | 2 weeks | Software architecture C4 diagrams, deployment modeling, AI Chatbot, AI CV Builder, and Email notification service. | **Planned** |
 | **Sprint 5** | **PA5** | **06/12/2026** | **19/12/2026** | 2 weeks | Test Plan, Bug Reports, system polish, 15-minute live demo, and Reflective Report. | **Planned** |
 
 ---
@@ -80,8 +80,8 @@ Leaving most of the coding work until Sprint 5 creates a high risk of missing th
 ##### 2. Extra Tasks to Speed Up Progress
 - Supabase database: Create tables, foreign keys, and storage buckets for images.
 - Tutor profile page: Let tutors upload student cards and view their teaching info.
-- Class search and filters: Post tuition requests and filter by subject or price.
-- Class booking and 30-day insurance: Code the request flow and refund rules.
+- Class search and filters: Post tuition requests with parent weekly free time and filter by subject or price.
+- Trial booking and 30-day insurance: Code the trial date selection flow, pending tutor queue, and refund rules.
 - Teaching schedule: Create a calendar to track class days and attendance.
 
 ---
@@ -99,7 +99,7 @@ Leaving most of the coding work until Sprint 5 creates a high risk of missing th
 ##### 2. Extra AI and External Services Tasks
 - AI Chatbot: Setup prompts for the chatbot, limit its knowledge to tutoring, and test questions.
 - AI CV generator: Parse notes from tutors into a neat profile.
-- Telegram Bot: Send login OTP codes and new class alerts to user Telegram accounts.
+- Email OTP and notifications: Verify user accounts, reset forgotten passwords, send payment or class confirmations, and notify pending tutors when a class is matched.
 - Cloud setup: Connect Cloudflare Pages with Supabase backend.
 
 ---
@@ -127,8 +127,8 @@ To finish all 9 functional groups and 2 AI features before the final demo in Spr
 | Build | Milestone | Target Date | What We Build | Testing Goal |
 | :---: | :---: | :---: | :--- | :--- |
 | **Build 0** | **Sprint 2 - PA2** | **06/11/2026** | Interactive HTML Prototype showing screen layouts, buttons, and student or tutor views. | Test user flow and show UI to the teacher. |
-| **Build 1** | **Sprint 3 - PA3** | **20/11/2026** | Alpha build with Supabase database, login, tutor profiles, class search, and 30-day insurance. | Test core web flow and record YouTube demo video. |
-| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Chatbot, AI CV builder, Telegram OTP bot, deployed on Cloudflare. | Test AI prompts, check Telegram alerts, and record 2 demo videos. |
+| **Build 1** | **Sprint 3 - PA3** | **20/11/2026** | Alpha build with Supabase database, login, tutor profiles, class search, trial booking, and 30-day insurance. | Test core web flow and record YouTube demo video. |
+| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Chatbot, AI CV builder, and Email OTP notification service, deployed on Cloudflare. | Test AI prompts, check email notifications, and record 2 demo videos. |
 | **Build 3** | **Sprint 5 - PA5 Week 1** | **12/12/2026** | Release Candidate with all 9 functional groups and AI features connected together. | Run 50 test cases, log bugs, and fix broken flows. |
 | **Build 4** | **Sprint 5 - PA5 Week 2** | **18/12/2026** | Final production build with all bugs fixed and ready data. | Run the 15-minute live demo in class. |
 
