@@ -18,13 +18,13 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 | NFR-04 | Tutor search and filtering should return results within 2 seconds with a dataset of up to 1,000 tutor profiles. |
 | NFR-05 | The system should support at least 100 concurrent users performing basic operations such as searching, viewing profiles, and booking lessons. |
 | NFR-06 | AI Smart Consultant should respond within 5 seconds and AI CV Assistant should respond within 15 seconds under normal conditions, depending on the availability of external AI services. |
-| NRF-07 | The system should send payment, class confirmation, and complaint response norifications within 1 minute after the event is recorded.
+| NFR-07 | The system should send payment, class confirmation, and complaint response notifications within 1 minute after the event is recorded.
 
 ## 6.3. Security Requirements
 
 | ID | Requirement |
 |---|---|
-| NFR-08 | Users shall authenticate using OTP sent to their registered email address. |
+| NFR-08 | Users shall authenticate securely using Google OAuth 2.0 or OTP sent to their registered email address. |
 | NFR-09 | The system should implement role-based access control for Learners, Tutors, and Administrators. |
 | NFR-10 | Uploaded student IDs, academic transcripts, and certificates shall be stored securely and shall not be publicly accessible. Only the document owners and authorized administrators shall be allowed to access these documents. |
 | NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied. |
@@ -41,6 +41,6 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 
 | ID | Requirement |
 |---|---|
-| NFR-15 | The system shall prevent multiple learners from successfully booking the same tutor time slot. |
+| NFR-15 | The system shall handle concurrent requests safely to prenvent mutiples tutors from being assgined to the same class. |
 | NFR-16 | If an external AI service is unavailable, users shall still be able to search for tutors manually and edit their profiles without AI assistance. |
 | NFR-17 | The system shall validate user inputs and display clear error messages for invalid or missing information. |
