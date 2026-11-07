@@ -12,11 +12,11 @@ We organize the project into 5 sprints. Each sprint matches one project assignme
 
 | Sprint | Milestone | Start Date | End Date | Duration | Primary Focus & Deliverables | Status |
 | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
-| **Sprint 1** | **PA01** | **12/10/2026** | **24/10/2026** | 2 weeks | Project Proposal, competitor analysis, Team Contract, Git repository setup. | **Completed** |
-| **Sprint 2** | **PA02** | **25/10/2026** | **07/11/2026** | 2 weeks | Project Plan, Vision Document, Spec Kit initialization, Weekly Scrum Reports. | **Completed** |
-| **Sprint 3** | **PA03** | **08/11/2026** | **21/11/2026** | 2 weeks | Use-Case Modeling, UI Prototype, database schema, and core web implementation via Spec Kit. | **Planned** |
-| **Sprint 4** | **PA04** | **22/11/2026** | **05/12/2026** | 2 weeks | Software architecture C4 diagrams, deployment modeling, AI Chatbot, AI CV Builder, and Telegram Bot. | **Planned** |
-| **Sprint 5** | **PA05** | **06/12/2026** | **19/12/2026** | 2 weeks | Test Plan, Bug Reports, system polish, 15-minute live demo, and Reflective Report. | **Planned** |
+| **Sprint 1** | **PA1** | **12/10/2026** | **24/10/2026** | 2 weeks | Project Proposal, competitor analysis, Team Contract, Git repository setup. | **Completed** |
+| **Sprint 2** | **PA2** | **25/10/2026** | **07/11/2026** | 2 weeks | Project Plan, Vision Document, Spec Kit initialization, Weekly Scrum Reports. | **Completed** |
+| **Sprint 3** | **PA3** | **08/11/2026** | **21/11/2026** | 2 weeks | Use-Case Modeling, Use-Case Specification, UI Prototype, database schema, and core web implementation via Spec Kit. | **Planned** |
+| **Sprint 4** | **PA4** | **22/11/2026** | **05/12/2026** | 2 weeks | Software architecture C4 diagrams, deployment modeling, AI Chatbot, AI CV Builder, and Telegram Bot. | **Planned** |
+| **Sprint 5** | **PA5** | **06/12/2026** | **19/12/2026** | 2 weeks | Test Plan, Bug Reports, system polish, 15-minute live demo, and Reflective Report. | **Planned** |
 
 ---
 
@@ -25,15 +25,15 @@ Sprint 2 is where we set up the project base, write initial documents, and learn
 
 #### Scope of Work for Sprint 2
 
-##### 1. Mandatory PA02 Deliverables
+##### 1. Mandatory PA2 Deliverables
 - Part A - Project Plan: Brief introduction, goals, scope, team roles, 3 project risks, sprint schedule, and build plan.
 - Part B - Vision Document: Problem statement, product position, target users, market competitors, feature list with Mermaid diagrams, and non-functional requirements.
 - Part C - Spec Kit Initialization: Setup Spec Kit in the /src folder, create constitution.md, and finish YouTube tutorial training.
 - Part D - AI Usage Report & Weekly Report: Log all AI tool prompts, document Scrum meetings, and take Notion screenshots.
 
 ##### 2. Extra Work We Did in Sprint 2
-Besides the required PA02 deliverables, our team also did some early work to save time later:
-- Reviewed use cases: We checked the use cases from PA01 again to make sure they make sense.
+Besides the required PA2 deliverables, our team also did some early work to save time later:
+- Reviewed use cases: We checked the use cases from PA1 again to make sure they make sense.
 - Wrote basic use case drafts: We wrote early steps for how parents and tutors use the site.
 - Built an interactive HTML prototype: We created a working HTML prototype to test the website screens and user flow.
 
@@ -65,11 +65,11 @@ All tasks are synchronized with the team Notion board, completed and verified pr
 
 > **Note on Future Sprints:** For later sprints we only list the planned tasks here as the teacher suggested. We will assign members and set exact due dates when each sprint starts.
 
-Why wait until Sprint 5 to code everything? That would be too risky! So we decided to build the database and main web screens early in Sprint 3.
+Leaving most of the coding work until Sprint 5 creates a high risk of missing the final deadline. Therefore, our team decided to build the database and main web features early in Sprint 3.
 
-#### Sprint 3 - PA03: 08/11/2026 - 21/11/2026
+#### Sprint 3 - PA3: 08/11/2026 - 21/11/2026
 
-##### 1. Mandatory PA03 Deliverables
+##### 1. Mandatory PA3 Deliverables
 - Part A - Revised Project Plan: Update the project plan and schedule using TA feedback, with a Changes.md file.
 - Part B - Detailed Vision Document: Update product requirements and competitors in Changes.md.
 - Part C - Use-Case Model: Draw use case diagrams in Mermaid covering all features.
@@ -86,9 +86,9 @@ Why wait until Sprint 5 to code everything? That would be too risky! So we decid
 
 ---
 
-#### Sprint 4 - PA04: 22/11/2026 - 05/12/2026
+#### Sprint 4 - PA4: 22/11/2026 - 05/12/2026
 
-##### 1. Mandatory PA04 Deliverables
+##### 1. Mandatory PA4 Deliverables
 - Part A - Revised Use-Case Specification: Fix use cases based on TA notes and real code, with Changes.md.
 - Part B - System Context Architecture: Explain tech stack and draw C4 Level 1 diagram.
 - Part C - Container & Component Diagrams: Draw C4 Level 2 and Level 3 diagrams in Mermaid.
@@ -104,9 +104,9 @@ Why wait until Sprint 5 to code everything? That would be too risky! So we decid
 
 ---
 
-#### Sprint 5 - PA05: 06/12/2026 - 19/12/2026
+#### Sprint 5 - PA5: 06/12/2026 - 19/12/2026
 
-##### 1. Mandatory PA05 Deliverables
+##### 1. Mandatory PA5 Deliverables
 - Part A - Test Plan & Test Cases: Write a test plan, review Spec Kit test cases, design 50 test cases, run tests, and write bug reports.
 - Part B - Final Product Live Demo: Live demo of the whole website in 15 minutes, with all members talking.
 - Part C - Reflective Report: Write team reflections, Spec Kit feedback, AI tool review, and individual student reflections.
@@ -126,11 +126,11 @@ To finish all 9 functional groups and 2 AI features before the final demo in Spr
 
 | Build | Milestone | Target Date | What We Build | Testing Goal |
 | :---: | :---: | :---: | :--- | :--- |
-| **Build 0** | **Sprint 2 - PA02** | **06/11/2026** | Interactive HTML Prototype showing screen layouts, buttons, and student or tutor views. | Test user flow and show UI to the teacher. |
-| **Build 1** | **Sprint 3 - PA03** | **20/11/2026** | Alpha build with Supabase database, login, tutor profiles, class search, and 30-day insurance. | Test core web flow and record YouTube demo video. |
-| **Build 2** | **Sprint 4 - PA04** | **04/12/2026** | Beta build with AI Chatbot, AI CV builder, Telegram OTP bot, deployed on Cloudflare. | Test AI prompts, check Telegram alerts, and record 2 demo videos. |
-| **Build 3** | **Sprint 5 - PA05 Week 1** | **12/12/2026** | Release Candidate with all 9 functional groups and AI features connected together. | Run 50 test cases, log bugs, and fix broken flows. |
-| **Build 4** | **Sprint 5 - PA05 Week 2** | **18/12/2026** | Final production build with all bugs fixed and ready data. | Run the 15-minute live demo in class. |
+| **Build 0** | **Sprint 2 - PA2** | **06/11/2026** | Interactive HTML Prototype showing screen layouts, buttons, and student or tutor views. | Test user flow and show UI to the teacher. |
+| **Build 1** | **Sprint 3 - PA3** | **20/11/2026** | Alpha build with Supabase database, login, tutor profiles, class search, and 30-day insurance. | Test core web flow and record YouTube demo video. |
+| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Chatbot, AI CV builder, Telegram OTP bot, deployed on Cloudflare. | Test AI prompts, check Telegram alerts, and record 2 demo videos. |
+| **Build 3** | **Sprint 5 - PA5 Week 1** | **12/12/2026** | Release Candidate with all 9 functional groups and AI features connected together. | Run 50 test cases, log bugs, and fix broken flows. |
+| **Build 4** | **Sprint 5 - PA5 Week 2** | **18/12/2026** | Final production build with all bugs fixed and ready data. | Run the 15-minute live demo in class. |
 
 ---
 
@@ -142,7 +142,7 @@ We follow clear rules on Notion and GitHub so all team members in our team know 
 ### 4.3.1. Notion Rules
 1. Log all tasks: Every task must be on Notion before we start, including report writing, coding, or learning Spec Kit.
 2. One author per task: Each task has only one person assigned to do it.
-3. One reviewer per task: Another person must review the task. You cannot review your own task!
+3. One reviewer per task: Another person must review the task. You cannot review your own task.
 4. Clear status: Tasks move from Not Started, to In Progress, and then Completed.
 5. Record dates: Each card on Notion must show start date and completion date.
 
