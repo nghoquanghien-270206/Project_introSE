@@ -27,7 +27,7 @@ Sync Impact Report:
 ### I. Decoupled Multi-Tier Architecture & Separation of Concerns (NON-NEGOTIABLE)
 The system MUST maintain strict physical and logical boundaries between tiers as defined in project documentation:
 - **Frontend Tier**: Next.js 15, React, Tailwind CSS, and shadcn/ui. Responsible strictly for presentation, client-side routing, accessibility, and local UI state. The frontend MUST NOT execute direct database operations or possess administrative service keys.
-- **Backend Tier**: Python FastAPI service exposing RESTful APIs. Responsible for business logic validation, orchestration, authentication verification, VietQR payment webhooks/checks, and AI service integration.
+- **Backend Tier**: Python FastAPI service exposing RESTful APIs. Responsible for business logic validation, orchestration, authentication verification, Email OTP/notification delivery, VietQR payment webhooks/checks, and AI service integration.
 - **Data & Storage Tier**: Supabase providing PostgreSQL for relational data, Supabase Auth for identity tokens, and Supabase Object Storage for encrypted assets. Relational integrity and Row-Level Security (RLS) MUST be enforced at the database level.
 - **AI Service Tier**: Google Gemini Pro API accessed strictly via FastAPI backend endpoints. AI models MUST NEVER be invoked directly from client applications.
 
@@ -35,8 +35,8 @@ The system MUST maintain strict physical and logical boundaries between tiers as
 
 ### II. Role-Based Access Control & Dual-Role Context Isolation
 The system MUST support exactly three verified actor roles with distinct authorization boundaries:
-- **Learners**: May search verified tutor profiles, post tuition requests to the class marketplace, schedule a single trial lesson, exchange messages with matched tutors, and submit ratings/reviews post-lesson.
-- **Tutors**: May submit academic credentials, format bios with the AI CV assistant, browse tuition listings, select commission plans (30% prepaid or 35% postpaid), manage teaching availability, and submit cancellation/refund tickets.
+- **Learners**: May search verified tutor profiles, post tuition requests to the class marketplace along with their weekly available time slots (requiring a minimum of 2 free days and specific hours), confirm trial lesson dates selected by tutors, exchange messages with matched tutors, and submit ratings/reviews post-lesson.
+- **Tutors**: May submit academic credentials, format bios with the AI CV assistant, browse tuition listings, view learner weekly availability to select a slot and schedule a single trial lesson, select commission plans (30% prepaid or 35% postpaid), and submit cancellation/refund tickets.
 - **System Administrators**: Possess sole authority to verify student IDs/transcripts, approve or reject tutor applications with feedback, monitor VietQR transactions, and arbitrate dispute/insurance claims.
 
 **Dual-Role Capability**: Verified tutors MUST be able to switch between `Learner Mode` and `Tutor Mode` within a single authenticated account. The active context MUST be strictly isolated: actions executed in Learner Mode MUST NOT leak into or alter tutor marketplace status, and tutor teaching commitments MUST NOT be modified from Learner Mode. Unverified tutor applicants MUST remain isolated from the public marketplace until explicit administrative approval.
@@ -47,8 +47,8 @@ The system MUST support exactly three verified actor roles with distinct authori
 The protection of sensitive identity documents, personal contact information, and infrastructure secrets is mandatory:
 - **Credential Isolation**: Uploaded verification photos (student cards, academic transcripts, degree certificates, citizen IDs) MUST be stored in private, access-restricted Supabase Object Storage buckets accessible ONLY by the submitting tutor and authorized System Administrators.
 - **Contact Privacy**: Learner phone numbers, full home addresses, and private contact channels MUST remain obscured and withheld from tutors until the commission plan conditions are fulfilled (prepaid fee verified via VietQR or postpaid trial agreement confirmed).
-- **Zero Secrets in Version Control**: API keys (Gemini Pro, Supabase Service Role, OAuth secrets), environment variables (`.env`, `*.env`), and sensitive tokens MUST NEVER be committed to the Git repository. Local development MUST rely on `.env.example` templates.
-- **Verified Authentication**: User registration and login MUST be secured via Google OAuth or automated Telegram verification messages/OTP (eliminating costly third-party SMS gateway fees for this academic project) to prevent fraudulent listings and account duplication.
+- **Zero Secrets in Version Control**: API keys (Gemini Pro, Supabase Service Role, OAuth secrets, SMTP/Email API credentials), environment variables (`.env`, `*.env`), and sensitive tokens MUST NEVER be committed to the Git repository. Local development MUST rely on `.env.example` templates.
+- **Verified Email Authentication & Notifications**: User registration, account verification, and password recovery (forgot password) MUST be secured via Google OAuth or automated Email OTP verification (eliminating costly third-party SMS gateway fees for this academic project). The system MUST also dispatch automated email notifications for fee/tuition payment confirmations, class confirmations, dispute resolution feedback, and pending tutor application updates.
 
 *Rationale: Unverified sharing of contact details exposes learners to unvetted third parties, while leaked credentials compromise tutor privacy and system integrity.*
 
@@ -69,12 +69,13 @@ The system's financial transactions MUST adhere to deterministic, auditable acco
 *Rationale: Tutors incur financial risk when paying brokerage fees; deterministic 30-day insurance and formulaic refunds eliminate center-side exploitation and establish platform trust.*
 
 ### V. Deterministic Booking & Schedule Consistency
-Scheduling operations between learners and tutors MUST maintain absolute concurrency safety:
-- **Slot Reservation**: Requesting a trial lesson on a tutor's calendar MUST execute an atomic lock on the selected time slot to prevent overlapping or conflicting bookings.
-- **Status Progression**: Booking states MUST follow deterministic state transitions: `Requested -> Confirmed (or Rejected) -> Completed (or Rescheduled / Cancelled)`.
-- **Shared Calendar Synchronization**: Any modification, rescheduling, or cancellation MUST update the shared calendar view synchronously and dispatch notifications to both parties.
+Scheduling and class application operations between learners and tutors MUST maintain absolute concurrency safety:
+- **Learner Availability & Trial Scheduling**: When creating a class request or booking a trial, learners/parents MUST input their weekly free time slots (requiring at least 2 available days and specific hours). These slots are displayed on the tutor interface so the tutor can select a compatible slot and schedule the trial lesson date, after which the platform notifies the learner/parent to confirm the trial schedule.
+- **Pending Tutor Queue & Contention Resolution**: Multiple tutors applying for the same class listing MUST be placed in a `Pending` state until one tutor successfully confirms and secures the class. Once a tutor successfully takes the class, the system MUST automatically resolve the queue and dispatch an email notification ("A tutor has already been assigned to this class") to all remaining pending applicants.
+- **Status Progression**: Booking and trial states MUST follow deterministic state transitions: `Availability Posted -> Tutor Slot Selected -> Learner Confirmed (or Rejected) -> Completed (or Rescheduled / Cancelled)`.
+- **Shared Calendar Synchronization**: Any modification, rescheduling, or cancellation MUST update the shared calendar view synchronously and dispatch email/in-app notifications to both parties.
 
-*Rationale: Prevents double-booking disasters and maintains reliable scheduling records essential for attendance verification during insurance claim arbitration.*
+*Rationale: Learner-driven availability with tutor slot selection and a deterministic pending applicant queue prevent double-booking disasters, eliminate race conditions among applying tutors, and maintain reliable scheduling records for insurance claim arbitration.*
 
 ### VI. Bounded AI Assistance & Advisory Output Validation
 Artificial Intelligence features are strictly bounded to productivity augmentation and MUST operate within verified safety rails:
@@ -107,9 +108,9 @@ All deliverables across software artifacts, documentation, and source code MUST 
 
 ## Platform Security, Data Protection & Secrets Management
 
-1. **Authentication Policies**:
+1. **Authentication & Notification Policies**:
    - All client sessions MUST be authenticated via Supabase Auth using secure JWTs with limited lifetimes and refresh rotation.
-   - Two-factor verification or automated Telegram Bot OTP MUST be utilized for high-stakes actions (including tutor profile publishing and refund payout requests) to ensure zero operational SMS gateway costs.
+   - Email OTP verification and automated email notifications MUST be utilized for account activation, forgotten password recovery, high-stakes actions (tutor profile publishing, payment receipts, class confirmations, dispute responses), and pending tutor queue updates to ensure zero operational SMS gateway costs.
 
 2. **Storage and Access Control**:
    - Supabase Row-Level Security (RLS) MUST be enabled on all database tables. Policies MUST ensure learners only view public tutor fields and tutors only view their assigned classes.
@@ -197,4 +198,4 @@ All deliverables across software artifacts, documentation, and source code MUST 
    - Compliance reviews MUST be conducted during the Sprint Review of each PA milestone.
    - Complexity or architectural deviations introduced in features MUST be formally justified in the feature's `plan.md` Constitution Check section.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-06
+**Version**: 1.0.0 | **Ratified**: 2026-11-06 | **Last Amended**: 2026-11-07
