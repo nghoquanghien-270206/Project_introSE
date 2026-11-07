@@ -7,7 +7,7 @@ This Project Plan serves as a management guide for the project throughout 5 Spri
 
 # 2. Project Overview
 
-## 2.1. Project Purpose,  and Objectives
+## 2.1. Project Purpose,  Scope and Objectives
 
 ### 2.1.1. Project Purpose
 
