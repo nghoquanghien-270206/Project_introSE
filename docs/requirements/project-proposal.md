@@ -13,8 +13,8 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 
 ## 2. Target Users and Environments
 ### 2.1. Target Actors
-1. **Learners:** Users looking for 1-on-1 tutoring without agency fees (including parents hiring for their children and self-studying students). They search verified tutor profiles via criteria filters or the AI chatbot, review credentials and past ratings, request trial sessions on a shared calendar, communicate through integrated chat, and submit post-lesson evaluations.
-2. **Tutors:** University students and freelance teachers seeking teaching jobs with lower upfront financial risk. Tutors submit credentials for verification, draft bios using the AI CV assistant, browse tuition listings posted by learners, choose a fee payment model (prepaid or postpaid), manage their teaching schedule, and file refund claims under the 30-day class insurance policy if a class ends early during the first month.
+1. **Learners:** Users looking for 1-on-1 tutoring without agency fees (including parents hiring for their children and self-studying students). They search verified tutor profiles via criteria filters or the AI chatbot, review credentials and past ratings, provide their weekly free time slots for tutors to schedule trial sessions, communicate through integrated chat, and submit post-lesson evaluations.
+2. **Tutors:** University students and freelance teachers seeking teaching jobs with lower upfront financial risk. Tutors submit credentials for verification, draft bios using the AI CV assistant, browse tuition listings posted by learners, choose a fee payment model (prepaid or postpaid), select trial dates from the learner's available schedule, and file refund claims under the 30-day class insurance policy if a class ends early during the first month.
 3. **System Administrators:** Platform operators who inspect uploaded student IDs and academic certificates to approve or reject tutor applications, monitor VietQR fee transactions, and arbitrate support tickets regarding early cancellations and refunds.
 
 ### 2.2. Target Operating Environments
@@ -27,8 +27,8 @@ However, finding the right tutor or student remains difficult and stressful. Mos
 flowchart TD
     subgraph Learner_Flow["Learner Workflow"]
         P1["Search via Filters or<br/>24/7 AI Chatbot"] --> P2["Inspect Verified Profiles<br/>& Ratings"]
-        P2 --> P3["Request Trial Lesson<br/>on Tutor Calendar"]
-        P3 --> P4["Coordinate Details<br/>via Real-Time Chat"]
+        P2 --> P3["Submit Weekly Free Time Slots<br/>for Tutor to Schedule Trial"]
+        P3 --> P4["Confirm Trial Schedule &<br/>Coordinate via Chat"]
         P4 --> P5["Complete Trial Lesson"] --> P6["Submit Star Rating<br/>& Review"]
     end
 
@@ -64,13 +64,13 @@ Users can register and authenticate using Google OAuth or email verification via
 Users manage personal information, update contact details, and change avatars within account settings. Once a user receives tutor approval from an administrator, a mode switch (`Learner Mode <-> Tutor Mode`) appears on the navigation bar. This enables university students who tutor to also hire instructors for other subjects using a single account.
 
 ### 4.3. Tutor Onboarding and Credential Verification
-Prospective tutors complete an application detailing their university, major, GPA, teaching experience, hourly rates, and weekly availability. They must upload photos of their student ID and academic certificates. Administrators review these submissions through a verification dashboard to approve or reject profiles with specific feedback, keeping unverified accounts off the public marketplace.
+Prospective tutors complete an application detailing their university, major, GPA, teaching experience, and hourly rates. They must upload photos of their student ID and academic certificates. Administrators review these submissions through a verification dashboard to approve or reject profiles with specific feedback, keeping unverified accounts off the public marketplace.
 
 ### 4.4. Multi-Criteria Search and Marketplace Matching
-Learners can filter tutors by subject, grade level, district, university, hourly budget, and open time slots. In addition, learners can post tuition requests to a central marketplace board, where verified tutors review requirements and apply directly. All tutor applications for a class are held in a pending state until one tutor officially confirms the class, after which the system automatically emails the remaining pending tutors that the class has already been taken.
+Learners can filter tutors by subject, grade level, district, university, and hourly budget. In addition, learners can post tuition requests to a central marketplace board, where verified tutors review requirements and apply directly. All tutor applications for a class are held in a pending state until one tutor officially confirms the class, after which the system automatically emails the remaining pending tutors that the class has already been taken.
 
 ### 4.5. Trial Booking and Schedule Management
-Learners select open slots on a tutor's availability profile to request 1 initial trial sessions. A shared calendar view allows both parties to review upcoming sessions, request rescheduling, or log cancellations. Slot reservations update automatically to prevent overlapping bookings.
+Instead of tutors posting open time slots for learners to pick, learners submit their own weekly availability (specifying days and hours, with at least 2 available days). These free time slots are displayed on the tutor's interface so the tutor can select a suitable slot and schedule the trial date, after which the platform sends a notification back to the learner to confirm the final trial lesson.
 
 ### 4.6. Fee Payment Management and 30-Day Class Insurance
 The matching service is free for learners. Tutors pay a one-time brokerage fee through VietQR using either a 30% prepaid plan before receiving contact info, or a 35% postpaid plan settled after trial sessions. To protect tutors from early cancellations during the first month, the platform provides a **30-Day Class Insurance** policy:
