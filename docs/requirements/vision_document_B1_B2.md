@@ -13,7 +13,7 @@ In Vietnam, many parents and students look for 1-on-1 tutors to help with school
 
 However, both sides face big issues with the current options:
 * **Parents and students** usually find tutors through unmoderated Facebook groups. It is almost impossible to know if a tutor's student card, degree, or grades are real.
-* **Student tutors** often go to traditional tutoring agencies, but these agencies charge very high upfront fees (30% to 40% of the first month's pay). If the student cancels the class after just 1 or 2 sessions, the agency often keeps the money and refuses to refund.
+* **Student tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with no refund protection if the class is cancelled early.
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
 * **Verified Tutor Profiles:** Admins check student cards, grades, and certificates before publishing any tutor profile.
@@ -40,15 +40,15 @@ However, both sides face big issues with the current options:
 | **The problem of** | Difficulty finding trusted tutors with real qualifications and fair prices. |
 | **Affects** | Parents and students looking for 1-on-1 tutoring. |
 | **The impact of which is** | Wasted time and money, poor learning results, and the risk of hiring unverified people from social media groups. |
-| **A successful solution would be** | A platform with verified tutor credentials (checked student IDs and transcripts), clear user ratings, trial lesson booking, and an AI search assistant. |
+| **A successful solution would be** | A platform with verified tutor credentials (checked student IDs and qualifications), trial lesson booking. |
 
-#### Problem 2: University Students Looking for Tutoring Jobs
+#### Problem 2: University Students and Tutors Looking for Classes
 | Element | Description |
 | :--- | :--- |
-| **The problem of** | High upfront brokerage fees and unfair refund policies at traditional tutoring centers. |
-| **Affects** | University students and freelance tutors who want to teach part-time. |
-| **The impact of which is** | Losing hard-earned money when centers take 30%–40% fees upfront and refuse to refund if parents cancel the class early. |
-| **A successful solution would be** | A transparent marketplace with flexible fees (30% prepaid or 35% postpaid after trial), easy VietQR payment, and a clear 30-day refund insurance policy. |
+| **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and zero protection when classes are cancelled early. |
+| **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
+| **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
+| **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (paying only after trial lessons), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
 
 ### 2.2. Product Position Statement
 
@@ -58,7 +58,7 @@ However, both sides face big issues with the current options:
 | **Who** | Need a safe, direct, and affordable way to find and hire 1-on-1 private tutors. |
 | **The product name** | **TutorBridge** |
 | **That** | Is a web platform featuring verified student profiles, flexible commission options, and a clear 30-day class insurance policy. |
-| **Unlike** | Traditional tutoring agencies with expensive non-refundable upfront fees, and unmoderated Facebook/Zalo groups with fake credentials and no support. |
+| **Unlike** | Traditional tutoring agencies that force upfront payment without trial protection, and unmoderated Facebook/Zalo groups with fake profiles and no dispute support. |
 | **Our product** | Verifies all tutor IDs and degrees, charges 0 VND to learners, offers a choice between 30% prepaid or 35% postpaid fees for tutors, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
 
 ---
