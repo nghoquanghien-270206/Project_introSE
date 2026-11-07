@@ -36,7 +36,7 @@ flowchart TD
 5. If rejected, the applicant receives feedback and can edit and resubmit the application.
 6. If approved, the tutor's status becomes *Verified*, and Tutor Mode and Class Board access are enabled.
 
-#### 5.2.2 Workflow 2: lass Application, Trial Booking & Fee Settlement
+#### 5.2.2 Workflow 2: Class Application, Trial Booking & Fee Settlement
 
 **Objective:** Illustrate the main Tutor Bridge matching workflow, from a learner posting a class request and verified tutors applying, through trial lesson scheduling and class confirmation, to brokerage fee settlement and email notifications.
 
