@@ -58,7 +58,7 @@ flowchart TD
 
 ## 4. Key Features
 ### 4.1. Authentication and Identity Management
-Users can register and authenticate using Google OAuth or their mobile phone number verified via OTP sent through a Telegram Bot. The module handles session tokens, password resets, and initial account setup. Requiring phone verification with Telegram Bot OTP limits duplicate accounts, eliminates telecommunications SMS costs, and establishes a reliable contact channel for payment notices and schedule updates.
+Users can register and authenticate using Google OAuth or email verification via OTP. The module handles session tokens, password recovery via email, and initial account setup. Requiring email OTP verification limits duplicate accounts, eliminates SMS costs, and establishes a reliable email channel for payment notices, class confirmations, and dispute updates.
 
 ### 4.2. Profile Management and Dual-Role Switching
 Users manage personal information, update contact details, and change avatars within account settings. Once a user receives tutor approval from an administrator, a mode switch (`Learner Mode <-> Tutor Mode`) appears on the navigation bar. This enables university students who tutor to also hire instructors for other subjects using a single account.
@@ -67,7 +67,7 @@ Users manage personal information, update contact details, and change avatars wi
 Prospective tutors complete an application detailing their university, major, GPA, teaching experience, hourly rates, and weekly availability. They must upload photos of their student ID and academic certificates. Administrators review these submissions through a verification dashboard to approve or reject profiles with specific feedback, keeping unverified accounts off the public marketplace.
 
 ### 4.4. Multi-Criteria Search and Marketplace Matching
-Learners can filter tutors by subject, grade level, district, university, hourly budget, and open time slots. In addition, learners can post tuition requests to a central marketplace board, where verified tutors review requirements and apply directly. This accommodates learners who prefer direct search as well as those who prefer reviewing applicants.
+Learners can filter tutors by subject, grade level, district, university, hourly budget, and open time slots. In addition, learners can post tuition requests to a central marketplace board, where verified tutors review requirements and apply directly. All tutor applications for a class are held in a pending state until one tutor officially confirms the class, after which the system automatically emails the remaining pending tutors that the class has already been taken.
 
 ### 4.5. Trial Booking and Schedule Management
 Learners select open slots on a tutor's availability profile to request 1 initial trial sessions. A shared calendar view allows both parties to review upcoming sessions, request rescheduling, or log cancellations. Slot reservations update automatically to prevent overlapping bookings.
@@ -81,7 +81,7 @@ The matching service is free for learners. Tutors pay a one-time brokerage fee t
 ---
 
 ### 4.7. Direct Messaging and Dispute Support Center
-Matched learners and tutors can message each other directly on the platform to clarify syllabus expectations, materials, and meeting addresses before the first session. For issues such as tutor no-shows, mismatched requirements, or early cancellations, either party can file a support ticket with evidence for administrative review and refund processing.
+Matched learners and tutors can message each other directly on the platform to clarify syllabus expectations, materials, and meeting addresses before the first session. For issues such as tutor no-shows, mismatched requirements, or early cancellations, either party can file a support ticket with evidence for administrative review, refund processing, and automated email feedback.
 
 ### 4.8. Verified Review and Reputation System
 After completing trial or regular sessions, learners can submit 1-5 star ratings and written reviews regarding tutor punctuality and teaching quality. The platform aggregates these evaluations into a public reputation score and displays "Featured Tutor" badges on high-ranking profiles to guide hiring decisions.
