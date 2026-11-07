@@ -8,8 +8,8 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-45-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-04%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Commits-88-blue?style=flat-square&logo=git&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-08%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
@@ -30,8 +30,8 @@
 
 ---
 
-> 📌 **Giai đoạn hiện tại:** **PA02 – Project Plan, Vision Document & Spec Kit Initialization** (Đang tiến hành)  
-> 🕒 **Cập nhật lần cuối:** **16:30 – 04/11/2026**
+> 📌 **Giai đoạn hiện tại:** **Hoàn thành PA02 (Project Plan, Vision Document & Spec Kit Initialization) – Chuẩn bị bước sang PA03**  
+> 🕒 **Cập nhật lần cuối:** **01:30 – 08/11/2026**
 
 ---
 
@@ -54,7 +54,7 @@
 | **03** | **22/10/2026** | Họp tập trung: trao đổi, rà soát đối chiếu và tiếp tục hoàn thiện các task được giao trong PA01. Làm phần review cho sprint hiện tại và planning cho sprint tiếp theo. |  Hoàn thành |
 | **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Hoàn thành |
 | **05** | **04/11/2026** | **Họp chuẩn bị báo cáo tiến độ (Giảng viên: Thầy Thanh):** Cả nhóm chuẩn bị nội dung theo yêu cầu (rà soát sơ đồ Use Case, xây dựng đặc tả Use Case, thiết kế UI Prototype ban đầu); hoàn thiện Weekly Report cho Tuần 1 của PA02; hoàn tất và kiểm thử bản Web HTML Prototype tương tác đầy đủ để trình bày trước lớp. |  Hoàn thành |
-| **06** | **07/11/2026** | **Họp Weekly Scrum #2 & Rà soát tiến độ Sprint 2 (PA02):** Tiếp thu ý kiến góp ý của Thầy Thanh sau buổi học; rà soát tiến độ hoàn thành các task (A1–D2); triển khai chi tiết các tài liệu Project Plan, Vision Document và cấu hình Spec Kit (`constitution.md`). | 🗓️ Đã lên lịch |
+| **06** | **07/11/2026** *(12:30 – 16:45 & 18:30 – 00:15 ngày 08/11)* | **Làm việc tập trung cao độ chốt PA02 (Sprint 2):** Cả nhóm làm việc hết công suất trong 2 ca liên tục để hoàn thiện toàn bộ các task (A1–D2), chéo nhau review và merge các Pull Request (`Project Plan`, `Vision Document`, `Spec Kit`), tổng hợp bộ ảnh minh chứng AI & Spec Kit Training, viết báo cáo `PA2 Review`, `PA3 Planning`, `Weekly Report`, trích xuất `Git Log`, xuất PDF và đóng gói nộp bài. |  Hoàn thành |
 
 ---
 
@@ -93,13 +93,13 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (tương ứng
   - Khảo sát các nền tảng tương tự (Gia sư Ánh Sao, Gia sư Thành Tài).
   - Thiết lập Team Contract, phân công vai trò, cấu trúc Git repo và xác thực công cụ AI coding.
 
-- [ ] 🟡 **PA02 – Sprint 2 (2–3 tuần): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit** *(Đang tiến hành)*
+- [x] **PA02 – Sprint 2 (2–3 tuần): Kế hoạch dự án, Vision Document & Khởi tạo Spec Kit** *(Đã hoàn thành)*
   - Xây dựng Project Plan sơ bộ (mục tiêu, phạm vi, quản lý rủi ro, kế hoạch build).
   - Soạn thảo Vision Document (Problem Statement, Product Position, Stakeholders, Non-Functional Requirements).
   - Khởi tạo Spec Kit trong thư mục `src/`, hoàn thành tài liệu `constitution.md` và training Spec Kit.
   - Lập báo cáo sử dụng AI và Weekly Report (Sprint Planning, Scrum meetings, Sprint Review).
 
-- [ ] **PA03 – Sprint 3 (2–3 tuần): Use-Case Modeling, UI Prototype & Hiện thực nhóm chức năng 1**
+- [ ] 🟡 **PA03 – Sprint 3 (2–3 tuần): Use-Case Modeling, UI Prototype & Hiện thực nhóm chức năng 1** *(Chuẩn bị triển khai)*
   - Hoàn thiện Project Plan và Vision Document (lần 2) kèm file `Changes.md`.
   - Xây dựng Use-Case Model (Mermaid diagrams) và Use-Case Specifications chi tiết kèm UI Prototype.
   - Sử dụng Spec Kit để hiện thực full-stack nhóm chức năng đầu tiên (UI + API + Database) và quay video demo.
