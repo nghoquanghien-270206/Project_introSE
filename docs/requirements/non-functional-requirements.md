@@ -41,6 +41,6 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 
 | ID | Requirement |
 |---|---|
-| NFR-15 | The system shall handle concurrent requests safely to prenvent mutiples tutors from being assgined to the same class. |
+| NFR-15 | The system shall handle concurrent requests safely to prevent mutiples tutors from being assgined to the same class. |
 | NFR-16 | If an external AI service is unavailable, users shall still be able to search for tutors manually and edit their profiles without AI assistance. |
 | NFR-17 | The system shall validate user inputs and display clear error messages for invalid or missing information. |
