@@ -9,7 +9,7 @@
 
   <p align="center">
     <img src="https://img.shields.io/badge/Commits-88-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-08%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-09%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
@@ -30,8 +30,8 @@
 
 ---
 
-> 📌 **Giai đoạn hiện tại:** **Hoàn thành PA02 (Project Plan, Vision Document & Spec Kit Initialization) – Chuẩn bị bước sang PA03**  
-> 🕒 **Cập nhật lần cuối:** **01:30 – 08/11/2026**
+> 📌 **Giai đoạn hiện tại:** **Đang triển khai PA03 – Sprint 3 (Use-Case Modeling, UI Prototype & Hiện thực cốt lõi `Build 1 – Alpha`)**  
+> 🕒 **Cập nhật lần cuối:** **19:40 – 09/11/2026**
 
 ---
 
@@ -54,7 +54,8 @@
 | **03** | **22/10/2026** | Họp tập trung: trao đổi, rà soát đối chiếu và tiếp tục hoàn thiện các task được giao trong PA01. Làm phần review cho sprint hiện tại và planning cho sprint tiếp theo. |  Hoàn thành |
 | **04** | **31/10/2026** | **Họp khởi động Sprint 2 (PA02):** Chỉnh lại format bảng phân rã task trên Notion; phân chia và gán chi tiết các task (A1–D2) cho từng thành viên; chính thức bắt đầu thực hiện các hạng mục PA02. |  Hoàn thành |
 | **05** | **04/11/2026** | **Họp chuẩn bị báo cáo tiến độ (Giảng viên: Thầy Thanh):** Cả nhóm chuẩn bị nội dung theo yêu cầu (rà soát sơ đồ Use Case, xây dựng đặc tả Use Case, thiết kế UI Prototype ban đầu); hoàn thiện Weekly Report cho Tuần 1 của PA02; hoàn tất và kiểm thử bản Web HTML Prototype tương tác đầy đủ để trình bày trước lớp. |  Hoàn thành |
-| **06** | **07/11/2026** *(12:30 – 16:45 & 18:30 – 00:15 ngày 08/11)* | **Làm việc tập trung cao độ chốt PA02 (Sprint 2):** Cả nhóm làm việc hết công suất trong 2 ca liên tục để hoàn thiện toàn bộ các task (A1–D2), chéo nhau review và merge các Pull Request (`Project Plan`, `Vision Document`, `Spec Kit`), tổng hợp bộ ảnh minh chứng AI & Spec Kit Training, viết báo cáo `PA2 Review`, `PA3 Planning`, `Weekly Report`, trích xuất `Git Log`, xuất PDF và đóng gói nộp bài. |  Hoàn thành |
+| **06** | **07/11/2026**  | **Làm việc tập trung cao độ chốt PA02 (Sprint 2):** Cả nhóm làm việc hết công suất trong 2 ca liên tục để hoàn thiện toàn bộ các task (A1–D2), chéo nhau review và merge các Pull Request (`Project Plan`, `Vision Document`, `Spec Kit`), tổng hợp bộ ảnh minh chứng AI & Spec Kit Training, viết báo cáo `PA2 Review`, `PA3 Planning`, `Weekly Report`, trích xuất `Git Log`, xuất PDF và đóng gói nộp bài. |  Hoàn thành |
+| **07** | **09/11/2026** | **Họp khởi động sớm Sprint 3 (PA03):** Tổ chức họp chia việc ngay đầu tuần thứ nhất của Sprint; phân rã và giao đầy đủ các task PA03 trên Notion cho 4 thành viên theo từng lát cắt Full-Stack (Spec, Prototype, Database, Frontend, Backend, Verification); thống nhất cấu trúc lại nhánh `main`.|  Hoàn thành |
 
 ---
 
@@ -104,7 +105,7 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
     - [x] **Wrote Basic Use Case Drafts:** Viết nháp kịch bản các bước tương tác của người học và gia sư trên hệ thống.
     - [x] **Built an Interactive HTML Prototype (`Build 0`):** Xây dựng bản mẫu HTML tương tác hoàn chỉnh để kiểm thử luồng màn hình và báo cáo với Giảng viên.
 
-- [ ] 🟡 **PA03 – Sprint 3 (08/11/2026 – 21/11/2026): Use-Case Modeling, UI Prototype & Hiện thực cốt lõi (`Build 1 – Alpha`)** *(Chuẩn bị triển khai)*
+- [ ] 🟡 **PA03 – Sprint 3 (08/11/2026 – 21/11/2026): Use-Case Modeling, UI Prototype & Hiện thực cốt lõi (`Build 1 – Alpha`)** *(Đang triển khai)*
   - **1. Hạng mục bắt buộc PA3 (Mandatory PA3 Deliverables):**
     - [ ] **Part A – Revised Project Plan:** Cập nhật kế hoạch dự án và lịch trình theo góp ý của TA, kèm file `Changes.md`.
     - [ ] **Part B – Detailed Vision Document:** Cập nhật yêu cầu sản phẩm và phân tích đối thủ trong file `Changes.md`.
