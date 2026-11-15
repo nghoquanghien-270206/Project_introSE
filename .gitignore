@@ -1,12 +1,16 @@
 # Environments & Secrets
 .env
 *.env
+.env.*
+!.env.example
 
 # Dependencies & Build
 node_modules/
 dist/
 build/
 __pycache__/
+.next/
+.venv/
 
 # OS files
 .DS_Store

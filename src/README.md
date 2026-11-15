@@ -33,3 +33,37 @@ Spec Kit is initialized directly within `src/` (`init-options.json`: `--here`) w
 - **Spec Kit Version**: 1.3.0 initialized with Gemini integration and PowerShell scripts (`common.ps1`, `resolve-template.ps1`, `create-new-feature.ps1`, etc.).
 - **Template Resolution**: Verified functional via `.specify/scripts/powershell/resolve-template.ps1 constitution-template -Json`.
 - **Governance Status**: Constitution version `1.0.0` established and officially ratified on 2026-11-06.
+
+## 4. PA3 Shared Development Setup
+
+**Author** Nguyễn Hồ Quang Hiển · **Reviewer** Ức Nguyễn Anh Võ · **Editor** Nguyễn Hồ Quang Hiển
+
+| Path | Purpose |
+| --- | --- |
+| `frontend/` | Next.js 15, React, Tailwind CSS and shadcn/ui. |
+| `backend/` | Python FastAPI REST API and business logic. |
+| `supabase/migrations/` | Ordered changes to the Supabase PostgreSQL schema, access policies and storage configuration. |
+| `specs/<feature>/` | Feature-level Spec Kit specifications, plans and tasks. |
+| `.specify/` | Shared Spec Kit templates, scripts and constitution. |
+
+Copy [the frontend example](frontend/.env.example) to `frontend/.env.local` and [the backend example](backend/.env.example) to `backend/.env`. Fill in the backend values for the development Supabase project. Commit only the example files. Use deployment environment settings for deployed values.
+
+The local defaults assume the browser calls FastAPI directly. Next.js exposes `NEXT_PUBLIC_API_BASE_URL` to the browser. When implementing CORS, FastAPI should allow the exact origin configured in `FRONTEND_ORIGIN`. The backend startup will need to load its environment settings when the application is scaffolded.
+
+FastAPI owns the Supabase data client for application reads and writes, including PostgreSQL and Storage. Authenticate user-scoped Data API requests with the user's token so Supabase can apply RLS. Keep any privileged keys server-side and use them only for explicitly privileged operations. Auth SDK placement and session handling are decisions for the Authentication plan.
+
+## 5. PA3 SQL Migration Workflow
+
+**Author** Nguyễn Hồ Quang Hiển · **Reviewer** pending · **Editor** Nguyễn Hồ Quang Hiển
+
+| Owner | Schema area |
+| --- | --- |
+| Nguyễn Hồ Quang Hiển | Shared account profiles, Auth and role data |
+| Nguyễn Trần Trọng Nhân | Tutor profiles, teaching schedule, attendance and related storage |
+| Ức Nguyễn Anh Võ | Tuition requests, subjects and availability |
+| Nguyễn Thúy Hiền | Trial bookings, queues, insurance and refunds |
+
+1. Start from the latest `main`. Put changes in `supabase/migrations/YYYYMMDDHHMMSS_description.sql`. Use unique UTC timestamps and check their order against existing migrations before merging.
+2. For a cross-module foreign key, agree with the referenced table owner on the table, target column, column type and delete behavior. Apply the target table migration first. If the two modules develop in parallel, add the foreign key in a later migration after both tables exist.
+3. Review each migration with its module changes, including grants and RLS for any new data. Add a follow-up migration for changes to SQL already merged or applied in a shared environment.
+4. Once the local Supabase CLI project is initialized and running, execute `supabase db reset --local` from `src/` to replay the migrations on the disposable local database. The reset discards local database data. Check the resulting schema, foreign keys and affected access policies. Record the result in the PR that introduces or changes the migration.
