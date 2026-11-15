@@ -187,5 +187,5 @@ Next Steps: Package the final deliverables into the required zip format for subm
 
 ## Task Assignment & Scrum Board Evidence
 
-![Weekly Report Task Assignment Evidence](../images/pa2-evidence/envidence_weekly_report.png)
+![Weekly Report Task Assignment Evidence](../../images/pa2-evidences/envidence_weekly_report.png)
 <p align="center">Figure 1: Notion task board and assignment evidence for Sprint 2.</p>
