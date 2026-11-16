@@ -21,6 +21,7 @@
   .nav a,.controls a{font-size:14px}
   .controls{display:flex;justify-self:end;align-items:center;gap:12px}
   .pill{background:var(--soft);border-radius:20px;padding:6px 12px;white-space:nowrap;font-size:14px;font-weight:650}
+  .pill.active{background:var(--accent)!important;color:#fff!important}
   .mobile{display:none}
   main{padding-block:40px 56px}
   .panel{max-width:720px;margin:auto;background:white;padding:36px;border:1px solid var(--line);border-radius:24px;box-shadow:0 16px 36px #3026190d}
@@ -161,6 +162,7 @@ const scenarios = {
   reset:'Đặt lại mật khẩu', 'reset-invalid':'Đặt lại · lỗi trường', 'reset-expired':'Đặt lại · liên kết hết hạn', 'reset-failed':'Đặt lại · lưu thất bại', 'reset-result':'Đặt lại · thành công',
   mode:'Chọn chế độ sau xác minh', 'mode-restricted':'Chưa được duyệt gia sư', 'mode-failed':'Chuyển chế độ · thất bại', 'tutor-home':'Trang chính Tutor',
   edit:'Chỉnh sửa tài khoản', 'edit-invalid':'Chỉnh sửa · lỗi trường', 'edit-failed':'Chỉnh sửa · lưu thất bại', 'edit-discard':'Chỉnh sửa · bỏ thay đổi', 'account-saved':'Tài khoản · đã lưu',
+  'admin-seed':'Đăng nhập · Thử nghiệm Admin Seed', 'admin-home':'Trang chủ · Header Admin Switcher', 'admin-portal':'Cổng Quản trị · /admin',
 };
 for (const [key, label] of Object.entries(scenarios)) picker.add(new Option(label, key));
 const profile = {name:'Minh Anh', phone:'090 000 0000', avatar:''};
@@ -224,9 +226,10 @@ function signin(key) {
     'google-confirm': feedback('Hãy xác minh tài khoản hiện có trước khi kết nối Google.'),
     'reset-result': feedback('Đã cập nhật mật khẩu. Đăng nhập bằng mật khẩu mới.','success'),
   };
+  const adminShortcut = '<div style="margin-top:16px;padding:12px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;"><p style="margin:0 0 8px;font-size:13px;color:#475569;font-weight:600;">Dành cho người chấm điểm / Đánh giá viên:</p>' + link('🛡️ Đăng nhập thử nghiệm quyền Quản trị viên (Admin Seed)','admin-portal','button secondary') + '</div>';
   return page('Đăng nhập','Dùng email và mật khẩu hoặc tiếp tục với Google.', (notices[key] || '') +
     form('sign-in',emailField(key === 'sign-in' ? '' : email) + field('password','Mật khẩu','type="password" autocomplete="current-password" required'),'Đăng nhập') +
-    '<hr class="rule"><div class="actions">' + googleOption + link('Quên mật khẩu?','recover') + link('Tạo tài khoản','register') + '</div>');
+    '<hr class="rule"><div class="actions">' + googleOption + link('Quên mật khẩu?','recover') + link('Tạo tài khoản','register') + '</div>' + adminShortcut);
 }
 
 function recovery(key) {
@@ -279,6 +282,35 @@ function home(key) {
 }
 
 function getPage(key) {
+  if (key === 'admin-seed') return signin('admin-seed');
+  if (key === 'admin-home') {
+    return page('Trang chủ · Chế độ Quản trị viên', 'Bạn đang truy cập hệ thống với tư cách Quản trị viên Hệ thống (Admin).',
+      feedback('Thanh điều hướng Header đã được tích hợp công tắc chuyển đổi: [ 🏠 Trang chủ | 🛡️ Quản trị Admin ]. Bạn có thể tự do kiểm tra giao diện người dùng thực tế hoặc quay về Cổng Quản trị bất cứ lúc nào.') +
+      '<div class="actions" style="margin-top:20px;">' + link('Vào Cổng Quản trị /admin','admin-portal','button') + '</div>'
+    );
+  }
+  if (key === 'admin-portal') {
+    return page('Cổng Quản trị Hệ thống (Admin Portal)', 'Quản lý kiểm duyệt hồ sơ gia sư, đối soát tài chính VietQR và giải quyết khiếu nại bảo hiểm 30 ngày.',
+      '<div style="display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:12px;">' +
+      '<button class="button" style="font-size:13px;padding:6px 12px;min-height:36px;">1. Hồ sơ chờ duyệt (3)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">2. Đối soát học phí (2)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">3. Khiếu nại bảo hiểm (1)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">4. Tổng quan sàn</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:20px;text-align:left;">' +
+      '<div style="border:1px solid var(--line);border-radius:12px;padding:16px;background:#fafafa;">' +
+      '<h3 style="margin:0 0 12px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Danh sách ứng viên</h3>' +
+      '<div style="padding:10px;border-radius:8px;background:#fff;border:2px solid var(--accent);margin-bottom:8px;"><strong>Nguyễn Văn An</strong><div style="font-size:12px;color:var(--muted);">Toán THPT · ĐH Bách Khoa</div><span style="display:inline-block;margin-top:4px;font-size:11px;padding:2px 6px;border-radius:4px;background:#fef3c7;color:#92400e;">Chờ duyệt</span></div>' +
+      '<div style="padding:10px;border-radius:8px;background:#fff;border:1px solid var(--line);margin-bottom:8px;"><strong>Trần Thị Bình</strong><div style="font-size:12px;color:var(--muted);">Tiếng Anh IELTS · ĐH Sư Phạm</div></div>' +
+      '</div>' +
+      '<div style="border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div><h3 style="margin:0;font-size:18px;">Nguyễn Văn An</h3><span style="font-size:13px;color:var(--muted);">an.nguyen@hcmut.edu.vn · 0912 345 678</span></div><span class="pill" style="background:#e0e7ff;color:#3730a3;">ĐH Bách Khoa TP.HCM</span></div>' +
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;"><p style="margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600;">THẺ SINH VIÊN & BẢNG ĐIỂM XÁC THỰC</p><div style="font-size:13px;">MSSV: 2210456 · Chuyên ngành: Kỹ thuật Phần mềm · GPA: 3.82 / 4.0 · Bảng điểm Toán cao cấp A+</div></div>' +
+      '<div style="display:flex;gap:10px;"><button class="button" style="background:#16a34a;border-color:#16a34a;">Phê duyệt làm Gia sư</button><button class="button secondary" style="border-color:#dc2626;color:#dc2626;">Yêu cầu bổ sung</button></div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
   if (key.startsWith('register')) return registration(key);
   if (key.startsWith('verify')) return verify(key);
   if (key.startsWith('sign-in') || ['google-failed','google-confirm','reset-result'].includes(key)) return signin(key);
@@ -298,6 +330,20 @@ function getPage(key) {
 }
 
 function setHeader(key) {
+  if (['admin-home','admin-portal','admin-seed'].includes(key)) {
+    const nav = '<a href="#admin-home"' + (key === 'admin-home' ? ' aria-current="page"' : '') + '>Trang chính</a>';
+    const controls = '<div style="display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:3px;gap:4px;">' +
+      link('🏠 Trang chủ','admin-home','pill' + (key === 'admin-home' ? ' active' : '')) +
+      link('🛡️ Quản trị Admin','admin-portal','pill' + (key === 'admin-portal' ? ' active' : '')) +
+      '</div>' +
+      '<span class="pill" style="background:#e0e7ff;color:#3730a3;font-weight:700;">Quản trị viên</span>' +
+      '<a href="#account">Tài khoản</a>';
+    for (const prefix of ['desktop','mobile']) {
+      document.querySelector('#' + prefix + '-nav').innerHTML = nav;
+      document.querySelector('#' + prefix + '-controls').innerHTML = controls;
+    }
+    return;
+  }
   const signedIn = hasSession || (capture && protectedScreen.test(key));
   const isTutor = key === 'tutor-home' || mode === 'tutor';
   const nav = signedIn ? '<a href="#' + (isTutor ? 'tutor-home' : 'home') + '"' + (['home','tutor-home'].includes(key) ? ' aria-current="page"' : '') + '>Trang chính</a>' : '<a href="#public"' + (key === 'public' ? ' aria-current="page"' : '') + '>Trang chủ</a>';

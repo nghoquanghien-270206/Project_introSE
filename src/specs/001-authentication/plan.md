@@ -198,11 +198,25 @@ src/
 +-----------------------------------------------------------------------------------+
 |  * Next.js 15 Client Auth Screens (/register, /sign-in, /verify, /forgot-password) |
 |  * Mode Switch Header Toggle Component (Learner Mode <-> Tutor Mode)              |
+|  * Admin Portal & Header Switcher (/admin, [Trang chủ | Quản trị Admin])          |
 |  * Account Settings Management Screen (Display Name, Contact Phone, Avatar Upload) |
 |  * Browser Session Lifecycle (@supabase/ssr cookie handler, token refresh loop)    |
-|  * Next.js Route Guards / Middleware protecting private routes                    |
+|  * Next.js Route Guards / SSR Middleware protecting /account/* and /admin/*       |
 +-----------------------------------------------------------------------------------+
 ```
+
+---
+
+### Protected Routes & SSR Middleware Contract (QH-05 Bridge)
+
+To enforce Principle II (Role-Based Access Control) and prevent unauthorized client access, Next.js 15 SSR Middleware (`src/frontend/src/middleware.ts`) enforces the following route guard matrix:
+
+| Route Pattern | Required Authorization | Middleware Action on Unauthorized |
+| :--- | :--- | :--- |
+| `/account/*` | Authenticated session (any verified user) | Redirect to `/sign-in?next={path}` |
+| `/admin`, `/admin/*` | Authenticated session + `is_admin = true` | Redirect to `/` (Forbidden / Unauthorized access) |
+| `/tutor/*` | Authenticated session + `is_tutor = true` | Redirect to `/` with tutor application prompt |
+| `/sign-in`, `/register` | Guest only (unauthenticated) | Redirect to `/admin` if `is_admin = true`, otherwise `/` |
 
 ---
 
