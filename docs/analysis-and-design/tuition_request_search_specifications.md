@@ -4,14 +4,18 @@
 ---
 
 ## 1. Document Overview & Scope
-This document provides the formal **Rational Unified Process (RUP) Use-Case Specifications** for the functional modules assigned to **Ức Nguyễn Anh Võ (Product & Proposal Lead)** in **Project Assignment 3 (PA3)** (cross-referenced with System IDs in `docs/analysis-and-design/use_case_model.md`):
+This document provides the formal **Rational Unified Process (RUP) Use-Case Specifications** for the functional modules assigned to **Ức Nguyễn Anh Võ (Product & Proposal Lead)** in **Project Assignment 3 (PA3)** (cross-referenced with System IDs in [`use_case_model.md`](use_case_model.md) and [`use_case_diagrams.md`](use_case_diagrams.md)):
 1. **`UC-REQ-01` (System `UC-14`)**: Post Tuition Request (*Đăng yêu cầu tìm gia sư*).
-2. **`UC-REQ-02` (System `UC-15`)**: Select Weekly Availability Slots (*Đăng ký chọn lịch rảnh hàng tuần*).
-3. **`UC-REQ-03` (System `UC-16`)**: Manage Tuition Applications Queue (*Quản lý hàng đợi ứng tuyển lớp học*).
+2. **`UC-REQ-02` (System `UC-14` Included / `UC-REQ-02`)**: Select Weekly Availability Slots (*Đăng ký chọn lịch rảnh hàng tuần - quy tắc tối thiểu 2 ngày/tuần*).
+3. **`UC-REQ-03` (System `UC-16`)**: Manage Tuition Applications Queue & Reserve Pool (*Quản lý hàng đợi ứng tuyển lớp học & bảo lưu đơn chờ trong thời gian học thử*).
 4. **`UC-SRCH-01` (System `UC-12`)**: Multi-Criteria Search & Filter Tutors (*Tìm kiếm và lọc gia sư đa tiêu chí*).
 5. **`UC-SRCH-02` (System `UC-13`)**: View Detailed Tutor Profile & Verified Ratings (*Xem hồ sơ chi tiết gia sư và đánh giá xác thực*).
 
-Each specification includes actors, preconditions, detailed step-by-step basic flows, extensive alternative/exception flows, postconditions, special requirements, and corresponding UI prototype screen references.
+> **Architectural Actor Clarification:**
+> * **Learner (Parent/Student):** Directly initiates `UC-REQ-01` (Post Tuition Request), configures weekly free slots via `UC-REQ-02`, searches marketplace via `UC-SRCH-01/02`, and reviews applicants via `UC-REQ-03`.
+> * **Tutor:** Does **NOT** post tuition requests. Tutors browse open tuition requests on the Class Board and submit applications (`UC-15: Apply for Class`). Submitted applications then populate the Learner's application queue (`UC-REQ-03`).
+
+Each specification includes actors, preconditions, detailed step-by-step basic flows, extensive alternative/exception flows, postconditions, special requirements, and corresponding UI prototype screen references adhering to `prototype-san-hoc-tap-chi-hoc-duong.html`.
 
 ---
 
@@ -119,6 +123,8 @@ During tuition request creation (`UC-REQ-01`) or trial lesson scheduling, the Le
 #### 6. Special Requirements
 * **Mobile Responsiveness:** On mobile viewports (< 768px), the 7-day matrix switches from a wide grid to a day-by-day swipeable carousel or collapsible accordion.
 
+![Post Tuition Request and 7-Day Weekly Availability Grid (UC-REQ-01 & UC-REQ-02)](../images/tuition_request_search/post_tuition_request_schedule.png)
+
 ---
 
 ### 2.3. Use-Case Specification: UC-REQ-03 – Manage Tuition Applications Queue
@@ -130,7 +136,7 @@ During tuition request creation (`UC-REQ-01`) or trial lesson scheduling, the Le
 * **Secondary Actors:** Tutor, External Email Service
 
 #### 2. Brief Description
-When multiple verified tutors apply for an open tuition request on the Class Board, the platform holds their applications in an organized candidate queue with status `Pending`. The Learner reviews the applicants' verified profiles, compares teaching rates, and selects one tutor to confirm the class. Upon confirmation, the system automatically dispatches email notifications to the remaining applicants informing them that the class has been assigned, eliminating ghosting and uncertainty.
+When multiple verified tutors apply for an open tuition request on the Class Board, the platform holds their applications in an organized candidate queue with status `Pending`. The Learner reviews the applicants' verified profiles, compares teaching rates, and selects one candidate to schedule a trial lesson. During the trial period, the class status transitions to `In_Trial`, while the remaining applications are preserved in `Pending` status in the reserve queue. Only after both parties successfully complete the trial lesson and mutually confirm to proceed with official ongoing classes does the class transition to `Assigned`, at which point the remaining pending applications are closed and polite notification emails are dispatched.
 
 #### 3. Preconditions
 1. The Learner has an active tuition request on the Class Board with status `Available`.
@@ -143,26 +149,36 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to **"My Requests"** (`Yêu cầu của tôi`) and selects a request showing an **"Applications Received"** badge (e.g., *"3 Tutors Applied"*). | Displays the applicant queue listing candidate summary cards (tutor avatar, full name, university, major, GPA/ratings, proposed hourly rate, and profile link). |
 | **2** | The Learner clicks **"View Profile"** on an applicant card. | Opens the tutor's verified profile modal (`UC-SRCH-02`) showcasing verified badges, past parent reviews, and credentials. |
-| **3** | The Learner evaluates the applicants and clicks **"Accept Tutor"** on the preferred candidate's card. | Displays a confirmation dialog: *"Confirm selection of Tutor [Name]? This will schedule lesson planning and close applications for other tutors"*. |
-| **4** | The Learner clicks **"Confirm Selection"**. | Updates the selected tutor's application status to `Accepted`, changes the class request status from `Available` to `Matched`, and opens the trial booking flow (`UC-16`). |
-| **5** | The System initiates automated queue cleanup. | Updates remaining applications in the queue to status `Closed_Unselected`. |
-| **6** | The System triggers the automated notification service. | Sends polite automated email notifications to all unselected tutors: *"Thank you for your application for Class #[ID]. The learner has selected another tutor for this class. Browse new available classes on the Class Board"*. |
+| **3** | The Learner evaluates the applicants and clicks **"Select for Trial Lesson"** on the preferred candidate's card. | Displays a confirmation modal explaining the trial matching protocol: *"Tutor [Name] will be invited to conduct a trial lesson. Other candidate applications will remain on hold in reserve during the trial period."* |
+| **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's availability schedule (`UC-REQ-02`) to the tutor for session confirmation. |
+| **5** | The System holds all remaining candidate applications in `Pending` state. | Keeps remaining applications active in reserve; other tutors see an informational status: *"Class in trial lesson. Your application is on hold in reserve queue."* |
+| **6** | The trial lesson is conducted. Both Learner and Tutor confirm on the platform to proceed with ongoing classes. | System prompts both sides for mutual confirmation of the match. |
+| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18`). |
+| **8** | The System closes the reserve application queue. | Updates all remaining applications from `Pending` to `Closed_Unselected`. |
+| **9** | The System dispatches automated email notifications. | Sends courteous automated emails to unselected applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned after a successful trial. You can explore new opportunities on the Class Board."* |
 
 ##### 4.2. Alternative Flows
-* **4.2.1. Tutor Withdraws Application Before Learner Decides:**
+* **4.2.1. Trial Lesson Unsuccessful or Cancelled (Reserve Queue Activation):**
+  * If the trial lesson is completed but either the Learner or Tutor decides not to proceed, or the trial is cancelled:
+  * The class status automatically reverts from `In_Trial` back to `Available`.
+  * The unselected candidate applications remain in `Pending` status in the active queue.
+  * The Learner can immediately review the remaining candidate pool and select the next tutor for a trial lesson without having to recreate or re-publish the tuition request.
+* **4.2.2. Tutor Withdraws Application Before Selection:**
   * While the queue is pending, an applicant tutor withdraws their application:
   * The system removes the tutor from the candidate queue and notifies the Learner via an in-app toast: *"Tutor [Name] has withdrawn their application"*.
   * If other applicants remain, the Learner continues reviewing.
-* **4.2.2. Learner Closes Request Without Selecting Any Tutor:**
+* **4.2.3. Learner Closes Request Entirely:**
   * The Learner clicks **"Close Request"** (e.g., found tutor offline or schedule changed):
   * The system prompts for a cancellation reason, marks the request `Cancelled`, and emails all queue applicants that the request is closed.
-* **4.2.3. Learner Chats Before Selecting:**
+* **4.2.4. Learner Initiates Chat Before Deciding:**
   * The Learner clicks **"Send Message"** on an applicant card before confirming:
-  * System launches the In-App Messaging drawer (`UC-19`) with temporary candidate status (phone number obscured).
+  * System launches the In-App Messaging drawer (`UC-20`) with temporary candidate status (contact numbers obscured).
 
 #### 5. Postconditions
-* **Success:** The class request transitions to `Matched`. Exactly one tutor is assigned. Remaining applicants receive email notifications and their queues are cleanly closed.
-* **Failure:** If confirmation fails, all applications remain `Pending` and no emails are dispatched.
+* **Success:** Upon mutual confirmation post-trial, the class request transitions to `Assigned`. Exactly one tutor is officially assigned. Remaining applicants receive courteous emails and their queues are cleanly closed.
+* **Failure / Ongoing Trial:** During the trial period, reserve applications remain safely in `Pending` status to guarantee a seamless fallback if the trial lesson does not match.
+
+![Candidate Applications Queue and Trial Reserve Management (UC-REQ-03)](../images/tuition_request_search/candidate_applications_queue.png)
 
 ---
 
@@ -213,6 +229,8 @@ A Learner or Guest searches for qualified tutors using a multi-criteria filter p
 * **Success:** Tutors matching the exact search criteria are presented to the user with accurate ratings and pricing.
 * **Failure:** Clear empty state messaging with recovery options is shown; no application crash occurs.
 
+![Multi-Criteria Search and Filter Tutors Interface (UC-SRCH-01)](../images/tuition_request_search/search_filter_tutors.png)
+
 ---
 
 ### 2.5. Use-Case Specification: UC-SRCH-02 – View Detailed Tutor Profile & Verified Ratings
@@ -255,11 +273,13 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 * **Success:** Full verified tutor profile details, credentials, and reviews are safely rendered.
 * **Failure:** An appropriate 404 or inactive notification is shown if the profile does not exist.
 
+![Verified Tutor Detailed Profile and Parent Reviews (UC-SRCH-02)](../images/tuition_request_search/tutor_profile_modal.png)
+
 ---
 
-## 3. UI Prototype Screen Flow & Wireframes
+## 3. UI Prototype Screen Flow & Visual Mockups
 
-The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`docs/analysis-and-design/prototype_tuition_request_search.html`](../analysis-and-design/prototype_tuition_request_search.html) (developed to adhere to NN-01 UI/UX guidelines and match the interactive fidelity of `prototype_authentication.html`), providing simulated interactions across the 4 primary screen views.
+The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the **NN-01 UI/UX guidelines** and the layout/design tokens of the approved [`prototype-san-hoc-tap-chi-hoc-duong.html`](prototype-san-hoc-tap-chi-hoc-duong.html) (featuring warm cream `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, Georgia serif typography, and distinct card accent borders), the prototype delivers high-fidelity simulated interactions across the 4 core views.
 
 ### 3.1. Screen Flow Diagram
 
@@ -269,93 +289,34 @@ flowchart TD
     ScreenDetail["Screen 2: Detailed Tutor Profile & Reviews (UC-SRCH-02)"]
     ScreenPostForm["Screen 3: Post Tuition Request Form (UC-REQ-01)"]
     ScreenSchedule["Screen 4: 7-Day Availability Matrix (UC-REQ-02)"]
-    ScreenSuccess["Screen 5: Request Published Confirmation"]
-    ScreenQueue["Screen 6: Applicant Tutors Queue (UC-REQ-03)"]
+    ScreenSuccess["Screen 5: Request Published to Class Board"]
+    ScreenQueue["Screen 6: Applicant Tutors Queue & Reserve Pool (UC-REQ-03)"]
 
     ScreenSearch -->|Clicks Tutor Card| ScreenDetail
     ScreenSearch -->|Clicks 'Post Request' Button| ScreenPostForm
-    ScreenPostForm -->|Scrolls to Availability| ScreenSchedule
+    ScreenPostForm -->|Configures 7-Day Matrix| ScreenSchedule
     ScreenSchedule -->|Satisfies 2-day rule & Submits| ScreenSuccess
-    ScreenSuccess -->|Navigates to My Requests| ScreenQueue
-    ScreenQueue -->|Selects Tutor| ScreenDetail
+    ScreenSuccess -->|Navigates to My Classes| ScreenQueue
+    ScreenQueue -->|Selects Candidate for Trial| ScreenDetail
 ```
 
 ---
 
-### 3.2. Detailed Screen Mockups
+### 3.2. Prototype Screen Mockups & Visual Artifacts
 
 #### Screen 1: Search & Filter Interface (`UC-SRCH-01`)
-```text
-+------------------------------------------------------------------------------------+
-|  TutorBridge     [Marketplace]   [Class Board]   [About]          [Learner Mode v] |
-+------------------------------------------------------------------------------------+
-|                                                                                    |
-|  [ Find Your Ideal Tutor: "Search by subject, university..."           ] [Search]  |
-|                                                                                    |
-|  +-- FILTERS -------------------+  +-- SEARCH RESULTS (18 Verified Tutors) ------+ |
-|  | Subject:                     |  |  +---------------------------------------+  | |
-|  | [*] Mathematics  [ ] English |  |  | [Avatar] Nguyen Van A  (4.9/5 ★)       |  | |
-|  | [ ] Physics      [ ] Chem    |  |  | [✔ HCMUS Verified] [Math / Grade 9-12]|  | |
-|  |                              |  |  | Rate: 180,000 VND/hour                |  | |
-|  | District:                    |  |  | [ View Profile ]    [ Book Trial ]    |  | |
-|  | [ District 5               v]|  |  +---------------------------------------+  | |
-|  |                              |  |  +---------------------------------------+  | |
-|  | Hourly Budget:               |  |  | [Avatar] Tran Thi B    (5.0/5 ★)       |  | |
-|  | [ 150k ----------●---- 300k ]|  |  | [✔ Foreign Trade Univ Verified]      |  | |
-|  |                              |  |  | Rate: 220,000 VND/hour                |  | |
-|  | [ Reset Filters ]             |  |  | [ View Profile ]    [ Book Trial ]    |  | |
-|  +------------------------------+  +---------------------------------------------+ |
-+------------------------------------------------------------------------------------+
-```
+* **Purpose:** Multi-criteria search and filter interface for learners to discover verified university tutors with real-time subject, district, university, and budget filters.
+![Screen 1: Search & Filter Interface](../images/tuition_request_search/search_filter_tutors.png)
 
-#### Screen 3 & 4: Tuition Request & Availability Selector (`UC-REQ-01` & `UC-REQ-02`)
-```text
-+------------------------------------------------------------------------------------+
-|  POST A TUITION REQUEST                                                            |
-|  Fill out learning requirements. Verified tutors will apply via Class Board.       |
-+------------------------------------------------------------------------------------+
-|  Subject: [ Mathematics             v]   Grade Level: [ Grade 9              v]   |
-|  Hourly Budget: [ 200,000 VND/hr     ]   Format:      (●) In-Person  ( ) Online   |
-|  District:      [ District 5         v]   Address:     [ Private until match   ]   |
-|                                                                                    |
-|  -- WEEKLY AVAILABILITY (Requirement: Minimum 2 free days per week) -------------  |
-|  Day / Shift | Morning (8h-11h30) | Afternoon (14h-17h30) | Evening (18h-21h)      |
-|  ------------+--------------------+-----------------------+------------------      |
-|  Monday      | [  ]               | [  ]                  | [  ]                   |
-|  Tuesday     | [  ]               | [  ]                  | [✔] 18:30 - 20:30      |
-|  Wednesday   | [  ]               | [  ]                  | [  ]                   |
-|  Thursday    | [  ]               | [  ]                  | [  ]                   |
-|  Friday      | [  ]               | [  ]                  | [  ]                   |
-|  Saturday    | [✔] 09:00 - 11:00  | [  ]                  | [  ]                   |
-|  Sunday      | [  ]               | [  ]                  | [  ]                   |
-|  STATUS: [✔ 2 distinct days selected (Rule satisfied)]                            |
-|                                                                                    |
-|  Notes: [ Need tutor to review Grade 9 algebra and prepare for High School exam. ] |
-|                                                                                    |
-|  [ Cancel ]                                       [ Review & Publish Request ]     |
-+------------------------------------------------------------------------------------+
-```
+#### Screen 2: Detailed Tutor Profile & Verified Ratings (`UC-SRCH-02`)
+* **Purpose:** Detailed public view of verified student tutor credentials (student ID, verified GPA), biography, teaching levels, verified parent reviews, and trial booking trigger.
+![Screen 2: Detailed Tutor Profile & Reviews](../images/tuition_request_search/tutor_profile_modal.png)
 
-#### Screen 6: Applicant Queue Management (`UC-REQ-03`)
-```text
-+------------------------------------------------------------------------------------+
-|  MY CLASS REQUESTS > Class #REQ-1049 (Math Grade 9 - Dist 5)     [Status: Available]|
-+------------------------------------------------------------------------------------+
-|  Applicant Queue (3 Tutors Applied):                                              |
-|                                                                                    |
-|  +-------------------------------------------------------------------------------+ |
-|  | [Avatar] Le Hoang C   | HCMUS (Computer Science, 3rd Year)                    | |
-|  | Rate: 180,000 VND/hr  | Schedule match: 2/2 slots available                   | |
-|  | Badges: [✔ ID Verified] [✔ High School Math Olympiad 2nd Prize]               | |
-|  | [ View Profile ]   [ Chat ]                        [ Accept & Book Trial ]    | |
-|  +-------------------------------------------------------------------------------+ |
-|  +-------------------------------------------------------------------------------+ |
-|  | [Avatar] Vo Minh D    | HCMUT (Mechanical Eng, 4th Year)                      | |
-|  | Rate: 200,000 VND/hr  | Schedule match: 2/2 slots available                   | |
-|  | Badges: [✔ ID Verified] [✔ 3 Years Tutoring Experience]                       | |
-|  | [ View Profile ]   [ Chat ]                        [ Accept & Book Trial ]    | |
-|  +-------------------------------------------------------------------------------+ |
-|                                                                                    |
-|  Note: Once you accept a tutor, the other candidates will be notified by email.    |
-+------------------------------------------------------------------------------------+
+#### Screen 3 & 4: Tuition Request & 7-Day Availability Matrix (`UC-REQ-01` & `UC-REQ-02`)
+* **Purpose:** Request creation form enforcing the strict **Minimum 2-Day Rule** via an interactive 7-day schedule grid with immediate visual validation feedback.
+![Screen 3 & 4: Tuition Request & 7-Day Availability Matrix](../images/tuition_request_search/post_tuition_request_schedule.png)
+
+#### Screen 5 & 6: Applicant Queue Management & Reserve Pool (`UC-REQ-03`)
+* **Purpose:** Manage candidates who applied for an open class request. Demonstrates the trial reserve protocol where remaining candidates stay `Pending` during the trial lesson until mutual continuation confirms `Assigned` status.
+![Screen 5 & 6: Applicant Queue Management & Reserve Pool](../images/tuition_request_search/candidate_applications_queue.png)
 ```

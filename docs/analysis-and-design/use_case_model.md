@@ -70,10 +70,10 @@ The table below breaks down the 9 functional groups into **25 distinct Use Cases
 | **UC-11** | `TUT-05` | Manage Availability & Calendar | Tutor | 5.1.4. Booking & Schedule | Trọng Nhân | Set weekly free slots |
 | **UC-12** | `UC-SRCH-01` | Multi-Criteria Search & Filter Tutors | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | `«extend»` Consult AI Search Assistant |
 | **UC-13** | `UC-SRCH-02` | View Tutor Profile & Verified Ratings | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | Displays verified badges & reviews |
-| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | Minimum 2 weekly free slots |
-| **UC-15** | `UC-REQ-02` | Select Weekly Availability Slots | Learner | 5.1.4. Booking & Schedule | **Anh Võ** | `«include»` In Post Tuition Request |
-| **UC-16** | `UC-REQ-03` | Manage Tuition Applications Queue | Learner / System | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Notify Unselected Applicants |
-| **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` Confirm Selected Slot |
+| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Select Weekly Free Slots (`UC-REQ-02`) |
+| **UC-15** | `CLASS-01` | Browse Class Board & Apply for Class | Tutor | 5.1.3. Search & Class Board | **Anh Võ** | Tutor reviews requests & applies (cannot post classes) |
+| **UC-16** | `UC-REQ-03` | Manage Applications Queue & Reserve Pool | Learner / System | 5.1.3. Search & Class Board | **Anh Võ** | Holds applicants `Pending` in reserve during trial |
+| **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` View Schedule, `«extend»` Reschedule/Cancel |
 | **UC-18** | `FEE-01` | Settle Brokerage Fee via VietQR | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Options: 30% Prepaid / 35% Postpaid |
 | **UC-19** | `FEE-02` | Claim 30-Day Insurance Refund | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Pro-rata refund calculation |
 | **UC-20** | `CHAT-01` | Direct In-App Messaging | Learner & Tutor | 5.1.6. In-App Messaging | Thúy Hiền | Precondition: Matched pair |
@@ -117,11 +117,13 @@ flowchart LR
         subgraph Sub3 ["3. Search & Class Board (Anh Võ)"]
             UC12(["UC-12: Search & Filter Tutors"])
             UC14(["UC-14: Post Tuition Request"])
+            UC15(["UC-15: Apply for Class"])
             UC16(["UC-16: Manage Applications Queue"])
         end
 
         subgraph Sub4 ["4. Booking, Payment, Dispute & AI (Thúy Hiền)"]
             UC17(["UC-17: Book Trial Lesson"])
+            UC17_Sched(["UC-17a: Manage Trial Schedule & Rescheduling"])
             UC18(["UC-18: Settle Fee via VietQR"])
             UC21(["UC-21: Submit Dispute Ticket"])
             UC22(["UC-22: Arbitrate Dispute"])
@@ -151,17 +153,20 @@ flowchart LR
     L --- UC14
     L --- UC16
     L --- UC17
+    L --- UC17_Sched
     L --- UC21
     L --- UC24
 
-    %% Tutor associations
+    %% Tutor associations (Tutor applies for class, does NOT post tuition request)
     T --- UC02
     T --- UC03
     T --- UC05
     T --- UC06
     T --- UC07
     T --- UC11
+    T --- UC15
     T --- UC17
+    T --- UC17_Sched
     T --- UC18
     T --- UC21
     T --- UC25
@@ -183,8 +188,10 @@ flowchart LR
 
 ## 5. Decomposed Subsystem Use-Case Diagrams
 
+> [!NOTE]
+> All UML Use-Case diagrams are also extracted and maintained in the dedicated document [`use_case_diagrams.md`](use_case_diagrams.md) to facilitate independent evaluation and grading per PA3 rubrics.
+
 ### 5.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
-*(Corresponds 1:1 with `docs/analysis-and-design/authentication_use_cases.md`)*
 
 ```mermaid
 flowchart LR
@@ -265,7 +272,6 @@ flowchart LR
 ---
 
 ### 5.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
-*(Corresponds 1:1 with `docs/requirements/tuition_request_search_specifications.md`)*
 
 ```mermaid
 flowchart LR
@@ -275,27 +281,36 @@ flowchart LR
     ActorEmail["Email Service"]
 
     subgraph SubsystemSearch ["Boundary: Tuition Request & Marketplace Search"]
-        UC12(["UC-12 (UC-SRCH-01): Search & Filter Tutors"])
-        UC24(["UC-24 (AI-01): Consult AI Search Assistant"]):::extended
-        UC13(["UC-13 (UC-SRCH-02): View Detailed Profile"])
-        UC14(["UC-14 (UC-REQ-01): Post Tuition Request"])
-        UC15(["UC-15 (UC-REQ-02): Select Availability Slots"]):::included
-        UC16(["UC-16 (UC-REQ-03): Manage Applications Queue"])
-        UC16_Notify(["Notify Unselected Applicants"]):::included
+        UC12(["UC-12: Search & Filter Tutors"])
+        UC24(["UC-24: Consult AI Search Assistant"]):::extended
+        UC13(["UC-13: View Detailed Profile"])
+        UC14(["UC-14: Post Tuition Request"])
+        UC14_Slots(["Select Weekly Availability Slots"]):::included
+        UC15(["UC-15: Browse Class Board & Apply for Class"])
+        UC16(["UC-16: Manage Applications Queue"])
+        UC16_Reserve(["Hold Applications in Reserve During Trial"]):::included
+        UC16_Notify(["Notify Unselected Applicants Upon Class Assignment"]):::included
     end
 
+    %% Learner interactions (Posts class, searches, reviews queue)
     ActorLearner --- UC12
     ActorLearner --- UC13
     ActorLearner --- UC14
     ActorLearner --- UC16
-    ActorTutor --- UC14
+
+    %% Tutor interaction: ONLY applies for class (does NOT post tuition request)
+    ActorTutor --- UC15
 
     %% Relationships
     UC24 -.->|«extend»| UC12
     UC24 -.-> ActorAI
 
     UC12 -.->|«extend»| UC13
-    UC14 -.->|«include»| UC15
+    UC14 -.->|«include»| UC14_Slots
+
+    UC15 -.->|«extend»| UC16
+
+    UC16 -.->|«include»| UC16_Reserve
     UC16 -.->|«include»| UC16_Notify
     UC16_Notify -.-> ActorEmail
 
@@ -316,20 +331,25 @@ flowchart LR
     ActorAI["Google Gemini AI"]
 
     subgraph SubsystemOperations ["Boundary: Booking, Financial Settlement & Disputes"]
-        UC17(["UC-17 (BOOK-01): Book Trial Lesson"])
-        UC18(["UC-18 (FEE-01): Settle Fee via VietQR"])
+        UC17(["UC-17: Book Trial Lesson"])
+        UC17_View(["View Trial Calendar"]):::included
+        UC17_Reschedule(["Request Rescheduling"]):::extended
+        UC17_Cancel(["Cancel Trial Booking"]):::extended
+
+        UC18(["UC-18: Settle Fee via VietQR"])
         UC18_Prepaid(["30% Prepaid Plan"]):::specialized
         UC18_Postpaid(["35% Postpaid Plan"]):::specialized
-        UC19(["UC-19 (FEE-02): Claim 30-Day Insurance Refund"])
-        UC20(["UC-20 (CHAT-01): In-App Direct Messaging"])
-        UC21(["UC-21 (DISP-01): Submit Dispute Ticket"])
+        UC19(["UC-19: Claim 30-Day Insurance Refund"])
+        UC20(["UC-20: Direct In-App Messaging"])
+        UC21(["UC-21: Submit Dispute Ticket"])
         UC21_Evidence(["Upload Evidence Photos"]):::included
-        UC22(["UC-22 (DISP-02): Arbitrate Dispute"])
+        UC22(["UC-22: Arbitrate Dispute"])
         UC22_Refund(["Approve VietQR Refund"]):::extended
-        UC23(["UC-23 (RATE-01): Submit Rating & Review"])
-        UC25(["UC-25 (AI-02): Generate AI Tutor Bio"]):::extended
+        UC23(["UC-23: Submit Rating & Review"])
+        UC25(["UC-25: Generate AI Tutor Bio"]):::extended
     end
 
+    %% Learner & Tutor interactions
     ActorLearner --- UC17
     ActorLearner --- UC20
     ActorLearner --- UC21
@@ -343,7 +363,12 @@ flowchart LR
 
     ActorAdmin --- UC22
 
-    %% Relationships
+    %% Schedule management relationships
+    UC17 -.->|«include»| UC17_View
+    UC17_Reschedule -.->|«extend»| UC17
+    UC17_Cancel -.->|«extend»| UC17
+
+    %% Payment & Dispute relationships
     UC18_Prepaid -->|Generalization| UC18
     UC18_Postpaid -->|Generalization| UC18
     UC18 -.-> ActorQR
@@ -368,9 +393,14 @@ This matrix guarantees that 100% of the functional requirements detailed in `doc
 | Vision Document Section | Requirement Scope | Corresponding Use Cases | Traceability Status |
 | :--- | :--- | :--- | :---: |
 | **5.1.1** | Authentication & Dual-Role Switching | `UC-01`, `UC-02`, `UC-03`, `UC-04`, `UC-05`, `UC-06` (`AUTH-01`..`AUTH-06`) | **100% Covered** |
-| **5.1.2** | Tutor Onboarding & Academic Verification | `UC-07`, `UC-08`, `UC-09`, `UC-10` | **100% Covered** |
-| **5.1.3** | Multi-Criteria Search & Class Board | `UC-12`, `UC-13`, `UC-14`, `UC-15`, `UC-16` | **100% Covered** |
-| **5.1.4** | Trial Booking & Calendar Management | `UC-11`, `UC-17` | **100% Covered** |
+| **5.1.2** | Tutor Onboarding & Academic Verification | `UC-07`, `UC-08`, `UC-09`, `UC-10` (`TUT-01`..`TUT-04`) | **100% Covered** |
+| **5.1.3** | Multi-Criteria Search & Class Board | `UC-12` (Search/Filter), `UC-13` (Profile/Reviews), `UC-14` (Post Class), `UC-15` (Apply for Class), `UC-16` (Candidate Queue & Reserve Pool) | **100% Covered** |
+| **5.1.4** | Trial Booking & Calendar Management | `UC-11` (Manage Free Slots), `UC-17` (Book Trial Lesson), `UC-17a` (View Trial Calendar), `UC-17b` (Reschedule Trial), `UC-17c` (Cancel Trial Booking) | **100% Covered** |
+| **5.1.5** | Fee Settlement & Class Insurance | `UC-18` (30% Prepaid / 35% Postpaid VietQR), `UC-19` (30-Day Insurance Refund) | **100% Covered** |
+| **5.1.6** | Direct In-App Messaging | `UC-20` (`CHAT-01`) | **100% Covered** |
+| **5.1.7** | Dispute Support Center | `UC-21` (Submit Dispute Ticket with Evidence), `UC-22` (Arbitrate Dispute & Refund) | **100% Covered** |
+| **5.1.8** | Verified Rating & Reputation System | `UC-23` (`RATE-01`) | **100% Covered** |
+| **5.1.9** | AI Smart Consultant & CV Assistant | `UC-24` (AI Search Assistant), `UC-25` (AI Profile CV Generator) | **100% Covered** |
 | **5.1.5** | Fee Settlement & Class Insurance | `UC-18`, `UC-19` | **100% Covered** |
 | **5.1.6** | Direct In-App Messaging | `UC-20` | **100% Covered** |
 | **5.1.7** | Dispute Support Center | `UC-21`, `UC-22` | **100% Covered** |
