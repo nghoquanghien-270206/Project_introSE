@@ -50,7 +50,7 @@ Copy [the frontend example](frontend/.env.example) to `frontend/.env.local` and 
 
 The local defaults assume the browser calls FastAPI directly. Next.js exposes `NEXT_PUBLIC_API_BASE_URL` to the browser. When implementing CORS, FastAPI should allow the exact origin configured in `FRONTEND_ORIGIN`. The backend startup will need to load its environment settings when the application is scaffolded.
 
-FastAPI owns the Supabase data client for application reads and writes, including PostgreSQL and Storage. Authenticate user-scoped Data API requests with the user's token so Supabase can apply RLS. Keep any privileged keys server-side and use them only for explicitly privileged operations. Auth SDK placement and session handling are decisions for the Authentication plan.
+FastAPI owns the Supabase data client for application reads and writes, including PostgreSQL and Storage. Use the publishable key, or the legacy anon key if needed, together with the user's token so Supabase can apply RLS. The optional legacy service-role key bypasses RLS. Keep it server-side and use it only for privileged operations after FastAPI verifies the caller's administrative permission. Auth SDK placement and session handling are decisions for the Authentication plan.
 
 ## 5. PA3 SQL Migration Workflow
 
@@ -63,7 +63,7 @@ FastAPI owns the Supabase data client for application reads and writes, includin
 | Ức Nguyễn Anh Võ | Tuition requests, subjects and availability |
 | Nguyễn Thúy Hiền | Trial bookings, queues, insurance and refunds |
 
-1. Start from the latest `main`. Put changes in `supabase/migrations/YYYYMMDDHHMMSS_description.sql`. Use unique UTC timestamps and check their order against existing migrations before merging.
+1. Start from the latest `main` and follow the [migration naming convention](supabase/migrations/README.md). Check the timestamp order against existing migrations before merging.
 2. For a cross-module foreign key, agree with the referenced table owner on the table, target column, column type and delete behavior. Apply the target table migration first. If the two modules develop in parallel, add the foreign key in a later migration after both tables exist.
 3. Review each migration with its module changes, including grants and RLS for any new data. Add a follow-up migration for changes to SQL already merged or applied in a shared environment.
 4. Once the local Supabase CLI project is initialized and running, execute `supabase db reset --local` from `src/` to replay the migrations on the disposable local database. The reset discards local database data. Check the resulting schema, foreign keys and affected access policies. Record the result in the PR that introduces or changes the migration.
