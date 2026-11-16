@@ -224,7 +224,7 @@ A Learner or Guest searches for qualified tutors using a multi-criteria filter p
 * **Secondary Actors:** System
 
 #### 2. Brief Description
-The Learner views the comprehensive public profile of a selected tutor. The profile displays official administrative verification badges (Student ID, Degree/Transcript verified), university major, detailed personal biography, teaching experience, hourly rate, teaching schedule, and past verified ratings and text reviews from other learners.
+The Learner views the comprehensive public profile of a selected tutor. The profile displays official administrative verification badges (Student ID, Degree/Transcript verified), university major, detailed personal biography, teaching experience, hourly rate, teaching subjects, and past verified ratings and text reviews from other learners.
 
 #### 3. Preconditions
 1. The tutor has an `Approved` verification status by administrators.
@@ -239,8 +239,8 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 | **2** | The Learner inspects the **Credential Verification Section**. | Displays official trust badges: `✔ Student ID Verified`, `✔ Academic Transcript Verified`, `✔ Enrolled at HCMUS`. (Raw identity card images are strictly protected and never displayed publicly). |
 | **3** | The Learner reads the tutor's biography, teaching methodology, subjects taught, and achievements. | Displays formatted Markdown bio, honors, and certificates. |
 | **4** | The Learner scrolls to the **Reviews & Ratings Section**. | Displays average 5-star rating score, breakdown histogram, and chronologically verified reviews left by confirmed learners. |
-| **5** | The Learner checks the tutor's **Weekly Available Shifts**. | Renders the weekly availability schedule showing available slots for trial lessons. |
-| **6** | The Learner decides to proceed and clicks **"Book Trial Lesson"** or **"Send Message"**. | Seamlessly transitions into `UC-16` (Trial Booking) or `UC-19` (In-App Messaging). |
+| **5** | The Learner checks the tutor's **Teaching Subjects & Hourly Rates**. | Displays the tutor's qualified subjects, grade levels, district coverage, and hourly rates. |
+| **6** | The Learner decides to proceed and clicks **"Book Trial Lesson"** or **"Send Message"**. | Initiates the trial request flow where the Learner submits their own weekly available time slots (minimum 2 distinct days via `UC-REQ-02`) for the tutor to review and confirm a compatible slot, or opens In-App Messaging (`UC-20`). |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. Tutor Profile Temporarily Unavailable:**
@@ -252,14 +252,14 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
   * The system triggers a sign-in modal prompting the user to log in or register with Email OTP before continuing.
 
 #### 5. Postconditions
-* **Success:** Full verified tutor profile details, reviews, and availability are safely rendered.
+* **Success:** Full verified tutor profile details, credentials, and reviews are safely rendered.
 * **Failure:** An appropriate 404 or inactive notification is shown if the profile does not exist.
 
 ---
 
 ## 3. UI Prototype Screen Flow & Wireframes
 
-Below are the wireframe structures and screen progressions mapped to the 5 Use Cases, matching the design specifications established in the project's HTML Prototype (`docs/analysis-and-design/prototype-san-hoc-tap-chi-hoc-duong.html`).
+The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`docs/analysis-and-design/prototype_tuition_request_search.html`](../analysis-and-design/prototype_tuition_request_search.html) (developed to adhere to NN-01 UI/UX guidelines and match the interactive fidelity of `prototype_authentication.html`), providing simulated interactions across the 4 primary screen views.
 
 ### 3.1. Screen Flow Diagram
 
