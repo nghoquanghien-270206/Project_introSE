@@ -21,7 +21,7 @@ However, both sides face big issues with the current options:
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and book trial lessons.
 * **Fair Fees & 30-Day Insurance:** Tutors can choose to pay 30% upfront or 35% after trial lessons via VietQR. If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest.
 * **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant helps student tutors turn rough notes into clean bios.
-* **Email Verification & Automated Alerts:** Users sign in with Google or verify their accounts via Email OTP, and receive automated emails for password recovery, fee payments, class confirmations, and dispute updates.
+* **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
 ### 1.3. References
 * *CSC13002 - Introduction to Software Engineering - PA2-2026*, Faculty of Information Technology, HCMUS.
@@ -91,7 +91,7 @@ However, both sides face big issues with the current options:
   * *Laptops / Desktops:* Used by Admins to review documents and by Tutors to write detailed profiles.
   * *Smartphones / Tablets:* Fully responsive so parents and students can easily search, chat, book lessons, scan VietQR codes, and log in on their phones.
 * **Supported Browsers:** Chrome, Safari, Edge, and Firefox.
-* **Login & Email Notifications:** Sign-in with Google or Email OTP verification (used for account verification, password recovery, payment receipts, class confirmation, and dispute replies).
+* **Login & Email Notifications:** Sign-in with Email & Password or Google OAuth 2.0; automated 6-digit Email OTP is used for email verification upon registration and account password recovery (along with automated emails for payment receipts, class confirmation, and dispute replies).
 
 ### 3.4. Key User Needs & Solutions
 | ID | User Role | Problem / Need | How TutorBridge Solves It |
@@ -151,11 +151,12 @@ TutorBridge is an online web application that connects learners and tutors direc
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 5.1.1. Authentication & Dual-Role Switching
-This feature allows users to sign up and log in securely using Google OAuth or email verification via OTP, and easily recover their accounts through email if they forget their passwords. Once logged in, users who are verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar without creating multiple accounts. We need this because email OTP is free, easy to use for everyone, and university students often tutor one subject while hiring a tutor for another.
-* Register and log in via Google OAuth or email OTP verification.
+This feature allows users to register an account using Email & Password with mandatory 6-digit **Email OTP** verification to confirm their email address before activation, or sign in directly with Google OAuth 2.0. Existing users log in using Email & Password or Google sign-in, and can easily recover forgotten passwords via automated email reset links. Once logged in, verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar using a single account without creating multiple credentials. We need this because email OTP is free, reliable, eliminates external SMS gateway fees, and university students often tutor one subject while hiring a tutor for another.
+* Register with Email & Password with automated 6-digit Email OTP sent for account activation.
+* Secure login via Email & Password or 1-click Google OAuth 2.0.
 * Recover forgotten passwords through automated email reset links.
 * Manage personal account details, contact information, and profile avatars.
-* Switch between `Learner Mode` and `Tutor Mode` on the navigation bar using a single account (unlocked after tutor verification).
+* Switch seamlessly between `Learner Mode` and `Tutor Mode` on the navigation bar using a single unified account (unlocked after tutor verification).
 
 #### 5.1.2. Tutor Onboarding & Academic Verification
 Tutors complete a multi-step registration form and upload photos of their student ID cards and qualifications for administrators to review before their profiles become public. This solves the problem of fake credentials on unmoderated social media groups and builds immediate trust with parents. Verified tutors stand out with official badges, while parents gain peace of mind knowing every tutor's background has been checked.
@@ -323,7 +324,7 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 
 | ID | Requirement |
 |---|---|
-| NFR-08 | Users shall authenticate securely using Google OAuth 2.0 or OTP sent to their registered email address. |
+| NFR-08 | Users shall authenticate securely using Email & Password (with mandatory 6-digit Email OTP verification upon registration) or Google OAuth 2.0. |
 | NFR-09 | The system should implement role-based access control for Learners, Tutors, and Administrators. |
 | NFR-10 | Uploaded student IDs, academic transcripts, and certificates shall be stored securely and shall not be publicly accessible. Only the document owners and authorized administrators shall be allowed to access these documents. |
 | NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied. |
