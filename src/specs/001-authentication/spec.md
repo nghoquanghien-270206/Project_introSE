@@ -113,6 +113,22 @@ An account owner who has forgotten their password can request a password recover
 
 ---
 
+### User Story 6 - Administrator Authentication & Navigation Switcher (Priority: P2)
+
+An authorized System Administrator (`is_admin = true`) signing into the platform is automatically redirected to the Administrative Portal (`/admin`) to perform moderation, dispute arbitration, and financial reconciliation. The system navigation header provides an intuitive interface switcher (`[ 🏠 Trang chủ | 🛡️ Quản trị Admin ]`) allowing the administrator to switch seamlessly between administrative governance and the live user-facing application without context loss or privilege leakage.
+
+**Why this priority**: Required for administrative operations, tutor application verification, and platform governance while allowing staff to inspect the live marketplace state.
+
+**Independent Test**: Can be tested independently by authenticating with an administrator account (`is_admin = true`), verifying automatic redirection to `/admin`, and toggling between the home page and the administration portal using the navigation header switcher.
+
+**Acceptance Scenarios**:
+
+1. **Given** an administrator account with `is_admin = true`, **When** the user signs in with valid credentials, **Then** the system automatically navigates to `/admin` instead of the standard learner home page.
+2. **Given** an authenticated administrator, **When** viewing the navigation header on any page, **Then** the header displays a dedicated switcher allowing direct navigation between the public application (`/`) and the admin portal (`/admin`), alongside an Administrator badge.
+3. **Given** a non-administrator user (`is_admin = false`), **When** attempting to access `/admin` or viewing the navigation header, **Then** the system withholds the administrator switcher and denies access to administrative routes with an authorization error.
+
+---
+
 ### Edge Cases
 
 - **Rapid OTP resend requests**: When a user rapidly clicks "Resend OTP", the system enforces a cooldown period and limits total resend attempts per time window to prevent email spamming.
@@ -146,6 +162,8 @@ An account owner who has forgotten their password can request a password recover
 - **FR-014**: The system MUST protect against user enumeration by returning generic confirmation messages for existing-email registration attempts and password recovery requests.
 - **FR-015**: The system MUST allow authenticated users to terminate their active session (Sign Out), invalidating session credentials and clearing local authentication state.
 - **FR-016**: The system MUST expose only public tutor identities (account ID and display name of verified tutors) to marketplace queries, strictly withholding personal contact phone numbers and emails from unauthorized users.
+- **FR-017**: When an authenticated user with `is_admin = true` signs in successfully, the system MUST automatically redirect them to the Administrative Portal (`/admin`).
+- **FR-018**: The system navigation header MUST provide a direct navigation switcher for authenticated administrators allowing seamless transitions between the public home view (`/`) and the administrative portal (`/admin`).
 
 ---
 

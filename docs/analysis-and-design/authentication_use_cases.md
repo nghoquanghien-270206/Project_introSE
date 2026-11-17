@@ -78,6 +78,7 @@ The IDs below are provisional pending AV-02. The [interactive prototype](prototy
 - **1c · Google cancelled or failed.** Return to Sign In with feedback and allow another attempt.
 - **1d · Existing account needs confirmation.** Direct the user to verify ownership through an existing sign-in method before connecting identities. The identity-linking policy is a QH-03 design decision.
 - **3a · Previously active Tutor Mode is no longer allowed.** Continue in Learner Mode and display the current mode.
+- **3b · Administrator sign-in (Admin Login).** At credential verification, the system detects administrative authorization (`profile.is_admin == true`). The system redirects the administrator directly to the Administrative Portal (`/admin`) instead of the standard learner home page. The application header displays the interface switcher: `[ 🏠 Trang chủ | 🛡️ Quản trị Admin ]` with the Administrator badge, enabling frictionless navigation between moderation duties and public application inspection.
 
 **Postconditions:** On success, an authenticated session exists for one account. Failed attempts leave the visitor signed out.
 
@@ -87,6 +88,9 @@ The IDs below are provisional pending AV-02. The [interactive prototype](prototy
 ![Google handoff, cancellation and account confirmation, branches 1b to 1d](../images/authentication/google.png)
 ![Verification guidance and unavailable service, branches 2b and 2c](../images/authentication/sign_in_errors.png)
 ![Signed-in destination, step 3](../images/authentication/home.png)
+![Admin quick sign-in shortcut, branch 3b](../images/authentication/admin_seed_signin.png)
+![Admin navigation header switcher on home page, branch 3b](../images/authentication/admin_header_switcher.png)
+![Admin portal dashboard and management console, branch 3b](../images/authentication/admin_portal_dashboard.png)
 
 ## AUTH-03 · Sign Out
 
