@@ -12,7 +12,7 @@ This document contains the complete collection of **UML Use-Case Diagrams** for 
 
 * **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
 * **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification.
-* **Administrator (Admin):** Platform operator auditing credentials, resolving disputes, and overseeing transactions.
+* **Administrator (Admin):** A specialized registered user (`is_admin = true`) platform operator auditing credentials, resolving disputes, and overseeing transactions.
 
 ```mermaid
 flowchart TD
@@ -25,6 +25,7 @@ flowchart TD
     Guest -.->|Signs up & Activates| User
     Learner -->|Generalization| User
     Tutor -->|Generalization| User
+    Admin -->|Generalization| User
     
     classDef actor fill:#f9f9f9,stroke:#333,stroke-width:2px;
     class Guest,User,Learner,Tutor,Admin actor;
@@ -118,7 +119,9 @@ flowchart LR
     T --- UC21
     T --- UC25
 
-    %% Admin associations
+    %% Admin associations (Includes session authentication & operational oversight)
+    A --- UC02
+    A --- UC03
     A --- UC09
     A --- UC22
 
@@ -142,6 +145,7 @@ flowchart LR
     ActorGuest["Guest"]
     ActorUser["Registered User"]
     ActorTutor["Verified Tutor"]
+    ActorAdmin["Administrator"]
     ActorEmail["Email Service"]
 
     subgraph SubsystemAuth ["Boundary: Authentication & Account Management"]
@@ -150,6 +154,7 @@ flowchart LR
         UC02(["UC-02 (AUTH-02): Sign In"])
         UC02_Email(["Sign In with Email/Password"]):::specialized
         UC02_Google(["Sign In with Google OAuth 2.0"]):::specialized
+        UC02_Admin(["Redirect to Admin Portal (if is_admin)"]):::extended
         UC03(["UC-03 (AUTH-03): Sign Out"])
         UC04(["UC-04 (AUTH-04): Reset Password"])
         UC04_Email(["Verify Email Reset Link"]):::included
@@ -164,6 +169,8 @@ flowchart LR
     ActorUser --- UC03
     ActorUser --- UC06
     ActorTutor --- UC05
+    ActorAdmin --- UC02
+    ActorAdmin --- UC03
 
     %% Relationships
     UC01 -.->|«include»| UC01_OTP
@@ -171,11 +178,13 @@ flowchart LR
 
     UC02_Email -->|Generalization| UC02
     UC02_Google -->|Generalization| UC02
+    UC02_Admin -.->|«extend»| UC02
 
     UC04 -.->|«include»| UC04_Email
     UC04_Email -.-> ActorEmail
 
     classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
+    classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
     classDef specialized fill:#f0f0f0,stroke:#666;
 ```
 
