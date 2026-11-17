@@ -255,7 +255,7 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 1. The Tutor opens **Hồ sơ gia sư**. TutorBridge displays the saved teaching profile and available actions.
 2. The Tutor selects **Chỉnh sửa hồ sơ**. TutorBridge opens the editor with the current values.
 3. The Tutor updates the editable values and selects **Lưu hồ sơ**. TutorBridge checks ownership and validates the changes. Rate, format and area updates publish on save. Changes to subjects, levels or experience create a revision for Administrator review.
-4. TutorBridge shows **Đã lưu hồ sơ** for immediate updates, or confirms the pending revision and continues showing the approved public profile. UC-09 approval publishes a reviewed revision.
+4. TutorBridge applies valid rate, format and area changes immediately, including when the same save contains fields requiring review. It confirms the pending revision for reviewed fields and keeps their approved values public. The Tutor can supplement evidence for a new subject while that revision is pending; UC-09 approval publishes the reviewed fields.
 
 **Alternative flows**
 
@@ -274,11 +274,26 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 **Special requirements**
 
 - Valid hourly-rate, teaching-format and area changes publish on save.
-- Subject, level and experience changes require Administrator review. The last approved profile is public until the revision is approved.
+- Subject, level and experience changes require Administrator review. Their last approved values stay public until the revision is approved; immediate fields are not held back by the same save.
+- New-subject evidence can be added to the same pending revision through a private supplement action, using the UC-07.1 file rules (PDF, PNG, JPG/JPEG, maximum 10 MB/file). The supplement updates the revision version and becomes available to Admin under UC-09. Admin reviews the new-subject evidence before approval. Supplements do not publish the new subject or create a second pending revision.
 - Credential replacement starts an update application through UC-07 and UC-07.1, reviewed through UC-09. UC-08 displays current verification and update status separately.
 - Existing valid Verified Tutor eligibility continues during update review. Rejecting an update preserves the approved decision and records feedback. Approval publishes the reviewed revision.
 - A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Learning actions require Learner Mode. Teaching actions require Tutor Mode and verification.
 - Show hourly rates in Vietnamese đồng, for example `200.000 ₫/giờ`.
+
+**Mixed-save example for UI and backend**
+
+Tutor A currently teaches **Toán** at **200.000 ₫/giờ**. In one edit, A adds **Vật lý**, changes the rate to **250.000 ₫/giờ**, and selects **Lưu hồ sơ** once.
+
+| Moment | Public view seen by the Learner | Private pending revision |
+|---|---|---|
+| Before saving | Toán · 200.000 ₫/giờ | None |
+| Save succeeds | **Toán · 250.000 ₫/giờ** | Proposed subjects: Toán, Vật lý; awaiting Admin review |
+| A adds evidence during review | **Toán · 250.000 ₫/giờ** | Same revision, now including the new-subject evidence for Admin |
+| Admin approves | **Toán, Vật lý · 250.000 ₫/giờ** | Approved decision and reviewed evidence recorded |
+| Admin rejects instead | **Toán · 250.000 ₫/giờ** | Rejection feedback; current verification remains valid |
+
+The backend saves the immediately effective fields and the review revision in one successful save operation. A failed save changes neither. Approval or rejection must not roll back the new rate or overwrite a later valid rate/format/area change. Public views read effective values; pending subjects and private evidence are visible only to the owner and authorized Admin.
 
 **Prototype screens**
 
@@ -300,26 +315,33 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 ![Administrator compares proposed profile changes with the approved version](../images/tutor-profile-and-schedule/uc10-update-admin-review.png)
 
+![Mixed save publishes the new rate while preserving the approved subject](../images/tutor-profile-and-schedule/uc10-mixed-save-pending.png)
+
+![Tutor supplements new-subject evidence on the same pending revision](../images/tutor-profile-and-schedule/uc10-subject-evidence.png)
+
+![New subject appears after Admin approval, with the new rate retained](../images/tutor-profile-and-schedule/uc10-mixed-save-approved.png)
+
 ## UC-11 / TUT-05 · View Trial Calendar & Learner Availability
 
 **Actors** Verified Tutor in Tutor Mode.
 
 **Description** View recorded trial appointments and open availability published by the Learner through UC-14 / UC-REQ-02. Tutor applications originate from UC-15.
 
-**Preconditions** Signed in, verified and in Tutor Mode. Scheduling requires an application selected by the Learner for trial arrangement and a current published availability window.
+**Preconditions** Signed in, verified and in Tutor Mode. The Parent, acting in Learner Mode, has selected the Tutor for a trial and sent at least two distinct, valid future trial-time options. These options belong to that selection; general availability alone does not enable the action.
 
 **Basic flow**
 
 1. Open **Lịch học** to view appointments and proposals with recorded dates, times and statuses.
-2. Open **Ứng tuyển của tôi** and select an application chosen for trial arrangement.
-3. TutorBridge displays current Learner windows from UC-14 / UC-REQ-02.
-4. Continue to UC-17 to arrange the trial. UC-17 owns proposal submission, confirmation, changes and cancellation.
+2. After the Parent selects the Tutor and sends at least two trial-time options, TutorBridge shows **Chọn giờ học thử** (**Choose Trial Time**) on the Tutor’s selected application in **Ứng tuyển của tôi**.
+3. The Tutor opens the action and views the options sent by the Parent. The general availability source remains UC-14 / UC-REQ-02; Tutor browsing/application remains UC-15.
+4. Continue to UC-17: the Tutor selects exactly one of those options and sends the selection. TutorBridge records **Pending confirmation** and notifies the Parent with the chosen date and time. The Parent confirms; only then does the appointment become **Confirmed**. UC-17 owns this selection submission, notification, confirmation, changes and cancellation.
 
 **Alternative flows**
 
 - **1a · Empty calendar or load failure.** Link to applications or offer retry.
 - **2a · Application not selected or no longer eligible.** Display the current state and next action.
-- **3a · No usable availability.** Explain that the Learner must publish a current window and provide a return action.
+- **3a · Fewer than two valid options.** Hide **Chọn giờ học thử** and explain that the Parent must send at least two distinct future options. Direct navigation to the selection page also prevents submission. Duplicate or expired options do not satisfy the minimum.
+- **4b · Options change before selection is saved.** UC-17 rechecks eligibility and the selected option, then asks the Tutor to choose again. The Tutor cannot enter a custom interval outside or within an option; the selected date/start/end must match one complete option sent by the Parent.
 - **4a · Session or permission changes.** Require sign-in or deny access before displaying private records.
 
 **Postconditions** The Tutor sees the recorded calendar and Learner windows or continues to UC-17.
@@ -327,7 +349,8 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 **Special requirements**
 
 - Selection for trial arrangement precedes official class assignment. The prototype uses provisional code selected_for_trial. Its mapping to Vo's pending, trial_scheduled and assigned contract needs team agreement.
-- UC-11 reads calendar states. UC-17 owns proposal submission, Learner confirmation, rescheduling and cancellation, with concurrency checks and notifications.
+- Use **Choose Trial Time / Chọn giờ học thử**, replacing **Propose Trial Time** on the Tutor action. The order is Parent selection + at least two options → Tutor chooses one → system notifies Parent → Parent confirms. Tutor selection alone does not confirm the appointment.
+- UC-11 reads calendar states and exposes the eligible action. UC-17 owns time-selection submission, Parent confirmation, rescheduling and cancellation, with concurrency checks and notifications. A Parent uses the existing Learner role; this flow introduces no separate account role.
 - Only Learners publish availability under UC-14 / UC-REQ-02. UC-15 covers Tutor browsing and application.
 - A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Calendar data and actions are scoped to that participant role.
 - Display Asia/Ho_Chi_Minh (UTC+7) times and apply NFR-11. Regular teaching schedules are arranged outside TutorBridge.
