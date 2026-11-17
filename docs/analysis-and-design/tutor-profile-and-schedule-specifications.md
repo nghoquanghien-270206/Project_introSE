@@ -5,9 +5,9 @@
 
 **Actors** Registered User applying to become a Tutor.
 
-**Description** The applicant submits personal information and verification evidence for Administrator review. School students, university students, teachers, and other registered users may apply at any age. A rejected applicant can correct the application and submit it again.
+**Description** The applicant submits personal information and verification evidence for Administrator review. Applicants must be at least 15. High-school applicants must be in grades 10–12 with a latest-term subject score of at least 8.0/10 or a subject award. University students may apply from year 1. Teachers and other professionals must be at least 18. Other professionals need relevant qualifications and teaching experience. A rejected applicant can correct the application and submit it again.
 
-**Preconditions** The applicant is signed in, owns the application, and can submit a new application or resubmit a rejected one.
+**Preconditions** The applicant is signed in, owns the application, and can submit a new application, resubmit a rejected one, or submit an update to an approved profile.
 
 **Basic flow**
 
@@ -19,7 +19,7 @@
 **Alternative flows**
 
 - **1a · Application already pending.** TutorBridge shows the current status and links to UC-08. A repeat submission returns the recorded result.
-- **1b · Application already approved.** TutorBridge shows **Đã xác minh** and directs the user to their Tutor profile.
+- **1b · Application already approved.** TutorBridge shows **Đã xác minh** and directs the user to their Tutor profile. The credential-update action opens a prefilled revision under the same account.
 - **2a · Missing or invalid information or evidence.** TutorBridge preserves valid input, marks the affected fields, and lets the applicant correct the details, replace a file, or select another accepted evidence type.
 - **2b · Applicant leaves with unsaved changes.** TutorBridge asks whether to continue editing or discard the changes. Confirming discard ends the flow.
 - **3a · Save fails.** TutorBridge preserves the in-page draft and offers **Thử lại**. An incomplete application stays out of the review queue.
@@ -27,7 +27,7 @@
 
 **Postconditions**
 
-- **Success** One complete application is recorded as **Pending** and available to authorized Administrators.
+- **Success** One complete application or update revision is recorded as **Pending** and available to authorized Administrators. An existing approved verification is tracked separately during update review.
 - **Failure** No new application enters the review queue. The last recorded application remains available.
 
 **Special requirements** Only the applicant and authorized Administrators may access submitted credentials (NFR-10).
@@ -74,6 +74,20 @@
 - **Failure** Previously submitted evidence is preserved. An incomplete submission stays out of the review queue.
 
 **Special requirements** Keep submitted details and files private. Identify attachments by filename and display errors next to the affected fields.
+
+**Evidence requirements**
+
+| Evidence | Required information | Required files |
+|---|---|---|
+| Student card | School/university and grade/year | Readable card or enrollment confirmation |
+| High-school applicant | Current grade 10–12 and intended subject | Enrollment evidence and transcript meeting 8.0/10 or subject award |
+| Teacher card | Employer and subject | Teacher card or employment confirmation |
+| Degree / transcript | Issuer and qualification | Degree, certificate or transcript |
+| Teaching experience | Location, activities and start/end month/year or ongoing status | Confirmation, contract or equivalent supporting record |
+| Other professional | Qualification and teaching experience | Qualification and experience evidence |
+
+Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, unsupported and oversized files produce inline errors. Requirements are checked again when the evidence type changes.
+
 
 **Prototype screens**
 
@@ -138,7 +152,7 @@
 
 1. The Administrator selects **Quản trị Admin** in the header switch to open `/admin`, then selects **Xác minh gia sư**. TutorBridge verifies the session and permissions before displaying pending applications.
 2. The Administrator opens an application and reviews its details and evidence against the requirements for the selected evidence type.
-3. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode.
+3. For revisions, the Administrator compares the proposed fields and credentials against the approved profile. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode.
 4. TutorBridge shows the saved decision. The applicant can see it through UC-08 and receives a decision notification.
 
 **Alternative flows**
@@ -232,8 +246,8 @@
 
 1. The Tutor opens **Hồ sơ gia sư**. TutorBridge displays the saved teaching profile and available actions.
 2. The Tutor selects **Chỉnh sửa hồ sơ**. TutorBridge opens the editor with the current values.
-3. The Tutor updates the editable values and selects **Lưu hồ sơ**. TutorBridge checks ownership and validates and saves the changes.
-4. TutorBridge shows the updated profile and the confirmation **Đã lưu hồ sơ**.
+3. The Tutor updates the editable values and selects **Lưu hồ sơ**. TutorBridge checks ownership and validates the changes. Rate, format and area updates publish on save. Changes to subjects, levels or experience create a revision for Administrator review.
+4. TutorBridge shows **Đã lưu hồ sơ** for immediate updates, or confirms the pending revision and continues showing the approved public profile. UC-09 approval publishes a reviewed revision.
 
 **Alternative flows**
 
@@ -249,7 +263,14 @@
 - **Success** The Tutor can reopen the updated teaching profile. Public profile views expose fields approved for display.
 - **Failure** The previously saved profile remains available.
 
-**Special requirements** Teaching profile changes follow the verification and publication rules for the fields being edited. Credentials use the private upload flow. Show hourly rates in Vietnamese đồng, for example `200.000 ₫/giờ`.
+**Special requirements**
+
+- Valid hourly-rate, teaching-format and area changes publish on save.
+- Subject, level and experience changes require Administrator review. The last approved profile is public until the revision is approved.
+- Credential replacement starts an update application through UC-07 and UC-07.1, reviewed through UC-09. UC-08 displays current verification and update status separately.
+- Existing valid Verified Tutor eligibility continues during update review. Rejecting an update preserves the approved decision and records feedback. Approval publishes the reviewed revision.
+- A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Learning actions require Learner Mode. Teaching actions require Tutor Mode and verification.
+- Show hourly rates in Vietnamese đồng, for example `200.000 ₫/giờ`.
 
 **Prototype screens**
 
@@ -269,70 +290,72 @@
 
 ![Profile save failure preserves input and offers retry, alternative flow 3c](../images/tutor-profile-and-schedule/uc10-profile-save-error.png)
 
-## UC-11 / TUT-05 · View Trial Calendar & Propose Trial Time
+![Administrator compares proposed profile changes with the approved version](../images/tutor-profile-and-schedule/uc10-update-admin-review.png)
 
-**Actors** Verified Tutor. The Learner publishes availability (UC-15), accepts the Tutor's application (UC-16), and confirms the proposed trial time (UC-17).
+## UC-11 / TUT-05 · View Trial Calendar & Learner Availability
 
-**Description** A Tutor views trial appointments and proposals. After the Learner accepts the Tutor's application in TutorBridge, the Tutor can propose a trial time from the Learner's published availability.
+**Actors** Verified Tutor in Tutor Mode.
 
-**Preconditions** The Tutor is signed in and in Tutor Mode. To propose a trial time, the Learner must have published availability with the class request (UC-15), and the Tutor's application for that request must be `Accepted` after the Learner approves it in TutorBridge (UC-16).
+**Description** View recorded trial appointments and open availability published by the Learner through UC-14 / UC-REQ-02. Tutor applications originate from UC-15.
+
+**Preconditions** Signed in, verified and in Tutor Mode. Scheduling requires an application selected by the Learner for trial arrangement and a current published availability window.
 
 **Basic flow**
 
-1. The Tutor opens **Lịch học**. TutorBridge shows the Tutor's trial appointments and pending proposals with their date, time, and status.
-2. The Tutor opens an accepted application from **Ứng tuyển của tôi**. TutorBridge shows the Learner's current availability for that class request.
-3. The Tutor selects a future date, start time, and end time within one Learner window, then selects **Đề xuất lịch học thử**. TutorBridge checks the Tutor's access, the application's `Accepted` status, the latest Learner availability, and trial calendar conflicts.
-4. TutorBridge saves the proposal as **Chờ người học xác nhận** and notifies the Learner.
-5. The Learner opens the proposal and confirms the proposed time through UC-17. TutorBridge rechecks ownership, application eligibility, proposal validity, and time conflicts before displaying **Đã xác nhận** in both calendars.
+1. Open **Lịch học** to view appointments and proposals with recorded dates, times and statuses.
+2. Open **Ứng tuyển của tôi** and select an application chosen for trial arrangement.
+3. TutorBridge displays current Learner windows from UC-14 / UC-REQ-02.
+4. Continue to UC-17 to arrange the trial. UC-17 owns proposal submission, confirmation, changes and cancellation.
 
 **Alternative flows**
 
-- **1a · Calendar empty or unavailable.** TutorBridge shows an empty calendar with a link to **Ứng tuyển của tôi**, or a load error and **Thử lại**.
-- **2a · Application awaiting acceptance or no longer eligible.** TutorBridge shows the current application status and makes the proposal action available only for an eligible accepted application.
-- **2b · No usable Learner window.** TutorBridge explains that no current Learner window is available and returns the Tutor to the application or calendar.
-- **3a · Time is outside a window, stale, past, or conflicting.** TutorBridge explains the problem and reloads available windows before the Tutor selects another time.
-- **3b · Tutor exits or saving fails.** Exiting returns to the application. A failed save offers retry and repeated submissions cannot create duplicate proposals.
-- **4a · Notification delayed or failed.** The saved proposal remains available from the Learner's calendar.
-- **5a · Learner requests a different time.** TutorBridge shows **Yêu cầu đổi giờ**. The Tutor can send a replacement proposal from the latest windows, which the Learner can confirm.
-- **5b · Learner opens a revised, invalid, canceled, or conflicting proposal.** TutorBridge shows the current state and available actions. Acceptance requires a valid pending proposal.
-- **5c · An authorized participant cancels.** TutorBridge shows a confirmation with the appointment date and time. **Giữ lịch** closes the dialog. Confirming **Hủy lịch học thử** records **Đã hủy** in both calendars.
-- **5d · Confirmation or cancellation cannot be saved.** TutorBridge preserves the last recorded state and offers retry or shows the updated permissions or status.
+- **1a · Empty calendar or load failure.** Link to applications or offer retry.
+- **2a · Application not selected or no longer eligible.** Display the current state and next action.
+- **3a · No usable availability.** Explain that the Learner must publish a current window and provide a return action.
+- **4a · Session or permission changes.** Require sign-in or deny access before displaying private records.
 
-**Postconditions**
-
-- **Success** A saved proposal awaits the Learner's confirmation. One confirmed trial appointment appears in both calendars only after the Learner confirms the proposed time.
-- **Failure** A failed or stale action creates no additional appointment. The calendar shows the latest recorded state.
+**Postconditions** The Tutor sees the recorded calendar and Learner windows or continues to UC-17.
 
 **Special requirements**
 
-- Only the Learner publishes and updates availability for the class request. The Tutor selects an interval within one current Learner window.
-- The TutorBridge calendar covers trial lessons. The Tutor and Learner arrange regular teaching schedules outside TutorBridge.
-- Display exact times in `Asia/Ho_Chi_Minh` (UTC+7). Apply contact visibility rules (NFR-11) and distinguish pending, confirmed, and canceled trial status in text.
+- Selection for trial arrangement precedes official class assignment. The prototype uses provisional code selected_for_trial. Its mapping to Vo's pending, trial_scheduled and assigned contract needs team agreement.
+- UC-11 reads calendar states. UC-17 owns proposal submission, Learner confirmation, rescheduling and cancellation, with concurrency checks and notifications.
+- Only Learners publish availability under UC-14 / UC-REQ-02. UC-15 covers Tutor browsing and application.
+- A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Calendar data and actions are scoped to that participant role.
+- Display Asia/Ho_Chi_Minh (UTC+7) times and apply NFR-11. Regular teaching schedules are arranged outside TutorBridge.
 
 **Prototype screens**
 
-![Weekly trial calendar with exact times and plain-text appointment statuses, basic flow step 1](../images/tutor-profile-and-schedule/uc11-trial-calendar.png)
+![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-trial-calendar.png)
 
-![Trial appointments and proposals in list view, basic flow step 1](../images/tutor-profile-and-schedule/uc11-trial-list.png)
+![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-trial-list.png)
 
-![Accepted applications offer the trial proposal action, basic flow step 2](../images/tutor-profile-and-schedule/uc11-accepted-applications.png)
+![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-accepted-applications.png)
 
-![Tutor chooses an interval within Learner-published availability, basic flow step 3](../images/tutor-profile-and-schedule/uc11-propose-trial.png)
+![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-empty-calendar.png)
 
-![Saved proposal awaits Learner confirmation, basic flow step 4](../images/tutor-profile-and-schedule/uc11-proposal-pending.png)
+![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-no-availability.png)
 
-![Learner reviews the proposed date and time before confirming, basic flow step 5](../images/tutor-profile-and-schedule/uc11-learner-confirmation.png)
+![UC-11 opens published Learner windows before the UC-17 handoff](../images/tutor-profile-and-schedule/uc11-learner-availability.png)
 
-![Confirmed trial appointment after Learner acceptance, basic flow step 5](../images/tutor-profile-and-schedule/uc11-trial-confirmed.png)
+![Same tutor account switches to Learner Mode to study](../images/tutor-profile-and-schedule/uc11-study-mode.png)
 
-![Empty calendar links to Tutor applications, alternative flow 1a](../images/tutor-profile-and-schedule/uc11-empty-calendar.png)
+**Related UC-17 prototype handoff**
 
-![Accepted application has no usable Learner availability window, alternative flow 2b](../images/tutor-profile-and-schedule/uc11-no-availability.png)
+These integration screens illustrate scheduling owned by the shared UC-17 specification.
 
-![Interval outside the Learner window produces a field-level error, alternative flow 3a](../images/tutor-profile-and-schedule/uc11-invalid-trial-time.png)
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-propose-trial.png)
 
-![Learner requests another time and Tutor can propose a replacement, alternative flow 5a](../images/tutor-profile-and-schedule/uc11-change-time-request.png)
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-proposal-pending.png)
 
-![Cancellation confirmation includes the appointment date and time and initially focuses Keep appointment, alternative flow 5c](../images/tutor-profile-and-schedule/uc11-cancel-confirmation.png)
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-learner-confirmation.png)
 
-![Saved cancellation updates the trial appointment status, alternative flow 5c](../images/tutor-profile-and-schedule/uc11-trial-cancelled.png)
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-trial-confirmed.png)
+
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-invalid-trial-time.png)
+
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-change-time-request.png)
+
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-cancel-confirmation.png)
+
+![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-trial-cancelled.png)
