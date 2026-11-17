@@ -41,6 +41,20 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper to synchronize authentication cookies for Next.js SSR middleware
+export const syncCookies = (p: UserProfile | null) => {
+  if (typeof window === "undefined") return;
+  if (p) {
+    document.cookie = "tb_auth_user=true; path=/; max-age=604800; SameSite=Lax";
+    document.cookie = `tb_is_admin=${p.is_admin ? "true" : "false"}; path=/; max-age=604800; SameSite=Lax`;
+    document.cookie = `tb_simulated_user=${encodeURIComponent(JSON.stringify(p))}; path=/; max-age=604800; SameSite=Lax`;
+  } else {
+    document.cookie = "tb_auth_user=; path=/; max-age=0; SameSite=Lax";
+    document.cookie = "tb_is_admin=; path=/; max-age=0; SameSite=Lax";
+    document.cookie = "tb_simulated_user=; path=/; max-age=0; SameSite=Lax";
+  }
+};
+
 // Initial default state for demo / unauthenticated sessions
 const DEFAULT_DEMO_PROFILE: UserProfile = {
   id: "11111111-1234-4123-8123-111111111111",
@@ -82,6 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
         setProfile(data);
+        syncCookies(data);
         return;
       }
     } catch {
@@ -103,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             finalAvatar = localAvatar;
           }
         }
-        setProfile({
+        const loadedProfile: UserProfile = {
           id: sessionUser.id,
           email: sessionUser.email || "",
           display_name: data.display_name || sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name || "Học viên",
@@ -113,13 +128,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           is_tutor: data.is_tutor ?? false,
           is_admin: data.is_admin ?? false,
           active_role: data.active_role || "learner",
-        });
+        };
+        setProfile(loadedProfile);
+        syncCookies(loadedProfile);
         return;
       }
     }
 
     // Default active profile for session
-    setProfile({
+    const defaultProfile: UserProfile = {
       id: sessionUser.id,
       email: sessionUser.email || "learner@example.test",
       display_name: sessionUser.user_metadata?.display_name || "Học viên",
@@ -129,26 +146,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       is_tutor: false,
       is_admin: false,
       active_role: "learner",
-    });
+    };
+    setProfile(defaultProfile);
+    syncCookies(defaultProfile);
   }, []);
 
   useEffect(() => {
-    // Check local storage for persisted simulation or initial session
-    const savedSimulation = typeof window !== "undefined" ? localStorage.getItem("tb_simulated_user") : null;
-    if (savedSimulation) {
-      try {
-        const parsed = JSON.parse(savedSimulation);
-        const localAvatar = localStorage.getItem(`tb_avatar_${parsed.id}`);
-        if (localAvatar) {
-          parsed.avatar_url = localAvatar;
+    // Check local storage and cookies for persisted simulation or initial session
+    let initialProfile: UserProfile | null = null;
+    if (typeof window !== "undefined") {
+      const savedSimulation = localStorage.getItem("tb_simulated_user");
+      if (savedSimulation) {
+        try {
+          initialProfile = JSON.parse(savedSimulation);
+        } catch {
+          // ignore
         }
-        setUser({ id: parsed.id, email: parsed.email });
-        setProfile(parsed);
-        setIsLoading(false);
-        return;
-      } catch {
-        // ignore
       }
+      if (!initialProfile) {
+        const match = document.cookie.match(/tb_simulated_user=([^;]+)/);
+        if (match && match[1]) {
+          try {
+            initialProfile = JSON.parse(decodeURIComponent(match[1]));
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+
+    if (initialProfile) {
+      if (typeof window !== "undefined") {
+        const localAvatar = localStorage.getItem(`tb_avatar_${initialProfile.id}`);
+        if (localAvatar) {
+          initialProfile.avatar_url = localAvatar;
+        }
+      }
+      setUser({ id: initialProfile.id, email: initialProfile.email });
+      setProfile(initialProfile);
+      syncCookies(initialProfile);
+      setIsLoading(false);
+      return;
     }
 
     if (!isSupabaseConfigured) {
@@ -160,6 +198,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) {
         setUser(session.user);
         fetchProfile(session.user, session.access_token);
+      } else {
+        syncCookies(null);
       }
       setIsLoading(false);
     });
@@ -173,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setUser(null);
         setProfile(null);
+        syncCookies(null);
       }
       setIsLoading(false);
     });
@@ -241,6 +282,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       setUser({ id: newProfile.id, email });
       setProfile(newProfile);
+      syncCookies(newProfile);
       localStorage.setItem("tb_simulated_user", JSON.stringify(newProfile));
       return { success: true };
     }
@@ -273,6 +315,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const newProfile: UserProfile = { ...DEFAULT_DEMO_PROFILE, email };
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
+        syncCookies(newProfile);
         localStorage.setItem("tb_simulated_user", JSON.stringify(newProfile));
         return { success: true };
       }
@@ -287,6 +330,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
+        syncCookies(newProfile);
         localStorage.setItem("tb_simulated_user", JSON.stringify(newProfile));
         return { success: true };
       }
@@ -340,6 +384,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
     setUser({ id: googleProfile.id, email: googleProfile.email });
     setProfile(googleProfile);
+    syncCookies(googleProfile);
     localStorage.setItem("tb_simulated_user", JSON.stringify(googleProfile));
   };
 
@@ -414,6 +459,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setProfile(updated);
+    syncCookies(updated);
     if (typeof window !== "undefined") {
       localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
@@ -441,6 +487,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setProfile(updated);
+    syncCookies(updated);
     if (typeof window !== "undefined") {
       localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
@@ -454,6 +501,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.from("profiles").update({ is_tutor: true, active_role: "tutor" }).eq("id", profile.id);
     }
     setProfile(updated);
+    syncCookies(updated);
     if (typeof window !== "undefined") {
       localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
@@ -471,6 +519,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       setUser({ id: adminProfile.id, email: adminProfile.email });
       setProfile(adminProfile);
+      syncCookies(adminProfile);
       if (typeof window !== "undefined") {
         localStorage.setItem("tb_simulated_user", JSON.stringify(adminProfile));
       }
@@ -479,6 +528,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const updated: UserProfile = { ...profile, is_admin: enable };
     setProfile(updated);
+    syncCookies(updated);
     if (typeof window !== "undefined") {
       localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
@@ -487,12 +537,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // ignore
+      }
     }
     setUser(null);
     setProfile(null);
     if (typeof window !== "undefined") {
       localStorage.removeItem("tb_simulated_user");
+      syncCookies(null);
     }
   };
 
