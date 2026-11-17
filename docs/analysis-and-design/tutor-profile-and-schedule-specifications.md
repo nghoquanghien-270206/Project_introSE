@@ -5,14 +5,14 @@
 
 **Actors** Registered User applying to become a Tutor.
 
-**Description** The applicant submits personal information and verification evidence for Administrator review. Applicants must be at least 15. High-school applicants must be in grades 10–12 with a latest-term subject score of at least 8.0/10 or a subject award. University students may apply from year 1. Teachers and other professionals must be at least 18. Other professionals need relevant qualifications and teaching experience. A rejected applicant can correct the application and submit it again.
+**Description** The applicant submits personal information and the documents required for their applicant group. An Administrator evaluates the supplied identity, academic and professional evidence before deciding whether to verify the Tutor. A rejected applicant can correct the application and submit it again.
 
 **Preconditions** The applicant is signed in, owns the application, and can submit a new application, resubmit a rejected one, or submit an update to an approved profile.
 
 **Basic flow**
 
 1. The applicant opens **Đăng ký làm gia sư**. TutorBridge shows the application form, available saved information, and the latest rejection feedback when applicable.
-2. The applicant fills in the required personal information and provides evidence through UC-07.1. The form requests supporting details and files according to the evidence type the applicant selects.
+2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form separates personal information, evidence, and final review into successive steps.
 3. The applicant reviews the information and selects **Gửi hồ sơ xét duyệt**. TutorBridge displays **Đang gửi…**, checks the application and evidence, and saves them together with status **Pending**.
 4. TutorBridge shows **Đã gửi hồ sơ · Chờ xét duyệt**. The applicant can open **Xem trạng thái xác minh** (UC-08).
 
@@ -20,7 +20,7 @@
 
 - **1a · Application already pending.** TutorBridge shows the current status and links to UC-08. A repeat submission returns the recorded result.
 - **1b · Application already approved.** TutorBridge shows **Đã xác minh** and directs the user to their Tutor profile. The credential-update action opens a prefilled revision under the same account.
-- **2a · Missing or invalid information or evidence.** TutorBridge preserves valid input, marks the affected fields, and lets the applicant correct the details, replace a file, or select another accepted evidence type.
+- **2a · Missing or invalid information or evidence.** TutorBridge preserves valid input, marks the affected fields, and lets the applicant correct the details, replace a file, or correct their applicant group.
 - **2b · Applicant leaves with unsaved changes.** TutorBridge asks whether to continue editing or discard the changes. Confirming discard ends the flow.
 - **3a · Save fails.** TutorBridge preserves the in-page draft and offers **Thử lại**. An incomplete application stays out of the review queue.
 - **3b · Session expires or permission changes.** TutorBridge requests sign-in or displays an access message. The attempt ends without submitting the application.
@@ -50,52 +50,53 @@
 
 **Actors** Registered User applying to become a Tutor.
 
-**Description** This included use case lets the applicant provide evidence suitable for their background. Accepted evidence may include a teacher ID, details about current teaching activities, a school or university ID, a transcript, a degree, or other evidence accepted for Tutor verification.
+**Description** This included use case collects mandatory identity documents and supporting academic or professional documents for the selected applicant group. Both sides of the citizen identity card (CCCD) are mandatory for every applicant. The Administrator evaluates the supplied documents; the form does not impose age, school-year or GPA/subject-score eligibility thresholds.
 
-**Preconditions** The applicant is completing their own application in UC-07. The form displays the accepted evidence types and the requirements for each type.
+**Preconditions** The applicant is completing their own application in UC-07. The applicant has selected a group in UC-07. The form displays its required document categories and links to the system submission regulations.
 
 **Basic flow**
 
-1. The applicant selects an accepted evidence type. TutorBridge displays the details or files required for that type.
-2. The applicant enters the supporting details or attaches the required files. TutorBridge checks that the evidence is complete for the selected type and checks the format, size, and readability of any files.
-3. TutorBridge displays the evidence type, entered details, and any attached filenames for review. The applicant returns to the application with the evidence ready to submit.
+1. TutorBridge displays the required document categories for the selected applicant group, including separate upload fields for CCCD front and back. A document type cannot be selected to bypass another required category.
+2. The applicant enters the supporting details or attaches the required files. TutorBridge checks that the evidence is complete for every required category in the selected group and checks the format, size, and readability of any files.
+3. TutorBridge displays the applicant group, entered details, document categories, and attached filenames for review. The applicant returns to the application with the evidence ready to submit.
 4. When the applicant submits UC-07, TutorBridge stores the evidence privately and links it to the submitted application for Administrator review.
 
 **Alternative flows**
 
 - **2a · Required details or files are missing or invalid.** TutorBridge marks the affected field and allows the applicant to correct the details or replace the file.
-- **2b · Applicant changes the evidence type.** TutorBridge displays the requirements for the new type and retains the rest of the application. The applicant reviews the evidence for the new type before submitting.
+- **2b · Applicant changes the group.** TutorBridge displays the new group’s requirements and retains personal information and common identity documents. Only documents applicable to the current group are submitted. Any missing required category blocks progression. Declaring teaching experience also makes its details and supporting file mandatory.
 - **3a · Applicant replaces or removes an attachment.** TutorBridge updates the evidence shown for review. If the applicant closes the picker without selecting a file, the current selection stays visible.
 - **4a · Evidence cannot be saved or application access changes.** TutorBridge offers retry for a save failure, or requests sign-in or denies access for a session or permission issue. No partial submission enters the review queue.
 
 **Postconditions**
 
-- **Success** The selected evidence type, supporting details, and any attachments are associated with the submitted application.
+- **Success** The selected applicant group, supporting details, and categorized attachments are associated with the submitted application.
 - **Failure** Previously submitted evidence is preserved. An incomplete submission stays out of the review queue.
 
 **Special requirements** Keep submitted details and files private. Identify attachments by filename and display errors next to the affected fields.
 
 **Evidence requirements**
 
-| Evidence | Required information | Required files |
+| Applicant group | Required information | Required files |
 |---|---|---|
-| Student card | School/university and grade/year | Readable card or enrollment confirmation |
-| High-school applicant | Current grade 10–12 and intended subject | Enrollment evidence and transcript meeting 8.0/10 or subject award |
-| Teacher card | Employer and subject | Teacher card or employment confirmation |
-| Degree / transcript | Issuer and qualification | Degree, certificate or transcript |
-| Teaching experience | Location, activities and start/end month/year or ongoing status | Confirmation, contract or equivalent supporting record |
-| Other professional | Qualification and teaching experience | Qualification and experience evidence |
+| All applicants | Full name, phone, email, applicant group, related institution and academic/professional description | CCCD front **and** CCCD back, uploaded into separate categories |
+| School / university students | Current school or university and relevant academic details | Student card **or** enrollment confirmation; **and** transcript **or** related academic material |
+| Teachers / working professionals / other applicants | Related institution or place of activity and professional details | Degree, certificate **or** employment confirmation |
+| Professional-group applicant declaring teaching experience | Teaching place and period (month/year to month/year, or ongoing) | Additional experience confirmation, contract or equivalent supporting document |
 
-Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, unsupported and oversized files produce inline errors. Requirements are checked again when the evidence type changes.
+“Or” indicates alternatives within one category; “and” indicates separate mandatory categories. Student-card evidence alone is insufficient for the student group. Teaching experience is optional to declare; once declared, both its details and supporting file are required.
 
+Accepted files are PDF, PNG and JPG/JPEG, at most **10 MB per file** (10 × 1024 × 1024 bytes). Empty, unreadable, unsupported and oversized files produce errors next to the affected category. Required categories are checked again when the applicant group or experience declaration changes, and at submission. Selecting a replacement file does not remove the existing attachment until the replacement passes validation.
+
+Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)](tutor-verification-guidelines.pdf). This system document explains required documents, file requirements, private access, review, correction and update rules; its A4 page count follows the content length.
 
 **Prototype screens**
 
-![Evidence type, supporting details and selected attachment filename, basic flow steps 1 to 3](../images/tutor-profile-and-schedule/uc07-1-student-evidence.png)
+![Student-group requirements, both CCCD sides and categorized attachments, basic flow steps 1 to 3](../images/tutor-profile-and-schedule/uc07-1-student-evidence.png)
 
 ![Applicant previews a previously submitted credential, basic flow step 3](../images/tutor-profile-and-schedule/uc07-1-owner-credential-preview.png)
 
-![Requirements change when the applicant selects teaching activity evidence, alternative flow 2b](../images/tutor-profile-and-schedule/uc07-1-teaching-evidence.png)
+![Professional-group requirements and conditional teaching-experience evidence, alternative flow 2b](../images/tutor-profile-and-schedule/uc07-1-teaching-evidence.png)
 
 ![Missing supporting details and attachment are identified beside their fields, alternative flow 2a](../images/tutor-profile-and-schedule/uc07-1-evidence-validation.png)
 
@@ -103,14 +104,14 @@ Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, 
 
 **Actors** Registered User who owns the application, including an approved Tutor.
 
-**Description** The owner checks the current verification status and available next action.
+**Description** The owner checks current verification separately from the status of a submitted update revision, consistent with UC-10. Pending or rejected updates preserve the last approved verification and published profile.
 
 **Preconditions** The user is signed in and opens their own verification status from the account area or application receipt.
 
 **Basic flow**
 
 1. The owner opens **Trạng thái xác minh**. TutorBridge shows a loading state while retrieving the latest application and decision.
-2. TutorBridge displays **Chờ xét duyệt** for a submitted application awaiting a decision and identifies the Administrator as the next actor.
+2. For an initial application, TutorBridge displays **Chờ xét duyệt** and identifies the Administrator as the next actor. For an update, it displays separate **Xác minh hiện tại** and **Yêu cầu cập nhật** sections. The first shows the effective approved verification and its audit details; the second shows the revision status, submission/decision time and any feedback.
 
 **Alternative flows**
 
@@ -118,7 +119,10 @@ Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, 
 - **1b · Session expires or the requested application belongs to another user.** TutorBridge requires sign-in or denies access before displaying any details.
 - **2a · No application has been submitted.** TutorBridge shows **Chưa gửi hồ sơ** and links to UC-07.
 - **2b · Application approved.** TutorBridge shows **Đã xác minh** and offers access to Tutor Mode.
-- **2c · Application rejected.** TutorBridge shows **Bị từ chối**, displays the recorded applicant-facing feedback, and offers correction and resubmission through UC-07.
+- **2c · Initial application rejected.** TutorBridge shows **Bị từ chối**, displays the recorded applicant-facing feedback, and offers correction and resubmission through UC-07.
+- **2d · Update pending.** Current verification remains **Đã xác minh** while the separate update section shows **Đang chờ duyệt**. Tutor Mode and the approved public profile remain available.
+- **2e · Update rejected.** Current verification remains **Đã xác minh**. The update section shows **Bản cập nhật bị từ chối**, the recorded reason and correction/resubmission action.
+- **2f · Update approved.** The approved revision becomes effective. Current verification and the separate update decision show the recorded approval and audit details.
 
 **Postconditions** The owner sees the recorded status and an available next action, or receives a retry or access message. Opening the page records no decision.
 
@@ -136,6 +140,10 @@ Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, 
 
 ![Rejected application shows recorded feedback and the correction action, alternative flow 2c](../images/tutor-profile-and-schedule/uc08-verification-rejected.png)
 
+![Current verified status alongside a pending update, alternative flow 2d](../images/tutor-profile-and-schedule/uc08-update-pending.png)
+
+![Current verified status alongside a rejected update and its feedback, alternative flow 2e](../images/tutor-profile-and-schedule/uc08-update-rejected.png)
+
 ![Verification retrieval failure offers retry, alternative flow 1a](../images/tutor-profile-and-schedule/uc08-verification-load-error.png)
 
 ![Expired session requires sign-in before displaying protected records, alternative flow 1b](../images/tutor-profile-and-schedule/shared-session-expired.png)
@@ -151,7 +159,7 @@ Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, 
 **Basic flow**
 
 1. The Administrator selects **Quản trị Admin** in the header switch to open `/admin`, then selects **Xác minh gia sư**. TutorBridge verifies the session and permissions before displaying pending applications.
-2. The Administrator opens an application and reviews its details and evidence against the requirements for the selected evidence type.
+2. The Administrator opens an application and reviews its details and evidence against the requirements for the selected applicant group. The Administrator checks CCCD front and back, consistency with declared identity, the group’s academic/professional documents and any declared teaching experience. The Administrator evaluates suitability from the submitted information and records approval or actionable rejection feedback.
 3. For revisions, the Administrator compares the proposed fields and credentials against the approved profile. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode.
 4. TutorBridge shows the saved decision. The applicant can see it through UC-08 and receives a decision notification.
 
@@ -168,7 +176,7 @@ Accepted files are PDF, PNG and JPG/JPEG, at most 5 MB each. Empty, unreadable, 
 
 **Postconditions**
 
-- **Success** The decision and audit details are recorded. Approval grants Verified Tutor status and enables Tutor Mode. Rejection makes feedback available in UC-08.
+- **Success** The decision and audit details are recorded. Approval grants Verified Tutor status and enables Tutor Mode. Rejection makes feedback available in UC-08; rejecting an update preserves the existing approved verification and profile.
 - **Failure** The failed review attempt records no new decision. TutorBridge retains the most recent valid application state.
 
 **Special requirements**
