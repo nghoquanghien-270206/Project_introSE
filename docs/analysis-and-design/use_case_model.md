@@ -20,7 +20,7 @@ This document provides the consolidated **Use-Case Inventory** and **Mermaid Use
 * **Registered User:** An authenticated user with verified credentials (base actor).
   * **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
   * **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification. Tutors review class requests, submit applications (`UC-15`), propose trial slots matching learner availability (`UC-17`), and receive payments. (Tutors do not post tuition requests; subsequent official teaching schedules are negotiated privately between Tutor and Learner).
-* **Administrator (Admin):** Platform operator responsible for credential verification, dispute arbitration, and platform oversight.
+  * **Administrator (Admin):** A specialized registered user (`is_admin = true`) platform operator responsible for credential verification, dispute arbitration, and platform oversight. Admin authenticates via standard sign-in and is routed directly to the dedicated Admin Portal (`/admin`).
 * **External Systems / Services:**
   * **Google OAuth 2.0:** Third-party identity provider for fast single sign-on.
   * **Email Service (SMTP / Resend):** Automated delivery of 6-digit Email OTPs, password resets, receipts, and alert notifications.
@@ -45,11 +45,11 @@ The table below breaks down the 9 functional groups into **25 distinct Use Cases
 | System ID | Module ID | Use Case Name | Primary Actor | Functional Group (Vision Doc) | Responsible Member | Key Relationships |
 | :---: | :---: | :--- | :---: | :--- | :---: | :--- |
 | **UC-01** | `AUTH-01` | Register Account with Email OTP | Guest | 5.1.1. Authentication & Roles | Quang Hiển | `«include»` Send Email OTP |
-| **UC-02** | `AUTH-02` | Sign In | User / Guest | 5.1.1. Authentication & Roles | Quang Hiển | Specializes: Email/Pass, Google OAuth |
-| **UC-03** | `AUTH-03` | Sign Out | User | 5.1.1. Authentication & Roles | Quang Hiển | Session termination |
+| **UC-02** | `AUTH-02` | Sign In | Guest / User / Admin | 5.1.1. Authentication & Roles | Quang Hiển | Specializes: Email/Pass, Google OAuth; `«extend»` Redirect to Admin Portal (if is_admin) |
+| **UC-03** | `AUTH-03` | Sign Out | User / Admin | 5.1.1. Authentication & Roles | Quang Hiển | Session termination & Cookie clearance |
 | **UC-04** | `AUTH-04` | Reset Forgotten Password | Guest / User | 5.1.1. Authentication & Roles | Quang Hiển | `«include»` Verify Reset Token via Email |
-| **UC-05** | `AUTH-05` | Toggle Dual-Role Mode | Tutor | 5.1.1. Authentication & Roles | Quang Hiển | Precondition: Verified Tutor Status |
-| **UC-06** | `AUTH-06` | Manage Account Details & Avatar | User | 5.1.1. Authentication & Roles | Quang Hiển | Common base profile update |
+| **UC-05** | `AUTH-05` | Toggle Dual-Role Mode | Tutor | 5.1.1. Authentication & Roles | Quang Hiển | Precondition: Verified Tutor Status; Switcher on Navigation Header |
+| **UC-06** | `AUTH-06` | Manage Account Details & Avatar | User | 5.1.1. Authentication & Roles | Quang Hiển | Common base profile update & Avatar Crop |
 | **UC-07** | `TUT-01` | Submit Tutor Application & Credentials | User | 5.1.2. Tutor Onboarding | Trọng Nhân | `«include»` Upload Student ID / Degree / Teacher Badge |
 | **UC-08** | `TUT-02` | Track Verification Status | User / Tutor | 5.1.2. Tutor Onboarding | Trọng Nhân | Statuses: Pending, Approved, Rejected |
 | **UC-09** | `TUT-03` | Review & Audit Tutor Credentials | Admin | 5.1.2. Tutor Onboarding | Trọng Nhân | `«extend»` Reject with Feedback |
@@ -80,7 +80,7 @@ The complete, interactive Mermaid diagram for the system boundary and actor allo
 👉 **[`use_case_diagrams.md#3-high-level-system-use-case-diagram`](use_case_diagrams.md#3-high-level-system-use-case-diagram)**
 
 ### 4.1. Core Architectural Allocations
-* **Subsystem 1 (Quang Hiển):** Authentication & Account Management (`UC-01` to `UC-06`).
+* **Subsystem 1 (Quang Hiển):** Authentication, Role Switching & Admin Portal (`UC-01` to `UC-06`).
 * **Subsystem 2 (Trọng Nhân):** Tutor Onboarding, Profile Verification & Calendar (`UC-07` to `UC-11`).
 * **Subsystem 3 (Anh Võ):** Tuition Request, Search/Filter & Class Board (`UC-12` to `UC-16`).
 * **Subsystem 4 (Thúy Hiền):** Booking, Financial Settlement, Dispute & AI Assistant (`UC-17` to `UC-25`).
@@ -92,7 +92,7 @@ The complete, interactive Mermaid diagram for the system boundary and actor allo
 Per PA3 guidelines and peer review recommendations, detailed UML Use-Case diagrams are factored into the dedicated diagram specification [`use_case_diagrams.md`](use_case_diagrams.md). Below are the structural boundaries and direct links to each subsystem diagram:
 
 ### 5.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
-* **Scope:** User registration with 6-digit Email OTP, login (Email/Password and Google OAuth 2.0), password reset via email link, dual-role toggle, and base account management.
+* **Scope:** User registration with 6-digit Email OTP, login (Email/Password and Google OAuth 2.0), password reset via email link, dual-role toggle, base account management, and admin authentication with automatic redirect to the Admin Portal (`/admin` via FR-017/018).
 * **Diagram:** 👉 **[`use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển`](use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển)**
 
 ### 5.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
