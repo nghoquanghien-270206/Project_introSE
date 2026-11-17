@@ -66,6 +66,40 @@ export function Header() {
             TutorBridge
           </Link>
 
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-1.5 text-xs font-bold">
+            <Link
+              href="/tutors"
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
+                pathname === "/tutors"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink hover:bg-sage"
+              }`}
+            >
+              Tìm gia sư
+            </Link>
+            <Link
+              href="/requests"
+              className={`px-3 py-1.5 rounded-lg transition-colors ${
+                pathname === "/requests"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-ink hover:bg-sage"
+              }`}
+            >
+              Bảng tin lớp
+            </Link>
+            <Link
+              href="/requests/new"
+              className={`px-3 py-1.5 rounded-lg transition-colors border border-accent/30 ${
+                pathname === "/requests/new"
+                  ? "bg-accent text-white shadow-xs"
+                  : "text-accent bg-sage/60 hover:bg-sage"
+              }`}
+            >
+              + Đăng yêu cầu
+            </Link>
+          </nav>
+
           {/* Desktop Controls */}
           <div className="hidden md:flex items-center gap-3">
             {signedIn ? (
@@ -153,6 +187,37 @@ export function Header() {
         {/* Mobile Dropdown */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-gold-line bg-white px-4 py-4 space-y-3 shadow-lg">
+            {/* Mobile Nav Links */}
+            <div className="grid grid-cols-3 gap-2 pb-3 border-b border-gray-100 text-center">
+              <Link
+                href="/tutors"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`py-1.5 px-2 rounded-lg text-xs font-bold ${
+                  pathname === "/tutors" ? "bg-accent text-white" : "bg-sage text-ink"
+                }`}
+              >
+                Tìm gia sư
+              </Link>
+              <Link
+                href="/requests"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`py-1.5 px-2 rounded-lg text-xs font-bold ${
+                  pathname === "/requests" ? "bg-accent text-white" : "bg-sage text-ink"
+                }`}
+              >
+                Bảng tin
+              </Link>
+              <Link
+                href="/requests/new"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`py-1.5 px-2 rounded-lg text-xs font-bold ${
+                  pathname === "/requests/new" ? "bg-accent text-white" : "bg-accent/10 text-accent font-extrabold"
+                }`}
+              >
+                + Đăng tin
+              </Link>
+            </div>
+
             {signedIn ? (
               <>
                 {isAdmin && (
