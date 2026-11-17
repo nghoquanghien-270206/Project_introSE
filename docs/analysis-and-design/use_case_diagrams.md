@@ -1,0 +1,343 @@
+# Use-Case Diagrams: TutorBridge
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền, Nguyễn Hồ Quang Hiển | **Editor:** Ức Nguyễn Anh Võ
+
+---
+
+## 1. Overview
+This document contains the complete collection of **UML Use-Case Diagrams** for the TutorBridge platform in **Project Assignment 3 (PA3)**, modeled using Mermaid syntax. These diagrams serve as the formal visual foundation for all subsequent Use-Case Specifications.
+
+---
+
+## 2. Actor Specialization & Hierarchy Diagram
+
+* **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
+* **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification.
+* **Administrator (Admin):** Platform operator auditing credentials, resolving disputes, and overseeing transactions.
+
+```mermaid
+flowchart TD
+    Guest["Guest / Visitor"]
+    User["Registered User"]
+    Learner["Learner (Parent/Student)"]
+    Tutor["Tutor (Student, Teacher, Educator)"]
+    Admin["Administrator"]
+
+    Guest -.->|Signs up & Activates| User
+    Learner -->|Generalization| User
+    Tutor -->|Generalization| User
+    
+    classDef actor fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    class Guest,User,Learner,Tutor,Admin actor;
+```
+
+---
+
+## 3. High-Level System Use-Case Diagram
+
+```mermaid
+flowchart LR
+    subgraph Users ["Actors"]
+        direction TB
+        G["Guest"]
+        L["Learner"]
+        T["Tutor"]
+        A["Admin"]
+    end
+
+    subgraph Boundary ["TutorBridge Platform Boundary"]
+        direction TB
+        subgraph Sub1 ["1. Authentication & Roles (Quang Hiển)"]
+            UC01(["UC-01: Register with Email OTP"])
+            UC02(["UC-02: Sign In"])
+            UC03(["UC-03: Sign Out"])
+            UC04(["UC-04: Reset Password"])
+            UC05(["UC-05: Toggle Dual-Role Mode"])
+            UC06(["UC-06: Manage Account Details"])
+        end
+
+        subgraph Sub2 ["2. Tutor Onboarding & Schedule (Trọng Nhân)"]
+            UC07(["UC-07: Submit Tutor Verification"])
+            UC09(["UC-09: Audit Tutor Credentials"])
+            UC11(["UC-11: Manage Availability & Calendar"])
+        end
+
+        subgraph Sub3 ["3. Search & Class Board (Anh Võ)"]
+            UC12(["UC-12: Search & Filter Tutors"])
+            UC14(["UC-14: Post Tuition Request"])
+            UC15(["UC-15: Apply for Class"])
+            UC16(["UC-16: Manage Applications Queue"])
+        end
+
+        subgraph Sub4 ["4. Booking, Payment, Dispute & AI (Thúy Hiền)"]
+            UC17(["UC-17: Book Trial Lesson"])
+            UC17_Sched(["UC-17a: Manage Trial Schedule & Rescheduling"])
+            UC18(["UC-18: Settle Fee via VietQR"])
+            UC21(["UC-21: Submit Dispute Ticket"])
+            UC22(["UC-22: Arbitrate Dispute"])
+            UC24(["UC-24: AI Search Assistant"])
+            UC25(["UC-25: AI CV Generator"])
+        end
+    end
+
+    subgraph External ["External Services"]
+        direction TB
+        ExtEmail["Email Service (OTP/Alerts)"]
+        ExtQR["VietQR Payment Gateway"]
+        ExtAI["Google Gemini AI"]
+    end
+
+    %% Guest associations
+    G --- UC01
+    G --- UC02
+    G --- UC04
+    G --- UC12
+
+    %% Learner associations
+    L --- UC02
+    L --- UC03
+    L --- UC06
+    L --- UC12
+    L --- UC14
+    L --- UC16
+    L --- UC17
+    L --- UC17_Sched
+    L --- UC21
+    L --- UC24
+
+    %% Tutor associations (Tutor applies for class, does NOT post tuition request)
+    T --- UC02
+    T --- UC03
+    T --- UC05
+    T --- UC06
+    T --- UC07
+    T --- UC11
+    T --- UC15
+    T --- UC17
+    T --- UC17_Sched
+    T --- UC18
+    T --- UC21
+    T --- UC25
+
+    %% Admin associations
+    A --- UC09
+    A --- UC22
+
+    %% External associations
+    UC01 -.-> ExtEmail
+    UC04 -.-> ExtEmail
+    UC18 -.-> ExtQR
+    UC22 -.-> ExtQR
+    UC24 -.-> ExtAI
+    UC25 -.-> ExtAI
+```
+
+---
+
+## 4. Decomposed Subsystem Use-Case Diagrams
+
+### 4.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
+
+```mermaid
+flowchart LR
+    ActorGuest["Guest"]
+    ActorUser["Registered User"]
+    ActorTutor["Verified Tutor"]
+    ActorEmail["Email Service"]
+
+    subgraph SubsystemAuth ["Boundary: Authentication & Account Management"]
+        UC01(["UC-01 (AUTH-01): Register Account"])
+        UC01_OTP(["Send 6-Digit Email OTP"]):::included
+        UC02(["UC-02 (AUTH-02): Sign In"])
+        UC02_Email(["Sign In with Email/Password"]):::specialized
+        UC02_Google(["Sign In with Google OAuth 2.0"]):::specialized
+        UC03(["UC-03 (AUTH-03): Sign Out"])
+        UC04(["UC-04 (AUTH-04): Reset Password"])
+        UC04_Email(["Verify Email Reset Link"]):::included
+        UC05(["UC-05 (AUTH-05): Toggle Dual-Role Mode"])
+        UC06(["UC-06 (AUTH-06): Manage Account Details"])
+    end
+
+    ActorGuest --- UC01
+    ActorGuest --- UC02
+    ActorGuest --- UC04
+    ActorUser --- UC02
+    ActorUser --- UC03
+    ActorUser --- UC06
+    ActorTutor --- UC05
+
+    %% Relationships
+    UC01 -.->|«include»| UC01_OTP
+    UC01_OTP -.-> ActorEmail
+
+    UC02_Email -->|Generalization| UC02
+    UC02_Google -->|Generalization| UC02
+
+    UC04 -.->|«include»| UC04_Email
+    UC04_Email -.-> ActorEmail
+
+    classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
+    classDef specialized fill:#f0f0f0,stroke:#666;
+```
+
+---
+
+### 4.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
+
+> **Clarifications (Peer Review):**
+> - **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
+> - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors propose compatible trial slots accordingly (`UC-17`). Subsequent official teaching schedules are negotiated and finalized privately between Tutor and Learner.
+
+```mermaid
+flowchart LR
+    ActorUser["Registered User"]
+    ActorTutor["Verified Tutor"]
+    ActorAdmin["Administrator"]
+
+    subgraph SubsystemTutor ["Boundary: Tutor Onboarding & Profile Verification"]
+        UC07(["UC-07 (TUT-01): Submit Application"])
+        UC07_Upload(["Upload Credentials (ID / Degree / Teacher Badge)"]):::included
+        UC08(["UC-08 (TUT-02): Track Verification Status"])
+        UC09(["UC-09 (TUT-03): Review & Audit Credentials"])
+        UC09_Reject(["Reject with Feedback"]):::extended
+        UC10(["UC-10 (TUT-04): Manage Teaching Profile"])
+        UC11(["UC-11 (TUT-05): Manage Availability & Calendar"])
+    end
+
+    ActorUser --- UC07
+    ActorUser --- UC08
+    ActorTutor --- UC10
+    ActorTutor --- UC11
+    ActorAdmin --- UC09
+
+    %% Relationships
+    UC07 -.->|«include»| UC07_Upload
+    UC09_Reject -.->|«extend»| UC09
+
+    classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
+    classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
+```
+
+---
+
+### 4.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
+
+```mermaid
+flowchart LR
+    ActorLearner["Learner"]
+    ActorTutor["Verified Tutor"]
+    ActorAI["Gemini AI API"]
+    ActorEmail["Email Service"]
+
+    subgraph SubsystemSearch ["Boundary: Tuition Request & Marketplace Search"]
+        UC12(["UC-12: Search & Filter Tutors"])
+        UC24(["UC-24: Consult AI Search Assistant"]):::extended
+        UC13(["UC-13: View Detailed Profile"])
+        UC14(["UC-14: Post Tuition Request"])
+        UC14_Slots(["Select Weekly Availability Slots"]):::included
+        UC15(["UC-15: Browse Class Board & Apply for Class"])
+        UC16(["UC-16: Manage Applications Queue"])
+        UC16_Reserve(["Hold Applications in Reserve During Trial"]):::included
+        UC16_Notify(["Notify Unselected Applicants Upon Class Assignment"]):::included
+    end
+
+    %% Learner interactions (Posts class, searches, reviews queue)
+    ActorLearner --- UC12
+    ActorLearner --- UC13
+    ActorLearner --- UC14
+    ActorLearner --- UC16
+
+    %% Tutor interaction: ONLY applies for class (does NOT post tuition request)
+    ActorTutor --- UC15
+
+    %% Relationships
+    UC24 -.->|«extend»| UC12
+    UC24 -.-> ActorAI
+
+    UC12 -.->|«extend»| UC13
+    UC14 -.->|«include»| UC14_Slots
+
+    UC15 -.->|«extend»| UC16
+
+    UC16 -.->|«include»| UC16_Reserve
+    UC16 -.->|«include»| UC16_Notify
+    UC16_Notify -.-> ActorEmail
+
+    classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
+    classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
+```
+
+---
+
+### 4.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
+
+> **Clarifications (Peer Review - Thúy Hiền):**
+> - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). Example: First session begins at 19:00 on 16/11 -> insurance expires at 23:59 on 16/12. If a class stops at 21:00 on 16/12, it is within the valid coverage window for refund assessment.
+> - **UC-21 (Dispute Evidence):** Evidence photos (parent chat screenshots) are optional; tutors can submit factual text explanations without attachments. Thus, `Upload Evidence Photos` is modeled as `«extend»`.
+> - **UC-22 (Arbitration & Reserve Queue Reactivation):** Center contacts parent to verify stoppage; if parent agrees to recruit a new tutor, system transitions to `UC-16` to re-activate candidates in the Reserve Pool.
+> - **UC-25 (AI CV Generator):** Explicitly maps `Verified Tutor` -> `UC-25` -> `Google Gemini AI`.
+
+```mermaid
+flowchart LR
+    ActorLearner["Learner"]
+    ActorTutor["Verified Tutor"]
+    ActorAdmin["Administrator"]
+    ActorQR["VietQR Gateway"]
+    ActorAI["Google Gemini AI"]
+
+    subgraph SubsystemOperations ["Boundary: Booking, Financial Settlement & Disputes"]
+        UC17(["UC-17: Book Trial Lesson"])
+        UC17_View(["View Trial Calendar"]):::included
+        UC17_Reschedule(["Request Rescheduling"]):::extended
+        UC17_Cancel(["Cancel Trial Booking"]):::extended
+
+        UC18(["UC-18: Settle Fee via VietQR"])
+        UC18_Prepaid(["30% Prepaid Plan"]):::specialized
+        UC18_Postpaid(["35% Postpaid Plan"]):::specialized
+        UC19(["UC-19: Claim 30-Day Insurance Refund"])
+        UC20(["UC-20: Direct In-App Messaging"])
+        UC21(["UC-21: Submit Dispute Ticket"])
+        UC21_Evidence(["Upload Evidence Photos (Optional)"]):::extended
+        UC22(["UC-22: Arbitrate Dispute"])
+        UC22_Refund(["Approve VietQR Refund"]):::extended
+        UC22_Reopen(["Reopen Class & Reactivate Reserve Queue"]):::extended
+        UC23(["UC-23: Submit Rating & Review"])
+        UC25(["UC-25: Generate AI Tutor Bio / CV"]):::extended
+    end
+
+    %% Learner & Tutor interactions
+    ActorLearner --- UC17
+    ActorLearner --- UC20
+    ActorLearner --- UC21
+    ActorLearner --- UC23
+
+    ActorTutor --- UC17
+    ActorTutor --- UC18
+    ActorTutor --- UC19
+    ActorTutor --- UC20
+    ActorTutor --- UC21
+    ActorTutor --- UC25
+
+    ActorAdmin --- UC22
+
+    %% Schedule management relationships
+    UC17 -.->|«include»| UC17_View
+    UC17_Reschedule -.->|«extend»| UC17
+    UC17_Cancel -.->|«extend»| UC17
+
+    %% Payment & Dispute relationships
+    UC18_Prepaid -->|Generalization| UC18
+    UC18_Postpaid -->|Generalization| UC18
+    UC18 -.-> ActorQR
+
+    UC21_Evidence -.->|«extend»| UC21
+    UC22_Refund -.->|«extend»| UC22
+    UC22_Refund -.-> ActorQR
+    UC22_Reopen -.->|«extend»| UC22
+    UC22_Reopen -.->|Triggers| UC16_Ref["UC-16 (Applications Reserve Pool)"]
+
+    UC25 -.-> ActorAI
+
+    classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
+    classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
+    classDef specialized fill:#f0f0f0,stroke:#666;
+```

@@ -1,0 +1,126 @@
+# Use-Case Model & System Inventory: TutorBridge
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền, Nguyễn Hồ Quang Hiển | **Editor:** Ức Nguyễn Anh Võ
+
+---
+
+## 1. Introduction & Objectives
+This document provides the consolidated **Use-Case Inventory** and **Mermaid Use-Case Models** for the **TutorBridge** platform in **Project Assignment 3 (PA3)**. It formally defines:
+1. **System Actors** and actor generalization hierarchies.
+2. **Consolidated Use-Case Inventory** spanning all 9 core functional groups from the Vision Document, mapped 1:1 to specific team member responsibilities and module specifications (including Quang Hiển's `AUTH-01` through `AUTH-06`).
+3. **High-Level System Use-Case Model** illustrating key actor interactions and system boundaries.
+4. **Decomposed Subsystem Use-Case Diagrams** detailing `«include»`, `«extend»`, and generalization relationships.
+5. **Requirements Traceability Matrix** confirming 100% functional requirement coverage.
+
+---
+
+## 2. Actors & Generalization Hierarchy
+
+### 2.1. Primary & Secondary Actors
+* **Guest / Unregistered User:** A visitor browsing public tutor listings, viewing marketplace overviews, and registering accounts.
+* **Registered User:** An authenticated user with verified credentials (base actor).
+  * **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
+  * **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification. Tutors review class requests, submit applications (`UC-15`), propose trial slots matching learner availability (`UC-17`), and receive payments. (Tutors do not post tuition requests; subsequent official teaching schedules are negotiated privately between Tutor and Learner).
+* **Administrator (Admin):** Platform operator responsible for credential verification, dispute arbitration, and platform oversight.
+* **External Systems / Services:**
+  * **Google OAuth 2.0:** Third-party identity provider for fast single sign-on.
+  * **Email Service (SMTP / Resend):** Automated delivery of 6-digit Email OTPs, password resets, receipts, and alert notifications.
+  * **VietQR Gateway:** Dynamic QR payment generation and webhook transaction reconciliation.
+  * **Google Gemini AI API:** LLM services powering query parsing and CV/bio generation.
+
+### 2.2. Actor Hierarchy & Relationships
+
+The visual UML diagram for Actor Specialization & Hierarchy is maintained in the dedicated diagram specification:
+👉 **[`use_case_diagrams.md#2-actor-specialization--hierarchy-diagram`](use_case_diagrams.md#2-actor-specialization--hierarchy-diagram)**
+
+---
+
+## 3. Consolidated Use-Case Inventory
+
+The table below breaks down the 9 functional groups into **25 distinct Use Cases**, fully reconciling provisional module IDs (`AUTH-01..06`, `SRCH-01..02`, `REQ-01..03`) with system-wide IDs and responsible team members:
+* **Quang Hiển:** Authentication & Role Management (`UC-01` to `UC-06` / `AUTH-01` to `AUTH-06`).
+* **Trọng Nhân:** Tutor Profile, Academic Verification & Schedule (`UC-07` to `UC-11`).
+* **Anh Võ (Author):** Tuition Request, Search/Filter & Class Board (`UC-12` to `UC-16`).
+* **Thúy Hiền:** Trial Booking, Fee Settlement, Dispute & AI Assistant (`UC-17` to `UC-25`).
+
+| System ID | Module ID | Use Case Name | Primary Actor | Functional Group (Vision Doc) | Responsible Member | Key Relationships |
+| :---: | :---: | :--- | :---: | :--- | :---: | :--- |
+| **UC-01** | `AUTH-01` | Register Account with Email OTP | Guest | 5.1.1. Authentication & Roles | Quang Hiển | `«include»` Send Email OTP |
+| **UC-02** | `AUTH-02` | Sign In | User / Guest | 5.1.1. Authentication & Roles | Quang Hiển | Specializes: Email/Pass, Google OAuth |
+| **UC-03** | `AUTH-03` | Sign Out | User | 5.1.1. Authentication & Roles | Quang Hiển | Session termination |
+| **UC-04** | `AUTH-04` | Reset Forgotten Password | Guest / User | 5.1.1. Authentication & Roles | Quang Hiển | `«include»` Verify Reset Token via Email |
+| **UC-05** | `AUTH-05` | Toggle Dual-Role Mode | Tutor | 5.1.1. Authentication & Roles | Quang Hiển | Precondition: Verified Tutor Status |
+| **UC-06** | `AUTH-06` | Manage Account Details & Avatar | User | 5.1.1. Authentication & Roles | Quang Hiển | Common base profile update |
+| **UC-07** | `TUT-01` | Submit Tutor Application & Credentials | User | 5.1.2. Tutor Onboarding | Trọng Nhân | `«include»` Upload Student ID / Degree / Teacher Badge |
+| **UC-08** | `TUT-02` | Track Verification Status | User / Tutor | 5.1.2. Tutor Onboarding | Trọng Nhân | Statuses: Pending, Approved, Rejected |
+| **UC-09** | `TUT-03` | Review & Audit Tutor Credentials | Admin | 5.1.2. Tutor Onboarding | Trọng Nhân | `«extend»` Reject with Feedback |
+| **UC-10** | `TUT-04` | Manage Tutor Teaching Profile | Tutor | 5.1.2. Tutor Onboarding | Trọng Nhân | Configure subjects, rates, locations |
+| **UC-11** | `TUT-05` | Manage Availability & Calendar | Tutor | 5.1.4. Booking & Schedule | Trọng Nhân | Propose trial slots matching learner availability |
+| **UC-12** | `UC-SRCH-01` | Multi-Criteria Search & Filter Tutors | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | `«extend»` Consult AI Search Assistant |
+| **UC-13** | `UC-SRCH-02` | View Tutor Profile & Verified Ratings | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | Displays verified badges & reviews |
+| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Select Weekly Free Slots (`UC-REQ-02`) |
+| **UC-15** | `CLASS-01` | Browse Class Board & Apply for Class | Tutor | 5.1.3. Search & Class Board | **Anh Võ** | Tutor reviews requests & applies (cannot post classes) |
+| **UC-16** | `UC-REQ-03` | Manage Applications Queue & Reserve Pool | Learner / System | 5.1.3. Search & Class Board | **Anh Võ** | Holds applicants `Pending` in reserve during trial |
+| **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` View Schedule, `«extend»` Reschedule/Cancel |
+| **UC-18** | `FEE-01` | Settle Brokerage Fee via VietQR | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Options: 30% Prepaid / 35% Postpaid |
+| **UC-19** | `FEE-02` | Claim 30-Day Insurance Refund | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Valid until 23:59 on 30th calendar day post start date (ICT / UTC+7); pro-rata refund |
+| **UC-20** | `CHAT-01` | Direct In-App Messaging | Learner & Tutor | 5.1.6. In-App Messaging | Thúy Hiền | Precondition: Matched pair |
+| **UC-21** | `DISP-01` | Submit Dispute / Support Ticket | Learner / Tutor | 5.1.7. Dispute Support | Thúy Hiền | `«extend»` Upload Evidence Photos (optional; text explanation valid) |
+| **UC-22** | `DISP-02` | Arbitrate Dispute & Approve Refund | Admin | 5.1.7. Dispute Support | Thúy Hiền | Center verifies with parent; triggers VietQR refund; `«extend»` Reopen Class to reactivate Reserve Pool (`UC-16`) |
+| **UC-23** | `RATE-01` | Submit Rating & Review | Learner | 5.1.8. Rating System | Thúy Hiền | Postcondition: Recalculate Score |
+| **UC-24** | `AI-01` | Consult AI Smart Search Assistant | Learner | 5.1.9. AI Tools | Thúy Hiền | Integrates Google Gemini API |
+| **UC-25** | `AI-02` | Generate AI Profile Bio / CV | Tutor | 5.1.9. AI Tools | Thúy Hiền | Primary Actor: Verified Tutor; integrates Google Gemini API |
+
+---
+
+## 4. High-Level System Use-Case Model
+
+The High-Level System Use-Case Model establishes the platform boundary and captures interactions between the primary actors (Guest, Learner, Tutor, Administrator) and external services (Email Service, VietQR Gateway, Google Gemini AI).
+
+The complete, interactive Mermaid diagram for the system boundary and actor allocations is maintained in:
+👉 **[`use_case_diagrams.md#3-high-level-system-use-case-diagram`](use_case_diagrams.md#3-high-level-system-use-case-diagram)**
+
+### 4.1. Core Architectural Allocations
+* **Subsystem 1 (Quang Hiển):** Authentication & Account Management (`UC-01` to `UC-06`).
+* **Subsystem 2 (Trọng Nhân):** Tutor Onboarding, Profile Verification & Calendar (`UC-07` to `UC-11`).
+* **Subsystem 3 (Anh Võ):** Tuition Request, Search/Filter & Class Board (`UC-12` to `UC-16`).
+* **Subsystem 4 (Thúy Hiền):** Booking, Financial Settlement, Dispute & AI Assistant (`UC-17` to `UC-25`).
+
+---
+
+## 5. Decomposed Subsystem Specifications & Diagram References
+
+Per PA3 guidelines and peer review recommendations, detailed UML Use-Case diagrams are factored into the dedicated diagram specification [`use_case_diagrams.md`](use_case_diagrams.md). Below are the structural boundaries and direct links to each subsystem diagram:
+
+### 5.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
+* **Scope:** User registration with 6-digit Email OTP, login (Email/Password and Google OAuth 2.0), password reset via email link, dual-role toggle, and base account management.
+* **Diagram:** 👉 **[`use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển`](use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển)**
+
+### 5.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
+* **Scope:** Flexible tutor onboarding (supporting university students, school teachers, and qualified educators without age restriction), credential upload (Student ID, Degree, Teacher Badge), verification auditing by Admin, teaching profile setup, and trial availability calendar management.
+* **Diagram:** 👉 **[`use_case_diagrams.md#42-subsystem-2-tutor-onboarding-academic-verification--schedule-trọng-nhân`](use_case_diagrams.md#42-subsystem-2-tutor-onboarding-academic-verification--schedule-trọng-nhân)**
+
+### 5.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
+* **Scope:** Multi-criteria search and filtering for tutors, posting tuition requests with learner availability slots (≥ 2 slots/week), tutor application to posted classes, and management of candidate applications queue with the Trial Reserve Protocol.
+* **Diagram:** 👉 **[`use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ`](use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ)**
+
+### 5.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
+* **Scope:** Trial lesson booking (view calendar, reschedule, cancel), brokerage fee settlement via VietQR (30% Prepaid / 35% Postpaid), 30-day class insurance refund claims (valid until 23:59 on the 30th calendar day post start date), direct messaging, dispute support (optional evidence photos), dispute arbitration with reserve queue reactivation (`UC-16`), verified ratings, AI search consultant, and AI CV generator (`UC-25` connected to Google Gemini AI).
+* **Diagram:** 👉 **[`use_case_diagrams.md#44-subsystem-4-booking-fee-settlement-dispute--ai-assistant-nguyễn-thúy-hiền`](use_case_diagrams.md#44-subsystem-4-booking-fee-settlement-dispute--ai-assistant-nguyễn-thúy-hiền)**
+
+---
+
+## 6. Functional Requirements Traceability Matrix
+
+This matrix guarantees that 100% of the functional requirements detailed in `docs/requirements/vision_document.md` (Section 5.1) are mapped to concrete Use Cases:
+
+| Vision Document Section | Requirement Scope | Corresponding Use Cases | Traceability Status |
+| :--- | :--- | :--- | :---: |
+| **5.1.1** | Authentication & Dual-Role Switching | `UC-01`, `UC-02`, `UC-03`, `UC-04`, `UC-05`, `UC-06` (`AUTH-01`..`AUTH-06`) | **100% Covered** |
+| **5.1.2** | Tutor Onboarding & Academic Verification | `UC-07`, `UC-08`, `UC-09`, `UC-10` (`TUT-01`..`TUT-04`) | **100% Covered** |
+| **5.1.3** | Multi-Criteria Search & Class Board | `UC-12` (Search/Filter), `UC-13` (Profile/Reviews), `UC-14` (Post Class), `UC-15` (Apply for Class), `UC-16` (Candidate Queue & Reserve Pool) | **100% Covered** |
+| **5.1.4** | Trial Booking & Calendar Management | `UC-11` (Manage Free Slots), `UC-17` (Book Trial Lesson), `UC-17a` (View Trial Calendar), `UC-17b` (Reschedule Trial), `UC-17c` (Cancel Trial Booking) | **100% Covered** |
+| **5.1.5** | Fee Settlement & Class Insurance | `UC-18` (30% Prepaid / 35% Postpaid VietQR), `UC-19` (30-Day Insurance Refund) | **100% Covered** |
+| **5.1.6** | Direct In-App Messaging | `UC-20` (`CHAT-01`) | **100% Covered** |
+| **5.1.7** | Dispute Support Center | `UC-21` (Submit Dispute Ticket with Evidence), `UC-22` (Arbitrate Dispute & Refund) | **100% Covered** |
+| **5.1.8** | Verified Rating & Reputation System | `UC-23` (`RATE-01`) | **100% Covered** |
+| **5.1.9** | AI Smart Consultant & CV Assistant | `UC-24` (AI Search Assistant), `UC-25` (AI Profile CV Generator) | **100% Covered** |
