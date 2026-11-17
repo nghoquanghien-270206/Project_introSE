@@ -10,12 +10,16 @@ This document contains the complete collection of **UML Use-Case Diagrams** for 
 
 ## 2. Actor Specialization & Hierarchy Diagram
 
+* **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
+* **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification.
+* **Administrator (Admin):** Platform operator auditing credentials, resolving disputes, and overseeing transactions.
+
 ```mermaid
 flowchart TD
     Guest["Guest / Visitor"]
     User["Registered User"]
     Learner["Learner (Parent/Student)"]
-    Tutor["Tutor (Student Tutor)"]
+    Tutor["Tutor (Student, Teacher, Educator)"]
     Admin["Administrator"]
 
     Guest -.->|Signs up & Activates| User
@@ -179,6 +183,10 @@ flowchart LR
 
 ### 4.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
 
+> **Clarifications (Peer Review):**
+> - **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
+> - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors propose compatible trial slots accordingly (`UC-17`). Subsequent official teaching schedules are negotiated and finalized privately between Tutor and Learner.
+
 ```mermaid
 flowchart LR
     ActorUser["Registered User"]
@@ -187,7 +195,7 @@ flowchart LR
 
     subgraph SubsystemTutor ["Boundary: Tutor Onboarding & Profile Verification"]
         UC07(["UC-07 (TUT-01): Submit Application"])
-        UC07_Upload(["Upload Student ID & Degree"]):::included
+        UC07_Upload(["Upload Credentials (ID / Degree / Teacher Badge)"]):::included
         UC08(["UC-08 (TUT-02): Track Verification Status"])
         UC09(["UC-09 (TUT-03): Review & Audit Credentials"])
         UC09_Reject(["Reject with Feedback"]):::extended
@@ -262,6 +270,12 @@ flowchart LR
 
 ### 4.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
+> **Clarifications (Peer Review - Thúy Hiền):**
+> - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). Example: First session begins at 19:00 on 16/11 -> insurance expires at 23:59 on 16/12. If a class stops at 21:00 on 16/12, it is within the valid coverage window for refund assessment.
+> - **UC-21 (Dispute Evidence):** Evidence photos (parent chat screenshots) are optional; tutors can submit factual text explanations without attachments. Thus, `Upload Evidence Photos` is modeled as `«extend»`.
+> - **UC-22 (Arbitration & Reserve Queue Reactivation):** Center contacts parent to verify stoppage; if parent agrees to recruit a new tutor, system transitions to `UC-16` to re-activate candidates in the Reserve Pool.
+> - **UC-25 (AI CV Generator):** Explicitly maps `Verified Tutor` -> `UC-25` -> `Google Gemini AI`.
+
 ```mermaid
 flowchart LR
     ActorLearner["Learner"]
@@ -282,11 +296,12 @@ flowchart LR
         UC19(["UC-19: Claim 30-Day Insurance Refund"])
         UC20(["UC-20: Direct In-App Messaging"])
         UC21(["UC-21: Submit Dispute Ticket"])
-        UC21_Evidence(["Upload Evidence Photos"]):::included
+        UC21_Evidence(["Upload Evidence Photos (Optional)"]):::extended
         UC22(["UC-22: Arbitrate Dispute"])
         UC22_Refund(["Approve VietQR Refund"]):::extended
+        UC22_Reopen(["Reopen Class & Reactivate Reserve Queue"]):::extended
         UC23(["UC-23: Submit Rating & Review"])
-        UC25(["UC-25: Generate AI Tutor Bio"]):::extended
+        UC25(["UC-25: Generate AI Tutor Bio / CV"]):::extended
     end
 
     %% Learner & Tutor interactions
@@ -300,6 +315,7 @@ flowchart LR
     ActorTutor --- UC19
     ActorTutor --- UC20
     ActorTutor --- UC21
+    ActorTutor --- UC25
 
     ActorAdmin --- UC22
 
@@ -313,9 +329,11 @@ flowchart LR
     UC18_Postpaid -->|Generalization| UC18
     UC18 -.-> ActorQR
 
-    UC21 -.->|«include»| UC21_Evidence
+    UC21_Evidence -.->|«extend»| UC21
     UC22_Refund -.->|«extend»| UC22
     UC22_Refund -.-> ActorQR
+    UC22_Reopen -.->|«extend»| UC22
+    UC22_Reopen -.->|Triggers| UC16_Ref["UC-16 (Applications Reserve Pool)"]
 
     UC25 -.-> ActorAI
 
