@@ -1,84 +1,216 @@
 # TutorBridge UI/UX Standards
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-Apply these standards when building public pages and the Learner, Tutor, and Admin areas. Use the shared layout and components for every new screen. Follow the feature's approved use case for business rules, permissions, and status transitions.
+Apply these standards to public, authentication, Learner, Tutor and Admin screens. This document defines the shared presentation and interaction contract. Feature use cases remain authoritative for business rules, permissions and status transitions. A feature must not introduce its own visual system or redefine a shared interaction.
 
-## 1. Layout
+The shared HTML reference is `prototype-san-hoc-tap-chi-hoc-duong.html`; authentication and feature prototypes must follow the same visual foundation. The rules below are implementation requirements, not a claim that the current frontend already meets them. Implementing code, changing prototypes and migrating existing screens are separate work items.
 
-- Use a shared header above a centered content area. On desktop, place the TutorBridge logo on the left, area navigation in the center, and role and account controls on the right. On mobile, keep the logo visible and collapse navigation into a labeled menu.
-- Use a maximum content width of **1,200 px** and a maximum form width of **720 px**. Use horizontal gutters of **24 px on desktop** and **16 px on mobile**. Define these values in the shared layout.
-- Give each page one clear title. Show a back link or breadcrumb when it helps users return to the parent page. Put status and decision-critical information near the action they affect.
-- Stack content in reading order on mobile. Keep labels, actions, and keyboard focus visible, including on pages with a fixed header or action bar.
+## 1. Shared Font and Typography
 
-- Use these viewport ranges. Mobile is below 768 px, tablet is 768 px to below 1,024 px, and desktop starts at 1,024 px.
-- Give standalone buttons and controls on mobile a touch target of at least 44 × 44 CSS px.
-- On narrow screens, use a horizontally scrollable table when users need to compare columns, such as amounts and statuses in an Admin payment queue. Use stacked cards when users act on individual records, such as upcoming lessons. Keep field labels, status, and primary actions available in either layout.
+- Use **Bridge Sans**, the embedded font family in the shared HTML reference, throughout the application. The embedded font is DejaVu Sans under the project alias Bridge Sans. Package the font locally with its license; do not depend on a font being installed on the user's computer or a third-party font request succeeding.
+- Load the family once in the root layout. Define one family token, `--font-ui`, and map Tailwind `font-sans` to it. Use the fallback stack `"Bridge Sans", "Segoe UI", Arial, sans-serif`. Headings, body text, navigation, buttons, inputs, selects, textareas, tables, dialogs and toasts inherit this family.
+- Do not mix page-specific Inter, Roboto or serif headings with the shared family. Intentional brand artwork and provider logos are assets, not exceptions for page text.
+- Use the declared weights **400** (regular), **600** (semibold) and **700** (bold). Supply and verify the required weights when packaging the assets; do not introduce arbitrary weights such as 775 on individual pages.
 
-| Page type | Required structure |
+| Text role | Size | Weight | Line height |
+|---|---|---|---|
+| Body and field values | 16 px | 400 | 1.5 |
+| Labels, buttons, navigation and secondary text | 14 px | 600 for labels/actions; 400 for supporting text | 1.5 |
+| Nonessential metadata | 12 px minimum | 400 | 1.5 |
+| Section heading | 20 px | 700 | 1.4 |
+| Page title below desktop | 24 px | 700 | 1.25 |
+| Page title on desktop | 32 px | 700 | 1.25 |
+
+- Give each page one primary heading. Labels, errors, prices, statuses and required instructions must not use the metadata size to fit more content on screen.
+- Vietnamese accents, `Đ`, `đ` and `₫` must render correctly at all declared weights. Verify the actual loaded font, not just the CSS family name. Keep normal text contrast at least 4.5:1 and large text contrast at least 3:1.
+
+## 2. Header Position and Action Order
+
+- Desktop header order is **logo on the left → area navigation in the center → identity controls on the right**. The right edge is the edge of the shared 1,200 px container after its gutter, not the browser window edge.
+- For a guest, **Đăng nhập** occupies the far-right identity position. Use one sign-in action there; account creation remains available in the authentication content and sign-in-required dialog. Do not put the sign-in/sign-up segmented selector in the global header.
+- For a signed-in Learner or Tutor, replace that guest position with **Người học / Gia sư**, followed by **Tài khoản** at the far right. Do not show the guest sign-in action at the same time.
+- Put avatar/display name, account settings and **Đăng xuất** inside the account menu. Do not add a separate sign-out icon after the far-right account control. Truncate a long display name without displacing the navigation or controls; make the full name available inside the menu.
+- In the Admin area, use the shared header with **Trang chủ / Quản trị** and the account menu. Do not add a second global header or duplicate this area switch with a Learner/Tutor switch in the same control group.
+- Where Notifications or Help are implemented, place them consistently before the identity controls. Do not add nonfunctional placeholders solely to fill this position.
+- Use a 76 px desktop header and 64 px compact header. The header stays sticky at the top; it must not obscure focused elements or content reached by an anchor.
+
+```text
+Guest:           [Logo]       [Public navigation]        [Đăng nhập]
+Learner / Tutor: [Logo]       [Role navigation]          [Người học | Gia sư] [Tài khoản]
+Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản trị] [Tài khoản]
+```
+
+## 3. Header States and Navigation
+
+| Account state | Identity controls and behavior |
 |---|---|
-| Discovery | Page title or short introduction, one primary discovery action, then supporting content. |
-| List or search | Title and optional create action, filters, applied filters, then results. Use cards for quick scanning and tables for comparing consistent fields. |
-| Details | Title and status, key information, available actions, then secondary information or history. |
-| Form | Title, labeled fields in logical groups, and submit or save actions at the end. Use a dedicated page for longer or multi-step tasks. |
-| Admin queue | Area navigation, filters, and records with plain-text status. Open a detail view for decisions and provide a clear way back to the queue. |
-
-## 2. Navigation and Access
+| Session loading | Preserve the identity area's space with a loading placeholder. Do not briefly show sign-in, Admin actions or a different role before resolving the session. |
+| Guest | Show the far-right **Đăng nhập** action; hide account and role controls. |
+| Signed-in Learner or unverified applicant | Show **Người học** as the active mode and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
+| Verified Tutor | Show the mode switch and account menu; identify the active mode explicitly. Switching mode preserves the same account. |
+| Admin in the Admin area | Show the area switch and account menu; verify Admin permission independently of the visible controls. |
+| Expired session | Withhold private records and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
 
 | Area | Main navigation |
 |---|---|
-| Public | **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Place **Đăng nhập** in the header. Show only public listings and profile fields. |
+| Public | **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Only published fields are public. |
 | Learner | **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. |
-| Tutor | **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. Place **Hồ sơ gia sư** under **Tài khoản**. |
+| Tutor | **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. Put **Hồ sơ gia sư** under **Tài khoản**. |
 | Admin | **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions. |
 
-- Place the **Người học / Gia sư** switch next to **Tài khoản** on desktop and in the account area on mobile. Enable Tutor Mode after verification. Applicants can still open their tutor profile and check verification status from **Tài khoản**.
-- For guests or expired sessions, show a sign-in prompt. If an eligible user is in the wrong mode, offer to switch modes. If the account lacks permission, show **Bạn không có quyền truy cập trang này** and link to an accessible page. Keep restricted records and actions out of the page.
-- Keep navigation labels and the locations of Account, Notifications, and Help consistent where they apply. Show the current Learner or Tutor role separately from the active page. Mark the active page visually and use `aria-current="page"` on its link.
-- Use links for navigation and buttons for actions. Give pages opened from a notification or needed later a direct route. Show current data and actions allowed for the signed-in user.
-- When a user returns from a detail page, restore the list's filters, sort order, and scroll position when available. Show applied filters above results, with controls to remove each filter or clear all filters.
-- Use dialogs for short actions or confirmations. Move focus into the dialog, keep Tab navigation inside, and support a close button and Escape. Restore focus to the trigger or the next logical element. Confirm before discarding unsaved changes that would otherwise be lost.
+- Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.
+- The shared navigation configuration owns labels, destinations, visibility and active-state matching. Features must reuse it rather than copy a header or invent another path for the same screen.
+- Mark the active link visually and with `aria-current="page"`. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
+- Preserve filters, sorting and list scroll position when returning from details. Display applied filters and provide individual removal and clear-all controls.
 
-## 3. Shared Components
+## 4. Layout Ownership and Page Structure
 
-Reuse shared components and define design tokens for color, type, spacing, and border radius in the frontend theme.
+- The root layout owns the document, Auth provider, shared Header, outer content container and Footer. A page must not recreate these elements, introduce a nested `<main>`, or apply a second set of outer gutters.
+- Use a **1,200 px** maximum shared container, **720 px** maximum standard form width, **24 px** horizontal desktop/tablet gutters and **16 px** mobile gutters. The 1,200 px width includes the container's gutters. Inner cards may have their own padding.
+- Admin and Auth may have dedicated inner layouts, but these must reuse the shared font, tokens and header contract. A wider Admin canvas or a standalone Auth shell requires a documented shared-layout exception; do not silently introduce a 1,280 px page container.
+- Put status and decision-critical information near the relevant action. Place a back link or breadcrumb above the page title where needed.
 
-- Use semantic colors for primary actions, secondary actions, success, warning, and destructive actions. Pair status colors with text.
-- Use a 4 px spacing grid. Use 16 px for body text, 14 px for secondary text, and 20 px for section headings. Use 24 px for page titles below desktop widths and 32 px on desktop. Use a minimum text contrast ratio of 4.5:1 for normal text and 3:1 for large text.
-- Use one shared icon library. Use 20 px as the default inline icon size. Show initials or a default avatar when a profile image is missing or fails to load.
-- Keep user-facing copy in clear Vietnamese. Use `Lưu`, `Hủy`, `Xóa`, `Gửi`, and `Xác nhận` consistently for the corresponding actions.
-- Give every keyboard-operable control a visible focus indicator. Use text labels for statuses alongside any color or icon.
-
-| Component | Implementation rule |
+| Page type | Required structure |
 |---|---|
-| Buttons and links | Use one primary button per action group for the main outcome, such as **Lưu hồ sơ**. Use a secondary button for **Quay lại**, **Sửa**, or **Giữ lịch**. Give icon-only controls an accessible name. |
-| Forms and uploads | Use visible labels and explain required formats or file limits where needed. Place a specific error next to its field and associate the message with the field. Retain values that are safe to keep. For long forms with several errors, focus an error summary linked to the affected fields. Show selected file names and upload progress when available. |
-| Cards, tables, and badges | Keep the same field order for items of the same type. Use text for status and keep its wording consistent across lists, details, and notifications. |
-| Review and confirmation | Before important submissions or payment confirmations, summarize what the user is about to confirm and allow edits where applicable. Require confirmation before canceling a trial lesson, permanently deleting a record, or discarding unsaved changes. For trial cancellation, show the lesson date and time. Offer **Giữ lịch** and **Hủy lịch học thử** and place initial keyboard focus on **Giữ lịch**. |
-| Alerts and toasts | Keep feedback that requires attention or follow-up visible on the page. Use a toast for short confirmations and update the affected content on the page. Announce relevant status changes to assistive technology. |
-| AI-assisted controls | Let users review and edit AI suggestions before applying them. Keep manual search and editing available when AI is unavailable. |
+| Discovery | Page title or introduction, one primary discovery action, then supporting content. |
+| List/search | Title and optional create action, filters, applied filters, then results. Use cards for individual actions and tables for comparisons. |
+| Details | Title and status, key information, available actions, then secondary details/history. |
+| Form | Title, labeled fields in logical groups, then form actions. Long tasks use a dedicated multi-step page. |
+| Admin queue | Shared area navigation, filters and records with plain-text status; open a detail view for decisions and provide a way back. |
 
-## 4. Vietnamese Formatting and Interface States
+## 5. Design Tokens
 
-Use `DD/MM/YYYY` for dates and 24-hour `HH:mm` for times. Display times in `Asia/Ho_Chi_Minh` (UTC+7) by default. Show the time zone where it matters for a decision or appointment. Format Vietnamese đồng with a period as the thousands separator and the `₫` symbol. Show the billing unit where applicable.
+Define the values once as shared CSS tokens in `src/frontend/src/app/globals.css`, with Tailwind aliases in `src/frontend/tailwind.config.ts`. Components consume the tokens. Feature pages must not override root tokens or use slightly different literal colors, radii or shadows. Brand/provider artwork and approved data visualizations may use documented asset-specific colors.
+
+| Token | Value | Purpose |
+|---|---|---|
+| `--paper` | `#fbf4e8` | Application background |
+| `--surface` | `#ffffff` | Cards, menus, form surfaces |
+| `--warm` / `--orbit` | `#f2dea0` / `#ebcf80` | Shared hero and decorative background |
+| `--gold-line` | `#d5bf87` | Brand/decorative borders |
+| `--ink` / `--muted` | `#1d2943` / `#46526a` | Primary/secondary text |
+| `--accent` / `--accent-hover` | `#214aa5` / `#16387d` | Primary actions and hover |
+| `--line` / `--soft` | `#d4dbe8` / `#edf0f8` | Neutral borders and subtle backgrounds |
+| `--error` / `--error-bg` / `--error-line` | `#8a242b` / `#fff0ef` / `#edc6c2` | Errors and destructive feedback |
+| `--success` / `--success-bg` / `--success-line` | `#21573f` / `#e9f5ed` / `#bbdecb` | Successful recorded actions |
+| `--warning` / `--warning-bg` / `--warning-line` | `#805400` / `#fff7dc` / `#e8c76e` | Attention or pending follow-up |
+| `--space-unit` | `4px` | Spacing grid; use multiples such as 8, 12, 16, 24 and 32 px |
+| `--radius-control` / `--radius-card` / `--radius-dialog` / `--radius-pill` | `10px` / `16px` / `24px` / `999px` | Controls, panels, dialogs and segmented/pill controls |
+| `--shadow-panel` | `0 2px 8px #1d29430d` | Raised panel |
+| `--shadow-overlay` | `0 12px 32px #1d294326` | Menus and dialogs |
+| `--focus-ring` | `0 0 0 3px #214aa559` | Visible keyboard focus; retain a contrasting outline |
+
+Color alone must not encode status. Use text and, where useful, an icon. Verify contrast for each actual foreground/background pairing, including disabled and warning variants.
+
+## 6. Shared Component Contract
+
+The following paths are the canonical implementation targets. Existing matching components must be reused; missing primitives are implemented once in the shared layer, not independently in feature folders. Listing a target here does not mean it already exists.
+
+| Shared element | Canonical location | Required contract |
+|---|---|---|
+| Header/navigation/account menu | `src/frontend/src/components/navigation/` | One Header and shared navigation configuration; apply sections 2, 3 and 7. |
+| Button, Input, Select, Textarea | `src/frontend/src/components/ui/` | Common sizes, variants, labels, validation and loading/disabled behavior. |
+| Dialog/Modal and sign-in-required prompt | `src/frontend/src/components/ui/` and `src/frontend/src/components/auth/` | One overlay/focus implementation; the Auth prompt supplies its content and return destination. |
+| Card, Badge, Alert, Toast | `src/frontend/src/components/ui/` | Semantic variants and consistent spacing; one toast host in the shared layout. |
+| Auth layout and account-creation toggle | `src/frontend/src/components/auth/` | Shared Auth shell; the sign-in/sign-up selector belongs in Auth page content, not the global header. |
+
+- Buttons use `primary`, `secondary`, `ghost` or `destructive` variants. Use one primary action per action group. Use 44 px standard height, 48 px large height and 36 px compact height only for desktop dense views; mobile hit areas remain at least 44 × 44 px. Pill buttons use the pill radius, and text inputs use the control radius.
+- Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width, communicates progress and prevents duplicate activation. Do not change its appearance by copying utility-class strings into a page.
+- Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
+- Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
+- Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
+
+## 7. Responsive Behavior
+
+| Viewport | Required behavior |
+|---|---|
+| Mobile: below 768 px | 16 px outer gutters; compact header, logo left and a labeled menu trigger right. Account and mode controls move into the menu. Stack form fields and action groups in reading order. |
+| Tablet: 768 px to below 1,024 px | 24 px gutters and the same compact header/menu pattern; do not activate desktop navigation at 768 px. Use two-column content only when labels and controls fit. |
+| Desktop: 1,024 px and above | 24 px gutters, desktop header with centered area navigation and the fixed right identity area. Content remains inside 1,200 px. |
+
+- The compact menu contains the same permitted navigation and identity actions as desktop. A guest sees **Đăng nhập** in its identity area; a signed-in user sees mode controls and the account group. Close the menu after navigation, support Escape and keep `aria-expanded` accurate.
+- Preserve logical DOM and keyboard order when actions stack. Do not use a fixed minimum page width that forces the whole viewport to scroll horizontally. Long names, labels, money values and filenames must wrap or truncate deliberately without hiding the main action.
+- At desktop widths where translated labels or text zoom no longer fit, use the same compact navigation before controls collide. Do not shrink required text or move **Đăng nhập** or **Tài khoản** to an arbitrary location.
+- Use a labeled, horizontally scrollable table region for comparisons on narrow screens; use stacked cards for record-specific actions. Horizontal scrolling must not affect the entire page.
+- Verify at 390, 768, 1,024 and 1,440 px, and at 200% text zoom. Mobile standalone actions and menu triggers have at least 44 × 44 px hit areas.
+
+## 8. Dialogs, Menus and Overlay Layers
+
+| Layer | Shared z-index |
+|---|---|
+| Page content | 0 |
+| Sticky header | 40 |
+| Navigation dropdown | 50 |
+| Modal backdrop | 80 |
+| Modal content | 90 |
+| Toast host | 100 |
+
+- Render application overlays in one shared portal attached to the document body so a page's transform, clipping or stacking context cannot restrict them. Backdrops cover the complete viewport, including the header, with `inset: 0` and background `#1d294399`.
+- Use one active modal. Close an open navigation menu before opening it. A dialog transition replaces the active dialog rather than accumulating uncoordinated backdrops.
+- Lock background scrolling while a modal is open and restore it on close. Keep 16 px viewport clearance; use a maximum dialog width of 560 px, or the approved wide variant of 720 px. Limit height to the viewport minus that clearance and scroll the dialog content, keeping its title and actions reachable.
+- Give dialogs an accessible title, dialog semantics and modal state. Move focus inside, trap Tab navigation, support a labeled close control and Escape, and restore focus to the trigger or next logical element. Ask before discarding unsaved changes.
+- Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**.
+- Toasts use the shared host, must not block dialog controls, and are announced to assistive technology. Modal/overlay styling is never reimplemented per feature.
+
+## 9. Sign-in-Required Interaction
+
+Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as the shared pattern for a guest attempting a protected action. Standardize it through the shared Auth prompt rather than copying the homepage implementation.
+
+1. A guest selects an action requiring an account. Keep the current page visible and open the modal; do not immediately navigate to sign-in.
+2. Show **Yêu cầu đăng nhập** and action-specific Vietnamese copy, for example **Bạn cần đăng nhập để đăng ký làm gia sư.** Do not perform the protected action or reveal private records.
+3. Provide **Đăng nhập** as the primary action to the existing sign-in page, **Tạo tài khoản** as the secondary action, and **Quay lại** to close the modal. Use **Quay lại** consistently instead of **Để sau**.
+4. **Quay lại**, the close control or Escape preserves the current page, filters, scroll position and safe existing input, and returns focus to the trigger.
+5. Preserve a valid local return destination when opening sign-in or account creation. After authentication and any required email verification, recheck permissions and return to the relevant screen or safe action context. Do not automatically send an application, payment or destructive request after sign-in; let the user review and confirm it.
+
+- A direct URL to a private screen must also check access. Withhold the form/private content and show the same sign-in-required prompt within the shared layout; **Quay lại** returns to a known safe public page rather than relying on a possibly external browser-history entry.
+- Resolve a loading session before treating a user as a guest. For an expired session, explain that expiry, stop the pending private action and offer the same sign-in/return choices. Preserve safe form values in the current page when possible; do not persist passwords or private uploaded files solely for navigation recovery.
+- Authentication is different from role eligibility. A signed-in user in the wrong permitted mode is offered a mode switch; an unverified Tutor applicant is offered application/status actions. A signed-in account without permission sees **Bạn không có quyền truy cập trang này** and a link to an accessible page, not another sign-in loop.
+- UI prompts do not replace backend session, ownership and permission checks. Keep restricted records out of loading, error and unauthorized screens.
+
+## 10. Forms, Uploads and Feedback States
+
+- Use visible labels, a consistent required marker and associated hint/error text. Explain formats and size limits before file selection. Business validation, accepted files and limits come from the approved feature use case, not a universal limit copied across all uploads.
+- Validate an edited field on blur and again on submit. After a field has failed validation, update its error as it is corrected. On failed submission, preserve safe values, mark fields, and focus an error summary linked to invalid fields for long forms. Never rely only on a toast for validation.
+- Multi-step forms show step names and progress. **Quay lại** preserves the current in-page draft; **Tiếp tục** validates the current step. Do not allow navigation to bypass required validation. **Hủy** or leaving with unsaved edits requires confirmation. Do not assume a draft survives a browser restart unless that feature explicitly provides saved drafts.
+- Desktop form actions place **Quay lại** on the left, **Hủy** before the primary save/send action on the right. On mobile, stack them in that same logical order with clear spacing. Destructive controls are separated from normal navigation and save actions.
+- Show attachment names, progress, preview/removal controls and category-specific errors where applicable. Keep the last valid file if replacement fails or the picker is canceled. Private previews require the same access as their source record.
+- Summarize important submissions and allow edits before confirmation. AI suggestions remain editable; manual input/search remains available if AI is unavailable. Never present generated placeholders as successful extraction from a real document.
+
+| State | Required response |
+|---|---|
+| Ready | Current recorded data and authorized actions. |
+| Loading | Stable page structure plus an indicator in the affected area, such as **Đang tải hồ sơ…**. Do not show a sample record as the user's real record. |
+| Submitting | Context-specific **Đang gửi…** or **Đang lưu…** and duplicate-action protection. |
+| Empty | Name the missing object, such as **Bạn chưa gửi hồ sơ gia sư** or **Bạn chưa có lịch học**; offer an authorized next action. Do not use **Bạn chưa có yêu cầu nào** for every module. |
+| No matching results | Keep filters visible and offer individual removal or clear-all. |
+| Validation error | A specific correction next to the field; summary/focus behavior as described above. |
+| Request failed | Say what failed and offer **Thử lại** where safe. Keep safe edits; never convert API/database failure into simulated success. |
+| Data changed | Show the latest recorded state and ask the user to review before retrying; do not silently overwrite another decision. |
+| Session expired/access restricted | Follow section 9; withhold private data and inappropriate actions. |
+| Success | Confirm only after the intended save/action is recorded successfully. Update the content and provide details/receipt where relevant. |
+| Pending review/confirmation | Display the recorded submission and next actor, such as **Đã gửi hồ sơ · Chờ xét duyệt** with a link to **Trạng thái xác minh**. Keep this state visible after loading. |
+
+- Keep errors and required follow-up visible inline. Use a toast only for a short, nonblocking confirmation, normally 4 seconds. Never make a time-limited toast the sole location of a rejection reason or required action.
+
+## 11. Vietnamese Copy, Status Labels and Formatting
+
+- Customer-facing content uses clear Vietnamese: **Người học**, **Gia sư**, **Tài khoản**, **Đăng nhập**, **Đăng xuất**, **Lưu**, **Hủy**, **Xóa**, **Gửi**, **Xác nhận**, **Quay lại**, **Thử lại**. Replace **Learner Mode** and **Tutor Mode** with Vietnamese mode names on customer screens.
+- Do not expose use-case IDs (`UC-07`, `UC-10`), module numbering such as **Phân hệ 2**, API paths, implementation notes or mock-state instructions in page content, labels, errors, dialogs or toasts. Keep those identifiers in developer documentation, comments and test reports. Reviewer-only prototype controls must remain separate from customer-facing screens.
+- Each feature documents a mapping from its actual business states to Vietnamese labels and shared semantic Badge variants. Use the same label across lists, details, notifications and Admin review. Approval, confirmation and assignment remain distinct concepts. Shared visual variants do not define backend status codes.
+- Apply the approved billing unit, not a default unit copied from another screen. Format Vietnamese đồng with a period as the thousands separator and `₫`. Use dates `DD/MM/YYYY`, 24-hour `HH:mm`, and `Asia/Ho_Chi_Minh` (UTC+7); show the zone when it affects a decision.
 
 | Value | Example |
 |---|---|
 | Date | `21/11/2026` |
 | Time | `19:30` |
-| Appointment with time zone | `21/11/2026 · 19:30 (UTC+7)` |
-| Amount or rate | `250.000 ₫` or `250.000 ₫/buổi` |
+| Appointment | `21/11/2026 · 19:30 (UTC+7)` |
+| Hourly or per-session amount | `250.000 ₫/giờ` or `250.000 ₫/buổi`, according to the feature |
 
-Implement the states that apply to each screen. Use readable text as well as visual cues. Show the latest status and only the data and actions the user is authorized to access.
+## 12. Shared Ownership and Merge Review
 
-| State | Required response |
-|---|---|
-| Ready | Show the current data and available actions. |
-| Loading | Show **Đang tải yêu cầu…** and a loading indicator in the affected area. Keep the page structure visible. |
-| Submitting | Show **Đang gửi…** on the submit button. Prevent duplicate submissions while processing. |
-| Empty | Show **Bạn chưa có yêu cầu nào**. Offer **Tạo yêu cầu** where permitted. |
-| No matching results | Keep the filters visible and offer a way to remove or clear them. |
-| Validation error | Identify the affected field and explain how to fix it. |
-| Request failed or data changed | Explain what did not complete. Show **Không tải được yêu cầu** and **Thử lại** for a retryable load failure. Reload the current state when the data has changed. |
-| Session expired or access restricted | Explain the next action, such as signing in again or returning to an accessible page. |
-| Success | Confirm the completed action and update the affected data. For example, show **Đã lưu hồ sơ** alongside the updated profile. Provide access to details or a receipt where applicable. |
-| Pending review or confirmation | Show the recorded submission and the next actor. For verification, show **Đã gửi hồ sơ · Chờ xét duyệt**, identify the reviewer, and link to **Trạng thái xác minh**. Keep pending status visible after loading has completed. |
+- Nguyễn Trần Trọng Nhân maintains the shared UI/UX contract; the reviewer named above reviews changes to it. Shared component/layout changes must be described and reviewed with their affected screens, rather than hidden inside an unrelated feature change.
+- Keep this document, shared tokens, component contracts and approved shared prototypes aligned. When an existing implementation differs, record and migrate it explicitly; its current behavior is not automatically a new standard. Resolve a contradiction before introducing a feature-specific override.
+- Before merging a UI feature, include screenshots of its relevant Guest, signed-in and loading/access states at mobile and desktop sizes. Include Admin views where applicable. Do not use private credentials or actual citizen identity documents in review screenshots.
+- Verify the following against the shared reference: font and Vietnamese glyphs; header state/order; single layout and correct width/gutters; shared components/tokens; narrow-screen controls; full-viewport overlays and focus; sign-in modal/return flow; validation and recorded-success feedback; customer-facing copy.
+- Check the 390/768/1,024/1,440 px viewports and text zoom rules where the feature changes layout. Confirm no private form flashes during session resolution, no duplicate submission, and no inaccessible action behind a modal or sticky header.
+- Feature authors remain responsible for their UC's business behavior. Cross-module interactions require the relevant owners' agreed contract; shared UI work does not redefine those flows.
