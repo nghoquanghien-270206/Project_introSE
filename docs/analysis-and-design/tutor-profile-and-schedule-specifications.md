@@ -327,12 +327,12 @@ The backend saves the immediately effective fields and the review revision in on
 
 **Description** View recorded trial appointments and open availability published by the Learner through UC-14 / UC-REQ-02. Tutor applications originate from UC-15.
 
-**Preconditions** Signed in, verified and in Tutor Mode. The Parent, acting in Learner Mode, has selected the Tutor for a trial and sent at least two distinct, valid future trial-time options. These options belong to that selection; general availability alone does not enable the action.
+**Preconditions** Signed in, verified and in Tutor Mode. The Parent, acting in Learner Mode, has selected the Tutor for a trial and sent valid future trial-time options covering at least two different available days, consistent with Vision section 5.1.4. Two different time slots on the same day do not meet this minimum. These options belong to that selection; general availability alone does not enable the action.
 
 **Basic flow**
 
 1. Open **Lịch học** to view appointments and proposals with recorded dates, times and statuses.
-2. After the Parent selects the Tutor and sends at least two trial-time options, TutorBridge shows **Chọn giờ học thử** (**Choose Trial Time**) on the Tutor’s selected application in **Ứng tuyển của tôi**.
+2. After the Parent selects the Tutor and sends trial-time options covering at least two different available days, TutorBridge shows **Chọn giờ học thử** (**Choose Trial Time**) on the Tutor’s selected application in **Ứng tuyển của tôi**.
 3. The Tutor opens the action and views the options sent by the Parent. The general availability source remains UC-14 / UC-REQ-02; Tutor browsing/application remains UC-15.
 4. Continue to UC-17: the Tutor selects exactly one of those options and sends the selection. TutorBridge records **Pending confirmation** and notifies the Parent with the chosen date and time. The Parent confirms; only then does the appointment become **Confirmed**. UC-17 owns this selection submission, notification, confirmation, changes and cancellation.
 
@@ -340,7 +340,7 @@ The backend saves the immediately effective fields and the review revision in on
 
 - **1a · Empty calendar or load failure.** Link to applications or offer retry.
 - **2a · Application not selected or no longer eligible.** Display the current state and next action.
-- **3a · Fewer than two valid options.** Hide **Chọn giờ học thử** and explain that the Parent must send at least two distinct future options. Direct navigation to the selection page also prevents submission. Duplicate or expired options do not satisfy the minimum.
+- **3a · Fewer than two different available days.** Hide **Chọn giờ học thử** and explain that the Parent must send valid future options covering at least two different days. Two slots on the same day count as one available day; duplicate or expired options do not satisfy the minimum. The UC-11 availability page also withholds the handoff action when this condition is unmet.
 - **4b · Options change before selection is saved.** UC-17 rechecks eligibility and the selected option, then asks the Tutor to choose again. The Tutor cannot enter a custom interval outside or within an option; the selected date/start/end must match one complete option sent by the Parent.
 - **4a · Session or permission changes.** Require sign-in or deny access before displaying private records.
 
@@ -348,8 +348,8 @@ The backend saves the immediately effective fields and the review revision in on
 
 **Special requirements**
 
-- Selection for trial arrangement precedes official class assignment. The prototype uses provisional code selected_for_trial. Its mapping to Vo's pending, trial_scheduled and assigned contract needs team agreement.
-- Use **Choose Trial Time / Chọn giờ học thử**, replacing **Propose Trial Time** on the Tutor action. The order is Parent selection + at least two options → Tutor chooses one → system notifies Parent → Parent confirms. Tutor selection alone does not confirm the appointment.
+- Selection for trial arrangement precedes official class assignment. `selected_for_trial` is a temporary prototype code only, not an agreed backend status or API/database contract. Its mapping to Vo's pending, trial_scheduled and assigned contract still requires team agreement; UC-11 must not treat it as an official class assignment.
+- Use **Choose Trial Time / Chọn giờ học thử**, replacing **Propose Trial Time** on the Tutor action. The order is Parent selection + valid options across at least two different available days → Tutor chooses one → system notifies Parent → Parent confirms. Tutor selection alone does not confirm the appointment. Count distinct calendar dates in Asia/Ho_Chi_Minh (UTC+7), not the number of time slots. For example, Monday 09:00–10:00 and Monday 18:00–19:00 are insufficient; Monday 09:00–10:00 and Tuesday 18:00–19:00 meet the day-count requirement.
 - UC-11 reads calendar states and exposes the eligible action. UC-17 owns time-selection submission, Parent confirmation, rescheduling and cancellation, with concurrency checks and notifications. A Parent uses the existing Learner role; this flow introduces no separate account role.
 - Only Learners publish availability under UC-14 / UC-REQ-02. UC-15 covers Tutor browsing and application.
 - A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Calendar data and actions are scoped to that participant role.
@@ -365,7 +365,7 @@ The backend saves the immediately effective fields and the review revision in on
 
 ![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-empty-calendar.png)
 
-![UC-11 calendar and availability](../images/tutor-profile-and-schedule/uc11-no-availability.png)
+![Two time slots on the same day do not enable the UC-11 trial-time action](../images/tutor-profile-and-schedule/uc11-no-availability.png)
 
 ![UC-11 opens published Learner windows before the UC-17 handoff](../images/tutor-profile-and-schedule/uc11-learner-availability.png)
 

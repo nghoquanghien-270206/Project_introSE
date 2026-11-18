@@ -604,14 +604,17 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
         new Date(window.date + 'T' + window.start + ':00+07:00').getTime() > Date.now() &&
         all.findIndex(other => other.date === window.date && other.start === window.start && other.end === window.end) === index);
     }
+    function hasTwoTrialDays(app) {
+      return new Set(trialWindows(app).map(window => window.date)).size >= 2;
+    }
     function applicationsPage() {
       const applications = state.scenario === 'empty' ? [] : classApplications;
-      return pageBanner('Ứng tuyển của tôi', 'Phụ huynh chọn gia sư và gửi ít nhất hai khung giờ để bạn chọn giờ học thử.') +
+      return pageBanner('Ứng tuyển của tôi', 'Phụ huynh chọn gia sư và gửi khung giờ thuộc ít nhất hai ngày rảnh khác nhau để bạn chọn giờ học thử.') +
         (applications.length ? '<div class="lesson-grid">' + applications.map(app => {
-          const eligible = app.status === 'selected_for_trial' && trialWindows(app).length >= 2;
+          const eligible = app.status === 'selected_for_trial' && hasTwoTrialDays(app);
           const current = state.lessons.find(lesson => lesson.classId === app.id && ['pending','confirmed'].includes(lesson.status));
           return '<article class="panel lesson-card">' + badge(app.status === 'selected_for_trial' ? 'approved' : 'pending', app.status === 'selected_for_trial' ? 'Được chọn để học thử' : 'Chờ phụ huynh lựa chọn') + '<h2>' + escapeHtml(app.title) + '</h2>' + dataList([['Người học',app.learner],['Hình thức',app.format]]) + '<div class="actions">' +
-            (current ? link('Xem lịch học thử','/lesson/' + current.id,true) : eligible ? link('Chọn giờ học thử','/availability/' + app.id,true) : '<p class="secondary">' + (app.status === 'selected_for_trial' ? 'Chờ phụ huynh gửi ít nhất hai khung giờ học thử còn hiệu lực.' : 'Phụ huynh cần chọn gia sư và gửi ít nhất hai khung giờ học thử.') + '</p>') + '</div></article>';
+            (current ? link('Xem lịch học thử','/lesson/' + current.id,true) : eligible ? link('Chọn giờ học thử','/availability/' + app.id,true) : '<p class="secondary">' + (app.status === 'selected_for_trial' ? 'Chờ phụ huynh gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày rảnh khác nhau. Hai khung cùng ngày chỉ tính là một ngày.' : 'Phụ huynh cần chọn gia sư và gửi khung giờ thuộc ít nhất hai ngày rảnh khác nhau.') + '</p>') + '</div></article>';
         }).join('') + '</div>' : emptyCalendar('Bạn chưa có ứng tuyển nào','Các ứng tuyển của bạn sẽ được hiển thị tại đây.','<a class="btn primary" href="prototype-san-hoc-tap-chi-hoc-duong.html#market">Mở bảng tin lớp</a>'));
     }
     function lessonCard(lesson) {
@@ -1223,12 +1226,12 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       const app = classApplications.find(item => item.id === id);
       if (!app) return accessPage('Không tìm thấy ứng tuyển', 'Mở lại ứng tuyển của tôi.', link('Quay lại','/applications'));
       const windows = trialWindows(app);
-      return pageBanner('Khung giờ học thử', 'Phụ huynh đã chọn gia sư và gửi các lựa chọn từ lịch rảnh của người học.') +
+      return pageBanner('Khung giờ học thử', 'Các khung giờ còn hiệu lực phải thuộc ít nhất hai ngày rảnh khác nhau (UTC+7).') +
         '<section class="panel form-shell stack"><h2>' + escapeHtml(app.title) + '</h2>' +
         dataList([['Người học',app.learner],['Trạng thái',app.status === 'selected_for_trial' ? 'Được chọn để học thử' : 'Chờ lựa chọn']]) +
-        (windows.length >= 2 ? windows.map(window => alertBox(dateLabel(window.date), window.start + '–' + window.end + ' (UTC+7)')).join('') : alertBox('Chưa đủ khung giờ học thử','Phụ huynh cần gửi ít nhất hai khung giờ khác nhau, còn hiệu lực.')) +
+        (hasTwoTrialDays(app) ? windows.map(window => alertBox(dateLabel(window.date), window.start + '–' + window.end + ' (UTC+7)')).join('') : alertBox('Chưa đủ hai ngày rảnh khác nhau','Phụ huynh cần gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày khác nhau. Hai khung cùng ngày chỉ tính là một ngày.')) +
         '<div class="actions">' + link('Quay lại','/applications') +
-        (windows.length >= 2 && app.status === 'selected_for_trial' ? link('Chọn giờ học thử','/proposal/' + id,true) : '') +
+        (hasTwoTrialDays(app) && app.status === 'selected_for_trial' ? link('Chọn giờ học thử','/proposal/' + id,true) : '') +
         '</div></section>';
     }
     const previousProposal = proposalPage;
