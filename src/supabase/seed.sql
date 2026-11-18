@@ -2,6 +2,8 @@
 -- Designed for PA3 Testing & Table Editor Verification
 -- Author: Ức Nguyễn Anh Võ | Reviewer: Nguyễn Trần Trọng Nhân
 
+begin;
+
 -- 1. Insert Mock Users into auth.users (if not already present)
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 values
@@ -15,15 +17,17 @@ values
 on conflict (id) do nothing;
 
 -- 2. Update/Upsert corresponding profiles
+-- Note: is_parent = true for all profiles to satisfy profiles check constraint and permit switching to learner mode
 insert into public.profiles (id, display_name, contact_phone, avatar_url, is_parent, is_tutor, is_admin, active_role)
 values
   ('a1111111-1111-4111-8111-111111111111', 'Chị Lan (Phụ huynh bé Hoàng)', '0901234567', '', true, false, false, 'learner'),
   ('a2222222-2222-4222-8222-222222222222', 'Học viên Hoàng Long', '0912345678', '', true, false, false, 'learner'),
-  ('b1111111-1111-4111-8111-111111111111', 'Nguyễn Văn A (HCMUS)', '0987654321', '', false, true, false, 'tutor'),
-  ('b2222222-2222-4222-8222-222222222222', 'Trần Thị B (FTU)', '0976543210', '', false, true, false, 'tutor'),
-  ('b3333333-3333-4333-8333-333333333333', 'Lê Hoàng C (HCMUT)', '0965432109', '', false, true, false, 'tutor')
+  ('b1111111-1111-4111-8111-111111111111', 'Nguyễn Văn A (HCMUS)', '0987654321', '', true, true, false, 'tutor'),
+  ('b2222222-2222-4222-8222-222222222222', 'Trần Thị B (FTU)', '0976543210', '', true, true, false, 'tutor'),
+  ('b3333333-3333-4333-8333-333333333333', 'Lê Hoàng C (HCMUT)', '0965432109', '', true, true, false, 'tutor')
 on conflict (id) do update set
   display_name = excluded.display_name,
+  is_parent = excluded.is_parent,
   is_tutor = excluded.is_tutor,
   active_role = excluded.active_role;
 
@@ -98,7 +102,7 @@ insert into public.tuition_requests (
   )
 on conflict (id) do nothing;
 
--- 4. Insert 7-Day Availability Slots for the Requests (Enforcing Minimum 2 Days Rule)
+-- 4a. Insert 7-Day Availability Slots for the Requests (Enforcing Minimum 2 Days Rule)
 insert into public.availability_slots (request_id, day_of_week, shift, start_time, end_time)
 values
   -- Class 1 (Toán 12): 4 distinct days (Tue, Thu, Sat, Sun)
@@ -123,6 +127,15 @@ values
   -- Class 5 (Ngữ văn 11): 2 distinct days (Sat, Sun)
   ('c5555555-5555-4555-8555-555555555555', 'saturday', 'morning', '09:00:00', '11:00:00'),
   ('c5555555-5555-4555-8555-555555555555', 'sunday', 'afternoon', '14:00:00', '16:00:00')
+on conflict do nothing;
+
+-- 4b. Insert Tutor Availability Slots (Verified Tutors A & B)
+insert into public.availability_slots (tutor_id, day_of_week, shift, start_time, end_time)
+values
+  ('b1111111-1111-4111-8111-111111111111', 'monday', 'evening', '18:00:00', '21:00:00'),
+  ('b1111111-1111-4111-8111-111111111111', 'wednesday', 'evening', '18:00:00', '21:00:00'),
+  ('b2222222-2222-4222-8222-222222222222', 'tuesday', 'evening', '19:00:00', '21:00:00'),
+  ('b2222222-2222-4222-8222-222222222222', 'thursday', 'evening', '19:00:00', '21:00:00')
 on conflict do nothing;
 
 -- 5. Insert Mock Candidate Applications for Class 1 (Illustrating Trial Reserve Protocol)
@@ -153,3 +166,5 @@ values
     'pending'
   )
 on conflict (request_id, tutor_id) do nothing;
+
+commit;
