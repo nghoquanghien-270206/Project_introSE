@@ -1,6 +1,6 @@
 # Technical Implementation Plan: Tuition Request & Search
 
-- **Feature**: `002-tuition-request`
+- **Feature**: `003-tuition-requests` (Phân hệ 3 - Sàn yêu cầu tìm gia sư & Lịch rảnh)
 - **Author**: Ức Nguyễn Anh Võ
 - **Reviewer**: Nguyễn Trần Trọng Nhân
 - **Status**: Ready for Verification

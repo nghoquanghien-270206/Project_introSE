@@ -16,13 +16,13 @@ import {
 import {
   SearchFilterBar,
   FilterState,
-} from "@/components/tuition-request/SearchFilterBar";
+} from "@/components/requests/SearchFilterBar";
 import {
   TutorCardGrid,
   TutorProfileItem,
-} from "@/components/tuition-request/TutorCardGrid";
-import { TutorDetailModal } from "@/components/tuition-request/TutorDetailModal";
-import { TrialBookingModal } from "@/components/tuition-request/TrialBookingModal";
+} from "@/components/requests/TutorCardGrid";
+import { TutorDetailModal } from "@/components/requests/TutorDetailModal";
+import { TrialBookingModal } from "@/components/requests/TrialBookingModal";
 
 // Mock 6 realistic tutors for HCMUS / TutorBridge demo
 const INITIAL_TUTORS: TutorProfileItem[] = [

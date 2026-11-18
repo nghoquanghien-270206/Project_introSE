@@ -1,6 +1,6 @@
 # Tasks: Tuition Request & Search Frontend
 
-- **Feature**: `002-tuition-request`
+- **Feature**: `003-tuition-requests` (Phân hệ 3 - Sàn yêu cầu tìm gia sư & Lịch rảnh)
 - **Scope**: Tuition Request & Search Frontend Implementation (Notion Task)
 - **Author**: Ức Nguyễn Anh Võ
 - **Reviewer**: Nguyễn Trần Trọng Nhân

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, HelpCircle } from "lucide-react";
-import { TuitionRequestForm } from "@/components/tuition-request/TuitionRequestForm";
+import { TuitionRequestForm } from "@/components/requests/TuitionRequestForm";
 
 export default function NewTuitionRequestPage() {
   return (

@@ -18,24 +18,10 @@ import {
   Search,
   BookOpen,
 } from "lucide-react";
-import { SUBJECT_OPTIONS, DISTRICT_OPTIONS } from "@/components/tuition-request/SearchFilterBar";
+import { SUBJECT_OPTIONS, DISTRICT_OPTIONS } from "@/components/requests/SearchFilterBar";
+import { RequestCard, TuitionRequestItem } from "@/components/requests/RequestCard";
 
-interface ClassRequestItem {
-  id: string;
-  title: string;
-  subject: string;
-  grade: string;
-  budget: number;
-  learningMode: "offline" | "online";
-  district: string;
-  address?: string;
-  sessionsPerWeek: number;
-  studentNotes: string;
-  slots: string[];
-  status: "open" | "in_trial" | "assigned";
-  applicantsCount: number;
-  createdAt: string;
-}
+type ClassRequestItem = TuitionRequestItem;
 
 // 5 Sample classes matching our SQL seed data
 const SAMPLE_CLASSES: ClassRequestItem[] = [
@@ -271,97 +257,14 @@ export default function ClassRequestsPage() {
         {/* Classes Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredClasses.map((item) => (
-            <div
+            <RequestCard
               key={item.id}
-              className="bg-white border border-gold-line rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                {/* Header row with badges */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="bg-accent text-white px-2.5 py-0.5 rounded-full font-extrabold text-xs">
-                      {item.subject}
-                    </span>
-                    <span className="bg-[#fbf4e8] text-ink border border-gold-line px-2 py-0.5 rounded-full font-bold text-xs">
-                      {item.grade}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {item.sessionsPerWeek} buổi/tuần
-                    </span>
-                  </div>
-
-                  {item.status === "open" ? (
-                    <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0">
-                      Đang tuyển gia sư
-                    </span>
-                  ) : (
-                    <span className="bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0">
-                      Đang học thử (Bảo lưu hàng chờ)
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="font-extrabold text-ink text-base hover:text-accent transition-colors leading-snug">
-                  {item.title}
-                </h3>
-
-                {/* Location & Budget */}
-                <div className="flex flex-wrap items-center justify-between py-2 px-3 rounded-xl bg-[#fbf8f2] border border-gold-line/40 text-xs gap-2">
-                  <div className="flex items-center gap-1.5 text-muted">
-                    <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
-                    <span>{item.district} {item.address ? `(${item.address})` : ""}</span>
-                  </div>
-                  <div className="font-extrabold text-accent text-sm">
-                    {formatVND(item.budget)}
-                  </div>
-                </div>
-
-                {/* Availability Slots Required */}
-                <div className="space-y-1 text-xs">
-                  <div className="text-muted font-bold flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-accent" />
-                    Lịch rảnh phụ huynh đăng ký:
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {item.slots.map((s, idx) => (
-                      <span
-                        key={idx}
-                        className="bg-sage text-accent px-2 py-0.5 rounded text-[11px] font-medium"
-                      >
-                        {translateSlot(s)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Student Notes */}
-                <p className="text-xs text-muted line-clamp-2 italic bg-gray-50/70 p-2.5 rounded-xl border border-gray-100">
-                  "{item.studentNotes}"
-                </p>
-              </div>
-
-              {/* Card Footer: Applicants Queue and Apply Button */}
-              <div className="pt-3 border-t border-gold-line/40 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-1.5 text-muted">
-                  <Users className="w-3.5 h-3.5 text-accent" />
-                  <span>
-                    <strong>{item.applicantsCount}</strong> gia sư đã nộp đơn
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setApplyingClass(item);
-                    setProposedSlot(item.slots[0] || "");
-                  }}
-                  className="py-2 px-4 rounded-xl bg-accent text-white font-bold hover:bg-accent-hover transition-colors shadow-xs flex items-center gap-1.5"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Ứng tuyển nhận lớp</span>
-                </button>
-              </div>
-            </div>
+              item={item}
+              onApply={(selected) => {
+                setApplyingClass(selected);
+                setProposedSlot(selected.slots[0] || "");
+              }}
+            />
           ))}
         </div>
 

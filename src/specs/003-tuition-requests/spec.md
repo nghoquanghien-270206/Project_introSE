@@ -1,6 +1,6 @@
 # Feature Specification: Tuition Request, Marketplace Search & Availability
 
-- **Feature**: `002-tuition-request`
+- **Feature**: `003-tuition-requests` (Phân hệ 3 - Sàn yêu cầu tìm gia sư & Lịch rảnh)
 - **Scope**: Multi-criteria Tutor Search, Tuition Requests, Weekly Availability Matrix, and Candidate Queue Management
 - **Author**: Ức Nguyễn Anh Võ (Product & Proposal Lead)
 - **Reviewer**: Nguyễn Trần Trọng Nhân
