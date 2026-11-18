@@ -1,5 +1,5 @@
 # Tutor Profile & Schedule Use-Case Specifications
-**Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền  · **Editor:** Nguyễn Trần Trọng Nhân
+**Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển  · **Editor:** Nguyễn Trần Trọng Nhân
 
 ## UC-07 / TUT-01 · Submit Tutor Application & Credentials
 
