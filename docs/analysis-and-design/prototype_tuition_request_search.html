@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tutor Bridge — Sân học · Tạp chí học đường</title>
+  <title>Tutor Bridge — Sân học · Tạp chí học đường (Prototype Phân hệ 3)</title>
   <style>
+    /* ==========================================================================
+       TUTORBRIDGE DESIGN SYSTEM TOKENS (shared-ui-ux-guidelines.md & prototype-san-hoc-tap-chi-hoc-duong.html)
+       Author: Nguyễn Trần Trọng Nhân (UI/UX Lead) | Adopted by: Ức Nguyễn Anh Võ
+       ========================================================================== */
     :root {
       --paper: #fbf4e8;
       --white: #ffffff;
@@ -19,47 +23,54 @@
       --orbit: #ebcf80;
       --tint: #edf0f8;
       --danger: #a82e46;
-      --warning: #b18843;
+      --gold-stripe: #b18843;
       --success: #1e7e34;
       --success-bg: #eaf7ed;
       --warning-bg: #fdf6e7;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--paper);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       font-size: 15px;
       line-height: 1.5;
       padding-bottom: 60px;
       -webkit-font-smoothing: antialiased;
     }
+
     button, input, select, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
     a { color: inherit; text-decoration: none; }
     h1, h2, h3, h4, p { margin: 0; }
     h1, h2, h3, h4 {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      font-weight: 750;
-      letter-spacing: -0.02em;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      color: var(--ink);
     }
 
-    /* Top Platform Header */
+    /* Wrap & Grid Containers (1,200px max width) */
+    .wrap {
+      width: min(1200px, calc(100% - 48px));
+      margin: auto;
+    }
+
+    /* ==========================================================================
+       SHARED PLATFORM HEADER (Compliant with Section 1 & 2 of Guidelines)
+       ========================================================================== */
     .top {
       border-bottom: 1px solid var(--line);
       background: var(--white);
       position: sticky;
       top: 0;
       z-index: 100;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .wrap {
-      width: min(1200px, calc(100% - 48px));
-      margin: auto;
+      box-shadow: 0 1px 3px rgba(43,33,27,0.04);
     }
     .top .wrap {
-      min-height: 72px;
+      min-height: 74px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -70,9 +81,10 @@
       align-items: center;
       gap: 10px;
       font-size: 21px;
-      font-weight: 750;
-      letter-spacing: -0.5px;
+      font-weight: 760;
+      letter-spacing: -0.8px;
       color: var(--ink);
+      white-space: nowrap;
     }
     .brand svg {
       background: var(--accent);
@@ -81,6 +93,7 @@
       padding: 7px;
       width: 36px;
       height: 36px;
+      flex-shrink: 0;
     }
     .nav, .actions, .role {
       display: flex;
@@ -88,35 +101,55 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    .nav button {
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 8px;
+      padding: 0 14px;
+      min-height: 44px;
+      font-weight: 650;
+      font-size: 14px;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .nav button:hover {
+      background: var(--tint);
+      color: var(--ink);
+    }
+    .nav button[aria-current=page] {
+      color: var(--accent) !important;
+      background: var(--tint) !important;
+      font-weight: 750 !important;
+    }
     .role {
       gap: 2px;
-      background: var(--tint);
+      background: #f2ede5;
       border-radius: 10px;
       padding: 3px;
-      border: 1px solid var(--line);
     }
     .role button {
       border: 0;
-      min-height: 36px;
+      min-height: 40px;
       background: transparent;
-      padding: 0 14px;
+      padding: 0 12px;
       border-radius: 7px;
       font-size: 13px;
       font-weight: 650;
       color: var(--muted);
+      transition: all 0.12s;
     }
     .role button[aria-pressed=true] {
       background: var(--white);
       color: var(--accent);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(48,32,24,0.1);
+      font-weight: 750;
     }
     .btn {
       border: 1px solid var(--line);
       background: var(--white);
       border-radius: 8px;
       padding: 0 16px;
-      min-height: 40px;
+      min-height: 44px;
       font-weight: 650;
       display: inline-flex;
       align-items: center;
@@ -132,46 +165,73 @@
       color: #fff;
     }
     .btn.primary:hover { background: var(--accent-hover); }
-    .nav button {
-      border: 1px solid transparent;
-      background: transparent;
-      border-radius: 8px;
-      padding: 8px 14px;
+
+    /* ==========================================================================
+       PROTOTYPE SCREEN SELECTOR BAR (For Inspecting Specification Mockups)
+       ========================================================================== */
+    .spec-toolbar {
+      background: #f4ecdf;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0;
+      font-size: 13px;
+    }
+    .spec-toolbar .wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .spec-label {
+      font-weight: 700;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .spec-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .spec-tab-btn {
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 650;
-      font-size: 14px;
       color: var(--muted);
+      min-height: 32px;
+      transition: all 0.15s;
     }
-    .nav button:hover {
-      background: var(--tint);
-      color: var(--ink);
-    }
-    .nav button[aria-current=page] {
-      color: var(--accent) !important;
-      background: var(--tint) !important;
-      font-weight: 750 !important;
-      border-color: var(--line) !important;
-    }
-
-    /* Screen Panels: Completely instantaneous display (NO opacity fade) */
-    .screen-panel {
-      display: none;
-    }
-    .screen-panel.active {
-      display: block !important;
+    .spec-tab-btn:hover { background: #fff; color: var(--ink); border-color: var(--accent); }
+    .spec-tab-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      font-weight: 750;
     }
 
-    /* Hero Banner */
+    /* Screen Panels */
+    .screen-panel { display: none; }
+    .screen-panel.active { display: block !important; }
+
+    /* ==========================================================================
+       HERO & HEADING STYLES (Georgia Typography & European Minimalist Palette)
+       ========================================================================== */
     .hero {
       position: relative;
       overflow: hidden;
-      margin: 22px 0 20px;
+      margin: 24px 0 22px;
       border-radius: 18px;
       background: var(--warm);
       border: 1px solid var(--line);
-      padding: 30px 36px;
+      padding: 34px 40px;
     }
     .eyebrow {
-      font-size: 11px;
+      font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       font-weight: 750;
@@ -179,39 +239,27 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .eyebrow:before {
       content: '';
       display: inline-block;
-      width: 16px;
+      width: 18px;
       height: 2px;
       background: currentColor;
     }
     .hero h1 {
-      font-size: clamp(28px, 3.5vw, 42px);
-      line-height: 1.15;
-      letter-spacing: -0.03em;
+      font: 500 clamp(34px, 4vw, 46px)/1.08 Georgia, serif;
+      letter-spacing: -0.045em;
       color: var(--ink);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .hero h1 em { color: var(--accent); font-style: normal; }
-    .hero p { color: var(--muted); max-width: 650px; font-size: 15px; }
+    .hero p { color: var(--muted); max-width: 620px; font-size: 15px; line-height: 1.5; }
 
-    /* Card Containers */
-    .card {
-      background: var(--white);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 24px;
-      border-top: 5px solid var(--accent);
-      margin-bottom: 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-    .card.highlight { border-top-color: #a82e46; }
-    .card.gold { border-top-color: #d09e3e; }
-
-    /* Filter Controls Bar */
+    /* ==========================================================================
+       FILTER CONTROLS BAR (Search & Multi-criteria filter)
+       ========================================================================== */
     .filters-bar {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
@@ -231,8 +279,8 @@
       font-weight: 700;
       color: var(--ink);
     }
-    .filters-bar select, .filters-bar input {
-      min-height: 42px;
+    .filters-bar select, .filters-bar input:not([type=range]) {
+      min-height: 44px;
       border: 1px solid var(--line);
       border-radius: 8px;
       background: var(--white);
@@ -240,14 +288,22 @@
       font-size: 14px;
       color: var(--ink);
     }
+    input[type=range] {
+      accent-color: var(--accent);
+      min-height: 38px;
+      width: 100%;
+    }
 
-    /* Grid of Tutor Cards */
+    /* ==========================================================================
+       TUTOR CARD GRID (With standard 5px colored top border from prototype-san-hoc-tap-chi-hoc-duong.html)
+       ========================================================================== */
     .tutor-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
+      gap: 16px;
     }
-    @media (max-width: 900px) { .tutor-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .tutor-grid { grid-template-columns: 1fr; } }
+
     .tutor-card {
       background: var(--white);
       border: 1px solid var(--line);
@@ -258,9 +314,12 @@
       flex-direction: column;
       gap: 14px;
       box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      transition: transform 0.15s, box-shadow 0.15s;
     }
+    .tutor-card:nth-child(3n+1) { border-top-color: #214aa5; }
     .tutor-card:nth-child(3n+2) { border-top-color: #a82e46; }
-    .tutor-card:nth-child(3n+3) { border-top-color: #c0a55b; }
+    .tutor-card:nth-child(3n+3) { border-top-color: #b18843; }
+
     .cardhead {
       display: flex;
       align-items: flex-start;
@@ -277,8 +336,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 750;
+      font-weight: 700;
       font-size: 18px;
+      font-family: Georgia, serif;
       flex-shrink: 0;
     }
     .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -302,9 +362,39 @@
       font-weight: 600;
     }
     .rating { color: var(--accent); font-weight: 750; font-size: 13px; }
-    .rate { font-size: 18px; font-weight: 750; color: var(--accent); }
+    .cardfoot {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .rate { font-size: 17px; font-weight: 750; color: var(--ink); }
 
-    /* Matrix Table for Availability (UC-REQ-02) */
+    /* ==========================================================================
+       FORM CONTAINER (Strictly 720px max width as mandated by shared-ui-ux-guidelines.md)
+       ========================================================================== */
+    .form-container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+      border-top: 5px solid var(--accent);
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card.highlight { border-top-color: #a82e46; }
+    .card.gold { border-top-color: #b18843; }
+
+    /* ==========================================================================
+       WEEKLY AVAILABILITY GRID (7x3 Matrix - UC-REQ-02)
+       ========================================================================== */
     .matrix-wrap { overflow-x: auto; margin: 16px 0; }
     .matrix-table {
       width: 100%;
@@ -316,7 +406,7 @@
     }
     .matrix-table th, .matrix-table td {
       border: 1px solid var(--line);
-      padding: 12px;
+      padding: 10px 8px;
       text-align: center;
       font-size: 13px;
     }
@@ -346,7 +436,7 @@
     .rule-box {
       padding: 14px 18px;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -360,16 +450,16 @@
     }
     .rule-box.invalid {
       background: var(--warning-bg);
-      color: var(--warning);
+      color: #92400e;
       border: 1px solid #ffeeba;
     }
 
-    /* Candidate Queue Styles (UC-REQ-03) */
+    /* Candidate Queue Styles */
     .queue-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 18px 22px;
+      padding: 16px 20px;
       background: var(--white);
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -391,25 +481,28 @@
 </head>
 <body>
 
-  <!-- MAIN APPLICATION HEADER -->
+  <!-- ==========================================================================
+       1. SHARED PLATFORM HEADER (Follows Section 1 & 2 of UI/UX Guidelines)
+       ========================================================================== -->
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="#" onclick="switchView(1); return false;">
+      <a class="brand" href="#" onclick="switchMainTab('tutors'); return false;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
         </svg>
-        Tutor Bridge
+        TutorBridge
       </a>
 
-      <!-- Primary Application Navigation (Clickable Tabs for Screen Views) -->
-      <nav class="nav">
-        <button id="nav-1" aria-current="page" onclick="switchView(1)">Tìm gia sư</button>
-        <button id="nav-2" onclick="switchView(2)">Hồ sơ chi tiết</button>
-        <button id="nav-3" onclick="switchView(3)">Đăng lớp & Lịch rảnh</button>
-        <button id="nav-4" onclick="switchView(4)">Hàng đợi & Bảo lưu</button>
+      <!-- Shared Area Navigation -->
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button id="main-nav-tutors" class="btn plain" aria-current="page" onclick="switchMainTab('tutors')">Tìm gia sư</button>
+        <button id="main-nav-classes" class="btn plain" onclick="switchMainTab('classes')">Bảng tin lớp</button>
+        <button id="main-nav-schedule" class="btn plain" onclick="switchMainTab('schedule')">Lịch học</button>
+        <button id="main-nav-account" class="btn plain" onclick="switchMainTab('account')">Tài khoản</button>
       </nav>
 
+      <!-- Account & Mode Controls -->
       <div class="actions">
         <div class="role" aria-label="Chuyển vai trò">
           <button id="role-learner" aria-pressed="true" onclick="setRole('learner')">Người học</button>
@@ -420,16 +513,34 @@
     </div>
   </header>
 
-  <main class="wrap" style="margin-top: 16px;">
+  <!-- ==========================================================================
+       PROTOTYPE INSPECTION SELECTOR (Clear, dedicated bar for reviewer)
+       ========================================================================== -->
+  <div class="spec-toolbar">
+    <div class="wrap">
+      <span class="spec-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        Prototype đặc tả Phân hệ 3 (Ức Nguyễn Anh Võ):
+      </span>
+      <div class="spec-tabs">
+        <button id="spec-btn-1" class="spec-tab-btn active" onclick="switchView(1)">Màn 1: Sàn tìm kiếm & Bộ lọc (UC-SRCH-01)</button>
+        <button id="spec-btn-2" class="spec-tab-btn" onclick="switchView(2)">Màn 2: Hồ sơ gia sư & Học thử (UC-SRCH-02)</button>
+        <button id="spec-btn-3" class="spec-tab-btn" onclick="switchView(3)">Màn 3: Đăng yêu cầu & Lịch rảnh 7x3 (UC-REQ-01 & 02)</button>
+        <button id="spec-btn-4" class="spec-tab-btn" onclick="switchView(4)">Màn 4: Hàng chờ ứng viên & Bảo lưu (UC-REQ-03)</button>
+      </div>
+    </div>
+  </div>
 
-    <!-- ========================================== -->
-    <!-- VIEW 1: SEARCH & FILTER TUTORS (UC-SRCH-01) -->
-    <!-- ========================================== -->
+  <main class="wrap" style="margin-top: 18px;">
+
+    <!-- ==========================================================================
+         VIEW 1: MULTI-CRITERIA TUTOR SEARCH & FILTER (UC-SRCH-01)
+         ========================================================================== -->
     <section id="view-1" class="screen-panel active">
       <div class="hero">
         <div class="eyebrow">Sân học · Tạp chí học đường</div>
         <h1>Khám phá gia sư <em>đã xác thực</em></h1>
-        <p>Tìm gia sư sinh viên giỏi từ ĐHQG-HCM, Ngoại Thương, Bách Khoa. Học phí công khai minh bạch, hỗ trợ buổi học thử miễn phí.</p>
+        <p>Tìm gia sư sinh viên giỏi từ ĐHQG-HCM, Ngoại Thương, Bách Khoa. Học phí công khai minh bạch, hỗ trợ buổi học thử và bảo hiểm an tâm 30 ngày.</p>
       </div>
 
       <!-- Filter Controls Bar -->
@@ -446,7 +557,7 @@
         </label>
 
         <label>
-          Quận / Huyện
+          Quận / Huyện TP.HCM
           <select id="filter-district" onchange="applyFilters()">
             <option value="">Tất cả khu vực</option>
             <option value="Quận 5" selected>Quận 5</option>
@@ -457,7 +568,7 @@
         </label>
 
         <label>
-          Trường đại học
+          Trường Đại học
           <select id="filter-univ" onchange="applyFilters()">
             <option value="">Tất cả trường</option>
             <option value="HCMUS" selected>ĐH Khoa học Tự nhiên (HCMUS)</option>
@@ -467,17 +578,17 @@
         </label>
 
         <label>
-          Học phí tối đa: <output id="budget-val">250.000 đ/buổi</output>
-          <input type="range" id="filter-budget" min="100000" max="400000" step="25000" value="250000" oninput="document.getElementById('budget-val').value = Number(this.value).toLocaleString('vi-VN') + ' đ/buổi'">
+          Học phí tối đa: <output id="budget-val">250.000 ₫/buổi</output>
+          <input type="range" id="filter-budget" min="100000" max="400000" step="25000" value="250000" oninput="document.getElementById('budget-val').value = Number(this.value).toLocaleString('vi-VN') + ' ₫/buổi'">
         </label>
 
         <button class="btn primary" onclick="applyFilters()">Áp dụng</button>
       </div>
 
       <!-- Result Heading -->
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="font-size: 20px;">Gia sư tiêu biểu (<span id="count">3</span> người phù hợp)</h3>
-        <span style="font-size:13px; color:var(--muted);">Được xác thực bởi BQT TutorBridge</span>
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:14px;">
+        <h2 style="font-size: 26px;">Gia sư tiêu biểu (<span id="count">3</span> người phù hợp)</h2>
+        <span style="font-size:13px; color:var(--muted);">Được xác thực căn cước & thẻ SV bởi BQT TutorBridge</span>
       </div>
 
       <!-- Tutor Cards Grid -->
@@ -500,8 +611,8 @@
             <span class="tag">Quận 5, Q.10</span>
           </div>
           <p style="font-size:13px; color:var(--muted); line-height:1.5;">Huy chương Bạc Toán Olympic 30/4. 3 năm kinh nghiệm kèm luyện thi tốt nghiệp THPT và vào trường chuyên.</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:12px; border-top:1px solid var(--line);">
-            <div class="rate">180.000 đ<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
+          <div class="cardfoot">
+            <div class="rate">180.000 ₫<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
             <button class="btn" onclick="switchView(2)">Xem hồ sơ</button>
           </div>
         </div>
@@ -524,8 +635,8 @@
             <span class="tag">Quận 5, Online</span>
           </div>
           <p style="font-size:13px; color:var(--muted); line-height:1.5;">IELTS 8.0, giải Nhì HSG Quốc gia môn tiếng Anh. Hướng dẫn kèm khẩu ngữ chuẩn, lấy lại căn bản cấp tốc.</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:12px; border-top:1px solid var(--line);">
-            <div class="rate">220.000 đ<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
+          <div class="cardfoot">
+            <div class="rate">220.000 ₫<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
             <button class="btn" onclick="switchView(2)">Xem hồ sơ</button>
           </div>
         </div>
@@ -548,17 +659,17 @@
             <span class="tag">Quận 5, Q.1</span>
           </div>
           <p style="font-size:13px; color:var(--muted); line-height:1.5;">Chuyên Lý trường Lê Hồng Phong. Phương pháp giảng dạy trực quan, dễ nhớ công thức và làm bài thực tế.</p>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:12px; border-top:1px solid var(--line);">
-            <div class="rate">200.000 đ<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
+          <div class="cardfoot">
+            <div class="rate">200.000 ₫<span style="font-size:12px; font-weight:normal; color:var(--muted);">/buổi</span></div>
             <button class="btn" onclick="switchView(2)">Xem hồ sơ</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================================== -->
-    <!-- VIEW 2: DETAILED TUTOR PROFILE (UC-SRCH-02)    -->
-    <!-- ============================================== -->
+    <!-- ==========================================================================
+         VIEW 2: DETAILED TUTOR PROFILE & TRIAL LESSON BOOKING (UC-SRCH-02)
+         ========================================================================== -->
     <section id="view-2" class="screen-panel">
       <div style="margin-bottom:14px;">
         <button class="btn" onclick="switchView(1)">← Quay lại danh sách tìm kiếm</button>
@@ -569,12 +680,12 @@
           <div style="display:flex; gap:18px; align-items:center;">
             <div class="avatar" style="width:72px; height:72px; font-size:26px;">NV</div>
             <div>
-              <h2 style="font-size: 28px; margin-bottom:4px;">Nguyễn Văn A</h2>
+              <h2 style="font-size: 30px; margin-bottom:4px;">Nguyễn Văn A</h2>
               <div style="color:var(--muted); font-size:14px; margin-bottom:6px;">Sinh viên năm 3 · ĐH Khoa học Tự nhiên (ĐHQG-HCM) · Ngành Toán Tin</div>
               <div class="chips">
                 <span class="badge">✔ Thẻ sinh viên ĐHQG hợp lệ</span>
                 <span class="badge">✔ Bảng điểm GPA 3.8/4.0 đã kiểm duyệt</span>
-                <span class="tag">Học phí: 180.000 đ/buổi</span>
+                <span class="tag">Học phí: 180.000 ₫/buổi</span>
               </div>
             </div>
           </div>
@@ -589,12 +700,12 @@
 
         <div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px; margin-top:20px;">
           <div>
-            <h3 style="font-size: 18px; margin-bottom:8px;">Giới thiệu bản thân & Phương pháp giảng dạy</h3>
+            <h3 style="font-size: 20px; margin-bottom:8px;">Giới thiệu bản thân & Phương pháp giảng dạy</h3>
             <p style="color:var(--muted); margin-bottom:16px; line-height:1.6;">
               Em có kinh nghiệm 3 năm làm gia sư dạy kèm môn Toán cấp 2 và cấp 3 tại khu vực Quận 5, Quận 10 và lân cận. Từng đạt Huy chương Bạc Olympic Toán học 30/4 năm lớp 11 và giải Ba Học sinh giỏi Toán cấp Tỉnh. Phong cách dạy kiên nhẫn, đi sâu vào bản chất bài toán giúp học sinh mất gốc tự tin làm bài và cải thiện điểm số sau 4-6 tuần.
             </p>
 
-            <h3 style="font-size: 18px; margin-bottom:8px;">Môn giảng dạy & Khu vực nhận lớp</h3>
+            <h3 style="font-size: 20px; margin-bottom:8px;">Môn giảng dạy & Khu vực nhận lớp</h3>
             <div class="chips" style="margin-bottom:16px;">
               <span class="tag">Toán lớp 9 (Ôn thi vào 10)</span>
               <span class="tag">Toán lớp 10, 11, 12</span>
@@ -602,7 +713,7 @@
               <span class="tag">Khu vực: Quận 5, Quận 10, Quận 11, Quận 1</span>
             </div>
 
-            <h3 style="font-size: 18px; margin-bottom:8px;">Đánh giá xác thực từ phụ huynh và học viên</h3>
+            <h3 style="font-size: 20px; margin-bottom:8px;">Đánh giá xác thực từ phụ huynh và học viên</h3>
             <div style="background:var(--tint); padding:14px 18px; border-radius:10px; margin-bottom:10px;">
               <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                 <strong>Chị Bích (Phụ huynh bé Hoàng - Q.5)</strong>
@@ -619,151 +730,157 @@
             </div>
           </div>
 
-          <div style="background:var(--warm); padding:18px; border-radius:12px; border:1px solid var(--line); height:fit-content;">
-            <h4 style="font-size: 16px; margin-bottom:10px; color:var(--accent);">Quy trình đặt lịch & Học thử</h4>
+          <div style="background:var(--warm); padding:20px; border-radius:12px; border:1px solid var(--line); height:fit-content;">
+            <h4 style="font-size: 18px; margin-bottom:10px; color:var(--accent);">Quy trình đặt lịch & Học thử</h4>
             <ul style="font-size:13px; color:var(--ink); padding-left:18px; display:grid; gap:8px;">
               <li><strong>Học thử 01 buổi:</strong> Hoàn toàn miễn phí, không phát sinh chi phí ban đầu.</li>
               <li><strong>Nguyên tắc lên lịch:</strong> Học viên gửi lịch rảnh tối thiểu 2 ngày/tuần, gia sư sẽ chọn ca phù hợp nhất để thống nhất.</li>
-              <li><strong>Bảo vệ quyền lợi:</strong> Thông tin liên lạc chỉ được chia sẻ khi cả hai bên xác nhận thời gian học thử.</li>
+              <li><strong>Bảo hiểm 30 ngày:</strong> Đảm bảo hoàn tiền hoặc đổi gia sư miễn phí nếu không đạt kỳ vọng sau 30 ngày.</li>
             </ul>
             <div style="margin-top:16px;">
-              <button class="btn primary" style="width:100%;" onclick="switchView(3)">Chọn giờ & Gửi yêu cầu</button>
+              <button class="btn primary" style="width:100%;" onclick="switchView(3)">Chọn ca rảnh & Gửi yêu cầu</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============================================================= -->
-    <!-- VIEW 3: POST REQUEST & 7-DAY SCHEDULE MATRIX (UC-REQ-01/02)   -->
-    <!-- ============================================================= -->
+    <!-- ==========================================================================
+         VIEW 3: POST REQUEST & 7-DAY SCHEDULE MATRIX (UC-REQ-01/02)
+         Strictly max-width: 720px for form according to shared UI guidelines
+         ========================================================================== -->
     <section id="view-3" class="screen-panel">
-      <div class="hero">
-        <div class="eyebrow">Quy trình đăng tin học viên</div>
-        <h1>Đăng yêu cầu tìm gia sư <em>& Chọn lịch rảnh</em></h1>
-        <p>Hệ thống tự động kết nối gia sư phù hợp và quản lý lịch học thử minh bạch.</p>
-      </div>
-
-      <div class="card">
-        <h3 style="font-size: 20px; margin-bottom:16px;">1. Thông tin lớp học cần tìm</h3>
-        <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:16px; margin-bottom:20px;">
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Môn học yêu cầu
-            <input type="text" value="Toán học" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-          </label>
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Trình độ học viên
-            <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-              <option selected>Lớp 12 - Luyện thi THPT</option>
-              <option>Lớp 11</option>
-              <option>Lớp 10</option>
-              <option>Lớp 9 - Ôn thi vào 10</option>
-            </select>
-          </label>
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Khu vực học (Địa chỉ)
-            <input type="text" value="Phường 4, Quận 5, TP.HCM" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-          </label>
+      <div class="form-container">
+        <div class="hero" style="padding: 26px 30px; margin-bottom: 18px;">
+          <div class="eyebrow">Quy trình đăng tin học viên</div>
+          <h1 style="font-size: 32px;">Đăng yêu cầu tìm gia sư <em>& Lịch rảnh</em></h1>
+          <p>Hệ thống tự động kết nối gia sư phù hợp và quản lý lịch học thử minh bạch.</p>
         </div>
 
-        <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:16px; margin-bottom:24px;">
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Hình thức học
-            <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-              <option selected>Dạy trực tiếp tại nhà</option>
-              <option>Học Online qua Google Meet</option>
-            </select>
-          </label>
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Ngân sách dự kiến (đ/buổi)
-            <input type="text" value="200.000 VNĐ" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-          </label>
-          <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
-            Số buổi học dự kiến / tuần
-            <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px;">
-              <option selected>2 buổi / tuần</option>
-              <option>3 buổi / tuần</option>
-              <option>4 buổi / tuần</option>
-            </select>
-          </label>
-        </div>
+        <div class="card">
+          <h2 style="font-size: 22px; margin-bottom:16px;">1. Thông tin lớp học cần tìm</h2>
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:14px; margin-bottom:16px;">
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Môn học yêu cầu
+              <input type="text" value="Toán học" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+            </label>
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Trình độ học viên
+              <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+                <option selected>Lớp 12 - Luyện thi THPT</option>
+                <option>Lớp 11</option>
+                <option>Lớp 10</option>
+                <option>Lớp 9 - Ôn thi vào 10</option>
+              </select>
+            </label>
+          </div>
 
-        <!-- 7-DAY SCHEDULE MATRIX -->
-        <div style="border-top:1px solid var(--line); padding-top:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div>
-              <h3 style="font-size: 18px;">2. Chọn các ca rảnh trong tuần (UC-REQ-02)</h3>
-              <p style="font-size:13px; color:var(--muted);">Quy tắc hệ thống: Phụ huynh/học viên bắt buộc chọn <strong>tối thiểu 2 ngày khác nhau</strong> trong tuần để gia sư dễ sắp xếp.</p>
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:14px; margin-bottom:16px;">
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Hình thức học
+              <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+                <option selected>Dạy trực tiếp tại nhà</option>
+                <option>Học Online qua Google Meet</option>
+              </select>
+            </label>
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Khu vực học (Quận / Địa chỉ)
+              <input type="text" value="Phường 4, Quận 5, TP.HCM" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+            </label>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:14px; margin-bottom:22px;">
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Mức học phí mong muốn (₫/buổi)
+              <input type="text" value="200.000 ₫" style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+            </label>
+            <label style="display:grid; gap:6px; font-weight:650; font-size:13px;">
+              Số buổi học dự kiến / tuần
+              <select style="border:1px solid var(--line); padding:8px 12px; border-radius:8px; min-height:44px;">
+                <option selected>2 buổi / tuần</option>
+                <option>3 buổi / tuần</option>
+                <option>4 buổi / tuần</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- 7-DAY SCHEDULE MATRIX -->
+          <div style="border-top:1px solid var(--line); padding-top:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <div>
+                <h2 style="font-size: 20px;">2. Chọn ca rảnh hàng tuần (UC-REQ-02)</h2>
+                <p style="font-size:13px; color:var(--muted);">Quy tắc hệ thống: Người học bắt buộc chọn <strong>tối thiểu 2 ca rảnh/tuần</strong> để gia sư đề xuất lịch thử.</p>
+              </div>
+              <button class="btn" style="font-size:12px; min-height:36px; padding:0 10px;" onclick="resetSlots()">Đặt lại</button>
             </div>
-            <button class="btn" style="font-size:12px;" onclick="resetSlots()">Đặt lại ca rảnh</button>
-          </div>
 
-          <div class="matrix-wrap">
-            <table class="matrix-table">
-              <thead>
-                <tr>
-                  <th style="width:130px;">Buổi học</th>
-                  <th>Thứ Hai</th>
-                  <th>Thứ Ba</th>
-                  <th>Thứ Tư</th>
-                  <th>Thứ Năm</th>
-                  <th>Thứ Sáu</th>
-                  <th>Thứ Bảy</th>
-                  <th>Chủ Nhật</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Sáng</strong><br><small style="color:var(--muted);">08:00 - 11:30</small></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                  <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sat')">✓ Đã chọn</button></td>
-                  <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sun')">✓ Đã chọn</button></td>
-                </tr>
-                <tr>
-                  <td><strong>Chiều</strong><br><small style="color:var(--muted);">14:00 - 17:30</small></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
-                </tr>
-                <tr>
-                  <td><strong>Tối</strong><br><small style="color:var(--muted);">18:00 - 21:00</small></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                  <td><button class="slot-btn active" onclick="toggleSlot(this, 'Tue')">✓ Đã chọn</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                  <td><button class="slot-btn active" onclick="toggleSlot(this, 'Thu')">✓ Đã chọn</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
-                  <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            <div class="matrix-wrap">
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th style="width:110px;">Buổi</th>
+                    <th>T2</th>
+                    <th>T3</th>
+                    <th>T4</th>
+                    <th>T5</th>
+                    <th>T6</th>
+                    <th>T7</th>
+                    <th>CN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Sáng</strong><br><small style="color:var(--muted);">08:00 - 11:30</small></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sat')">✓ Đã chọn</button></td>
+                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sun')">✓ Đã chọn</button></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Chiều</strong><br><small style="color:var(--muted);">14:00 - 17:30</small></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Tối</strong><br><small style="color:var(--muted);">18:00 - 21:00</small></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Tue')">✓ Đã chọn</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Thu')">✓ Đã chọn</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
+                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
-          <!-- Dynamic Rule Validation Indicator -->
-          <div id="rule-box" class="rule-box valid">
-            <span id="rule-text">✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc 4 ngày khác nhau (Tối T3, Tối T5, Sáng T7, Sáng CN). Đạt yêu cầu tối thiểu 2 ngày/tuần.</span>
-            <span id="day-count-badge" style="background:#fff; border-radius:6px; padding:4px 10px; font-size:12px; border:1px solid #c3e6cb; color:#1e7e34;">4 ngày hợp lệ</span>
-          </div>
+            <!-- Dynamic Rule Validation Indicator -->
+            <div id="rule-box" class="rule-box valid">
+              <span id="rule-text">✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc 4 ngày khác nhau (Tối T3, Tối T5, Sáng T7, Sáng CN). Đạt yêu cầu tối thiểu 2 ca rảnh/tuần.</span>
+              <span id="day-count-badge" style="background:#fff; border-radius:6px; padding:4px 10px; font-size:12px; border:1px solid #c3e6cb; color:#1e7e34; white-space:nowrap;">4 ngày hợp lệ</span>
+            </div>
 
-          <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
-            <button class="btn" onclick="switchView(1)">Hủy bỏ</button>
-            <button class="btn primary" onclick="submitTuitionRequest()">Đăng tin lớp học lên Bảng tin</button>
+            <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+              <button class="btn" onclick="switchView(1)">Hủy bỏ</button>
+              <button class="btn primary" onclick="submitTuitionRequest()">Đăng tin lớp học lên Bảng tin</button>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================================================================= -->
-    <!-- VIEW 4: CANDIDATE QUEUE & RESERVE POOL MANAGEMENT (UC-REQ-03)     -->
-    <!-- ================================================================= -->
+    <!-- ==========================================================================
+         VIEW 4: CANDIDATE QUEUE & RESERVE POOL MANAGEMENT (UC-REQ-03)
+         ========================================================================== -->
     <section id="view-4" class="screen-panel">
       <div class="hero">
         <div class="eyebrow">Quản lý lớp học của tôi</div>
@@ -780,7 +897,7 @@
               <span class="queue-status status-trial" id="class-status-badge">Đang học thử (In_Trial)</span>
             </div>
             <div style="font-size:13px; color:var(--muted);">
-              Địa chỉ: Phường 4, Quận 5, TP.HCM · Thù lao: 200.000 đ/buổi (2 buổi/tuần) · Lịch rảnh: Tối T3, Tối T5, Sáng T7, Sáng CN
+              Địa chỉ: Phường 4, Quận 5, TP.HCM · Thù lao: 200.000 ₫/buổi (2 buổi/tuần) · Lịch rảnh: Tối T3, Tối T5, Sáng T7, Sáng CN
             </div>
           </div>
           <div class="actions">
@@ -803,7 +920,7 @@
 
       <!-- Candidate Queue Items -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="font-size: 18px;">Danh sách ứng viên đã nộp đơn (3 gia sư)</h3>
+        <h3 style="font-size: 20px;">Danh sách ứng viên đã nộp đơn (3 gia sư)</h3>
         <span style="font-size:12px; color:var(--muted);">Sắp xếp theo độ tương thích lịch học và điểm đánh giá</span>
       </div>
 
@@ -813,7 +930,7 @@
           <div class="avatar" style="width:52px; height:52px;">NV</div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <strong>Nguyễn Văn A</strong>
+              <strong style="font-size:16px;">Nguyễn Văn A</strong>
               <span class="queue-status status-trial" id="cand-1-status">Đang dạy học thử</span>
               <span class="rating">★ 4.9 (18)</span>
             </div>
@@ -830,12 +947,12 @@
       </div>
 
       <!-- Candidate 2: Pending in reserve -->
-      <div class="queue-item" style="border-left: 5px solid var(--warning);">
+      <div class="queue-item" style="border-left: 5px solid var(--gold-stripe);">
         <div style="display:flex; align-items:center; gap:16px;">
           <div class="avatar" style="width:52px; height:52px; background:#fde2e4; color:#a82e46;">TB</div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <strong>Trần Thị B</strong>
+              <strong style="font-size:16px;">Trần Thị B</strong>
               <span class="queue-status status-pending" id="cand-2-status">Chờ dự phòng (Pending)</span>
               <span class="rating">★ 5.0 (12)</span>
             </div>
@@ -851,12 +968,12 @@
       </div>
 
       <!-- Candidate 3: Pending in reserve -->
-      <div class="queue-item" style="border-left: 5px solid var(--warning);">
+      <div class="queue-item" style="border-left: 5px solid var(--gold-stripe);">
         <div style="display:flex; align-items:center; gap:16px;">
           <div class="avatar" style="width:52px; height:52px; background:#fef3c7; color:#b18843;">LC</div>
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <strong>Lê Hoàng C</strong>
+              <strong style="font-size:16px;">Lê Hoàng C</strong>
               <span class="queue-status status-pending" id="cand-3-status">Chờ dự phòng (Pending)</span>
               <span class="rating">★ 4.8 (9)</span>
             </div>
@@ -878,20 +995,31 @@
     function switchView(viewIndex) {
       for (let i = 1; i <= 4; i++) {
         const panel = document.getElementById('view-' + i);
-        const navBtn = document.getElementById('nav-' + i);
+        const specBtn = document.getElementById('spec-btn-' + i);
         if (panel) panel.classList.remove('active');
-        if (navBtn) navBtn.removeAttribute('aria-current');
+        if (specBtn) specBtn.classList.remove('active');
       }
       const targetPanel = document.getElementById('view-' + viewIndex);
-      const targetNav = document.getElementById('nav-' + viewIndex);
+      const targetSpecBtn = document.getElementById('spec-btn-' + viewIndex);
       if (targetPanel) targetPanel.classList.add('active');
-      if (targetNav) targetNav.setAttribute('aria-current', 'page');
+      if (targetSpecBtn) targetSpecBtn.classList.add('active');
 
       const hashNames = ['', 'search', 'profile', 'post', 'queue'];
       if (hashNames[viewIndex]) {
         history.replaceState(null, null, '#' + hashNames[viewIndex]);
       }
       window.scrollTo(0, 0);
+    }
+
+    function switchMainTab(tab) {
+      document.querySelectorAll('.nav button').forEach(b => b.removeAttribute('aria-current'));
+      const activeBtn = document.getElementById('main-nav-' + tab);
+      if (activeBtn) activeBtn.setAttribute('aria-current', 'page');
+
+      if (tab === 'tutors') switchView(1);
+      else if (tab === 'classes') switchView(4);
+      else if (tab === 'schedule') switchView(3);
+      else if (tab === 'account') switchView(2);
     }
 
     function setRole(role) {
@@ -938,7 +1066,7 @@
 
       if (days.size >= 2) {
         ruleBox.className = 'rule-box valid';
-        ruleText.innerHTML = '✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc ' + days.size + ' ngày khác nhau trong tuần. Đạt yêu cầu tối thiểu 2 ngày/tuần.';
+        ruleText.innerHTML = '✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc ' + days.size + ' ngày khác nhau trong tuần. Đạt yêu cầu tối thiểu 2 ca rảnh/tuần.';
         badge.textContent = days.size + ' ngày hợp lệ';
         badge.style.borderColor = '#c3e6cb';
         badge.style.color = '#1e7e34';
