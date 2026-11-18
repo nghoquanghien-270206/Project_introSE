@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TutorBridge · Bộ mẫu UI/UX dùng chung</title>
+<link rel="stylesheet" href="shared-ui/shared.css">
+<script src="shared-ui/shared.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung chính</a>
+<aside id="review" class="review" aria-label="Điều khiển mẫu dành cho người review">
+ <div class="container review-inner"><div><strong>SHARED UI / TUTORBRIDGE</strong><p class="meta">Bộ mẫu để review · Dữ liệu mô phỏng, không kết nối API · Mã xác nhận mẫu: 123456</p></div>
+ <div class="review-controls">
+  <label>Màn hình<select id="review-view"><option value="home">Trang chủ</option><option value="typography">Font & cỡ chữ</option><option value="tokens">Màu & kích thước</option><option value="components">Component</option><option value="list">Danh sách</option><option value="details">Chi tiết</option><option value="form">Form nhiều bước</option><option value="admin">Quản trị</option><option value="states">Trạng thái trang</option><option value="signin">Đăng nhập</option></select></label>
+  <label>Tài khoản<select id="review-role"><option value="guest">Khách</option><option value="loading">Đang kiểm tra phiên</option><option value="learner">Người học</option><option value="applicant">Ứng viên chưa xác minh</option><option value="tutor">Gia sư đã xác minh</option><option value="admin">Quản trị viên</option><option value="expired">Phiên hết hạn</option></select></label>
+  <label>Tình huống<select id="review-state"><option value="ready">Sẵn sàng</option><option value="loading">Đang tải</option><option value="empty">Chưa có dữ liệu</option><option value="no-results">Không có kết quả</option><option value="error">Lỗi tải / lưu</option><option value="pending">Chờ xét duyệt</option><option value="success">Đã hoàn tất</option></select></label>
+  <a href="shared-ui-ux-guidelines.md" class="review-link">Quy định</a><button type="button" id="hide-review" class="review-link">Ẩn điều khiển</button>
+ </div></div>
+</aside>
+<button type="button" id="show-review" class="review-reopen" hidden>Mở bộ điều khiển mẫu</button>
+<header id="header" class="header"></header>
+<main id="main" class="container main" tabindex="-1"></main>
+<footer class="footer"><div class="container footer-inner"><a class="brand small" href="#home" data-view="home">TutorBridge</a><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p><button class="button ghost" data-action="help">Hỗ trợ</button></div></footer>
+<div id="overlay-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "prototype": "../../analysis-and-design/prototype-shared-ui-ux.html",
+  "screenshots": [
+    {
+      "file": "01-header-guest-desktop.png"
+    },
+    {
+      "file": "02-session-loading.png"
+    },
+    {
+      "file": "03-header-learner.png"
+    },
+    {
+      "file": "04-header-applicant.png"
+    },
+    {
+      "file": "05-header-tutor.png"
+    },
+    {
+      "file": "06-header-admin.png"
+    },
+    {
+      "file": "07-header-guest-mobile.png"
+    },
+    {
+      "file": "08-header-tutor-mobile.png"
+    },
+    {
+      "file": "09-layout-tablet.png"
+    },
+    {
+      "file": "10-typography.png"
+    },
+    {
+      "file": "11-design-tokens.png"
+    },
+    {
+      "file": "12-components.png"
+    },
+    {
+      "file": "13-detail-layout.png"
+    },
+    {
+      "file": "14-auth-required-desktop.png"
+    },
+    {
+      "file": "15-auth-required-mobile.png"
+    },
+    {
+      "file": "16-sign-in-return.png"
+    },
+    {
+      "file": "17-long-modal.png"
+    },
+    {
+      "file": "18-form-validation.png"
+    },
+    {
+      "file": "19-form-review.png"
+    },
+    {
+      "file": "20-form-save-failed.png"
+    },
+    {
+      "file": "21-record-loading.png"
+    },
+    {
+      "file": "22-record-empty.png"
+    },
+    {
+      "file": "23-record-error.png"
+    },
+    {
+      "file": "24-pending-review.png"
+    }
+  ]
+}

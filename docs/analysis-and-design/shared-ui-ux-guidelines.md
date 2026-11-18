@@ -3,19 +3,19 @@
 
 Apply these standards to public, authentication, Learner, Tutor and Admin screens. This document defines the shared presentation and interaction contract. Feature use cases remain authoritative for business rules, permissions and status transitions. A feature must not introduce its own visual system or redefine a shared interaction.
 
-The shared HTML reference is `prototype-san-hoc-tap-chi-hoc-duong.html`; authentication and feature prototypes must follow the same visual foundation. The rules below are implementation requirements, not a claim that the current frontend already meets them. Implementing code, changing prototypes and migrating existing screens are separate work items.
+The canonical shared interaction and visual reference is [the shared UI/UX prototype](prototype-shared-ui-ux.html). Start with [its reviewer guide and coverage map](shared-ui/README.md). The original `prototype-san-hoc-tap-chi-hoc-duong.html` remains a historical layout/business-flow reference; authentication and feature prototypes must adopt the new shared foundation when migrated. Existing feature prototypes are not silently redefined by this document. The rules below are implementation requirements, not a claim that the current frontend already meets them. Implementing code, changing prototypes and migrating existing screens are separate work items.
 
 ## 1. Shared Font and Typography
 
 - Use **Bridge Sans**, the embedded font family in the shared HTML reference, throughout the application. The embedded font is DejaVu Sans under the project alias Bridge Sans. Package the font locally with its license; do not depend on a font being installed on the user's computer or a third-party font request succeeding.
 - Load the family once in the root layout. Define one family token, `--font-ui`, and map Tailwind `font-sans` to it. Use the fallback stack `"Bridge Sans", "Segoe UI", Arial, sans-serif`. Headings, body text, navigation, buttons, inputs, selects, textareas, tables, dialogs and toasts inherit this family.
 - Do not mix page-specific Inter, Roboto or serif headings with the shared family. Intentional brand artwork and provider logos are assets, not exceptions for page text.
-- Use the declared weights **400** (regular), **600** (semibold) and **700** (bold). Supply and verify the required weights when packaging the assets; do not introduce arbitrary weights such as 775 on individual pages.
+- Use the two actual bundled weights **400** (regular) and **700** (bold). DejaVu Sans has no separate Semibold asset here; labels and actions use the real Bold face instead of synthesizing 600. Do not introduce arbitrary weights such as 775. Assets and their license are packaged in `shared-ui/fonts/`.
 
 | Text role | Size | Weight | Line height |
 |---|---|---|---|
 | Body and field values | 16 px | 400 | 1.5 |
-| Labels, buttons, navigation and secondary text | 14 px | 600 for labels/actions; 400 for supporting text | 1.5 |
+| Labels, buttons, navigation and secondary text | 14 px | 700 for labels/actions; 400 for supporting text | 1.5 |
 | Nonessential metadata | 12 px minimum | 400 | 1.5 |
 | Section heading | 20 px | 700 | 1.4 |
 | Page title below desktop | 24 px | 700 | 1.25 |
@@ -23,6 +23,11 @@ The shared HTML reference is `prototype-san-hoc-tap-chi-hoc-duong.html`; authent
 
 - Give each page one primary heading. Labels, errors, prices, statuses and required instructions must not use the metadata size to fit more content on screen.
 - Vietnamese accents, `Đ`, `đ` and `₫` must render correctly at all declared weights. Verify the actual loaded font, not just the CSS family name. Keep normal text contrast at least 4.5:1 and large text contrast at least 3:1.
+
+
+**Visual reference**
+
+![Typography, real Regular/Bold weights and Vietnamese glyphs; desktop 1,440 px.](../images/shared-ui-ux/10-typography.png)
 
 ## 2. Header Position and Action Order
 
@@ -32,13 +37,20 @@ The shared HTML reference is `prototype-san-hoc-tap-chi-hoc-duong.html`; authent
 - Put avatar/display name, account settings and **Đăng xuất** inside the account menu. Do not add a separate sign-out icon after the far-right account control. Truncate a long display name without displacing the navigation or controls; make the full name available inside the menu.
 - In the Admin area, use the shared header with **Trang chủ / Quản trị** and the account menu. Do not add a second global header or duplicate this area switch with a Learner/Tutor switch in the same control group.
 - Where Notifications or Help are implemented, place them consistently before the identity controls. Do not add nonfunctional placeholders solely to fill this position.
-- Use a 76 px desktop header and 64 px compact header. The header stays sticky at the top; it must not obscure focused elements or content reached by an anchor.
+- Use a 76 px desktop header and 64 px compact header. The header stays sticky at the top; it must not obscure focused elements or content reached by an anchor. These heights are the normal-size baseline; let the row grow at enlarged text sizes rather than clipping its contents.
 
 ```text
 Guest:           [Logo]       [Public navigation]        [Đăng nhập]
 Learner / Tutor: [Logo]       [Role navigation]          [Người học | Gia sư] [Tài khoản]
 Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản trị] [Tài khoản]
 ```
+
+
+**Visual reference**
+
+![Guest desktop: sign-in at the far-right identity position.](../images/shared-ui-ux/01-header-guest-desktop.png)
+
+![Signed-in Learner: mode switch followed by the far-right account control.](../images/shared-ui-ux/03-header-learner.png)
 
 ## 3. Header States and Navigation
 
@@ -63,6 +75,17 @@ Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản t
 - Mark the active link visually and with `aria-current="page"`. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
 - Preserve filters, sorting and list scroll position when returning from details. Display applied filters and provide individual removal and clear-all controls.
 
+
+**Visual reference**
+
+![Session loading: identity placeholder and no private form.](../images/shared-ui-ux/02-session-loading.png)
+
+![Unverified applicant: Learner mode and account access.](../images/shared-ui-ux/04-header-applicant.png)
+
+![Verified Tutor: active Tutor mode and shared navigation.](../images/shared-ui-ux/05-header-tutor.png)
+
+![Admin: one shared header, area switch and application queue.](../images/shared-ui-ux/06-header-admin.png)
+
 ## 4. Layout Ownership and Page Structure
 
 - The root layout owns the document, Auth provider, shared Header, outer content container and Footer. A page must not recreate these elements, introduce a nested `<main>`, or apply a second set of outer gutters.
@@ -77,6 +100,11 @@ Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản t
 | Details | Title and status, key information, available actions, then secondary details/history. |
 | Form | Title, labeled fields in logical groups, then form actions. Long tasks use a dedicated multi-step page. |
 | Admin queue | Shared area navigation, filters and records with plain-text status; open a detail view for decisions and provide a way back. |
+
+
+**Visual reference**
+
+![Detail layout: shared gutters, breadcrumb, title and supporting panels.](../images/shared-ui-ux/13-detail-layout.png)
 
 ## 5. Design Tokens
 
@@ -102,6 +130,11 @@ Define the values once as shared CSS tokens in `src/frontend/src/app/globals.css
 
 Color alone must not encode status. Use text and, where useful, an icon. Verify contrast for each actual foreground/background pairing, including disabled and warning variants.
 
+
+**Visual reference**
+
+![Shared color, spacing and surface reference board.](../images/shared-ui-ux/11-design-tokens.png)
+
 ## 6. Shared Component Contract
 
 The following paths are the canonical implementation targets. Existing matching components must be reused; missing primitives are implemented once in the shared layer, not independently in feature folders. Listing a target here does not mean it already exists.
@@ -120,6 +153,11 @@ The following paths are the canonical implementation targets. Existing matching 
 - Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
 - Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
 
+
+**Visual reference**
+
+![Shared component reference: actions, focus, disabled/loading, inputs, badges and feedback.](../images/shared-ui-ux/12-components.png)
+
 ## 7. Responsive Behavior
 
 | Viewport | Required behavior |
@@ -133,6 +171,15 @@ The following paths are the canonical implementation targets. Existing matching 
 - At desktop widths where translated labels or text zoom no longer fit, use the same compact navigation before controls collide. Do not shrink required text or move **Đăng nhập** or **Tài khoản** to an arbitrary location.
 - Use a labeled, horizontally scrollable table region for comparisons on narrow screens; use stacked cards for record-specific actions. Horizontal scrolling must not affect the entire page.
 - Verify at 390, 768, 1,024 and 1,440 px, and at 200% text zoom. Mobile standalone actions and menu triggers have at least 44 × 44 px hit areas.
+
+
+**Visual reference**
+
+![Guest mobile menu at 390 px, including the sign-in action.](../images/shared-ui-ux/07-header-guest-mobile.png)
+
+![Tutor mobile menu at 390 px: mode controls and account group.](../images/shared-ui-ux/08-header-tutor-mobile.png)
+
+![Tablet layout at 768 px: compact header, filters and responsive cards.](../images/shared-ui-ux/09-layout-tablet.png)
 
 ## 8. Dialogs, Menus and Overlay Layers
 
@@ -152,6 +199,11 @@ The following paths are the canonical implementation targets. Existing matching 
 - Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**.
 - Toasts use the shared host, must not block dialog controls, and are announced to assistive technology. Modal/overlay styling is never reimplemented per feature.
 
+
+**Visual reference**
+
+![Long modal: full-viewport backdrop and separately scrolling content.](../images/shared-ui-ux/17-long-modal.png)
+
 ## 9. Sign-in-Required Interaction
 
 Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as the shared pattern for a guest attempting a protected action. Standardize it through the shared Auth prompt rather than copying the homepage implementation.
@@ -166,6 +218,15 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 - Resolve a loading session before treating a user as a guest. For an expired session, explain that expiry, stop the pending private action and offer the same sign-in/return choices. Preserve safe form values in the current page when possible; do not persist passwords or private uploaded files solely for navigation recovery.
 - Authentication is different from role eligibility. A signed-in user in the wrong permitted mode is offered a mode switch; an unverified Tutor applicant is offered application/status actions. A signed-in account without permission sees **Bạn không có quyền truy cập trang này** and a link to an accessible page, not another sign-in loop.
 - UI prompts do not replace backend session, ownership and permission checks. Keep restricted records out of loading, error and unauthorized screens.
+
+
+**Visual reference**
+
+![Guest protected action opens the sign-in-required modal; desktop.](../images/shared-ui-ux/14-auth-required-desktop.png)
+
+![The same sign-in-required modal and three choices at 390 px.](../images/shared-ui-ux/15-auth-required-mobile.png)
+
+![Sign-in page retains the protected-action return context.](../images/shared-ui-ux/16-sign-in-return.png)
 
 ## 10. Forms, Uploads and Feedback States
 
@@ -192,6 +253,15 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 
 - Keep errors and required follow-up visible inline. Use a toast only for a short, nonblocking confirmation, normally 4 seconds. Never make a time-limited toast the sole location of a rejection reason or required action.
 
+
+**Visual reference**
+
+![Multi-step form: linked error summary and errors next to fields.](../images/shared-ui-ux/18-form-validation.png)
+
+![Review step preserves entered data and selected filenames.](../images/shared-ui-ux/19-form-review.png)
+
+![Simulated save failure preserves the draft and does not show success.](../images/shared-ui-ux/20-form-save-failed.png)
+
 ## 11. Vietnamese Copy, Status Labels and Formatting
 
 - Customer-facing content uses clear Vietnamese: **Người học**, **Gia sư**, **Tài khoản**, **Đăng nhập**, **Đăng xuất**, **Lưu**, **Hủy**, **Xóa**, **Gửi**, **Xác nhận**, **Quay lại**, **Thử lại**. Replace **Learner Mode** and **Tutor Mode** with Vietnamese mode names on customer screens.
@@ -205,6 +275,17 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 | Time | `19:30` |
 | Appointment | `21/11/2026 · 19:30 (UTC+7)` |
 | Hourly or per-session amount | `250.000 ₫/giờ` or `250.000 ₫/buổi`, according to the feature |
+
+
+**Visual reference**
+
+![Object-specific loading message.](../images/shared-ui-ux/21-record-loading.png)
+
+![Empty application state with an allowed next action.](../images/shared-ui-ux/22-record-empty.png)
+
+![Load failure and retry action, with no sample decision shown as a real result.](../images/shared-ui-ux/23-record-error.png)
+
+![Recorded pending-state illustration names the next actor.](../images/shared-ui-ux/24-pending-review.png)
 
 ## 12. Shared Ownership and Merge Review
 
