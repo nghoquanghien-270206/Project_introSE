@@ -21,7 +21,7 @@ The canonical shared interaction and visual reference is [the shared UI/UX proto
 | Page title below desktop | 24 px | 700 | 1.25 |
 | Page title on desktop | 32 px | 700 | 1.25 |
 
-- Give each page one primary heading. Labels, errors, prices, statuses and required instructions must not use the metadata size to fit more content on screen.
+- Give each page one primary heading. Labels, errors, prices, statuses and required instructions must not use the metadata size to fit more content on screen. Status badges and multi-step progress labels remain at least **14 px** on desktop and mobile.
 - Vietnamese accents, `Đ`, `đ` and `₫` must render correctly at all declared weights. Verify the actual loaded font, not just the CSS family name. Keep normal text contrast at least 4.5:1 and large text contrast at least 3:1.
 
 
@@ -34,15 +34,15 @@ The canonical shared interaction and visual reference is [the shared UI/UX proto
 - Desktop header order is **logo on the left → area navigation in the center → identity controls on the right**. The right edge is the edge of the shared 1,200 px container after its gutter, not the browser window edge.
 - For a guest, **Đăng nhập** occupies the far-right identity position. Use one sign-in action there; account creation remains available in the authentication content and sign-in-required dialog. Do not put the sign-in/sign-up segmented selector in the global header.
 - For a signed-in Learner or Tutor, replace that guest position with **Người học / Gia sư**, followed by **Tài khoản** at the far right. Do not show the guest sign-in action at the same time.
-- Put avatar/display name, account settings and **Đăng xuất** inside the account menu. Do not add a separate sign-out icon after the far-right account control. Truncate a long display name without displacing the navigation or controls; make the full name available inside the menu.
-- In the Admin area, use the shared header with **Trang chủ / Quản trị** and the account menu. Do not add a second global header or duplicate this area switch with a Learner/Tutor switch in the same control group.
+- Put avatar/display name, account settings and **Đăng xuất** inside the account menu. Do not add a separate sign-out icon after the far-right account control. Keep the fixed **Tài khoản** trigger label fully visible alongside its avatar and chevron. Only a long personal display name may truncate; make the full name available inside the menu. Use compact navigation if the complete header no longer fits.
+- The logo always opens the website home page. For an Admin, keep the account menu at the far right without a **Trang chủ / Quản trị** toggle or Learner/Tutor mode switch. Provide **Quản trị** inside the Admin account menu to enter or return to the Admin area; navigating home preserves the account and its permissions. Do not add a second global header.
 - Where Notifications or Help are implemented, place them consistently before the identity controls. Do not add nonfunctional placeholders solely to fill this position.
 - Use a 76 px desktop header and 64 px compact header. The header stays sticky at the top; it must not obscure focused elements or content reached by an anchor. These heights are the normal-size baseline; let the row grow at enlarged text sizes rather than clipping its contents.
 
 ```text
 Guest:           [Logo]       [Public navigation]        [Đăng nhập]
 Learner / Tutor: [Logo]       [Role navigation]          [Người học | Gia sư] [Tài khoản]
-Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản trị] [Tài khoản]
+Admin area:      [Logo]       [Admin navigation]                             [Tài khoản]
 ```
 
 
@@ -60,7 +60,7 @@ Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản t
 | Guest | Show the far-right **Đăng nhập** action; hide account and role controls. |
 | Signed-in Learner or unverified applicant | Show **Người học** as the active mode and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
 | Verified Tutor | Show the mode switch and account menu; identify the active mode explicitly. Switching mode preserves the same account. |
-| Admin in the Admin area | Show the area switch and account menu; verify Admin permission independently of the visible controls. |
+| Admin | Show the account menu without a mode/area toggle; its **Quản trị** link opens the Admin area. Verify Admin permission independently of the visible controls. |
 | Expired session | Withhold private records and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
 
 | Area | Main navigation |
@@ -72,7 +72,8 @@ Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản t
 
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.
 - The shared navigation configuration owns labels, destinations, visibility and active-state matching. Features must reuse it rather than copy a header or invent another path for the same screen.
-- Mark the active link visually and with `aria-current="page"`. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
+- Mark the active link visually and with `aria-current="page"` by its actual destination, not a shared page renderer or a loosely matched URL. Account settings and verification status are separate destinations from public Tutor profiles and Learner requests; leave unrelated main navigation unselected. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
+- On sign-out or a change of account, clear private in-memory form drafts, selected files, submission/decision states and account details; revoke temporary file-preview URLs and close private previews. Ignore late responses from the previous session. Preserving a draft across accounts is not a shared default; durable drafts follow the owning feature and authenticated account.
 - Preserve filters, sorting and list scroll position when returning from details. Display applied filters and provide individual removal and clear-all controls.
 
 
@@ -84,7 +85,11 @@ Admin area:      [Logo]       [Admin navigation]         [Trang chủ | Quản t
 
 ![Verified Tutor: active Tutor mode and shared navigation.](../images/shared-ui-ux/05-header-tutor.png)
 
-![Admin: one shared header, area switch and application queue.](../images/shared-ui-ux/06-header-admin.png)
+![Admin: one shared header and far-right account control without an area toggle.](../images/shared-ui-ux/06-header-admin.png)
+
+![Account menu separates account information from Tutor profile and verification destinations.](../images/shared-ui-ux/31-account-menu.png)
+
+![Private account information has its own destination and does not select an unrelated main navigation item.](../images/shared-ui-ux/32-account-info.png)
 
 ## 4. Layout Ownership and Page Structure
 
@@ -150,6 +155,7 @@ The following paths are the canonical implementation targets. Existing matching 
 - Buttons use `primary`, `secondary`, `ghost` or `destructive` variants. Use one primary action per action group. Use 44 px standard height, 48 px large height and 36 px compact height only for desktop dense views; mobile hit areas remain at least 44 × 44 px. Pill buttons use the pill radius, and text inputs use the control radius.
 - Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width, communicates progress and prevents duplicate activation. Do not change its appearance by copying utility-class strings into a page.
 - Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
+- Status badges use **14 px**, including on mobile; 12 px is reserved for nonessential metadata.
 - Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
 - Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
 
@@ -180,6 +186,13 @@ The following paths are the canonical implementation targets. Existing matching 
 ![Tutor mobile menu at 390 px: mode controls and account group.](../images/shared-ui-ux/08-header-tutor-mobile.png)
 
 ![Tablet layout at 768 px: compact header, filters and responsive cards.](../images/shared-ui-ux/09-layout-tablet.png)
+
+**Keyboard contract for navigation menus**
+
+- Account and compact navigation use disclosure buttons and ordinary links, not an ARIA menu widget. Enter/Space opens or closes the focused trigger; opening focuses the first available item. Keep `aria-expanded` and `aria-controls` synchronized.
+- Tab/Shift+Tab moves through visible links and buttons in DOM order; Enter activates a link and Enter/Space activates a button. Hidden items are not focusable. Arrow keys are not required by this disclosure pattern.
+- Escape or explicitly closing with the trigger closes the menu and returns/keeps focus on its trigger. Tabbing outside closes it without pulling focus back; navigation moves focus to the destination content. Menus do not trap focus like modal dialogs.
+- Reuse this contract on desktop and mobile. See the [W3C disclosure navigation pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/).
 
 ## 8. Dialogs, Menus and Overlay Layers
 
@@ -235,7 +248,8 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 - Multi-step forms show step names and progress. **Quay lại** preserves the current in-page draft; **Tiếp tục** validates the current step. Do not allow navigation to bypass required validation. **Hủy** or leaving with unsaved edits requires confirmation. Do not assume a draft survives a browser restart unless that feature explicitly provides saved drafts.
 - Desktop form actions place **Quay lại** on the left, **Hủy** before the primary save/send action on the right. On mobile, stack them in that same logical order with clear spacing. Destructive controls are separated from normal navigation and save actions.
 - Show attachment names, progress, preview/removal controls and category-specific errors where applicable. Keep the last valid file if replacement fails or the picker is canceled. Private previews require the same access as their source record.
-- Summarize important submissions and allow edits before confirmation. AI suggestions remain editable; manual input/search remains available if AI is unavailable. Never present generated placeholders as successful extraction from a real document.
+- Summarize important submissions and allow edits before confirmation. Include all decision-relevant values entered in previous steps, including free-text details, and let the user reopen selected attachments from the review step. The feature UC defines the actual fields and required documents. AI suggestions remain editable; manual input/search remains available if AI is unavailable. Never present generated placeholders as successful extraction from a real document.
+- Reopening a processed record displays its current recorded status and saved feedback. Do not show an empty decision form or actionable review controls when the record is no longer eligible. Any reopening, supplementation or resubmission action must come from the approved feature UC.
 
 | State | Required response |
 |---|---|
@@ -245,11 +259,18 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 | Empty | Name the missing object, such as **Bạn chưa gửi hồ sơ gia sư** or **Bạn chưa có lịch học**; offer an authorized next action. Do not use **Bạn chưa có yêu cầu nào** for every module. |
 | No matching results | Keep filters visible and offer individual removal or clear-all. |
 | Validation error | A specific correction next to the field; summary/focus behavior as described above. |
+| Outcome unknown | Connection loss after sending does not prove failure. Show **Chưa xác định được kết quả gửi**, preserve safe input and the operation reference, and offer **Kiểm tra trạng thái** before another submission. Do not label this as failed or successful without evidence. |
 | Request failed | Say what failed and offer **Thử lại** where safe. Keep safe edits; never convert API/database failure into simulated success. |
 | Data changed | Show the latest recorded state and ask the user to review before retrying; do not silently overwrite another decision. |
 | Session expired/access restricted | Follow section 9; withhold private data and inappropriate actions. |
 | Success | Confirm only after the intended save/action is recorded successfully. Update the content and provide details/receipt where relevant. |
 | Pending review/confirmation | Display the recorded submission and next actor, such as **Đã gửi hồ sơ · Chờ xét duyệt** with a link to **Trạng thái xác minh**. Keep this state visible after loading. |
+
+**Reconcile before retrying an uncertain operation**
+
+- If status lookup confirms an existing record/result, open that result instead of creating a new one. If the server confirms no operation was recorded, allow an explicit retry of the same intended operation. If still unknown, keep **Chưa xác định được kết quả gửi**, preserve the reference and offer another status check; do not blindly repeat the action.
+- Backend contracts must provide an operation reference and duplicate-safe processing, such as an idempotency key reused for retries. A client existence check or disabling a button alone cannot prevent duplicate requests or payments. Feature owners define lookup, reconciliation and idempotency semantics; shared UI does not invent refund/payment API contracts.
+- Example: a refund request may have been saved before the response was lost. Check its recorded status before allowing another send. The shared prototype simulates saved/not-saved/still-unknown outcomes only; it performs no refund or payment.
 
 - Keep errors and required follow-up visible inline. Use a toast only for a short, nonblocking confirmation, normally 4 seconds. Never make a time-limited toast the sole location of a rejection reason or required action.
 
@@ -258,14 +279,26 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 
 ![Multi-step form: linked error summary and errors next to fields.](../images/shared-ui-ux/18-form-validation.png)
 
-![Review step preserves entered data and selected filenames.](../images/shared-ui-ux/19-form-review.png)
+![Review step includes academic/professional details and attachment preview controls.](../images/shared-ui-ux/19-form-review.png)
+
+![Mobile review keeps step labels at 14 px and lets the user reopen selected attachments.](../images/shared-ui-ux/30-form-review-mobile.png)
 
 ![Simulated save failure preserves the draft and does not show success.](../images/shared-ui-ux/20-form-save-failed.png)
+
+**Outcome reconciliation examples (prototype simulation)**
+
+![Response lost: outcome must be checked before another submission.](../images/shared-ui-ux/25-outcome-unknown.png)
+
+![Lookup confirms no record; explicit retry retains the same operation reference.](../images/shared-ui-ux/26-outcome-not-recorded.png)
+
+![Lookup is still inconclusive; another send remains unavailable.](../images/shared-ui-ux/27-outcome-still-unknown.png)
 
 ## 11. Vietnamese Copy, Status Labels and Formatting
 
 - Customer-facing content uses clear Vietnamese: **Người học**, **Gia sư**, **Tài khoản**, **Đăng nhập**, **Đăng xuất**, **Lưu**, **Hủy**, **Xóa**, **Gửi**, **Xác nhận**, **Quay lại**, **Thử lại**. Replace **Learner Mode** and **Tutor Mode** with Vietnamese mode names on customer screens.
 - Do not expose use-case IDs (`UC-07`, `UC-10`), module numbering such as **Phân hệ 2**, API paths, implementation notes or mock-state instructions in page content, labels, errors, dialogs or toasts. Keep those identifiers in developer documentation, comments and test reports. Reviewer-only prototype controls must remain separate from customer-facing screens.
+- **Bị từ chối** and **Cần bổ sung** are distinct outcomes. `rejected` means **Bị từ chối** and uses the error variant, with a recorded reason; resubmission is available only when the feature UC permits it. **Cần bổ sung** uses the warning variant, identifies missing information and offers only the supplementation actions permitted by that UC. Do not infer either outcome from color alone.
+- The component board illustrates **Cần bổ sung** as a distinct label/variant, without adding a backend status or supplementation workflow. The Tutor verification Admin specimen follows UC-08/UC-09: approval or rejection only. A feature with only approval/rejection must label its rejection action, badge and notification as rejection rather than disguising it as supplementation.
 - Each feature documents a mapping from its actual business states to Vietnamese labels and shared semantic Badge variants. Use the same label across lists, details, notifications and Admin review. Approval, confirmation and assignment remain distinct concepts. Shared visual variants do not define backend status codes.
 - Apply the approved billing unit, not a default unit copied from another screen. Format Vietnamese đồng with a period as the thousands separator and `₫`. Use dates `DD/MM/YYYY`, 24-hour `HH:mm`, and `Asia/Ho_Chi_Minh` (UTC+7); show the zone when it affects a decision.
 
@@ -286,6 +319,12 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 ![Load failure and retry action, with no sample decision shown as a real result.](../images/shared-ui-ux/23-record-error.png)
 
 ![Recorded pending-state illustration names the next actor.](../images/shared-ui-ux/24-pending-review.png)
+
+**Recorded decision and generic status presentation**
+
+![Reopened rejection displays its recorded status and feedback without another decision form.](../images/shared-ui-ux/28-decision-rejected.png)
+
+![Component reference: Bị từ chối and Cần bổ sung have distinct labels and semantic variants; no additional Tutor workflow is defined.](../images/shared-ui-ux/29-status-labels.png)
 
 ## 12. Shared Ownership and Merge Review
 

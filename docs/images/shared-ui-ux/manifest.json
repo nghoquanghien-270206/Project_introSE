@@ -72,6 +72,30 @@
     },
     {
       "file": "24-pending-review.png"
+    },
+    {
+      "file": "25-outcome-unknown.png"
+    },
+    {
+      "file": "26-outcome-not-recorded.png"
+    },
+    {
+      "file": "27-outcome-still-unknown.png"
+    },
+    {
+      "file": "28-decision-rejected.png"
+    },
+    {
+      "file": "29-status-labels.png"
+    },
+    {
+      "file": "30-form-review-mobile.png"
+    },
+    {
+      "file": "31-account-menu.png"
+    },
+    {
+      "file": "32-account-info.png"
     }
   ]
 }
