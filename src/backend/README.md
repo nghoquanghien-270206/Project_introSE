@@ -35,3 +35,26 @@ Use `Authenticated` from the same module when an endpoint also needs the access 
 Reference `public.profiles(id)` for account ownership. Only the owner may read the private row and update granted personal fields or an eligible active mode. Public tutor discovery may read `public_tutor_identities`, which exposes only account IDs and display names for verified tutors. Tutor onboarding data remains in its own module. A trusted admin operation revoking tutor verification must set `is_tutor = false` and `active_role = 'learner'` together.
 
 Before merging, verify the migration on a clean development database and test registration, Google sign-in, email delivery, private profile access with two accounts and tutor access before and after approval.
+
+## Tuition Request & Tutor Search API (Phân hệ 3 - Ức Nguyễn Anh Võ)
+
+### Endpoints Overview
+
+| Method | Endpoint | Access / Role | Description |
+|---|---|---|---|
+| `POST` | `/api/tuition-requests` | Authenticated (`learner`) | Create tuition request with weekly availability slots (enforces $\ge 2$ distinct days rule, budget $\ge 100,000$ VND). |
+| `GET` | `/api/tuition-requests` | Public / Authenticated | List open tuition requests with query filters (`subject`, `grade`, `learning_mode`, `status`). |
+| `GET` | `/api/tuition-requests/{id}` | Public / Authenticated | Fetch single tuition request details and associated availability schedule slots. |
+| `POST` | `/api/tuition-requests/{id}/apply` | Authenticated (`tutor`) | Tutor applies for class request (strictly enforces initial `status = 'pending'` for Trial Reserve Protocol). |
+| `GET` | `/api/tuition-requests/{id}/applications` | Authenticated (`learner` owner) | Class owner inspects candidate queue for their request. |
+| `PATCH` | `/api/class-applications/{id}/status` | Authenticated (`learner` / `tutor`) | Update application status (`trial_scheduled`, `assigned`, `withdrawn`). Strictly blocks tutor self-assignment. |
+| `GET` | `/api/tutors/search` | Public | Multi-criteria search & filter verified tutors (`q`, `subject`, `district`, `min_price`, `max_price`). |
+| `GET` | `/api/tutors/{tutor_id}` | Public | View verified tutor profile, bio, qualifications, and ratings. |
+
+### Running Backend Tests
+
+Run all unit & integration tests from `src/backend`:
+
+```powershell
+python -m unittest discover tests
+```
