@@ -382,7 +382,41 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
     dialog { overflow-y: auto; overscroll-behavior: contain; }
   </style>
   <link rel="stylesheet" href="shared-ui/shared.css">
-  <link rel="stylesheet" href="tutor-profile-ui/presentation.css">
+  <style>
+/* Feature composition; shared-ui/shared.css owns fonts, tokens and primitives. */
+:root{--white:var(--surface);--tint:var(--soft);--danger:var(--error);--sage:var(--soft);--olive:var(--ink);--space:var(--space-unit)}
+body{font:400 16px/1.5 var(--font-ui);font-synthesis:none}
+h1,.hero h1{font-size:32px;line-height:1.25}h2,.heading h2,dialog h2{font-size:20px;line-height:1.4}h3{font-size:16px;line-height:1.5}
+h1,h2,h3,strong,b,.btn,.brand,.price,th,.steps button,.steps .current{font-weight:700}
+.brand{font-family:var(--font-ui);font-size:22px;letter-spacing:-.045em}.brand svg{width:20px;height:20px;padding:0;background:transparent;border-radius:0}
+.btn{min-height:44px;padding:10px 18px;font-size:14px;line-height:1.5;border:1px solid var(--gold-line);border-radius:var(--radius-pill);background:var(--surface);color:var(--ink);text-decoration:none;gap:8px}
+.btn:hover{background:var(--soft)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}.btn.primary:hover{background:var(--accent-hover)}.btn.plain{background:transparent;border-color:transparent;color:var(--accent)}
+.btn.destructive{color:var(--error);background:var(--error-bg);border-color:var(--error-line)}.btn:disabled{cursor:not-allowed;opacity:.55}
+.panel{border-color:var(--line);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--shadow-panel)}.accent-panel{border-top-color:var(--accent)}
+.page-banner{background:var(--warm);border:1px solid var(--gold-line);border-radius:var(--radius-dialog);padding:28px 32px;margin-bottom:24px}.page-banner p{font-size:14px;color:var(--muted)}
+.orbit{border-color:var(--gold-line);box-shadow:0 0 0 20px var(--orbit),0 0 0 21px var(--gold-line)}
+.field input,.field select,.field textarea{min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-control);font-size:16px;line-height:1.5;padding:10px 12px}
+.field input[type=checkbox]{width:20px;min-height:20px}.steps button,.steps small,.steps .secondary,.step-number{font-size:14px}.steps button{min-height:44px}.steps button[disabled]{opacity:1}
+.badge{font-size:14px;font-weight:700;border-radius:var(--radius-pill)}.badge.pending,.badge.requested{background:var(--warning-bg);color:var(--warning)}.badge.approved,.badge.confirmed{background:var(--success-bg);color:var(--success)}.badge.rejected,.badge.cancelled{background:var(--error-bg);color:var(--error)}
+.alert{font-size:14px;border-radius:var(--radius-control)}.alert.warning{background:var(--warning-bg);border-color:var(--warning-line);color:var(--warning)}.alert.success{background:var(--success-bg);border-color:var(--success-line);color:var(--success)}.alert.danger,.error-summary{background:var(--error-bg);border-color:var(--error-line);color:var(--error)}
+.upload-box{background:var(--soft);border-color:var(--line);border-radius:var(--radius-control)}.file-list li{border-color:var(--line);border-radius:var(--radius-control)}.file-list a{overflow-wrap:anywhere}
+.form-actions{border-color:var(--line)}.table-wrap{border:1px solid var(--line);border-radius:var(--radius-card)}th{background:var(--soft)}th,td{border-color:var(--line)}
+.calendar-event{font-size:14px}.calendar-event.confirmed{background:var(--success-bg)}.calendar-event.pending,.calendar-event.requested{background:var(--warning-bg)}.calendar-event.cancelled{background:var(--error-bg)}.lesson-card:nth-child(n){border-top-color:var(--accent)}
+.window-option,.tags .tag{border-radius:var(--radius-control)}.window-option:has(input:checked){background:var(--soft)}
+dialog{width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:var(--radius-dialog);padding:0;overflow:hidden;box-shadow:var(--shadow-overlay);background:var(--surface);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{position:fixed;inset:0;background:#1d294399}
+dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}dialog .dialoghead h2{font-weight:700;min-width:0}dialog .close{width:44px;padding:0;flex-shrink:0}
+#dialog-body{padding:0 24px 24px;overflow:auto;overscroll-behavior:contain;min-height:0}.dialog-actions{margin-top:24px;padding-top:20px;border-top:1px solid var(--line);gap:12px}
+.toast{z-index:100;bottom:24px;right:24px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--success);border-radius:var(--radius-control);box-shadow:var(--shadow-overlay);padding:16px 20px;max-width:min(400px,calc(100vw - 32px));font-size:14px}
+.recovery-notice{margin-bottom:24px}.header-loading{flex-shrink:0}.mobile-menu .account-full{padding:8px;overflow-wrap:anywhere}
+.skip{z-index:110}.demo-tools{border-color:var(--line)}.demo-tools summary{font-weight:700}
+@media(max-width:1023px){h1,.hero h1{font-size:24px}.profile-layout{grid-template-columns:240px minmax(0,1fr)}.review-layout{grid-template-columns:1fr}}
+@media(max-width:767px){.brand{font-size:20px}.page-banner{padding:24px}.profile-layout,.status-layout,.fields,.lesson-grid{grid-template-columns:1fr}.form-actions{flex-direction:column;align-items:stretch}.form-actions>.actions{display:grid;gap:12px;margin:0;width:100%}.form-actions .btn{width:100%}.steps button{font-size:14px}.step-number{font-size:14px}.dialog-actions{flex-direction:column}.dialog-actions .btn{width:100%}dialog .dialoghead{padding:20px 20px 16px}#dialog-body{padding:0 20px 20px}.calendar-week{display:none}.calendar-week+.lesson-list{display:block!important}}
+
+.steps{grid-template-columns:repeat(5,minmax(0,1fr))}.steps button{white-space:normal;text-align:left}.inactive-area input{opacity:.55;cursor:not-allowed;background:var(--soft)}.evidence-review img{max-width:96px;max-height:72px;object-fit:contain}@media(max-width:767px){.steps{grid-template-columns:1fr}.steps li:not(.current){display:none}}
+
+.review-group{margin-top:24px}
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung chính</a>
