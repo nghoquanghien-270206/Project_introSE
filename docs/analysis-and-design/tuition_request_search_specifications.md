@@ -153,7 +153,7 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's availability schedule (`UC-REQ-02`) to the tutor for session confirmation. |
 | **5** | The System holds all remaining candidate applications in `Pending` state. | Keeps remaining applications active in reserve; other tutors see an informational status: *"Class in trial lesson. Your application is on hold in reserve queue."* |
 | **6** | The trial lesson is conducted. Both Learner and Tutor confirm on the platform to proceed with ongoing classes. | System prompts both sides for mutual confirmation of the match. |
-| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 35% fee settlement, and deposit reimbursement). |
+| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 15-minute QR payment session grace period, 35% fee settlement, and deposit reimbursement). |
 | **8** | The System closes the reserve application queue. | Updates all remaining applications from `Pending` to `Closed_Unselected`. |
 | **9** | The System dispatches automated email notifications. | Sends courteous automated emails to unselected applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned after a successful trial. You can explore new opportunities on the Class Board."* |
 
@@ -173,6 +173,10 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 * **4.2.4. Learner Initiates Chat Before Deciding:**
   * The Learner clicks **"Send Message"** on an applicant card before confirming:
   * System launches the In-App Messaging drawer (`UC-20`) with temporary candidate status (contact numbers obscured).
+* **4.2.5. Postpaid Fee Settlement Grace Period (15-Minute VietQR Validity):**
+  * When a tutor confirms continuation near the conclusion of the 24-hour post-trial window (e.g., at the 23-hour 59-minute mark):
+  * The system generates a dynamic VietQR payment code with an active 15-minute countdown.
+  * The payment is recorded as strictly on-time as long as the bank transfer is reconciled within that 15-minute session window, even if the completion timestamp passes the original 24-hour mark (aligned with UC-18 acceptance scenario).
 
 #### 5. Postconditions
 * **Success:** Upon mutual confirmation post-trial, the class request transitions to `Assigned`. Exactly one tutor is officially assigned. Remaining applicants receive courteous emails and their queues are cleanly closed.
