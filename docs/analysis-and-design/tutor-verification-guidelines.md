@@ -4,7 +4,7 @@ Tài liệu áp dụng cho người dùng đăng ký làm gia sư trên TutorBri
 
 ## 1. Thông tin và nhóm ứng viên
 
-Cung cấp họ tên, số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Chọn một nhóm phù hợp trước khi tải minh chứng:
+Cung cấp họ tên, số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Khai báo môn nhận dạy, khối/lớp, hình thức dạy, khu vực áp dụng, học phí mong muốn theo giờ, phần giới thiệu và phương pháp giảng dạy; điểm mạnh là thông tin tùy chọn. Chọn một nhóm phù hợp trước khi tải minh chứng:
 
 - **Học sinh / sinh viên:** cung cấp trường đang theo học và thông tin học tập liên quan.
 - **Giáo viên / người đi làm / ứng viên khác:** cung cấp đơn vị hoặc nơi hoạt động và thông tin chuyên môn liên quan.
@@ -36,15 +36,17 @@ Trong cùng một mục, “hoặc” là các lựa chọn thay thế; các m�
 
 ## 4. Nộp, xét duyệt và bổ sung
 
-Hoàn thành lần lượt thông tin cá nhân, minh chứng và kiểm tra hồ sơ. Hệ thống đánh dấu mục thiếu hoặc không hợp lệ để sửa trước khi gửi. Sau khi lưu thành công, hồ sơ ở trạng thái chờ xét duyệt; không gửi trùng khi hồ sơ đang chờ.
+Hoàn thành lần lượt năm bước: (1) thông tin cá nhân và học vấn; (2) thông tin giảng dạy; (3) giới thiệu, phương pháp và điểm mạnh; (4) minh chứng; (5) kiểm tra và gửi. Hệ thống đánh dấu mục thiếu hoặc không hợp lệ để sửa trước khi tiếp tục. Ở bước kiểm tra, từng nhóm thông tin có tệp liên quan ngay bên dưới; nếu kê khai kinh nghiệm, nơi dạy và thời gian dạy phải hiển thị cùng minh chứng, kèm cách quay lại bước Minh chứng để sửa. Sau khi lưu thành công, hồ sơ ở trạng thái chờ xét duyệt; không gửi trùng khi hồ sơ đang chờ.
+
+Nếu mất phản hồi sau khi gửi, chưa thể kết luận việc lưu thành công hay thất bại. Giữ mã đối chiếu và kiểm tra trạng thái trước khi gửi lại; chỉ cho gửi lại khi hệ thống xác nhận chưa ghi nhận hồ sơ. Việc cần đăng nhập lại không tự chứng minh rằng hồ sơ chưa được lưu và không tự động gửi lại hồ sơ.
 
 Admin đối chiếu CCCD hai mặt với thông tin đã khai, kiểm tra tài liệu học tập/chuyên môn và minh chứng kinh nghiệm nếu có. Nộp đủ giấy tờ không đồng nghĩa được xác minh tự động. Admin ghi nhận quyết định, người duyệt và thời điểm duyệt. Khi từ chối, Admin cung cấp lý do để ứng viên chỉnh sửa và nộp lại.
 
 ## 5. Cập nhật hồ sơ đã được xác minh
 
-Giấy tờ thay thế, môn dạy, cấp học và kinh nghiệm cần được xét duyệt trước khi áp dụng bản cập nhật. Trong thời gian chờ duyệt hoặc khi bản cập nhật bị từ chối, trạng thái Đã xác minh và hồ sơ công khai đã duyệt vẫn có hiệu lực. Trang trạng thái hiển thị riêng xác minh hiện tại và yêu cầu cập nhật, kèm phản hồi và thời điểm quyết định.
+Giấy tờ thay thế, môn dạy, khối/cấp học, kinh nghiệm, phần giới thiệu, phương pháp và điểm mạnh cần được xét duyệt trước khi công khai bản cập nhật. Quy tắc này áp dụng cả khi chỉ sửa một trường lẫn khi sửa nhiều trường cùng lúc. Trong thời gian chờ duyệt hoặc khi bản cập nhật bị từ chối, trạng thái Đã xác minh và các nội dung công khai đã duyệt vẫn có hiệu lực. Trang trạng thái hiển thị riêng xác minh hiện tại và yêu cầu cập nhật, kèm phản hồi và thời điểm quyết định.
 
-Học phí, hình thức dạy và khu vực dạy được cập nhật ngay sau khi lưu hợp lệ theo UC-10. Bản cập nhật cần duyệt chỉ thay thế nội dung đã duyệt khi Admin chấp thuận.
+Học phí mong muốn, hình thức dạy và khu vực dạy được cập nhật ngay sau khi lưu hợp lệ, kể cả khi lần lưu đó có cả nội dung cần duyệt. Chỉ dạy trực tuyến thì khu vực không áp dụng; có dạy trực tiếp thì phải cung cấp khu vực. Khi Admin chấp thuận, hệ thống công khai đầy đủ các trường đã duyệt trước khi kết thúc bản chờ; không dùng bản chờ cũ để ghi đè học phí, hình thức hoặc khu vực vừa được cập nhật hợp lệ sau đó. Từ chối giữ nguyên nội dung chuyên môn đã được duyệt trước đó.
 
 ## 6. Quyền xem giấy tờ
 

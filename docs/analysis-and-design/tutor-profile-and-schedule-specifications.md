@@ -31,7 +31,7 @@ These requirements apply to the Tutor Profile and Schedule screens in this docum
 - Load the shared local Regular **400** and Bold **700** assets; do not synthesize 600 or introduce arbitrary weights. Use 16 px body/field values, 14 px labels/actions/status badges/step names and required instructions, 20 px section headings, and 32 px desktop / 24 px compact page titles. Reserve 12 px for nonessential metadata. Use shared typography tokens for font family, size, weight and line height, following the shared UI/UX guidelines. Vietnamese accents and the characters `Đ`, `đ` and `₫` must render correctly at normal and bold weights on desktop and mobile.
 - User-facing titles, labels, instructions, notifications and errors must use clear Vietnamese. Do not display use-case IDs such as `UC-07` or `UC-10`, module labels such as **Phân hệ 2**, API paths, mock-state notes or developer implementation instructions. Keep these identifiers in specifications, code comments and test documentation for traceability.
 - For example, display **Đăng ký làm gia sư** instead of **Đăng ký gia sư (UC-07)**. For a mixed profile update, display **Học phí đã được cập nhật. Thay đổi môn dạy đang chờ xét duyệt.** instead of an explanation beginning **Theo quy tắc UC-10...**
-- The HTML prototype and its linked screenshots illustrate these access states and user-facing copy. Prototype sign-in uses in-memory demonstration state only; real session validation, API authorization and durable storage remain implementation requirements. Reviewer controls are separate from the customer-facing screens.
+- The HTML prototype and its linked screenshots illustrate Tutor-owned screens and user-facing copy. Authentication is supplied by the shared/Auth layer; real session validation, API authorization and durable storage remain implementation requirements. Reviewer controls may select an authenticated fixture without implementing sign-in, sign-out or account-management screens.
 
 **Shared header, layout and components**
 
@@ -46,7 +46,7 @@ These requirements apply to the Tutor Profile and Schedule screens in this docum
 - Reopening a processed application shows its saved status, feedback and permitted actions, not an empty review form. Tutor verification retains approval/rejection only: `rejected` is **Bị từ chối** (error), not **Cần bổ sung**. No new backend state is introduced by the shared component examples.
 - Verify presentation at 390, 768, 1,024 and 1,440 px and 200% text enlargement, including Vietnamese glyphs, normal-text contrast of at least 4.5:1, accessible focus and mobile hit areas of at least 44 × 44 px. Calendar state labels remain read-only mappings of the existing scheduling contract.
 
-The prototype is a local simulation and reuses shared presentation assets without modifying the Auth feature, production frontend/backend or UC-17 business flow. Auth entry uses a minimal return-context demonstration; account creation links to the existing Auth prototype. The related UC-17 screenshots below remain handoff references owned by that feature's author.
+The prototype is a local simulation of UC-07 to UC-11 and reuses shared presentation assets. The public home, sign-in-required modal, sign-in/account-management screens, account-avatar editor and UC-17 scheduling screens belong to their respective owners and are not part of this document's screen inventory. Tutor screens retain access guards and handoff contracts to those modules; they do not reimplement their interfaces or change production frontend/backend behavior. A documented handoff is an integration boundary, not evidence that another owner's flow or a production return route is wired end to end.
 
 ## UC-07 / TUT-01 · Submit Tutor Application & Credentials
 
@@ -59,21 +59,21 @@ The prototype is a local simulation and reuses shared presentation assets withou
 **Basic flow**
 
 1. The user selects **Trở thành gia sư** or opens the application route. TutorBridge checks the session before showing **Đăng ký làm gia sư**. For the signed-in owner, it shows available saved information and the latest rejection feedback when applicable. Guests follow alternative flow 1c.
-2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form has five steps: personal/academic information; teaching details; introduction/methods/strengths; categorized evidence; final review. The public home is a navigation fixture owned by another feature and is not a specified Tutor screen.
-3. The applicant reviews the information and selects **Gửi hồ sơ xét duyệt**. TutorBridge displays **Đang gửi…**, checks the application and evidence, and saves them together with status **Pending**.
+2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form has five steps: personal/academic information; teaching details; introduction/methods/strengths; categorized evidence; final review.
+3. The applicant reviews the information and selects **Gửi hồ sơ xét duyệt**. Step 5 includes all declared teaching details and categorized files. If teaching experience was declared, show **Nơi giảng dạy**, **Thời gian giảng dạy** and its supporting files together, with an action back to step 4 (**Minh chứng**) to correct them without losing other draft values. If experience is not declared, do not show retained experience values as current claims. TutorBridge displays **Đang gửi…**, checks the application and evidence, and saves them together with status **Pending**.
 4. TutorBridge shows **Đã gửi hồ sơ · Chờ xét duyệt**. The applicant can open **Xem trạng thái xác minh** (UC-08).
 
 **Alternative flows**
 
 - **1a · Application already pending.** TutorBridge shows the current status and links to UC-08. A repeat submission returns the recorded result.
 - **1b · Application already approved.** TutorBridge shows **Đã xác minh** and directs the user to their Tutor profile. The credential-update action opens a prefilled revision under the same account.
-- **1c · Guest opens the application.** Selecting **Trở thành gia sư** keeps the current public page visible and opens **Yêu cầu đăng nhập** with **Bạn cần đăng nhập để đăng ký làm gia sư.**, primary **Đăng nhập**, secondary **Tạo tài khoản**, and **Quay lại**. Direct access to `/tutors/register` withholds the form and uses the same modal within the shared layout. Close/Escape preserves the source page and returns focus; a direct-entry cancel returns to a safe public page. Only selecting sign-in/account creation opens the existing Auth destination with a validated local return path. After authentication and required verification, recheck access and application state, then return for explicit review/submission; do not auto-submit. Auth screen design and credentials remain with its owner.
+- **1c · Guest opens the application.** Withhold the restricted form and delegate to the shared/Auth sign-in-required interaction defined by [shared guideline section 9](shared-ui-ux-guidelines.md#9-sign-in-required-interaction). Supply the protected application destination as a validated local return target. After Auth reports successful authentication and any required verification, recheck access and application state, then open the owned application for explicit review/submission; do not auto-submit. Cancellation leaves the protected form inaccessible and returns through the shared navigation contract. The public home, prompt, account-creation and sign-in interfaces are outside Tutor ownership.
 - **1d · Session is still loading.** TutorBridge shows a loading state and postpones the access decision until the session check finishes; it must not briefly expose the restricted form or incorrectly treat a signed-in applicant as a guest.
 - **2a · Missing or invalid information or evidence.** TutorBridge preserves valid input, marks the affected fields, and lets the applicant correct the details, replace a file, or correct their applicant group.
 - **2b · Applicant leaves with unsaved changes.** TutorBridge asks whether to continue editing or discard the changes. Confirming discard ends the flow.
 - **3a · Save is confirmed to have failed.** TutorBridge preserves the in-page draft and offers **Thử lại**. An incomplete application stays out of the review queue. A lost response follows 3c instead.
+- **3b · Session expires or permission changes.** Stop further protected actions and delegate reauthentication or deny access. A request confirmed rejected for invalid authorization records no application and must not show success. If the result of a request already sent is unknown, expiry does not prove that saving failed: retain its reference and follow 3c after valid access is restored. Reauthentication does not automatically resubmit; the owner reviews the reconciled state before any explicit retry.
 - **3c · Result unknown after sending.** Display **Chưa xác định được kết quả gửi**, preserve the operation reference and safe draft, and offer **Kiểm tra trạng thái**. Safe navigation stays available. Reconciliation opens an existing saved application, allows explicit retry with the same reference only after confirmed absence, or retains the unresolved state and blocks another send.
-- **3b · Session expires or permission changes.** TutorBridge stops submission and requests sign-in or displays an access message. The failed attempt records no application and must not show submission success. After authentication, the owner returns to the application and reviews its current state before explicitly submitting again; reauthentication does not automatically resubmit.
 
 **Postconditions**
 
@@ -155,11 +155,7 @@ All entered details and each evidence category with its files directly underneat
 
 **Entry, validation and result examples**
 
-![Sign-in prompt preserves the Tutor application destination, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-sign-in-required.png)
-
 ![Session resolution does not expose the application form, alternative flow 1d](../images/tutor-profile-and-schedule/uc07-session-loading.png)
-
-![Successful prototype sign-in returns to the application form, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-after-sign-in.png)
 
 ![Recorded application awaiting Administrator review, basic flow step 4](../images/tutor-profile-and-schedule/uc08-verification-pending.png)
 
@@ -170,8 +166,6 @@ All entered details and each evidence category with its files directly underneat
 ![Submission failure preserves the application draft and offers retry, alternative flow 3a](../images/tutor-profile-and-schedule/uc07-submit-error.png)
 
 ![Compact layout keeps shared typography, step names and action sizes](../images/tutor-profile-and-schedule/uc07-shared-mobile.png)
-
-![Mobile sign-in prompt preserves the public source page](../images/tutor-profile-and-schedule/uc07-sign-in-required-mobile.png)
 
 ![Unknown submission result retains its reference before reconciliation, alternative flow 3c](../images/tutor-profile-and-schedule/uc07-outcome-unknown.png)
 
@@ -233,6 +227,23 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 ![Missing supporting details and attachment are identified beside their fields, alternative flow 2a](../images/tutor-profile-and-schedule/uc07-1-evidence-validation.png)
 
+**Professional applicant declaring teaching experience**
+
+These branch screenshots supplement the student-group five-step walkthrough. Step 4 collects the required place, period and supporting document; step 5 keeps those values and their files visible together, with a return action to step 4 for corrections.
+
+![Professional step 4: declared teaching experience and required supporting evidence, desktop](../images/tutor-profile-and-schedule/uc07-professional-step-04-desktop.png)
+
+![Professional step 5: experience place, period, files and correction action, desktop](../images/tutor-profile-and-schedule/uc07-professional-step-05-desktop.png)
+
+<details>
+<summary>Professional experience branch — mobile 390 px</summary>
+
+![Professional step 4: declared experience and evidence, mobile](../images/tutor-profile-and-schedule/uc07-professional-step-04-mobile.png)
+
+![Professional step 5: complete experience review, mobile](../images/tutor-profile-and-schedule/uc07-professional-step-05-mobile.png)
+
+</details>
+
 ## UC-08 / TUT-02 · Track Verification Status
 
 **Actors** Registered User who owns the application, including an approved Tutor.
@@ -279,8 +290,6 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 ![Verification retrieval failure offers retry, alternative flow 1a](../images/tutor-profile-and-schedule/uc08-verification-load-error.png)
 
-![Expired session requires sign-in before displaying protected records, alternative flow 1b](../images/tutor-profile-and-schedule/shared-session-expired.png)
-
 ## UC-09 / TUT-03 · Review & Audit Tutor Credentials
 
 **Actors** Authorized Administrator. The Tutor Applicant receives the result.
@@ -293,7 +302,7 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 1. The Administrator opens **Tài khoản → Quản trị** to access `/admin`, then selects **Xác minh gia sư**. TutorBridge verifies the session and permissions before displaying pending applications.
 2. The Administrator opens an application and reviews its details and evidence against the requirements for the selected applicant group. The Administrator checks CCCD front and back, consistency with declared identity, the group’s academic/professional documents and any declared teaching experience. The Administrator evaluates suitability from the submitted information and records approval or actionable rejection feedback.
-3. For revisions, the Administrator compares the proposed fields and credentials against the approved profile. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode.
+3. For revisions, the Administrator compares the proposed fields and credentials against the approved profile. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode. A revision approval publishes all reviewed fields according to the authoritative UC-10 field-publication table before clearing the pending revision; it preserves later valid immediate-field updates.
 4. TutorBridge shows the saved decision. The applicant can see it through UC-08 and receives a decision notification.
 
 **Alternative flows**
@@ -381,7 +390,7 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 **Actors** Verified Tutor.
 
-**Description** The Tutor views and updates their teaching profile, including subjects, levels, formats, teaching areas, hourly rates, and experience.
+**Description** The Tutor views and updates their teaching profile, including subjects, levels, formats, teaching areas, desired hourly tuition, experience, introduction, teaching methods and strengths. The field-publication table below is authoritative for this use case and its review flow.
 
 **Preconditions** The Tutor is signed in, in Tutor Mode, and authorized to edit their own teaching profile.
 
@@ -389,17 +398,17 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 1. The Tutor opens **Hồ sơ gia sư**. TutorBridge displays the saved teaching profile and available actions.
 2. The Tutor selects **Chỉnh sửa hồ sơ**. TutorBridge opens the editor with the current values.
-3. The Tutor updates the editable values and selects **Lưu hồ sơ**. TutorBridge checks ownership and validates the changes. Rate, format and area updates publish on save. Changes to subjects, levels or experience create a revision for Administrator review.
+3. The Tutor updates the editable values and reviews all proposed changes, including introduction, methods and strengths, before selecting **Lưu hồ sơ**. An online-only profile shows **Không áp dụng** for the effective teaching area in this summary while retaining its inactive area choice in the draft. TutorBridge checks ownership and validates the changes, then applies the field-publication table below.
 4. TutorBridge applies valid rate, format and area changes immediately, including when the same save contains fields requiring review. It confirms the pending revision for reviewed fields and keeps their approved values public. The Tutor can supplement evidence for a new subject while that revision is pending; UC-09 approval publishes the reviewed fields.
 
 **Alternative flows**
 
 - **1a · The profile cannot be loaded.** TutorBridge shows the error and offers **Thử lại**.
-- **1b · Session expires, or the account loses edit permission.** TutorBridge requests sign-in or denies access. The current save attempt ends.
-- **2a · Tutor changes their avatar.** TutorBridge opens the shared account-avatar flow (UC-06) and returns to the teaching-profile editor with current inputs.
+- **1b · Session expires, or the account loses edit permission.** TutorBridge requests sign-in or denies access and stops further protected actions. Only a confirmed authorization rejection means the save made no change. If a save was already sent and its result is unknown, reconcile the saved result after valid access is restored before any explicit retry, following the shared uncertain-outcome rules; reauthentication does not automatically retry.
+- **2a · Tutor changes their avatar.** Show the current account avatar or fallback with **Đổi ảnh đại diện** on the owned Tutor profile. Delegate that action to [Manage Account Details — AUTH-06 / UC-06](authentication_use_cases.md#auth-06--manage-account-details), preserving the editor's safe draft and return destination. The account owner controls file validation, cropping, save/delete and cancellation; Tutor does not provide another avatar editor or define different file limits. On a successful return, refresh the account avatar; cancellation or failure keeps the current avatar and teaching inputs.
 - **3a · A value is missing, invalid, or restricted.** TutorBridge shows a reason below the affected field and retains valid edits.
 - **3b · Tutor leaves with unsaved edits.** TutorBridge offers **Tiếp tục chỉnh sửa** or **Bỏ thay đổi**. Confirming discard returns to the saved profile.
-- **3c · Save fails.** TutorBridge preserves the editor input, reports the failure, and offers **Thử lại**.
+- **3c · Save fails or its result is unknown.** TutorBridge preserves the editor input and offers **Thử lại** only after confirming that no save occurred. If the outcome is uncertain, retain the operation reference and check the saved result under the shared uncertain-outcome rules before permitting another save; a lost response alone is not confirmation of failure.
 
 **Postconditions**
 
@@ -408,8 +417,15 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 **Special requirements**
 
-- Valid hourly-rate, teaching-format and area changes publish on save.
-- Subject, level and experience changes require Administrator review. Their last approved values stay public until the revision is approved; immediate fields are not held back by the same save.
+**Field-publication table — authoritative for UC-09 and UC-10**
+
+| Field group | Publication rule |
+|---|---|
+| Desired hourly tuition, teaching format and effective teaching area (`rate`, `formats`, `areas`) | Publish after a valid save, including when the same save contains reviewed fields. Online-only teaching has no effective area; its retained draft choice is inactive. |
+| Subjects, grades/levels, teaching experience, introduction, methods and strengths (`subjects`, `levels`, `experience`, `introduction`, `methods`, `strengths`) | Save as a pending revision. The last approved values remain public until Admin approval. This also applies when only introduction, methods or strengths are edited. |
+| Current account avatar | Supplied by AUTH-06 / UC-06; display its recorded result without creating a Tutor verification revision. |
+
+- The final review and Admin comparison include every changed reviewed field. Approval publishes all reviewed fields from the approved revision before clearing it. It must not copy an old snapshot of `rate`, `formats` or `areas` over a later valid immediate-field save. Rejection preserves the approved public values and current verification, with recorded feedback. The same table applies to both a single-field save and a mixed save; no parallel field list may redefine it.
 - New-subject evidence can be added to the same pending revision through a private supplement action, using the UC-07.1 file rules (PDF, PNG, JPG/JPEG, maximum 10 MB/file). The supplement updates the revision version and becomes available to Admin under UC-09. Admin reviews the new-subject evidence before approval. Supplements do not publish the new subject or create a second pending revision.
 - Credential replacement starts an update application through UC-07 and UC-07.1, reviewed through UC-09. UC-08 displays current verification and update status separately.
 - Existing valid Verified Tutor eligibility continues during update review. Rejecting an update preserves the approved decision and records feedback. Approval publishes the reviewed revision.
@@ -440,8 +456,6 @@ The backend saves the immediately effective fields and the review revision in on
 
 ![Updated teaching profile and saved confirmation, basic flow step 4](../images/tutor-profile-and-schedule/uc10-profile-saved.png)
 
-![Shared account-avatar dialog returns to the profile editor, alternative flow 2a](../images/tutor-profile-and-schedule/uc10-avatar-dialog.png)
-
 ![Invalid hourly rate is identified while other edits are retained, alternative flow 3a](../images/tutor-profile-and-schedule/uc10-profile-validation.png)
 
 ![Confirm whether to continue editing or discard profile changes, alternative flow 3b](../images/tutor-profile-and-schedule/uc10-discard-profile-changes.png)
@@ -456,28 +470,56 @@ The backend saves the immediately effective fields and the review revision in on
 
 ![New subject appears after Admin approval, with the new rate retained](../images/tutor-profile-and-schedule/uc10-mixed-save-approved.png)
 
+**Kiểm tra phương pháp và điểm mạnh trước khi lưu**
+
+Bản tóm tắt hiển thị đầy đủ phương pháp và điểm mạnh vừa sửa. Sau khi lưu, các nội dung này chờ Admin duyệt; hồ sơ công khai vẫn giữ giá trị đã được duyệt trước đó.
+
+![Tóm tắt phương pháp và điểm mạnh trước khi lưu trên desktop](../images/tutor-profile-and-schedule/uc10-review-methods-strengths-desktop.png)
+
+<details>
+<summary>Xem trên mobile</summary>
+
+![Tóm tắt phương pháp và điểm mạnh trước khi lưu trên mobile](../images/tutor-profile-and-schedule/uc10-review-methods-strengths-mobile.png)
+
+</details>
+
+**Hồ sơ công khai sau khi được duyệt**
+
+Sau khi Admin phê duyệt, hồ sơ công khai hiển thị cả phương pháp và điểm mạnh mới; học phí, hình thức và khu vực đã lưu vẫn được giữ nguyên.
+
+![Phương pháp và điểm mạnh đã duyệt xuất hiện trên hồ sơ công khai desktop](../images/tutor-profile-and-schedule/uc10-reviewed-methods-strengths-desktop.png)
+
+<details>
+<summary>Xem trên mobile</summary>
+
+![Phương pháp và điểm mạnh đã duyệt xuất hiện trên hồ sơ công khai mobile](../images/tutor-profile-and-schedule/uc10-reviewed-methods-strengths-mobile.png)
+
+</details>
+
 ## UC-11 / TUT-05 · View Trial Calendar & Learner Availability
 
 **Actors** Verified Tutor in Tutor Mode.
 
 **Description** View recorded trial appointments and open availability published by the Learner through UC-14 / UC-REQ-02. Tutor applications originate from UC-15.
 
-**Preconditions** Signed in, verified and in Tutor Mode. The Parent, acting in Learner Mode, has selected the Tutor for a trial and sent valid future trial-time options covering at least two different available days, consistent with Vision section 5.1.4. Two different time slots on the same day do not meet this minimum. These options belong to that selection; general availability alone does not enable the action.
+**Preconditions** Signed in, verified and in Tutor Mode. Opening the calendar does not require a current Parent selection or any available trial options; an empty calendar is a valid result. The additional eligibility below applies only to **Chọn giờ học thử**, not to viewing recorded appointments.
+
+**Trial-choice eligibility** The Parent, acting in Learner Mode, has selected the Tutor for a trial and sent valid future options covering at least two different available days, consistent with Vision section 5.1.4. Two different slots on the same day do not meet this minimum. The options belong to that selection; general availability alone does not enable the handoff action. The Tutor chooses from the Parent's published options using their own judgment about their external commitments. TutorBridge does not collect a separate Tutor free/busy calendar or assume it can manage the Tutor's freelance schedule.
 
 **Basic flow**
 
-1. Open **Lịch học** to view appointments and proposals with recorded dates, times and statuses.
+1. Open **Lịch học** to view recorded trial appointments with dates, times and statuses, or an empty calendar. **Xem ứng tuyển để chọn giờ** opens **Ứng tuyển của tôi**; it does not itself propose or select a time. An application that is not eligible for trial choice still offers **Xem giờ rảnh** to read the Parent's published windows; viewing those windows does not require selection or two different available days.
 2. After the Parent selects the Tutor and sends trial-time options covering at least two different available days, TutorBridge shows **Chọn giờ học thử** (**Choose Trial Time**) on the Tutor’s selected application in **Ứng tuyển của tôi**.
 3. The Tutor opens the action and views the options sent by the Parent. The general availability source remains UC-14 / UC-REQ-02; Tutor browsing/application remains UC-15.
-4. Continue to UC-17: the Tutor selects exactly one of those options and sends the selection. TutorBridge records **Pending confirmation** and notifies the Parent with the chosen date and time. The Parent confirms; only then does the appointment become **Confirmed**. UC-17 owns this selection submission, notification, confirmation, changes and cancellation.
+4. Hand off the selected application and the Parent's published options to UC-17. UC-17 owns actual time selection/submission, notification, Parent confirmation, rescheduling and cancellation. UC-11 does not record a booking decision or implement those screens; it displays their recorded results when available. In this local prototype, a reviewer-only handoff indication may identify that boundary without changing scheduling data. The actual receiving destination and return integration remain with UC-17's owner; this is not a new backend/API contract or a complete scheduling demonstration.
 
 **Alternative flows**
 
-- **1a · Empty calendar or load failure.** Link to applications or offer retry.
+- **1a · Empty calendar or load failure.** Show an empty calendar with **Xem ứng tuyển để chọn giờ**, or offer retry for a load failure. No Tutor availability input is required.
 - **2a · Application not selected or no longer eligible.** Display the current state and next action.
 - **3a · Fewer than two different available days.** Hide **Chọn giờ học thử** and explain that the Parent must send valid future options covering at least two different days. Two slots on the same day count as one available day; duplicate or expired options do not satisfy the minimum. The UC-11 availability page also withholds the handoff action when this condition is unmet.
-- **4b · Options change before selection is saved.** UC-17 rechecks eligibility and the selected option, then asks the Tutor to choose again. The Tutor cannot enter a custom interval outside or within an option; the selected date/start/end must match one complete option sent by the Parent.
-- **4a · Session or permission changes.** Require sign-in or deny access before displaying private records.
+- **4a · Session or permission changes.** Delegate reauthentication or deny access before displaying private records.
+- **4b · Handoff context changes.** Refresh the displayed selection/options if the receiving UC-17 flow reports a change. UC-17 owns revalidation and the resulting scheduling actions; this use case does not save a time selection.
 
 **Postconditions** The Tutor sees the recorded calendar and Learner windows or continues to UC-17.
 
@@ -485,7 +527,7 @@ The backend saves the immediately effective fields and the review revision in on
 
 - Selection for trial arrangement precedes official class assignment. `selected_for_trial` is a temporary prototype code only, not an agreed backend status or API/database contract. Its mapping to Vo's pending, trial_scheduled and assigned contract still requires team agreement; UC-11 must not treat it as an official class assignment.
 - Use **Choose Trial Time / Chọn giờ học thử**, replacing **Propose Trial Time** on the Tutor action. The order is Parent selection + valid options across at least two different available days → Tutor chooses one → system notifies Parent → Parent confirms. Tutor selection alone does not confirm the appointment. Count distinct calendar dates in Asia/Ho_Chi_Minh (UTC+7), not the number of time slots. For example, Monday 09:00–10:00 and Monday 18:00–19:00 are insufficient; Monday 09:00–10:00 and Tuesday 18:00–19:00 meet the day-count requirement.
-- UC-11 reads calendar states and exposes the eligible action. UC-17 owns time-selection submission, Parent confirmation, rescheduling and cancellation, with concurrency checks and notifications. A Parent uses the existing Learner role; this flow introduces no separate account role.
+- UC-11 reads calendar states and exposes the eligible handoff action. UC-17 owns time-selection submission, Parent confirmation, rescheduling and cancellation, with concurrency checks and notifications. A Parent uses the existing Learner role; this flow introduces no separate account role. This document does not include UC-17 forms, scheduling handlers or their screenshots in the Tutor-owned screen inventory.
 - Only Learners publish availability under UC-14 / UC-REQ-02. UC-15 covers Tutor browsing and application.
 - A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Calendar data and actions are scoped to that participant role.
 - Display Asia/Ho_Chi_Minh (UTC+7) times and apply NFR-11. Regular teaching schedules are arranged outside TutorBridge.
@@ -504,37 +546,17 @@ The backend saves the immediately effective fields and the review revision in on
 
 ![UC-11 opens published Learner windows before the UC-17 handoff](../images/tutor-profile-and-schedule/uc11-learner-availability.png)
 
-![Same tutor account switches to Learner Mode to study](../images/tutor-profile-and-schedule/uc11-study-mode.png)
-
-**Related UC-17 prototype handoff**
-
-These integration screens illustrate scheduling owned by the shared UC-17 specification.
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-propose-trial.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-proposal-pending.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-learner-confirmation.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-trial-confirmed.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-invalid-trial-time.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-change-time-request.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-cancel-confirmation.png)
-
-![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-trial-cancelled.png)
+Mode switching is supplied by AUTH-05. UC-17 is a handoff dependency, not another set of Tutor-owned screens or actions.
 
 
 ## Tutor-owned form and profile presentation
 
 - Collect subjects, specific grades, teaching formats, desired tuition (₫/hour), introduction and teaching methods. Strengths are optional. Institution and academic/professional details remain required; do not introduce age/GPA thresholds.
 - Do not collect a separate teaching-address field or profile headline. An online-only selection disables and dims the teaching-area control, makes it optional and excludes its retained draft value from effective public teaching areas. Selecting offline, including both formats, enables the control and requires an area. Switching back restores the draft selection.
-- Use **Học phí mong muốn** with **₫/giờ**. Tutors can edit these values. UC-10 immediate/reviewed publication rules remain: tuition/formats/areas publish on successful save; subjects/grades/experience await review. Methods and strengths are reviewed professional claims and follow the same revision process; this extends the specified implementation contract; production API support is a separate implementation task.
+- Use **Học phí mong muốn** with **₫/giờ**. Tutors can edit these values. Apply the authoritative UC-10 field-publication table to immediate and reviewed changes, including introduction, methods and strengths; production API support remains a separate implementation task.
 - The final review groups each evidence category with its actual file controls directly underneath; do not duplicate a filename summary and a combined file list. Show names, sizes and image thumbnails where available, with preview and a return to the relevant upload category.
-- The owned Tutor profile shows the current account avatar (or initials when absent) and **Đổi ảnh đại diện** together. Reuse UC-06; preview a replacement separately, preserve the original on cancel/invalid files, and update displayed avatars only on successful save.
-- This revision concerns Tutor-owned specifications, HTML simulation and related images. The public home is test scaffolding only; Auth, production frontend/backend/database and UC-17 remain separate tasks.
+- The owned Tutor profile shows the current account avatar (or initials when absent) and **Đổi ảnh đại diện** together. Reuse the AUTH-06 / UC-06 account flow through its return contract, without adding a Tutor-owned avatar modal, cropper, file policy or storage action.
+- This revision concerns Tutor-owned specifications, HTML simulation and related images. The public home, Auth/account interfaces and UC-17 scheduling interfaces remain with their owners; Tutor retains only the required access/navigation handoffs. Production frontend/backend/database are separate implementation tasks.
 
 
 **Updated Tutor form illustrations**

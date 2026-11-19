@@ -424,12 +424,12 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
   <main class="container main" id="main" tabindex="-1"></main>
   <footer>
     <div class="container">
-      <div class="spaced"><span><strong>Tutor Bridge</strong> · Sân học · Tạp chí học đường</span><div class="actions"><button class="btn plain" data-action="help">Hỗ trợ</button><a class="btn plain" href="prototype-san-hoc-tap-chi-hoc-duong.html">Trang chủ</a></div></div>
+      <div class="spaced"><span><strong>Tutor Bridge</strong> · Sân học · Tạp chí học đường</span><div class="actions"><button class="btn plain" data-action="help">Hỗ trợ</button><a class="btn plain" href="prototype-san-hoc-tap-chi-hoc-duong.html" target="_blank" rel="noopener">Trang chủ</a></div></div>
       <details class="demo-tools" id="demo-tools">
         <summary>Công cụ xem prototype <span aria-hidden="true">⌄</span></summary>
-        <p class="demo-caption">Dữ liệu minh họa được giữ trong phiên mở trang. Tệp được xem cục bộ trên thiết bị. Chọn tài khoản mẫu để trải nghiệm từng vai trò.</p>
+        <p id="handoff-status" class="demo-caption" aria-live="polite"></p><p class="demo-caption">Dữ liệu minh họa được giữ trong phiên mở trang. Tệp được xem cục bộ trên thiết bị. Chọn tài khoản mẫu để trải nghiệm từng vai trò. Liên kết Auth/trang chủ mở prototype của người phụ trách trong tab mới; xác thực và quay lại là hợp đồng tích hợp, không được mô phỏng tại đây.</p>
         <div class="demo-controls">
-          <label>Tài khoản mẫu<select id="demo-persona"><option value="guest">Khách chưa đăng nhập</option><option value="applicant">Người đăng ký gia sư</option><option value="tutor">Gia sư đã xác minh</option><option value="admin">Quản trị viên</option><option value="learner">Người học xác nhận lịch</option></select></label>
+          <label>Tài khoản mẫu<select id="demo-persona"><option value="guest">Khách chưa đăng nhập</option><option value="applicant">Người đăng ký gia sư</option><option value="tutor">Gia sư đã xác minh</option><option value="admin">Quản trị viên</option></select></label>
           <label>Tình huống giao diện<select id="demo-scenario"><option value="normal">Hoạt động bình thường</option><option value="loading">Đang tải</option><option value="load-error">Lỗi tải dữ liệu</option><option value="save-error">Lỗi khi lưu tiếp theo</option><option value="empty">Danh sách trống</option><option value="expired">Phiên đăng nhập hết hạn</option><option value="forbidden">Thiếu quyền truy cập</option><option value="conflict">Dữ liệu thay đổi khi thao tác</option><option value="document-error">Lỗi tải minh chứng</option><option value="unknown-saved">Gửi hồ sơ · mất phản hồi, đã lưu</option><option value="unknown-missing">Gửi hồ sơ · mất phản hồi, chưa lưu</option><option value="unknown-unresolved">Gửi hồ sơ · chưa rõ kết quả</option></select></label>
           <div class="actions"><button class="btn" data-action="sample-pending">Nạp hồ sơ chờ duyệt</button><button class="btn" data-action="reset">Bắt đầu lại</button></div>
         </div>
@@ -489,6 +489,8 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     }
     const samplePersonal = { name: 'Nguyễn Minh Anh', email: 'minhanh@example.com', phone: '0900000000', background: 'Sinh viên' };
     const sampleProfile = { subjects: 'Toán, Vật lý', levels: 'THCS, THPT', formats: 'Trực tuyến và trực tiếp', areas: 'Quận 5, TP. Hồ Chí Minh', rate: '200000', experience: '2 năm đồng hành cùng học sinh THCS và THPT. Tập trung củng cố kiến thức nền, luyện phương pháp giải bài và xây dựng thói quen tự học.', introduction: 'Cùng bạn hiểu bài, vững kiến thức và tự tin hơn sau mỗi buổi học.' };
+    sampleProfile.methods = sampleProfile.introduction; sampleProfile.strengths = '';
+    const reviewedProfileFields = ['subjects','levels','experience','introduction','methods','strengths'];
     const initialDraft = () => ({ personal: { name: '', email: '', phone: '', background: '' }, evidenceType: 'student', evidence: {}, files: {} });
     function sampleApplication(status = 'pending') {
       return { id: 'TB-2026-0142', status, personal: { ...samplePersonal }, evidenceType: 'student', institution: 'Đại học Khoa học Tự nhiên, ĐHQG-HCM', detail: 'Sinh viên ngành Công nghệ thông tin', files: [{ name: 'the-sinh-vien-mau.png', type: 'image/png', sample: true }], submittedAt: nowLabel(), decidedAt: '', reviewer: '', feedback: '', version: 1 };
@@ -510,7 +512,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     const state = {
       persona: 'applicant', role: 'learner', scenario: 'normal', application: null, draft: initialDraft(), step: 1,
       dirty: false, profile: { ...sampleProfile }, profileDraft: null, profileStep: 1, profileDirty: false,
-      avatar: '', avatarDraft: '', avatarRemoved: false, lessons: initialLessons(), proposal: null,
+      avatar: '', lessons: initialLessons(),
       calendarView: 'week', weekOffset: 0, queueStatus: 'pending', queueSearch: '', queueScroll: 0,
       busy: false, uploading: false, errors: {}, actionError: '', success: '', route: '', retry: null, dialogTrigger: null
     };
@@ -523,14 +525,14 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     function renderHeader() {
       const inAdmin=state.route.startsWith('/admin'),guest=state.persona==='guest'||state.scenario==='expired',loading=state.scenario==='loading';
       const source='prototype-san-hoc-tap-chi-hoc-duong.html';
-      const items=guest||(!inAdmin&&isAdmin())?[['Trang chủ','#/home'],['Tìm gia sư',source+'#market'],['Bảng tin lớp',source+'#market']]:inAdmin?[['Xác minh gia sư','#/admin'],['Giao dịch',source],['Tranh chấp và hoàn phí',source]]:isTutor()?[['Bảng tin lớp',source+'#market'],['Ứng tuyển của tôi','#/applications'],['Lịch học','#/calendar'],['Tin nhắn',source],['Giao dịch',source]]:[['Tìm gia sư',source+'#market'],['Yêu cầu học của tôi',source],['Lịch học','#/calendar'],['Tin nhắn',source]];
+      const items=guest||(!inAdmin&&isAdmin())?[['Trang chủ','prototype-san-hoc-tap-chi-hoc-duong.html'],['Tìm gia sư',source+'#market'],['Bảng tin lớp',source+'#market']]:inAdmin?[['Xác minh gia sư','#/admin'],['Giao dịch',source],['Tranh chấp và hoàn phí',source]]:isTutor()?[['Bảng tin lớp',source+'#market'],['Ứng tuyển của tôi','#/applications'],['Lịch học','#/calendar'],['Tin nhắn',source],['Giao dịch',source]]:[['Tìm gia sư',source+'#market'],['Yêu cầu học của tôi',source],['Lịch học','#/calendar'],['Tin nhắn',source]];
       const nav=loading?'':items.map(([label,href])=>'<a class="nav-link" href="'+href+'"'+(href==='#'+state.route||href==='#/admin'&&inAdmin?' aria-current="page"':'')+'>'+label+'</a>').join('');
-      const modes=isAdmin()?'':'<div class="segment" role="group" aria-label="Chế độ sử dụng">'+button('Người học','role-learner','','aria-pressed="'+(state.role==='learner')+'"')+button('Gia sư','role-tutor','','aria-pressed="'+(state.role==='tutor')+'"')+'</div>';
+      const modes=isAdmin()?'':'<div class="segment" role="group" aria-label="Chế độ sử dụng">'+button('Người học','open-learner-mode','','aria-pressed="'+(state.role==='learner')+'"')+button('Gia sư','open-tutor-mode','','aria-pressed="'+(state.role==='tutor')+'"')+'</div>';
       const name=isAdmin()?'Quản trị viên':state.application?.personal.name||'Nguyễn Minh Anh';
-      const menu='<div class="account-full stack"><strong>'+escapeHtml(name)+'</strong><span class="secondary">'+(isAdmin()?'Quản trị viên':isTutor()?'Chế độ Gia sư':'Chế độ Người học')+'</span></div>'+link('Thông tin tài khoản','/account')+(isAdmin()?link('Quản trị','/admin'):link('Hồ sơ gia sư','/profile')+link('Trạng thái xác minh','/verification')+link('Đăng ký làm gia sư','/application'))+button('Đăng xuất','signout','plain');
-      const signIn=link('Đăng nhập','/sign-in',true);
+      const menu='<div class="account-full stack"><strong>'+escapeHtml(name)+'</strong><span class="secondary">'+(isAdmin()?'Quản trị viên':isTutor()?'Chế độ Gia sư':'Chế độ Người học')+'</span></div>'+ownerLink('Thông tin tài khoản',authDestination('account'))+(isAdmin()?link('Quản trị','/admin'):link('Hồ sơ gia sư','/profile')+link('Trạng thái xác minh','/verification')+link('Đăng ký làm gia sư','/application'))+ownerLink('Đăng xuất',authDestination('signed-out'));
+      const signIn=ownerLink('Đăng nhập',authDestination('sign-in'),true);
       const identity=loading?'<div class="header-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"></div>':guest?signIn:modes+'<div class="account"><button class="button ghost account-trigger" data-action="toggle-account" aria-expanded="false" aria-controls="account-menu"><span class="avatar" aria-hidden="true">'+(isAdmin()?'AD':'MA')+'</span><span class="account-name">Tài khoản</span><span aria-hidden="true">⌄</span></button><div id="account-menu" class="dropdown" hidden>'+menu+'</div></div>';
-      $('#header').innerHTML='<div class="container header-inner"><a class="brand" href="#/home" aria-label="Tutor Bridge, trang chủ"><span class="brand-mark" aria-hidden="true">'+icon('bridge')+'</span>Tutor Bridge</a><nav class="desktop-nav" aria-label="Điều hướng chính">'+nav+'</nav><div class="identity">'+identity+'</div><button class="icon-button menu-trigger" data-action="toggle-menu" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu">'+icon('menu')+'</button></div><div class="container mobile-menu" id="mobile-menu" hidden><nav aria-label="Điều hướng trên thiết bị nhỏ">'+nav+'</nav><div class="identity-mobile">'+(loading?'<p role="status">Đang kiểm tra phiên đăng nhập…</p>':guest?signIn:modes+menu)+'</div></div>';
+      $('#header').innerHTML='<div class="container header-inner"><a class="brand" href="prototype-san-hoc-tap-chi-hoc-duong.html" target="_blank" rel="noopener" aria-label="Tutor Bridge, trang chủ"><span class="brand-mark" aria-hidden="true">'+icon('bridge')+'</span>Tutor Bridge</a><nav class="desktop-nav" aria-label="Điều hướng chính">'+nav+'</nav><div class="identity">'+identity+'</div><button class="icon-button menu-trigger" data-action="toggle-menu" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu">'+icon('menu')+'</button></div><div class="container mobile-menu" id="mobile-menu" hidden><nav aria-label="Điều hướng trên thiết bị nhỏ">'+nav+'</nav><div class="identity-mobile">'+(loading?'<p role="status">Đang kiểm tra phiên đăng nhập…</p>':guest?signIn:modes+menu)+'</div></div>';
       $('#demo-persona').value=state.persona;$('#demo-scenario').value=state.scenario;$('#demo-persona').disabled=state.busy;$('#demo-scenario').disabled=state.busy;fitHeader();
     }
     function fitHeader(){
@@ -540,15 +542,12 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if($('.brand').getBoundingClientRect().width+identity.getBoundingClientRect().width+navWidth+32>row.clientWidth-48)$('#header').classList.add('compact');
     }
     function closeNavigation(){for(const [id,action] of [['account-menu','toggle-account'],['mobile-menu','toggle-menu']]){const content=document.getElementById(id);if(content)content.hidden=true;document.querySelector('[data-action="'+action+'"]')?.setAttribute('aria-expanded','false');}}
-    function accountPage(){return pageBanner('Thông tin tài khoản','Thông tin riêng của tài khoản đang sử dụng.')+'<section class="panel form-shell">'+dataList([['Họ và tên',state.application?.personal.name||'Nguyễn Minh Anh'],['Email',state.loginEmail||state.application?.personal.email||'minhanh@example.com']])+'</section>';}
-    function requestSignIn(destination,direct=false){
-      state.authReturn=destination;state.authMessage=destination.startsWith('/application')?'Bạn cần đăng nhập để đăng ký làm gia sư.':'Bạn cần đăng nhập để tiếp tục.';
-      state.authPrompt={direct};
-      openDialog(state.scenario==='expired'?'Phiên đăng nhập đã hết hạn':'Yêu cầu đăng nhập','<p>'+escapeHtml(state.scenario==='expired'?'Phiên của bạn đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.':state.authMessage)+'</p><div class="dialog-actions">'+button('Đăng nhập','auth-signin','primary')+'<a class="btn" href="prototype_authentication.html#register">Tạo tài khoản</a>'+button('Quay lại','close-dialog','plain')+'</div>');
-    }
+    function ownerLink(label,href,primary=false){return '<a class="btn'+(primary?' primary':'')+'" href="'+escapeHtml(href)+'" target="_blank" rel="noopener" data-owner-handoff>'+label+'</a>';}
+    function authDestination(screen){return 'prototype_authentication.html?returnTo='+encodeURIComponent('prototype-tutor-profile-and-schedule.html#'+(state.route||'/application'))+'#'+screen;}
+    function boundaryPage(title,href){return pageBanner(title,'')+'<section class="panel form-shell stack"><p>Bạn có thể mở trang tiếp theo và quay lại để tiếp tục xem hồ sơ.</p><div class="actions">'+ownerLink('Tiếp tục',href,true)+link('Về hồ sơ gia sư','/verification')+'</div></section>';}
     function clearPrivateSession(){
       const urls=new Set();const collect=value=>{if(!value||typeof value!=='object')return;if(value.url?.startsWith('blob:'))urls.add(value.url);for(const child of Object.values(value))if(child&&typeof child==='object')collect(child);};collect(state.draft);collect(state.application);collect(state.approvedVerification);for(const url of urls)URL.revokeObjectURL(url);
-      clearDraftEdits();Object.assign(state,{draft:initialDraft(),application:null,approvedVerification:null,activeVerification:false,profile:{...sampleProfile},pendingProfile:null,avatar:'',avatarDraft:'',loginEmail:'',authReturn:null,authPrompt:null,pendingSubmission:null,operationRef:null,success:'',actionError:'',retry:null});closeDialog();$('#toast').hidden=true;
+      clearDraftEdits();Object.assign(state,{draft:initialDraft(),application:null,approvedVerification:null,activeVerification:false,profile:{...sampleProfile},pendingProfile:null,avatar:'',pendingSubmission:null,operationRef:null,success:'',actionError:'',retry:null});closeDialog();$('#toast').hidden=true;
     }
     function pendingSubmissionPage(){const op=state.pendingSubmission;return pageBanner('Kiểm tra kết quả gửi','Thông tin đã nhập được giữ trong phiên hiện tại.')+'<section class="panel form-shell stack">'+alertBox('Chưa xác định được kết quả gửi','Kết nối bị gián đoạn trước khi nhận phản hồi. Vui lòng kiểm tra trước khi gửi lại.','warning')+'<p>Mã đối chiếu: '+escapeHtml(op.ref)+'</p>'+button(op.checking?'Đang kiểm tra…':'Kiểm tra trạng thái','check-submission','primary',op.checking?'disabled aria-busy="true"':'')+(op.message?alertBox(op.message,'Bạn có thể quay lại kiểm tra sau.','warning'):'')+'</section>';}
 
@@ -612,7 +611,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         approved: 'Hồ sơ của bạn đã được phê duyệt. Bạn có thể chuyển sang chế độ Gia sư.',
         rejected: 'Hãy xem phản hồi, chỉnh sửa thông tin và gửi lại hồ sơ để được xét duyệt.'
       };
-      const actions = status === 'none' ? link('Đăng ký làm gia sư', '/application', true) : status === 'approved' ? button('Vào chế độ Gia sư', 'enter-tutor', 'primary') : status === 'rejected' ? button('Chỉnh sửa và gửi lại', 'resubmit', 'primary') : link('Xem hồ sơ đã gửi', '/application/receipt');
+      const actions = status === 'none' ? link('Đăng ký làm gia sư', '/application', true) : status === 'approved' ? ownerLink('Vào chế độ Gia sư',authDestination('mode'),true) : status === 'rejected' ? button('Chỉnh sửa và gửi lại', 'resubmit', 'primary') : link('Xem hồ sơ đã gửi', '/application/receipt');
       const details = app ? '<section class="panel"><h2>Quá trình xác minh</h2><ol class="timeline"><li><span class="dot" aria-hidden="true"></span><div><strong>Đã gửi hồ sơ</strong><small>' + escapeHtml(app.submittedAt) + ' (UTC+7)</small></div></li><li><span class="dot" aria-hidden="true"></span><div><strong>' + (status === 'pending' ? 'Quản trị viên xét duyệt' : escapeHtml(statusLabels[status])) + '</strong><small>' + (status === 'pending' ? 'Người xử lý tiếp theo · Quản trị viên' : escapeHtml(app.reviewer) + ' · ' + escapeHtml(app.decidedAt) + ' (UTC+7)') + '</small></div></li></ol>' + dataList([['Mã hồ sơ', app.id], ['Loại minh chứng', evidenceTypes[app.evidenceType].label]]) + '</section>' : '<section class="panel stack"><h2>Minh chứng phù hợp với bạn</h2><p class="secondary">Bạn có thể dùng thẻ học sinh, sinh viên, thẻ giáo viên, bảng điểm, bằng cấp hoặc thông tin hoạt động giảng dạy.</p><p class="secondary">' + icon('shield') + ' Minh chứng được dùng cho việc xác minh và chỉ hiển thị với người có quyền truy cập.</p></section>';
       return pageBanner('Trạng thái xác minh', 'Theo dõi hồ sơ và các bước tiếp theo.', badge(status)) + '<div class="status-layout"><section class="panel accent-panel stack"><div><div class="status-symbol">' + icon(status === 'approved' ? 'shield' : status === 'pending' ? 'clock' : 'file') + '</div><h2>' + (status === 'pending' ? 'Đã gửi hồ sơ · Chờ xét duyệt' : statusLabels[status]) + '</h2><p class="secondary section-gap">' + descriptions[status] + '</p></div>' + (status === 'rejected' ? alertBox('Phản hồi cho gia sư', app.feedback, 'warning') : '') + '<div class="actions">' + actions + '</div></section>' + details + '</div>';
     }
@@ -624,16 +623,16 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
 
     function profilePage() {
       const profile = state.profile;
-      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện" data-avatar-image>' : 'MA') + '</div><div class="actions">'+button('Đổi ảnh đại diện','avatar')+'</div><h2>' + escapeHtml(state.application.personal.name) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup(state.application.personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="price">' + money(Number(profile.rate)) + '</div><p class="secondary">Học phí mong muốn · ₫/giờ</p><div class="actions">' + link('Xem lịch học thử', '/calendar') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', (profile.formats==='Trực tuyến'?'Không áp dụng':profile.areas), true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience) + '</p></section></div></div>';
+      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện" data-avatar-image>' : 'MA') + '</div><div class="actions">'+ownerLink('Đổi ảnh đại diện',authDestination('edit'))+'</div><h2>' + escapeHtml(state.application.personal.name) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup(state.application.personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="price">' + money(Number(profile.rate)) + '</div><p class="secondary">Học phí mong muốn · ₫/giờ</p><div class="actions">' + link('Xem lịch học thử', '/calendar') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', (profile.formats==='Trực tuyến'?'Không áp dụng':profile.areas), true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience) + '</p></section></div></div>';
     }
     function profileEditor() {
       if (!state.profileDraft) state.profileDraft = { ...state.profile };
       const draft = state.profileDraft;
       const step = state.profileStep;
       let content;
-      if (step === 1) content = '<div class="spaced"><h2>Môn học và hình thức dạy</h2><span class="step-count">Bước 1/3</span></div><div class="spaced section-gap"><span class="secondary">Ảnh đại diện tài khoản</span>' + button('Đổi ảnh đại diện', 'avatar') + '</div><div class="fields section-gap">' + field('subjects', 'Môn giảng dạy', draft.subjects, { hint: 'Phân cách các môn bằng dấu phẩy.' }) + field('levels', 'Cấp học', draft.levels) + field('formats', 'Hình thức dạy', draft.formats, { options: [['Trực tuyến', 'Trực tuyến'], ['Trực tiếp', 'Trực tiếp'], ['Trực tuyến và trực tiếp', 'Trực tuyến và trực tiếp']] }) + field('areas', 'Khu vực giảng dạy', draft.areas, { required: draft.formats !== 'Trực tuyến', hint: draft.formats === 'Trực tuyến' ? 'Có thể để trống khi chỉ dạy trực tuyến.' : 'Khu vực bạn có thể dạy trực tiếp.' }) + '</div>';
+      if (step === 1) content = '<div class="spaced"><h2>Môn học và hình thức dạy</h2><span class="step-count">Bước 1/3</span></div><div class="spaced section-gap"><span class="secondary">Ảnh đại diện tài khoản</span>' + ownerLink('Đổi ảnh đại diện',authDestination('edit')) + '</div><div class="fields section-gap">' + field('subjects', 'Môn giảng dạy', draft.subjects, { hint: 'Phân cách các môn bằng dấu phẩy.' }) + field('levels', 'Cấp học', draft.levels) + field('formats', 'Hình thức dạy', draft.formats, { options: [['Trực tuyến', 'Trực tuyến'], ['Trực tiếp', 'Trực tiếp'], ['Trực tuyến và trực tiếp', 'Trực tuyến và trực tiếp']] }) + field('areas', 'Khu vực giảng dạy', draft.areas, { required: draft.formats !== 'Trực tuyến', hint: draft.formats === 'Trực tuyến' ? 'Có thể để trống khi chỉ dạy trực tuyến.' : 'Khu vực bạn có thể dạy trực tiếp.' }) + '</div>';
       else if (step === 2) content = '<div class="spaced"><h2>Học phí và kinh nghiệm</h2><span class="step-count">Bước 2/3</span></div><div class="stack section-gap">' + field('rate', 'Học phí mong muốn (₫/giờ)', draft.rate, { type: 'number', hint: 'Ví dụ 200000 tương ứng 200.000 ₫/giờ.' }) + field('introduction', 'Giới thiệu ngắn', draft.introduction, { multiline: true }) + field('experience', 'Kinh nghiệm giảng dạy', draft.experience, { multiline: true }) + '</div>';
-      else content = '<div class="spaced"><h2>Kiểm tra thay đổi</h2><span class="step-count">Bước 3/3</span></div>' + dataList([['Môn học', draft.subjects], ['Cấp học', draft.levels], ['Hình thức dạy', draft.formats], ['Khu vực', draft.areas], ['Học phí', money(Number(draft.rate))], ['Giới thiệu', draft.introduction, true], ['Kinh nghiệm', draft.experience, true]]) + '<p class="hint section-gap">Thông tin liên hệ và minh chứng xác minh được quản lý trong hồ sơ riêng tư.</p>';
+      else content = '<div class="spaced"><h2>Kiểm tra thay đổi</h2><span class="step-count">Bước 3/3</span></div>' + dataList([['Môn học', draft.subjects], ['Cấp học', draft.levels], ['Hình thức dạy', draft.formats], ['Khu vực', draft.formats==='Trực tuyến'?'Không áp dụng':draft.areas], ['Học phí mong muốn', money(Number(draft.rate))], ['Giới thiệu', draft.introduction, true], ['Kinh nghiệm', draft.experience, true], ['Phương pháp',draft.methods||draft.introduction,true], ['Điểm mạnh',draft.strengths||'Chưa bổ sung',true]]) + '<p class="hint section-gap">Thông tin liên hệ và minh chứng xác minh được quản lý trong hồ sơ riêng tư.</p>';
       return breadcrumb('Hồ sơ của tôi', '/profile') + pageBanner('Chỉnh sửa hồ sơ', 'Cập nhật thông tin để người học hiểu rõ cách bạn giảng dạy.') + '<section class="panel form-shell accent-panel">' + stepsMarkup(['Môn học và hình thức', 'Học phí và kinh nghiệm', 'Kiểm tra và lưu'], step, 'profile-step') + '<form id="profile-form" novalidate>' + errorSummary() + actionFeedback() + content + '<div class="form-actions">' + (step > 1 ? button('← Quay lại', 'profile-back') : link('Quay lại hồ sơ', '/profile')) + '<div class="actions">' + button('Hủy', 'cancel-profile', 'plain') + '<button class="btn primary" type="submit">' + (step < 3 ? 'Tiếp tục ' + icon('arrow') : 'Lưu hồ sơ') + '</button></div></div></form></section>';
     }
 
@@ -667,11 +666,11 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
           const eligible = app.status === 'selected_for_trial' && hasTwoTrialDays(app);
           const current = state.lessons.find(lesson => lesson.classId === app.id && ['pending','confirmed'].includes(lesson.status));
           return '<article class="panel lesson-card">' + badge(app.status === 'selected_for_trial' ? 'approved' : 'pending', app.status === 'selected_for_trial' ? 'Được chọn để học thử' : 'Chờ phụ huynh lựa chọn') + '<h2>' + escapeHtml(app.title) + '</h2>' + dataList([['Người học',app.learner],['Hình thức',app.format]]) + '<div class="actions">' +
-            (current ? link('Xem lịch học thử','/lesson/' + current.id,true) : eligible ? link('Chọn giờ học thử','/availability/' + app.id,true) : '<p class="secondary">' + (app.status === 'selected_for_trial' ? 'Chờ phụ huynh gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày rảnh khác nhau. Hai khung cùng ngày chỉ tính là một ngày.' : 'Phụ huynh cần chọn gia sư và gửi khung giờ thuộc ít nhất hai ngày rảnh khác nhau.') + '</p>') + '</div></article>';
+            (current ? link('Xem lịch học thử','/lesson/' + current.id,true) : eligible ? link('Chọn giờ học thử','/availability/' + app.id,true) : '<p class="secondary">' + (app.status === 'selected_for_trial' ? 'Chờ phụ huynh gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày rảnh khác nhau. Hai khung cùng ngày chỉ tính là một ngày.' : 'Phụ huynh cần chọn gia sư và gửi khung giờ thuộc ít nhất hai ngày rảnh khác nhau.') + '</p>') + (!eligible ? link('Xem giờ rảnh','/availability/' + app.id) : '') + '</div></article>';
         }).join('') + '</div>' : emptyCalendar('Bạn chưa có ứng tuyển nào','Các ứng tuyển của bạn sẽ được hiển thị tại đây.','<a class="btn primary" href="prototype-san-hoc-tap-chi-hoc-duong.html#market">Mở bảng tin lớp</a>'));
     }
     function lessonCard(lesson) {
-      return '<article class="panel lesson-card">' + badge(lesson.status, bookingStatus(lesson.status)) + '<h2>' + escapeHtml(lesson.title) + '</h2><p class="secondary" style="margin-top:8px">' + (state.role === 'tutor' ? 'Người học · ' + escapeHtml(lesson.learner) : 'Gia sư · Nguyễn Minh Anh') + '</p><div class="lesson-time">' + icon('calendar') + dateLabel(lesson.date) + ' · ' + lesson.start + '–' + lesson.end + '</div><p class="secondary" style="margin-top:8px">' + escapeHtml(lesson.format) + ' · UTC+7</p><div class="actions">' + link('Xem chi tiết', '/lesson/' + lesson.id, lesson.status === 'pending') + (lesson.status === 'requested' && isTutor() && trialWindows(classApplications.find(app => app.id === lesson.classId)).length >= 2 ? link('Chọn giờ học thử khác', '/proposal/' + lesson.classId) : '') + '</div></article>';
+      return '<article class="panel lesson-card">' + badge(lesson.status, bookingStatus(lesson.status)) + '<h2>' + escapeHtml(lesson.title) + '</h2><p class="secondary" style="margin-top:8px">' + (state.role === 'tutor' ? 'Người học · ' + escapeHtml(lesson.learner) : 'Gia sư · Nguyễn Minh Anh') + '</p><div class="lesson-time">' + icon('calendar') + dateLabel(lesson.date) + ' · ' + lesson.start + '–' + lesson.end + '</div><p class="secondary" style="margin-top:8px">' + escapeHtml(lesson.format) + ' · UTC+7</p><div class="actions">' + link('Xem chi tiết', '/lesson/' + lesson.id, lesson.status === 'pending') + '</div></article>';
     }
     function emptyCalendar(title, copy, actions) {
       return '<section class="panel empty-state"><div class="status-symbol">' + icon('calendar') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
@@ -694,62 +693,24 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       }
       grid += '</div></div>';
       const list = visible.length ? '<div class="lesson-list"' + (state.calendarView === 'week' ? ' hidden' : '') + '><div class="lesson-grid">' + visible.map(lessonCard).join('') + '</div></div>' : '';
-      return pageBanner('Lịch học thử', 'Theo dõi các đề xuất và buổi học thử đã được xác nhận.', isTutor() ? link('Đề xuất lịch học thử', '/applications', true) : '') + toolbar + (!visible.length ? emptyCalendar('Chưa có lịch học thử trong tuần này', 'Bạn có thể đổi tuần hoặc mở các ứng tuyển đã được chấp nhận.', isTutor() ? link('Ứng tuyển của tôi', '/applications', true) : button('Về tuần hiện tại', 'today')) : grid + list) + '<div class="tags section-gap" aria-label="Trạng thái lịch">' + badge('pending', 'Chờ người học xác nhận') + badge('confirmed') + badge('requested') + badge('cancelled') + '</div>';
-    }
-    function proposalPage(id) {
-      const app = classApplications.find(item => item.id === id);
-      if (!app) return accessPage('Không tìm thấy ứng tuyển','Mở lại ứng tuyển để xem thông tin mới nhất.',link('Ứng tuyển của tôi','/applications'));
-      const current = state.lessons.find(lesson => lesson.classId === id && ['pending','confirmed'].includes(lesson.status));
-      if (app.status !== 'selected_for_trial') return pageBanner('Chọn giờ học thử',app.title) + alertBox('Chưa được chọn để học thử','Phụ huynh cần chọn gia sư và gửi ít nhất hai khung giờ.','warning',link('Quay lại','/applications'));
-      if (current) return pageBanner('Chọn giờ học thử',app.title) + alertBox(current.status === 'pending' ? 'Chờ phụ huynh xác nhận' : 'Lịch học thử đã được xác nhận','Mở lịch hiện tại để xem trạng thái.','',link('Xem lịch học thử','/lesson/' + current.id,true));
-      const windows = trialWindows(app);
-      if (windows.length < 2) return pageBanner('Chọn giờ học thử',app.title) + emptyCalendar('Chưa đủ khung giờ học thử','Phụ huynh cần gửi ít nhất hai khung giờ khác nhau, còn hiệu lực.',link('Quay lại ứng tuyển','/applications'));
-      if (!state.proposal || state.proposal.classId !== id) state.proposal = {classId:id,window:0,start:windows[0].start,end:windows[0].end,windows};
-      return pageBanner('Chọn giờ học thử',app.title) + '<section class="panel form-shell accent-panel"><h2>Chọn một khung giờ phụ huynh đã gửi</h2><p class="secondary section-gap">' + escapeHtml(app.learner) + ' · ' + escapeHtml(app.format) + ' · UTC+7</p><form id="proposal-form" class="section-gap" novalidate>' + errorSummary() + actionFeedback() + '<fieldset style="border:0;padding:0;margin:0"><legend>Khung giờ học thử do phụ huynh gửi</legend><div class="availability section-gap">' + windows.map((window,index) => '<label class="window-option"><input type="radio" name="window" value="' + index + '"' + (index === state.proposal.window ? ' checked' : '') + '><span><strong>' + dateLabel(window.date) + '</strong>' + window.start + '–' + window.end + ' (UTC+7)</span></label>').join('') + '</div></fieldset><p class="hint section-gap">Chọn nguyên một khung giờ; không cần nhập giờ bắt đầu hoặc kết thúc. Hệ thống thông báo cho phụ huynh xác nhận sau khi bạn gửi lựa chọn.</p><div class="form-actions">' + link('Quay lại','/applications') + '<button class="btn primary" type="submit">Gửi giờ đã chọn</button></div></form></section>';
+      return pageBanner('Lịch học thử', 'Theo dõi các đề xuất và buổi học thử đã được xác nhận.', isTutor() ? link('Xem ứng tuyển để chọn giờ', '/applications', true) : '') + toolbar + (!visible.length ? emptyCalendar('Chưa có lịch học thử trong tuần này', 'Bạn có thể đổi tuần hoặc xem các ứng tuyển được phụ huynh chọn học thử.', isTutor() ? link('Ứng tuyển của tôi', '/applications', true) : button('Về tuần hiện tại', 'today')) : grid + list) + '<div class="tags section-gap" aria-label="Trạng thái lịch">' + badge('pending', 'Chờ người học xác nhận') + badge('confirmed') + badge('requested') + badge('cancelled') + '</div>';
     }
     function lessonPage(id) {
-      const lesson = state.lessons.find(item => item.id === id);
-      if (!lesson) return accessPage('Không tìm thấy lịch học thử', 'Lịch có thể đã thay đổi. Vui lòng mở lịch học để cập nhật.', link('Về lịch học', '/calendar'));
-      const canAct = lesson.status === 'pending' || lesson.status === 'confirmed';
-      let actions = '';
-      if (lesson.status === 'pending' && state.role === 'learner') actions += button('Xác nhận lịch học thử', 'confirm-' + id, 'primary') + button('Yêu cầu đổi giờ', 'request-' + id);
-      if (lesson.status === 'requested' && isTutor() && trialWindows(classApplications.find(app => app.id === lesson.classId)).length >= 2) actions += link('Chọn giờ học thử khác', '/proposal/' + lesson.classId, true);
-      if (canAct) actions += button('Hủy lịch học thử', 'cancel-' + id, 'destructive');
-      return '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="#/calendar">← Lịch học thử</a><span>/</span><span>Chi tiết</span></nav>' + pageBanner('Chi tiết lịch học thử', lesson.title, badge(lesson.status, bookingStatus(lesson.status))) + '<section class="panel form-shell accent-panel">' + actionFeedback() + '<h2>' + escapeHtml(lesson.title) + '</h2>' + dataList([['Ngày học thử', dateLabel(lesson.date)], ['Thời gian', lesson.start + '–' + lesson.end + ' (UTC+7)'], ['Gia sư', 'Nguyễn Minh Anh'], ['Người học', lesson.learner], ['Hình thức', lesson.format], ['Trạng thái', bookingStatus(lesson.status)]]) + (lesson.status === 'pending' ? '<div class="section-gap">' + alertBox('Chờ phụ huynh xác nhận', state.role === 'tutor' ? 'Hệ thống đã thông báo giờ đã chọn cho phụ huynh. Lịch chỉ được xác nhận sau khi phụ huynh đồng ý.' : (lesson.parentNotified ? 'Thông báo mới: gia sư đã chọn một khung giờ bạn gửi. Xem ngày và giờ rồi xác nhận.' : 'Xem kỹ ngày và giờ trước khi xác nhận lịch học thử.')) + '</div>' : '') + (lesson.status === 'requested' ? '<div class="section-gap">' + alertBox('Người học yêu cầu đổi giờ', lesson.reason || 'Vui lòng chọn thời gian khác từ khung rảnh mới nhất của người học.', 'warning') + '</div>' : '') + (lesson.status === 'confirmed' ? '<div class="section-gap">' + alertBox('Đã xác nhận lịch học thử', 'Buổi học thử đã có trong lịch của gia sư và người học.', 'success') + '</div>' : '') + '<div class="form-actions">' + link('Quay lại', '/calendar') + '<div class="actions">' + actions + '</div></div></section>';
-    }
-
-    function publicHomePage() {
-      const source = 'prototype-san-hoc-tap-chi-hoc-duong.html';
-      return '<section class="hero" aria-labelledby="hero-title" style="margin-top:0">' +
-        '<div class="orbit orbit-left" aria-hidden="true"></div>' +
-        '<div class="orbit orbit-right" aria-hidden="true"></div>' +
-        '<div class="intro"><h1 id="hero-title">Đúng gia sư.<br><em>Vững từng bước.</em></h1>' +
-        '<p>Tìm gia sư đã xác thực, xem học phí trước và chọn một buổi học thử phù hợp với lịch của bạn.</p>' +
-        '<div class="actions"><a class="btn primary" href="' + source + '#market">Tìm gia sư</a>' +
-        '<a class="btn" href="#/application">Trở thành gia sư</a></div></div></section>' +
-        '<div class="trust"><span>' + icon('shield') + ' Hồ sơ đã xác thực</span>' +
-        '<span>' + icon('calendar') + ' Người học đặt lịch miễn phí</span></div>';
+      const lesson=state.lessons.find(item=>item.id===id);
+      if(!lesson)return accessPage('Không tìm thấy lịch học thử','Mở lịch học để cập nhật.',link('Về lịch học','/calendar'));
+      return breadcrumb('Lịch học thử','/calendar')+pageBanner('Chi tiết lịch học thử',lesson.title,badge(lesson.status,bookingStatus(lesson.status)))+'<section class="panel form-shell">'+dataList([['Ngày học thử',dateLabel(lesson.date)],['Thời gian',lesson.start+'–'+lesson.end+' (UTC+7)'],['Người học',lesson.learner],['Hình thức',lesson.format],['Trạng thái',bookingStatus(lesson.status)]])+'<div class="actions section-gap">'+link('Về lịch học','/calendar')+'</div></section>';
     }
 
     function accessPage(title, copy, actions) {
       return pageBanner(title, '') + '<section class="panel empty-state"><div class="status-symbol">' + icon('shield') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
     }
-    function signInPage() {
-      return pageBanner('Đăng nhập','Đăng nhập để tiếp tục sử dụng tài khoản Tutor Bridge.') +
-        '<section class="panel form-shell accent-panel stack">' +
-        (state.authMessage ? alertBox(state.authMessage,'Sau khi đăng nhập, bạn sẽ trở lại trang đang mở.') : '') +
-        '<form id="prototype-sign-in" novalidate class="stack">' + errorSummary() +
-        field('login-email','Email',state.loginEmail || '',{type:'email',autocomplete:'username'}) +
-        field('login-password','Mật khẩu','',{type:'password',autocomplete:'current-password'}) +
-        '<div class="form-actions">' + link('Về trang chủ','/home') + '<button class="btn primary" type="submit">Đăng nhập</button></div></form></section>';
-    }
     function permissionResponse(route) {
       if (state.scenario === 'loading') return '';
-      if (route.startsWith('/sign-in') || route === '/home') return '';
-      if (state.scenario === 'expired') return accessPage('Phiên đăng nhập đã hết hạn', 'Vui lòng đăng nhập lại để tiếp tục.', button('Đăng nhập lại', 'sign-in', 'primary'));
+      if (['/home','/account'].includes(route)||route.startsWith('/sign-in')) return '';
+      if (state.scenario === 'expired') return accessPage('Phiên đăng nhập đã hết hạn', 'Vui lòng đăng nhập lại để tiếp tục.', ownerLink('Đăng nhập lại',authDestination('session'),true));
       if (state.scenario === 'forbidden' || (route.startsWith('/admin') && !isAdmin()) || (!route.startsWith('/admin') && owner() === false && ['/application', '/application/receipt', '/verification', '/profile', '/profile/edit'].includes(route))) return accessPage('Bạn không có quyền truy cập trang này', 'Mở một trang phù hợp với tài khoản hiện tại của bạn.', link(isAdmin() ? 'Về trang quản trị' : 'Về lịch học', isAdmin() ? '/admin' : '/calendar', true));
-      if ((route.startsWith('/profile') || route.startsWith('/applications') || route.startsWith('/proposal') || route.startsWith('/availability')) && !isTutor()) {
-        if (verified() && owner()) return accessPage('Chuyển sang chế độ Gia sư', 'Mở chế độ Gia sư để quản lý thông tin giảng dạy và lịch học thử.', button('Chuyển sang Gia sư', 'enter-tutor', 'primary'));
+      if ((route.startsWith('/profile') || route.startsWith('/applications') || route.startsWith('/availability') || route.startsWith('/calendar') || route.startsWith('/lesson')) && !isTutor()) {
+        if (verified() && owner()) return accessPage('Chuyển sang chế độ Gia sư', 'Mở chế độ Gia sư để quản lý thông tin giảng dạy và lịch học thử.', ownerLink('Chuyển sang Gia sư',authDestination('mode'),true));
         return accessPage('Hồ sơ gia sư cần được xác minh', 'Bạn có thể gửi hồ sơ hoặc theo dõi kết quả xét duyệt từ tài khoản.', link('Xem trạng thái xác minh', '/verification', true));
       }
       if ((route.startsWith('/calendar') || route.startsWith('/lesson')) && isAdmin()) return accessPage('Mở trang quản trị', 'Quản trị viên xem và xử lý hồ sơ trong khu vực quản trị.', link('Xác minh gia sư', '/admin', true));
@@ -757,14 +718,15 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     }
     function render(focusMain = false) {
       state.route = location.hash.slice(1) || '/application';
-      const needsAuth=state.scenario!=='loading'&&(state.persona==='guest'||state.scenario==='expired')&&state.route!=='/home'&&!state.route.startsWith('/sign-in');
+      if(state.route.startsWith('/proposal/')){state.route=state.route.replace('/proposal/','/availability/');history.replaceState(null,'','#'+state.route);}
+      const needsAuth=state.scenario!=='loading'&&(state.persona==='guest'||state.scenario==='expired')&&!['/home','/account'].includes(state.route)&&!state.route.startsWith('/sign-in');
       renderHeader();
-      let html = needsAuth?accessPage('Thông tin này cần đăng nhập','Đăng nhập để tiếp tục hoặc quay lại trang chủ.',button('Đăng nhập','sign-in','primary')):permissionResponse(state.route);
+      let html = needsAuth?accessPage('Thông tin này cần đăng nhập','Đăng nhập để tiếp tục hoặc quay lại trang chủ.',ownerLink('Đăng nhập',authDestination('session'),true)):permissionResponse(state.route);
       if (!html && state.scenario === 'loading') html = pageBanner('Đang tải thông tin', '') + '<section class="panel" role="status"><span class="spinner" aria-hidden="true"></span> Đang tải yêu cầu…</section>';
       if (!html && state.scenario === 'load-error') html = pageBanner('Không tải được thông tin', '') + alertBox('Không tải được yêu cầu', 'Vui lòng thử lại để tải thông tin mới nhất.', 'danger', button('Thử lại', 'retry-load', 'primary'));
       if (!html) {
-        if (state.route.startsWith('/sign-in')) html = signInPage();
-        else if (state.route === '/account') html = accountPage();
+        if(state.route.startsWith('/sign-in')) html=boundaryPage('Tiếp tục với tài khoản của bạn',authDestination('session'));
+        else if(state.route==='/account') html=boundaryPage('Tài khoản',authDestination('account'));
         else if (state.route === '/application') html = state.pendingSubmission?pendingSubmissionPage():applicationPage();
         else if (state.route === '/verification') html = verificationPage();
         else if (state.route === '/application/receipt') html = receiptPage();
@@ -775,9 +737,9 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         else if (state.route === '/applications') html = applicationsPage();
         else if (state.route === '/calendar') html = calendarPage();
         else if (state.route.startsWith('/availability/')) html = availabilityPage(state.route.split('/')[2]);
-        else if (state.route.startsWith('/proposal/')) html = proposalPage(state.route.split('/')[2]);
+
         else if (state.route.startsWith('/lesson/')) html = lessonPage(state.route.split('/')[2]);
-        else if (state.route === '/home') html = publicHomePage();
+        else if(state.route==='/home')html=boundaryPage('Trở về trang chủ','prototype-san-hoc-tap-chi-hoc-duong.html');
         else html = accessPage('Không tìm thấy trang', 'Vui lòng mở lại trang từ điều hướng.', link('Về trang hồ sơ', '/verification', true));
       }
       const recovery=state.pendingSubmission&&state.route!=='/application'&&!needsAuth&&state.persona!=='guest'?alertBox('Kết quả gửi đang chờ kiểm tra','Mã đối chiếu: '+state.pendingSubmission.ref,'warning',link('Kiểm tra kết quả gửi','/application')):'';
@@ -786,7 +748,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (focusMain) { $('#main').focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'instant' }); }
       if ($('.error-summary')) $('.error-summary').focus();
       if (state.route === '/admin' && state.queueScroll) window.scrollTo(0, state.queueScroll);
-      if(needsAuth&&!$('#dialog').open)requestSignIn(state.route,true);
+
     }
     function toast(message) {
       $('#toast').textContent = message;
@@ -802,9 +764,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       (focusSelector ? $('#dialog').querySelector(focusSelector) : $('#dialog .close'))?.focus();
     }
     function closeDialog() {
-      const prompt=state.authPrompt;state.authPrompt=null;$('#dialog').close();
-      if(prompt?.direct){history.replaceState(null,'','#/home');render();$('#main').focus();}
-      else restoreDialogFocus();
+      $('#dialog').close();restoreDialogFocus();
     }
     function restoreDialogFocus(){const trigger=state.dialogTrigger;if(trigger?.isConnected&&trigger.getClientRects().length){trigger.focus();return;}if(trigger?.closest('#header')){const menu=$('.menu-trigger'),account=$('.account-trigger');(menu?.getClientRects().length?menu:account||$('#main')).focus();}else $('#main').focus();}
     function confirmDiscard(onConfirm) {
@@ -824,7 +784,6 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     function navigate(route, force = false) {
       if (state.busy) return;
       if (hasUnsaved() && !state.pendingSubmission && !force && route !== state.route) { confirmDiscard(() => { clearDraftEdits(); navigate(route, true); }); return; }
-      if((state.persona==='guest'||state.scenario==='expired')&&state.scenario!=='loading'&&route!=='/home'&&!route.startsWith('/sign-in')){requestSignIn(route);return;}
       if (state.route === '/admin') state.queueScroll = window.scrollY;
       if ($('#dialog').open) closeDialog();
       state.errors = {};
@@ -927,64 +886,10 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
           app.status = 'approved'; app.reviewer = 'Quản trị viên khác'; app.decidedAt = nowLabel(); app.version++; if (status === 'approved') state.approvedVerification = { ...app };
           state.scenario = 'normal'; closeDialog(); render(); toast('Một quản trị viên khác đã phê duyệt. Đã tải quyết định hiện tại.'); return;
         }
-        app.status = status; app.feedback = feedback; if (status === 'approved') { state.activeVerification = true; if (state.pendingProfile) for (const key of ['subjects','levels','experience','introduction']) state.profile[key] = state.pendingProfile[key]; state.pendingProfile = null; } app.reviewer = 'Nguyễn Thúy Hiền'; app.decidedAt = nowLabel(); app.version++; if (status === 'approved') state.approvedVerification = { ...app };
+        app.status = status; app.feedback = feedback; if (status === 'approved') { state.activeVerification = true; if (state.pendingProfile) for (const key of reviewedProfileFields) if (Object.hasOwn(state.pendingProfile,key)) state.profile[key] = state.pendingProfile[key]; state.pendingProfile = null; } app.reviewer = 'Nguyễn Thúy Hiền'; app.decidedAt = nowLabel(); app.version++; if (status === 'approved') state.approvedVerification = { ...app };
         closeDialog(); render(true); toast(status === 'approved' ? 'Đã phê duyệt hồ sơ gia sư' : 'Đã từ chối và gửi phản hồi cho gia sư');
       }, sourceButton);
     }
-    function proposalProblem(proposal, app, lessons = state.lessons) {
-      if (!app || app.status !== 'selected_for_trial') return 'Ứng tuyển hiện không đủ điều kiện chọn giờ học thử.';
-      if (trialWindows(app).length < 2) return 'Phụ huynh cần gửi ít nhất hai khung giờ học thử còn hiệu lực.';
-      const window = trialWindows(app)[proposal.window];
-      if (!window) return 'Khung giờ đã thay đổi. Vui lòng chọn lại khung giờ hiện tại.';
-      if (proposal.windows[proposal.window]?.date !== window.date || proposal.start !== window.start || proposal.end !== window.end) return 'Khung giờ đã thay đổi. Vui lòng chọn lại đúng một khung giờ phụ huynh đã gửi.';
-      if (new Date(window.date + 'T' + proposal.start + ':00+07:00').getTime() <= Date.now()) return 'Vui lòng chọn thời gian trong tương lai.';
-      if (lessons.some(lesson => lesson.date === window.date && ['pending', 'confirmed'].includes(lesson.status) && proposal.start < lesson.end && proposal.end > lesson.start)) return 'Thời gian này trùng một lịch học thử đang chờ xác nhận hoặc đã xác nhận.';
-      if (lessons.some(lesson => lesson.classId === app.id && ['pending', 'confirmed'].includes(lesson.status))) return 'Ứng tuyển này đã có đề xuất hoặc lịch học thử hiện tại.';
-      return '';
-    }
-    function submitProposal(sourceButton) {
-      const proposal = state.proposal;
-      const app = classApplications.find(item => item.id === proposal.classId);
-      const problem = proposalProblem(proposal, app);
-      if (problem) { state.errors = { window: problem }; render(); return; }
-      saveAction('gửi giờ đã chọn', () => {
-        if (!isTutor()) { render(); return; }
-        if (state.scenario === 'conflict') {
-          state.scenario = 'normal'; state.errors = { window: 'Khung giờ vừa được cập nhật. Vui lòng chọn lại và gửi lựa chọn.' }; state.proposal = null; render(); return;
-        }
-        const latestProblem = proposalProblem(proposal, app);
-        if (latestProblem) { state.errors = { window: latestProblem }; render(); return; }
-        const window = trialWindows(app)[proposal.window];
-        for (const previous of state.lessons.filter(lesson => lesson.classId === app.id && lesson.status === 'requested')) previous.status = 'cancelled';
-        const lesson = { id: 'trial-' + (state.lessons.length + 1), classId: app.id, title: app.title, learner: app.learner, date: window.date, start: proposal.start, end: proposal.end, status: 'pending', format: app.format, parentNotified: true, version: 1 };
-        state.notifications ||= []; state.notifications.push({lessonId:lesson.id,recipient:app.learner,message:'Gia sư đã chọn giờ học thử: ' + dateLabel(lesson.date) + ' · ' + lesson.start + '–' + lesson.end + '. Vui lòng xác nhận.'});
-        state.lessons.push(lesson); state.proposal = null; state.busy = false;
-        navigate('/lesson/' + lesson.id, true); toast('Đã thông báo giờ đã chọn · Chờ phụ huynh xác nhận');
-      }, sourceButton);
-    }
-    function lessonValidity(lesson) {
-      const app = classApplications.find(item => item.id === lesson.classId);
-      if (!app || app.status !== 'selected_for_trial') return 'Ứng tuyển hiện không đủ điều kiện xác nhận lịch.';
-      if (new Date(lesson.date + 'T' + lesson.start + ':00+07:00').getTime() <= Date.now()) return 'Thời gian đề xuất đã qua. Vui lòng đề xuất lại.';
-      if (!app.windows.some(window => window.date === lesson.date && (lesson.parentNotified ? lesson.start === window.start && lesson.end === window.end : lesson.start >= window.start && lesson.end <= window.end))) return 'Khung giờ của người học đã thay đổi. Vui lòng đề xuất lại.';
-      if (state.lessons.some(other => other.id !== lesson.id && other.date === lesson.date && ['pending', 'confirmed'].includes(other.status) && other.start < lesson.end && other.end > lesson.start)) return 'Thời gian đề xuất đang trùng một lịch khác.';
-      return '';
-    }
-    function updateLesson(id, status, sourceButton, reason = '') {
-      const lesson = state.lessons.find(item => item.id === id);
-      const version = lesson?.version;
-      if (!lesson || !['pending', 'confirmed'].includes(lesson.status)) { closeDialog(); render(); return; }
-      if (status !== 'cancelled' && (state.role !== 'learner' || lesson.status !== 'pending')) return;
-      saveAction('cập nhật lịch học thử', () => {
-        if (!lesson || lesson.version !== version || !['pending', 'confirmed'].includes(lesson.status)) { closeDialog(); render(); toast('Lịch đã thay đổi. Đã tải trạng thái mới nhất.'); return; }
-        if (state.scenario === 'conflict') { state.scenario = 'normal'; closeDialog(); state.actionError = 'Lịch vừa thay đổi. Vui lòng xem lại trước khi xác nhận.'; state.retry = () => render(); render(); return; }
-        const problem = status === 'confirmed' ? lessonValidity(lesson) : '';
-        if (problem) { closeDialog(); state.actionError = problem; state.retry = () => { state.actionError = ''; render(); }; render(); return; }
-        lesson.status = status; lesson.reason = reason; lesson.version++;
-        closeDialog(); render(true); toast(status === 'confirmed' ? 'Đã xác nhận lịch học thử' : status === 'requested' ? 'Đã gửi yêu cầu đổi giờ' : 'Đã hủy lịch học thử');
-      }, sourceButton);
-    }
-
     function previewFile(file) {
       if (!file) return;
       if (state.scenario === 'document-error') { openDialog('Không tải được minh chứng', alertBox('Không tải được tệp ' + file.name, 'Thử tải lại để tiếp tục xem hồ sơ.', 'danger', button('Thử lại', 'retry-document'))); return; }
@@ -1003,7 +908,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
           state.role = 'tutor';
         } else state.role = 'learner';
         if (persona === 'admin' && !state.application) state.application = sampleApplication();
-        navigate(persona === 'guest' ? '/home' : persona === 'admin' ? '/admin' : persona === 'tutor' ? '/profile' : persona === 'learner' ? '/calendar' : state.application ? '/verification' : '/application', true);
+        navigate(persona === 'guest' ? '/home' : persona === 'admin' ? '/admin' : persona === 'tutor' ? '/profile' : state.application ? '/verification' : '/application', true);
       };
       if (hasUnsaved()) { confirmDiscard(apply); $('#demo-persona').value = state.persona; } else apply();
     }
@@ -1089,7 +994,6 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         if (element.name) state.dirty = true;
       }
       if (element.closest('#profile-form') && state.profileDraft && element.name in state.profileDraft) { state.profileDraft[element.name] = element.value; state.profileDirty = true; }
-      if (element.closest('#proposal-form') && ['start', 'end'].includes(element.name)) state.proposal[element.name] = element.value;
     });
     document.addEventListener('change', event => {
       const element = event.target;
@@ -1097,17 +1001,8 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (element.id === 'demo-scenario') { state.scenario = element.value; state.actionError = ''; state.errors = {}; render(); }
       if (element.name === 'evidenceType') { state.draft.evidenceType = element.value; state.dirty = true; state.errors = {}; render(); $('#evidenceType')?.focus(); }
       if (element.name === 'formats' && element.closest('#profile-form')) { state.profileDraft.formats = element.value; render(); $('#formats')?.focus(); }
-      if (element.name === 'window' && element.closest('#proposal-form')) { state.proposal.windows = trialWindows(classApplications.find(app => app.id === state.proposal.classId)); state.proposal.window = Number(element.value); state.proposal.start = state.proposal.windows[state.proposal.window].start; state.proposal.end = state.proposal.windows[state.proposal.window].end; state.errors = {}; render(); }
       if (element.id === 'evidence-files') {
         attachEvidence(element);
-      }
-      if (element.id === 'avatar-file' && element.files.length) {
-        const file = element.files[0];
-        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024 || !file.size) { $('#avatar-error').textContent = 'Chọn ảnh JPG, PNG hoặc WebP có nội dung và không quá 5 MB.'; return; }
-        if (state.avatarDraft) URL.revokeObjectURL(state.avatarDraft);
-        state.avatarDraft = URL.createObjectURL(file); state.avatarRemoved = false;
-        $('#avatar-preview').innerHTML = '<img src="' + state.avatarDraft + '" alt="Ảnh đại diện mới">';
-        $('#avatar-error').textContent = '';
       }
     });
 
@@ -1116,16 +1011,6 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (state.busy) return;
       const form = event.target;
       const submitter = event.submitter;
-      if (form.id === 'prototype-sign-in') {
-        state.loginEmail = form.elements['login-email'].value;
-        if (!validateForm(form)) { render(); return; }
-        const next = state.authReturn || new URLSearchParams(state.route.split('?')[1] || '').get('next') || '/application';
-        const safeNext = /^\/(application(?:\/receipt)?|verification|account|profile(?:\/edit)?|admin(?:\/review)?|calendar|applications)$/.test(next) ? next : '/application';
-        state.persona = state.application?.status === 'approved' ? 'tutor' : 'applicant';
-        state.role = verified() ? 'tutor' : 'learner';
-        state.scenario = 'normal'; state.authMessage = ''; state.errors = {};
-        navigate(safeNext,true); return;
-      }
       if (form.id === 'application-form') {
         if (state.uploading) { toast('Đang kiểm tra tệp minh chứng…'); return; }
         const valid = state.step === 4 ? validateEvidence() : validateForm(form);
@@ -1138,13 +1023,11 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         else saveAction('lưu hồ sơ', () => { if (!isTutor()) return; state.profile = { ...state.profileDraft }; state.profileDraft = null; state.profileDirty = false; state.profileStep = 1; state.success = 'Đã lưu hồ sơ'; state.busy = false; history.pushState(null, '', '#/profile'); render(true); toast('Đã lưu hồ sơ'); }, submitter);
       }
       if (form.id === 'queue-filters') { const values = Object.fromEntries(new FormData(form)); state.queueSearch = values.search.trim(); state.queueStatus = values.status; state.queueScroll = 0; render(); }
-      if (form.id === 'proposal-form') { if (!validateForm(form)) { render(); return; } submitProposal(submitter); }
       if (form.id === 'reject-form') {
         const feedback = form.elements.feedback.value.trim();
         if (!feedback) { $('#feedback-error').textContent = 'Vui lòng nhập phản hồi để người đăng ký biết cách chỉnh sửa.'; form.elements.feedback.setAttribute('aria-invalid', 'true'); form.elements.feedback.focus(); return; }
         recordDecision('rejected', feedback, submitter);
       }
-      if (form.id === 'request-form') updateLesson(form.dataset.id, 'requested', submitter, form.elements.reason.value.trim());
     });
     document.addEventListener('click', event => {
       const focusLink = event.target.closest('[data-focus]');
@@ -1152,7 +1035,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       const anchor = event.target.closest('a[href]');
       if (anchor?.getAttribute('href') === '#main') { event.preventDefault(); $('#main').focus(); return; }
       if (anchor?.getAttribute('href').startsWith('#/')) { event.preventDefault(); navigate(anchor.getAttribute('href').slice(1)); return; }
-      if (anchor && !anchor.getAttribute('href').startsWith('#') && anchor.getAttribute('href') !== 'tutor-verification-guidelines.pdf' && hasUnsaved()) {
+      if (anchor && !anchor.getAttribute('href').startsWith('#') && anchor.getAttribute('href') !== 'tutor-verification-guidelines.pdf' && anchor.target!=='_blank' && hasUnsaved()) {
         event.preventDefault(); const href = anchor.href; confirmDiscard(() => { clearDraftEdits(); location.href = href; }); return;
       }
       const control = event.target.closest('[data-action]');
@@ -1160,19 +1043,13 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       event.preventDefault();
       const action = control.dataset.action;
       if (state.busy) return;
+      if(action==='open-learner-mode'||action==='open-tutor-mode'){window.open(authDestination(action==='open-tutor-mode'&&!verified()?'mode-restricted':'mode'),'_blank','noopener');return;}
+      if(action==='trial-handoff'){const app=classApplications.find(item=>item.id===control.dataset.application);if(!isTutor()||app?.status!=='selected_for_trial'||!hasTwoTrialDays(app))return;const detail={applicationId:app.id,options:trialWindows(app)};state.lastTrialHandoff=detail;window.dispatchEvent(new CustomEvent('tutor:trial-handoff',{detail}));$('#handoff-status').textContent='Điểm chuyển giao UC-17 · '+app.id+' · Chưa nối prototype của người phụ trách. Không tạo hay thay đổi lịch.';$('#demo-tools').open=true;return;}
       if(action==='toggle-account'||action==='toggle-menu'){const mobile=action==='toggle-menu',panel=document.getElementById(mobile?'mobile-menu':'account-menu'),opening=panel.hidden;closeNavigation();panel.hidden=!opening;control.setAttribute('aria-expanded',String(opening));if(opening)panel.querySelector('a,button')?.focus();else control.focus();return;}
-      if(action==='auth-signin'){state.authPrompt=null;closeDialog();state.persona='guest';state.scenario='normal';navigate('/sign-in?next='+encodeURIComponent(state.authReturn||'/application'),true);return;}
-      if(action==='signout'){clearPrivateSession();state.persona='guest';state.role='learner';state.scenario='normal';navigate('/home',true);return;}
       if(action==='check-submission'){const op=state.pendingSubmission;if(!op||op.checking)return;op.checking=true;render();setTimeout(()=>{if(state.pendingSubmission!==op)return;op.checking=false;if(op.scenario==='unknown-unresolved'){op.message='Hiện vẫn chưa xác định được kết quả gửi.';render();return;}state.pendingSubmission=null;state.scenario='normal';if(op.scenario==='unknown-saved'){op.operation();state.operationRef=null;}else{state.actionError='Đã kiểm tra: chưa ghi nhận hồ sơ. Bạn có thể gửi lại với mã '+op.ref+'.';state.retry=()=>submitApplication();render();}},450);return;}
       if (action === 'close-dialog') { closeDialog(); return; }
       if (action === 'discard') { const next = state.discardAction; closeDialog(); next?.(); return; }
       if (action === 'help') { openDialog('Hỗ trợ hồ sơ gia sư', '<div class="stack"><p>Chọn minh chứng phù hợp với quá trình học tập hoặc giảng dạy. Kiểm tra tên, thông tin và độ rõ của tệp trước khi gửi.</p><p class="secondary">Sau khi gửi, mở Tài khoản → Trạng thái xác minh để theo dõi quyết định và phản hồi của quản trị viên.</p></div>'); return; }
-      if (action === 'role-tutor' || action === 'enter-tutor') {
-        if (!verified()) { openDialog('Xác minh hồ sơ để mở chế độ Gia sư', '<p>Gửi hồ sơ và minh chứng để quản trị viên xét duyệt. Bạn có thể kiểm tra tiến trình từ Tài khoản.</p><div class="dialog-actions">' + button('Đóng', 'close-dialog') + link('Trạng thái xác minh', '/verification', true) + '</div>'); return; }
-        const enter = () => { clearDraftEdits(); closeDialog(); state.role = 'tutor'; navigate('/profile', true); };
-        if (hasUnsaved()) confirmDiscard(enter); else enter(); return;
-      }
-      if (action === 'role-learner') { const change = () => { clearDraftEdits(); state.role = 'learner'; navigate('/calendar', true); }; if (hasUnsaved()) confirmDiscard(change); else change(); return; }
       if (action === 'cancel-application') { navigate('/verification'); return; }
       if (action === 'cancel-profile') { navigate('/profile'); return; }
       if (action === 'application-back') { state.step = Math.max(1, state.step - 1); state.errors = {}; state.actionError = ''; render(true); return; }
@@ -1194,24 +1071,10 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (action === 'previous-week') { state.weekOffset--; render(); return; }
       if (action === 'next-week') { state.weekOffset++; render(); return; }
       if (action === 'today') { state.weekOffset = 0; render(); return; }
-      if (action.startsWith('confirm-trial-')) { updateLesson(action.slice(8), 'confirmed', control); return; }
-      if (action.startsWith('request-trial-')) { const id = action.slice(8); openDialog('Yêu cầu đổi giờ học thử', '<form id="request-form" data-id="' + id + '"><div class="field"><label for="reason">Lời nhắn cho gia sư (tùy chọn)</label><textarea id="reason" name="reason" maxlength="1000" placeholder="Chia sẻ lý do hoặc thời gian phù hợp hơn"></textarea></div><div class="dialog-actions">' + button('Quay lại', 'close-dialog') + '<button class="btn primary">Gửi yêu cầu đổi giờ</button></div></form>', '#reason'); return; }
-      if (action.startsWith('cancel-trial-')) {
-        const lesson = state.lessons.find(item => item.id === action.slice(7));
-        openDialog('Hủy lịch học thử?', '<p><strong>' + escapeHtml(lesson.title) + '</strong></p><p class="section-gap">' + dateLabel(lesson.date) + ' · ' + lesson.start + '–' + lesson.end + ' (UTC+7)</p><p class="secondary section-gap">Xác nhận hủy buổi học thử này trong lịch của gia sư và người học.</p><div class="dialog-actions">' + button('Giữ lịch', 'close-dialog') + button('Hủy lịch học thử', 'do-cancel-' + lesson.id, 'destructive') + '</div>', '#dialog-body [data-action="close-dialog"]'); return;
-      }
-      if (action.startsWith('do-cancel-')) { updateLesson(action.slice(10), 'cancelled', control); return; }
       if (action === 'retry-save') { state.retry?.(); return; }
-      if (action === 'sign-in') { requestSignIn(state.route); return; }
       if (action === 'retry-load' || action === 'retry-document') { state.scenario = 'normal'; closeDialog(); render(); return; }
-      if (action === 'avatar') {
-        state.avatarDraft = ''; state.avatarRemoved = false;
-        openDialog('Ảnh đại diện tài khoản', '<h3>Ảnh hiện tại</h3><div class="large-avatar">'+(state.avatar?'<img src="'+state.avatar+'" alt="Ảnh hiện tại">':'MA')+'</div><h3>Ảnh mới</h3><div class="large-avatar" id="avatar-preview">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện hiện tại">' : 'MA') + '</div><div class="field"><label for="avatar-file">Chọn ảnh mới</label><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="avatar-hint avatar-error"><span class="hint" id="avatar-hint">JPG, PNG hoặc WebP · Tối đa 5 MB.</span><span class="error-text" id="avatar-error" role="alert"></span></div><div class="dialog-actions">' + button('Xóa ảnh', 'remove-avatar', 'plain destructive') + button('Hủy', 'close-dialog') + button('Lưu ảnh', 'save-avatar', 'primary') + '</div>'); return;
-      }
-      if (action === 'remove-avatar') { state.avatarRemoved = true; state.avatarDraft = ''; $('#avatar-preview').textContent = 'MA'; return; }
-      if (action === 'save-avatar') { state.avatar = state.avatarRemoved ? '' : state.avatarDraft || state.avatar; closeDialog(); render(); toast('Đã cập nhật ảnh đại diện'); return; }
       if (action === 'sample-pending') { const apply = () => { clearDraftEdits(); state.application = sampleApplication(); state.role = 'learner'; state.scenario = 'normal'; state.queueStatus = 'pending'; navigate(isAdmin() ? '/admin' : '/verification', true); }; if (hasUnsaved()) confirmDiscard(apply); else apply(); return; }
-      if (action === 'reset') { confirmDiscard(() => { clearDraftEdits(); state.application = null; state.approvedVerification = null; state.persona = 'applicant'; state.role = 'learner'; state.scenario = 'normal'; state.profile = { ...sampleProfile }; state.lessons = initialLessons(); state.avatar = ''; state.proposal = null; state.weekOffset = 0; state.queueSearch = ''; state.queueStatus = 'pending'; navigate('/application', true); }); }
+      if (action === 'reset') { confirmDiscard(() => { clearDraftEdits(); state.application = null; state.approvedVerification = null; state.persona = 'applicant'; state.role = 'learner'; state.scenario = 'normal'; state.profile = { ...sampleProfile }; state.lessons = initialLessons(); state.avatar = ''; state.weekOffset = 0; state.queueSearch = ''; state.queueStatus = 'pending'; navigate('/application', true); }); }
     });
     $('#dialog').addEventListener('cancel',event=>{event.preventDefault();closeDialog();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#dialog').open){const action=$('#mobile-menu')&&!$('#mobile-menu').hidden?'toggle-menu':$('#account-menu')&&!$('#account-menu').hidden?'toggle-account':null;if(action){closeNavigation();document.querySelector('[data-action="'+action+'"]')?.focus();}}});
@@ -1238,26 +1101,12 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         state.discardAction = () => { state.activeVerification = false; state.pendingProfile = null; state.updatePurpose = false; clear?.(); };
       }
     });
-    const previousCalendar = calendarPage;
-    calendarPage = function() {
-      if (state.role === 'learner' && state.persona !== 'learner') return pageBanner('Lịch học của tôi', 'Chế độ Người học · Cùng tài khoản') + emptyCalendar('Bạn chưa có lịch học với vai trò Người học', 'Tìm gia sư hoặc đăng yêu cầu học trong chế độ Người học.', '<a class="btn primary" href="prototype-san-hoc-tap-chi-hoc-duong.html">Tìm gia sư</a>');
-      return previousCalendar();
-    };
-    const previousLesson = lessonPage;
-    lessonPage = id => state.role === 'learner' && state.persona !== 'learner'
-      ? accessPage('Lịch này thuộc vai trò giảng dạy', 'Chuyển sang chế độ Gia sư để quản lý lịch dạy.', button('Chuyển sang Gia sư','enter-tutor','primary'))
-      : previousLesson(id);
-    const previousUpdateLesson = updateLesson;
-    updateLesson = function(id, status, source, reason = '') {
-      if (state.role === 'learner' && state.persona !== 'learner') return;
-      return previousUpdateLesson(id, status, source, reason);
-    };
     document.addEventListener('submit', event => {
       if (event.target.id !== 'profile-form' || state.profileStep !== 3) return;
       event.preventDefault(); event.stopImmediatePropagation();
       if (state.busy || !validateForm(event.target)) { render(); return; }
       const draft = { ...state.profileDraft };
-      const review = ['subjects','levels','experience','methods','strengths'].some(key => draft[key] !== state.profile[key]);
+      const review = reviewedProfileFields.some(key => draft[key] !== state.profile[key]);
       saveAction('lưu hồ sơ', () => {
         if (!isTutor()) return;
         if (review) {
@@ -1281,8 +1130,8 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     adminReview = function() {
       const comparison = state.pendingProfile && state.application?.purpose === 'update'
         ? '<section class="panel section-gap"><h2>Đối chiếu cập nhật hồ sơ</h2>' + dataList(
-            ['subjects','levels','experience','methods','strengths','rate','formats','areas'].map(key =>
-              [({ subjects:'Môn dạy',levels:'Cấp học',experience:'Kinh nghiệm',methods:'Phương pháp',strengths:'Điểm mạnh',rate:'Học phí',formats:'Hình thức',areas:'Khu vực' })[key],
+            [...reviewedProfileFields,'rate','formats','areas'].map(key =>
+              [({ subjects:'Môn dạy',levels:'Cấp học',experience:'Kinh nghiệm',introduction:'Giới thiệu',methods:'Phương pháp',strengths:'Điểm mạnh',rate:'Học phí',formats:'Hình thức',areas:'Khu vực' })[key],
                'Đang công khai: ' + state.profile[key] + '\nBản cập nhật: ' + state.pendingProfile[key], true])) + '</section>'
         : '';
       return previousAdminReview() + comparison + (state.application?.subjectEvidenceRequired ? '<section class="panel section-gap stack"><h2>Minh chứng môn dạy mới</h2>' + (state.application.subjectEvidence?.length ? fileList(state.application.subjectEvidence,false,state.application.files) : alertBox('Chờ bổ sung minh chứng môn dạy','Gia sư cần bổ sung tệp trước khi Admin phê duyệt.','warning')) + '</section>' : '');
@@ -1320,17 +1169,15 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       const app = classApplications.find(item => item.id === id);
       if (!app) return accessPage('Không tìm thấy ứng tuyển', 'Mở lại ứng tuyển của tôi.', link('Quay lại','/applications'));
       const windows = trialWindows(app);
-      return pageBanner('Khung giờ học thử', 'Các khung giờ còn hiệu lực phải thuộc ít nhất hai ngày rảnh khác nhau (UTC+7).') +
+      return pageBanner('Khung giờ học thử', 'Xem các khung giờ còn hiệu lực phụ huynh đã đăng (UTC+7).') +
         '<section class="panel form-shell stack"><h2>' + escapeHtml(app.title) + '</h2>' +
         dataList([['Người học',app.learner],['Trạng thái',app.status === 'selected_for_trial' ? 'Được chọn để học thử' : 'Chờ lựa chọn']]) +
-        (hasTwoTrialDays(app) ? windows.map(window => alertBox(dateLabel(window.date), window.start + '–' + window.end + ' (UTC+7)')).join('') : alertBox('Chưa đủ hai ngày rảnh khác nhau','Phụ huynh cần gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày khác nhau. Hai khung cùng ngày chỉ tính là một ngày.')) +
+        (windows.length ? windows.map(window => alertBox(dateLabel(window.date), window.start + '–' + window.end + ' (UTC+7)')).join('') : alertBox('Chưa có khung giờ còn hiệu lực','Phụ huynh cần cập nhật thời gian phù hợp.')) +
+        (!hasTwoTrialDays(app) ? alertBox('Chưa đủ điều kiện chọn giờ học thử','Để chọn giờ học thử, phụ huynh cần gửi khung giờ còn hiệu lực thuộc ít nhất hai ngày khác nhau. Hai khung cùng ngày chỉ tính là một ngày.') : '') +
         '<div class="actions">' + link('Quay lại','/applications') +
-        (hasTwoTrialDays(app) && app.status === 'selected_for_trial' ? link('Chọn giờ học thử','/proposal/' + id,true) : '') +
+        (hasTwoTrialDays(app) && app.status === 'selected_for_trial' ? button('Chọn giờ học thử','trial-handoff','primary','data-application="'+escapeHtml(id)+'"') : '') +
         '</div></section>';
     }
-    const previousProposal = proposalPage;
-    proposalPage = id => alertBox('Chọn và xác nhận giờ học thử', 'Phụ huynh gửi ít nhất hai khung giờ → Gia sư chọn một → Hệ thống thông báo → Phụ huynh xác nhận.') + previousProposal(id);
-
     function documentSummary(app) {
       return app?.documents ? '<section class="panel section-gap stack"><h2>Danh mục giấy tờ đã nộp</h2>' + dataList(Object.entries(app.documents).map(([key, files]) => [files[0]?.documentLabel || ({id_front:'CCCD mặt trước',id_back:'CCCD mặt sau',enrollment:'Thẻ / xác nhận đang theo học',academic:'Bảng điểm / tài liệu học tập',qualification:'Bằng cấp / chứng chỉ / xác nhận công tác',experience:'Minh chứng kinh nghiệm'})[key] || key,files.map(file => file.name).join(', ')]).concat(app.experienceClaim ? [['Nơi giảng dạy',app.teachingPlace],['Thời gian giảng dạy',app.teachingPeriod]] : [])) + '</section>' : '';
     }
@@ -1470,7 +1317,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       const label = {pending:'Đang chờ duyệt',approved:'Đã được duyệt',rejected:'Bản cập nhật bị từ chối'}[app.status];
       return pageBanner('Trạng thái xác minh','Theo dõi xác minh hiện tại và yêu cầu cập nhật riêng biệt.') +
         '<div class="status-layout"><section class="panel accent-panel stack"><h2>Xác minh hiện tại</h2>' + badge(verified() ? 'approved' : 'none',current) +
-        '<p class="hint">Quyết định đã được phê duyệt cho tài khoản.</p>' + dataList([['Người duyệt',state.approvedVerification?.reviewer || 'Nguyễn Thúy Hiền'],['Thời điểm',state.approvedVerification?.decidedAt || 'Theo hồ sơ đã duyệt']]) + button('Vào chế độ Gia sư','enter-tutor','primary') +
+        '<p class="hint">Quyết định đã được phê duyệt cho tài khoản.</p>' + dataList([['Người duyệt',state.approvedVerification?.reviewer || 'Nguyễn Thúy Hiền'],['Thời điểm',state.approvedVerification?.decidedAt || 'Theo hồ sơ đã duyệt']]) + ownerLink('Vào chế độ Gia sư',authDestination('mode'),true) +
         '</section><section class="panel stack"><h2>Yêu cầu cập nhật</h2>' + badge(app.status,label) + dataList([['Ngày gửi',app.submittedAt],['Quyết định / thời điểm',app.decidedAt || 'Chờ quản trị viên']]) +
         (app.feedback ? alertBox('Phản hồi về bản cập nhật',app.feedback,'warning') : '') +
         '<div class="actions">' + (app.status === 'rejected' ? button('Chỉnh sửa và gửi lại','resubmit','primary') : link('Xem hồ sơ cập nhật','/application/receipt')) + '</div></section></div>';
@@ -1478,7 +1325,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     render();
 
 
-    // Tutor-owned five-step application; the public home remains a navigation fixture.
+    // Tutor-owned five-step application; external modules are delegated, not rendered here.
     const threeStepApplication=applicationPage;
     const teachingDefaults=()=>({subjects:'',levels:'',formats:'Trực tuyến',areas:'',rate:'',introduction:'',methods:'',strengths:''});
     function teachingFields(d){return field('subjects','Môn nhận dạy',d.subjects,{hint:'Có thể chọn nhiều môn, phân cách bằng dấu phẩy.'})+field('levels','Khối / lớp nhận dạy',d.levels,{hint:'Ví dụ: Lớp 8, Lớp 9.'})+field('formats','Hình thức giảng dạy',d.formats,{options:[['Trực tuyến','Trực tuyến'],['Trực tiếp','Trực tiếp'],['Trực tuyến và trực tiếp','Trực tuyến và trực tiếp']]})+field('areas','Khu vực giảng dạy',d.areas,{required:d.formats!=='Trực tuyến',hint:d.formats==='Trực tuyến'?'Chọn hình thức dạy trực tiếp để chọn khu vực.':'Nhập các khu vực có thể nhận dạy.'})+field('rate','Học phí mong muốn (₫/giờ)',d.rate,{type:'number'});}
@@ -1492,7 +1339,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if(step===1){const e=evidenceDraft();body+='<div class="fields section-gap">'+field('institution','Trường / đơn vị',e.institution)+field('detail','Thông tin học tập / chuyên môn',e.detail,{multiline:true})+'</div>';}
       if(step===2)body='<h2>Thông tin giảng dạy</h2><div class="fields section-gap">'+teachingFields(d)+'</div>';
       if(step===3)body='<h2>Giới thiệu và cách giảng dạy</h2><div class="stack section-gap">'+field('introduction','Giới thiệu bản thân',d.introduction,{multiline:true})+field('methods','Phương pháp giảng dạy',d.methods,{multiline:true})+field('strengths','Điểm mạnh trong giảng dạy',d.strengths,{multiline:true,required:false})+'</div><p class="hint section-gap">Kinh nghiệm và minh chứng liên quan được kê khai tại bước Minh chứng.</p>';
-      if(step===5){const cut=body.indexOf('<div class="section-gap"><strong>');if(cut>=0)body=body.slice(0,cut);body+='<section class="review-group"><h3>Thông tin giảng dạy</h3>'+dataList([['Môn',d.subjects],['Khối / lớp',d.levels],['Hình thức',d.formats],['Khu vực',d.formats==='Trực tuyến'?'Không áp dụng':d.areas],['Học phí mong muốn',money(Number(d.rate))],['Giới thiệu',d.introduction],['Phương pháp',d.methods],['Điểm mạnh',d.strengths]])+'</section>'+groupedEvidence();}
+      if(step===5){const cut=body.indexOf('<div class="section-gap"><strong>');if(cut>=0)body=body.slice(0,cut);body+='<section class="review-group"><h3>Thông tin giảng dạy</h3>'+dataList([['Môn',d.subjects],['Khối / lớp',d.levels],['Hình thức',d.formats],['Khu vực',d.formats==='Trực tuyến'?'Không áp dụng':d.areas],['Học phí mong muốn',money(Number(d.rate))],['Giới thiệu',d.introduction],['Phương pháp',d.methods],['Điểm mạnh',d.strengths]])+'</section>'+(applicantGroup()==='professional_group'&&state.draft.experienceClaim?'<section class="review-group"><h3>Kinh nghiệm đã kê khai</h3>'+dataList([['Nơi giảng dạy',state.draft.teachingPlace],['Thời gian giảng dạy',state.draft.teachingPeriod]])+button('Sửa kinh nghiệm','application-step-4','plain')+'</section>':'')+groupedEvidence();}
       html=html.slice(0,start)+'<p class="hint">Bước '+step+'/5</p>'+body+html.slice(end);html=html.replace(/>Gửi hồ sơ xét duyệt<|>Tiếp tục →</g,step===5?'>Gửi hồ sơ xét duyệt<':'>Tiếp tục →<');return html;
     };
     const oldProfileEditor=profileEditor;
