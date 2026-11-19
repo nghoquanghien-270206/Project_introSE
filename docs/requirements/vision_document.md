@@ -19,7 +19,7 @@ However, both sides face big issues with the current options:
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
 * **Verified Tutor Profiles:** Admins check student cards and qualifications before publishing any tutor profile.
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and book trial lessons.
-* **Fair Fees & 30-Day Insurance:** Tutors can choose to pay 30% upfront or 35% after trial lessons via VietQR. If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest.
+* **Fair Fees & 30-Day Insurance:** Tutors choose between a 30% prepaid commission or a 35% postpaid option with a 100,000 VND commitment deposit (reimbursed upon timely fee payment within 24 hours of first lesson confirmation). If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest under the 30-Day Class Insurance policy.
 * **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant helps student tutors turn rough notes into clean bios.
 * **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
@@ -50,7 +50,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
 | **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
-| **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (paying only after trial lessons), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
+| **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (with a 100,000 VND commitment deposit and 24-hour continuation window after the first lesson), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
 
 ### 2.2. Product Position Statement
 
@@ -61,7 +61,7 @@ However, both sides face big issues with the current options:
 | **The product name** | **TutorBridge** |
 | **That** | Is a web platform featuring verified student profiles, flexible commission options, and a clear 30-day class insurance policy. |
 | **Unlike** | Traditional tutoring agencies that force upfront payment without trial protection, and unmoderated Facebook/Zalo groups with fake profiles and no dispute support. |
-| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers a choice between 30% prepaid or 35% postpaid fees for tutors, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
+| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers flexible fee choices for tutors (30% prepaid or 35% postpaid with a refundable 100,000 VND commitment deposit), guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
 
 ---
 
@@ -81,7 +81,7 @@ However, both sides face big issues with the current options:
 | User Role | Description | Main Actions on the Platform |
 | :--- | :--- | :--- |
 | **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views verified credentials, chats with tutors, submits weekly free time slots for trial lessons, and leaves reviews after class. |
-| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, picks a fee option (30% prepaid or 35% postpaid), selects trial dates from the learner's available time slots, and requests refunds if a class stops early. |
+| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, picks a fee option (30% prepaid or 35% postpaid with a 100,000 VND deposit), selects trial dates from the learner's available time slots, and requests refunds if a class stops early. |
 | **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks VietQR payments, and handles refund requests under the 30-day insurance rule. |
 
 ### 3.3. User Environment
@@ -99,7 +99,7 @@ However, both sides face big issues with the current options:
 | **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student ID and qualifications before any profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
-| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay 35% fee only after completing 1 successful trial lesson. |
+| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay a small 100,000 VND deposit to unlock contact details, then confirm continuation within 24h and settle the 35% fee after the first lesson to receive a full deposit refund. |
 | **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
 | **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Learners submit at least 2 free days and times per week, tutors pick a suitable slot on their interface, and the system notifies the learner to confirm the trial schedule. |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
@@ -181,10 +181,11 @@ When posting a class request or booking a trial lesson, learners submit their we
 * View upcoming trial sessions, request rescheduling, or cancel bookings on a shared calendar.
 
 #### 5.1.5. Fee Settlement & Class Insurance
-Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid option before receiving student contact info or a 35% postpaid option after completing the trial lesson, with automated email notifications sent for payment receipts and class confirmations. If a class stops early within the first 30 days due to objective reasons, the platform calculates a fair refund by only charging commission on sessions actually taught. This protects student tutors from financial loss while maintaining a transparent revenue model.
-* Select a commission payment plan: **30% prepaid** (before receiving learner contact info) or **35% postpaid** (settled after the trial session).
-* Generate dynamic VietQR codes for commission fee payment and verify transaction status.
-* Send automated email receipts for completed payments and class confirmation updates.
+Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid plan before receiving student contact info, or a 35% postpaid plan requiring a 100,000 VND commitment deposit before contact release. For postpaid matches, the tutor confirms continuation within 24 hours after the first lesson ends and settles the 35% fee within 15 minutes to trigger an automated full reimbursement of the 100,000 VND deposit. If a class stops early within the first 30 days due to objective reasons, the platform calculates a fair refund under the 30-Day Class Insurance policy by only charging commission on sessions actually taught. This protects student tutors from financial loss while maintaining a transparent, sustainable revenue model.
+* Select a commission payment plan: **30% prepaid** (full payment before contact release) or **35% postpaid** (100,000 VND commitment deposit before contact release, followed by 35% fee settlement and full deposit refund upon continuation confirmation).
+* Enforce a strict **24-hour continuation-confirmation window** post-lesson and a **15-minute fee payment window** for postpaid matches.
+* Generate dynamic VietQR codes for commission fee and deposit payments and verify transaction status.
+* Send automated email receipts for completed payments, class confirmations, and deposit return notifications.
 * Calculate pro-rata refunds under the **30-Day Class Insurance** policy if a class ends early within the first month (`Refund = Fee Paid - Commission Rate * Sessions Taught * Fee per Session`).
 * Process refund transfers back to the tutor via VietQR.
 
@@ -268,17 +269,18 @@ flowchart TD
     F --> D
     E -->|Yes| G{"Tutor Selects<br/>Brokerage Fee Plan"}
 
-    G -->|"Prepaid 30%"| H["Pay via VietQR Before<br/>Contact Release & Email Receipt"]
-    H --> I["Release Learner Contact Details<br/>& Conduct Trial Lesson"]
-    G -->|"Postpaid 35%"| I
+    G -->|"Prepaid 30%"| H["Pay 30% via VietQR Before<br/>Contact Release & Email Receipt"]
+    G -->|"Postpaid 35%"| H2["Pay 100.000 VND Deposit via VietQR<br/>Before Contact Release"]
+    H --> I["Release Learner Contact Details<br/>& Conduct Trial / First Lesson"]
+    H2 --> I
 
-    I --> J{"Class Confirmed<br/>After Trial?"}
-    J -->|No| K["Matching Continues<br/>(Remaining Tutors Stay Pending)"]
+    I --> J{"First Lesson Held &<br/>Class Continued?"}
+    J -->|No / Dispute| K["Matching Continues / Deposit Arbitrated<br/>(Remaining Tutors Stay Pending)"]
     K --> C
-    J -->|Yes| L["Mark Class as Filled & Email<br/>Remaining Pending Tutors"]
+    J -->|Yes| L["Tutor Confirms Continuation (within 24h)<br/>& Class Marked Filled"]
     L --> M{"Selected Fee Plan?"}
     M -->|"Prepaid 30% (Already Paid)"| O["Send Class Confirmation Email"]
-    M -->|"Postpaid 35%"| N["Pay via VietQR After Trial<br/>& Send Email Receipt"]
+    M -->|"Postpaid 35%"| N["Pay 35% Fee via VietQR (within 15m)<br/>& Refund 100.000 VND Deposit within 24h"]
     N --> O
     O --> P([End])
 ```
@@ -290,11 +292,13 @@ flowchart TD
 3. A tutor chooses a time from the learner's availability and proposes a trial lesson. The learner confirms the proposed schedule, or the tutor revises it.
 4. **Before the trial lesson**, the tutor selects a brokerage fee plan:
    * **Prepaid 30%:** The tutor pays via VietQR before the system releases the learner's contact details. The system records the payment and sends an email receipt.
-   * **Postpaid 35%:** The tutor chooses to pay after the trial lesson. The system releases the learner's contact details without requiring an upfront payment.
-5. After the relevant contact details are released, the tutor and learner proceed with the scheduled trial lesson. They then confirm whether the class will continue. If it is not confirmed, the application remains pending or matching continues.
-6. If the class is successfully confirmed, the system marks the class as filled and emails the remaining pending tutors that the position has been taken.
-7. For the **postpaid 35%** plan, the tutor pays via VietQR after the trial lesson, and the system records the payment and sends an email receipt. For the **prepaid 30%** plan, no additional payment is required at this stage.
-8. The system sends the class confirmation email.
+   * **Postpaid 35%:** The tutor pays a **100,000 VND commitment deposit** via VietQR before contact details are released.
+5. After the relevant contact details are released, the tutor and learner proceed with the scheduled trial or first lesson.
+6. Following the lesson:
+   * If the tutor or learner chooses not to continue, the tutor records non-continuation (or files a dispute), and matching continues while the deposit is handled under arbitration rules.
+   * If both parties agree to continue, the tutor confirms continuation in the app within a strict **24-hour deadline** (`continuation_due_at`), and the system marks the class as filled, notifying reserve tutors.
+7. For the **postpaid 35%** plan, confirming continuation immediately opens a **15-minute fee payment window** to settle the full 35% brokerage fee via VietQR. Once reconciled, the system automatically schedules and issues a **full refund of the 100,000 VND commitment deposit** within 24 hours to the tutor's verified payout account. For the **prepaid 30%** plan, no additional fee payment is needed.
+8. The system sends the final class confirmation email to all stakeholders.
 
 ---
 
