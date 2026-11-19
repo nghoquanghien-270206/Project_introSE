@@ -27,3 +27,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
 .skip{z-index:110}.demo-tools{border-color:var(--line)}.demo-tools summary{font-weight:700}
 @media(max-width:1023px){h1,.hero h1{font-size:24px}.profile-layout{grid-template-columns:240px minmax(0,1fr)}.review-layout{grid-template-columns:1fr}}
 @media(max-width:767px){.brand{font-size:20px}.page-banner{padding:24px}.profile-layout,.status-layout,.fields,.lesson-grid{grid-template-columns:1fr}.form-actions{flex-direction:column;align-items:stretch}.form-actions>.actions{display:grid;gap:12px;margin:0;width:100%}.form-actions .btn{width:100%}.steps button{font-size:14px}.step-number{font-size:14px}.dialog-actions{flex-direction:column}.dialog-actions .btn{width:100%}dialog .dialoghead{padding:20px 20px 16px}#dialog-body{padding:0 20px 20px}.calendar-week{display:none}.calendar-week+.lesson-list{display:block!important}}
+
+.steps{grid-template-columns:repeat(5,minmax(0,1fr))}.steps button{white-space:normal;text-align:left}.inactive-area input{opacity:.55;cursor:not-allowed;background:var(--soft)}.evidence-review img{max-width:96px;max-height:72px;object-fit:contain}@media(max-width:767px){.steps{grid-template-columns:1fr}.steps li:not(.current){display:none}}
+
+.review-group{margin-top:24px}

@@ -29,7 +29,7 @@ The script regenerates only the Tutor-owned images named in `screenshots.json`, 
 
 Verified in Chrome headless:
 
-- 58 feature-owned screenshots, with no browser runtime errors.
+- 70 distinct feature-owned screenshots, with no browser runtime errors.
 - Applicant/Tutor/Admin layouts at 390, 768, 1,024 and 1,440 px without page-wide horizontal overflow; compact navigation below 1,024 px.
 - Shared local font rendering, 14 px status/step labels, keyboard disclosure behavior and one header/main landmark.
 - Guest action and direct private URL protection; modal cancel/Escape, source-focus restoration, full-viewport backdrop and background scroll lock.
@@ -39,3 +39,17 @@ Verified in Chrome headless:
 - A bounded 200% text-enlargement check on the Admin home/header. This is not a full accessibility certification.
 
 These checks exercise a local prototype. They do not verify real authentication, APIs, database persistence, server authorization or production end-to-end integration.
+
+The registration flow now has five steps. Online-only teaching disables areas while preserving the draft choice; offline or mixed teaching requires an area. Review files are grouped by evidence category. Public home content is navigation scaffolding, is not captured by this task and is not a specified Tutor screen. Desired tuition stays hourly; no headline or separate teaching-address field is collected.
+
+## Five-step registration walkthrough
+
+The UC-07 specification now presents all five screens in order with one consistent sample application: personal/academic information, teaching details, introduction/methods, categorized evidence, and final review. Each step has a full-page desktop image and an expandable full-page mobile image. No public home or teammate-owned screen is included.
+
+To regenerate only these ten images, using the browser/tooling environment above:
+
+```powershell
+node docs/analysis-and-design/tutor-profile-ui/capture-and-check.cjs --registration-only
+```
+
+This mode checks progression through the five actual screens, overflow and browser errors, keeps the sample unsubmitted and merges its ten entries into the existing screenshot manifest. It does not rerun the full regression suite.

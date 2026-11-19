@@ -4,7 +4,7 @@ const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.TUTOR_UI_QA_MODULES ? path.join(process.env.TUTOR_UI_QA_MODULES,'playwright-core') : 'playwright-core');
 
-const workspace = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname,'../../..');
+const workspace = process.argv[2] && !process.argv[2].startsWith('--') ? path.resolve(process.argv[2]) : path.resolve(__dirname,'../../..');
 const output = path.join(workspace, 'docs', 'images', 'tutor-profile-and-schedule');
 const prototype = path.join(workspace, 'docs', 'analysis-and-design', 'prototype-tutor-profile-and-schedule.html');
 const baseUrl = pathToFileURL(prototype).href;
@@ -76,6 +76,7 @@ function samplePdf() {
       await page.waitForFunction(() => !state.busy);
     }
     async function snap(name, description) {
+      if(name.includes('sign-in-required'))await page.evaluate(()=>{if(document.querySelector('#dialog').open)closeDialog();state.persona='guest';history.replaceState(null,'','#/application');render();});
       await page.locator('#toast').evaluate(e=>e.hidden=true);
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -101,11 +102,25 @@ function samplePdf() {
       await page.locator('#institution').fill('Đại học Khoa học Tự nhiên, ĐHQG-HCM');
       await page.locator('#detail').fill('Sinh viên ngành Công nghệ thông tin');
     }
-    const applicationNext = () => page.locator('#application-form button[type="submit"]').click();
+    const applicationNext=async()=>{if(await page.locator('#name').count()&&await page.locator('#name').inputValue()){await evidenceDetails();}await page.locator('#application-form button[type="submit"]').click();if(await page.evaluate(()=>state.step===2)){await page.locator('#subjects').fill('Toán');await page.locator('#levels').fill('Lớp 9');await page.locator('#rate').fill('200000');await page.locator('#application-form button[type=submit]').click();await page.locator('#introduction').fill('Giới thiệu gia sư');await page.locator('#methods').fill('Giải thích và luyện tập');await page.locator('#strengths').fill('Kiên nhẫn');await page.locator('#application-form button[type=submit]').click();}};
 
+    async function captureRegistrationSteps(){
+      await fresh();await fillPersonal();await evidenceDetails();
+      const next=()=>page.locator('#application-form button[type=submit]').click();
+      async function stepShot(number){assert.equal(await page.evaluate(()=>state.step),number);for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await snap('uc07-step-'+String(number).padStart(2,'0')+(width===390?'-mobile':'-desktop'),'Registration step '+number+' of 5, '+width+' px; same sample application.');}await page.setViewportSize({width:1440,height:1000});}
+      await stepShot(1);await next();
+      await page.locator('#subjects').fill('Toán, Tin học');await page.locator('#levels').fill('Lớp 8, Lớp 9');await page.locator('#formats').selectOption('Trực tuyến và trực tiếp');await page.locator('#areas').fill('Quận 5, Quận 10');await page.locator('#rate').fill('200000');await stepShot(2);await next();
+      await page.locator('#introduction').fill('Sinh viên Công nghệ thông tin, đồng hành cùng học sinh THCS.');await page.locator('#methods').fill('Kiểm tra kiến thức nền, giải thích từng bước và luyện bài theo mục tiêu học tập.');await page.locator('#strengths').fill('Kiên nhẫn, giải thích dễ hiểu và theo sát tiến bộ của học viên.');await stepShot(3);await next();
+      for(const id of ['id_front','id_back','enrollment','academic']){await page.locator('#doc-'+id).setInputFiles({name:id+'-mau.pdf',mimeType:'application/pdf',buffer:samplePdf()});await page.waitForFunction(()=>!state.uploading);}await stepShot(4);await next();await stepShot(5);
+      assert.equal(await page.evaluate(()=>state.application),null,'Capture must not submit the sample application');
+    }
+    await captureRegistrationSteps();
+    if(process.argv.includes('--registration-only')){
+      assert.deepEqual(errors,[]);const manifest=path.join(__dirname,'screenshots.json');const previous=JSON.parse(await fs.readFile(manifest,'utf8'));await fs.writeFile(manifest,JSON.stringify([...new Map([...previous,...screenshots].map(x=>[x.file,x])).values()],null,2)+'\n');console.log(JSON.stringify({captured:screenshots.length,runtimeErrors:errors,result:'PASS'},null,2));return;
+    }
     await fresh();
     await fillPersonal();
-    await snap('uc07-personal-information', 'UC-07 basic flow, step 1: personal information in the three-step application.');
+    await snap('uc07-personal-information', 'UC-07 basic flow, step 1: personal information in the five-step application.');
     await applicationNext();
     await evidenceDetails();
     for (const id of ['id_front','id_back','enrollment','academic']) {
@@ -246,7 +261,7 @@ function samplePdf() {
     await page.evaluate(()=>{state.role='learner';navigate('/calendar',true);});await snap('uc11-study-mode','Same account in Learner Mode.');
 
     // Current public entry and the shared sign-in prompt, not a redesigned Auth feature.
-    await fresh();await persona('guest');await snap('uc07-guest-entry','Public entry without private form.');
+    await fresh();await persona('guest');
     await page.locator('main a[href="#/application"]').click();assert.equal(await page.locator('#application-form').count(),0);assert.equal(await page.locator('#dialog-title').innerText(),'Yêu cầu đăng nhập');await snap('uc07-sign-in-required','Sign-in-required modal preserves the public source page.');
     await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>state.route),'/home');
     await page.locator('main a[href="#/application"]').click();await clickAction('auth-signin');await page.locator('#login-email').fill('minhanh@example.com');await page.locator('#login-password').fill('Demo123456');await page.locator('#prototype-sign-in button[type=submit]').click();assert.equal(await page.locator('#application-form').count(),1);assert.equal(await page.evaluate(()=>state.application),null);await snap('uc07-after-sign-in','Authentication returns for explicit application review, not automatic submission.');
@@ -261,7 +276,7 @@ function samplePdf() {
 
     // State fixtures keep the actual applicant-group/category contract.
     async function reviewFixture(phase='normal'){
-      await fresh();await page.evaluate(phase=>{const app=sampleApplication('pending');state.persona='applicant';state.scenario=phase;state.application=null;state.draft=initialDraft();state.draft.personal={...app.personal};state.draft.personal.background='student_group';state.draft.documents=structuredClone(app.documents);state.draft.evidence[state.draft.evidenceType]={institution:app.institution,detail:app.detail};state.step=3;state.dirty=true;collectDocuments();render();},phase);
+      await fresh();await page.evaluate(phase=>{const app=sampleApplication('pending');state.persona='applicant';state.scenario=phase;state.application=null;state.draft=initialDraft();state.draft.personal={...app.personal};state.draft.personal.background='student_group';state.draft.documents=structuredClone(app.documents);state.draft.evidence[state.draft.evidenceType]={institution:app.institution,detail:app.detail};state.step=5;state.draft.teaching={subjects:'Toán',levels:'Lớp 9',formats:'Trực tuyến',areas:'',rate:'200000',introduction:'Giới thiệu',methods:'Luyện tập',strengths:'Kiên nhẫn'};state.dirty=true;collectDocuments();render();},phase);
     }
     const act=a=>page.locator('[data-action="'+a+'"]').filter({visible:true}).first().click();
     for(const [phase,file]of [['unknown-saved','uc07-outcome-unknown'],['unknown-missing','uc07-outcome-not-recorded'],['unknown-unresolved','uc07-outcome-still-unknown']]){
@@ -274,6 +289,8 @@ function samplePdf() {
     }
     for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await reviewFixture();const target=page.locator('#application-form button[type=submit]'),before=await target.boundingBox();await target.click();const during=await target.boundingBox();assert.equal(await target.getAttribute('aria-busy'),'true');assert.ok(Math.abs(before.width-during.width)<1);assert.ok(Math.abs(before.height-during.height)<1);await saved();}
 
+    await fresh();await fillPersonal();await evidenceDetails();await page.locator('#application-form button[type=submit]').click();await page.locator('#subjects').fill('Toán, Tin học');await page.locator('#levels').fill('Lớp 8, Lớp 9');await page.locator('#rate').fill('200000');assert.equal(await page.locator('#areas').isDisabled(),true);await snap('uc07-teaching-online','Online disables the area control.');await page.locator('#formats').selectOption('Trực tiếp');await page.locator('#areas').fill('Quận 5');await snap('uc07-teaching-offline','Offline enables a required area.');await page.locator('#formats').selectOption('Trực tuyến');assert.equal(await page.locator('#areas').inputValue(),'Quận 5');await page.locator('#formats').selectOption('Trực tuyến và trực tiếp');assert.equal(await page.locator('#areas').isDisabled(),false);assert.equal(await page.locator('#areas').inputValue(),'Quận 5');await page.locator('#application-form button[type=submit]').click();await page.locator('#introduction').fill('Đồng hành học tập');await page.locator('#methods').fill('Củng cố nền tảng và luyện bài');await snap('uc07-teaching-methods','Introduction and teaching strengths.');
+    await page.evaluate(()=>{state.dirty=false;state.persona='tutor';state.role='tutor';state.application=sampleApplication('approved');state.activeVerification=true;navigate('/profile',true);});assert.ok(await page.locator('main [data-action=avatar]').count());await clickAction('avatar');assert.ok((await page.locator('#dialog-body').innerText()).includes('Ảnh hiện tại'));await snap('uc10-avatar-dialog','Current avatar and replacement preview.');await page.keyboard.press('Escape');
     // Header/menu and font checks across the required viewport sizes.
     for(const width of [390,768,1024,1440])for(const [who,routeName]of [['applicant','/application'],['tutor','/profile'],['admin','/admin']]){
       await page.setViewportSize({width,height:1000});await page.evaluate(({who,routeName})=>{state.dirty=false;state.profileDirty=false;state.pendingSubmission=null;state.persona=who;state.role=who==='tutor'?'tutor':'learner';state.application=who==='tutor'?sampleApplication('approved'):who==='admin'?sampleApplication('pending'):null;state.scenario='normal';navigate(routeName,true);},{who,routeName});await page.evaluate(()=>document.fonts.ready);
@@ -292,7 +309,7 @@ function samplePdf() {
     for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>{state.persona='admin';navigate('/admin',true);});await act(width===1440?'toggle-account':'toggle-menu');const selector=width===1440?'.account-trigger':'.menu-trigger';assert.equal(await page.locator(selector).getAttribute('aria-expanded'),'true');await page.keyboard.press('Tab');assert.equal(await page.locator(selector).getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true);await page.locator('header .brand').click();assert.equal(await page.evaluate(()=>state.persona),'admin');}
     await page.setViewportSize({width:1024,height:1000});await page.evaluate(()=>{const sizes=[...document.querySelectorAll('body,body *')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,size]of sizes)e.style.fontSize=(size*2)+'px';fitHeader();});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'200% text enlargement');
     assert.deepEqual(errors,[],'Browser runtime errors');
-    await fs.writeFile(path.join(__dirname,'screenshots.json'),JSON.stringify(screenshots,null,2)+'\n');
+    await fs.writeFile(path.join(__dirname,'screenshots.json'),JSON.stringify([...new Map(screenshots.map(x=>[x.file,x])).values()],null,2)+'\n');
     console.log(JSON.stringify({captured:screenshots.length,requiredViewports:[390,768,1024,1440],runtimeErrors:errors,result:'PASS'},null,2));
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

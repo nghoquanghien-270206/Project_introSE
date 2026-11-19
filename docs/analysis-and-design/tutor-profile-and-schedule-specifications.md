@@ -59,7 +59,7 @@ The prototype is a local simulation and reuses shared presentation assets withou
 **Basic flow**
 
 1. The user selects **Trở thành gia sư** or opens the application route. TutorBridge checks the session before showing **Đăng ký làm gia sư**. For the signed-in owner, it shows available saved information and the latest rejection feedback when applicable. Guests follow alternative flow 1c.
-2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form separates personal information, evidence, and final review into successive steps.
+2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form has five steps: personal/academic information; teaching details; introduction/methods/strengths; categorized evidence; final review. The public home is a navigation fixture owned by another feature and is not a specified Tutor screen.
 3. The applicant reviews the information and selects **Gửi hồ sơ xét duyệt**. TutorBridge displays **Đang gửi…**, checks the application and evidence, and saves them together with status **Pending**.
 4. TutorBridge shows **Đã gửi hồ sơ · Chờ xét duyệt**. The applicant can open **Xem trạng thái xác minh** (UC-08).
 
@@ -84,17 +84,82 @@ The prototype is a local simulation and reuses shared presentation assets withou
 
 **Prototype screens**
 
-![Guest entry offers the Become a Tutor action, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-guest-entry.png)
+**Five-step registration walkthrough**
+
+The following screenshots show one sample application progressing through all five steps in order. Each image captures the complete page, not just the first viewport. Desktop and mobile use the same data. These are Tutor-owned screens; the public home is not part of this walkthrough.
+
+**Step 1/5 · Personal and academic information**
+
+Full name, contact information, applicant group, institution and academic/professional details.
+
+![Step 1 of 5 — Personal and academic information, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-01-desktop.png)
+
+<details>
+<summary>Step 1/5 — mobile 390 px</summary>
+
+![Step 1 of 5 — Personal and academic information, mobile 390 px](../images/tutor-profile-and-schedule/uc07-step-01-mobile.png)
+
+</details>
+
+**Step 2/5 · Teaching information**
+
+Subjects, grades, teaching formats, teaching areas and desired tuition in ₫/hour. This example selects both online and offline, so the area control is enabled.
+
+![Step 2 of 5 — Teaching information, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-02-desktop.png)
+
+<details>
+<summary>Step 2/5 — mobile 390 px</summary>
+
+![Step 2 of 5 — Teaching information, mobile 390 px](../images/tutor-profile-and-schedule/uc07-step-02-mobile.png)
+
+</details>
+
+**Step 3/5 · Introduction and teaching approach**
+
+Personal introduction, teaching methods and optional strengths.
+
+![Step 3 of 5 — Introduction and teaching approach, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-03-desktop.png)
+
+<details>
+<summary>Step 3/5 — mobile 390 px</summary>
+
+![Step 3 of 5 — Introduction and teaching approach, mobile 390 px](../images/tutor-profile-and-schedule/uc07-step-03-mobile.png)
+
+</details>
+
+**Step 4/5 · Verification evidence**
+
+Categorized evidence for the selected applicant group: both CCCD sides, enrollment and academic documents. Only sample PDFs are used.
+
+![Step 4 of 5 — Verification evidence, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-04-desktop.png)
+
+<details>
+<summary>Step 4/5 — mobile 390 px</summary>
+
+![Step 4 of 5 — Verification evidence, mobile 390 px](../images/tutor-profile-and-schedule/uc07-step-04-mobile.png)
+
+</details>
+
+**Step 5/5 · Review and submit**
+
+All entered details and each evidence category with its files directly underneath. The sample is shown before selecting Submit.
+
+![Step 5 of 5 — Review and submit, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-05-desktop.png)
+
+<details>
+<summary>Step 5/5 — mobile 390 px</summary>
+
+![Step 5 of 5 — Review and submit, mobile 390 px](../images/tutor-profile-and-schedule/uc07-step-05-mobile.png)
+
+</details>
+
+**Entry, validation and result examples**
 
 ![Sign-in prompt preserves the Tutor application destination, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-sign-in-required.png)
 
 ![Session resolution does not expose the application form, alternative flow 1d](../images/tutor-profile-and-schedule/uc07-session-loading.png)
 
 ![Successful prototype sign-in returns to the application form, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-after-sign-in.png)
-
-![Personal information in the three-step application, basic flow step 1](../images/tutor-profile-and-schedule/uc07-personal-information.png)
-
-![Review personal information and credentials before submission, basic flow step 3](../images/tutor-profile-and-schedule/uc07-review-application.png)
 
 ![Recorded application awaiting Administrator review, basic flow step 4](../images/tutor-profile-and-schedule/uc08-verification-pending.png)
 
@@ -460,3 +525,22 @@ These integration screens illustrate scheduling owned by the shared UC-17 specif
 ![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-cancel-confirmation.png)
 
 ![UC-17 scheduling interaction](../images/tutor-profile-and-schedule/uc17-trial-cancelled.png)
+
+
+## Tutor-owned form and profile presentation
+
+- Collect subjects, specific grades, teaching formats, desired tuition (₫/hour), introduction and teaching methods. Strengths are optional. Institution and academic/professional details remain required; do not introduce age/GPA thresholds.
+- Do not collect a separate teaching-address field or profile headline. An online-only selection disables and dims the teaching-area control, makes it optional and excludes its retained draft value from effective public teaching areas. Selecting offline, including both formats, enables the control and requires an area. Switching back restores the draft selection.
+- Use **Học phí mong muốn** with **₫/giờ**. Tutors can edit these values. UC-10 immediate/reviewed publication rules remain: tuition/formats/areas publish on successful save; subjects/grades/experience await review. Methods and strengths are reviewed professional claims and follow the same revision process; this extends the specified implementation contract; production API support is a separate implementation task.
+- The final review groups each evidence category with its actual file controls directly underneath; do not duplicate a filename summary and a combined file list. Show names, sizes and image thumbnails where available, with preview and a return to the relevant upload category.
+- The owned Tutor profile shows the current account avatar (or initials when absent) and **Đổi ảnh đại diện** together. Reuse UC-06; preview a replacement separately, preserve the original on cancel/invalid files, and update displayed avatars only on successful save.
+- This revision concerns Tutor-owned specifications, HTML simulation and related images. The public home is test scaffolding only; Auth, production frontend/backend/database and UC-17 remain separate tasks.
+
+
+**Updated Tutor form illustrations**
+
+![Online-only teaching disables area selection](../images/tutor-profile-and-schedule/uc07-teaching-online.png)
+
+![Offline teaching enables the required area field](../images/tutor-profile-and-schedule/uc07-teaching-offline.png)
+
+![Introduction, teaching methods and optional strengths](../images/tutor-profile-and-schedule/uc07-teaching-methods.png)

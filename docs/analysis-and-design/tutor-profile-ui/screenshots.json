@@ -1,7 +1,7 @@
 [
   {
     "file": "uc07-personal-information.png",
-    "description": "UC-07 basic flow, step 1: personal information in the three-step application."
+    "description": "UC-07 basic flow, step 1: personal information in the five-step application."
   },
   {
     "file": "uc07-1-student-evidence.png",
@@ -117,7 +117,7 @@
   },
   {
     "file": "uc10-avatar-dialog.png",
-    "description": "UC-10 alternative flow 2a: shared account-avatar flow."
+    "description": "Current avatar and replacement preview."
   },
   {
     "file": "uc10-edit-rate-experience.png",
@@ -180,10 +180,6 @@
     "description": "Same account in Learner Mode."
   },
   {
-    "file": "uc07-guest-entry.png",
-    "description": "Public entry without private form."
-  },
-  {
     "file": "uc07-sign-in-required.png",
     "description": "Sign-in-required modal preserves the public source page."
   },
@@ -230,5 +226,57 @@
   {
     "file": "uc07-outcome-still-unknown.png",
     "description": "An inconclusive lookup does not enable another send."
+  },
+  {
+    "file": "uc07-teaching-online.png",
+    "description": "Online disables the area control."
+  },
+  {
+    "file": "uc07-teaching-offline.png",
+    "description": "Offline enables a required area."
+  },
+  {
+    "file": "uc07-teaching-methods.png",
+    "description": "Introduction and teaching strengths."
+  },
+  {
+    "file": "uc07-step-01-desktop.png",
+    "description": "Registration step 1 of 5, 1440 px; same sample application."
+  },
+  {
+    "file": "uc07-step-01-mobile.png",
+    "description": "Registration step 1 of 5, 390 px; same sample application."
+  },
+  {
+    "file": "uc07-step-02-desktop.png",
+    "description": "Registration step 2 of 5, 1440 px; same sample application."
+  },
+  {
+    "file": "uc07-step-02-mobile.png",
+    "description": "Registration step 2 of 5, 390 px; same sample application."
+  },
+  {
+    "file": "uc07-step-03-desktop.png",
+    "description": "Registration step 3 of 5, 1440 px; same sample application."
+  },
+  {
+    "file": "uc07-step-03-mobile.png",
+    "description": "Registration step 3 of 5, 390 px; same sample application."
+  },
+  {
+    "file": "uc07-step-04-desktop.png",
+    "description": "Registration step 4 of 5, 1440 px; same sample application."
+  },
+  {
+    "file": "uc07-step-04-mobile.png",
+    "description": "Registration step 4 of 5, 390 px; same sample application."
+  },
+  {
+    "file": "uc07-step-05-desktop.png",
+    "description": "Registration step 5 of 5, 1440 px; same sample application."
+  },
+  {
+    "file": "uc07-step-05-mobile.png",
+    "description": "Registration step 5 of 5, 390 px; same sample application."
   }
 ]

@@ -546,7 +546,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
     }
     function fileList(files, removable = false, allFiles = files) {
       if (!files.length) return '';
-      return '<ul class="file-list">' + files.map((file, index) => '<li><span>' + icon('file') + ' <a href="#" data-action="preview-file" data-file-index="' + allFiles.indexOf(file) + '" data-source="' + (removable ? 'draft' : 'application') + '">' + escapeHtml(file.name) + '</a>' + (file.size ? '<br><small class="secondary">' + Math.ceil(file.size / 1024) + ' KB</small>' : '') + '</span>' + (removable ? '<button type="button" class="btn plain destructive" data-action="remove-file" data-file-index="' + allFiles.indexOf(file) + '" aria-label="Xóa tệp ' + escapeHtml(file.name) + '">Xóa</button>' : '') + '</li>').join('') + '</ul>';
+      return '<ul class="file-list">' + files.map((file, index) => '<li><span>' + (file.url&&file.type.startsWith('image/')?'<img src="'+file.url+'" alt="" class="evidence-thumb">':icon('file')) + ' <a href="#" data-action="preview-file" data-file-index="' + allFiles.indexOf(file) + '" data-source="' + (removable ? 'draft' : 'application') + '">' + escapeHtml(file.name) + '</a>' + (file.size ? '<br><small class="secondary">' + Math.ceil(file.size / 1024) + ' KB</small>' : '') + '</span>' + (removable ? '<button type="button" class="btn plain destructive" data-action="remove-file" data-file-index="' + allFiles.indexOf(file) + '" aria-label="Xóa tệp ' + escapeHtml(file.name) + '">Xóa</button>' : '') + '</li>').join('') + '</ul>';
     }
     function applicationPage() {
       const app = state.application;
@@ -590,7 +590,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
 
     function profilePage() {
       const profile = state.profile;
-      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện" data-avatar-image>' : 'MA') + '</div><h2>' + escapeHtml(state.application.personal.name) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup(state.application.personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="price">' + money(Number(profile.rate)) + '</div><p class="secondary">Học phí giảng dạy</p><div class="actions">' + link('Xem lịch học thử', '/calendar') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', profile.areas, true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience) + '</p></section></div></div>';
+      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện" data-avatar-image>' : 'MA') + '</div><div class="actions">'+button('Đổi ảnh đại diện','avatar')+'</div><h2>' + escapeHtml(state.application.personal.name) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup(state.application.personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="price">' + money(Number(profile.rate)) + '</div><p class="secondary">Học phí mong muốn · ₫/giờ</p><div class="actions">' + link('Xem lịch học thử', '/calendar') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', (profile.formats==='Trực tuyến'?'Không áp dụng':profile.areas), true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience) + '</p></section></div></div>';
     }
     function profileEditor() {
       if (!state.profileDraft) state.profileDraft = { ...state.profile };
@@ -598,7 +598,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       const step = state.profileStep;
       let content;
       if (step === 1) content = '<div class="spaced"><h2>Môn học và hình thức dạy</h2><span class="step-count">Bước 1/3</span></div><div class="spaced section-gap"><span class="secondary">Ảnh đại diện tài khoản</span>' + button('Đổi ảnh đại diện', 'avatar') + '</div><div class="fields section-gap">' + field('subjects', 'Môn giảng dạy', draft.subjects, { hint: 'Phân cách các môn bằng dấu phẩy.' }) + field('levels', 'Cấp học', draft.levels) + field('formats', 'Hình thức dạy', draft.formats, { options: [['Trực tuyến', 'Trực tuyến'], ['Trực tiếp', 'Trực tiếp'], ['Trực tuyến và trực tiếp', 'Trực tuyến và trực tiếp']] }) + field('areas', 'Khu vực giảng dạy', draft.areas, { required: draft.formats !== 'Trực tuyến', hint: draft.formats === 'Trực tuyến' ? 'Có thể để trống khi chỉ dạy trực tuyến.' : 'Khu vực bạn có thể dạy trực tiếp.' }) + '</div>';
-      else if (step === 2) content = '<div class="spaced"><h2>Học phí và kinh nghiệm</h2><span class="step-count">Bước 2/3</span></div><div class="stack section-gap">' + field('rate', 'Học phí mỗi giờ (₫)', draft.rate, { type: 'number', hint: 'Ví dụ 200000 tương ứng 200.000 ₫/giờ.' }) + field('introduction', 'Giới thiệu ngắn', draft.introduction, { multiline: true }) + field('experience', 'Kinh nghiệm giảng dạy', draft.experience, { multiline: true }) + '</div>';
+      else if (step === 2) content = '<div class="spaced"><h2>Học phí và kinh nghiệm</h2><span class="step-count">Bước 2/3</span></div><div class="stack section-gap">' + field('rate', 'Học phí mong muốn (₫/giờ)', draft.rate, { type: 'number', hint: 'Ví dụ 200000 tương ứng 200.000 ₫/giờ.' }) + field('introduction', 'Giới thiệu ngắn', draft.introduction, { multiline: true }) + field('experience', 'Kinh nghiệm giảng dạy', draft.experience, { multiline: true }) + '</div>';
       else content = '<div class="spaced"><h2>Kiểm tra thay đổi</h2><span class="step-count">Bước 3/3</span></div>' + dataList([['Môn học', draft.subjects], ['Cấp học', draft.levels], ['Hình thức dạy', draft.formats], ['Khu vực', draft.areas], ['Học phí', money(Number(draft.rate))], ['Giới thiệu', draft.introduction, true], ['Kinh nghiệm', draft.experience, true]]) + '<p class="hint section-gap">Thông tin liên hệ và minh chứng xác minh được quản lý trong hồ sơ riêng tư.</p>';
       return breadcrumb('Hồ sơ của tôi', '/profile') + pageBanner('Chỉnh sửa hồ sơ', 'Cập nhật thông tin để người học hiểu rõ cách bạn giảng dạy.') + '<section class="panel form-shell accent-panel">' + stepsMarkup(['Môn học và hình thức', 'Học phí và kinh nghiệm', 'Kiểm tra và lưu'], step, 'profile-step') + '<form id="profile-form" novalidate>' + errorSummary() + actionFeedback() + content + '<div class="form-actions">' + (step > 1 ? button('← Quay lại', 'profile-back') : link('Quay lại hồ sơ', '/profile')) + '<div class="actions">' + button('Hủy', 'cancel-profile', 'plain') + '<button class="btn primary" type="submit">' + (step < 3 ? 'Tiếp tục ' + icon('arrow') : 'Lưu hồ sơ') + '</button></div></div></form></section>';
     }
@@ -869,12 +869,13 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
     function submitApplication(sourceButton) {
       if(state.pendingSubmission){navigate('/application',true);return;}
       if (state.application && state.application.status !== 'rejected' && !state.updatePurpose) { navigate('/verification', true); return; }
-      if (!validateEvidence()) { state.step = 2; render(); return; }
+      if (!validateEvidence()) { state.step = 4; render(); return; }
       saveAction('gửi hồ sơ', () => {
         if (!owner() || (state.application && state.application.status !== 'rejected' && !state.updatePurpose)) { render(); return; }
         const evidence = evidenceDraft();
         state.activeVerification = verified(); if (verified() && state.application?.status === 'approved') state.approvedVerification = { ...state.application }; state.application = { purpose: state.updatePurpose ? 'update' : 'initial', id: state.application?.id || 'TB-2026-0142', status: 'pending', personal: { ...state.draft.personal }, evidenceType: state.draft.evidenceType, institution: evidence.institution, detail: evidence.detail + (evidence.startedAt ? ' · ' + evidence.startedAt + ' – ' + (evidence.endedAt || 'hiện tại') : ''), experienceClaim: Boolean(state.draft.experienceClaim), teachingPlace: state.draft.teachingPlace || '', teachingPeriod: state.draft.teachingPeriod || '', documents: Object.fromEntries(requiredDocuments().filter(doc => state.draft.documents[doc.id]?.length).map(doc => [doc.id, structuredClone(state.draft.documents[doc.id])])), files: [...state.draft.files[state.draft.evidenceType]], submittedAt: nowLabel(), decidedAt: '', reviewer: '', feedback: '', version: (state.application?.version || 0) + 1 };
-        state.dirty = false; state.updatePurpose = false;
+        if(!state.activeVerification&&state.draft.teaching)state.profile={...state.profile,...state.draft.teaching};
+        state.application.teaching={...state.draft.teaching};state.dirty = false; state.updatePurpose = false;
         state.busy = false;
         navigate('/verification', true);
         toast('Đã gửi hồ sơ · Chờ xét duyệt');
@@ -1050,7 +1051,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       const element = event.target;
       if (element.closest('#application-form')) {
         if (state.step === 1 && element.name in state.draft.personal) state.draft.personal[element.name] = element.value;
-        if (state.step === 2 && ['institution', 'detail'].includes(element.name)) evidenceDraft()[element.name] = element.value;
+        if ([1,4].includes(state.step) && ['institution', 'detail'].includes(element.name)) evidenceDraft()[element.name] = element.value;
         if (element.name) state.dirty = true;
       }
       if (element.closest('#profile-form') && state.profileDraft && element.name in state.profileDraft) { state.profileDraft[element.name] = element.value; state.profileDirty = true; }
@@ -1093,9 +1094,9 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       }
       if (form.id === 'application-form') {
         if (state.uploading) { toast('Đang kiểm tra tệp minh chứng…'); return; }
-        const valid = state.step === 2 ? validateEvidence() : validateForm(form);
+        const valid = state.step === 4 ? validateEvidence() : validateForm(form);
         if (!valid) { render(); return; }
-        if (state.step < 3) { state.step++; state.errors = {}; state.actionError = ''; render(true); } else submitApplication(submitter);
+        if (state.step < 5) { state.step++; state.errors = {}; state.actionError = ''; render(true); } else submitApplication(submitter);
       }
       if (form.id === 'profile-form') {
         if (!validateForm(form)) { render(); return; }
@@ -1171,7 +1172,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       if (action === 'retry-load' || action === 'retry-document') { state.scenario = 'normal'; closeDialog(); render(); return; }
       if (action === 'avatar') {
         state.avatarDraft = ''; state.avatarRemoved = false;
-        openDialog('Ảnh đại diện tài khoản', '<div class="large-avatar" id="avatar-preview">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện hiện tại">' : 'MA') + '</div><div class="field"><label for="avatar-file">Chọn ảnh mới</label><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="avatar-hint avatar-error"><span class="hint" id="avatar-hint">JPG, PNG hoặc WebP · Tối đa 5 MB.</span><span class="error-text" id="avatar-error" role="alert"></span></div><div class="dialog-actions">' + button('Xóa ảnh', 'remove-avatar', 'plain destructive') + button('Hủy', 'close-dialog') + button('Lưu ảnh', 'save-avatar', 'primary') + '</div>'); return;
+        openDialog('Ảnh đại diện tài khoản', '<h3>Ảnh hiện tại</h3><div class="large-avatar">'+(state.avatar?'<img src="'+state.avatar+'" alt="Ảnh hiện tại">':'MA')+'</div><h3>Ảnh mới</h3><div class="large-avatar" id="avatar-preview">' + (state.avatar ? '<img src="' + state.avatar + '" alt="Ảnh đại diện hiện tại">' : 'MA') + '</div><div class="field"><label for="avatar-file">Chọn ảnh mới</label><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="avatar-hint avatar-error"><span class="hint" id="avatar-hint">JPG, PNG hoặc WebP · Tối đa 5 MB.</span><span class="error-text" id="avatar-error" role="alert"></span></div><div class="dialog-actions">' + button('Xóa ảnh', 'remove-avatar', 'plain destructive') + button('Hủy', 'close-dialog') + button('Lưu ảnh', 'save-avatar', 'primary') + '</div>'); return;
       }
       if (action === 'remove-avatar') { state.avatarRemoved = true; state.avatarDraft = ''; $('#avatar-preview').textContent = 'MA'; return; }
       if (action === 'save-avatar') { state.avatar = state.avatarRemoved ? '' : state.avatarDraft || state.avatar; closeDialog(); render(); toast('Đã cập nhật ảnh đại diện'); return; }
@@ -1222,7 +1223,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
       event.preventDefault(); event.stopImmediatePropagation();
       if (state.busy || !validateForm(event.target)) { render(); return; }
       const draft = { ...state.profileDraft };
-      const review = ['subjects','levels','experience'].some(key => draft[key] !== state.profile[key]);
+      const review = ['subjects','levels','experience','methods','strengths'].some(key => draft[key] !== state.profile[key]);
       saveAction('lưu hồ sơ', () => {
         if (!isTutor()) return;
         if (review) {
@@ -1230,7 +1231,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
           state.pendingProfile = draft; state.activeVerification = true;
           if (state.application.status === 'approved') state.approvedVerification = { ...state.application };
           state.application = { ...state.application, status: 'pending', purpose: 'update', feedback: '', decidedAt: '', reviewer: '', subjectEvidenceRequired: draft.subjects !== state.profile.subjects, subjectEvidence: [], submittedAt: nowLabel(), version: state.application.version + 1 };
-          state.success = 'Đã lưu học phí, hình thức và khu vực dạy. Môn dạy, cấp học và kinh nghiệm thay đổi đang chờ xét duyệt.';
+          state.success = 'Đã lưu học phí, hình thức và khu vực dạy. Các thay đổi chuyên môn đang chờ xét duyệt.';
         } else { state.profile = draft; if (state.pendingProfile) for (const key of ['rate','formats','areas']) state.pendingProfile[key] = draft[key]; state.success = 'Đã lưu hồ sơ'; }
         state.profileDraft = null; state.profileDirty = false; state.profileStep = 1; state.busy = false;
         history.pushState(null, '', '#/profile'); render(true);
@@ -1246,8 +1247,8 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
     adminReview = function() {
       const comparison = state.pendingProfile && state.application?.purpose === 'update'
         ? '<section class="panel section-gap"><h2>Đối chiếu cập nhật hồ sơ</h2>' + dataList(
-            ['subjects','levels','experience','rate','formats','areas'].map(key =>
-              [({ subjects:'Môn dạy',levels:'Cấp học',experience:'Kinh nghiệm',rate:'Học phí',formats:'Hình thức',areas:'Khu vực' })[key],
+            ['subjects','levels','experience','methods','strengths','rate','formats','areas'].map(key =>
+              [({ subjects:'Môn dạy',levels:'Cấp học',experience:'Kinh nghiệm',methods:'Phương pháp',strengths:'Điểm mạnh',rate:'Học phí',formats:'Hình thức',areas:'Khu vực' })[key],
                'Đang công khai: ' + state.profile[key] + '\nBản cập nhật: ' + state.pendingProfile[key], true])) + '</section>'
         : '';
       return previousAdminReview() + comparison + (state.application?.subjectEvidenceRequired ? '<section class="panel section-gap stack"><h2>Minh chứng môn dạy mới</h2>' + (state.application.subjectEvidence?.length ? fileList(state.application.subjectEvidence,false,state.application.files) : alertBox('Chờ bổ sung minh chứng môn dạy','Gia sư cần bổ sung tệp trước khi Admin phê duyệt.','warning')) + '</section>' : '');
@@ -1440,6 +1441,37 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
         (app.feedback ? alertBox('Phản hồi về bản cập nhật',app.feedback,'warning') : '') +
         '<div class="actions">' + (app.status === 'rejected' ? button('Chỉnh sửa và gửi lại','resubmit','primary') : link('Xem hồ sơ cập nhật','/application/receipt')) + '</div></section></div>';
     };
+    render();
+
+
+    // Tutor-owned five-step application; the public home remains a navigation fixture.
+    const threeStepApplication=applicationPage;
+    const teachingDefaults=()=>({subjects:'',levels:'',formats:'Trực tuyến',areas:'',rate:'',introduction:'',methods:'',strengths:''});
+    function teachingFields(d){return field('subjects','Môn nhận dạy',d.subjects,{hint:'Có thể chọn nhiều môn, phân cách bằng dấu phẩy.'})+field('levels','Khối / lớp nhận dạy',d.levels,{hint:'Ví dụ: Lớp 8, Lớp 9.'})+field('formats','Hình thức giảng dạy',d.formats,{options:[['Trực tuyến','Trực tuyến'],['Trực tiếp','Trực tiếp'],['Trực tuyến và trực tiếp','Trực tuyến và trực tiếp']]})+field('areas','Khu vực giảng dạy',d.areas,{required:d.formats!=='Trực tuyến',hint:d.formats==='Trực tuyến'?'Chọn hình thức dạy trực tiếp để chọn khu vực.':'Nhập các khu vực có thể nhận dạy.'})+field('rate','Học phí mong muốn (₫/giờ)',d.rate,{type:'number'});}
+    function groupedEvidence(){const all=collectDocuments();return requiredDocuments().map(doc=>{const files=all.filter(f=>f.docId===doc.id);return '<section class="review-group evidence-review"><h3>'+doc.label+'</h3>'+fileList(files,true,all)+(files.length?'':'<p class="hint">Chưa cung cấp</p>')+button('Thay / bổ sung tệp','application-step-4','plain')+'</section>';}).join('');}
+    applicationPage=function(){
+      state.draft.teaching||=teachingDefaults();const d=state.draft.teaching,step=state.step;
+      state.step=step===4?2:step===5?3:1;let html=threeStepApplication();state.step=step;
+      if(!html.includes('id="application-form"'))return html;
+      html=html.replace(stepsMarkup(['Thông tin cá nhân','Minh chứng','Kiểm tra và gửi'],step===4?2:step===5?3:1,'application-step'),stepsMarkup(['Cá nhân / học vấn','Thông tin dạy','Giới thiệu','Minh chứng','Kiểm tra / gửi'],step,'application-step'));
+      const start=html.indexOf('<h2>'),end=html.lastIndexOf('<div class="form-actions">');let body=html.slice(start,end);
+      if(step===1){const e=evidenceDraft();body+='<div class="fields section-gap">'+field('institution','Trường / đơn vị',e.institution)+field('detail','Thông tin học tập / chuyên môn',e.detail,{multiline:true})+'</div>';}
+      if(step===2)body='<h2>Thông tin giảng dạy</h2><div class="fields section-gap">'+teachingFields(d)+'</div>';
+      if(step===3)body='<h2>Giới thiệu và cách giảng dạy</h2><div class="stack section-gap">'+field('introduction','Giới thiệu bản thân',d.introduction,{multiline:true})+field('methods','Phương pháp giảng dạy',d.methods,{multiline:true})+field('strengths','Điểm mạnh trong giảng dạy',d.strengths,{multiline:true,required:false})+'</div><p class="hint section-gap">Kinh nghiệm và minh chứng liên quan được kê khai tại bước Minh chứng.</p>';
+      if(step===5){const cut=body.indexOf('<div class="section-gap"><strong>');if(cut>=0)body=body.slice(0,cut);body+='<section class="review-group"><h3>Thông tin giảng dạy</h3>'+dataList([['Môn',d.subjects],['Khối / lớp',d.levels],['Hình thức',d.formats],['Khu vực',d.formats==='Trực tuyến'?'Không áp dụng':d.areas],['Học phí mong muốn',money(Number(d.rate))],['Giới thiệu',d.introduction],['Phương pháp',d.methods],['Điểm mạnh',d.strengths]])+'</section>'+groupedEvidence();}
+      html=html.slice(0,start)+'<p class="hint">Bước '+step+'/5</p>'+body+html.slice(end);html=html.replace(/>Gửi hồ sơ xét duyệt<|>Tiếp tục →</g,step===5?'>Gửi hồ sơ xét duyệt<':'>Tiếp tục →<');return html;
+    };
+    const oldProfileEditor=profileEditor;
+    profileEditor=function(){let html=oldProfileEditor();if(state.profileStep===2){const d=state.profileDraft;d.methods||=d.introduction||'';html=html.replace('<div class="form-actions">','<div class="stack section-gap">'+field('methods','Phương pháp giảng dạy',d.methods||d.introduction||'',{multiline:true})+field('strengths','Điểm mạnh trong giảng dạy',d.strengths||'',{multiline:true,required:false})+'</div><div class="form-actions">');}return html;};
+    const oldProfilePage=profilePage;
+    profilePage=()=>oldProfilePage()+'<section class="panel section-gap"><h2>Phương pháp và điểm mạnh</h2>'+dataList([['Phương pháp',state.profile.methods||state.profile.introduction],['Điểm mạnh',state.profile.strengths||'Chưa bổ sung']])+'</section>';
+    function syncAreaControl(){const area=document.getElementById('areas');if(!area)return;const d=state.route==='/application'?state.draft.teaching:state.profileDraft;if(!d)return;area.disabled=d.formats==='Trực tuyến';area.required=!area.disabled;area.closest('.field').classList.toggle('inactive-area',area.disabled);}
+    const originalRender=render;render=function(...args){originalRender(...args);syncAreaControl();};
+    document.addEventListener('input',e=>{if(e.target.closest('#application-form')&&state.draft.teaching&&e.target.name in state.draft.teaching){state.draft.teaching[e.target.name]=e.target.value;state.dirty=true;}if(e.target.closest('#application-form')&&['institution','detail'].includes(e.target.name))evidenceDraft()[e.target.name]=e.target.value;});
+    document.addEventListener('change',e=>{if(e.target.name==='formats'){const d=e.target.closest('#application-form')?state.draft.teaching:state.profileDraft;if(d){d.formats=e.target.value;render();}}});
+    document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b?.dataset.action.startsWith('application-step-')&&Number(b.dataset.action.split('-').pop())>state.step){e.preventDefault();e.stopImmediatePropagation();toast('Vui lòng dùng Tiếp tục để kiểm tra thông tin.');}},true);
+    const restoreTeachingDraft=restoreApplicationDraft;restoreApplicationDraft=function(){restoreTeachingDraft();state.draft.teaching={...teachingDefaults(),...(state.application?.teaching||state.profile)};};
+    const reviewTeachingApplication=adminReview;adminReview=function(){const html=reviewTeachingApplication(),d=state.application?.teaching;if(!d)return html;return html+'<section class="panel section-gap"><h2>Thông tin giảng dạy đề xuất</h2>'+dataList([['Môn',d.subjects],['Khối / lớp',d.levels],['Hình thức',d.formats],['Khu vực',d.formats==='Trực tuyến'?'Không áp dụng':d.areas],['Học phí mong muốn',money(Number(d.rate))],['Phương pháp',d.methods],['Điểm mạnh',d.strengths]])+'</section>';};
     render();
 
   </script>
