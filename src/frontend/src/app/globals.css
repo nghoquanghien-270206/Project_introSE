@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #1d2943;
+  --muted: #46526a;
+  --paper: #fbf4e8;
+  --warm: #f2dea0;
+  --orbit: #ebcf80;
+  --gold-line: #d5bf87;
+  --accent: #214aa5;
+  --accent-hover: #16387d;
+  --line: #d4dbe8;
+  --soft: #edf0f8;
+  --sage: #e5edf8;
+  --white: #ffffff;
+  --error: #8a242b;
+  --success: #21573f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body, h1, h2, h3, h4, h5, h6, button, input, select, textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Prototype Orbit Rings */
+.orbit-ring {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border: 1px solid var(--gold-line);
+  border-radius: 50%;
+  box-shadow: 0 0 0 20px var(--orbit), 0 0 0 21px var(--gold-line),
+    0 0 0 42px var(--orbit), 0 0 0 43px var(--gold-line);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Prototype brand decorative styling */
+.brand-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  padding: 36px;
+  overflow: hidden;
+  background: var(--warm);
+  border-right: 1px solid var(--gold-line);
+}
+
+.brand-panel::before,
+.brand-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--gold-line);
+  box-shadow: 0 0 0 22px var(--orbit), 0 0 0 23px var(--gold-line),
+    0 0 0 44px var(--orbit), 0 0 0 45px var(--gold-line);
+}
+
+.brand-panel::before {
+  width: 420px;
+  top: -238px;
+  left: -140px;
+}
+
+.brand-panel::after {
+  width: 292px;
+  right: -160px;
+  top: 32px;
+}
+
+.brand-art {
+  position: absolute;
+  left: 36px;
+  top: 58px;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  background: var(--accent);
+  box-shadow: 0 14px 28px #17367b33;
+}
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.83fr) minmax(0, 1fr);
+  min-height: 560px;
+  border: 1px solid var(--gold-line);
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: 0 18px 48px #342c2020;
+}
+
+@media (max-width: 767px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    border-radius: 20px;
+  }
+  .brand-panel {
+    display: none;
+  }
+}

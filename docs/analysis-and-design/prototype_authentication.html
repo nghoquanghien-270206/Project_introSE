@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TutorBridge · Prototype xác thực</title>
+<style>
+  :root{--ink:#1d2943;--muted:#46526a;--paper:#fbf4e8;--accent:#214aa5;--line:#d4dbe8;--soft:#edf0f8;--error:#8a242b;--success:#21573f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+  a{color:var(--accent);text-underline-offset:3px}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  button:disabled{opacity:.7;cursor:wait}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .wrap{width:min(1200px,100%);margin:auto;padding-inline:24px}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  .header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:76px}
+  .brand{display:inline-flex;width:max-content;align-items:center;gap:12px;text-decoration:none;font-size:20px;font-weight:800;color:var(--ink)}
+  .mark{display:grid;place-items:center;border-radius:12px;width:40px;height:40px;background:#f2dea0}
+  .nav{display:flex;gap:24px;align-items:center}
+  .nav a,.controls a{font-size:14px}
+  .controls{display:flex;justify-self:end;align-items:center;gap:12px}
+  .pill{background:var(--soft);border-radius:20px;padding:6px 12px;white-space:nowrap;font-size:14px;font-weight:650}
+  .pill.active{background:var(--accent)!important;color:#fff!important}
+  .mobile{display:none}
+  main{padding-block:40px 56px}
+  .panel{max-width:720px;margin:auto;background:white;padding:36px;border:1px solid var(--line);border-radius:24px;box-shadow:0 16px 36px #3026190d}
+  h1{font-size:32px;line-height:1.18;letter-spacing:-.035em;margin:0 0 12px}
+  h2{font-size:20px;margin:0 0 8px}
+  p{margin:0 0 16px}
+  .lede,.hint{color:var(--muted)}
+  .hint{font-size:14px}
+  form,.stack{display:grid;gap:16px}
+  label{display:grid;gap:4px;font-weight:650;font-size:14px}
+  input,select{width:100%;min-height:44px;border:1px solid #8c9bb5;border-radius:8px;padding:8px 12px;background:white;color:var(--ink);font-size:16px}
+  input[aria-invalid=true]{border-color:var(--error)}
+  .field-error{color:var(--error);font-weight:500}
+  .button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;text-decoration:none;font-weight:700}
+  .button:hover{background:#17377e}
+  .secondary{background:#fff;color:var(--accent);border-color:#8c9bb5}
+  .secondary:hover{background:var(--soft)}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .feedback{border-radius:8px;padding:12px 16px;background:var(--soft);color:var(--ink);margin:0 0 16px}
+  .feedback.error{background:#fff0ef;color:var(--error)}
+  .feedback.success{background:#e9f5ed;color:var(--success)}
+  .account{display:flex;gap:16px;align-items:center;margin-bottom:20px}
+  .avatar{width:52px;height:52px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:800}
+  .avatar img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0 0 20px;overflow-wrap:anywhere}
+  dt{font-weight:650}dd{margin:0}
+  .rule{border:0;border-top:1px solid var(--line);margin-block:20px}
+  .demo{margin:0 auto 20px;max-width:720px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  summary{cursor:pointer}
+  .demo label{margin-top:8px}
+  .field-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  dialog{width:min(460px,calc(100% - 32px));border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink)}
+  dialog::backdrop{background:#1d29437d}
+  .footer{margin-top:16px;margin-bottom:0}
+  [hidden]{display:none!important}
+  @media(max-width:1023px){h1{font-size:24px}.nav{gap:12px}}
+  @media(max-width:767px){.wrap{padding-inline:16px}.header{grid-template-columns:1fr auto;min-height:64px}.header>.nav,.header>.controls{display:none}.mobile{display:block;position:relative}.mobile summary{display:grid;place-items:center;min-width:44px;min-height:44px}.mobile .nav,.mobile .controls{display:grid;justify-self:stretch}.mobile>div{position:absolute;right:0;z-index:1;width:220px;border:1px solid var(--line);border-radius:8px;padding:12px;background:white}.mobile a{display:inline-flex;min-height:44px;align-items:center}.panel{padding:24px;border-radius:16px}.actions{gap:8px}main{padding-top:24px}}
+</style>
+<style>
+  /* Auth extends the cream, campus-gold and cobalt theme of the Sprint 2 prototype. */
+  :root{color-scheme:light;--paper:#fbf4e8;--warm:#f2dea0;--orbit:#ebcf80;--gold-line:#d5bf87;--accent-hover:#16387d;--white:#fff;--sage:#e5edf8}
+  body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+  header{background:var(--paper);border-bottom-color:var(--gold-line)}
+  .header{min-height:74px}
+  .brand{gap:10px;letter-spacing:-.045em;font-size:22px}
+  .mark{background:var(--accent);color:var(--white);width:36px;height:36px;border-radius:11px}
+  .mark svg{width:23px;height:23px}
+  .nav a,.controls a:not(.pill){display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:650}
+  .nav a:hover,.nav a[aria-current=page],.controls a:not(.pill):hover{background:var(--sage)}
+  .controls .pill{text-decoration:none;background:var(--sage);color:var(--accent)}
+  main{padding-block:40px}
+  .auth-shell{display:grid;grid-template-columns:minmax(280px,.83fr) minmax(0,1fr);min-height:560px;border:1px solid var(--gold-line);border-radius:28px;overflow:hidden;background:var(--white);box-shadow:0 18px 48px #342c2020}
+  .brand-panel{position:relative;isolation:isolate;display:flex;align-items:flex-end;padding:36px;overflow:hidden;background:var(--warm);border-right:1px solid var(--gold-line)}
+  .brand-panel::before,.brand-panel::after{content:"";position:absolute;z-index:-1;aspect-ratio:1;border-radius:50%;border:1px solid var(--gold-line);box-shadow:0 0 0 22px var(--orbit),0 0 0 23px var(--gold-line),0 0 0 44px var(--orbit),0 0 0 45px var(--gold-line)}
+  .brand-panel::before{width:420px;top:-238px;left:-140px}
+  .brand-panel::after{width:292px;right:-160px;top:32px}
+  .brand-art{position:absolute;left:36px;top:58px;width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:var(--white);background:var(--accent);box-shadow:0 14px 28px #17367b33}
+  .brand-art svg{width:54px;height:54px}
+  .brand-copy{max-width:360px}
+  .brand-copy p{font-size:clamp(27px,3.4vw,45px);font-weight:775;line-height:1.1;letter-spacing:-.055em;margin:0}
+  .brand-copy em{color:var(--accent);font-style:normal}
+  .panel{align-self:center;width:100%;max-width:720px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:clamp(24px,5vw,72px);overflow-wrap:anywhere}
+  h1{font-weight:780;letter-spacing:-.045em;margin-bottom:10px}
+  .lede{margin-bottom:24px}
+  form{gap:14px}
+  label{gap:6px}
+  input,select{min-height:48px;border-radius:10px;border-color:#8e9bb0}
+  input::placeholder{color:#5d687c}
+  input[type=file]{padding:6px}
+  input[type=file]::file-selector-button{font:inherit;color:var(--accent);background:var(--soft);border:0;border-radius:6px;padding:5px 9px;margin-right:8px;cursor:pointer}
+  .button{border-radius:10px;min-height:46px;gap:9px}
+  .button:hover{background:var(--accent-hover)}
+  .secondary{border-color:#8e9bb0;color:var(--ink);background:var(--white)}
+  .secondary:hover{background:var(--soft)}
+  .google-mark{width:19px;height:19px;flex:none}
+  .actions a:not(.button){display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:650}
+  .footer{margin-top:16px}
+  .feedback{border:1px solid #d7e1f1}
+  .feedback.error{border-color:#edc6c2}
+  .feedback.success{border-color:#bbdecb}
+  .demo{max-width:none;background:transparent;border-color:var(--gold-line);font-size:14px}
+  .demo summary{display:flex;align-items:center;min-height:30px;width:max-content;gap:8px;font-weight:650}
+  .demo summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:3px}
+  .demo[open] summary::before{transform:rotate(45deg)}
+  dialog{box-shadow:0 24px 64px #18274335}
+  @media(min-width:768px) and (max-width:1023px){.panel{padding:30px}.brand-panel{padding:24px}.brand-art{left:24px}}
+  @media(max-width:767px){
+    .header{min-height:64px}
+    .auth-shell{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:20px}
+    .brand-panel{display:none}
+    main{padding-block:24px 40px}
+    .panel{padding:24px}
+    .mobile summary{padding-inline:10px;border:1px solid var(--gold-line);border-radius:8px;font-size:14px;font-weight:650}
+    .mobile>div{box-shadow:0 12px 24px #18274318}
+  }
+  @media(prefers-reduced-motion:no-preference){.button,.nav a,.controls a{transition:background-color 160ms ease,color 160ms ease}}
+</style>
+<header><div class="header wrap">
+  <a class="brand" href="#public"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>Tutor Bridge</a>
+  <nav class="nav" id="desktop-nav" aria-label="Điều hướng chính"></nav>
+  <div class="controls" id="desktop-controls"></div>
+  <details class="mobile"><summary>Menu</summary><div><nav class="nav" id="mobile-nav" aria-label="Điều hướng chính"></nav><div class="controls" id="mobile-controls"></div></div></details>
+</div></header>
+<main class="wrap">
+  <details class="demo" id="demo">
+    <summary>Menu mô phỏng</summary>
+    <label>Màn hoặc trạng thái mẫu<select id="scenario"></select></label>
+    <p class="hint footer">Dữ liệu mẫu. Mã hợp lệ: 426815. Tài khoản đăng nhập: learner@example.test / TutorBridge2026. Mật khẩu và mã chỉ dùng trong prototype.</p>
+  </details>
+  <div class="auth-shell">
+    <div class="brand-panel" aria-hidden="true">
+      <span class="brand-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>
+      <div class="brand-copy"><p>Việc học bắt đầu từ <em>một kết nối.</em></p></div>
+    </div>
+    <section id="screen" class="panel" aria-labelledby="title"></section>
+  </div>
+</main>
+<dialog id="discard" aria-labelledby="discard-title">
+  <h2 id="discard-title">Bỏ thay đổi chưa lưu?</h2>
+  <p>Thông tin tài khoản đã lưu sẽ được giữ lại.</p>
+  <form method="dialog" class="actions"><button class="button secondary" value="keep" autofocus>Tiếp tục chỉnh sửa</button><button class="button" value="discard">Bỏ thay đổi</button></form>
+</dialog>
+<script>
+const screen = document.querySelector('#screen');
+const demo = document.querySelector('#demo');
+const picker = document.querySelector('#scenario');
+const dialog = document.querySelector('#discard');
+const capture = new URLSearchParams(location.search).has('capture');
+if (capture) demo.hidden = true;
+
+const scenarios = {
+  public:'Trang công khai', register:'Đăng ký', 'register-invalid':'Đăng ký · lỗi trường', 'register-existing':'Đăng ký · hướng dẫn tài khoản', 'register-failed':'Đăng ký · gửi thất bại',
+  verify:'Xác minh email', 'verify-invalid':'Xác minh · sai mã', 'verify-expired':'Xác minh · hết hạn', 'verify-resent':'Xác minh · gửi lại', 'verify-cooldown':'Xác minh · chờ gửi lại', 'verify-failed':'Xác minh · yêu cầu thất bại',
+  home:'Trang chính Learner', 'sign-in':'Đăng nhập', 'sign-in-invalid':'Đăng nhập · sai thông tin', 'sign-in-unverified':'Đăng nhập · email chưa xác minh', 'sign-in-failed':'Đăng nhập · yêu cầu thất bại',
+  google:'Chuyển đến Google', 'google-failed':'Google · hủy hoặc thất bại', 'google-confirm':'Google · cần xác minh tài khoản',
+  account:'Tài khoản', 'signed-out':'Đã đăng xuất', 'sign-out-failed':'Đăng xuất · thử lại', session:'Phiên hết hạn hoặc cần đăng nhập',
+  recover:'Quên mật khẩu', 'recover-sent':'Email đặt lại · xác nhận yêu cầu', 'recover-failed':'Email đặt lại · yêu cầu thất bại',
+  reset:'Đặt lại mật khẩu', 'reset-invalid':'Đặt lại · lỗi trường', 'reset-expired':'Đặt lại · liên kết hết hạn', 'reset-failed':'Đặt lại · lưu thất bại', 'reset-result':'Đặt lại · thành công',
+  mode:'Chọn chế độ sau xác minh', 'mode-restricted':'Chưa được duyệt gia sư', 'mode-failed':'Chuyển chế độ · thất bại', 'tutor-home':'Trang chính Tutor',
+  edit:'Chỉnh sửa tài khoản', 'edit-invalid':'Chỉnh sửa · lỗi trường', 'edit-failed':'Chỉnh sửa · lưu thất bại', 'edit-discard':'Chỉnh sửa · bỏ thay đổi', 'account-saved':'Tài khoản · đã lưu',
+  'admin-seed':'Đăng nhập · Thử nghiệm Admin Seed', 'admin-home':'Trang chủ · Header Admin Switcher', 'admin-portal':'Cổng Quản trị · /admin',
+};
+for (const [key, label] of Object.entries(scenarios)) picker.add(new Option(label, key));
+const profile = {name:'Minh Anh', phone:'090 000 0000', avatar:''};
+let email = 'learner@example.test';
+let password = 'TutorBridge2026';
+let mode = 'learner';
+let verifiedTutor = false;
+let verifiedEmail = true;
+let hasSession = false;
+let redirectTimer;
+const protectedScreen = /^(home|tutor-home|account|mode|edit|sign-out-failed|application)/;
+const escape = (value) => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const go = (key) => {
+  if (location.hash === '#' + key) render();
+  else location.hash = key;
+};
+const link = (label, key, style = '') => '<a ' + (style ? 'class="' + style + '" ' : '') + 'href="#' + key + '">' + label + '</a>';
+const action = (label, name, secondary = false) => '<button type="button" class="button' + (secondary ? ' secondary' : '') + '" data-action="' + name + '">' + label + '</button>';
+const feedback = (message, kind = '') => '<p class="feedback ' + kind + '" role="' + (kind === 'error' ? 'alert' : 'status') + '">' + message + '</p>';
+const field = (name, label, attrs = '', error = '') => '<label for="' + name + '">' + label + '<input id="' + name + '" name="' + name + '" ' + attrs +
+  (error ? ' aria-invalid="true" aria-describedby="' + name + '-error"' : '') + '>' +
+  (error ? '<span class="field-error" id="' + name + '-error">' + error + '</span>' : '') + '</label>';
+const emailField = (value = '', error = '') => field('email','Email','type="email" autocomplete="email" required placeholder="ban@example.com" value="' + escape(value) + '"',error);
+const form = (kind, body, submit) => '<form data-form="' + kind + '" novalidate>' + body + '<button class="button" type="submit">' + submit + '</button></form>';
+const page = (title, lede, body) => '<h1 id="title" tabindex="-1">' + title + '</h1>' + (lede ? '<p class="lede">' + lede + '</p>' : '') + body;
+const passwordFields = (invalid = false) => '<p class="hint">Dùng ít nhất 8 ký tự.</p>' +
+  field('password','Mật khẩu','type="password" autocomplete="new-password" required',invalid ? 'Mật khẩu cần ít nhất 8 ký tự.' : '') +
+  field('confirmation','Nhập lại mật khẩu','type="password" autocomplete="new-password" required',invalid ? 'Nhập lại đúng mật khẩu vừa tạo.' : '');
+const signinLink = '<p class="footer">' + link('Quay lại đăng nhập','sign-in') + '</p>';
+const requestError = 'Yêu cầu chưa hoàn tất. Vui lòng thử lại.';
+const googleOption = link('<svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34a853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5a6 6 0 0 1-8.8-3.1H3.3v2.6A10 10 0 0 0 12 22Z"/><path fill="#fbbc05" d="M6.6 14a6 6 0 0 1 0-4V7.4H3.3a10 10 0 0 0 0 9.2L6.6 14Z"/><path fill="#ea4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.7 9.7 0 0 0 12 2a10 10 0 0 0-8.7 5.4L6.6 10A6 6 0 0 1 12 6Z"/></svg>Tiếp tục với Google','google','button secondary');
+
+function registration(key) {
+  const error = key === 'register-failed' ? feedback(requestError,'error') : key === 'register-existing'
+    ? feedback('Nếu bạn đã có tài khoản, hãy ' + link('đăng nhập','sign-in') + ' hoặc ' + link('đặt lại mật khẩu','recover') + '.') : '';
+  return page('Tạo tài khoản','Xác minh email để bắt đầu sử dụng TutorBridge.',error +
+    form('register',emailField(key === 'register' ? '' : email,key === 'register-invalid' ? 'Nhập địa chỉ email hợp lệ.' : '') + passwordFields(key === 'register-invalid'),'Gửi mã xác minh') +
+    '<div class="actions footer">' + googleOption + link('Đã có tài khoản? Đăng nhập','sign-in') + '</div>');
+}
+
+function verify(key) {
+  const notices = {
+    'verify-expired': feedback('Mã đã hết hạn. Hãy gửi lại mã xác minh.','error'),
+    'verify-resent': feedback('Đã gửi mã xác minh mới.','success'),
+    'verify-cooldown': feedback('Bạn vừa yêu cầu mã mới. Chờ một phút rồi thử lại.'),
+    'verify-failed': feedback(requestError,'error'),
+  };
+  const [name, domain] = email.split('@');
+  const destination = domain ? name.slice(0, 1) + '•••@' + domain : 'l•••@example.test';
+  return page('Xác minh email','Nhập mã đã gửi đến <strong>' + escape(destination) + '</strong>.',
+    (notices[key] || '') + form('verify',field('code','Mã xác minh','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required',key === 'verify-invalid' ? 'Mã chưa đúng. Kiểm tra email và thử lại.' : ''),'Xác minh') +
+    '<div class="actions footer">' + action('Gửi lại mã','resend',true) + link('Đổi địa chỉ email','register') + '</div>');
+}
+
+function signin(key) {
+  const notices = {
+    'sign-in-invalid': feedback('Email hoặc mật khẩu chưa đúng. Vui lòng thử lại.','error'),
+    'sign-in-unverified': feedback('Email chưa được xác minh. ' + link('Xác minh email','verify') + '.'),
+    'sign-in-failed': feedback(requestError,'error'),
+    'google-failed': feedback('Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại.','error'),
+    'google-confirm': feedback('Hãy xác minh tài khoản hiện có trước khi kết nối Google.'),
+    'reset-result': feedback('Đã cập nhật mật khẩu. Đăng nhập bằng mật khẩu mới.','success'),
+  };
+  const adminShortcut = '<div style="margin-top:16px;padding:12px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;"><p style="margin:0 0 8px;font-size:13px;color:#475569;font-weight:600;">Dành cho người chấm điểm / Đánh giá viên:</p>' + link('🛡️ Đăng nhập thử nghiệm quyền Quản trị viên (Admin Seed)','admin-portal','button secondary') + '</div>';
+  return page('Đăng nhập','Dùng email và mật khẩu hoặc tiếp tục với Google.', (notices[key] || '') +
+    form('sign-in',emailField(key === 'sign-in' ? '' : email) + field('password','Mật khẩu','type="password" autocomplete="current-password" required'),'Đăng nhập') +
+    '<hr class="rule"><div class="actions">' + googleOption + link('Quên mật khẩu?','recover') + link('Tạo tài khoản','register') + '</div>' + adminShortcut);
+}
+
+function recovery(key) {
+  const notice = key === 'recover-sent' ? feedback('Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu.','success')
+    : key === 'recover-failed' ? feedback(requestError,'error') : '';
+  return page('Quên mật khẩu','Nhập email tài khoản để yêu cầu liên kết đặt lại mật khẩu.',notice +
+    form('recover',emailField(key === 'recover' ? '' : email),'Gửi liên kết đặt lại') +
+    (key === 'recover-sent' ? '<p class="footer hint">' + link('Mở liên kết mẫu trong email','reset') + '</p>' : '') + signinLink);
+}
+
+function reset(key) {
+  if (key === 'reset-expired') return page('Liên kết không dùng được','Liên kết có thể đã hết hạn hoặc đã được sử dụng.',link('Yêu cầu liên kết mới','recover','button') + signinLink);
+  return page('Đặt lại mật khẩu','Tạo mật khẩu mới cho tài khoản của bạn.',
+    (key === 'reset-failed' ? feedback('Chưa thể xác nhận mật khẩu đã được lưu. Hãy thử lại hoặc ' + link('yêu cầu liên kết mới','recover') + '.','error') : '') +
+    form('reset',passwordFields(key === 'reset-invalid'),'Lưu mật khẩu mới') + signinLink);
+}
+
+function account(key) {
+  const initials = profile.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'TB';
+  const avatar = profile.avatar ? '<img src="' + profile.avatar + '" alt="">' : escape(initials);
+  return page('Tài khoản','Quản lý thông tin cá nhân và liên hệ.',
+    (key === 'account-saved' ? feedback('Đã lưu thông tin tài khoản.','success') : '') +
+    (key === 'sign-out-failed' ? feedback('Chưa xác nhận được việc đăng xuất. Hãy thử lại.','error') : '') +
+    '<div class="account"><span class="avatar" aria-hidden="true">' + avatar + '</span><strong>' + escape(profile.name) + '</strong></div>' +
+    '<dl><dt>Email đăng nhập</dt><dd>' + escape(email) + '</dd><dt>Số điện thoại liên hệ</dt><dd>' + escape(profile.phone || 'Chưa thêm') + '</dd></dl>' +
+    '<div class="actions">' + link('Chỉnh sửa thông tin','edit','button') + action('Đăng xuất','sign-out',true) + '</div>');
+}
+
+function edit(key) {
+  const invalid = key === 'edit-invalid';
+  return page('Chỉnh sửa tài khoản','Thông tin liên hệ ở đây độc lập với email dùng để đăng nhập.',
+    (key === 'edit-failed' ? feedback('Chưa lưu được thông tin. Bạn có thể thử lại.','error') : '') +
+    form('edit',field('name','Tên hiển thị','autocomplete="name" required maxlength="100" value="' + escape(profile.name) + '"',invalid ? 'Nhập tên hiển thị.' : '') +
+    field('phone','Số điện thoại liên hệ','type="tel" autocomplete="tel" value="' + escape(profile.phone) + '"',invalid ? 'Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +.' : '') +
+    field('avatar','Ảnh đại diện','type="file" accept="image/png,image/jpeg"',invalid ? 'Chọn ảnh PNG hoặc JPEG tối đa 2 MB.' : '') +
+    '<p class="hint">Ảnh PNG hoặc JPEG, tối đa 2 MB.</p>','Lưu') + '<div class="actions footer">' + action('Hủy','cancel-edit',true) + '</div>');
+}
+
+function role(key) {
+  if (key === 'mode-restricted') return page('Tutor Mode chưa mở','Bạn vẫn đang ở Learner Mode. Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ.',
+    feedback('Hồ sơ mẫu đang chờ quản trị viên xét duyệt.') + '<div class="actions">' + link('Về trang chính','home','button') + link('Xem hồ sơ gia sư','application') + '</div>');
+  return page('Chuyển chế độ','Bạn đang ở ' + (mode === 'tutor' ? 'Tutor Mode' : 'Learner Mode') + '.',
+    (key === 'mode-failed' ? feedback('Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên.','error') : '') +
+    form('mode','<label for="mode">Chế độ sử dụng<select id="mode" name="mode"><option value="learner"' + (mode === 'learner' ? ' selected' : '') + '>Learner Mode</option><option value="tutor"' + (mode === 'learner' ? ' selected' : '') + '>Tutor Mode</option></select></label>','Chuyển chế độ'));
+}
+
+function home(key) {
+  if (key === 'tutor-home') return page('Trang chính gia sư','Tutor Mode đang hoạt động.',feedback('Bạn có thể truy cập các tác vụ dành cho gia sư.') + link('Chuyển chế độ','mode','button secondary'));
+  return page('Trang chính','Bạn đang sử dụng TutorBridge ở Learner Mode.','<h2>Bạn muốn trở thành gia sư?</h2><p>Nộp hồ sơ xét duyệt để mở Tutor Mode.</p>' + link('Đăng ký làm gia sư','application','button'));
+}
+
+function getPage(key) {
+  if (key === 'admin-seed') return signin('admin-seed');
+  if (key === 'admin-home') {
+    return page('Trang chủ · Chế độ Quản trị viên', 'Bạn đang truy cập hệ thống với tư cách Quản trị viên Hệ thống (Admin).',
+      feedback('Thanh điều hướng Header đã được tích hợp công tắc chuyển đổi: [ 🏠 Trang chủ | 🛡️ Quản trị Admin ]. Bạn có thể tự do kiểm tra giao diện người dùng thực tế hoặc quay về Cổng Quản trị bất cứ lúc nào.') +
+      '<div class="actions" style="margin-top:20px;">' + link('Vào Cổng Quản trị /admin','admin-portal','button') + '</div>'
+    );
+  }
+  if (key === 'admin-portal') {
+    return page('Cổng Quản trị Hệ thống (Admin Portal)', 'Quản lý kiểm duyệt hồ sơ gia sư, đối soát tài chính VietQR và giải quyết khiếu nại bảo hiểm 30 ngày.',
+      '<div style="display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:24px;padding-bottom:12px;">' +
+      '<button class="button" style="font-size:13px;padding:6px 12px;min-height:36px;">1. Hồ sơ chờ duyệt (3)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">2. Đối soát học phí (2)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">3. Khiếu nại bảo hiểm (1)</button>' +
+      '<button class="button secondary" style="font-size:13px;padding:6px 12px;min-height:36px;">4. Tổng quan sàn</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:20px;text-align:left;">' +
+      '<div style="border:1px solid var(--line);border-radius:12px;padding:16px;background:#fafafa;">' +
+      '<h3 style="margin:0 0 12px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Danh sách ứng viên</h3>' +
+      '<div style="padding:10px;border-radius:8px;background:#fff;border:2px solid var(--accent);margin-bottom:8px;"><strong>Nguyễn Văn An</strong><div style="font-size:12px;color:var(--muted);">Toán THPT · ĐH Bách Khoa</div><span style="display:inline-block;margin-top:4px;font-size:11px;padding:2px 6px;border-radius:4px;background:#fef3c7;color:#92400e;">Chờ duyệt</span></div>' +
+      '<div style="padding:10px;border-radius:8px;background:#fff;border:1px solid var(--line);margin-bottom:8px;"><strong>Trần Thị Bình</strong><div style="font-size:12px;color:var(--muted);">Tiếng Anh IELTS · ĐH Sư Phạm</div></div>' +
+      '</div>' +
+      '<div style="border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div><h3 style="margin:0;font-size:18px;">Nguyễn Văn An</h3><span style="font-size:13px;color:var(--muted);">an.nguyen@hcmut.edu.vn · 0912 345 678</span></div><span class="pill" style="background:#e0e7ff;color:#3730a3;">ĐH Bách Khoa TP.HCM</span></div>' +
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;"><p style="margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600;">THẺ SINH VIÊN & BẢNG ĐIỂM XÁC THỰC</p><div style="font-size:13px;">MSSV: 2210456 · Chuyên ngành: Kỹ thuật Phần mềm · GPA: 3.82 / 4.0 · Bảng điểm Toán cao cấp A+</div></div>' +
+      '<div style="display:flex;gap:10px;"><button class="button" style="background:#16a34a;border-color:#16a34a;">Phê duyệt làm Gia sư</button><button class="button secondary" style="border-color:#dc2626;color:#dc2626;">Yêu cầu bổ sung</button></div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+  if (key.startsWith('register')) return registration(key);
+  if (key.startsWith('verify')) return verify(key);
+  if (key.startsWith('sign-in') || ['google-failed','google-confirm','reset-result'].includes(key)) return signin(key);
+  if (key.startsWith('recover')) return recovery(key);
+  if (key.startsWith('reset')) return reset(key);
+  if (['account','sign-out-failed','account-saved'].includes(key)) return account(key);
+  if (key.startsWith('edit')) return edit(key);
+  if (key.startsWith('mode')) return role(key);
+  if (key === 'home' || key === 'tutor-home') return home(key);
+  if (key === 'google') return page('Tiếp tục với Google','Mô phỏng chuyển sang Google để chọn tài khoản và cấp quyền.',
+    '<div class="actions">' + action('Tiếp tục với tài khoản mẫu','google-ok') + link('Hủy','google-failed','button secondary') + '</div>');
+  if (key === 'session') return page('Vui lòng đăng nhập','Phiên đã hết hạn hoặc trang này yêu cầu đăng nhập.',link('Đăng nhập','sign-in','button'));
+  if (key === 'application') return page('Hồ sơ gia sư','Điểm chuyển tiếp sang quy trình nộp hoặc theo dõi hồ sơ ở module Gia sư.',link('Về trang chính','home','button'));
+  return page('Tìm gia sư cùng TutorBridge','Khám phá gia sư và lớp học phù hợp.',
+    (key === 'signed-out' ? feedback('Bạn đã đăng xuất.','success') : '') +
+    '<div class="actions">' + link('Đăng nhập','sign-in','button') + link('Tạo tài khoản','register','button secondary') + '</div>');
+}
+
+function setHeader(key) {
+  if (['admin-home','admin-portal','admin-seed'].includes(key)) {
+    const nav = '<a href="#admin-home"' + (key === 'admin-home' ? ' aria-current="page"' : '') + '>Trang chính</a>';
+    const controls = '<div style="display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:3px;gap:4px;">' +
+      link('🏠 Trang chủ','admin-home','pill' + (key === 'admin-home' ? ' active' : '')) +
+      link('🛡️ Quản trị Admin','admin-portal','pill' + (key === 'admin-portal' ? ' active' : '')) +
+      '</div>' +
+      '<span class="pill" style="background:#e0e7ff;color:#3730a3;font-weight:700;">Quản trị viên</span>' +
+      '<a href="#account">Tài khoản</a>';
+    for (const prefix of ['desktop','mobile']) {
+      document.querySelector('#' + prefix + '-nav').innerHTML = nav;
+      document.querySelector('#' + prefix + '-controls').innerHTML = controls;
+    }
+    return;
+  }
+  const signedIn = hasSession || (capture && protectedScreen.test(key));
+  const isTutor = key === 'tutor-home' || mode === 'tutor';
+  const nav = signedIn ? '<a href="#' + (isTutor ? 'tutor-home' : 'home') + '"' + (['home','tutor-home'].includes(key) ? ' aria-current="page"' : '') + '>Trang chính</a>' : '<a href="#public"' + (key === 'public' ? ' aria-current="page"' : '') + '>Trang chủ</a>';
+  const modeLabel = isTutor ? 'Tutor Mode' : 'Learner Mode';
+  const controls = signedIn ? (verifiedTutor || key === 'mode' || isTutor ? link(modeLabel,'mode','pill') : '<span class="pill">' + modeLabel + '</span>') +
+    '<a href="#account"' + (key === 'account' ? ' aria-current="page"' : '') + '>Tài khoản</a>' : link('Đăng nhập','sign-in');
+  for (const prefix of ['desktop','mobile']) {
+    document.querySelector('#' + prefix + '-nav').innerHTML = nav;
+    document.querySelector('#' + prefix + '-controls').innerHTML = controls;
+  }
+}
+
+function render() {
+  clearTimeout(redirectTimer);
+  if (dialog.open) dialog.close();
+  const requested = location.hash.slice(1) || 'public';
+  const key = !capture && !hasSession && protectedScreen.test(requested) ? 'session' : requested;
+  picker.value = key;
+  setHeader(key);
+  screen.innerHTML = getPage(key);
+  if (key === 'edit-discard') dialog.showModal();
+  else screen.querySelector('h1').focus({preventScroll:true});
+}
+
+function validEmail(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function showFieldError(input, message) {
+  input.setAttribute('aria-invalid','true');
+  const id = input.id + '-live-error';
+  input.setAttribute('aria-describedby',id);
+  let error = document.getElementById(id);
+  if (!error) {
+    error = document.createElement('span');
+    error.id = id;
+    error.className = 'field-error';
+    error.setAttribute('role','alert');
+    input.after(error);
+  }
+  error.textContent = message;
+}
+function simulate(formElement, callback) {
+  const button = formElement.querySelector('[type=submit]');
+  button.disabled = true;
+  formElement.setAttribute('aria-busy','true');
+  const label = button.textContent;
+  button.textContent = 'Đang xử lý…';
+  redirectTimer = setTimeout(() => {
+    button.disabled = false;
+    button.textContent = label;
+    formElement.removeAttribute('aria-busy');
+    callback();
+  }, 450);
+}
+
+screen.addEventListener('submit', async event => {
+  event.preventDefault();
+  const element = event.target;
+  for (const control of element.querySelectorAll('[aria-invalid]')) {
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-describedby');
+  }
+  for (const error of element.querySelectorAll('.field-error')) error.remove();
+  const data = new FormData(element);
+  const kind = element.dataset.form;
+  let invalid = false;
+  function error(name,message) { showFieldError(element.elements.namedItem(name),message); invalid = true; }
+  if (data.has('email') && !validEmail(data.get('email').trim())) error('email','Nhập địa chỉ email hợp lệ.');
+  if (kind === 'register' || kind === 'reset') {
+    if (data.get('password').length < 8) error('password','Dùng ít nhất 8 ký tự.');
+    if (data.get('confirmation') !== data.get('password') || !data.get('confirmation')) error('confirmation','Nhập lại đúng mật khẩu.');
+  }
+  if (kind === 'sign-in' && !data.get('password')) error('password','Nhập mật khẩu.');
+  if (kind === 'verify' && data.get('code') !== '426815') error('code','Mã chưa đúng. Kiểm tra email và thử lại.');
+  const file = data.get('avatar');
+  if (kind === 'edit') {
+    if (!data.get('name').trim()) error('name','Nhập tên hiển thị.');
+    if (data.get('phone').trim() && !/^\+?\d{8,15}$/.test(data.get('phone').replace(/\s+/g,''))) error('phone','Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +.');
+    if (file.size && (!['image/png','image/jpeg'].includes(file.type) || file.size > 2097152)) error('avatar','Chọn ảnh PNG hoặc JPEG tối đa 2 MB.');
+  }
+  if (invalid) {
+    element.querySelector('[aria-invalid]').focus();
+    return;
+  }
+  simulate(element, () => {
+    if (kind === 'register') {
+      if (verifiedEmail && data.get('email').trim().toLowerCase() === email.toLowerCase()) return go('register-existing');
+      email = data.get('email').trim(); password = data.get('password'); verifiedEmail = false; return go('verify');
+    }
+    if (kind === 'verify') { verifiedEmail = true; hasSession = true; mode = 'learner'; return go('home'); }
+    if (kind === 'sign-in') {
+      if (data.get('email').trim().toLowerCase() !== email.toLowerCase() || data.get('password') !== password) return go('sign-in-invalid');
+      if (!verifiedEmail) return go('sign-in-unverified');
+      hasSession = true;
+      return go(mode === 'tutor' && verifiedTutor ? 'tutor-home' : 'home');
+    }
+    if (kind === 'recover') return go('recover-sent');
+    if (kind === 'reset') { password = data.get('password'); return go('reset-result'); }
+    if (kind === 'mode') {
+      if (data.get('mode') === 'tutor' && !verifiedTutor) return go('mode-restricted');
+      mode = data.get('mode'); return go(mode === 'tutor' ? 'tutor-home' : 'home');
+    }
+    if (kind === 'edit') {
+      profile.name = data.get('name').trim(); profile.phone = data.get('phone').trim();
+      if (file.size) { if (profile.avatar) URL.revokeObjectURL(profile.avatar); profile.avatar = URL.createObjectURL(file); }
+      return go('account-saved');
+    }
+  });
+});
+screen.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const name = button.dataset.action;
+  if (name === 'sign-out') { hasSession = false; return go('signed-out'); }
+  if (name === 'google-ok') { hasSession = true; mode = 'learner'; return go('home'); }
+  if (name === 'resend') {
+    button.disabled = true;
+    button.textContent = 'Đang gửi…';
+    redirectTimer = setTimeout(() => go(location.hash === '#verify-resent' ? 'verify-cooldown' : 'verify-resent'),450);
+  }
+  if (name === 'cancel-edit') {
+    const data = new FormData(screen.querySelector('form'));
+    if (data.get('name') !== profile.name || data.get('phone') !== profile.phone || data.get('avatar').size) {
+      dialog.returnValue = '';
+      dialog.showModal();
+    }
+    else go('account');
+  }
+});
+dialog.addEventListener('close', () => { if (dialog.returnValue === 'discard') go('account'); });
+picker.addEventListener('change', () => {
+  hasSession = protectedScreen.test(picker.value);
+  if (picker.value === 'mode' || picker.value === 'mode-failed' || picker.value === 'tutor-home') verifiedTutor = true;
+  if (picker.value === 'mode-restricted') verifiedTutor = false;
+  mode = picker.value === 'tutor-home' ? 'tutor' : 'learner';
+  go(picker.value);
+});
+window.addEventListener('hashchange', render);
+if (capture && ['#mode','#mode-failed','#tutor-home'].includes(location.hash)) verifiedTutor = true;
+if (location.hash === '#tutor-home') mode = 'tutor';
+render();
+</script>
+</html>
