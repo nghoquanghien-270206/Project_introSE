@@ -75,7 +75,9 @@ export function WeeklyAvailabilityGrid({
   };
 
   const count = selectedSlots.length;
-  const isSatisfied = count >= minSlots;
+  const distinctDays = new Set(selectedSlots.map((s) => s.split("-")[0]));
+  const distinctDaysCount = distinctDays.size;
+  const isSatisfied = distinctDaysCount >= 2;
 
   return (
     <div className="space-y-3">
@@ -94,7 +96,9 @@ export function WeeklyAvailabilityGrid({
             }`}
           >
             {isSatisfied ? <Check className="w-3 h-3" /> : null}
-            Đã chọn {count} ca {count < minSlots ? `(cần tối thiểu ${minSlots} ca)` : ""}
+            {isSatisfied
+              ? `Đã chọn: ${distinctDaysCount} ngày (${count} ca) · Đạt yêu cầu (≥ 2 ngày)`
+              : `Đã chọn: ${distinctDaysCount} ngày (${count} ca) · Cần chọn tối thiểu 2 ngày`}
           </span>
         </div>
 
@@ -197,12 +201,12 @@ export function WeeklyAvailabilityGrid({
         </div>
       </div>
 
-      {/* Validation warning */}
+      {/* Validation warning: Minimum 2 Distinct Days Schedule Rule (P2) */}
       {!readOnly && !isSatisfied && (
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-50/80 border border-amber-200/80 text-amber-800 text-xs">
+        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/90 border border-amber-200/90 text-amber-800 text-xs">
           <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
           <span>
-            Vui lòng chọn <strong>tối thiểu {minSlots} ca rảnh</strong> trong tuần để gia sư dễ dàng chọn giờ học thử phù hợp với bạn.
+            Quy định hệ thống (P2): Yêu cầu tìm gia sư phải có lịch rảnh ở <strong>tối thiểu 2 ngày khác nhau trong tuần</strong> (hiện mới chọn {distinctDaysCount} ngày). Vui lòng chọn thêm ít nhất 1 ca ở một ngày khác.
           </span>
         </div>
       )}

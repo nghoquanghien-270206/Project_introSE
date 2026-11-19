@@ -37,8 +37,9 @@ export function TrialBookingModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedSlots.length < 2) {
-      setErrorMsg("Vui lòng chọn tối thiểu 2 khung giờ rảnh để gia sư sắp xếp.");
+    const distinctDays = new Set(selectedSlots.map((s) => s.split("-")[0]));
+    if (distinctDays.size < 2) {
+      setErrorMsg("Vui lòng chọn tối thiểu 2 ngày rảnh khác nhau trong tuần để gia sư tiện sắp xếp.");
       return;
     }
     if (!phone || phone.trim().length < 8) {
@@ -159,12 +160,12 @@ export function TrialBookingModal({
             />
           </div>
 
-          {/* 30-day insurance protection highlight */}
+          {/* 30-day insurance & Postpaid policy highlight */}
           <div className="p-3 rounded-xl bg-amber-50/70 border border-gold-line/60 flex items-start gap-2.5 text-[11px] text-ink/80">
             <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-ink">Bảo chứng an tâm 30 ngày: </span>
-              Buổi học thử hoàn toàn miễn phí hoặc do hai bên thống nhất. Sau khi đồng ý học chính thức, mọi khoản học phí đều được bảo hiểm hoàn phí trong 30 ngày đầu theo chính sách của TutorBridge.
+              <span className="font-bold text-ink">Bảo chứng an tâm & Học thử 01 buổi miễn phí: </span>
+              Buổi học thử hoàn toàn miễn phí. Sau buổi học đầu tiên, gia sư có 24 giờ để xác nhận tiếp tục hợp tác và thanh toán 35% phí kết nối (nền tảng hoàn trả 100.000 ₫ tiền cọc giữ lớp). Mọi buổi học chính thức sau đó đều được bảo hiểm hoàn phí trong 30 ngày.
             </div>
           </div>
 

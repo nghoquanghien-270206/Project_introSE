@@ -164,12 +164,14 @@ export function TutorDetailModal({
             </div>
           </div>
 
-          {/* Academic Verification Credentials */}
-          <div className="bg-[#f0f9f4] border border-emerald-200 rounded-xl p-3.5 flex items-center gap-3">
-            <FileCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-            <div className="text-xs text-emerald-900">
-              <span className="font-bold">Đã kiểm duyệt minh chứng học vấn: </span>
-              Thẻ sinh viên / Thẻ giáo viên và Bảng điểm đã được đội ngũ TutorBridge xác thực trước khi kích hoạt tài khoản gia sư.
+          {/* Academic Verification & Trial Policy Credentials */}
+          <div className="bg-[#f0f9f4] border border-emerald-200 rounded-xl p-3.5 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs text-emerald-900 font-bold">
+              <FileCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Đã kiểm duyệt minh chứng học vấn & Cam kết học thử 01 buổi miễn phí</span>
+            </div>
+            <div className="text-[11px] text-emerald-800 leading-relaxed pl-6">
+              Thẻ sinh viên / giáo viên và bảng điểm đã được TutorBridge xác thực. Phụ huynh được học thử 01 buổi miễn phí; sau buổi thử hai bên có 24 giờ để xác nhận tiếp tục (chính sách cọc 100k & phí dịch vụ 35% có hoàn tiền nếu không hài lòng).
             </div>
           </div>
         </div>

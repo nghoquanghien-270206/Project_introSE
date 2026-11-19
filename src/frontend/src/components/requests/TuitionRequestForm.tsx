@@ -75,8 +75,9 @@ export function TuitionRequestForm() {
       setErrorMessage("Mức học phí tối thiểu phải từ 100.000 ₫/buổi theo quy định bảo hiểm lớp học.");
       return;
     }
-    if (selectedSlots.length < 2) {
-      setErrorMessage("Vui lòng chọn tối thiểu 2 khung giờ rảnh trong tuần để gia sư tiện sắp xếp.");
+    const distinctDays = new Set(selectedSlots.map((s) => s.split("-")[0]));
+    if (distinctDays.size < 2) {
+      setErrorMessage("Yêu cầu tìm gia sư bắt buộc phải có lịch rảnh ở tối thiểu 2 ngày khác nhau trong tuần để đảm bảo khả năng ghép lớp (Quy tắc P2).");
       return;
     }
     if (learningMode === "offline" && !address.trim()) {
@@ -144,14 +145,16 @@ export function TuitionRequestForm() {
           </p>
         </div>
 
-        <div className="bg-[#fbf8f2] p-4 rounded-2xl border border-gold-line/60 text-xs text-left space-y-1.5">
+        <div className="bg-[#fbf8f2] p-4 rounded-2xl border border-gold-line/60 text-xs text-left space-y-2">
           <div className="font-bold text-ink flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-accent" />
-            Quy trình ghép lớp & Bảo lưu ứng viên (Trial Reserve):
+            Quy trình ghép lớp, Bảo lưu ứng viên (Trial Reserve) & Phí kết nối:
           </div>
-          <p className="text-muted leading-relaxed">
-            Khi có gia sư gửi đề xuất học thử, bạn có thể chọn 1 gia sư để bắt đầu buổi dạy thử. Các hồ sơ còn lại sẽ tự động được hệ thống lưu trong hàng chờ dự phòng (Reserve Pool). Nếu bạn không ưng ý, hệ thống sẽ giới thiệu ngay gia sư tiếp theo mà không cần đăng lại tin.
-          </p>
+          <div className="text-muted leading-relaxed space-y-1">
+            <p>• <strong>Học thử 01 buổi miễn phí:</strong> Phụ huynh và học sinh hoàn toàn không mất chi phí cho buổi học đầu tiên.</p>
+            <p>• <strong>Hàng chờ dự phòng (Reserve Pool):</strong> Khi bạn chọn 1 gia sư dạy thử, các gia sư còn lại được bảo lưu trong hàng chờ. Nếu không ưng ý sau buổi thử, bạn có thể chọn ngay gia sư tiếp theo mà không cần đăng lại tin.</p>
+            <p>• <strong>Chính sách kết nối:</strong> Sau buổi học đầu tiên, gia sư có 24 giờ để xác nhận tiếp tục hợp tác và thanh toán 35% phí kết nối (nền tảng sẽ hoàn trả 100.000 ₫ tiền cọc giữ lớp).</p>
+          </div>
         </div>
 
         <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
