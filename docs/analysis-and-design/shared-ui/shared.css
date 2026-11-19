@@ -10,3 +10,4 @@
 .header-inner{height:auto;min-height:76px}.header.compact .header-inner{height:auto;min-height:64px}@media(max-width:1023px){.header-inner{height:auto;min-height:64px}}
 
 .tutor-card>.between{flex-wrap:wrap}
+.submit-action{display:inline-grid}.submit-action>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:8px}.submit-loading{visibility:hidden}.submit-action[aria-busy=true] .submit-label{visibility:hidden}.submit-action[aria-busy=true] .submit-loading{visibility:visible}.recovery-notice{margin-bottom:24px}

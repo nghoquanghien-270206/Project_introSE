@@ -1,7 +1,7 @@
 # TutorBridge UI/UX Standards
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-Apply these standards to public, authentication, Learner, Tutor and Admin screens. This document defines the shared presentation and interaction contract. Feature use cases remain authoritative for business rules, permissions and status transitions. A feature must not introduce its own visual system or redefine a shared interaction.
+Apply these standards to public, authentication, Learner, Tutor and Admin screens. This document defines the shared presentation and interaction contract. Feature use cases remain authoritative for business rules, permissions and status transitions. A feature must not introduce its own visual system or redefine a shared interaction. Shared rules cover typography, color, spacing, header/navigation, reusable controls and feedback/accessibility behavior. Feature owners choose their inner page composition, illustrations and arrangement of content within those rules. Example Auth, Form and Admin screens are optional interaction demonstrations, not mandatory feature designs or substitutes for their approved UCs; fields, OTP flows and business decisions remain with their owners.
 
 The canonical shared interaction and visual reference is [the shared UI/UX prototype](prototype-shared-ui-ux.html). Start with [its reviewer guide and coverage map](shared-ui/README.md). The original `prototype-san-hoc-tap-chi-hoc-duong.html` remains a historical layout/business-flow reference; authentication and feature prototypes must adopt the new shared foundation when migrated. Existing feature prototypes are not silently redefined by this document. The rules below are implementation requirements, not a claim that the current frontend already meets them. Implementing code, changing prototypes and migrating existing screens are separate work items.
 
@@ -98,7 +98,7 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 - Admin and Auth may have dedicated inner layouts, but these must reuse the shared font, tokens and header contract. A wider Admin canvas or a standalone Auth shell requires a documented shared-layout exception; do not silently introduce a 1,280 px page container.
 - Put status and decision-critical information near the relevant action. Place a back link or breadcrumb above the page title where needed.
 
-| Page type | Required structure |
+| Page type | Illustrative inner content; composition remains with the feature owner |
 |---|---|
 | Discovery | Page title or introduction, one primary discovery action, then supporting content. |
 | List/search | Title and optional create action, filters, applied filters, then results. Use cards for individual actions and tables for comparisons. |
@@ -153,7 +153,7 @@ The following paths are the canonical implementation targets. Existing matching 
 | Auth layout and account-creation toggle | `src/frontend/src/components/auth/` | Shared Auth shell; the sign-in/sign-up selector belongs in Auth page content, not the global header. |
 
 - Buttons use `primary`, `secondary`, `ghost` or `destructive` variants. Use one primary action per action group. Use 44 px standard height, 48 px large height and 36 px compact height only for desktop dense views; mobile hit areas remain at least 44 × 44 px. Pill buttons use the pill radius, and text inputs use the control radius.
-- Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width, communicates progress and prevents duplicate activation. Do not change its appearance by copying utility-class strings into a page.
+- Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width and height, communicates progress and prevents duplicate activation. Reserve space for both the resting and loading labels in the same grid cell (hide the inactive label visually and from assistive technology), or use an appropriate responsive minimum size; replacing text alone must not move adjacent controls. Do not change its appearance by copying utility-class strings into a page.
 - Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
 - Status badges use **14 px**, including on mobile; 12 px is reserved for nonessential metadata.
 - Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
@@ -230,6 +230,7 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 - A direct URL to a private screen must also check access. Withhold the form/private content and show the same sign-in-required prompt within the shared layout; **Quay lại** returns to a known safe public page rather than relying on a possibly external browser-history entry.
 - Resolve a loading session before treating a user as a guest. For an expired session, explain that expiry, stop the pending private action and offer the same sign-in/return choices. Preserve safe form values in the current page when possible; do not persist passwords or private uploaded files solely for navigation recovery.
 - Authentication is different from role eligibility. A signed-in user in the wrong permitted mode is offered a mode switch; an unverified Tutor applicant is offered application/status actions. A signed-in account without permission sees **Bạn không có quyền truy cập trang này** and a link to an accessible page, not another sign-in loop.
+- This section standardizes the sign-in-required prompt, field errors, loading feedback and safe return behavior. It does not prescribe the Auth page's inner layout, field inventory, registration steps or OTP design; the Auth owner defines those. The prototype Auth screen is a simulated destination for checking the return interaction.
 - UI prompts do not replace backend session, ownership and permission checks. Keep restricted records out of loading, error and unauthorized screens.
 
 
@@ -268,6 +269,7 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 
 **Reconcile before retrying an uncertain operation**
 
+- An uncertain result blocks repeating the affected submission, not safe navigation to home, account information or other permitted pages. Keep the reference and safe draft in the current authenticated session and provide a visible way back to check the result. Navigating away must not discard that unresolved operation or send it again; sign-out still clears private session data. Refresh/restart recovery requires the owning feature's authenticated backend contract.
 - If status lookup confirms an existing record/result, open that result instead of creating a new one. If the server confirms no operation was recorded, allow an explicit retry of the same intended operation. If still unknown, keep **Chưa xác định được kết quả gửi**, preserve the reference and offer another status check; do not blindly repeat the action.
 - Backend contracts must provide an operation reference and duplicate-safe processing, such as an idempotency key reused for retries. A client existence check or disabling a button alone cannot prevent duplicate requests or payments. Feature owners define lookup, reconciliation and idempotency semantics; shared UI does not invent refund/payment API contracts.
 - Example: a refund request may have been saved before the response was lost. Check its recorded status before allowing another send. The shared prototype simulates saved/not-saved/still-unknown outcomes only; it performs no refund or payment.

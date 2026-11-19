@@ -1,6 +1,6 @@
 # Shared UI/UX Prototype — Reviewer Guide
 
-**Scope:** local HTML reference for shared presentation and interaction. No frontend/backend source files, database migrations or feature business rules are changed by this artifact.
+**Scope:** local HTML reference for shared presentation and interaction. Shared standards govern the header, tokens, typography, reusable controls and feedback behavior. Feature owners retain control of their inner page composition. Auth/Form/Admin specimens illustrate interactions; they do not mandate feature layouts, fields, OTP steps or business workflows. No frontend/backend source files, database migrations or feature business rules are changed by this artifact.
 
 ## Open and review
 
@@ -106,6 +106,7 @@ Chrome headless checks passed for:
 - Admin approval/rejection, required rejection feedback, and reopening recorded decisions without review controls.
 - Full account labels at 1,440 px; logo/home and Admin account-menu entry; correct account/verification destinations and active navigation on desktop/mobile.
 - Sign-out cleanup of private drafts/files/identity, preview URL revocation, a fresh second-email session, and ignoring simulated responses that finish after sign-out.
+- Stable submit-button width/height before and during loading at desktop/mobile; safe home/account navigation and return with the same unresolved-operation reference.
 - Full form summary, attachment preview from the review step, and computed 14 px badge/step labels on desktop/mobile.
 - Account dropdown, same-account mode switching and filter/detail return.
 - 32 generated shared screenshots, with no browser runtime errors.
@@ -136,7 +137,7 @@ Set `SHARED_UI_BROWSER` to your installed Chrome/Chromium executable if it is el
 The new shared prototype is the canonical presentation/interaction sample. Existing feature specifications, prototypes and images are outside this shared-only task and remain unchanged. Their presentation migration stays in the register; UC-17 remains with its owner. A visual migration must not silently alter another feature's access rules, statuses or API contract.
 ## Review additions: uncertain outcomes and decisions
 
-- Select an outcome scenario in **Tình huống** before submitting the final form step: **Mất phản hồi · đã ghi nhận**, **chưa ghi nhận**, or **chưa xác định**. The form keeps an in-memory operation reference and requires **Kiểm tra trạng thái**. A saved result opens the existing confirmation, a confirmed missing result permits explicit retry with the same reference, and an inconclusive lookup keeps resubmission unavailable. No server, refund or payment is involved.
+- Select an outcome scenario in **Tình huống** before submitting the final form step: **Mất phản hồi · đã ghi nhận**, **chưa ghi nhận**, or **chưa xác định**. The form keeps an in-memory operation reference and requires **Kiểm tra trạng thái**. A saved result opens the existing confirmation, a confirmed missing result permits explicit retry with the same reference, and an inconclusive lookup keeps resubmission unavailable. While the result is unknown, the logo and account navigation remain available. A visible notice preserves the reference and returns to status checking without another send. This recovery is in memory within the same session, not across reload/sign-out. No server, refund or payment is involved.
 - Account and compact navigation use Enter/Space to toggle, Tab/Shift+Tab through ordinary links/buttons, and Escape to close and restore trigger focus. Moving focus outside closes the menu without pulling focus back. These checks cover both desktop and mobile.
 - Status badges and mobile step labels are 14 px. Admin Tutor verification uses **Phê duyệt** / **Từ chối** in line with UC-08/UC-09; rejection records a reason. Reopening a processed record shows saved feedback and no decision controls. The component board separately shows **Bị từ chối** (error) and **Cần bổ sung** (warning); no supplementation state or workflow is added to Tutor verification.
 - Screenshots 25–27 cover uncertain-result reconciliation; 28 shows a reopened rejection and 29 shows generic status labels. Screenshots 30–32 show mobile review, the account menu and the private account destination. Replayable checks also cover session cleanup, late-response isolation, correct navigation, full account labels and computed badge/step sizes.
