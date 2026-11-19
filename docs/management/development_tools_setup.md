@@ -59,16 +59,16 @@ All four team members use Gemini Pro with the Google Antigravity IDE. Our team c
 ### 2.1. Verification Evidence
 
 * **Member 1 (Nguyễn Thúy Hiền):**  
-  ![Member 1 AI Evidence](images/ai-member-1.png)
+  ![Member 1 AI Evidence](../images/pa1-evidences/ai-member-1.png)
 
 * **Member 2 (Ức Nguyễn Anh Võ):**  
-  ![Member 2 AI Evidence](images/ai-member-2.png)
+  ![Member 2 AI Evidence](../images/pa1-evidences/ai-member-2.png)
 
 * **Member 3 (Nguyễn Hồ Quang Hiển):**  
-  ![Member 3 AI Evidence](images/ai-member-3.png)
+  ![Member 3 AI Evidence](../images/pa1-evidences/ai-member-3.png)
 
 * **Member 4 (Nguyễn Trần Trọng Nhân):**  
-  ![Member 4 AI Evidence](images/ai-member-4.png)
+  ![Member 4 AI Evidence](../images/pa1-evidences/ai-member-4.png)
 
 ---
 
