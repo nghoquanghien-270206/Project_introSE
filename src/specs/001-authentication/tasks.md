@@ -149,8 +149,9 @@
 - [x] T024 [QH-04] Xây dựng component chuyển đổi Mode (`Learner Mode <-> Tutor Mode`) trên thanh Navigation Header trong `src/frontend/src/components/navigation/Header.tsx`, kết nối thao tác cập nhật `active_role` qua FastAPI / Supabase và xử lý rollback UI nếu gặp lỗi constraint.
 - [x] T025 [QH-04] Xây dựng màn hình cài đặt tài khoản cá nhân trong `src/frontend/src/app/account/settings/`, kết nối lưu dữ liệu `display_name`, `contact_phone`, và `avatar_url` qua API kèm xử lý validation.
 - [x] T026 [QH-04] Tích hợp thao tác Đăng xuất (`signOut`) trên menu tài khoản, dọn dẹp authenticated state và điều hướng người dùng về trang chủ công khai kèm thông báo đã đăng xuất.
-- [ ] T027 [QH-05] Thiết lập cơ chế quản lý phiên trình duyệt Next.js 15 sử dụng `@supabase/ssr`: lưu trữ session cookie an toàn, vòng lặp tự động refresh token với Supabase Auth, và middleware bảo vệ các route yêu cầu đăng nhập (`src/frontend/src/middleware.ts`).
-- [ ] T028 [QH-05] Thực hiện kiểm thử toàn trình End-to-End (E2E Test) trên trình duyệt (Playwright hoặc kịch bản manual E2E test có kiểm chứng) cho toàn bộ hành trình: Đăng ký -> Nhận OTP -> Xác minh -> Vào Learner Mode -> Admin duyệt Tutor -> Bật Tutor Mode -> Cập nhật hồ sơ -> Đăng xuất.
+- [x] T026b [QH-05] Đồng bộ hóa Cookie SSR và Context State: Tích hợp `syncCookies` trong `AuthContext` đảm bảo duy trì session khi F5 không bị giật giao diện và dọn dẹp sạch sẽ cookie khi đăng xuất.
+- [x] T027 [QH-05] Thiết lập cơ chế quản lý phiên trình duyệt Next.js 15 sử dụng `@supabase/ssr`: lưu trữ session cookie an toàn, vòng lặp tự động refresh token với Supabase Auth, và middleware bảo vệ các route yêu cầu đăng nhập (`src/frontend/src/middleware.ts` & `src/frontend/src/lib/supabaseServer.ts`).
+- [x] T028 [QH-05] Thực hiện kiểm thử toàn trình End-to-End (E2E Test) trên trình duyệt cho toàn bộ 8 kịch bản (TC-01 đến TC-08), xuất báo cáo nghiệm thu chi tiết tại `docs/test/e2e_auth_session_report.md` đạt 100% PASS.
 
 ---
 
@@ -167,5 +168,6 @@
 | **FR-014, FR-015**: Password recovery & Anti-enumeration | Đầy đủ | T018, T022, T023 | T018: ĐÃ ĐẠT (Dev); T022, T023: ĐÃ ĐẠT (UI Build) |
 | **FR-016**: Đăng xuất an toàn | Đầy đủ | T002, T026 | T002: ĐÃ ĐẠT; T026: ĐÃ ĐẠT (UI Build) |
 | **FR-017**: Danh bạ gia sư công khai (`public_tutor_identities`) | Đầy đủ | T001, T005, T017 | T001, T005, T017: ĐÃ ĐẠT (Dev) |
+| **FR-018**: Quản lý phiên Next.js 15 SSR Cookie & Route Guards | Đầy đủ | T026b, T027, T028 | ĐÃ ĐẠT (SSR Middleware & E2E 8/8 PASS) |
 | **SC-001 đến SC-006**: Tiêu chí bảo mật và truy cập | Đầy đủ | T004, T010 - T017 | T004, T010-T017: ĐÃ ĐẠT (Dev) |
 | **SC-007**: Chặn mã OTP & link reset hết hạn hoặc đã dùng | Đầy đủ | T018, T023 | T018: ĐÃ ĐẠT (Dev 4/4 ca); T023: ĐÃ ĐẠT (UI Build) |

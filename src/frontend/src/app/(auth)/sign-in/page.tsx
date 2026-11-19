@@ -1,19 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signInSchema, SignInInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { AuthToggle } from "@/components/auth/AuthToggle";
 import { GoogleButton } from "@/components/ui/GoogleButton";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2, ShieldCheck } from "lucide-react";
 
-export default function SignInPage() {
+function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextUrl = searchParams.get("next") || "/";
+
   const { signIn, signInWithGoogle, setAdminForDemo } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [unverifiedAlert, setUnverifiedAlert] = useState<boolean>(false);
@@ -45,7 +49,7 @@ export default function SignInPage() {
         return;
       }
 
-      router.push("/");
+      router.push(nextUrl);
     } catch {
       setServerError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.");
     }
@@ -55,7 +59,7 @@ export default function SignInPage() {
     setServerError(null);
     try {
       await signInWithGoogle();
-      router.push("/");
+      router.push(nextUrl);
     } catch {
       setServerError("Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại.");
     }
@@ -64,6 +68,10 @@ export default function SignInPage() {
   return (
     <AuthShell>
       <div className="max-w-md w-full mx-auto space-y-6">
+        <div className="flex justify-center">
+          <AuthToggle current="sign-in" />
+        </div>
+
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
             Đăng nhập
@@ -178,5 +186,21 @@ export default function SignInPage() {
         </div>
       </div>
     </AuthShell>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell>
+          <div className="max-w-md w-full mx-auto p-8 text-center text-muted">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-accent" />
+          </div>
+        </AuthShell>
+      }
+    >
+      <SignInForm />
+    </Suspense>
   );
 }
