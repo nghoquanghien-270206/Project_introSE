@@ -1,0 +1,234 @@
+[
+  {
+    "file": "uc07-personal-information.png",
+    "description": "UC-07 basic flow, step 1: personal information in the three-step application."
+  },
+  {
+    "file": "uc07-1-student-evidence.png",
+    "description": "Student group with both CCCD sides and required academic documents."
+  },
+  {
+    "file": "uc07-1-teaching-evidence.png",
+    "description": "Professional group with conditional teaching experience."
+  },
+  {
+    "file": "uc07-review-application.png",
+    "description": "UC-07 basic flow, step 3: review information and credentials before submitting."
+  },
+  {
+    "file": "uc07-submit-error.png",
+    "description": "UC-07 alternative flow 3a: failed submission retains the in-page draft and offers retry."
+  },
+  {
+    "file": "uc08-verification-pending.png",
+    "description": "UC-07 success and UC-08 basic flow: recorded pending application and the next reviewer."
+  },
+  {
+    "file": "uc07-personal-validation.png",
+    "description": "UC-07 alternative flow 2a: error summary and field-level validation."
+  },
+  {
+    "file": "uc07-1-evidence-validation.png",
+    "description": "UC-07.1 alternative flow 2a: missing details and attachment errors."
+  },
+  {
+    "file": "uc07-discard-changes.png",
+    "description": "UC-07 alternative flow 2b: continue editing or discard unsaved changes."
+  },
+  {
+    "file": "uc08-verification-none.png",
+    "description": "UC-08 alternative flow 2a: no submitted application and a registration action."
+  },
+  {
+    "file": "uc08-verification-loading.png",
+    "description": "UC-08 step 1: loading state while retrieving verification information."
+  },
+  {
+    "file": "uc08-verification-load-error.png",
+    "description": "UC-08 alternative flow 1a: load failure with retry."
+  },
+  {
+    "file": "shared-session-expired.png",
+    "description": "Expired session requires signing in before showing protected records."
+  },
+  {
+    "file": "uc09-verification-queue.png",
+    "description": "UC-09 basic flow, step 1: pending application queue, filters and status."
+  },
+  {
+    "file": "uc09-application-detail.png",
+    "description": "UC-09 basic flow, step 2: application details, private evidence and review actions."
+  },
+  {
+    "file": "uc09-credential-preview.png",
+    "description": "UC-09 basic flow, step 2: private sample credential preview."
+  },
+  {
+    "file": "uc09-credential-load-error.png",
+    "description": "UC-09 alternative flow 2a: the affected credential cannot load and offers retry."
+  },
+  {
+    "file": "uc09-approve-confirmation.png",
+    "description": "UC-09 basic flow, step 3: confirm approval and Tutor Mode eligibility."
+  },
+  {
+    "file": "uc09-approved-decision.png",
+    "description": "UC-09 basic flow, step 4: recorded decision with reviewer and decision time."
+  },
+  {
+    "file": "uc08-verification-approved.png",
+    "description": "UC-08 alternative flow 2b: approved application and access to Tutor Mode."
+  },
+  {
+    "file": "shared-access-denied.png",
+    "description": "Access denied hides restricted records and offers an accessible page."
+  },
+  {
+    "file": "uc09-empty-queue.png",
+    "description": "UC-09 alternative flow 1a: empty verification queue."
+  },
+  {
+    "file": "uc09-1-rejection-form.png",
+    "description": "UC-09.1 basic flow: required applicant-facing rejection feedback."
+  },
+  {
+    "file": "uc09-1-feedback-validation.png",
+    "description": "UC-09.1 alternative flow 2a: blank feedback is rejected inline."
+  },
+  {
+    "file": "uc08-verification-rejected.png",
+    "description": "UC-08 alternative flow 2c: recorded rejection feedback and correction action."
+  },
+  {
+    "file": "uc07-1-owner-credential-preview.png",
+    "description": "UC-07.1 step 3: applicant previews the previously submitted credential."
+  },
+  {
+    "file": "uc09-decision-conflict.png",
+    "description": "UC-09 alternative flow 3b: the current decision made by another Administrator."
+  },
+  {
+    "file": "uc10-teaching-profile.png",
+    "description": "UC-10 basic flow, step 1: saved teaching profile, verified status and hourly rate."
+  },
+  {
+    "file": "uc10-edit-teaching-details.png",
+    "description": "UC-10 basic flow, step 2: subjects, levels, formats and teaching areas."
+  },
+  {
+    "file": "uc10-avatar-dialog.png",
+    "description": "UC-10 alternative flow 2a: shared account-avatar flow."
+  },
+  {
+    "file": "uc10-edit-rate-experience.png",
+    "description": "UC-10 basic flow, step 3: hourly rate, introduction and experience."
+  },
+  {
+    "file": "uc10-profile-validation.png",
+    "description": "UC-10 alternative flow 3a: invalid hourly rate with the remaining edits preserved."
+  },
+  {
+    "file": "uc10-profile-save-error.png",
+    "description": "UC-10 alternative flow 3c: save failure preserves profile edits for retry."
+  },
+  {
+    "file": "uc10-profile-saved.png",
+    "description": "UC-10 basic flow, step 4: updated profile with saved confirmation."
+  },
+  {
+    "file": "uc10-update-admin-review.png",
+    "description": "Administrator compares the pending revision and the approved public profile."
+  },
+  {
+    "file": "uc08-update-pending.png",
+    "description": "Current verification separate from a pending update."
+  },
+  {
+    "file": "uc08-update-rejected.png",
+    "description": "Current verification survives a rejected update."
+  },
+  {
+    "file": "uc10-discard-profile-changes.png",
+    "description": "UC-10 alternative flow 3b: confirm before discarding unsaved profile edits."
+  },
+  {
+    "file": "uc11-trial-calendar.png",
+    "description": "Read-only calendar with shared presentation."
+  },
+  {
+    "file": "uc11-trial-list.png",
+    "description": "Recorded appointment list."
+  },
+  {
+    "file": "uc11-accepted-applications.png",
+    "description": "Eligible trial selection uses the existing UC-11 rules."
+  },
+  {
+    "file": "uc11-learner-availability.png",
+    "description": "Published availability before UC-17 handoff."
+  },
+  {
+    "file": "uc11-empty-calendar.png",
+    "description": "Empty Tutor calendar."
+  },
+  {
+    "file": "uc11-no-availability.png",
+    "description": "Two same-day slots do not meet the existing distinct-day requirement."
+  },
+  {
+    "file": "uc11-study-mode.png",
+    "description": "Same account in Learner Mode."
+  },
+  {
+    "file": "uc07-guest-entry.png",
+    "description": "Public entry without private form."
+  },
+  {
+    "file": "uc07-sign-in-required.png",
+    "description": "Sign-in-required modal preserves the public source page."
+  },
+  {
+    "file": "uc07-after-sign-in.png",
+    "description": "Authentication returns for explicit application review, not automatic submission."
+  },
+  {
+    "file": "uc07-session-loading.png",
+    "description": "Session placeholder with no private form or guest flash."
+  },
+  {
+    "file": "uc07-shared-mobile.png",
+    "description": "Compact feature form uses shared typography and controls."
+  },
+  {
+    "file": "uc07-sign-in-required-mobile.png",
+    "description": "Compact sign-in-required prompt."
+  },
+  {
+    "file": "uc09-account-menu.png",
+    "description": "Admin entry is in the account menu, not an area switch."
+  },
+  {
+    "file": "uc10-mixed-save-pending.png",
+    "description": "New rate is public while the approved subject remains unchanged."
+  },
+  {
+    "file": "uc10-subject-evidence.png",
+    "description": "Private new-subject evidence belongs to the existing update revision."
+  },
+  {
+    "file": "uc10-mixed-save-approved.png",
+    "description": "Approval publishes the reviewed subject without reverting the new rate."
+  },
+  {
+    "file": "uc07-outcome-unknown.png",
+    "description": "Lost response keeps the operation reference and blocks duplicate send."
+  },
+  {
+    "file": "uc07-outcome-not-recorded.png",
+    "description": "Confirmed absence permits explicit retry with the same reference."
+  },
+  {
+    "file": "uc07-outcome-still-unknown.png",
+    "description": "An inconclusive lookup does not enable another send."
+  }
+]

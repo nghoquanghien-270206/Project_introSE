@@ -1,6 +1,53 @@
 # Tutor Profile & Schedule Use-Case Specifications
 **Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển  · **Editor:** Nguyễn Trần Trọng Nhân
 
+## Shared Requirements for These Use Cases
+
+These requirements apply to the Tutor Profile and Schedule screens in this document and adopt the [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared reference](prototype-shared-ui-ux.html). The shared contract governs presentation and interaction; this document retains authority for Tutor-specific fields, permissions and business transitions. Inner page composition remains with the feature author. Use-case IDs and technical contracts below are documentation for developers and reviewers.
+
+**Access and authentication**
+
+| Screen or action | Required access |
+|---|---|
+| Browse published Tutor listings and approved public profile fields | Public access; private credentials remain hidden |
+| Open or submit a Tutor application; view verification status and submitted evidence | Signed-in owner; becoming an applicant does not require existing Verified Tutor status |
+| Manage the teaching profile or access private teaching calendar data | Signed-in, verified Tutor in Tutor Mode, with ownership checks |
+| Review applications and credentials; approve or reject | Authorized Administrator |
+
+- Check the session before displaying restricted forms or records, including direct URL access. While the session is being resolved, show a loading state rather than a form that briefly appears before redirecting.
+- The entry action **Trở thành gia sư** may be visible to guests; it does not grant access to the application form. Follow UC-07 alternative flow 1c for guests.
+- Backend APIs independently validate the authenticated account, ownership and permissions. A client-side role, demo cookie or hidden button is not sufficient authorization. Private requests carry a valid session access token; expired sessions require sign-in or session renewal before retrying.
+- A public Tutor listing or public profile must not expose CCCD, private evidence, pending revisions or other restricted application data.
+
+**Recorded results and API feedback**
+
+- Show submission, upload, update or review success only after the backend confirms that the intended data or file has been saved. Confirmed unsuccessful API/database responses show an actionable error. Losing a response after sending is an unknown outcome, not proof that saving failed; reconcile it before allowing another submission. Neither case may be presented as simulated success.
+- Private application, verification and profile screens retrieve the signed-in owner's recorded data. Loading failures must not display sample data as the user's current record or decision.
+- Saved application, evidence and profile data must remain available after a page reload or service restart. Demonstration fixtures may be used in explicitly identified development tests, but do not satisfy the recorded-success postconditions.
+
+**Typography and user-facing language**
+
+- Match the shared HTML layout and approved Tutor prototype: use the same **Bridge Sans** font asset across body text, headings, navigation, form controls, buttons, status cards and dialogs. Package the font with the application so rendering does not depend on whether it is installed on the user's computer. Avoid unrelated serif headings or competing page-level font families.
+- Load the shared local Regular **400** and Bold **700** assets; do not synthesize 600 or introduce arbitrary weights. Use 16 px body/field values, 14 px labels/actions/status badges/step names and required instructions, 20 px section headings, and 32 px desktop / 24 px compact page titles. Reserve 12 px for nonessential metadata. Use shared typography tokens for font family, size, weight and line height, following the shared UI/UX guidelines. Vietnamese accents and the characters `Đ`, `đ` and `₫` must render correctly at normal and bold weights on desktop and mobile.
+- User-facing titles, labels, instructions, notifications and errors must use clear Vietnamese. Do not display use-case IDs such as `UC-07` or `UC-10`, module labels such as **Phân hệ 2**, API paths, mock-state notes or developer implementation instructions. Keep these identifiers in specifications, code comments and test documentation for traceability.
+- For example, display **Đăng ký làm gia sư** instead of **Đăng ký gia sư (UC-07)**. For a mixed profile update, display **Học phí đã được cập nhật. Thay đổi môn dạy đang chờ xét duyệt.** instead of an explanation beginning **Theo quy tắc UC-10...**
+- The HTML prototype and its linked screenshots illustrate these access states and user-facing copy. Prototype sign-in uses in-memory demonstration state only; real session validation, API authorization and durable storage remain implementation requirements. Reviewer controls are separate from the customer-facing screens.
+
+**Shared header, layout and components**
+
+- Reuse one shared Header, outer main container, Footer and overlay host. The container is at most **1,200 px including gutters**; use 24 px gutters at tablet/desktop and 16 px on mobile, with a standard form at most 720 px. Inner layouts may differ without duplicating the outer container.
+- The logo returns home. Guests have **Đăng nhập** at the far right; signed-in Learners/Tutors have the same-account **Người học / Gia sư** switch followed by **Tài khoản**. Applicants can open their application/status without Tutor Mode. Admin has no home/Admin or Learner/Tutor toggle and opens **Tài khoản → Quản trị**. Keep the fixed account label fully visible; the full personal name is available inside the menu.
+- Account information, teaching profile and verification status are distinct destinations. Match active navigation to its actual destination; opening verification must not highlight Learner requests. Sign-out clears private in-memory drafts, selected files, review/submission state and preview URLs. Late responses from the old session cannot restore them. Persisted records remain server-owned and account-scoped.
+- Use the shared tokens and semantic Button/Input/Select/Textarea/Card/Badge/Alert/Dialog/Toast variants, rather than copying legacy colors, weights or border styles. Buttons retain their size during loading and prevent duplicate activation.
+- Below 1,024 px, move navigation and identity controls into the compact menu. Collapse earlier if desktop labels or enlarged text no longer fit. Enter/Space toggles disclosure controls, Tab/Shift+Tab traverses links, and Escape closes and restores trigger focus. Tabbing outside closes without pulling focus back.
+- Dialogs cover the full viewport, lock background scrolling, keep 16 px clearance, and use the shared 560 px width (720 px only for the approved wide variant). Scroll content without losing access to the title/actions. Move focus inside, trap Tab, support Escape and restore focus on close. Error/rejection feedback remains inline; a short toast is supplementary.
+- Validate edited fields on blur and on submit. A multi-step form preserves values going back and validates before advancing. Final review includes all decision-relevant details and lets the owner preview attachments. Canceling/replacing a file preserves the last valid attachment until a valid replacement is ready.
+- For a lost submission response, keep the safe draft and operation reference in the authenticated session. Block repeating that submission, while allowing safe home/account navigation with a way back to **Kiểm tra trạng thái**. A confirmed saved result opens the existing record; confirmed absence allows explicit retry with the same reference; an inconclusive check keeps the result unknown. Backend ownership, lookup and duplicate-safe processing are required; disabling a button alone is insufficient. Sign-out clears private local recovery data; recovery across reload/restart needs the authenticated backend contract.
+- Reopening a processed application shows its saved status, feedback and permitted actions, not an empty review form. Tutor verification retains approval/rejection only: `rejected` is **Bị từ chối** (error), not **Cần bổ sung**. No new backend state is introduced by the shared component examples.
+- Verify presentation at 390, 768, 1,024 and 1,440 px and 200% text enlargement, including Vietnamese glyphs, normal-text contrast of at least 4.5:1, accessible focus and mobile hit areas of at least 44 × 44 px. Calendar state labels remain read-only mappings of the existing scheduling contract.
+
+The prototype is a local simulation and reuses shared presentation assets without modifying the Auth feature, production frontend/backend or UC-17 business flow. Auth entry uses a minimal return-context demonstration; account creation links to the existing Auth prototype. The related UC-17 screenshots below remain handoff references owned by that feature's author.
+
 ## UC-07 / TUT-01 · Submit Tutor Application & Credentials
 
 **Actors** Registered User applying to become a Tutor.
@@ -11,7 +58,7 @@
 
 **Basic flow**
 
-1. The applicant opens **Đăng ký làm gia sư**. TutorBridge shows the application form, available saved information, and the latest rejection feedback when applicable.
+1. The user selects **Trở thành gia sư** or opens the application route. TutorBridge checks the session before showing **Đăng ký làm gia sư**. For the signed-in owner, it shows available saved information and the latest rejection feedback when applicable. Guests follow alternative flow 1c.
 2. The applicant fills in personal information, selects an applicant group, and provides the corresponding required documents through UC-07.1. The form separates personal information, evidence, and final review into successive steps.
 3. The applicant reviews the information and selects **Gửi hồ sơ xét duyệt**. TutorBridge displays **Đang gửi…**, checks the application and evidence, and saves them together with status **Pending**.
 4. TutorBridge shows **Đã gửi hồ sơ · Chờ xét duyệt**. The applicant can open **Xem trạng thái xác minh** (UC-08).
@@ -20,19 +67,30 @@
 
 - **1a · Application already pending.** TutorBridge shows the current status and links to UC-08. A repeat submission returns the recorded result.
 - **1b · Application already approved.** TutorBridge shows **Đã xác minh** and directs the user to their Tutor profile. The credential-update action opens a prefilled revision under the same account.
+- **1c · Guest opens the application.** Selecting **Trở thành gia sư** keeps the current public page visible and opens **Yêu cầu đăng nhập** with **Bạn cần đăng nhập để đăng ký làm gia sư.**, primary **Đăng nhập**, secondary **Tạo tài khoản**, and **Quay lại**. Direct access to `/tutors/register` withholds the form and uses the same modal within the shared layout. Close/Escape preserves the source page and returns focus; a direct-entry cancel returns to a safe public page. Only selecting sign-in/account creation opens the existing Auth destination with a validated local return path. After authentication and required verification, recheck access and application state, then return for explicit review/submission; do not auto-submit. Auth screen design and credentials remain with its owner.
+- **1d · Session is still loading.** TutorBridge shows a loading state and postpones the access decision until the session check finishes; it must not briefly expose the restricted form or incorrectly treat a signed-in applicant as a guest.
 - **2a · Missing or invalid information or evidence.** TutorBridge preserves valid input, marks the affected fields, and lets the applicant correct the details, replace a file, or correct their applicant group.
 - **2b · Applicant leaves with unsaved changes.** TutorBridge asks whether to continue editing or discard the changes. Confirming discard ends the flow.
-- **3a · Save fails.** TutorBridge preserves the in-page draft and offers **Thử lại**. An incomplete application stays out of the review queue.
-- **3b · Session expires or permission changes.** TutorBridge requests sign-in or displays an access message. The attempt ends without submitting the application.
+- **3a · Save is confirmed to have failed.** TutorBridge preserves the in-page draft and offers **Thử lại**. An incomplete application stays out of the review queue. A lost response follows 3c instead.
+- **3c · Result unknown after sending.** Display **Chưa xác định được kết quả gửi**, preserve the operation reference and safe draft, and offer **Kiểm tra trạng thái**. Safe navigation stays available. Reconciliation opens an existing saved application, allows explicit retry with the same reference only after confirmed absence, or retains the unresolved state and blocks another send.
+- **3b · Session expires or permission changes.** TutorBridge stops submission and requests sign-in or displays an access message. The failed attempt records no application and must not show submission success. After authentication, the owner returns to the application and reviews its current state before explicitly submitting again; reauthentication does not automatically resubmit.
 
 **Postconditions**
 
 - **Success** One complete application or update revision is recorded as **Pending** and available to authorized Administrators. An existing approved verification is tracked separately during update review.
-- **Failure** No new application enters the review queue. The last recorded application remains available.
+- **Failure** A confirmed unsuccessful save adds no application to the review queue. The last recorded application remains available. An unknown outcome stays unresolved until checked; the UI must not assert that no record exists merely because the response was lost.
 
 **Special requirements** Only the applicant and authorized Administrators may access submitted credentials (NFR-10).
 
 **Prototype screens**
+
+![Guest entry offers the Become a Tutor action, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-guest-entry.png)
+
+![Sign-in prompt preserves the Tutor application destination, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-sign-in-required.png)
+
+![Session resolution does not expose the application form, alternative flow 1d](../images/tutor-profile-and-schedule/uc07-session-loading.png)
+
+![Successful prototype sign-in returns to the application form, alternative flow 1c](../images/tutor-profile-and-schedule/uc07-after-sign-in.png)
 
 ![Personal information in the three-step application, basic flow step 1](../images/tutor-profile-and-schedule/uc07-personal-information.png)
 
@@ -45,6 +103,16 @@
 ![Confirm whether to continue editing or discard unsaved changes, alternative flow 2b](../images/tutor-profile-and-schedule/uc07-discard-changes.png)
 
 ![Submission failure preserves the application draft and offers retry, alternative flow 3a](../images/tutor-profile-and-schedule/uc07-submit-error.png)
+
+![Compact layout keeps shared typography, step names and action sizes](../images/tutor-profile-and-schedule/uc07-shared-mobile.png)
+
+![Mobile sign-in prompt preserves the public source page](../images/tutor-profile-and-schedule/uc07-sign-in-required-mobile.png)
+
+![Unknown submission result retains its reference before reconciliation, alternative flow 3c](../images/tutor-profile-and-schedule/uc07-outcome-unknown.png)
+
+![Confirmed absence permits explicit retry using the same reference, alternative flow 3c](../images/tutor-profile-and-schedule/uc07-outcome-not-recorded.png)
+
+![Inconclusive lookup keeps resubmission blocked, alternative flow 3c](../images/tutor-profile-and-schedule/uc07-outcome-still-unknown.png)
 
 ### UC-07.1 · Provide Verification Evidence
 
@@ -126,7 +194,7 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 **Postconditions** The owner sees the recorded status and an available next action, or receives a retry or access message. Opening the page records no decision.
 
-**Special requirements** Convey status in text. Display **Chờ xét duyệt** only after confirming that an application is recorded as pending.
+**Special requirements** Convey status in text using 14 px shared semantic badges. Map `pending` to **Chờ xét duyệt** (warning), `approved` to **Đã xác minh** (success), and `rejected` to **Bị từ chối** (error). Keep current verification and update decisions separate as above. Display **Chờ xét duyệt** only after confirming that an application is recorded as pending.
 
 **Prototype screens**
 
@@ -158,7 +226,7 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 
 **Basic flow**
 
-1. The Administrator selects **Quản trị Admin** in the header switch to open `/admin`, then selects **Xác minh gia sư**. TutorBridge verifies the session and permissions before displaying pending applications.
+1. The Administrator opens **Tài khoản → Quản trị** to access `/admin`, then selects **Xác minh gia sư**. TutorBridge verifies the session and permissions before displaying pending applications.
 2. The Administrator opens an application and reviews its details and evidence against the requirements for the selected applicant group. The Administrator checks CCCD front and back, consistency with declared identity, the group’s academic/professional documents and any declared teaching experience. The Administrator evaluates suitability from the submitted information and records approval or actionable rejection feedback.
 3. For revisions, the Administrator compares the proposed fields and credentials against the approved profile. The Administrator selects **Phê duyệt**. TutorBridge rechecks permission and application status, records the approval, reviewer, and decision time, grants the applicant **Verified Tutor** status, and enables Tutor Mode.
 4. TutorBridge shows the saved decision. The applicant can see it through UC-08 and receives a decision notification.
@@ -182,11 +250,13 @@ Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)
 **Special requirements**
 
 - The Admin Portal is available at `/admin`. Administrator accounts are provisioned by the system. Public registration creates accounts without the Administrator role.
-- Signed-in Administrators see **Trang chủ** and **Quản trị Admin** in the header. The switch marks the active view. **Trang chủ** opens the public-facing home page and **Quản trị Admin** opens `/admin`. Switching views preserves the account role and permissions.
+- Signed-in Administrators use the shared header without a home/Admin or Learner/Tutor mode switch. The logo opens home and **Tài khoản → Quản trị** opens `/admin`, preserving the same account and permissions.
 - A route guard checks access to the Admin Portal and its subroutes. Server-side role-based access control (RBAC) checks access to Admin review records and credentials (NFR-10) and permission to approve or reject an application.
 - Verified Tutor status and Tutor Mode eligibility must reflect the same recorded verification decision.
 
 **Prototype screens**
+
+![Admin enters verification through the shared account menu, basic flow step 1](../images/tutor-profile-and-schedule/uc09-account-menu.png)
 
 ![Admin verification queue with filters and plain-text application status, basic flow step 1](../images/tutor-profile-and-schedule/uc09-verification-queue.png)
 
