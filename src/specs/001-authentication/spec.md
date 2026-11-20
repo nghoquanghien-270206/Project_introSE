@@ -1,15 +1,32 @@
-# Feature Specification: Authentication & Identity Management
+# Feature Specification: Public Landing Portal & Authentication Management
 
 **Feature Directory**: `specs/001-authentication`  
 **Feature Branch**: `feat/pa3-auth-foundation`  
 **Created**: 2026-11-16  
 **Status**: Ready for Planning  
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển  
-**Reference Specification:** Use Case QH-02 (`docs/analysis-and-design/authentication_use_cases.md` - AUTH-01 through AUTH-06) and Vision Document (§ 5.1.1).
+**Reference Specification:** Use Case QH-02 (`docs/analysis-and-design/authentication_use_cases.md` - HOME-01, AUTH-01 through AUTH-06) and Vision Document (§ 5.1.1).
 
 ---
 
 ## User Scenarios & Testing *(mandatory)*
+
+### User Story 0 - Public Landing Portal & Role Onboarding (Priority: P1)
+
+A visitor accesses the platform's public landing page (`/`) to understand TutorBridge's service offerings, explore verified tutor profiles, and discover open tuition requests. The landing page provides balanced, distinct entry points for the two core user journeys: Learners (posting tuition requests) and Tutors (applying to become verified tutors). Attempting protected actions prompts the visitor with an accessible contextual sign-in dialog (`SignInRequired`) that preserves their intended task upon authentication.
+
+**Why this priority**: Essential top-of-funnel entry point for visitor orientation and conversion. Directly funnels visitors into authentication and onboarding without dead ends or information loss.
+
+**Independent Test**: Can be tested independently by browsing the homepage as a guest, verifying the 4 trust commitments and featured tutor cards, clicking the Hero action buttons ("Đăng yêu cầu học" and "Trở thành gia sư"), and confirming proper sign-in interception with return path preservation.
+
+**Acceptance Scenarios**:
+
+1. **Given** a guest visitor on `/`, **When** the page loads, **Then** the system renders the 3-cluster sticky header (Logo, Public Nav, and single "Đăng nhập" button), the Hero section with two balanced CTA buttons, the 4 Trust Commitments in a responsive grid, and curated featured tutor cards with uniform `#214aa5` accent borders.
+2. **Given** a guest visitor, **When** they click "Đăng nhập" on the header, **Then** the system preserves the current destination and navigates directly to the Sign In page.
+3. **Given** a guest visitor, **When** they click "Đăng yêu cầu học" or "Trở thành gia sư" on the Hero section or "Đặt học thử" on a tutor card, **Then** the system presents the `SignInRequired` modal dialog over the current page, trapping focus and offering "Đăng nhập" (with relative `next` return path), "Tạo tài khoản", and "Quay lại" (restoring focus).
+4. **Given** an authenticated user on `/`, **When** the page loads, **Then** the header renders the dual-role switcher `[ Người học | Gia sư ]` and the Account dropdown menu with avatar and personal settings link.
+
+---
 
 ### User Story 1 - Registration with Email/Password & Email OTP Verification (Priority: P1)
 
@@ -113,22 +130,6 @@ An account owner who has forgotten their password can request a password recover
 
 ---
 
-### User Story 6 - Administrator Authentication & Navigation Switcher (Priority: P2)
-
-An authorized System Administrator (`is_admin = true`) signing into the platform is automatically redirected to the Administrative Portal (`/admin`) to perform moderation, dispute arbitration, and financial reconciliation. The system navigation header provides an intuitive interface switcher (`[ 🏠 Trang chủ | 🛡️ Quản trị Admin ]`) allowing the administrator to switch seamlessly between administrative governance and the live user-facing application without context loss or privilege leakage.
-
-**Why this priority**: Required for administrative operations, tutor application verification, and platform governance while allowing staff to inspect the live marketplace state.
-
-**Independent Test**: Can be tested independently by authenticating with an administrator account (`is_admin = true`), verifying automatic redirection to `/admin`, and toggling between the home page and the administration portal using the navigation header switcher.
-
-**Acceptance Scenarios**:
-
-1. **Given** an administrator account with `is_admin = true`, **When** the user signs in with valid credentials, **Then** the system automatically navigates to `/admin` instead of the standard learner home page.
-2. **Given** an authenticated administrator, **When** viewing the navigation header on any page, **Then** the header displays a dedicated switcher allowing direct navigation between the public application (`/`) and the admin portal (`/admin`), alongside an Administrator badge.
-3. **Given** a non-administrator user (`is_admin = false`), **When** attempting to access `/admin` or viewing the navigation header, **Then** the system withholds the administrator switcher and denies access to administrative routes with an authorization error.
-
----
-
 ### Edge Cases
 
 - **Rapid OTP resend requests**: When a user rapidly clicks "Resend OTP", the system enforces a cooldown period and limits total resend attempts per time window to prevent email spamming.
@@ -162,8 +163,6 @@ An authorized System Administrator (`is_admin = true`) signing into the platform
 - **FR-014**: The system MUST protect against user enumeration by returning generic confirmation messages for existing-email registration attempts and password recovery requests.
 - **FR-015**: The system MUST allow authenticated users to terminate their active session (Sign Out), invalidating session credentials and clearing local authentication state.
 - **FR-016**: The system MUST expose only public tutor identities (account ID and display name of verified tutors) to marketplace queries, strictly withholding personal contact phone numbers and emails from unauthorized users.
-- **FR-017**: When an authenticated user with `is_admin = true` signs in successfully, the system MUST automatically redirect them to the Administrative Portal (`/admin`).
-- **FR-018**: The system navigation header MUST provide a direct navigation switcher for authenticated administrators allowing seamless transitions between the public home view (`/`) and the administrative portal (`/admin`).
 
 ---
 
@@ -192,6 +191,10 @@ An authorized System Administrator (`is_admin = true`) signing into the platform
 ---
 
 ## Assumptions
+
+### Shared UI alignment, 20 November 2026
+
+Authentication screens and the prototype follow the [shared UI/UX standards](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). The shared header uses Guest, Learner, and Tutor navigation. Guest identity controls show one **Đăng nhập** action. Signed-in controls show **Người học / Gia sư** and **Tài khoản**. Protected guest actions open the **Yêu cầu đăng nhập** dialog with sign-in, registration and return choices. Authentication preserves a validated local return destination and rechecks permission before returning. Account settings provide view/edit states, avatar crop/zoom and confirmation before discarding edits. Typography uses local Bridge Sans Regular/Bold and shared tokens.
 
 - **Target Audience & Connectivity**: Users access TutorBridge through standard modern web browsers on desktop or mobile devices with internet access capable of receiving emails.
 - **Email Service Availability**: The platform utilizes an email delivery service capable of delivering OTP verification codes and password reset links to valid destination inboxes.
