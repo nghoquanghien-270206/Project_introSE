@@ -4,29 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tutor Bridge — Sân học · Tạp chí học đường (Prototype Phân hệ 3)</title>
+  <link rel="preload" href="shared-ui/fonts/BridgeSans-Regular.ttf" as="font" type="font/truetype" crossorigin>
+  <link rel="preload" href="shared-ui/fonts/BridgeSans-Bold.ttf" as="font" type="font/truetype" crossorigin>
   <style>
     /* ==========================================================================
-       TUTORBRIDGE DESIGN SYSTEM TOKENS (shared-ui-ux-guidelines.md & prototype-san-hoc-tap-chi-hoc-duong.html)
-       Author: Nguyễn Trần Trọng Nhân (UI/UX Lead) | Adopted by: Ức Nguyễn Anh Võ
+       TUTORBRIDGE DESIGN SYSTEM TOKENS & TYPOGRAPHY
+       Compliant with shared-ui-ux-guidelines.md & shared-ui/shared.css
+       Embedded font: Bridge Sans (400 Regular / 700 Bold)
        ========================================================================== */
+    @font-face {
+      font-family: "Bridge Sans";
+      src: url("shared-ui/fonts/BridgeSans-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Bridge Sans";
+      src: url("shared-ui/fonts/BridgeSans-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
+      --font-ui: "Bridge Sans", "Segoe UI", Arial, sans-serif;
       --paper: #fbf4e8;
+      --surface: #ffffff;
       --white: #ffffff;
       --ink: #1d2943;
       --muted: #46526a;
-      --line: #d5bf87;
+      --line: #d4dbe8;
+      --gold-line: #d5bf87;
       --accent: #214aa5;
       --accent-hover: #16387d;
-      --sage: #e5edf8;
-      --olive: #1d2943;
+      --soft: #edf0f8;
+      --tint: #edf0f8;
       --warm: #f2dea0;
       --orbit: #ebcf80;
-      --tint: #edf0f8;
-      --danger: #a82e46;
-      --gold-stripe: #b18843;
-      --success: #1e7e34;
-      --success-bg: #eaf7ed;
-      --warning-bg: #fdf6e7;
+      --sage: #e5edf8;
+      --error: #8a242b;
+      --error-bg: #fff0ef;
+      --error-line: #edc6c2;
+      --success: #21573f;
+      --success-bg: #e9f5ed;
+      --success-line: #bbdecb;
+      --warning: #805400;
+      --warning-bg: #fff7dc;
+      --warning-line: #e8c76e;
+      --radius-control: 10px;
+      --radius-card: 16px;
+      --radius-dialog: 24px;
+      --radius-pill: 999px;
+      --shadow-panel: 0 2px 8px #1d29430d;
+      --shadow-overlay: 0 12px 32px #1d294326;
+      --focus-ring: 0 0 0 3px #214aa559;
     }
 
     * { box-sizing: border-box; }
@@ -34,11 +66,10 @@
       margin: 0;
       background: var(--paper);
       color: var(--ink);
-      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      font-size: 15px;
-      line-height: 1.5;
+      font: 400 16px/1.5 var(--font-ui);
       padding-bottom: 60px;
       -webkit-font-smoothing: antialiased;
+      font-synthesis: none;
     }
 
     button, input, select, textarea { font: inherit; color: inherit; }
@@ -46,10 +77,18 @@
     a { color: inherit; text-decoration: none; }
     h1, h2, h3, h4, p { margin: 0; }
     h1, h2, h3, h4 {
-      font-family: Georgia, 'Times New Roman', serif;
-      font-weight: 500;
-      letter-spacing: -0.04em;
+      font-family: var(--font-ui);
+      font-weight: 700;
       color: var(--ink);
+    }
+    h1 { font-size: 32px; line-height: 1.25; letter-spacing: -0.03em; }
+    h2 { font-size: 20px; line-height: 1.4; letter-spacing: -0.02em; }
+    h3 { font-size: 16px; line-height: 1.5; }
+
+    /* Clean capture state for mockups */
+    body.clean-capture .spec-toolbar,
+    .no-capture {
+      display: none !important;
     }
 
     /* Wrap & Grid Containers (1,200px max width) */
@@ -59,18 +98,17 @@
     }
 
     /* ==========================================================================
-       SHARED PLATFORM HEADER (Compliant with Section 1 & 2 of Guidelines)
+       SHARED PLATFORM HEADER (Compliant with Section 1, 2, 3 of Guidelines)
        ========================================================================== */
-    .top {
-      border-bottom: 1px solid var(--line);
-      background: var(--white);
+    .header {
+      border-bottom: 1px solid var(--gold-line);
+      background: var(--paper);
       position: sticky;
       top: 0;
-      z-index: 100;
-      box-shadow: 0 1px 3px rgba(43,33,27,0.04);
+      z-index: 40;
     }
-    .top .wrap {
-      min-height: 74px;
+    .header-inner {
+      height: 76px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -80,98 +118,150 @@
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-size: 21px;
-      font-weight: 760;
-      letter-spacing: -0.8px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.045em;
       color: var(--ink);
       white-space: nowrap;
-    }
-    .brand svg {
-      background: var(--accent);
-      color: white;
-      border-radius: 9px;
-      padding: 7px;
-      width: 36px;
-      height: 36px;
+      text-decoration: none;
       flex-shrink: 0;
     }
-    .nav, .actions, .role {
+    .brand-mark {
+      background: var(--accent);
+      color: var(--surface);
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .desktop-nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .nav-link {
+      border: 0;
+      background: transparent;
+      border-radius: var(--radius-control);
+      padding: 8px 12px;
+      min-height: 44px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-link:hover, .nav-link[aria-current=page] {
+      background: var(--soft);
+      color: var(--accent);
+    }
+    .identity {
+      margin-left: auto;
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 12px;
+      flex-shrink: 0;
     }
-    .nav button {
-      border: 1px solid transparent;
-      background: transparent;
-      border-radius: 8px;
-      padding: 0 14px;
-      min-height: 44px;
-      font-weight: 650;
-      font-size: 14px;
-      color: var(--muted);
-      transition: all 0.15s;
-    }
-    .nav button:hover {
-      background: var(--tint);
-      color: var(--ink);
-    }
-    .nav button[aria-current=page] {
-      color: var(--accent) !important;
-      background: var(--tint) !important;
-      font-weight: 750 !important;
-    }
-    .role {
-      gap: 2px;
-      background: #f2ede5;
-      border-radius: 10px;
+    .segment {
+      display: flex;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
       padding: 3px;
+      background: var(--soft);
+      white-space: nowrap;
     }
-    .role button {
+    .segment button {
       border: 0;
-      min-height: 40px;
+      min-height: 38px;
       background: transparent;
-      padding: 0 12px;
-      border-radius: 7px;
-      font-size: 13px;
-      font-weight: 650;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 700;
       color: var(--muted);
+      cursor: pointer;
       transition: all 0.12s;
     }
-    .role button[aria-pressed=true] {
-      background: var(--white);
+    .segment button[aria-pressed=true] {
+      background: var(--surface);
       color: var(--accent);
-      box-shadow: 0 1px 3px rgba(48,32,24,0.1);
-      font-weight: 750;
+      box-shadow: var(--shadow-panel);
     }
-    .btn {
-      border: 1px solid var(--line);
-      background: var(--white);
-      border-radius: 8px;
-      padding: 0 16px;
+    .account-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px 4px 6px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--gold-line);
+      background: var(--surface);
       min-height: 44px;
-      font-weight: 650;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .account-trigger:hover {
+      background: var(--soft);
+    }
+    .account-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .button, .btn {
+      border: 1px solid var(--gold-line);
+      background: var(--surface);
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      min-height: 44px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       font-size: 14px;
+      cursor: pointer;
       transition: all 0.15s;
+      text-decoration: none;
+      color: var(--ink);
     }
-    .btn:hover { background: #f3eae0; }
-    .btn.primary {
+    .button:hover, .btn:hover { background: var(--soft); }
+    .button.primary, .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--surface);
     }
-    .btn.primary:hover { background: var(--accent-hover); }
+    .button.primary:hover, .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .button.compact, .btn.compact {
+      min-height: 36px;
+      padding: 6px 14px;
+      border-radius: var(--radius-control);
+    }
 
     /* ==========================================================================
        PROTOTYPE SCREEN SELECTOR BAR (For Inspecting Specification Mockups)
        ========================================================================== */
     .spec-toolbar {
       background: #f4ecdf;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--gold-line);
       padding: 8px 0;
       font-size: 13px;
     }
@@ -197,13 +287,14 @@
     }
     .spec-tab-btn {
       border: 1px solid var(--line);
-      background: var(--white);
+      background: var(--surface);
       border-radius: 6px;
       padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 650;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--muted);
-      min-height: 32px;
+      min-height: 34px;
+      cursor: pointer;
       transition: all 0.15s;
     }
     .spec-tab-btn:hover { background: #fff; color: var(--ink); border-color: var(--accent); }
@@ -211,7 +302,6 @@
       background: var(--accent);
       color: white;
       border-color: var(--accent);
-      font-weight: 750;
     }
 
     /* Screen Panels */
@@ -219,43 +309,45 @@
     .screen-panel.active { display: block !important; }
 
     /* ==========================================================================
-       HERO & HEADING STYLES (Georgia Typography & European Minimalist Palette)
+       HERO & HEADING STYLES (Bridge Sans & Shared Tokens)
        ========================================================================== */
     .hero {
       position: relative;
-      overflow: hidden;
-      margin: 24px 0 22px;
-      border-radius: 18px;
       background: var(--warm);
-      border: 1px solid var(--line);
-      padding: 34px 40px;
+      border: 1px solid var(--gold-line);
+      border-radius: var(--radius-dialog);
+      overflow: hidden;
+      padding: 32px 36px;
+      margin: 20px 0 24px;
     }
     .eyebrow {
       font-size: 12px;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      font-weight: 750;
+      font-weight: 700;
       color: var(--accent);
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .eyebrow:before {
       content: '';
       display: inline-block;
-      width: 18px;
+      width: 16px;
       height: 2px;
       background: currentColor;
     }
     .hero h1 {
-      font: 500 clamp(34px, 4vw, 46px)/1.08 Georgia, serif;
-      letter-spacing: -0.045em;
+      font-size: 32px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       color: var(--ink);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .hero h1 em { color: var(--accent); font-style: normal; }
-    .hero p { color: var(--muted); max-width: 620px; font-size: 15px; line-height: 1.5; }
+    .hero p { color: var(--muted); max-width: 660px; font-size: 16px; line-height: 1.5; }
 
     /* ==========================================================================
        FILTER CONTROLS BAR (Search & Multi-criteria filter)
@@ -265,27 +357,27 @@
       grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
       gap: 12px;
       padding: 16px;
-      background: var(--white);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: var(--radius-card);
       align-items: end;
       margin-bottom: 22px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      box-shadow: var(--shadow-panel);
     }
     .filters-bar label {
       display: grid;
       gap: 6px;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--ink);
     }
     .filters-bar select, .filters-bar input:not([type=range]) {
       min-height: 44px;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--white);
+      border-radius: var(--radius-control);
+      background: var(--surface);
       padding: 8px 12px;
-      font-size: 14px;
+      font-size: 16px;
       color: var(--ink);
     }
     input[type=range] {
@@ -295,29 +387,29 @@
     }
 
     /* ==========================================================================
-       TUTOR CARD GRID (With standard 5px colored top border from prototype-san-hoc-tap-chi-hoc-duong.html)
+       TUTOR CARD GRID
        ========================================================================== */
     .tutor-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 20px;
     }
     @media (max-width: 960px) { .tutor-grid { grid-template-columns: 1fr; } }
 
     .tutor-card {
-      background: var(--white);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 20px;
-      border-top: 5px solid var(--accent);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      border-top: 4px solid var(--accent);
       display: flex;
       flex-direction: column;
       gap: 14px;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+      box-shadow: var(--shadow-panel);
       transition: transform 0.15s, box-shadow 0.15s;
     }
     .tutor-card:nth-child(3n+1) { border-top-color: #214aa5; }
-    .tutor-card:nth-child(3n+2) { border-top-color: #a82e46; }
+    .tutor-card:nth-child(3n+2) { border-top-color: #8a242b; }
     .tutor-card:nth-child(3n+3) { border-top-color: #b18843; }
 
     .cardhead {
@@ -326,42 +418,48 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .identity { display: flex; align-items: center; gap: 12px; }
+    .identity-block { display: flex; align-items: center; gap: 12px; }
     .avatar {
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: var(--sage);
+      background: var(--soft);
       color: var(--accent);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
       font-size: 18px;
-      font-family: Georgia, serif;
+      font-family: var(--font-ui);
       flex-shrink: 0;
     }
     .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 6px;
+      font-size: 14px;
+      line-height: 1.5;
       font-weight: 700;
-      background: var(--sage);
+      background: var(--soft);
       color: var(--accent);
-      border-radius: 6px;
-      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      padding: 6px 12px;
+      width: max-content;
+      max-width: 100%;
     }
+    .badge.success { background: var(--success-bg); color: var(--success); }
+    .badge.warning { background: var(--warning-bg); color: var(--warning); }
+    .badge.error { background: var(--error-bg); color: var(--error); }
     .tag {
-      font-size: 12px;
-      background: var(--tint);
-      color: var(--ink);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-weight: 600;
+      font-size: 14px;
+      background: var(--soft);
+      color: var(--muted);
+      border-radius: var(--radius-control);
+      padding: 4px 10px;
+      font-weight: 400;
     }
-    .rating { color: var(--accent); font-weight: 750; font-size: 13px; }
+    .rating { color: var(--accent); font-weight: 700; font-size: 14px; }
     .cardfoot {
       border-top: 1px solid var(--line);
       padding-top: 14px;
@@ -371,7 +469,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .rate { font-size: 17px; font-weight: 750; color: var(--ink); }
+    .rate { font-size: 18px; font-weight: 700; color: var(--ink); }
 
     /* ==========================================================================
        FORM CONTAINER (Strictly 720px max width as mandated by shared-ui-ux-guidelines.md)
@@ -381,15 +479,15 @@
       margin: 0 auto;
     }
     .card {
-      background: var(--white);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: var(--radius-card);
       padding: 24px;
-      border-top: 5px solid var(--accent);
+      border-top: 4px solid var(--accent);
       margin-bottom: 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      box-shadow: var(--shadow-panel);
     }
-    .card.highlight { border-top-color: #a82e46; }
+    .card.highlight { border-top-color: #8a242b; }
     .card.gold { border-top-color: #b18843; }
 
     /* ==========================================================================
@@ -399,59 +497,60 @@
     .matrix-table {
       width: 100%;
       border-collapse: collapse;
-      background: var(--white);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--radius-control);
       overflow: hidden;
     }
     .matrix-table th, .matrix-table td {
       border: 1px solid var(--line);
       padding: 10px 8px;
       text-align: center;
-      font-size: 13px;
+      font-size: 14px;
     }
     .matrix-table th {
-      background: var(--tint);
+      background: var(--soft);
       font-weight: 700;
       color: var(--ink);
     }
     .slot-btn {
       width: 100%;
       min-height: 44px;
-      background: var(--white);
+      background: var(--surface);
       border: 1px dashed var(--line);
       border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 400;
       color: var(--muted);
+      cursor: pointer;
       transition: all 0.1s;
     }
-    .slot-btn:hover { background: #fdfaf3; border-color: var(--accent); }
+    .slot-btn:hover { background: var(--soft); border-color: var(--accent); }
     .slot-btn.active {
-      background: var(--sage);
+      background: var(--soft);
       border: 2px solid var(--accent);
       color: var(--accent);
-      font-weight: 750;
+      font-weight: 700;
     }
     .rule-box {
       padding: 14px 18px;
-      border-radius: 10px;
-      font-size: 13px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-top: 14px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .rule-box.valid {
       background: var(--success-bg);
       color: var(--success);
-      border: 1px solid #c3e6cb;
+      border: 1px solid var(--success-line);
     }
     .rule-box.invalid {
       background: var(--warning-bg);
-      color: #92400e;
-      border: 1px solid #ffeeba;
+      color: var(--warning);
+      border: 1px solid var(--warning-line);
     }
 
     /* Candidate Queue Styles */
@@ -459,64 +558,71 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 16px 20px;
-      background: var(--white);
+      padding: 18px 20px;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius-control);
       margin-bottom: 12px;
       gap: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      box-shadow: var(--shadow-panel);
     }
     .queue-status {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
       font-weight: 700;
+      line-height: 1.5;
     }
-    .status-pending { background: #fef3c7; color: #92400e; }
-    .status-trial { background: #dbeafe; color: #1e40af; }
-    .status-assigned { background: #dcfce7; color: #15803d; }
+    .status-pending { background: var(--warning-bg); color: var(--warning); }
+    .status-trial { background: var(--soft); color: var(--accent); }
+    .status-assigned { background: var(--success-bg); color: var(--success); }
   </style>
 </head>
 <body>
 
   <!-- ==========================================================================
-       1. SHARED PLATFORM HEADER (Follows Section 1 & 2 of UI/UX Guidelines)
+       1. SHARED PLATFORM HEADER (Follows Section 1, 2, 3 of UI/UX Guidelines)
        ========================================================================== -->
-  <header class="top">
-    <div class="wrap">
+  <header class="header">
+    <div class="wrap header-inner">
       <a class="brand" href="#" onclick="switchMainTab('tutors'); return false;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </span>
         TutorBridge
       </a>
 
-      <!-- Shared Area Navigation -->
-      <nav class="nav" aria-label="Điều hướng chính">
-        <button id="main-nav-tutors" class="btn plain" aria-current="page" onclick="switchMainTab('tutors')">Tìm gia sư</button>
-        <button id="main-nav-classes" class="btn plain" onclick="switchMainTab('classes')">Bảng tin lớp</button>
-        <button id="main-nav-schedule" class="btn plain" onclick="switchMainTab('schedule')">Lịch học</button>
-        <button id="main-nav-account" class="btn plain" onclick="switchMainTab('account')">Tài khoản</button>
+      <!-- Shared Area Navigation (Learner Mode) -->
+      <nav class="desktop-nav" aria-label="Điều hướng người học">
+        <button id="main-nav-tutors" class="nav-link" aria-current="page" onclick="switchMainTab('tutors')">Tìm gia sư</button>
+        <button id="main-nav-requests" class="nav-link" onclick="switchMainTab('requests')">Yêu cầu học của tôi</button>
+        <button id="main-nav-schedule" class="nav-link" onclick="switchMainTab('schedule')">Lịch học</button>
+        <button id="main-nav-messages" class="nav-link" onclick="alert('Tính năng Tin nhắn (UC-18) đang phát triển.')">Tin nhắn</button>
       </nav>
 
-      <!-- Account & Mode Controls -->
-      <div class="actions">
-        <div class="role" aria-label="Chuyển vai trò">
-          <button id="role-learner" aria-pressed="true" onclick="setRole('learner')">Người học</button>
-          <button id="role-tutor" aria-pressed="false" onclick="setRole('tutor')">Gia sư</button>
+      <!-- Identity Controls (Learner Mode: Segmented Switch + Account Control) -->
+      <div class="identity">
+        <div class="segment" role="group" aria-label="Chuyển chế độ người dùng">
+          <button id="role-learner" type="button" aria-pressed="true" onclick="setRole('learner')">Người học</button>
+          <button id="role-tutor" type="button" aria-pressed="false" onclick="setRole('tutor')">Gia sư</button>
         </div>
-        <button class="btn primary" onclick="switchView(3)">+ Đăng yêu cầu</button>
+        <button type="button" class="account-trigger" onclick="alert('Menu Tài khoản cá nhân: Hồ sơ, Cài đặt, Đăng xuất.')">
+          <span class="account-avatar">VÕ</span>
+          <span class="account-name">Tài khoản</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- ==========================================================================
-       PROTOTYPE INSPECTION SELECTOR (Clear, dedicated bar for reviewer)
+       PROTOTYPE INSPECTION SELECTOR (Clear, dedicated bar for reviewer - Hidden in Clean Screenshots)
        ========================================================================== -->
-  <div class="spec-toolbar">
+  <aside id="spec-toolbar" class="spec-toolbar" aria-label="Thanh chuyển màn hình prototype đặc tả">
     <div class="wrap">
       <span class="spec-label">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
@@ -529,7 +635,7 @@
         <button id="spec-btn-4" class="spec-tab-btn" onclick="switchView(4)">Màn 4: Hàng chờ ứng viên & Bảo lưu (UC-REQ-03)</button>
       </div>
     </div>
-  </div>
+  </aside>
 
   <main class="wrap" style="margin-top: 18px;">
 
@@ -1012,12 +1118,12 @@
     }
 
     function switchMainTab(tab) {
-      document.querySelectorAll('.nav button').forEach(b => b.removeAttribute('aria-current'));
+      document.querySelectorAll('.desktop-nav button').forEach(b => b.removeAttribute('aria-current'));
       const activeBtn = document.getElementById('main-nav-' + tab);
       if (activeBtn) activeBtn.setAttribute('aria-current', 'page');
 
       if (tab === 'tutors') switchView(1);
-      else if (tab === 'classes') switchView(4);
+      else if (tab === 'requests') switchView(4);
       else if (tab === 'schedule') switchView(3);
       else if (tab === 'account') switchView(2);
     }

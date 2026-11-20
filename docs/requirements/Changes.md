@@ -46,3 +46,17 @@ This document tracks all modifications, enhancements, and corrections made to th
   - Confirmed device profiles, browser support matrix, and automated email trigger specifications in Section 3.3.
 * **Rationale:**
   - Addresses PA3 Section B grading criteria regarding detailed competitor alternatives and operational user environments.
+
+### 4. Brokerage Fee Policy & Postpaid Commitment Deposit Synchronization (Section 1.2, 2.1, 2.2, 3.4, 5.1.5 & 5.2.2)
+* **Previous State (PA2):**
+  - The postpaid 35% option previously stated that learner contact details were released without any upfront payment ("without requiring an upfront payment"), and omitted operational timelines for continuation confirmation and fee settlement.
+* **Updated State (PA3):**
+  - Standardized the postpaid model with a **100,000 VND commitment deposit** required via VietQR before releasing learner contact info.
+  - Specified the **24-hour continuation-confirmation window** (`first_lesson_end_at + 24h`) after the first delivered lesson.
+  - Specified the **15-minute fee payment window** upon tutor continuation confirmation.
+  - Clarified the **Payment Session Grace Period**: If a tutor confirms continuation near the end of the 24-hour window (e.g., at the 23h59m mark), the generated dynamic VietQR payment session remains valid for a full 15 minutes. Settlement is recognized as strictly on-time as long as bank reconciliation completes within that 15-minute QR session, even if the final timestamp exceeds the initial 24-hour deadline.
+  - Implemented an automated **rolling 24-hour full reimbursement of the 100,000 VND deposit** back to the tutor's verified payout account once the 35% commission is settled.
+  - Clarified deposit forfeiture conditions if the tutor fails to confirm continuation within 24 hours without a qualifying dispute.
+  - Synchronized Mermaid Workflow 2 and all narrative descriptions in `vision_document.md` to align 100% with Booking & Insurance specifications (`UC-18 / FEE-01`).
+* **Rationale:**
+  - Prevents platform circumvention (tutors acquiring contact details and bypassing the platform), protects student tutors with cash-flow flexibility, and guarantees unified financial and dispute rules across all team deliverables.

@@ -153,7 +153,7 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's availability schedule (`UC-REQ-02`) to the tutor for session confirmation. |
 | **5** | The System holds all remaining candidate applications in `Pending` state. | Keeps remaining applications active in reserve; other tutors see an informational status: *"Class in trial lesson. Your application is on hold in reserve queue."* |
 | **6** | The trial lesson is conducted. Both Learner and Tutor confirm on the platform to proceed with ongoing classes. | System prompts both sides for mutual confirmation of the match. |
-| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18`). |
+| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 15-minute QR payment session grace period, 35% fee settlement, and deposit reimbursement). |
 | **8** | The System closes the reserve application queue. | Updates all remaining applications from `Pending` to `Closed_Unselected`. |
 | **9** | The System dispatches automated email notifications. | Sends courteous automated emails to unselected applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned after a successful trial. You can explore new opportunities on the Class Board."* |
 
@@ -173,6 +173,10 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 * **4.2.4. Learner Initiates Chat Before Deciding:**
   * The Learner clicks **"Send Message"** on an applicant card before confirming:
   * System launches the In-App Messaging drawer (`UC-20`) with temporary candidate status (contact numbers obscured).
+* **4.2.5. Postpaid Fee Settlement Grace Period (15-Minute VietQR Validity):**
+  * When a tutor confirms continuation near the conclusion of the 24-hour post-trial window (e.g., at the 23-hour 59-minute mark):
+  * The system generates a dynamic VietQR payment code with an active 15-minute countdown.
+  * The payment is recorded as strictly on-time as long as the bank transfer is reconciled within that 15-minute session window, even if the completion timestamp passes the original 24-hour mark (aligned with UC-18 acceptance scenario).
 
 #### 5. Postconditions
 * **Success:** Upon mutual confirmation post-trial, the class request transitions to `Assigned`. Exactly one tutor is officially assigned. Remaining applicants receive courteous emails and their queues are cleanly closed.
@@ -279,7 +283,7 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 ## 3. UI Prototype Screen Flow & Visual Mockups
 
-The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the **NN-01 UI/UX guidelines** and the layout/design tokens of the approved [`prototype-san-hoc-tap-chi-hoc-duong.html`](prototype-san-hoc-tap-chi-hoc-duong.html) (featuring warm cream `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, Georgia serif typography, and distinct card accent borders), the prototype delivers high-fidelity simulated interactions across the 4 core views.
+The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the canonical **TutorBridge UI/UX Standards** ([`shared-ui-ux-guidelines.md`](shared-ui-ux-guidelines.md)) and the shared foundation of [`prototype-shared-ui-ux.html`](prototype-shared-ui-ux.html) (featuring the embedded **Bridge Sans** typography [400 Regular / 700 Bold], warm cream background `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, 1,200 px container, 720 px form shell, and $\ge$ 14 px status badges), the prototype delivers high-fidelity simulated interactions across the 4 core views.
 
 ### 3.1. Screen Flow Diagram
 
