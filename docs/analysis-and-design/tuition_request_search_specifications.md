@@ -195,7 +195,7 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 * **Secondary Actors:** System, Google Gemini AI (Optional Extension)
 
 #### 2. Brief Description
-A Learner or Guest searches for qualified tutors using a multi-criteria filter panel. Filtering criteria include Subject, Grade Level, District/Location, Hourly Budget Range, University, and Minimum Rating. The system displays matching verified tutor cards in real time with pagination, sorting options (Rating: High to Low, Price: Low to High), and quick action links.
+A Learner or Guest searches for qualified tutors using a multi-criteria filter panel. Filtering criteria include Subject, Grade Level, District/Location, Hourly Budget Range, University, and Minimum Rating. The system displays matching verified tutor cards in real time with pagination (10 items per page when total results exceed 10; without pagination controls when total results ≤ 10), sorting options (Rating: High to Low, Price: Low to High), and quick action links.
 
 #### 3. Preconditions
 1. The user navigates to the `/tutors` marketplace page.
@@ -209,7 +209,7 @@ A Learner or Guest searches for qualified tutors using a multi-criteria filter p
 | **2** | The user selects filter parameters: **Subject** (e.g., *"English"*), **Grade Level** (e.g., *"IELTS / High School"*), and **District** (e.g., *"District 1, District 3"*). | Immediately filters candidate records matching selected criteria via Supabase indexed queries. |
 | **3** | The user adjusts the **Hourly Budget Slider** (e.g., 150,000 VND - 300,000 VND/hour). | Narrows results to tutors whose advertised rate falls within the selected range. |
 | **4** | The user selects **Sorting Preference** (e.g., *"Highest Rated"* or *"Most Experienced"*). | Re-orders the result set and updates the count banner (e.g., *"Found 18 verified tutors matching your criteria"*). |
-| **5** | The user browses the result cards showing tutor avatar, name, verified university badge, hourly rate, and rating score. | Enables hover cards and pagination (12 cards per page). |
+| **5** | The user browses the result cards showing tutor avatar, name, verified university badge, hourly rate, and rating score. | Enables hover cards and vertical scrolling for up to 10 cards per page. Pagination controls appear only when total results exceed 10; if count ≤ 10, all cards display on a single page. |
 | **6** | The user clicks on a tutor card to view detailed specifications. | Invokes `UC-SRCH-02` (View Detailed Tutor Profile). |
 
 ##### 4.2. Alternative Flows
