@@ -283,7 +283,7 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 ## 3. UI Prototype Screen Flow & Visual Mockups
 
-The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the **NN-01 UI/UX guidelines** and the layout/design tokens of the approved [`prototype-san-hoc-tap-chi-hoc-duong.html`](prototype-san-hoc-tap-chi-hoc-duong.html) (featuring warm cream `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, Georgia serif typography, and distinct card accent borders), the prototype delivers high-fidelity simulated interactions across the 4 core views.
+The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the canonical **TutorBridge UI/UX Standards** ([`shared-ui-ux-guidelines.md`](shared-ui-ux-guidelines.md)) and the shared foundation of [`prototype-shared-ui-ux.html`](prototype-shared-ui-ux.html) (featuring the embedded **Bridge Sans** typography [400 Regular / 700 Bold], warm cream background `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, 1,200 px container, 720 px form shell, and $\ge$ 14 px status badges), the prototype delivers high-fidelity simulated interactions across the 4 core views.
 
 ### 3.1. Screen Flow Diagram
 
