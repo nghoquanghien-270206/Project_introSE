@@ -69,9 +69,8 @@ flowchart LR
             UC16(["UC-16: Manage Applications Queue"])
         end
 
-        subgraph Sub4 ["4. Booking, Payment, Dispute & AI (Thúy Hiền)"]
-            UC17(["UC-17: Book Trial Lesson"])
-            UC17_Sched(["UC-17a: View Trial Calendar"])
+        subgraph Sub4 ["4. Confirmation, Payment, Dispute & AI (Thúy Hiền)"]
+            UC17(["UC-17: Report Schedule & Confirm Assignment"])
             UC18(["UC-18: Settle Fee via VietQR"])
             UC21(["UC-21: Submit Dispute Ticket"])
             UC22(["UC-22: Arbitrate Dispute"])
@@ -288,14 +287,19 @@ flowchart LR
 
 ---
 
-### 4.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
+### 4.4. Subsystem 4: Class Confirmation, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
-> **Clarifications & Business Rule Boundaries (Peer Review - Thúy Hiền 20/11):**
-> - **UC-17 (Elimination of Rescheduling Branch):** Rescheduling has been completely removed from the booking specification. The learner submits exactly two schedule options in a single submission; the tutor selects one option, and the learner confirms. After submission, the learner cannot edit or resubmit; if issues arise, the case proceeds through dispute support (`UC-21`) or cancellation if eligible (`UC-17c`).
-> - **UC-18 (Launch Phase Fee Options & Policy Window):** The two fee settlement options (30% Prepaid / 35% Postpaid) apply strictly during the pilot launch window (**01/12/2026 to 31/01/2027 ICT**). From **01/02/2027 onwards**, all new commitments are restricted to 35% Prepaid only. Matches with a valid commitment deposit placed within the pilot retain the postpaid option even if the first session occurs post-pilot.
-> - **UC-18 / UC-22 (Deposit, Settlement & Refund Boundary):** Postpaid requires a separate 100,000 VND commitment deposit before parent contact information is unlocked. Following the first paid lesson, the tutor has 24 hours to confirm continuation, followed by a 15-minute dynamic QR payment session to settle the full 35% fee. The 100,000 VND deposit is NOT deducted from the fee; it is automatically refunded within 24 hours of receiving the full 35% fee on time. Automatic deposit refunds are handled under `UC-18`, while disputed cases (parent fault, delayed bank transfer) are arbitrated by Admin under `UC-22`.
-> - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). Example: First session begins at 19:00 on 16/11 -> insurance expires at 23:59 on 16/12. If a class stops at 21:00 on 16/12, it is within the valid coverage window for refund assessment.
-> - **UC-21 (Evidence Requirements by Ticket Type):** General support and 30-day insurance refund: factual text explanation is sufficient, photos optional (`«extend»`). Deposit refund due to parent fault: mandatory evidence (parent message screenshots) or official Admin parent contact log; text explanation alone is insufficient.
+> **Clarifications & Business Rule Boundaries (Trial Booking Elimination & Class Assignment Protocol):**
+> - **UC-17 (Elimination of In-App Trial Booking):** In-app trial booking has been completely eliminated. The platform no longer hosts trial booking calendar wizards. Tutors coordinate directly with learners (outside the platform or via in-app chat) to arrange lesson times and report schedule milestones to the center.
+> - **UC-17 / UC-18 (Postpaid Matching & Reporting Deadlines):** 
+>   - Tutors pay a 100,000 VND commitment deposit via VietQR to unlock learner contact details.
+>   - **24-Hour Schedule Reporting Deadline (`deposit_paid_at + 24h`):** The tutor has strictly 24 hours to coordinate with the learner and report back to the center on the platform: (1) Official recurring schedule (days of the week), and (2) First trial lesson date and time (hour/day).
+>   - **24-Hour Post-Trial Decision Window (`first_trial_end_at + 24h`):** Within 24 hours after the trial lesson ends, the tutor is responsible for taking one of two formal actions with the center:
+>     - **Agree to Take Class (Confirm Continuation):** Opens a dedicated 15-minute dynamic VietQR payment session to settle the full 35% fee. Upon payment verification, class status transitions to `Assigned`, the 100,000 VND deposit is automatically refunded within 24 hours, and automated emails are sent to all pending applicants in the reserve queue (`UC-16`).
+>     - **Cancel Class Assignment:** The tutor submits a cancellation request with a mandatory explanation of reasons for center review and deposit arbitration; the class is reopened for reserve applicants.
+> - **UC-18 (Prepaid Matching Protocol - No Trial):** For the 30% prepaid option (pilot window 01/12/2026 - 31/01/2027), the tutor settles the 30% fee immediately via VietQR. Upon payment, the class is **immediately Assigned** (`Đã giao lớp`), **there is NO trial lesson**, and the system automatically sends notification emails to all pending applicants that the class has been assigned. From 01/02/2027 onwards, all new commitments adopt 35% prepaid only.
+> - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). If an assigned class stops early, pro-rata refund is calculated for untaught sessions.
+> - **UC-21 (Evidence Requirements by Ticket Type):** General support and 30-day insurance refund: factual text explanation is sufficient, photos optional (`«extend»`). Deposit refund due to parent fault: mandatory evidence (parent message screenshots) or official Admin parent contact log.
 > - **UC-22 (Arbitration & Reserve Queue Reactivation):** Center contacts parent to verify stoppage; if parent agrees to recruit a new tutor, system transitions to `UC-16` to re-activate candidates in the Reserve Pool.
 > - **UC-25 (AI CV Generator):** Explicitly maps `Verified Tutor` -> `UC-25` -> `Google Gemini AI`.
 
@@ -305,16 +309,18 @@ flowchart LR
     ActorTutor["Verified Tutor"]
     ActorAdmin["Administrator"]
     ActorQR["VietQR Gateway"]
+    ActorEmail["Email Service"]
     ActorAI["Google Gemini AI"]
 
-    subgraph SubsystemOperations ["Boundary: Booking, Financial Settlement & Disputes"]
-        UC17(["UC-17: Book Trial Lesson"])
-        UC17_View(["View Trial Calendar"]):::included
-        UC17_Cancel(["Cancel Trial Booking"]):::extended
+    subgraph SubsystemOperations ["Boundary: Class Confirmation, Financial Settlement & Disputes"]
+        UC17(["UC-17: Report Schedule & Confirm Class Assignment"])
+        UC17_Report(["Report Recurring Days & First Trial Date (Postpaid 24h)"]):::included
+        UC17_Confirm(["Confirm Continuation & Pay 35% Fee"]):::specialized
+        UC17_Cancel(["Cancel Class Assignment with Mandatory Reason"]):::specialized
 
         UC18(["UC-18: Settle Fee via VietQR"])
-        UC18_Prepaid(["30% Prepaid (Pilot Window)"]):::specialized
-        UC18_Postpaid(["35% Postpaid (Pilot + 100k Deposit)"]):::specialized
+        UC18_Prepaid(["30% Prepaid (Immediate Assignment, No Trial)"]):::specialized
+        UC18_Postpaid(["35% Postpaid (100k Deposit + Post-Trial 35%)"]):::specialized
         UC19(["UC-19: Claim 30-Day Insurance Refund"])
         UC20(["UC-20: Direct In-App Messaging"])
         UC21(["UC-21: Submit Dispute Ticket"])
@@ -327,7 +333,6 @@ flowchart LR
     end
 
     %% Learner & Tutor interactions
-    ActorLearner --- UC17
     ActorLearner --- UC20
     ActorLearner --- UC21
     ActorLearner --- UC23
@@ -341,20 +346,27 @@ flowchart LR
 
     ActorAdmin --- UC22
 
-    %% Schedule management relationships
-    UC17 -.->|«include»| UC17_View
-    UC17_Cancel -.->|«extend»| UC17
+    %% Schedule & Confirmation relationships
+    UC17 -.->|«include»| UC17_Report
+    UC17_Confirm --|> UC17
+    UC17_Cancel --|> UC17
+    UC17_Confirm -.->|Triggers| UC18_Postpaid
 
     %% Payment & Dispute relationships
     UC18_Prepaid -->|Generalization| UC18
     UC18_Postpaid -->|Generalization| UC18
     UC18 -.-> ActorQR
 
+    %% Email Notifications upon Class Assignment
+    UC17_Confirm -.->|Triggers Email| ActorEmail
+    UC18_Prepaid -.->|Triggers Email| ActorEmail
+    ActorEmail -.->|Notifies Assignment| UC16_Ref["UC-16 (Pending Reserve Tutors)"]
+
     UC21_Evidence -.->|«extend»| UC21
     UC22_Refund -.->|«extend»| UC22
     UC22_Refund -.-> ActorQR
     UC22_Reopen -.->|«extend»| UC22
-    UC22_Reopen -.->|Triggers| UC16_Ref["UC-16 (Applications Reserve Pool)"]
+    UC22_Reopen -.->|Triggers| UC16_Ref
 
     UC25 -.-> ActorAI
 

@@ -61,17 +61,29 @@ This document tracks all modifications, enhancements, and corrections made to th
 * **Rationale:**
   - Prevents platform circumvention (tutors acquiring contact details and bypassing the platform), protects student tutors with cash-flow flexibility, and guarantees unified financial and dispute rules across all team deliverables.
 
-### 5. Flexible Trial Booking & Schedule Reporting Protocol (Section 3.4, 3.5, 5.1.4 & 5.2.2)
+### 5. Elimination of In-App Trial Booking, Schedule Reporting & Class Assignment Protocol (Section 3.4, 3.5, 5.1.4 & 5.2.2)
 * **Previous State (PA2):**
-  - Learners were rigidly required to specify a minimum of at least 2 free days / available slots per week when submitting a tuition request or booking a trial lesson (*"minimum 2 free days per week"*).
-  - Tutors picked a slot from availability without a formal protocol for locking recurring weekly schedules or handling post-trial arrangements.
+  - The system attempted to enforce an in-app trial booking mechanism where learners and tutors selected calendar slots and negotiated rescheduling inside the application.
+  - Ambiguity existed regarding how trial sessions were confirmed, when classes were officially assigned, and when unselected applicant tutors in the reserve queue were notified.
 * **Updated State (PA3):**
-  - Completely eliminated the restrictive "minimum 2 free days" requirement.
-  - Introduced dual flexible scheduling options for learners:
-    1. **Fixed Recurring Schedule (Lịch học cố định):** Learners specify their fixed recurring weekly learning schedule (e.g., Monday & Wednesday 18:00–20:00). Applicant tutors select one of the earliest two upcoming days in this schedule to conduct the trial lesson.
-    2. **Flexible Free Slots & Negotiation (Giờ rảnh & Thống nhất lịch):** Learners provide general free time windows to negotiate with the tutor. Following the first trial lesson, the tutor has the mandatory obligation to report the finalized recurring schedule back to the center/platform.
-  - Synchronized schedule reporting with the **24-hour continuation-confirmation deadline** (`continuation_due_at = first_lesson_end_at + 24h`): Tutors submit the agreed recurring schedule simultaneously with confirming class continuation and settling fees.
-  - Updated Section 3.4 (N-06), Competitor Matrix in Section 3.5, Feature 5.1.4, Mermaid Workflow 2, and the workflow narrative in `vision_document.md`.
+  - **Completely eliminated in-app trial booking:** The platform no longer forces learners or tutors through in-app trial booking or calendar slot booking wizards. Tutors communicate directly with learners (outside the app or via chat) to coordinate lesson times.
+  - **Standardized Matching & Assignment Workflows by Fee Plan:**
+    1. **Prepaid 30% Plan (Pilot Window):**
+       - The tutor settles the 30% brokerage fee upfront via VietQR.
+       - The class is **immediately Assigned** (`Đã giao lớp`).
+       - **There is NO trial lesson in the prepaid plan.**
+       - The system automatically dispatches assignment notification emails to all candidate tutors holding `Pending` status in the reserve queue, while releasing learner contact details for regular classes.
+    2. **Postpaid 35% Plan (100k Commitment Deposit - Pilot Window):**
+       - The tutor pays a 100,000 VND commitment deposit via VietQR to unlock learner contact information.
+       - **24-Hour Schedule Reporting Deadline (`deposit_paid_at + 24h`):** The tutor has strictly 24 hours to coordinate with the learner and report back to the center on the platform:
+         - *Official recurring schedule:* Days of the week for ongoing classes.
+         - *First trial session:* Exact date and time (hour and day), establishing the completion benchmark.
+       - **24-Hour Post-Trial Decision Window (`first_trial_end_at + 24h`):** Following the first trial lesson, the tutor is responsible for taking one of two formal actions with the center:
+         - *Option A - Agree to Accept Class (Confirm Continuation):* Triggers a dedicated 15-minute dynamic VietQR payment session to settle the full 35% fee. Upon payment verification, the class officially transitions to `Assigned`, the 100,000 VND deposit is automatically refunded within 24 hours, and automated emails are sent to all pending applicants that the class has been assigned.
+         - *Option B - Cancel Class Assignment:* The tutor submits a cancellation request with a mandatory explanation of reasons. The center reviews the cancellation, arbitrates the deposit, and reopens the class to activate candidates in the Reserve Pool (`UC-16`).
+  - Synchronized Section 3.4 (N-06), Competitor Matrix in Section 3.5, Feature 5.1.4, Feature 5.1.5, Mermaid Workflow 2, and the workflow narrative in `vision_document.md`.
 * **Rationale:**
-  - Accommodates practical parent and student scheduling habits: some families require strict fixed slots to avoid clashes with other subjects, while others need flexibility to negotiate based on tutor availability.
-  - Eliminates artificial barriers (the 2-day minimum constraint) while guaranteeing that official recurring class schedules are systematically captured and tracked for calendar management, attendance tracking, and 30-day insurance coverage.
+  - Reflects real-world tutoring dynamics: parents and tutors prefer speaking directly rather than clicking through rigid calendar booking wizards.
+  - Establishes clear, enforceable platform deadlines (24 hours to report schedule after deposit; 24 hours post-trial to confirm or cancel).
+  - Guarantees fairness: prepaid classes lock in immediately without trial delays, while postpaid classes protect families with a trial lesson while holding tutors accountable through the 100k deposit and strict post-trial fee settlement.
+  - Ensures reserve tutors are promptly notified via automated emails as soon as any class reaches `Assigned` status.
