@@ -270,7 +270,6 @@ Sprint 3 focuses on formalizing system requirements and delivering our first fun
 ##### 2. Extra Work We Did in Sprint 3
 To de-risk future milestones and speed up development for upcoming sprints, our team completed foundational work across multiple functional areas:
 - **Shared UI/UX Design System:** Defined shared UI/UX design tokens, layout patterns, and component guidelines to enforce visual consistency across all member implementations.
-- **Full Database Schema Initialization:** Implemented database tables, relationships, and security policies on Supabase for Tuition Requests, Tutor Profiles, Schedules, and Bookings & Insurance.
 - **Multi-Feature Frontend & Backend Scaffolding:** Developed initial UI pages, business logic APIs, and data access routines for Tutor Profiles & Schedules, Tuition Requests & Search, and Booking & Insurance.
 - **System Integration & Build 1 Stabilization:** Connected core modules, verified cross-functional flows, and stabilized Build 1 for packaging and demonstration.
 
@@ -332,12 +331,12 @@ Leaving most of the coding work until Sprint 5 creates a high risk of missing th
 - Part E - Implement 2 Functional Groups via Spec Kit: Code two more groups and submit two demo videos.
 - Part F - AI Usage Report & Weekly Report: Meeting reports and Notion task screenshots.
 
-##### 2. Extra AI and External Services Tasks
+##### 2. Extra Tasks
 - AI Chatbot: Setup prompts for the chatbot, limit its knowledge to tutoring, and test questions.
 - AI CV generator: Parse notes from tutors into a neat profile.
-- Email OTP and notifications: Verify user accounts, reset forgotten passwords, send payment or class confirmations, and notify pending tutors when a class is matched.
+- Email OTP and notifications: Send payment or class confirmations, and notify pending tutors when a class is matched.
 - Cloud setup: Connect Cloudflare Pages with Supabase backend.
-
+- Full Database Schema Initialization: Implemented database tables, relationships, and security policies on Supabase for Tuition Requests, Tutor Profiles, Schedules, and Bookings & Insurance.
 ---
 
 #### Sprint 5 - PA5: 06/12/2026 - 19/12/2026
@@ -348,7 +347,7 @@ Leaving most of the coding work until Sprint 5 creates a high risk of missing th
 - Part C - Reflective Report: Write team reflections, Spec Kit feedback, AI tool review, and individual student reflections.
 - Part D - Final Submission: Pack all updated documents from PA1 to PA5, source code, and tests into PA5-Group10.zip.
 
-##### 2. Extra Testing and Demo Prep
+##### 2. Extra Tasks
 - Test AI edge cases: Check if the AI chatbot gives wrong answers or breaks topic rules.
 - Practice the demo: Practice the 15-minute presentation together so nobody gets stuck.
 - Fix UI bugs: Check mobile screens and fix CSS display bugs.
