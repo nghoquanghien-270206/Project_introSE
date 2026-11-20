@@ -174,7 +174,7 @@ Tutors complete a multi-step registration form and upload photos of their studen
 
 #### 5.1.3. Multi-Criteria Search & Class Board
 Learners search verified tutor profiles or post requests to the public Class Board. Verified tutors apply; the Learner reviews the queue and explicitly selects one candidate before the tutor enters fee settlement.
-* Record subject, grade, teaching format, location, tuition amount and unit (VND/session or VND/hour), required sessions/week, and session duration when priced hourly. Hourly tuition must be at least 100,000 VND/hour.
+* Record subject, grade, teaching format, location, tuition amount and unit (VND/session or VND/hour), required sessions/week, and session duration when priced hourly.
 * Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
 * Example: 200,000 VND/hour × 2 hours/session × 2 sessions/week × 4 = 3,200,000 VND/month; brokerage fee is 960,000 VND at 30% or 1,120,000 VND at 35%, excluding the separate postpaid deposit.
 * Allow custom fixed weekly schedules or flexible availability. Flexible requests specify intended sessions/week and hours/session separately from the available windows; confirmed teaching terms must match the displayed fee basis or be agreed and recalculated before payment.
