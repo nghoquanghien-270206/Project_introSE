@@ -43,7 +43,7 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to the Class Board and clicks the **"Post a Tuition Request"** (`Đăng yêu cầu tìm gia sư`) button. | Displays the structured tuition request form with clear input sections (Subject, Level, Budget, Location, Availability). |
 | **2** | The Learner selects the **Subject** (e.g., Mathematics, English, Physics) and **Grade Level** (e.g., Grade 9, Grade 12, University Entrance). | Dynamically adjusts the suggested hourly budget range based on market benchmarks. |
-| **3** | The Learner enters tuition amount/unit, required sessions/week and hours/session if hourly, then selects the **Teaching Format**. | Validates positive frequency/duration and the hourly minimum (≥ 100,000 VND/hour); displays four-week monthly tuition as the brokerage fee basis. The prototype supports hourly pricing explicitly. |
+| **3** | The Learner enters tuition amount/unit, required sessions/week and hours/session if hourly, then selects the **Teaching Format**. | Validates a positive tuition amount and positive frequency/duration; displays four-week monthly tuition as the brokerage fee basis. The prototype supports hourly pricing explicitly. |
 | **4** | If In-person format is chosen, the Learner selects the **District** (e.g., District 5, Thu Duc City) and provides the street address. | Geocodes the general district for public display (exact home address is kept private until matching). |
 | **5** | The Learner defines the schedule preference by invoking `UC-REQ-02` (Select Learning Schedule & Availability). | Records either a fixed recurring schedule or flexible available time slots. |
 | **6** | The Learner enters student notes (e.g., *"Focus on geometry revision and national exam preparation"*). | Performs client-side character count and input sanitization. |
@@ -55,10 +55,9 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
   * At Step 7, if any mandatory field (Subject, Grade, Budget, District, or Schedule Configuration) is blank:
   * The system highlights the missing fields in red with descriptive helper text (e.g., *"Please specify an hourly budget"*).
   * The form prevents submission, keeping all previously entered data intact. The flow resumes at Step 2.
-* **4.2.2. Budget Below Minimum Threshold:**
-  * At Step 3, if the Learner enters an hourly rate below 100,000 VND:
-  * The system shows an inline advisory warning: *"To ensure student tutor quality, minimum hourly tuition is 100,000 VND/hour"*.
-  * The Learner must adjust the amount before proceeding.
+* **4.2.2. Invalid Tuition Amount:**
+  * At Step 3, a missing, non-numeric, zero or negative tuition amount prevents progression.
+  * The system asks the Learner to enter a positive tuition amount and preserves the remaining form data.
 * **4.2.3. Learner Cancels Creation:**
   * At any point before Step 8, the Learner clicks **"Cancel"** or navigates away:
   * The system displays a confirmation dialog: *"Discard unsaved request?"*.
@@ -289,7 +288,7 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ**. It loads the shared CSS and bundled Bridge Sans fonts directly from `shared-ui/`; feature composition and interactions are in `tuition-request-search/`. The [review guide](tuition-request-search/README.md) records routes, scenario links, migration decisions and verification evidence.
 
-The current [use-case model and diagrams](use_case_model.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
+The current [use-case model and diagrams](use_case_model.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes_vision.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
 
 ### 3.1. Screen Flow Diagram
 

@@ -8,7 +8,7 @@ The dark reviewer bar is separate from the customer navigation. Select an accoun
 
 ## Migration and ownership
 
-This prototype follows the consolidated documents on PR #19: [use-case model and diagrams](../use_case_model.md), [Vision](../../requirements/vision_document.md) and [Changes](../../requirements/Changes.md). No shared stylesheet/script or another member's HTML/spec is modified.
+This prototype follows the consolidated documents on PR #19: [use-case model and diagrams](../use_case_model.md), [Vision](../../requirements/vision_document.md) and [Changes](../../requirements/Changes_vision.md). No shared stylesheet/script or another member's HTML/spec is modified.
 
 | Previous issue | Current behavior |
 | --- | --- |
@@ -64,7 +64,7 @@ Browser verification covered 200,000 × 2 hours × 2 sessions × 4 = 3,200,000 V
 Evidence is in the [capture manifest](../../images/tuition_request_search/manifest.json) and the [updated UI specification](../tuition_request_search_specifications.md#32-prototype-screen-mockups--visual-artifacts). Screenshots omit reviewer controls. Legacy `direct_trial_booking_with_tutor.png` is historical and is no longer referenced; `trial_coordination_handoff.png` is the current evidence.
 
 - Guest Hero protection, modal cancellation/focus restoration, sign-in and registration/verification return were exercised in the browser.
-- Form steps validate required information, minimum hourly budget, at least one selected day, HH:mm format and end-after-start; all review fields remain visible. Discard confirmation preserves input when cancelled.
+- Form steps validate required information, positive tuition amount, at least one selected day, HH:mm format and end-after-start; all review fields remain visible. Discard confirmation preserves input when cancelled.
 - Filter combination, ordering, monthly estimate, pagination, profile navigation and selected active links were checked against rendered content.
 - Tutor application confirmation records one pending application; mode switching preserves account identity. Recorded assignment/reserve states are explicit fixtures, not simulated payment actions.
 - Header and page overflow were inspected at 390, 768, 1,024 and 1,440 px. Compact menus are used early if a full Header cannot fit. Desktop and mobile 200% text-enlargement fixtures were inspected.

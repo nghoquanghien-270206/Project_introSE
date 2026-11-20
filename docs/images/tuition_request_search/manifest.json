@@ -51,7 +51,8 @@
     "Actual three-step publish records REQ-105; it appears on public board without private address.",
     "Gender filter remains selected after profile round trip.",
     "Not-recorded outcome unlocks explicit review/retry only after status check.",
-    "PR19 review: fixed 2 × 2h × 200k × 4 = 3.2m; unequal fixed durations total weekly hours; flexible 4 windows retain 2 lessons, 3 × 1.5h = 3.6m; zero/excess frequency blocked; selection notice shows separate 24h opening and 15m QR windows."
+    "PR19 review: fixed 2 × 2h × 200k × 4 = 3.2m; unequal fixed durations total weekly hours; flexible 4 windows retain 2 lessons, 3 × 1.5h = 3.6m; zero/excess frequency blocked; selection notice shows separate 24h opening and 15m QR windows.",
+    "Tuition policy correction: 50,000 VND/hour accepted; zero, negative and blank tuition blocked as invalid amounts. No fixed hourly tuition floor."
   ],
   "screenshots": [
     {
@@ -84,10 +85,11 @@
     },
     {
       "file": "request_validation_errors.png",
-      "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1#/requests/new",
+      "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1442,
+      "interaction": "Submit empty request; require positive numeric tuition, without a fixed hourly floor."
     },
     {
       "file": "search_filter_tutors.png",
@@ -161,10 +163,11 @@
     },
     {
       "file": "request_information.png",
-      "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&scene=info#/requests/new",
+      "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1288,
+      "interaction": "Open sample request information; tuition has no fixed floor."
     },
     {
       "file": "post_tuition_request_schedule.png",

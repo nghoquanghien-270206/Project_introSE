@@ -42,7 +42,7 @@ This report describes only the changes to the current [Vision Document](vision_d
 **Previous requirement:** Tuition requests included budget and schedule details without an explicit lesson frequency, pricing unit or monthly calculation basis.
 
 **Revised requirements:**
-* Record tuition amount and unit (VND/session or VND/hour), required sessions/week and session duration for hourly pricing. Hourly tuition is at least 100,000 VND/hour.
+* Record tuition amount and unit (VND/session or VND/hour), required sessions/week and session duration for hourly pricing.
 * Use four weeks per month: monthly tuition = price/session × sessions/week × 4; hourly pricing also multiplies by hours/session.
 * If fixed sessions have unequal durations, calculate monthly tuition from total scheduled hours/week × hourly rate × 4.
 * For flexible requests, record planned lesson frequency and duration separately from available windows; available windows do not all count as purchased lessons.
