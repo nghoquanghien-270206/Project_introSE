@@ -71,7 +71,7 @@ flowchart LR
 
         subgraph Sub4 ["4. Booking, Payment, Dispute & AI (Thúy Hiền)"]
             UC17(["UC-17: Book Trial Lesson"])
-            UC17_Sched(["UC-17a: Manage Trial Schedule & Rescheduling"])
+            UC17_Sched(["UC-17a: View Trial Calendar"])
             UC18(["UC-18: Settle Fee via VietQR"])
             UC21(["UC-21: Submit Dispute Ticket"])
             UC22(["UC-22: Arbitrate Dispute"])
@@ -279,9 +279,12 @@ flowchart LR
 
 ### 4.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
-> **Clarifications (Peer Review - Thúy Hiền):**
+> **Clarifications & Business Rule Boundaries (Peer Review - Thúy Hiền 20/11):**
+> - **UC-17 (Elimination of Rescheduling Branch):** Rescheduling has been completely removed from the booking specification. The learner submits exactly two schedule options in a single submission; the tutor selects one option, and the learner confirms. After submission, the learner cannot edit or resubmit; if issues arise, the case proceeds through dispute support (`UC-21`) or cancellation if eligible (`UC-17c`).
+> - **UC-18 (Launch Phase Fee Options & Policy Window):** The two fee settlement options (30% Prepaid / 35% Postpaid) apply strictly during the pilot launch window (**01/12/2026 to 31/01/2027 ICT**). From **01/02/2027 onwards**, all new commitments are restricted to 35% Prepaid only. Matches with a valid commitment deposit placed within the pilot retain the postpaid option even if the first session occurs post-pilot.
+> - **UC-18 / UC-22 (Deposit, Settlement & Refund Boundary):** Postpaid requires a separate 100,000 VND commitment deposit before parent contact information is unlocked. Following the first paid lesson, the tutor has 24 hours to confirm continuation, followed by a 15-minute dynamic QR payment session to settle the full 35% fee. The 100,000 VND deposit is NOT deducted from the fee; it is automatically refunded within 24 hours of receiving the full 35% fee on time. Automatic deposit refunds are handled under `UC-18`, while disputed cases (parent fault, delayed bank transfer) are arbitrated by Admin under `UC-22`.
 > - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). Example: First session begins at 19:00 on 16/11 -> insurance expires at 23:59 on 16/12. If a class stops at 21:00 on 16/12, it is within the valid coverage window for refund assessment.
-> - **UC-21 (Dispute Evidence):** Evidence photos (parent chat screenshots) are optional; tutors can submit factual text explanations without attachments. Thus, `Upload Evidence Photos` is modeled as `«extend»`.
+> - **UC-21 (Evidence Requirements by Ticket Type):** General support and 30-day insurance refund: factual text explanation is sufficient, photos optional (`«extend»`). Deposit refund due to parent fault: mandatory evidence (parent message screenshots) or official Admin parent contact log; text explanation alone is insufficient.
 > - **UC-22 (Arbitration & Reserve Queue Reactivation):** Center contacts parent to verify stoppage; if parent agrees to recruit a new tutor, system transitions to `UC-16` to re-activate candidates in the Reserve Pool.
 > - **UC-25 (AI CV Generator):** Explicitly maps `Verified Tutor` -> `UC-25` -> `Google Gemini AI`.
 
@@ -296,17 +299,16 @@ flowchart LR
     subgraph SubsystemOperations ["Boundary: Booking, Financial Settlement & Disputes"]
         UC17(["UC-17: Book Trial Lesson"])
         UC17_View(["View Trial Calendar"]):::included
-        UC17_Reschedule(["Request Rescheduling"]):::extended
         UC17_Cancel(["Cancel Trial Booking"]):::extended
 
         UC18(["UC-18: Settle Fee via VietQR"])
-        UC18_Prepaid(["30% Prepaid Plan"]):::specialized
-        UC18_Postpaid(["35% Postpaid Plan"]):::specialized
+        UC18_Prepaid(["30% Prepaid (Pilot Window)"]):::specialized
+        UC18_Postpaid(["35% Postpaid (Pilot + 100k Deposit)"]):::specialized
         UC19(["UC-19: Claim 30-Day Insurance Refund"])
         UC20(["UC-20: Direct In-App Messaging"])
         UC21(["UC-21: Submit Dispute Ticket"])
-        UC21_Evidence(["Upload Evidence Photos (Optional)"]):::extended
-        UC22(["UC-22: Arbitrate Dispute"])
+        UC21_Evidence(["Upload Evidence Photos (Optional / Req for Deposit)"]):::extended
+        UC22(["UC-22: Arbitrate Dispute & Deposit Refund"])
         UC22_Refund(["Approve VietQR Refund"]):::extended
         UC22_Reopen(["Reopen Class & Reactivate Reserve Queue"]):::extended
         UC23(["UC-23: Submit Rating & Review"])
@@ -330,7 +332,6 @@ flowchart LR
 
     %% Schedule management relationships
     UC17 -.->|«include»| UC17_View
-    UC17_Reschedule -.->|«extend»| UC17
     UC17_Cancel -.->|«extend»| UC17
 
     %% Payment & Dispute relationships
