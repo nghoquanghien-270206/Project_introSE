@@ -1,0 +1,1053 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giao dịch · TutorBridge</title><link rel="stylesheet" href="shared-ui/shared.css"><style>
+.tx-title{background:var(--warm);padding:24px;border:1px solid var(--gold-line);border-radius:var(--radius-card);margin-bottom:24px}.tx-title p{margin-top:8px}.tx-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr));gap:24px}.tx-columns>.stack,.panel.stack{align-content:start}.tx-form{max-width:720px;margin-inline:auto}.tx-list{display:grid;gap:16px}.tx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}.tx-record{margin:0;display:grid;gap:16px}.tx-record dt{font-size:14px;color:var(--muted)}.tx-record dd{margin:4px 0 0;overflow-wrap:anywhere}.tx-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));gap:16px;margin-bottom:24px}.tx-value{font-size:24px;font-weight:700}.tx-history{margin:0;padding-left:20px}.tx-history li{padding:8px 0;font-size:14px}.tx-actions{display:flex;gap:12px;flex-wrap:wrap}.tx-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.tx-tabs a{font-size:14px;font-weight:700;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--surface);text-decoration:none}.tx-tabs a[aria-current]{color:var(--surface);background:var(--accent)}.tx-form .field{margin-top:16px}.tx-notice{margin:16px 0}.tx-qr{width:184px;max-width:100%;display:block;margin:16px auto}.tx-center{text-align:center}.tx-scroll{overflow:auto}.tx-table{border-collapse:collapse;width:100%;min-width:640px}.tx-table th,.tx-table td{padding:14px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}.tx-table th{background:var(--soft)}.tx-card-link{color:inherit;text-decoration:none}.tx-error-summary{padding:16px;border:1px solid var(--error);color:var(--error);border-radius:var(--radius-control)}.tx-tools{background:var(--ink);color:var(--surface);padding:16px;margin-top:24px;border-radius:var(--radius-card)}.tx-tools select{min-height:44px;max-width:100%;padding:8px;background:var(--surface);border:0;border-radius:var(--radius-control)}.tx-tools label{display:grid;gap:8px;font-size:14px}.tx-tools summary{cursor:pointer;font-weight:700;font-size:14px}.tx-tools p{font-size:14px;margin:12px 0}.tx-no-tools .tx-tools,.tx-no-tools .tx-reopen{display:none!important}.tx-reopen{position:fixed;bottom:8px;left:8px;z-index:30}.tx-empty{text-align:center;padding:40px 24px}.tx-icon{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:var(--radius-card);background:var(--soft);color:var(--accent);flex-shrink:0}.tx-breadcrumb{display:flex;gap:8px;align-items:center;margin-bottom:16px;font-size:14px}.tx-attachments{display:grid;gap:12px;margin-top:12px}.tx-evidence-preview{max-width:100%;max-height:50vh;display:block;margin:auto}.tx-money-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.tx-money-row strong{white-space:nowrap}.tx-radio{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-card)}.tx-radio input{width:22px;height:22px;flex-shrink:0}.tx-tools .row{align-items:end}.tx-tools .button{margin-top:8px}.tx-mobile-records{display:none}.tx-topbar{display:flex;gap:12px;align-items:center}.tx-brand-text{white-space:nowrap}dialog.dialog{padding:0;color:var(--ink)}dialog.dialog:not([open]){display:none}dialog::backdrop{background:#1d294399}.header-inner{height:auto;min-height:76px;padding-block:10px}.header.compact .header-inner{min-height:64px}.tx-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:20px}.tx-filters .field{flex:1;min-width:160px}footer{border-top:1px solid var(--gold-line);padding:24px}.tx-file-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control)}.tx-file-line span{overflow-wrap:anywhere;min-width:0}
+@media(max-width:1023px){.tx-columns{grid-template-columns:1fr}.tx-summary{grid-template-columns:1fr 1fr}.tx-title h1{font-size:24px}.tx-desktop-records{display:none}.tx-mobile-records{display:grid}}
+@media(max-width:767px){.tx-summary{grid-template-columns:1fr}.tx-title,.panel{padding:20px}.tx-actions{display:grid}.tx-row{grid-template-columns:1fr}.tx-file-line{align-items:start;flex-wrap:wrap}.tx-tabs a{flex:1;text-align:center}.tx-tools .row{display:grid}.tx-filters{display:grid}.tx-filters .field{min-width:0}.tx-brand-text{font-size:18px}.tx-money-row{flex-wrap:wrap}}
+</style></head><body><a class="skip" href="#main">Đến nội dung chính</a><header class="header" id="header"></header><main id="main" class="container main" tabindex="-1"></main><footer><div class="container"><div class="between"><strong>TutorBridge</strong><span class="secondary">Kết nối người học và gia sư</span></div><details class="tx-tools"><summary>Công cụ xem prototype · Tình huống mô phỏng</summary><p><a style="color:var(--surface)" href="insurance-specifications.md#prototype-and-screenshot-catalog">Mở đặc tả và danh mục ảnh</a></p><p>Không chuyển tiền, gửi thông báo hoặc tạo yêu cầu thật. Các mã tình huống chỉ dành cho người review; dữ liệu và mã thanh toán đều là minh họa.</p><div class="row"><label>Tình huống<select id="case-select"></select></label><label>Kết quả dịch vụ mẫu<select id="provider-result"><option value="pending">Chưa xác minh</option><option value="success">Đã xác minh thành công</option><option value="failure">Thất bại</option></select></label><button class="button" data-act="hide-tools">Ẩn điều khiển</button><button class="button" data-act="reset">Đặt lại tình huống</button></div></details></div></footer><button class="button tx-reopen" data-act="show-tools" hidden>Mở điều khiển</button><dialog id="dialog" class="dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-button" data-act="close" aria-label="Đóng hộp thoại">×</button></div><div id="dialog-body" class="dialog-body"></div></dialog><div class="toast" id="toast" role="status" hidden></div><script>
+const INSURANCE_CASES = [
+  {
+    "id": "TX-01",
+    "title": "Danh sách giao dịch",
+    "ref": "Shared §4",
+    "view": "list"
+  },
+  {
+    "id": "TX-02",
+    "title": "Lọc theo loại và trạng thái",
+    "ref": "Shared §3",
+    "view": "list",
+    "filtered": true
+  },
+  {
+    "id": "TX-03",
+    "title": "Không có giao dịch",
+    "ref": "Shared §10",
+    "view": "list",
+    "empty": true
+  },
+  {
+    "id": "TX-04",
+    "title": "Bộ lọc không có kết quả",
+    "ref": "Shared §10",
+    "view": "list",
+    "filtered": true,
+    "noResults": true
+  },
+  {
+    "id": "TX-05",
+    "title": "Đang tải giao dịch",
+    "ref": "Shared §10",
+    "view": "loading"
+  },
+  {
+    "id": "TX-06",
+    "title": "Lỗi tải danh sách và thử lại",
+    "ref": "Shared §10",
+    "view": "load-error"
+  },
+  {
+    "id": "TX-07",
+    "title": "Đang kiểm tra phiên đăng nhập",
+    "ref": "Shared §3",
+    "view": "session-loading"
+  },
+  {
+    "id": "TX-08",
+    "title": "Khách mở giao dịch riêng",
+    "ref": "Shared §9",
+    "view": "auth",
+    "role": "guest"
+  },
+  {
+    "id": "TX-09",
+    "title": "Phiên hết hạn",
+    "ref": "Shared §9",
+    "view": "auth",
+    "role": "expired"
+  },
+  {
+    "id": "TX-10",
+    "title": "Không có quyền xem giao dịch",
+    "ref": "Shared §9",
+    "view": "access"
+  },
+  {
+    "id": "18-B1",
+    "title": "Chọn phương án phí trong chương trình ra mắt",
+    "ref": "UC-18 basic 1",
+    "view": "plans",
+    "paid": false
+  },
+  {
+    "id": "18-B2",
+    "title": "Cọc riêng 100.000đ trước mở liên hệ",
+    "ref": "UC-18 basic 2",
+    "view": "payment",
+    "paymentKind": "deposit",
+    "paid": false
+  },
+  {
+    "id": "18-B3",
+    "title": "Cọc đã nhận, mở thông tin liên hệ",
+    "ref": "UC-18 basic 3",
+    "view": "detail",
+    "paid": false,
+    "dep": "held"
+  },
+  {
+    "id": "18-B4",
+    "title": "Buổi đầu kết thúc, chờ xác nhận tiếp tục",
+    "ref": "UC-18 basic 4",
+    "view": "continuation",
+    "paid": false
+  },
+  {
+    "id": "18-B5",
+    "title": "Xác nhận bắt đầu 15 phút thanh toán",
+    "ref": "UC-18 basic 5",
+    "view": "continuation",
+    "paid": false,
+    "modal": "continue"
+  },
+  {
+    "id": "18-B6",
+    "title": "QR toàn bộ phí 35%, không trừ cọc",
+    "ref": "UC-18 basic 6",
+    "view": "payment",
+    "paid": false,
+    "paymentKind": "fee"
+  },
+  {
+    "id": "18-B7",
+    "title": "Ngân hàng nhận đúng hạn, đối soát muộn",
+    "ref": "UC-18 basic 7",
+    "view": "detail",
+    "notice": "Ngân hàng nhận tiền trước hạn. Kết quả đối soát đến sau không làm khoản tiền trở thành thanh toán trễ.",
+    "bankDelayed": true
+  },
+  {
+    "id": "18-B8",
+    "title": "Chờ hoàn đủ cọc trong 24 giờ",
+    "ref": "UC-18 basic 8",
+    "view": "detail",
+    "dep": "pending"
+  },
+  {
+    "id": "18-B9",
+    "title": "Hoàn cọc thành công",
+    "ref": "UC-18 basic 9",
+    "view": "detail",
+    "dep": "returned"
+  },
+  {
+    "id": "18-A1a",
+    "title": "Trả trước 30% trong thời gian ra mắt",
+    "ref": "18-A1",
+    "view": "payment",
+    "paymentKind": "prepaid",
+    "prepaid": true,
+    "paid": false,
+    "rate": 0.3,
+    "dep": "none"
+  },
+  {
+    "id": "18-A1b",
+    "title": "Sau hai tháng: chỉ trả trước 35%",
+    "ref": "18-A1",
+    "view": "plans",
+    "standard": true,
+    "paid": false,
+    "dep": "none"
+  },
+  {
+    "id": "18-A1c",
+    "title": "Bảo lưu trả sau khi đã cọc trong chương trình",
+    "ref": "18-A1",
+    "view": "detail",
+    "grandfathered": true,
+    "notice": "Cọc được ngân hàng nhận ngày 31/01/2027. Buổi đầu diễn ra sau 01/02/2027; phương án trả sau đã cam kết được giữ nguyên."
+  },
+  {
+    "id": "18-A2a",
+    "title": "Chưa nhận đủ cọc, liên hệ vẫn khóa",
+    "ref": "18-A2",
+    "view": "detail",
+    "paid": false,
+    "dep": "unpaid",
+    "notice": "Chưa xác minh đủ 100.000 ₫ tiền cọc. Thông tin liên hệ vẫn bị khóa."
+  },
+  {
+    "id": "18-A2b",
+    "title": "Cọc thiếu tiền hoặc sai nội dung",
+    "ref": "18-A2",
+    "view": "detail",
+    "paid": false,
+    "dep": "review",
+    "notice": "Ngân hàng nhận 50.000 ₫; chưa đủ cọc. Khoản chuyển được giữ để đối soát, chưa mở thông tin liên hệ.",
+    "received": 50000
+  },
+  {
+    "id": "18-A2c",
+    "title": "Cọc nhận sau khi hết chương trình",
+    "ref": "18-A2",
+    "view": "detail",
+    "paid": false,
+    "dep": "review",
+    "notice": "Ngân hàng nhận cọc ngày 01/02/2027. Mã tạo trước đó không giữ ưu đãi; cần xử lý khoản chuyển trước khi nhận phương án mới."
+  },
+  {
+    "id": "18-A3a",
+    "title": "Không tạo được mã thanh toán",
+    "ref": "18-A3",
+    "view": "payment",
+    "paid": false,
+    "qrState": "error"
+  },
+  {
+    "id": "18-A3b",
+    "title": "Mã QR hết hạn, hạn phí không đổi",
+    "ref": "18-A3",
+    "view": "payment",
+    "paid": false,
+    "qrState": "expired"
+  },
+  {
+    "id": "18-A3c",
+    "title": "Thanh toán chưa xác định kết quả",
+    "ref": "18-A3",
+    "view": "payment",
+    "paid": false,
+    "qrState": "unknown"
+  },
+  {
+    "id": "18-A4",
+    "title": "Quá 24 giờ không xác nhận: mất cọc",
+    "ref": "18-A4",
+    "view": "detail",
+    "paid": false,
+    "dep": "forfeited",
+    "assignment": "canceled",
+    "notice": "Đã hết hạn xác nhận tiếp tục và không có sự việc đủ điều kiện đang xét. Phân công gia sư bị hủy; người học quyết định có mở lại tuyển."
+  },
+  {
+    "id": "18-A5a",
+    "title": "Quá 15 phút, không có phí đúng hạn",
+    "ref": "18-A5",
+    "view": "detail",
+    "paid": false,
+    "dep": "forfeited",
+    "assignment": "canceled",
+    "notice": "Đã đối soát và không có khoản phí đúng hạn. Mất cọc và hủy phân công gia sư này; không tự mở lại tin tuyển."
+  },
+  {
+    "id": "18-A5b",
+    "title": "Hết hạn nhưng ngân hàng chưa đối soát",
+    "ref": "18-A5",
+    "view": "detail",
+    "paid": false,
+    "dep": "held",
+    "notice": "Đang chờ ngân hàng xác minh thời điểm nhận tiền. Chưa kết luận mất cọc chỉ vì phản hồi bị chậm.",
+    "pendingBank": true
+  },
+  {
+    "id": "18-A6",
+    "title": "Tiền thực sự vào trễ, chờ Admin",
+    "ref": "18-A6",
+    "view": "detail",
+    "paid": false,
+    "late": true,
+    "notice": "Ngân hàng nhận phí lúc 19:20, sau hạn 19:14. Admin xem xét khoản tiền và việc tiếp tục lớp; không tự hoàn cọc hoặc phục hồi phân công."
+  },
+  {
+    "id": "18-A7a",
+    "title": "Gia sư không tiếp tục: bắt buộc lý do",
+    "ref": "18-A7",
+    "view": "claim",
+    "type": "refusal"
+  },
+  {
+    "id": "18-A7b",
+    "title": "Đã báo từ chối, chờ lượt xét 08:00",
+    "ref": "18-A7",
+    "view": "ticket",
+    "type": "refusal",
+    "status": "pending",
+    "dep": "forfeited",
+    "notice": "Yêu cầu được đưa vào lượt Admin xem xét lúc 08:00 ngày hôm sau. Gia sư tự hủy không được hoàn cọc."
+  },
+  {
+    "id": "18-A8a",
+    "title": "Hoàn cọc do phía người học: cần minh chứng",
+    "ref": "18-A8",
+    "view": "claim",
+    "type": "deposit"
+  },
+  {
+    "id": "18-A8b",
+    "title": "Chờ xác minh lỗi phía người học, giữ cọc",
+    "ref": "18-A8",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "pending",
+    "dep": "held",
+    "proof": true
+  },
+  {
+    "id": "18-A8c",
+    "title": "Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện",
+    "ref": "18-A8",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "approved",
+    "amount": 100000,
+    "paid": false,
+    "proof": true
+  },
+  {
+    "id": "18-A9a",
+    "title": "Người học vắng mặt, không tính đã dạy",
+    "ref": "18-A9",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "pending",
+    "count": 0,
+    "paid": false,
+    "proof": true,
+    "notice": "Buổi đầu chưa thực sự diễn ra. Không khấu trừ buổi dạy hoặc chạy kết luận mất cọc thông thường trong lúc xác minh."
+  },
+  {
+    "id": "18-A9b",
+    "title": "Gia sư hủy hoặc vắng mặt, mất cọc",
+    "ref": "18-A9",
+    "view": "detail",
+    "paid": false,
+    "dep": "forfeited",
+    "assignment": "canceled",
+    "notice": "Đã xác minh gia sư không thực hiện buổi đã chốt. Không hoàn cọc do gia sư tự hủy."
+  },
+  {
+    "id": "18-A10a",
+    "title": "Phí thiếu tiền, chưa đủ điều kiện hoàn cọc",
+    "ref": "18-A10",
+    "view": "detail",
+    "paid": false,
+    "received": 400000,
+    "notice": "Đã nhận 400.000 ₫ trên phí 700.000 ₫. Khoản thiếu chưa được ghi là thanh toán đủ."
+  },
+  {
+    "id": "18-A10b",
+    "title": "Chuyển thừa, phần thừa xử lý riêng",
+    "ref": "18-A10",
+    "view": "detail",
+    "received": 800000,
+    "notice": "Phí được ghi nhận một lần là 700.000 ₫; 100.000 ₫ chuyển thừa chờ đối soát riêng, không phải phí thứ hai."
+  },
+  {
+    "id": "18-A10c",
+    "title": "Chuyển sai nội dung, chờ đối soát",
+    "ref": "18-A10",
+    "view": "detail",
+    "paid": false,
+    "notice": "Khoản nhận chưa khớp tham chiếu giao dịch. Chưa công nhận thanh toán đủ hoặc tự hoàn cọc."
+  },
+  {
+    "id": "18-A10d",
+    "title": "Kết quả trùng không tạo hoàn cọc lần hai",
+    "ref": "18-A10",
+    "view": "detail",
+    "dep": "returned",
+    "notice": "Đã nhận lại kết quả của cùng giao dịch. Không phát sinh lần thu phí hoặc hoàn cọc mới.",
+    "duplicate": true
+  },
+  {
+    "id": "18-A11a",
+    "title": "Hoàn cọc thất bại, chưa đánh dấu đã hoàn",
+    "ref": "18-A11",
+    "view": "detail",
+    "dep": "failed",
+    "notice": "Lần chuyển hoàn cọc chưa thành công. Đang kiểm tra lần chuyển hiện có trước khi thử lại."
+  },
+  {
+    "id": "18-A11b",
+    "title": "Chưa rõ kết quả hoàn cọc",
+    "ref": "18-A11",
+    "view": "detail",
+    "dep": "unknown",
+    "notice": "Chưa xác định khoản chuyển ra đã thành công chưa. Không tạo lệnh hoàn trùng; giữ tham chiếu hiện có."
+  },
+  {
+    "id": "18-A11c",
+    "title": "Hoàn cọc quá hạn, chuyển Admin xử lý",
+    "ref": "18-A11",
+    "view": "detail",
+    "dep": "overdue",
+    "notice": "Đã quá hạn hoàn cọc. Yêu cầu được chuyển Admin xử lý; hạn gốc không bị dời để che việc chậm hoàn."
+  },
+  {
+    "id": "18-A12a",
+    "title": "Báo giá thiếu hoặc đã thay đổi",
+    "ref": "18-A12",
+    "view": "plans",
+    "quoteChanged": true,
+    "notice": "Học phí hoặc thông tin báo giá đã thay đổi. Kiểm tra và chấp nhận báo giá mới trước khi tạo thanh toán."
+  },
+  {
+    "id": "18-A12b",
+    "title": "Không đủ quyền mở tham chiếu thanh toán",
+    "ref": "18-A12",
+    "view": "access"
+  },
+  {
+    "id": "18-A13",
+    "title": "Thông báo thanh toán chưa gửi được",
+    "ref": "18-A13",
+    "view": "detail",
+    "dep": "returned",
+    "notificationFailed": true
+  },
+  {
+    "id": "19-B1",
+    "title": "Phạm vi bảo hiểm và ước tính",
+    "ref": "UC-19 basic 1–3",
+    "view": "insurance"
+  },
+  {
+    "id": "19-B2",
+    "title": "Kiểm tra yêu cầu hoàn phí",
+    "ref": "UC-19 basic 4",
+    "view": "claim-review",
+    "type": "insurance",
+    "amount": 525000
+  },
+  {
+    "id": "19-B3",
+    "title": "Đã gửi một yêu cầu bảo hiểm",
+    "ref": "UC-19 basic 4",
+    "view": "ticket",
+    "type": "insurance",
+    "status": "pending",
+    "amount": 525000
+  },
+  {
+    "id": "19-A1",
+    "title": "Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí",
+    "ref": "19-A1",
+    "view": "insurance",
+    "count": 0,
+    "amount": 700000,
+    "notice": "Chưa dạy buổi chính thức nào. Khoản phí đã đóng có thể được hoàn toàn bộ sau Admin xác minh."
+  },
+  {
+    "id": "19-A2a",
+    "title": "Ngày ngừng ngoài bảo hiểm",
+    "ref": "19-A2",
+    "view": "insurance",
+    "expired": true,
+    "notice": "Ngày lớp ngừng nằm ngoài thời gian bảo hiểm. Không tự duyệt hoàn phí; bạn có thể dùng hỗ trợ chung."
+  },
+  {
+    "id": "19-A2b",
+    "title": "Gửi yêu cầu sau khi hết bảo hiểm",
+    "ref": "19-A2",
+    "view": "insurance",
+    "claimLate": true,
+    "notice": "Ngày ngừng trong bảo hiểm nhưng yêu cầu được gửi sau hạn. Không được ghi lùi ngày gửi; hỗ trợ chung vẫn có sẵn."
+  },
+  {
+    "id": "19-A3a",
+    "title": "Chỉ có cọc, chưa có phí để hoàn bảo hiểm",
+    "ref": "19-A3",
+    "view": "insurance",
+    "paid": false,
+    "dep": "held",
+    "notice": "Cọc 100.000 ₫ không phải phí môi giới. Chưa có khoản phí đã thanh toán để tính hoàn bảo hiểm."
+  },
+  {
+    "id": "19-A3b",
+    "title": "Chưa xác minh được ngày đầu hoặc khoản phí",
+    "ref": "19-A3",
+    "view": "insurance",
+    "unverified": true
+  },
+  {
+    "id": "19-A4",
+    "title": "Đã có yêu cầu: mở lại, không tạo trùng",
+    "ref": "19-A4",
+    "view": "ticket",
+    "status": "pending",
+    "type": "insurance",
+    "amount": 525000,
+    "existing": true
+  },
+  {
+    "id": "19-A5",
+    "title": "Người học dừng sau buổi đầu có tính phí",
+    "ref": "19-A5",
+    "view": "insurance",
+    "count": 1,
+    "amount": 612500,
+    "notice": "Buổi đầu đã thực sự dạy vẫn được tính một buổi chính thức; không tính là buổi miễn phí dù gọi là học thử."
+  },
+  {
+    "id": "19-A6a",
+    "title": "Hoàn cọc và hoàn bảo hiểm là hai khoản riêng",
+    "ref": "19-A6",
+    "view": "insurance",
+    "dep": "held",
+    "coexist": true
+  },
+  {
+    "id": "19-A6b",
+    "title": "Cọc đã hoàn không được cộng hoàn lần nữa",
+    "ref": "19-A6",
+    "view": "insurance",
+    "dep": "returned",
+    "coexist": true
+  },
+  {
+    "id": "21-B1",
+    "title": "Chọn loại yêu cầu và nhập nội dung",
+    "ref": "UC-21 basic 1–2",
+    "view": "claim",
+    "type": "general"
+  },
+  {
+    "id": "21-B2",
+    "title": "Kiểm tra thông tin và tệp trước khi gửi",
+    "ref": "UC-21 basic 3",
+    "view": "claim-review",
+    "type": "deposit",
+    "proof": true
+  },
+  {
+    "id": "21-B3",
+    "title": "Yêu cầu đã lưu và người xử lý tiếp theo",
+    "ref": "UC-21 basic 4",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "pending",
+    "proof": true
+  },
+  {
+    "id": "21-A1a",
+    "title": "Minh chứng hợp lệ và xem trước",
+    "ref": "21-A1",
+    "view": "claim",
+    "type": "deposit",
+    "proof": true,
+    "modal": "evidence"
+  },
+  {
+    "id": "21-A1b",
+    "title": "Tệp sai loại, quá 10 MB hoặc không đọc được",
+    "ref": "21-A1",
+    "view": "claim",
+    "type": "deposit",
+    "proof": true,
+    "uploadError": true
+  },
+  {
+    "id": "21-A1c",
+    "title": "Hủy chọn hoặc thay tệp lỗi giữ tệp cũ",
+    "ref": "21-A1",
+    "view": "claim",
+    "type": "deposit",
+    "proof": true,
+    "uploadError": true,
+    "notice": "Thay tệp không thành công; minh chứng hợp lệ đã chọn trước đó vẫn được giữ."
+  },
+  {
+    "id": "21-A1d",
+    "title": "Bảo hiểm thông thường được gửi không ảnh",
+    "ref": "21-A1",
+    "view": "claim-review",
+    "type": "insurance",
+    "proof": false,
+    "amount": 525000
+  },
+  {
+    "id": "21-A1e",
+    "title": "Hoàn cọc thiếu minh chứng, cần bổ sung",
+    "ref": "21-A1",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "supplement"
+  },
+  {
+    "id": "21-A2",
+    "title": "Thiếu lý do hoặc thông tin bắt buộc",
+    "ref": "21-A2",
+    "view": "claim",
+    "type": "insurance",
+    "validation": true
+  },
+  {
+    "id": "21-A3a",
+    "title": "Gửi yêu cầu mất phản hồi, cần đối chiếu",
+    "ref": "21-A3",
+    "view": "claim",
+    "type": "insurance",
+    "outcome": "unknown"
+  },
+  {
+    "id": "21-A3b",
+    "title": "Đối chiếu đã có yêu cầu, mở bản gốc",
+    "ref": "21-A3",
+    "view": "ticket",
+    "type": "insurance",
+    "existing": true,
+    "status": "pending",
+    "notice": "Đối chiếu tìm thấy yêu cầu đã lưu. Đang mở bản gốc, không tạo thêm yêu cầu hoàn phí."
+  },
+  {
+    "id": "21-A3c",
+    "title": "Xác nhận chưa ghi nhận, cho thử lại",
+    "ref": "21-A3",
+    "view": "claim",
+    "type": "insurance",
+    "outcome": "missing"
+  },
+  {
+    "id": "21-A3d",
+    "title": "Đối chiếu vẫn chưa xác định",
+    "ref": "21-A3",
+    "view": "claim",
+    "type": "insurance",
+    "outcome": "unresolved"
+  },
+  {
+    "id": "21-A3e",
+    "title": "Lưu thất bại được xác nhận, giữ nội dung",
+    "ref": "21-A3",
+    "view": "claim",
+    "type": "insurance",
+    "outcome": "failed"
+  },
+  {
+    "id": "21-A4a",
+    "title": "Admin yêu cầu làm rõ",
+    "ref": "21-A4",
+    "view": "ticket",
+    "type": "deposit",
+    "status": "supplement"
+  },
+  {
+    "id": "21-A4b",
+    "title": "Bổ sung vào cùng yêu cầu",
+    "ref": "21-A4",
+    "view": "claim",
+    "type": "deposit",
+    "proof": true,
+    "supplement": true
+  },
+  {
+    "id": "21-A5",
+    "title": "Hết phiên khi gửi yêu cầu",
+    "ref": "21-A5",
+    "view": "auth",
+    "role": "expired"
+  },
+  {
+    "id": "22-B1",
+    "title": "Hàng đợi Admin theo loại và trạng thái",
+    "ref": "UC-22 basic 1",
+    "view": "admin-queue",
+    "role": "admin"
+  },
+  {
+    "id": "22-B2",
+    "title": "Đối chiếu hồ sơ và xác minh nguyên nhân",
+    "ref": "UC-22 basic 2–3",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "insurance",
+    "proof": true,
+    "amount": 525000
+  },
+  {
+    "id": "22-B3",
+    "title": "Kiểm tra quyết định hoàn tiền",
+    "ref": "UC-22 basic 4",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "insurance",
+    "amount": 525000,
+    "modal": "approve",
+    "proof": true
+  },
+  {
+    "id": "22-B4",
+    "title": "Đã duyệt, chưa chuyển tiền",
+    "ref": "UC-22 basic 4",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "insurance",
+    "status": "approved",
+    "amount": 525000
+  },
+  {
+    "id": "22-B5",
+    "title": "Chuyển hoàn đã đối soát thành công",
+    "ref": "UC-22 basic 5",
+    "view": "ticket",
+    "role": "admin",
+    "type": "insurance",
+    "status": "refunded",
+    "amount": 525000
+  },
+  {
+    "id": "22-A1a",
+    "title": "Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung",
+    "ref": "22-A1",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "deposit",
+    "status": "supplement"
+  },
+  {
+    "id": "22-A1b",
+    "title": "Chưa liên hệ được người học, tiếp tục chờ xét",
+    "ref": "22-A1",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "insurance",
+    "notice": "Chưa liên hệ được người học. Giữ Chờ thẩm định, lưu lần liên hệ và không tự từ chối vì thiếu ảnh tùy chọn."
+  },
+  {
+    "id": "22-A2a",
+    "title": "Bị từ chối, hiển thị lý do đã lưu",
+    "ref": "22-A2",
+    "view": "ticket",
+    "type": "insurance",
+    "status": "rejected"
+  },
+  {
+    "id": "22-A2b",
+    "title": "Số tiền bằng 0, xử lý không phát sinh hoàn",
+    "ref": "22-A2",
+    "view": "ticket",
+    "type": "insurance",
+    "status": "zero",
+    "amount": 0,
+    "count": 8
+  },
+  {
+    "id": "22-A3",
+    "title": "Admin khác đã xử lý trước",
+    "ref": "22-A3",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "approved",
+    "amount": 525000,
+    "conflict": true
+  },
+  {
+    "id": "22-A4a",
+    "title": "Chuyển hoàn lỗi, giữ lần chuyển hiện có",
+    "ref": "22-A4",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "approved",
+    "amount": 525000,
+    "payoutError": true
+  },
+  {
+    "id": "22-A4b",
+    "title": "Kết quả chuyển hoàn chưa xác định",
+    "ref": "22-A4",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "approved",
+    "amount": 525000,
+    "payoutUnknown": true
+  },
+  {
+    "id": "22-A5a",
+    "title": "Người học đồng ý mở lại tuyển",
+    "ref": "22-A5",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "approved",
+    "amount": 525000,
+    "reopen": true
+  },
+  {
+    "id": "22-A5b",
+    "title": "Chưa có đồng ý: không tự mở lại tuyển",
+    "ref": "22-A5",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "pending",
+    "reopen": false
+  },
+  {
+    "id": "22-A5c",
+    "title": "Tiền trễ: hoàn khoản chuyển, không phục hồi lớp",
+    "ref": "18-A6; 22 basic 3–4",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "late",
+    "status": "approved",
+    "amount": 700000,
+    "late": true,
+    "disposition": "refund"
+  },
+  {
+    "id": "22-A5d",
+    "title": "Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý",
+    "ref": "18-A6; 22 basic 3–4",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "late",
+    "status": "resolved",
+    "late": true,
+    "disposition": "accept",
+    "reopen": false
+  },
+  {
+    "id": "22-A6",
+    "title": "Quyết định đã lưu, thông báo bị chậm",
+    "ref": "22-A6",
+    "view": "ticket",
+    "type": "insurance",
+    "status": "refunded",
+    "amount": 525000,
+    "notificationFailed": true
+  },
+  {
+    "id": "22-A7a",
+    "title": "Không tải được hàng đợi Admin",
+    "ref": "22-A7",
+    "view": "load-error",
+    "role": "admin"
+  },
+  {
+    "id": "22-A7b",
+    "title": "Admin mất quyền: ẩn nội dung riêng",
+    "ref": "22-A7",
+    "view": "access",
+    "role": "admin"
+  },
+  {
+    "id": "22-R1",
+    "title": "Gia sư từ chối, lượt xét 08:00 hôm sau",
+    "ref": "18-A7; 22 basic 1",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "refusal",
+    "status": "pending",
+    "paid": false,
+    "dep": "forfeited",
+    "reviewTomorrow": true
+  },
+  {
+    "id": "22-R2",
+    "title": "Đảo quyết định mất cọc khi xác minh lỗi người học",
+    "ref": "UC-22 special requirements",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "deposit",
+    "status": "approved",
+    "amount": 100000,
+    "proof": true,
+    "dep": "pending",
+    "notice": "Đã xác minh lại nguyên nhân đến từ người học. Ghi quyết định đảo mất cọc và chỉ hoàn cọc một lần."
+  },
+  {
+    "id": "22-R3",
+    "title": "Hoàn cọc tự động chậm: không tạo quyền hoàn mới",
+    "ref": "UC-22 special requirements",
+    "view": "admin-detail",
+    "role": "admin",
+    "type": "deposit",
+    "status": "approved",
+    "amount": 100000,
+    "dep": "overdue",
+    "notice": "Đang xử lý nghĩa vụ hoàn cọc hiện có. Không tạo yêu cầu được hưởng thêm 100.000 ₫."
+  },
+  {
+    "id": "TX-11",
+    "title": "Đúng tài khoản nhưng đang ở chế độ Người học",
+    "ref": "Shared §9",
+    "view": "wrong-mode",
+    "role": "learner"
+  },
+  {
+    "id": "TX-12",
+    "title": "Ứng viên chưa được xác minh mở Giao dịch",
+    "ref": "Shared §9",
+    "view": "unverified",
+    "role": "applicant"
+  },
+  {
+    "id": "22-Q1",
+    "title": "Hàng đợi Admin trống",
+    "ref": "Shared §10; UC-22 basic 1",
+    "view": "admin-queue",
+    "role": "admin",
+    "empty": true
+  },
+  {
+    "id": "22-Q2",
+    "title": "Admin lọc không có hồ sơ phù hợp",
+    "ref": "Shared §10; UC-22 basic 1",
+    "view": "admin-queue",
+    "role": "admin",
+    "filtered": true,
+    "noResults": true
+  },
+  {
+    "id": "21-S1",
+    "title": "Đang gửi yêu cầu, chặn gửi trùng",
+    "ref": "Shared §10; UC-21 basic 3",
+    "view": "claim-review",
+    "type": "insurance",
+    "sending": true
+  },
+  {
+    "id": "22-S1",
+    "title": "Đang lưu quyết định duyệt",
+    "ref": "Shared §10; UC-22 basic 4",
+    "view": "admin-detail",
+    "role": "admin",
+    "sending": true
+  },
+  {
+    "id": "22-S2",
+    "title": "Đang chuyển hoàn, chưa được ghi đã hoàn",
+    "ref": "Shared §10; UC-22 basic 5",
+    "view": "admin-detail",
+    "role": "admin",
+    "status": "approved",
+    "amount": 525000,
+    "sending": true
+  }
+];
+
+</script><script>
+'use strict';
+// Scenario-backed documentation prototype: no live bank, storage or message calls.
+const $=s=>document.querySelector(s), DAY=86400000;
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=n=>new Intl.NumberFormat('vi-VN').format(n)+' ₫';
+const I=(name='file')=>{const paths={bridge:'M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6',menu:'M4 6h16M4 12h16M4 18h16',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6 M8 13h8 M8 17h6',arrow:'M19 12H5 M12 19l-7-7 7-7',lock:'M5 11h14v10H5Z M8 11V7a4 4 0 0 1 8 0v4',check:'M20 6 9 17l-5-5',clock:'M12 8v4l3 3 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',close:'M18 6 6 18 M6 6l12 12',wallet:'M20 8V5H4v15h16V9H4 M16 12h4v5h-4Z',info:'M12 16v-4 M12 8h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.file}"/></svg>`;};
+const B=(text,act,kind='',attrs='')=>`<button class="button ${kind}" data-act="${act}" ${attrs}>${E(text)}</button>`;
+const A=(text,route,kind='')=>`<a class="button ${kind}" href="#/${route}">${E(text)}</a>`;
+const badge=(text,kind='')=>`<span class="badge ${kind}">${E(text)}</span>`;
+const alert=(text,kind='')=>`<div class="alert tx-notice ${kind}" role="${kind==='error'?'alert':'status'}">${I(kind==='success'?'check':'info')}<p>${E(text)}</p></div>`;
+const dl=pairs=>`<dl class="tx-record">${pairs.map(([a,b])=>`<div><dt>${E(a)}</dt><dd>${E(b)}</dd></div>`).join('')}</dl>`;
+const panel=h=>`<section class="panel stack">${h}</section>`;
+const title=(h,p='')=>`<div class="tx-title"><h1>${E(h)}</h1>${p?`<p>${E(p)}</p>`:''}</div>`;
+const VNDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))?String(v).split('-').reverse().join('/'):String(v||'');
+function ISODate(v){const m=String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);check(m,'Nhập ngày theo DD/MM/YYYY.');const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));check(d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1],'Ngày không tồn tại.');return `${m[3]}-${m[2]}-${m[1]}`;}
+const field=(id,label,value='',kind='text',required=true)=>`<div class="field"><label for="${id}">${E(label)}${required?' <span aria-hidden="true">*</span>':''}</label>${kind==='textarea'?`<textarea id="${id}" name="${id}" ${required?'required':''}>${E(value)}</textarea>`:`<input id="${id}" name="${id}" type="${kind==='date'?'text':kind}" ${kind==='date'?'inputmode="numeric" placeholder="DD/MM/YYYY"':''} value="${E(kind==='date'?VNDate(value):value)}" ${required?'required':''}>`}</div>`;
+const ticketTypes={insurance:'Hoàn phí bảo hiểm',deposit:'Hoàn cọc do phía người học',refusal:'Không tiếp tục dạy',general:'Hỗ trợ giao dịch',late:'Khoản chuyển trễ'};
+const statuses={pending:['Chờ thẩm định','warning'],supplement:['Cần bổ sung','warning'],approved:['Đã duyệt · Chờ chuyển tiền','warning'],refunded:['Đã hoàn tiền','success'],rejected:['Bị từ chối','error'],zero:['Đã xử lý · Không phát sinh hoàn tiền',''],resolved:['Đã xử lý','success']};
+const deps={held:['Đã nhận cọc · Đang giữ cọc',''],unpaid:['Cọc 100.000 ₫ · Chờ thanh toán','warning'],pending:['Chờ hoàn cọc','warning'],returned:['Đã hoàn cọc','success'],forfeited:['Mất cọc','error'],unknown:['Hoàn cọc chưa xác định','warning'],failed:['Hoàn cọc chưa thành công','error'],overdue:['Quá hạn hoàn cọc · Chờ xử lý','error'],review:['Cọc chưa khớp · Chờ đối soát','warning'],none:['Không áp dụng tiền cọc','']};
+let S,caseId,trigger,modalReturn=null,serial=0,sessionGeneration=0;
+function base(){return {role:'tutor',view:'list',paid:true,dep:'pending',rate:.35,count:2,type:'insurance',status:'pending',amount:null,proof:false,notice:'',error:'',filter:'all',query:'',pending:null,history:[],files:[],draft:{},busy:false,changed:false,notifications:1,refundCount:0,payoutRef:null,lookup:0};}
+function loadCase(id){sessionGeneration++;caseId=id;S={...base(),...structuredClone(INSURANCE_CASES.find(c=>c.id===id)||INSURANCE_CASES[0])};S.amount??=S.type==='deposit'?100000:Math.max(0,2000000*S.rate-S.rate*250000*S.count);S.fee=2000000*S.rate;if(S.id==='19-A1'){S.preStart=true;S.dep='none';S.draft.stop='2026-12-02';}if(S.late&&S.disposition!=='accept')S.paid=false;if(S.id==='22-A7b')S.permissionsLost=true;if(S.grandfathered)S.history=['31/01/2027 · Cọc đủ đã được ngân hàng nhận trong chương trình.','03/02/2027 · Buổi đầu chính thức diễn ra, giữ phương án trả sau đã cam kết.','04/02/2027 · Phí đã đối soát, hoàn cọc theo nghĩa vụ gốc.'];if(S.proof)S.files=[{name:'xac-nhan-ngung-hoc.png',type:'image/png',size:48600,url:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNDQwIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjQ0MCIgZmlsbD0iI2ZiZjRlOCIvPjxyZWN0IHg9IjMyIiB5PSIzMiIgd2lkdGg9IjczNiIgaGVpZ2h0PSIzNzYiIHJ4PSIxNiIgZmlsbD0id2hpdGUiIHN0cm9rZT0iI2Q0ZGJlOCIvPjxnIGZpbGw9IiMxZDI5NDMiIGZvbnQtZmFtaWx5PSJBcmlhbCxzYW5zLXNlcmlmIj48dGV4dCB4PSI2NCIgeT0iOTAiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSJib2xkIj5UaMO0bmcgYsOhbyB04burIG5nxrDhu51pIGjhu41jPC90ZXh0Pjx0ZXh0IHg9IjY0IiB5PSIxNDAiIGZvbnQtc2l6ZT0iMjAiPjE2LzEyLzIwMjYgwrcgMTg6MDA8L3RleHQ+PHRleHQgeD0iNjQiIHk9IjIwMCIgZm9udC1zaXplPSIyMiI+R2lhIMSRw6xuaCB4aW4gZOG7q25nIGzhu5twIFRvw6FuIHThu6sgaMO0bSBuYXkuPC90ZXh0Pjx0ZXh0IHg9IjY0IiB5PSIyNDUiIGZvbnQtc2l6ZT0iMjIiPkhhaSBiw6puIMSRw6MgaOG7jWMgMiBideG7lWkuIE5o4budIHRydW5nIHTDom0gaOG7lyB0cuG7oy48L3RleHQ+PHRleHQgeD0iNjQiIHk9IjM0MCIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzQ2NTI2YSI+ROG7ryBsaeG7h3UgbWluaCBo4buNYSwga2jDtG5nIGNo4bupYSBo4buZaSB0aG/huqFpIGPDoSBuaMOibiB0aOG7sWMuPC90ZXh0PjwvZz48L3N2Zz4=',sample:true}];if(S.status==='refunded')S.refundCount=1;if(S.payoutError||S.payoutUnknown)S.payoutRef='HP-0142';render();if(S.modal)queueMicrotask(()=>openSeedModal());}
+function notify(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,4000);}
+function dismiss(){if($('#dialog').open)$('#dialog').close();document.body.classList.remove('modal-open');if(trigger?.isConnected)trigger.focus();else $('#main').focus();}
+function modal(h,body,safe=true){trigger=document.activeElement;closeMenus();$('#dialog-title').textContent=h;$('#dialog-body').innerHTML=body+(safe?`<div class="dialog-actions">${B('Quay lại','close')}</div>`:'');if(!$('#dialog').open)$('#dialog').showModal();document.body.classList.add('modal-open');($('#dialog-body input')||$('#dialog-body [data-act="close"]')||$('#dialog-body button')||$('#dialog button'))?.focus();}
+function closeMenus(){for(const s of ['#account-menu','#mobile-menu'])if($(s))$(s).hidden=true;document.querySelectorAll('#header [aria-expanded]').forEach(e=>e.setAttribute('aria-expanded','false'));}
+function header(){const guest=['guest','expired'].includes(S.role),admin=S.role==='admin',loading=S.view==='session-loading';const nav=guest?[['Trang chủ','home'],['Tìm gia sư','market'],['Bảng tin lớp','market']]:admin?[['Xác minh gia sư','owner'],['Giao dịch','transactions'],['Tranh chấp và hoàn phí','admin/queue']]:['learner','applicant'].includes(S.role)?[['Tìm gia sư','market'],['Yêu cầu học của tôi','owner'],['Lịch học','owner'],['Tin nhắn','owner']]:[['Bảng tin lớp','market'],['Ứng tuyển của tôi','owner'],['Lịch học','owner'],['Tin nhắn','owner'],['Giao dịch','transactions']];
+ const inAdmin=!guest&&admin&&['admin-queue','admin-detail','ticket'].includes(S.view),inTx=!guest&&!inAdmin;
+ const links=nav.map(([t,r])=>`<a class="nav-link" href="#/${r}" ${inAdmin&&r==='admin/queue'||inTx&&r==='transactions'?'aria-current="page"':''}>${t}</a>`).join('');
+ const modes=admin?'':`<div class="segment" role="group" aria-label="Chế độ sử dụng">${B('Người học','mode','',`aria-pressed="${S.role!=='tutor'}"`)}${B('Gia sư','mode','',`aria-pressed="${S.role==='tutor'}"`)}</div>`;
+ const menu=`<div class="stack"><strong>${admin?'Quản trị viên':'Nguyễn Minh Anh'}</strong><span class="secondary">${admin?'Tài khoản quản trị':'Chế độ Gia sư'}</span>${B('Thông tin tài khoản','account','ghost')}${admin?A('Quản trị','admin/queue'):A('Hồ sơ gia sư','owner')}${B('Đăng xuất','signout','ghost')}</div>`;
+ const identity=loading?'<div class="header-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"></div>':guest?B('Đăng nhập','signin','primary'):`${modes}<div class="account"><button class="button ghost account-trigger" data-act="account-menu" aria-expanded="false" aria-controls="account-menu"><span class="avatar" aria-hidden="true">${admin?'AD':'MA'}</span>Tài khoản <span aria-hidden="true">⌄</span></button><div class="dropdown" id="account-menu" hidden>${menu}</div></div>`;
+ $('#header').innerHTML=`<div class="container header-inner"><a class="brand" href="prototype-san-hoc-tap-chi-hoc-duong.html"><span class="brand-mark">${I('bridge')}</span><span class="tx-brand-text">TutorBridge</span></a><nav class="desktop-nav" aria-label="Điều hướng chính">${loading?'':links}</nav><div class="identity">${identity}</div><button class="icon-button menu-trigger" data-act="mobile-menu" aria-expanded="false" aria-controls="mobile-menu" aria-label="Mở menu">${I('menu')}</button></div><div class="container mobile-menu" id="mobile-menu" hidden><nav>${loading?'':links}</nav><div class="identity-mobile">${loading?'Đang kiểm tra phiên đăng nhập…':guest?B('Đăng nhập','signin','primary'):modes+menu}</div></div>`;fitHeader();}
+function fitHeader(){const h=$('#header');h.classList.remove('compact');const row=$('.header-inner'),nav=$('.desktop-nav'),identity=$('.identity');if(!row)return;const needed=$('.brand').getBoundingClientRect().width+nav.scrollWidth+identity.getBoundingClientRect().width+32;h.classList.toggle('compact',innerWidth<1024||needed>row.clientWidth-46);}
+function crumbs(label='Chi tiết giao dịch'){return `<nav class="tx-breadcrumb" aria-label="Đường dẫn"><a href="#/transactions">Giao dịch</a><span aria-hidden="true">/</span><span>${E(label)}</span></nav>`;}
+function recordInfo(){return dl([['Lớp học','Toán lớp 9 · Người học An'],['Mã giao dịch','GD-2026-0142'],['Học phí đã thỏa thuận','250.000 ₫/buổi · 2 buổi/tuần'],['Học phí tháng đầu','250.000 × 2 × 4 = 2.000.000 ₫'],['Thông tin liên hệ',S.paid||['held','pending','returned','unknown','failed','overdue'].includes(S.dep)?'Đã mở theo điều kiện thanh toán':'Vẫn khóa, chờ đối soát đủ khoản yêu cầu'],['Phương án',S.prepaid?'Trả trước 30%':S.standard?'Trả trước 35%':'Trả sau 35%'],['Ngày bắt đầu chính thức',S.grandfathered?'03/02/2027':S.paymentKind==='deposit'||S.dep==='unpaid'||S.dep==='review'?'Chưa diễn ra':'05/12/2026']]);}
+function badgeStatus(){return badge(...(statuses[S.status]||statuses.pending));}
+function badgeDep(){return badge(...(deps[S.dep]||deps.held));}
+function tabs(){return `<nav class="tx-tabs" aria-label="Loại giao dịch">${[['all','Tất cả'],['fee','Phí nhận lớp'],['deposit','Tiền cọc'],['refund','Hoàn tiền']].map(([v,t])=>`<a href="#/transactions?type=${v}" ${S.filter===v?'aria-current="page"':''}>${t}</a>`).join('')}</nav>`;}
+function filters(admin=false){return `<form id="filter-form" class="tx-filters"><div class="field"><label for="search">Tìm lớp hoặc mã ${admin?'yêu cầu':'giao dịch'}</label><input id="search" name="search" value="${E(S.query)}" placeholder="Tên lớp hoặc mã giao dịch"></div><div class="field"><label for="filter-status">Trạng thái</label><select id="filter-status" name="status"><option value="all">Tất cả trạng thái</option><option value="pending" ${S.filtered?'selected':''}>${admin?'Chờ thẩm định':'Chờ xử lý'}</option><option value="paid">Đã hoàn thành</option></select></div><button class="button primary" type="submit">Lọc kết quả</button>${B('Xóa bộ lọc','clear-filter')}</form>`;}
+function list(){const none=S.empty||S.noResults;const records=[{type:'fee',title:'Phí nhận lớp · Toán lớp 9',amount:S.fee,label:'Đã thanh toán phí môi giới',kind:'success',to:'detail'},{type:'deposit',title:'Cọc nhận lớp · Toán lớp 9',amount:100000,label:deps[S.dep][0],kind:deps[S.dep][1],to:'detail'},{type:'refund',title:'Hoàn phí bảo hiểm · Toán lớp 9',amount:525000,label:'Chờ thẩm định',kind:'warning',to:'ticket'}].filter(r=>S.filter==='all'||S.filter===r.type);
+ return title('Giao dịch','Theo dõi phí nhận lớp, tiền cọc và các khoản hoàn tiền của bạn.')+`<div class="tx-summary">${panel('<span class="secondary">Phí môi giới đã thanh toán</span><strong class="tx-value">'+M(S.empty?0:S.fee)+'</strong>')}${panel('<span class="secondary">Cọc đang theo dõi</span><strong class="tx-value">'+M(S.empty?0:100000)+'</strong>')}${panel('<span class="secondary">Hoàn phí đang xét</span><strong class="tx-value">'+M(S.empty?0:525000)+'</strong>')}</div>`+panel(tabs()+filters()+((S.filtered||S.query)?alert('Đang lọc: '+(S.query||'Chờ xử lý')+'. Bạn có thể xóa bộ lọc để xem tất cả.'):'')+(none?`<div class="tx-empty"><span class="tx-icon">${I('wallet')}</span><h2>${S.empty?'Bạn chưa có giao dịch':'Không có giao dịch phù hợp'}</h2><p class="secondary section">${S.empty?'Phí nhận lớp, cọc và hoàn tiền sẽ xuất hiện tại đây khi phát sinh.':'Thử thay đổi điều kiện hoặc xóa bộ lọc.'}</p>${!S.empty?B('Xóa bộ lọc','clear-filter'):''}</div>`:`<div class="tx-list">${records.map(r=>`<article class="tx-row panel"><div class="stack"><div class="tx-topbar"><span class="tx-icon">${I(r.type==='refund'?'arrow':'wallet')}</span><h2>${r.title}</h2></div>${badge(r.label,r.kind)}<p class="secondary">GD-2026-0142 · 06/12/2026</p></div><div class="stack"><strong class="tx-value">${M(r.amount)}</strong>${A('Xem chi tiết',r.to)}</div></article>`).join('')}</div>`));}
+function ledgerHistory(){const lines=S.history.length?S.history:['05/12/2026 · Đã ghi nhận buổi đầu chính thức.',S.paid?'06/12/2026 19:20 · Phí môi giới đã đối soát một lần.':'06/12/2026 · Chưa có đủ phí môi giới đã xác minh.',S.dep==='returned'?'07/12/2026 10:00 · Đã hoàn cọc; tham chiếu HC-0142.':'06/12/2026 · Cọc được theo dõi riêng với phí.'];return `<section class="panel stack section"><h2>Lịch sử giao dịch</h2><ol class="tx-history">${lines.map(l=>`<li>${E(l)}</li>`).join('')}</ol></section>`;}
+function detail(){return crumbs()+title('Chi tiết giao dịch','Toán lớp 9 · GD-2026-0142')+(S.notice?alert(S.notice,S.assignment==='canceled'?'error':S.late?'warning':''):'')+`<div class="tx-columns">${panel('<h2>Phí nhận lớp</h2>'+badge(S.late?'Thanh toán trễ · Chờ Admin xử lý':S.pendingBank?'Chờ xác nhận thanh toán':S.paid?'Đã thanh toán phí môi giới':'Chưa thanh toán đủ phí',S.late||S.pendingBank?'warning':S.paid?'success':'')+`<strong class="tx-value">${M(S.fee)}</strong>`+recordInfo()+(S.received?dl([['Ngân hàng đã nhận',M(S.received)],['Phí cần đóng',M(S.fee)]]):'')+(S.bankDelayed?dl([['Hạn ngân hàng nhận phí','06/12/2026 19:14 · UTC+7'],['Ngân hàng nhận','06/12/2026 19:13 · UTC+7'],['Đối soát','06/12/2026 19:20 · UTC+7']]):'')+`<div class="tx-actions">${S.paid?A('Bảo hiểm lớp học','insurance','primary'):S.dep==='unpaid'?A('Xem phương án phí','plans','primary'):A('Xem trạng thái thanh toán','payment','primary')}${A('Gửi yêu cầu hỗ trợ','claim')}</div>`)}${panel('<h2>Tiền cọc riêng</h2>'+badgeDep()+`<strong class="tx-value">${M(S.dep==='none'?0:100000)}</strong>`+dl([['Tài khoản nhận hoàn','NGUYỄN MINH ANH · Ngân hàng đã xác minh · ****0142'],['Hạn hoàn cọc',S.dep==='none'?'Không áp dụng':S.grandfathered?'05/02/2027 19:20 · UTC+7':'07/12/2026 19:20 · UTC+7'],['Tham chiếu hoàn cọc',S.dep==='returned'?'HC-0142 · Đã đối soát':S.dep==='unknown'||S.dep==='failed'?'HC-0142 · Đang kiểm tra':'Chưa có khoản chuyển hoàn thành']])+alert('Cọc không khấu trừ vào phí 35%. Khi đủ điều kiện, hoàn riêng 100.000 ₫ về tài khoản gia sư đã xác minh.')+(S.assignment==='canceled'?alert('Phân công gia sư đã hủy. Người học quyết định việc mở lại tuyển; không xóa lịch sử giao dịch.','error'):'')+(['failed','unknown','overdue'].includes(S.dep)?B('Kiểm tra khoản hoàn hiện có','check-payout','primary'):'')+(S.dep==='review'?alert('Thông tin liên hệ vẫn khóa trong lúc đối soát.','warning'):''))}</div>`+(S.notificationFailed?notificationNotice():'')+ledgerHistory();}
+function notificationNotice(){return alert('Giao dịch/quyết định đã được lưu, nhưng thông báo chưa gửi được. Kiểm tra nội dung tại đây; thử lại thông báo không lặp lại chuyển tiền.','warning')+B('Gửi lại thông báo','retry-notification');}
+function plans(){return crumbs('Phương án phí')+title('Phương án phí nhận lớp','Kiểm tra khoản cần đóng trước khi mở thông tin liên hệ.')+(S.notice?alert(S.notice,'warning'):'')+panel('<h2>Toán lớp 9</h2>'+dl([['Học phí tháng đầu','250.000 ₫ × 2 buổi/tuần × 4 = 2.000.000 ₫'],['Thời gian chương trình','01/12/2026 00:00–31/01/2027 23:59 · UTC+7']])+`<div class="tx-columns">${panel('<h3>'+ (S.standard?'Trả trước 35%':'Trả trước 30%')+'</h3><strong class="tx-value">'+M(S.standard?700000:600000)+'</strong><p>Đóng đủ phí trước khi mở thông tin người học. Không có cọc trả sau.</p>'+B('Chọn trả trước','choose-prepaid','primary',S.quoteChanged?'disabled':''))}${!S.standard?panel('<h3>Trả sau 35%</h3><strong class="tx-value">700.000 ₫</strong><p>Cọc riêng 100.000 ₫ trước mở liên hệ. Sau buổi đầu, xác nhận trong 24 giờ rồi đóng đủ phí trong 15 phút.</p>'+B('Chọn trả sau · Cọc 100.000 ₫','choose-postpaid','primary',S.quoteChanged?'disabled':'')):panel('<h3>Chính sách sau chương trình</h3><p>Từ 01/02/2027, cam kết mới chỉ có trả trước 35%. Trường hợp đã cọc hợp lệ trong chương trình được bảo lưu phương án đã cam kết.</p>')}</div>`+(S.quoteChanged?B('Kiểm tra báo giá hiện tại','refresh-quote','primary'):'')+A('Quay lại giao dịch','transactions'));}
+function continuation(){return crumbs('Xác nhận tiếp tục')+title('Xác nhận tiếp tục nhận lớp')+panel('<h2>Toán lớp 9</h2>'+badge('Chờ xác nhận tiếp tục dạy','warning')+dl([['Buổi đầu đã kết thúc','05/12/2026 19:00 · UTC+7'],['Hạn gia sư xác nhận','06/12/2026 19:00 · UTC+7'],['Phí trả sau 35%',M(700000)],['Cọc đang giữ',M(100000)]])+alert('Sau khi xác nhận tiếp tục, bạn có đủ 15 phút đóng toàn bộ phí 35%. Việc người học chưa bấm đồng ý không chặn thanh toán.')+`<div class="tx-actions">${B('Tiếp tục nhận lớp','continue','primary')}${B('Không tiếp tục dạy','refusal')}</div>`);}
+function payment(){const deposit=S.paymentKind==='deposit',prepaid=S.paymentKind==='prepaid',amount=deposit?100000:prepaid?(S.standard?700000:600000):700000;return crumbs('Thanh toán')+title(deposit?'Thanh toán tiền cọc':'Thanh toán phí nhận lớp','Thông tin liên hệ chỉ mở khi khoản yêu cầu đã được xác minh.')+`<div class="tx-columns">${panel('<h2>'+ (deposit?'Cọc riêng trước mở liên hệ':prepaid?'Phí trả trước':'Phí trả sau 35%')+'</h2><strong class="tx-value">'+M(amount)+'</strong>'+badge(S.qrState==='unknown'?'Chưa xác định kết quả thanh toán':'Chờ xác nhận thanh toán','warning')+(S.qrState==='error'?alert('Chưa tạo được mã thanh toán. Tham chiếu hiện tại vẫn được giữ; kiểm tra trước khi tạo lại.','error'):S.qrState==='expired'?alert('Mã hiện tại hết hạn. Cấp lại mã không gia hạn mốc đóng phí gốc.','warning'):`<img class="tx-qr" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNyAzNyI+PHRpdGxlPk5vbi1wYXlhYmxlIHByb3RvdHlwZSBwYXltZW50IGlsbHVzdHJhdGlvbjwvdGl0bGU+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0id2hpdGUiLz48ZyBmaWxsPSJibGFjayI+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI2IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI5IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjAiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjYiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNyIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMxIiB5PSI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iNSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSI1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjciIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI4IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTUiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTkiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOCIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTIiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIwIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjQiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSI3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTIiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIwIiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjEiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjgiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMwIiB5PSI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMiIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTciIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIwIiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjIiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMyIgeT0iOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIxMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjEwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNyIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNyIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMSIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMTAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNCIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNyIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOCIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMCIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMTEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI4IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjExIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE5IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI5IiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMxIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSIxMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjEzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iMTMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI5IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIyIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI1IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSIxMyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjQiIHk9IjE0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNSIgeT0iMTQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI2IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE0IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE5IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIwIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIyIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIzIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI1IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMwIiB5PSIxNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjE1IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMCIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNCIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNSIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMCIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNyIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMSIgeT0iMTUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMTYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIxNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTMiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTciIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTkiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjEiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjIiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjUiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjYiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzEiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjE2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iMTciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI2IiB5PSIxNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTciIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTkiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjIiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjUiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjciIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzAiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzEiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjE3IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMTgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIxOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjkiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTQiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTYiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTkiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjUiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjciIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjgiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzAiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjE4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI1IiB5PSIxOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjciIHk9IjE5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOSIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNyIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMCIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMyIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNSIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMTkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjIwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMjAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjExIiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEzIiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE0IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE4IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE5IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIxIiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI1IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI5IiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMwIiB5PSIyMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjQiIHk9IjIxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOCIgeT0iMjEiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI5IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjExIiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE4IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIxIiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIzIiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI4IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI5IiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSIyMSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjQiIHk9IjIyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOCIgeT0iMjIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI5IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEyIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEzIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE5IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIyIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMxIiB5PSIyMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjIzIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOSIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMiIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMyIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNSIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNyIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOCIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMjMiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIyNCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjI0IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMSIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOCIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMyIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNSIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOCIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMSIgeT0iMjQiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMiIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNSIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNyIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOCIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMyIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNSIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOCIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMjUiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIyNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjUiIHk9IjI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIyNiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjI2IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOSIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMCIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMiIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNCIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNyIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOCIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMCIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMiIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMyIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNCIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNSIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNiIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyNyIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMjYiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEyIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE3IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE4IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIwIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIyIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIzIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI5IiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMwIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMyIiB5PSIyNyIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjQiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNiIgeT0iMjgiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI3IiB5PSIyOCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjgiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTIiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTMiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTQiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTUiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjAiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjIiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjQiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjciIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjkiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzAiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzIiIHk9IjI4IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI2IiB5PSIyOSIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjciIHk9IjI5IiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iOCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxMCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNSIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxNiIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIxOSIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyMSIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIyOSIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMCIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSIzMiIgeT0iMjkiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI0IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjMwIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iMzAiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI4IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEwIiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjEzIiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE0IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE1IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE2IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjE5IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjIyIiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI0IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI2IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjI3IiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMwIiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjMxIiB5PSIzMCIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjQiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTIiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTMiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTYiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTciIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjMiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjQiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjgiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzEiIHk9IjMxIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNCIgeT0iMzIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI1IiB5PSIzMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjYiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iNyIgeT0iMzIiIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz48cmVjdCB4PSI4IiB5PSIzMiIgd2lkdGg9IjEiIGhlaWdodD0iMSIvPjxyZWN0IHg9IjkiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTAiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTIiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTUiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMTkiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjAiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjIiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjYiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjciIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMjgiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PHJlY3QgeD0iMzEiIHk9IjMyIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIi8+PC9nPjwvc3ZnPg==" alt="Mã thanh toán cho giao dịch đang xem">`)+dl([['Người nhận','TUTORBRIDGE'],['Ngân hàng nhận','Ngân hàng giao dịch'],['Số tài khoản','0000000142'],['Nội dung chuyển khoản',deposit?'TB COC 0142':prepaid?'TB TRUOC 0142':'TB PHI 0142'],...(!deposit&&!prepaid?[['Đã xác nhận tiếp tục','06/12/2026 18:59 · UTC+7'],['Hạn ngân hàng nhận đủ phí','06/12/2026 19:14 · UTC+7']]:[])])+`<div class="tx-actions">${B('Kiểm tra trạng thái','check-payment','primary')}${['error','expired'].includes(S.qrState)?B('Kiểm tra và cấp lại mã','reissue'):B('Sao chép nội dung chuyển khoản','copy')}</div>`)}${panel('<h2>Kiểm tra trước khi chuyển</h2>'+dl([['Lớp','Toán lớp 9'],['Khoản phải đóng',M(amount)],['Cọc riêng',prepaid?'Không áp dụng':M(100000)]])+alert(deposit?'Đây là khoản cọc riêng, không phải một phần của phí 35%.':prepaid?'Không áp dụng thời hạn 15 phút của phương án trả sau cho khoản trả trước.':'Đóng đủ 700.000 ₫. Cọc 100.000 ₫ được hoàn riêng sau khi xác minh đủ phí đúng hạn.')+alert('Ảnh chụp chuyển khoản hoặc việc quét mã chưa chứng minh ngân hàng đã nhận tiền. Không chuyển thêm khi kết quả trước chưa được xác định.','warning')+A('Gửi yêu cầu hỗ trợ','claim'))}</div>`;}
+function insurance(){const eligible=S.paid&&!S.expired&&!S.claimLate&&!S.unverified;return crumbs('Bảo hiểm lớp học')+title('Bảo hiểm lớp học','Xem thời gian bảo hiểm và gửi yêu cầu khi lớp ngừng do phía người học.')+(S.notice?alert(S.notice,S.expired||S.claimLate?'error':''):'')+`<div class="tx-columns">${panel('<h2>Thông tin bảo hiểm</h2>'+badge(S.preStart?'Chưa bắt đầu dạy · Đề nghị hoàn phí':S.expired||S.claimLate?'Đã hết điều kiện thời gian':S.unverified?'Chờ xác minh thông tin':S.paid?'Trong thời gian bảo hiểm':'Chưa có phí đã thanh toán',eligible?'success':'warning')+dl([['Lớp','Toán lớp 9 · Gia sư Nguyễn Minh Anh'],['Ngày bắt đầu chính thức',S.preStart?'Chưa dạy · Ngày dự kiến 05/12/2026':S.unverified?'Chưa xác minh':'05/12/2026'],['Hạn ngừng lớp và gửi yêu cầu',S.preStart?'Hủy trước buổi đầu: gửi yêu cầu để Admin đối chiếu':'04/01/2027 23:59 · UTC+7'],['Phí môi giới đã xác minh',S.paid?M(S.fee):'Chưa có khoản phí đã thanh toán'],['Trạng thái cọc',deps[S.dep][0]]])+alert(S.preStart?'Người học hủy trước buổi đầu: Admin xác minh nguyên nhân trước khi quyết định hoàn phí đã đóng.':'Ngày lớp ngừng và thời điểm gửi yêu cầu đều phải trong thời gian bảo hiểm. Buổi đầu thực tế đã dạy được tính là buổi chính thức.')+(!eligible?alert(S.unverified?'Cần xác minh khoản phí hoặc ngày đầu. Không thể tự tính một khoản hoàn chưa có căn cứ.':!S.paid?'Cọc không phải phí môi giới. Nếu chỉ có cọc, dùng yêu cầu hoàn cọc khi đủ điều kiện.':'Không thể gửi yêu cầu bảo hiểm mới ngoài hạn; hỗ trợ chung vẫn có sẵn.','warning'):'')+`<div class="tx-actions">${eligible?B('Gửi yêu cầu hoàn phí','claim-insurance','primary'):''}${A('Hỗ trợ giao dịch','claim')}</div>`)}${panel('<h2>Ước tính hoàn phí · Chưa được duyệt</h2>'+`<div class="tx-money-row"><span>Phí đã đóng</span><strong>${M(S.paid?S.fee:0)}</strong></div><div class="tx-money-row"><span>Buổi đã dạy</span><strong>${S.count} buổi × 250.000 ₫</strong></div><div class="tx-money-row"><span>Phí tính trên buổi đã dạy</span><strong>${M(S.rate*S.count*250000)}</strong></div><div class="tx-money-row"><span>Ước tính hoàn</span><strong>${M(eligible?S.amount:0)}</strong></div>`+alert('Ước tính theo số buổi khai báo. Admin đối chiếu nguyên nhân và số buổi thực tế trước khi quyết định.')+(S.coexist?alert(S.dep==='returned'?'Cọc 100.000 ₫ đã hoàn riêng; không cộng vào khoản bảo hiểm lần nữa.':'Yêu cầu hoàn cọc và hoàn phí được liên kết để xét nhưng tính thành hai khoản riêng.','warning'):'')+dl([['Công thức','Phí đã đóng − (tỷ lệ phí × số buổi thực tế × học phí mỗi buổi)'],['Tài khoản nhận hoàn','NGUYỄN MINH ANH · ****0142 · Đã xác minh']]))}</div>`;}
+function attachments(){return `<div class="tx-attachments">${S.files.map((f,i)=>`<div class="tx-file-line"><span>${I('file')} ${E(f.name)}<br><span class="secondary">${Math.ceil(f.size/1024)} KB · Chỉ người có quyền được xem</span></span><div class="row">${B('Xem tệp','preview','',`data-index="${i}"`)}${!['admin-detail','ticket'].includes(S.view)?B('Xóa','remove-file','ghost',`data-index="${i}"`):''}</div></div>`).join('')}</div>`;}
+function stepper(n){return `<ol class="steps" aria-label="Tiến trình gửi yêu cầu">${['Thông tin','Kiểm tra','Đã gửi'].map((t,i)=>`<li class="${i+1===n?'current':i+1<n?'complete':''}" ${i+1===n?'aria-current="step"':''}><span class="step-dot">${i+1}</span>${t}</li>`).join('')}</ol>`;}
+function claim(){const insurance=S.type==='insurance';return crumbs('Gửi yêu cầu')+title(S.supplement?'Bổ sung yêu cầu YC-0142':'Gửi yêu cầu hỗ trợ và hoàn tiền')+panel(`<div class="tx-form stack">${stepper(1)}${S.outcome?recovery():''}${S.notice?alert(S.notice,'warning'):''}<form id="claim-form" novalidate>${S.validation?'<div class="tx-error-summary" role="alert" tabindex="-1">Vui lòng cung cấp lý do và thông tin bắt buộc.<br><a href="#reason" data-focus="reason">Kiểm tra lý do</a></div>':''}<div class="field"><label for="type">Loại yêu cầu *</label><select name="type" id="type">${Object.entries(ticketTypes).filter(([k])=>k!=='late').map(([k,v])=>`<option value="${k}" ${S.type===k?'selected':''}>${v}</option>`).join('')}</select></div>${field('reason','Mô tả sự việc và lý do',S.draft.reason??(S.validation?'':'Người học thông báo gia đình ngừng học từ 16/12/2026.'),'textarea')}${S.validation?'<p class="error-text" id="reason-error">Vui lòng nhập lý do để Admin xác minh.</p>':''}${insurance?field('stop','Ngày lớp thực sự ngừng',S.draft.stop||'2026-12-16','date')+field('count','Số buổi thực tế đã dạy',S.draft.count??S.count,'number'):''}<div class="field"><label for="evidence">${S.type==='deposit'?'Minh chứng lỗi từ phía người học':'Tệp minh chứng (tùy chọn)'}</label><input type="file" id="evidence" accept="application/pdf,image/png,image/jpeg" multiple aria-describedby="file-hint${S.uploadError?' file-error':''}"><span class="secondary" id="file-hint">PDF, PNG, JPG/JPEG · Tối đa 10 MB/tệp. Tệp chỉ gửi cho hỗ trợ, không đưa vào AI.</span>${S.uploadError?'<p class="error-text" id="file-error" role="alert">Tệp mới không hợp lệ hoặc tải thất bại. Tệp hợp lệ trước đó vẫn được giữ.</p>':''}</div>${attachments()}${alert(S.type==='deposit'?'Hoàn cọc cần minh chứng hoặc bản ghi đối chiếu người học. Chỉ có giải trình bằng chữ thì yêu cầu được ghi nhận cần bổ sung, chưa đủ căn cứ duyệt.':insurance?'Ảnh tin nhắn không bắt buộc với bảo hiểm thông thường. Admin vẫn xác minh nguyên nhân và số buổi dạy.':S.type==='refusal'?'Phải nêu lý do. Gia sư tự hủy hoặc không tiếp tục không được tự động hoàn cọc; Admin xét lúc 08:00 ngày hôm sau.':'Thông tin sẽ được lưu vào đúng giao dịch và loại yêu cầu.')}<div class="form-actions"><a class="button ghost" href="#/detail">Quay lại</a><div class="row">${B('Hủy','discard')}<button class="button primary" type="submit" ${['unknown','unresolved'].includes(S.outcome)?'disabled':''}>Kiểm tra yêu cầu</button></div></div></form></div>`);}
+function recovery(){return alert(S.outcome==='failed'?'Đã xác nhận chưa lưu được yêu cầu. Nội dung được giữ để bạn thử lại.':S.outcome==='missing'?'Đối chiếu xác nhận chưa có yêu cầu. Bạn có thể gửi lại cùng nội dung và mã đối chiếu.':'Chưa xác định được kết quả gửi. Giữ mã đối chiếu HT-GUI-0142; không gửi thêm yêu cầu trước khi kiểm tra.',S.outcome==='failed'?'error':'warning')+(['unknown','unresolved'].includes(S.outcome)?B('Kiểm tra trạng thái','lookup','primary'):'');}
+function claimReview(){return crumbs('Kiểm tra yêu cầu')+title('Kiểm tra yêu cầu trước khi gửi')+panel(`<div class="tx-form stack">${stepper(2)}${dl([['Lớp và giao dịch','Toán lớp 9 · GD-2026-0142'],['Loại yêu cầu',ticketTypes[S.type]],['Lý do',S.draft.reason||'Người học thông báo gia đình ngừng học từ 16/12/2026.'],...(S.type==='insurance'?[['Ngày ngừng',VNDate(S.draft.stop||'16/12/2026')],['Buổi thực tế đã dạy',S.count],['Ước tính hoàn, chưa duyệt',M(S.amount)]]:[]),['Tài khoản nhận hoàn','NGUYỄN MINH ANH · ****0142 · Đã xác minh']])}${attachments()}${S.type==='deposit'&&!S.files.length?alert('Chưa có minh chứng cho hoàn cọc. Có thể ghi nhận để được hướng dẫn bổ sung, chưa đủ để duyệt.','warning'):alert('Gửi yêu cầu chưa có nghĩa khoản tiền đã được duyệt hoặc chuyển hoàn.')}<div class="form-actions">${B('Quay lại chỉnh sửa','edit-claim')}<div class="row">${B('Hủy','discard')}${B(S.supplement?'Gửi bổ sung':'Gửi yêu cầu','send-claim','primary')}</div></div></div>`);}
+function ticket(){const processed=!['pending','supplement'].includes(S.status);return crumbs('Yêu cầu YC-0142')+title('Yêu cầu YC-0142',ticketTypes[S.type])+(S.notice?alert(S.notice,'warning'):'')+`<div class="tx-columns">${panel('<h2>Kết quả và người xử lý tiếp theo</h2>'+badgeStatus()+dl([['Giao dịch nguồn','GD-2026-0142 · Toán lớp 9'],['Ngày gửi','16/12/2026 20:00 · UTC+7'],['Lý do người gửi',S.draft.reason||'Người học thông báo ngừng học. Đề nghị hỗ trợ xác minh và xử lý khoản tiền phù hợp.'],['Khoản phí nguồn',S.paid?M(S.fee):'Chưa thu phí môi giới'],['Cọc',deps[S.dep][0]],['Khoản hoàn',S.type==='deposit'?M(S.amount??100000):M(S.amount)],['Trạng thái xử lý',S.status==='refunded'?'Chuyển hoàn đã được đối soát':S.status==='approved'?'Đã duyệt, còn chờ chuyển tiền':processed?'Đã lưu kết quả':'Admin xem xét']])+alert(S.status==='rejected'?'Lý do từ chối: ngày lớp ngừng hoặc căn cứ không đáp ứng điều kiện bảo hiểm. Đây là quyết định đã lưu, không phải yêu cầu bổ sung.':S.status==='supplement'?'Cần bổ sung minh chứng phía người học và làm rõ ngày ngừng lớp.':S.status==='zero'?'Phí tính trên các buổi đã dạy bằng phí đã đóng; không còn số tiền cần hoàn. Không có khoản chuyển hoàn được tạo.':S.status==='refunded'?'Đã hoàn tiền về tài khoản đã xác minh. Tham chiếu HP-0142; chỉ ghi nhận một lần.':S.status==='approved'?'Đã duyệt chưa đồng nghĩa đã hoàn tiền. Theo dõi trạng thái chuyển tại đây.':'Hồ sơ đã được ghi nhận. Bạn có thể xem lại phản hồi tại đây.',S.status==='rejected'?'error':S.status==='refunded'?'success':S.status==='supplement'?'warning':'')+`<div class="tx-actions">${S.status==='supplement'&&S.role!=='admin'?B('Bổ sung yêu cầu này','supplement','primary'):''}${S.role==='admin'&&!processed?A('Mở hồ sơ xử lý','admin/detail','primary'):''}${A('Về giao dịch','transactions')}</div>`)}${panel('<h2>Minh chứng và tài khoản nhận hoàn</h2>'+attachments()+(!S.files.length?'<p class="secondary">Không có tệp đính kèm. Tệp bảo hiểm thông thường là tùy chọn; hoàn cọc phải có căn cứ xác minh.</p>':'')+dl([['Người nhận','NGUYỄN MINH ANH'],['Tài khoản','Ngân hàng đã xác minh · ****0142'],['Bảo mật','Chỉ người gửi và Admin được phân quyền được xem minh chứng.']]))}</div>`+(S.notificationFailed?notificationNotice():'')+ledgerHistory();}
+function adminQueue(){if(S.empty||S.noResults)return title('Tranh chấp và hoàn phí')+panel(filters(true)+'<div class="tx-empty"><h2>'+(S.empty?'Không có yêu cầu chờ xử lý':'Không có yêu cầu phù hợp với bộ lọc')+'</h2>'+B('Xóa bộ lọc','clear-filter')+'</div>');return title('Tranh chấp và hoàn phí','Xem hồ sơ theo loại yêu cầu, đối chiếu dữ liệu và lưu quyết định.')+panel(filters(true)+`<div class="tx-desktop-records tx-scroll" role="region" aria-label="Danh sách yêu cầu hoàn tiền" tabindex="0"><table class="tx-table"><thead><tr><th>Yêu cầu</th><th>Gia sư / lớp</th><th>Loại</th><th>Trạng thái</th><th>Số tiền</th><th>Thao tác</th></tr></thead><tbody><tr><td>YC-0142</td><td>Nguyễn Minh Anh<br>Toán lớp 9</td><td>${ticketTypes[S.type]}</td><td>${badgeStatus()}</td><td>${M(S.amount)}</td><td>${A('Xem hồ sơ','admin/detail')}</td></tr></tbody></table></div><div class="tx-mobile-records">${panel('<h2>YC-0142 · Toán lớp 9</h2>'+badgeStatus()+dl([['Gia sư','Nguyễn Minh Anh'],['Loại',ticketTypes[S.type]],['Khoản cần xét',M(S.amount)]])+A('Xem hồ sơ','admin/detail'))}</div>`);}
+function adminDetail(){const editable=['pending','supplement'].includes(S.status)&&!S.conflict;return `<nav class="tx-breadcrumb"><a href="#/admin/queue">Tranh chấp và hoàn phí</a><span>/</span><span>YC-0142</span></nav>`+title('Hồ sơ YC-0142',ticketTypes[S.type])+(S.notice?alert(S.notice,'warning'):'')+(S.conflict?alert('Một Admin khác đã lưu quyết định mới. Đã tải kết quả hiện tại; không được ghi đè hoặc chuyển tiền lần nữa.','warning'):'')+`<div class="tx-columns">${panel('<h2>Đối chiếu khoản tiền</h2>'+badgeStatus()+recordInfo()+dl([['Phí đã xác minh',S.paid?M(S.fee):'Chưa thu phí môi giới'],['Cọc',deps[S.dep][0]],...(S.late?[['Hạn ngân hàng nhận phí','06/12/2026 19:14 · UTC+7'],['Tiền thực tế vào ngân hàng','06/12/2026 19:20 · UTC+7'],['Tiền chuyển trễ đã xác minh',M(700000)]]:[]),['Khoản hoàn cần xét',M(S.type==='deposit'?100000:S.amount)],['Tài khoản nhận hoàn','NGUYỄN MINH ANH · ****0142 · Đã xác minh'],['Ngày lớp ngừng','16/12/2026'],['Số buổi khai báo',S.count]])+attachments()+(S.reviewTomorrow?alert('Lịch xem xét: 17/12/2026 08:00 · UTC+7. Không tự duyệt hoàn cọc vì có lý do từ phía gia sư.','warning'):''))}${panel('<h2>'+ (editable?'Xác minh và quyết định':'Quyết định đã ghi nhận')+'</h2>'+(editable?`<form id="admin-form" novalidate>${S.type==='insurance'?field('verified-count','Số buổi thực tế đã xác minh',S.count,'number'):''}${field('proof-note','Bản ghi liên hệ người học / căn cứ đối chiếu',S.proof?'Đã đối chiếu thông báo người học ngừng lớp.':'','textarea',S.type==='deposit')}${field('decision-reason','Lý do hiển thị cho người gửi','','textarea')}${field('internal-note','Ghi chú nội bộ Admin','','textarea',false)}<label class="tx-radio section"><input type="checkbox" name="verified" required><span>Đã xác minh nguyên nhân, số buổi và khoản tiền nguồn; đủ căn cứ cho quyết định.</span></label>${S.type==='late'?`<div class="field"><label for="disposition">Xử lý khoản chuyển trễ</label><select id="disposition"><option value="refund">Hoàn lại tiền đã chuyển trễ</option><option value="accept">Nhận phí theo ngoại lệ và tiếp tục lớp</option></select></div><label class="tx-radio section"><input type="checkbox" id="continue-consent"><span>Người học đồng ý tiếp tục; phân công còn hợp lệ và chưa có gia sư thay thế.</span></label>`:''}<div class="form-actions">${A('Quay lại hàng đợi','admin/queue')}<div class="row">${B('Cần bổ sung','decision-supplement')}${B('Từ chối','decision-reject','destructive')}<button class="button primary" type="submit">Kiểm tra quyết định</button></div></div></form>`:dl([['Kết quả',statuses[S.status][0]],['Lý do đã lưu',S.status==='resolved'&&S.disposition==='accept'?'Ngoại lệ nhận phí trễ với sự đồng ý người học và phân công còn hợp lệ. Không tự đảo mất cọc.':'Đã đối chiếu nguyên nhân và dữ liệu nguồn.'],['Admin / thời điểm','Quản trị viên · 17/12/2026 08:15 · UTC+7'],['Số tiền',M(S.amount)]])+((S.status==='approved'&&S.amount>0)?`<div class="tx-actions">${B('Thực hiện chuyển hoàn','execute-payout','primary')}${B('Kiểm tra lần chuyển hiện có','check-payout')}</div>`:''))+(S.payoutError?alert('Chuyển hoàn chưa thành công. Giữ tham chiếu HP-0142, kiểm tra trước khi thử lại. Không hiển thị Đã hoàn tiền.','error'):'')+(S.payoutUnknown?alert('Kết quả chuyển hoàn chưa xác định. Giữ nguyên khoản đã duyệt và lần chuyển gốc; không tạo khoản hoàn mới.','warning'):'')+'<h2 class="section">Lựa chọn mở lại tuyển</h2>'+alert(S.reopen?'Người học đã đồng ý. Chỉ bàn giao mở lại tuyển khi phân công cũ được kết thúc hợp lệ.':'Chưa có đồng ý của người học. Không tự mở lại tuyển hoặc kích hoạt ứng viên dự phòng.')+(S.reopen?B('Ghi nhận bàn giao mở lại tuyển','reopen'):''))}</div>`+ledgerHistory();}
+function render(){header();let content;
+ switch(S.view){case 'list':content=list();break;case 'detail':content=detail();break;case 'plans':content=plans();break;case 'payment':content=payment();break;case 'continuation':content=continuation();break;case 'insurance':content=insurance();break;case 'claim':content=claim();break;case 'claim-review':content=claimReview();break;case 'ticket':content=ticket();break;case 'admin-queue':content=adminQueue();break;case 'admin-detail':content=adminDetail();break;case 'loading':case 'session-loading':content=title(S.view==='session-loading'?'Đang kiểm tra phiên đăng nhập':'Đang tải giao dịch')+panel('<p role="status"><span class="spinner" aria-hidden="true"></span> Đang tải thông tin, vui lòng chờ…</p>');break;case 'load-error':content=title(S.role==='admin'?'Không tải được yêu cầu hoàn tiền':'Không tải được giao dịch')+panel(alert('Chưa thể tải nội dung. Các bản ghi đã lưu không bị xóa.','error')+B('Thử lại','retry','primary'));break;case 'auth':content=title(S.role==='expired'?'Phiên đăng nhập đã hết hạn':'Thông tin này cần đăng nhập')+panel(alert('Nội dung giao dịch riêng được giữ kín cho đến khi quyền truy cập được xác minh.')+B('Đăng nhập','signin','primary'));break;case 'wrong-mode':content=title('Chuyển sang chế độ Gia sư')+panel(alert('Giao dịch phí nhận lớp thuộc vai trò Gia sư của tài khoản. Chế độ Người học không được thao tác khoản này.')+B('Chuyển sang Gia sư','mode','primary'));break;case 'unverified':content=title('Hồ sơ gia sư cần được xác minh')+panel(alert('Bạn cần hoàn tất xác minh trước khi sử dụng giao dịch nhận lớp.')+A('Xem trạng thái xác minh','owner'));break;case 'access':content=title('Bạn không có quyền truy cập trang này')+panel(alert('Tài khoản không được phép xem bản ghi này. Không hiển thị chi tiết, minh chứng hoặc hành động xử lý.','error')+A('Về trang phù hợp',S.role==='admin'?'admin/queue':'transactions'));break;default:content=list();}
+ $('#main').innerHTML=content;$('#case-select').innerHTML=INSURANCE_CASES.map(c=>`<option value="${c.id}" ${c.id===caseId?'selected':''}>${c.id} · ${E(c.title)}</option>`).join('');document.title=($('#main h1')?.textContent||'Giao dịch')+' · TutorBridge';$('#provider-result').value=S.providerResult||'pending';document.querySelectorAll('form').forEach(f=>f.noValidate=true);if(S.sending){S.busy=true;const submit=$('#main button.primary');if(submit){submit.textContent=S.view==='claim-review'?'Đang gửi…':S.status==='approved'?'Đang chuyển hoàn…':'Đang lưu…';submit.disabled=true;submit.setAttribute('aria-busy','true');}document.querySelectorAll('main input,main select,main textarea,main button').forEach(e=>e.disabled=true);}if(S.error)showError(S.error);if(S.view==='auth'&&!S.authShown){S.authShown=true;queueMicrotask(authPrompt);}}
+function go(view){if($('#dialog').open)dismiss();S.error='';S.view=view;render();$('#main').focus();window.scrollTo(0,0);}
+function authPrompt(){modal(S.role==='expired'?'Phiên đăng nhập đã hết hạn':'Yêu cầu đăng nhập','<p>Bạn cần đăng nhập để xem giao dịch và gửi yêu cầu hoàn tiền.</p><div class="tx-actions section"><a class="button primary" href="prototype_authentication.html?returnTo=prototype-insurance-transactions.html#sign-in">Đăng nhập</a><a class="button" href="prototype_authentication.html#register">Tạo tài khoản</a></div>');}
+function continuePrompt(){modal('Tiếp tục nhận lớp?',dl([['Lớp','Toán lớp 9'],['Phí phải đóng đủ','700.000 ₫'],['Cọc','100.000 ₫ · Khoản riêng']])+alert('Xác nhận bắt đầu đủ 15 phút đóng phí. Không đóng đúng hạn có thể mất cọc và hủy phân công.','warning')+B('Xác nhận và mở thanh toán','confirm-continue','primary'));}
+function openSeedModal(){if(S.modal==='continue')continuePrompt();if(S.modal==='evidence')previewFile(0);if(S.modal==='approve'){S.decision={amount:S.amount,reason:'Đã xác minh lớp ngừng do phía người học và số buổi thực tế.',internal:'Đã lưu đối chiếu riêng.'};approvalPrompt();}}
+function approvalPrompt(){modal('Kiểm tra quyết định hoàn tiền',dl([['Yêu cầu','YC-0142'],['Loại',ticketTypes[S.type]],['Khoản tiền được duyệt',M(S.decision.amount)],['Nguồn',S.type==='deposit'?'Cọc đã nhận · GD-2026-0142':'Phí đã thanh toán · GD-2026-0142'],['Người nhận','NGUYỄN MINH ANH · ****0142 · Đã xác minh'],['Lý do cho người gửi',S.decision.reason]])+alert('Duyệt là tạo nghĩa vụ chuyển hoàn. Chỉ sau đối soát khoản chuyển ra mới hiển thị Đã hoàn tiền.')+B('Lưu quyết định duyệt','approve','primary'));}
+function showError(text,form){const host=form||$('#main');host.querySelector('.tx-error-summary')?.remove();const div=document.createElement('div');div.className='tx-error-summary';div.tabIndex=-1;div.setAttribute('role','alert');div.textContent=text;host.prepend(div);div.focus();}
+function valid(form){let ok=true,first;for(const el of form.elements){if(!el.willValidate)continue;if(!el.checkValidity()){ok=false;first??=el;el.setAttribute('aria-invalid','true');let p=document.getElementById(el.id+'-error');if(!p){p=document.createElement('p');p.className='error-text';p.id=el.id+'-error';el.closest('.field')?.append(p);}if(p)p.textContent=el.validity.valueMissing?'Vui lòng cung cấp thông tin bắt buộc.':'Thông tin chưa hợp lệ.';el.setAttribute('aria-describedby',el.id+'-error');}}
+ if(!ok){showError('Kiểm tra các mục được đánh dấu trước khi tiếp tục.',form);if(first){const a=document.createElement('a');a.href='#'+first.id;a.textContent=' Đến mục cần sửa';a.addEventListener('click',e=>{e.preventDefault();first.focus();});form.querySelector('.tx-error-summary').append(a);}}return ok;}
+function check(cond,text){if(!cond)throw new Error(text);}
+async function save(fn,label='Đang lưu…'){if(S.busy||S.pending)return;const gen=sessionGeneration,b=document.activeElement;S.busy=true;let old,w,h;if(b?.tagName==='BUTTON'){old=b.innerHTML;const rect=b.getBoundingClientRect();w=b.style.width;h=b.style.height;b.style.width=rect.width+'px';b.style.height=rect.height+'px';b.textContent=label;b.disabled=true;b.setAttribute('aria-busy','true');}try{await new Promise(r=>setTimeout(r,300));if(gen!==sessionGeneration)return;fn();}finally{if(gen===sessionGeneration){S.busy=false;if(b?.isConnected){b.innerHTML=old;b.style.width=w;b.style.height=h;b.disabled=false;b.removeAttribute('aria-busy');}}}}
+function previewFile(index){const f=S.files[index];if(!f)return;check(!['guest','expired'].includes(S.role)&&S.view!=='access','Không được phép xem tệp.');modalReturn=$('#dialog').open?{title:$('#dialog-title').textContent,html:$('#dialog-body').innerHTML}:null;modal(f.name,(f.type==='application/pdf'?`<iframe title="Minh chứng PDF" style="width:100%;height:50vh;border:0" src="${E(f.url)}"></iframe>`:`<img class="tx-evidence-preview" alt="Tệp minh chứng do người gửi cung cấp" src="${E(f.url)}">`)+(modalReturn?B('Trở về yêu cầu','preview-back'):'')+alert('Minh chứng riêng tư chỉ hiển thị cho người gửi và Admin được phân quyền.'));}
+document.addEventListener('submit',async e=>{if(!e.target.matches('main form,dialog form'))return;e.preventDefault();const f=e.target;if(!valid(f)||S.busy||S.pending)return;try{const data=new FormData(f);
+ if(f.id==='filter-form'){S.query=String(data.get('search')).trim();S.filtered=data.get('status')!=='all';S.noResults=!!S.query&&!/0142|toán/i.test(S.query);render();}
+ if(f.id==='claim-form'){S.draft={reason:String(data.get('reason')).trim(),stop:data.get('stop'),count:data.get('count')};check(S.draft.reason,'Nhập lý do để xử lý.');if(S.type==='insurance'){const count=Number(data.get('count'));check(Number.isInteger(count)&&count>=0,'Số buổi phải là số nguyên không âm.');check(S.paid,'Chưa có phí đã xác minh để hoàn bảo hiểm.');check(!S.expired&&!S.claimLate,'Không còn đủ điều kiện thời gian bảo hiểm.');S.draft.stop=ISODate(data.get('stop'));check((S.preStart?S.draft.stop<'2026-12-05':S.draft.stop>='2026-12-05')&&S.draft.stop<='2027-01-04','Ngày lớp ngừng phải nằm trong bảo hiểm.');S.count=count;S.amount=Math.max(0,S.fee-S.rate*250000*count);}go('claim-review');}
+ if(f.id==='admin-form'){check(S.role==='admin','Cần quyền Admin.');check(!S.reviewTomorrow,'Chưa đến lượt xét lúc 08:00 ngày hôm sau.');if(S.type==='deposit')check(S.files.length||String(data.get('proof-note')).trim(),'Cần minh chứng hoặc bản ghi đối chiếu người học.');if(S.type==='late'&&$('#disposition').value==='accept')check($('#continue-consent').checked,'Cần người học đồng ý và phân công còn hợp lệ.');const count=Number(data.get('verified-count')??S.count);check(Number.isInteger(count)&&count>=0,'Kiểm tra số buổi đã xác minh.');S.decision={amount:S.type==='deposit'?100000:S.type==='late'?700000:Math.max(0,S.fee-S.rate*250000*count),reason:String(data.get('decision-reason')).trim(),internal:data.get('internal-note'),count,disposition:$('#disposition')?.value};approvalPrompt();}
+ }catch(err){showError(err.message,f);}});
+document.addEventListener('input',e=>{const el=e.target;if(el.closest('#claim-form')){S.changed=true;if(['reason','stop','count'].includes(el.name))S.draft[el.name]=el.value;}if(el.getAttribute('aria-invalid')==='true'&&el.checkValidity()){el.removeAttribute('aria-invalid');const out=document.getElementById(el.id+'-error');if(out)out.textContent='';}});
+document.addEventListener('blur',e=>{const el=e.target;if(el.form&&el.willValidate&&!el.checkValidity()){el.setAttribute('aria-invalid','true');}},true);
+document.addEventListener('change',async e=>{if(e.target.id==='provider-result'){S.providerResult=e.target.value;return;}if(e.target.id==='case-select'){dismiss();loadCase(e.target.value);return;}if(e.target.id==='type'){S.type=e.target.value;render();return;}if(e.target.id!=='evidence'||!e.target.files.length)return;const input=e.target,old=S.files;S.uploading=true;input.disabled=true;try{const files=[];for(const f of input.files){check(['application/pdf','image/png','image/jpeg'].includes(f.type)&&f.size>0&&f.size<=10*1024*1024,'Tệp phải là PDF/PNG/JPG có nội dung, tối đa 10 MB.');const bytes=new Uint8Array(await f.slice(0,8).arrayBuffer());check(f.type==='application/pdf'?String.fromCharCode(...bytes.slice(0,5))==='%PDF-':f.type==='image/png'?bytes[0]===137&&bytes[1]===80:bytes[0]===255&&bytes[1]===216,'Không đọc được định dạng tệp.');files.push({name:f.name,type:f.type,size:f.size,url:URL.createObjectURL(f)});}S.files=files;S.proof=!!files.length;S.uploadError=false;S.changed=true;}catch(err){S.files=old;S.uploadError=true;S.error=err.message+' Tệp hợp lệ trước đó được giữ.';}finally{S.uploading=false;render();}});
+document.addEventListener('click',async e=>{const focus=e.target.closest('[data-focus]');if(focus){e.preventDefault();document.getElementById(focus.dataset.focus)?.focus();return;}const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;try{
+ if(act==='close'){dismiss();return;}
+ if(act==='reset'){dismiss();loadCase(caseId);return;}
+ if(act==='hide-tools'){document.body.classList.add('tx-no-tools');$('.tx-reopen').hidden=false;return;}
+ if(act==='show-tools'){document.body.classList.remove('tx-no-tools');$('.tx-reopen').hidden=true;return;}
+ if(act==='signin'){authPrompt();return;}
+ if(act==='mobile-menu'||act==='account-menu'){const target=$(act==='mobile-menu'?'#mobile-menu':'#account-menu');target.hidden=!target.hidden;a.setAttribute('aria-expanded',String(!target.hidden));if(!target.hidden)target.querySelector('a,button')?.focus();return;}
+ if(act==='signout'){S.files.forEach(f=>{if(!f.sample)URL.revokeObjectURL(f.url);});dismiss();sessionGeneration++;S={...base(),role:'guest',view:'auth',paid:false,files:[]};render();return;}
+ if(act==='account'||act==='mode'){modal(act==='mode'?'Chuyển chế độ sử dụng':'Thông tin tài khoản','<p>Tiếp tục qua phân hệ tài khoản. Nội dung giao dịch vẫn thuộc chủ tài khoản và lớp tương ứng.</p><a class="button primary" href="prototype_authentication.html#account">Mở tài khoản</a>');return;}
+ if(act==='clear-filter'){S.query='';S.filtered=false;S.noResults=false;S.filter='all';render();return;}
+ if(act==='retry'){S.view=S.role==='admin'?'admin-queue':'list';render();return;}
+ if(act==='choose-prepaid'){S.prepaid=!S.standard;S.paymentKind='prepaid';S.paid=false;S.dep='none';go('payment');return;}
+ if(act==='choose-postpaid'){check(!S.standard&&!S.quoteChanged,'Phương án không còn đủ điều kiện.');S.paymentKind='deposit';S.paid=false;go('payment');return;}
+ if(act==='refresh-quote'){S.quoteChanged=false;S.notice='Đã tải báo giá hiện tại. Kiểm tra lại số tiền trước khi chọn phương án.';render();return;}
+ if(act==='continue'){continuePrompt();return;}
+ if(act==='confirm-continue'){await save(()=>{S.paymentKind='fee';S.paid=false;S.qrState=null;dismiss();go('payment');});return;}
+ if(act==='refusal'){S.type='refusal';go('claim');return;}
+ if(act==='check-payment'){await save(()=>{if(S.providerResult==='success'){S.paid=S.paymentKind!=='deposit';S.dep=S.paymentKind==='deposit'?'held':S.dep;S.history.push('06/12/2026 · Đã xác minh khoản nhận đúng tham chiếu và số tiền.');S.notice='Khoản thanh toán đã được đối soát, không ghi nhận trùng khi kiểm tra lại.';S.view='detail';}else{S.qrState='unknown';S.notice='Chưa xác minh được khoản nhận. Giữ nguyên giao dịch và hạn đóng phí.';}render();});return;}
+ if(act==='copy'){const text=S.paymentKind==='deposit'?'TB COC 0142':S.paymentKind==='prepaid'?'TB TRUOC 0142':'TB PHI 0142';try{await navigator.clipboard.writeText(text);}catch{const input=document.createElement('textarea');input.value=text;document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();check(copied,'Chưa sao chép được. Bạn có thể chọn nội dung và sao chép thủ công.');}notify('Đã sao chép nội dung chuyển khoản; chưa xác nhận thanh toán.');return;}
+ if(act==='reissue'){await save(()=>{S.qrState=null;render();notify('Đã cấp lại mã cho cùng giao dịch; hạn phí không đổi.');});return;}
+ if(act==='claim-insurance'){check(S.paid&&!S.expired&&!S.claimLate&&!S.unverified,'Không đủ điều kiện mở yêu cầu bảo hiểm.');S.type='insurance';go('claim');return;}
+ if(act==='edit-claim'){go('claim');return;}
+ if(act==='discard'){modal('Bỏ nội dung chưa gửi?',alert('Yêu cầu chưa được gửi. Quay lại để tiếp tục chỉnh sửa hoặc bỏ bản nháp.')+B('Bỏ bản nháp','discard-confirm','destructive'));return;}
+ if(act==='discard-confirm'){S.changed=false;S.draft={};S.files=[];dismiss();go('detail');return;}
+ if(act==='preview'){previewFile(Number(a.dataset.index));return;}
+ if(act==='preview-back'){const old=modalReturn;check(old,'Không có nội dung trước.');modal(old.title,old.html,false);modalReturn=null;return;}
+ if(act==='remove-file'){S.files.splice(Number(a.dataset.index),1);S.proof=!!S.files.length;render();return;}
+ if(act==='lookup'){await save(()=>{S.lookup++;if(S.outcome==='unresolved'){render();return;}S.outcome=null;S.existing=true;S.status='pending';S.view='ticket';render();});return;}
+ if(act==='send-claim'){check(!S.uploading,'Đang kiểm tra tệp.');await save(()=>{S.changed=false;S.status=S.type==='deposit'&&!S.files.length?'supplement':'pending';S.view='ticket';S.history.push('16/12/2026 20:00 · Đã lưu YC-0142 một lần.');render();notify('Đã ghi nhận yêu cầu YC-0142');},'Đang gửi…');return;}
+ if(act==='supplement'){S.supplement=true;go('claim');return;}
+ if(act==='approve'){check(S.role==='admin'&&S.decision&&['pending','supplement'].includes(S.status),'Quyết định không còn đủ điều kiện.');await save(()=>{S.status=S.decision.amount>0?'approved':'zero';S.amount=S.decision.amount;S.draft.reason=S.decision.reason;S.disposition=S.decision.disposition;S.history.push('17/12/2026 08:15 · Đã lưu quyết định, chưa chuyển tiền.');dismiss();go('admin-detail');});return;}
+ if(act==='decision-supplement'||act==='decision-reject'){check(S.role==='admin','Cần quyền Admin.');const reason=$('#decision-reason')?.value.trim();check(reason,'Nhập lý do hiển thị cho người gửi.');await save(()=>{S.status=act==='decision-reject'?'rejected':'supplement';S.notice=reason;S.history.push('17/12/2026 · Đã lưu phản hồi cho người gửi.');render();});return;}
+ if(act==='execute-payout'){check(S.role==='admin'&&S.status==='approved'&&S.amount>0,'Chưa có khoản hoàn được duyệt.');if(S.payoutRef){S.payoutUnknown=true;render();return;}await save(()=>{S.payoutRef='HP-0142';S.payoutUnknown=true;S.history.push('17/12/2026 08:20 · Đã gửi khoản chuyển hoàn HP-0142, đang đối soát.');render();});return;}
+ if(act==='check-payout'){await save(()=>{if(S.providerResult==='success'&&S.payoutRef&&S.status==='approved'){S.status='refunded';S.refundCount=1;if(S.type==='deposit')S.dep='returned';S.payoutUnknown=false;S.payoutError=false;S.history.push('17/12/2026 08:30 · Đã đối soát chuyển hoàn HP-0142 thành công một lần.');render();return;}if(S.payoutError||S.payoutUnknown||['failed','unknown','overdue'].includes(S.dep)){S.notice='Đang đối soát lần chuyển hiện có; chưa có căn cứ xác nhận hoàn thành.';render();return;}notify('Đang kiểm tra khoản chuyển đã được duyệt.');});return;}
+ if(act==='reopen'){check(S.role==='admin'&&S.reopen,'Chưa có đồng ý mở lại tuyển.');S.history.push('17/12/2026 · Đã ghi đồng ý của người học và bàn giao quản lý tuyển lại sau khi kết thúc phân công cũ.');S.reopen=false;S.notice='Đã ghi nhận bàn giao mở lại tuyển, không lặp lại khoản hoàn tiền.';render();return;}
+ if(act==='retry-notification'){const count=S.refundCount;await save(()=>{S.notificationFailed=false;S.notifications++;check(S.refundCount===count,'Không được lặp lại chuyển tiền.');render();notify('Đã thử gửi lại thông báo; giao dịch gốc giữ nguyên.');});return;}
+ }catch(err){if($('#dialog').open){const div=document.createElement('div');div.className='alert error tx-notice';div.setAttribute('role','alert');div.textContent=err.message;$('#dialog-body').prepend(div);}else showError(err.message);}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]');if(!a)return;e.preventDefault();const route=a.getAttribute('href').slice(2);if(S.changed&&!S.pending){modal('Bỏ thay đổi chưa gửi?',alert('Nội dung đã nhập được giữ khi chọn Quay lại.')+B('Bỏ thay đổi và tiếp tục','discard-route','destructive',`data-route="${E(route)}"`));return;}navigate(route);});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act="discard-route"]');if(a){S.changed=false;S.draft={};dismiss();navigate(a.dataset.route);}});
+function navigate(route){const [path,query]=route.split('?');if(S.permissionsLost&&path.startsWith('admin/')){go('access');return;}if(S.role==='learner'&&!['home','market','owner'].includes(path)){go('wrong-mode');return;}if(S.role==='applicant'&&!['home','market','owner'].includes(path)){go('unverified');return;}if(query){S.filter=new URLSearchParams(query).get('type')||'all';}if(['home','market','owner'].includes(path)){modal('Tiếp tục trong khu vực liên quan','<p>Tài khoản và các chức năng lớp học do phân hệ tương ứng quản lý.</p><a class="button" href="prototype-san-hoc-tap-chi-hoc-duong.html">Về trang chủ</a>');return;}const routes={transactions:'list',detail:'detail',plans:'plans',payment:'payment',insurance:'insurance',claim:'claim',ticket:'ticket','admin/queue':'admin-queue','admin/detail':'admin-detail'};if(path.startsWith('admin/')&&S.role!=='admin'){go('access');return;}if(['guest','expired'].includes(S.role)){go('auth');return;}go(routes[path]||'list');window.history.replaceState(null,'','#/'+path);}
+$('#dialog').addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+$('#dialog').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=[...$('#dialog').querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')].filter(e=>e.getClientRects().length);if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0]?.focus();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dialog').open){const open=['#account-menu','#mobile-menu'].find(s=>$(s)&&!$(s).hidden);if(open){closeMenus();$(`[data-act="${open==='#account-menu'?'account-menu':'mobile-menu'}"]`)?.focus();}}});
+document.addEventListener('focusin',e=>{for(const [s,act] of [['#account-menu','account-menu'],['#mobile-menu','mobile-menu']])if($(s)&&!$(s).hidden&&!e.target.closest(s)&&!e.target.closest(`[data-act="${act}"]`)){if(s==='#account-menu'&&e.target.closest('.account'))continue;$(s).hidden=true;$(`[data-act="${act}"]`)?.setAttribute('aria-expanded','false');}});
+window.addEventListener('resize',fitHeader);
+const params=new URLSearchParams(location.search);loadCase(params.get('case')||'TX-01');document.fonts.ready.then(fitHeader);
+
+</script></body></html>
