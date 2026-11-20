@@ -8,7 +8,7 @@
 
 ## Summary
 
-The 20 November shared UI alignment follows the official [UI/UX contract](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). Migrate the existing Auth header and reusable dialogs, keep a single navigation configuration, load the bundled Bridge Sans faces, and validate local authentication return targets. Regenerate the prototype evidence after the corresponding Use Cases are aligned. Browser verification covers guest and authenticated headers, Admin return navigation, restricted Tutor actions, dialog focus, account editing and the declared responsive breakpoints.
+The 20 November shared UI alignment follows the official [UI/UX contract](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). Migrate the existing Auth header and reusable dialogs, incorporate the Public Landing Portal (Trang chủ) with balanced dual-action Hero and 4 Trust Commitments, keep a single navigation configuration, load the bundled Bridge Sans faces, and validate local authentication return targets. Regenerate the prototype evidence after the corresponding Use Cases are aligned. Browser verification covers guest and authenticated headers, restricted Tutor actions, dialog focus, account editing, landing page hero interaction, and the declared responsive breakpoints.
 
 This plan establishes the core **data and identity foundation (QH-03)** for the TutorBridge platform using Supabase Auth (PostgreSQL/GoTrue), Python FastAPI, and Next.js 15:
 - **Supabase PostgreSQL & Auth**: Owns credentials, user identities, email verification (Email OTP), and password recovery. A database trigger (`on_auth_user_created`) immediately provisions a single profile row in `public.profiles` for every new `auth.users` record, defaulting to `Learner Mode`. Existing development accounts are backfilled idempotently.
@@ -200,10 +200,10 @@ src/
 +-----------------------------------------------------------------------------------+
 |  * Next.js 15 Client Auth Screens (/register, /sign-in, /verify, /forgot-password) |
 |  * Mode Switch Header Toggle Component (Learner Mode <-> Tutor Mode)              |
-|  * Admin Portal & Header Switcher (/admin, [Trang chủ | Quản trị Admin])          |
+|  * Downstream Modules Integration: Tutor Verification, Requests & Admin Console    |
 |  * Account Settings Management Screen (Display Name, Contact Phone, Avatar Upload) |
 |  * Browser Session Lifecycle (@supabase/ssr cookie handler, token refresh loop)    |
-|  * Next.js Route Guards / SSR Middleware protecting /account/* and /admin/*       |
+|  * Next.js Route Guards / SSR Middleware protecting /account/*                     |
 +-----------------------------------------------------------------------------------+
 ```
 
@@ -216,9 +216,8 @@ Next.js middleware refreshes and validates the Supabase session and handles auth
 | Route Pattern | Required Authorization | Presentation / Navigation |
 | :--- | :--- | :--- |
 | `/account/settings` | Authenticated session and loaded profile | Withhold contents and open the sign-in-required dialog with a safe return destination; closing a direct-route prompt returns home |
-| `/admin` | Authenticated session + `profiles.is_admin = true` | Guests receive the shared prompt; signed-in accounts without permission receive an access message without a sign-in loop |
 | Future private Tutor routes | Authenticated session + approved Tutor permission | Owning module must supply its guard and server authorization; the navigation label does not implement the route |
-| `/sign-in`, `/register` | Guest | Authenticated users open a validated local `next`, or `/admin` for Admin and `/` otherwise; Auth destinations are rejected as `next` |
+| `/sign-in`, `/register` | Guest | Authenticated users open a validated local `next`, or `/` otherwise; Auth destinations are rejected as `next` |
 
 ---
 

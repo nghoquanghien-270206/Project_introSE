@@ -1,10 +1,10 @@
-# Authentication and Account Use Cases
+# Public Landing Portal, Authentication and Account Use Cases
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-The [PA2 Vision](../../Submission/PA2-Group10/vision_document/vision_document.md#511-authentication--dual-role-switching) is the baseline. The agreed PA3 implementation delivers full authentication, dual-role switching, and account profile management for TutorBridge. The production frontend is built on Next.js 15 App Router (`src/frontend/`) backed by Supabase Auth and PostgreSQL, conforming strictly to the official [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md) (PR #30).
+The [PA2 Vision](../../Submission/PA2-Group10/vision_document/vision_document.md#511-authentication--dual-role-switching) is the baseline. The agreed PA3 implementation delivers Subsystem 1: the **Public Landing Portal (Trang chủ)**, full **Authentication flows**, **Dual-Role Switching (Người học / Gia sư)**, and **Account Profile Management** for TutorBridge. The production frontend is built on Next.js 15 App Router (`src/frontend/`) backed by Supabase Auth and PostgreSQL, conforming strictly to the official [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md) (PR #30).
 
-New users register via email with a 6-digit verification OTP or Google OAuth, initializing in Learner Mode. Verified tutors can switch between Learner and Tutor modes seamlessly from the header. An administrative console is accessible via role-based access control (RBAC). All customer-facing copy is in Vietnamese, using the locally packaged **Bridge Sans** typography. Interactive demonstrations are available in both the Next.js frontend application and the standalone [interactive prototype](prototype_authentication.html).
+The Public Landing Page acts as the primary orientation hub and gateway into the platform. New users register via email with a 6-digit verification OTP or Google OAuth, initializing in Learner Mode. Verified tutors can switch between Learner and Tutor modes seamlessly from the header. All customer-facing copy is in Vietnamese, using the locally packaged **Bridge Sans** typography. Interactive demonstrations are available in both the Next.js frontend application and the standalone [interactive prototype](prototype_authentication.html).
 
 ## Shared Auth Presentation and Navigation
 
@@ -13,8 +13,7 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 - One shared root layout owns the Header, outer content container and Footer. The sticky Header uses three groups, with the logo on the left, permitted area navigation in the center and identity controls on the right. Its baseline height is 76 px on desktop and 64 px in compact navigation. Containers include their 24 px desktop/tablet or 16 px mobile gutters within a maximum width of 1,200 px. Standard forms have a maximum width of 720 px.
 - The compact menu applies below 1,024 px and whenever desktop controls no longer fit. It exposes the same permitted actions, supports Escape, closes after navigation and restores focus when dismissed. Active links use their actual destination and `aria-current="page"`.
 - Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in users see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger. Selected modes use `aria-pressed="true"`. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations.
-- Administrators have the account menu with a **Quản trị** entry and no Learner/Tutor or Home/Admin segmented control. The logo always opens home while preserving identity and permissions.
-- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. The Admin area shows **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Each route independently checks its permissions.
+- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. Each route independently checks its permissions.
 - All page text and controls use the locally packaged **Bridge Sans** family, with its license and actual 400/700 weights. Shared tokens are `--paper: #fbf4e8`, `--surface: #ffffff`, `--ink: #1d2943`, `--muted: #46526a`, `--accent: #214aa5`, `--warning: #805400`, `--error: #8a242b`, `--line: #d4dbe8` and `--soft: #edf0f8`. The linked guidelines define the remaining semantic colors, radii and shadows. Required labels, statuses and step labels remain at least 14 px.
 - Customer-facing mode names are **Người học** and **Gia sư**. Technical values `learner` and `tutor` retain their meaning in API and database contracts. Forms use **Lưu**, **Hủy**, **Quay lại** and contextual submitting labels such as **Đang lưu…**. Show a recorded success only after confirmation and keep errors or follow-up instructions visible. Dates use `DD/MM/YYYY`, times use 24-hour `HH:mm`, and decision-relevant timestamps indicate UTC+7.
 - During session resolution, preserve identity-control space and withhold private content. Session expiry or an account change clears private drafts, selected files, temporary preview URLs and stale account state. Ignore late responses from a previous account.
@@ -35,12 +34,50 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 
 | Use Case ID | Use case | Actor | Vision coverage |
 | --- | --- | --- | --- |
+| HOME-01 | Public Landing & Role-Based Entry | Visitor | Platform discovery, dual Hero CTAs, and authentication gateway |
 | AUTH-01 | Register | Visitor | Account creation and email OTP verification |
 | AUTH-02 | Sign in | Returning user, first-time Google user | Password and Google OAuth sign-in |
 | AUTH-03 | Sign out | Signed-in user | Session termination and cleanup |
 | AUTH-04 | Recover password | Account owner with a password | Email-based password recovery and reset link |
 | AUTH-05 | Switch active mode | Verified tutor | Learner and Tutor modes on one account |
 | AUTH-06 | Manage account details | Signed-in user | Personal information, contact details and avatar |
+
+## HOME-01 · Public Landing & Role-Based Entry
+
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+
+**Actors:** Visitor (Guest), authenticated Learner or Tutor.
+
+**Description:** The Public Landing Page (`/`) serves as the introductory gateway and central orientation hub for TutorBridge. It showcases the core value propositions, displays the 4 trust commitments, presents featured verified tutors and open classes, and acts as the entry point into either the Learner or Tutor journey. Interacting with role actions either guides visitors into explicit authentication or triggers contextual sign-in protection.
+
+**Preconditions:** The user navigates to the platform root URL (`/`).
+
+### Basic flow
+
+1. The visitor views the Public Landing Page within the shared 1,200 px container. The sticky Header displays the brand logo on the left, public area navigation in the center (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), and a single primary **Đăng nhập** button on the far right.
+2. The visitor reviews the Hero Section presenting two balanced, role-specific action buttons:
+   - Primary Blue: **Đăng yêu cầu học** (Learner action).
+   - Secondary White: **Trở thành gia sư** (Tutor recruitment action).
+3. The visitor reviews the 4 Trust Commitments (Trust Bar) rendered in a responsive CSS Grid:
+   - 100% Student Card Verification (curated academic records).
+   - 30-Day Tuition Insurance (fair compensation based on delivered lessons).
+   - 1 tài khoản, linh hoạt 2 vai trò (seamless dual-role switching between Learner and Tutor on a single account).
+   - Smart AI Assistant (24/7 matching and inquiry support).
+4. The visitor browses curated Featured Tutors and recent open classes, with uniform brand accent borders (`border-t-4 border-t-[#214aa5]`).
+5. To sign in directly, the visitor selects the **Đăng nhập** action on the sticky Header. The system retains the current location and navigates to `/sign-in` (AUTH-02).
+6. Upon successful authentication, the user is returned to the Landing Page. The Header automatically transitions to the authenticated state:
+   - The far-right guest button is replaced with the dual-mode switcher **[ Người học | Gia sư ]** (for eligible tutors) and the **Tài khoản** dropdown menu displaying the user's name, avatar, and navigation links.
+
+### Alternative flows
+
+- **2a · Visitor clicks "Trở thành gia sư" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal (Section 9), preserving `next=/tutor/profile`. The user may choose **Đăng nhập** (AUTH-02), **Tạo tài khoản** (AUTH-01), or **Quay lại** (closing the modal and restoring focus).
+- **2b · Visitor clicks "Đăng yêu cầu học" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal, preserving the tuition request destination (`next=/requests/new`). The user authenticates and resumes request creation without duplicate entry.
+- **4a · Visitor clicks "Đặt học thử" on a Featured Tutor card.** The system intercepts with the `SignInRequired` modal, preserving the tutor booking destination.
+- **6a · User selects "Đăng xuất" from Account Menu.** The system executes AUTH-03, clears the session, and re-renders the Landing Page in the public guest state.
+
+**Postconditions:** The user understands the platform offerings and initiates an authenticated session or protected role action with a preserved return path.
+
+![Public landing page with balanced Hero CTAs and 4 Trust Commitments](../images/authentication/home.png)
 
 ## AUTH-01 · Register
 
@@ -58,7 +95,7 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 2. The system validates the fields, requests a verification email and shows the masked destination on the verification screen.
 3. The visitor enters the email code and submits it.
 4. The system verifies the code, activates one account and starts a session in Learner Mode.
-5. The system returns to an allowed destination preserved by the sign-in-required interaction, or opens the signed-in home page. The shared Header now shows **Người học** and **Tài khoản**. The user can start tutor onboarding from the home page or account menu.
+5. The system returns to an allowed destination preserved by the sign-in-required interaction, or opens the signed-in home page (see HOME-01 for public/signed-in landing presentation). The shared Header now shows **Người học** and **Tài khoản**. The user can start tutor onboarding from the home page or account menu.
 
 ### Alternative flows
 
@@ -78,7 +115,6 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 ![Registration form and validation, steps 1 and 2a](../images/authentication/register.png)
 ![Email verification and code errors, steps 2 to 4](../images/authentication/verify.png)
 ![Existing-email guidance and send failure, steps 2b and 2c](../images/authentication/register_errors.png)
-![Learner home after verification, step 5](../images/authentication/home.png)
 
 ## AUTH-02 · Sign In
 
@@ -94,7 +130,7 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 
 1. The user selects the single **Đăng nhập** action in the shared Header or the contextual sign-in-required dialog, or opens the route directly. The sign-in page retains an allowed return destination where provided. The user enters email and password.
 2. The system submits and checks credentials and email verification.
-3. The system starts a session, restores an authorized mode and opens the permitted return destination or home page. The Header updates its area navigation and identity controls after session resolution.
+3. The system starts a session, restores an authorized mode and opens the permitted return destination or home page (see HOME-01). The Header updates its area navigation and identity controls after session resolution.
 
 ### Alternative flows
 
@@ -106,8 +142,7 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 - **1c · Google cancelled or failed.** Return to Sign In with feedback and allow another attempt.
 - **1d · Existing account needs confirmation.** Direct the user to verify ownership through an existing sign-in method before connecting identities. The identity-linking policy is a QH-03 design decision.
 - **3a · Previously active Tutor Mode is no longer allowed.** Continue in Learner Mode and display the current mode.
-- **3b · Administrator sign-in.** After verifying administrative permission, open the permitted return destination or default to `/admin`. The single shared Header exposes the account menu without an area or Learner/Tutor switcher. The logo opens the website home page while preserving the Admin session and permissions. **Tài khoản → Quản trị** returns to the administrative area.
-- **3c · Unsafe or unauthorized return destination.** Open the account's authorized default destination. Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
+- **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination. Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
 
 **Postconditions:** On success, an authenticated session exists for one account. Failed attempts leave the visitor signed out.
 
@@ -116,9 +151,6 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 ![Sign-in options and invalid credentials, steps 1 and 2a](../images/authentication/sign_in.png)
 ![Google handoff, cancellation and account confirmation, branches 1b to 1d](../images/authentication/google.png)
 ![Verification guidance and unavailable service, branches 2b and 2c](../images/authentication/sign_in_errors.png)
-![Signed-in destination, step 3](../images/authentication/home.png)
-![Admin uses the account menu for Quản trị access, branch 3b](../images/authentication/frontend_admin_account_menu.png)
-![Admin portal dashboard and management console, branch 3b](../images/authentication/admin_portal_dashboard.png)
 
 ## AUTH-03 · Sign Out
 
@@ -200,8 +232,8 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 
 ### Alternative flows
 
-- **2a · Tutor approval missing.** Keep **Người học** active and open an explanatory dialog. State that an administrator must review the applicant's qualifications and student card before teaching access is enabled. Provide the relevant **Nộp hồ sơ gia sư** or **Trạng thái xác minh** destination for the recorded application state. Allow closing the dialog with focus restored to the role control.
-- **3a · Session expired.** Withhold private controls and use the shared sign-in-required interaction with an allowed return destination. The attempted switch does not take effect.
+- **2a · Tutor approval missing.** Keep **Người học** active and open an explanatory dialog. State that the platform verification team must review the applicant's qualifications and student card before teaching access is enabled. Provide the relevant **Nộp hồ sơ gia sư** or **Trạng thái xác minh** destination for the recorded application state. Allow closing the dialog with focus restored to the role control.
+- **3a · Session expired.** Withhold private controls and use the shared sign-in-required interaction with an allowed return destination (see session expired evidence in AUTH-03). The attempted switch does not take effect.
 - **3b · Save fails.** Keep the previous mode, explain the failure and offer retry.
 - **3c · Approval no longer valid.** Deny Tutor Mode and show Learner access.
 
@@ -209,7 +241,6 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 
 ![Verified tutor mode selection and Tutor destination, steps 1 to 4](../images/authentication/mode.png)
 ![Pending approval and failed switch, branches 2a and 3b](../images/authentication/mode_errors.png)
-![Session expired, branch 3a](../images/authentication/session.png)
 
 ## AUTH-06 · Manage Account Details
 
@@ -234,7 +265,7 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 - **2b · Crop or replacement selection cancelled.** Keep the last valid draft avatar and safe form values. Closing a crop does not save the profile.
 - **3a · Invalid value or avatar file.** Show a field-specific error and keep safe input. Retain the approved prototype's PNG/JPEG limit of 2 MB; reject unsupported, oversized or unreadable images before applying a crop.
 - **3b · Storage or save request fails.** Keep the previous saved values and let the user retry.
-- **3c · Session expired.** Withhold private information, clear session-scoped drafts and previews, and offer the shared sign-in-required interaction before editing resumes.
+- **3c · Session expired.** Withhold private information, clear session-scoped drafts and previews, and offer the shared sign-in-required interaction before editing resumes (see session expired evidence in AUTH-03).
 
 **Postconditions:** On success only the user's own profile changes. Previously saved values remain intact after cancellation or failure.
 
@@ -244,14 +275,13 @@ New users register via email with a 6-digit verification OTP or Google OAuth, in
 ![Avatar crop with zoom and keyboard-adjustable position controls, step 2](../images/authentication/avatar_crop.png)
 ![Invalid input, unsaved changes and failed save, branches 2a through 3b](../images/authentication/account_errors.png)
 ![Account after save, step 4](../images/authentication/account_saved.png)
-![Session expired, branch 3c](../images/authentication/session.png)
 
 ## Review before PA3 packaging
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 - Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with PR #30 Shared UI/UX Guidelines.
-- Removed all mock/demo privilege escalation code (`setAdminForDemo`, `approveTutorForDemo`) to enforce true role-based access control.
+- Removed all mock/demo privilege escalation code to enforce true role-based access control.
 - Confirmed module destinations with teammate owners: `/bookings`, `/requests`, `/messages`, `/tutor/profile`, `/verification-status`.
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.
 - Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with bundled Bridge Sans typography and design tokens.

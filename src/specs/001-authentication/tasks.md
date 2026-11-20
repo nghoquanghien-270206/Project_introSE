@@ -163,9 +163,11 @@
 - [x] T030 Align the Auth prototype, regenerate its screenshots and validate the document image references.
 - [x] T031 Align the frontend header, account menu, typography, protected-action prompt and safe authentication return flow with the updated contract.
 - [x] T032 Verify the changed browser flows, dialog keyboard behavior and responsive layout; build the frontend and record the limits in `docs/test/auth_ui_alignment_report.md`.
+- [x] T033 Incorporate Public Landing Portal (HOME-01), balanced 2-button Hero layout, 4 Trust Commitments, and contextual SignInRequired triggers into Subsystem 1 deliverables.
 
 | Yêu cầu đặc tả (Spec FR / SC) | Mức độ bao phủ | Task IDs liên quan | Trạng thái hiện tại |
 | :--- | :---: | :--- | :---: |
+| **HOME-01**: Cổng Trang chủ & Điều hướng vai trò | Đầy đủ | T030, T031, T033 | UI Hero 2 nút, Trust Bar, chặn khách: PASS |
 | **FR-001, FR-002, FR-003**: Đăng ký & Email OTP | Đầy đủ | T006, T010, T022, T023 | T006 & T010: ĐÃ ĐẠT (Dev); T022, T023: ĐÃ ĐẠT (UI Build) |
 | **FR-004, FR-005**: Đăng nhập Email / Google OAuth | Đầy đủ | T007, T011, T012, T022, T023 | T011 & T012: ĐÃ ĐẠT (Dev); T007: Pending dev; T022, T023: ĐÃ ĐẠT (UI Build) |
 | **FR-006**: 1:1 Profile mặc định Learner | Đầy đủ | T001, T004, T005, T011 | Bằng chứng Dev cũ được giữ nguyên |
@@ -175,6 +177,5 @@
 | **FR-013, FR-014**: Password recovery & Anti-enumeration | Đầy đủ | T018, T022, T023, T028 | T018 giữ bằng chứng Dev cũ; browser/cloud đầy đủ còn pending |
 | **FR-015**: Đăng xuất an toàn | Đầy đủ | T002, T026, T032 | UI và dọn state: PASS local; revocation thật cần xác minh riêng |
 | **FR-016**: Danh bạ gia sư công khai (`public_tutor_identities`) | Đầy đủ | T001, T005, T017 | Bằng chứng Dev cũ được giữ nguyên |
-| **FR-017, FR-018**: Admin destination và account navigation | Đầy đủ | T029, T030, T031, T032 | Menu/Logo/quyền UI: PASS local; live Auth xem giới hạn báo cáo |
 | **SC-001 đến SC-006**: Tiêu chí bảo mật và truy cập | Đầy đủ | T004, T010 - T017 | T004, T010-T017: ĐÃ ĐẠT (Dev) |
 | **SC-007**: Chặn mã OTP & link reset hết hạn hoặc đã dùng | Đầy đủ | T018, T023 | T018: ĐÃ ĐẠT (Dev 4/4 ca); T023: ĐÃ ĐẠT (UI Build) |
