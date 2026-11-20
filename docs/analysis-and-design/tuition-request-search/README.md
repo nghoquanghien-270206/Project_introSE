@@ -8,7 +8,7 @@ The dark reviewer bar is separate from the customer navigation. Select an accoun
 
 ## Migration and ownership
 
-This prototype follows the four documents updated on PR #19: [model](../use_case_model.md), [diagrams](../use_case_diagrams.md), [Vision](../../requirements/vision_document.md) and [Changes](../../requirements/Changes.md). No shared stylesheet/script or another member's HTML/spec is modified.
+This prototype follows the consolidated documents on PR #19: [use-case model and diagrams](../use_case_model.md), [Vision](../../requirements/vision_document.md) and [Changes](../../requirements/Changes.md). No shared stylesheet/script or another member's HTML/spec is modified.
 
 | Previous issue | Current behavior |
 | --- | --- |

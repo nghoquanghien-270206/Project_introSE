@@ -1,6 +1,6 @@
 /* Anh Vo's standalone review prototype. No API, credentials, payment or email.
-   Shared presentation: shared-ui/shared.css. Business sources: use_case_model.md,
-   use_case_diagrams.md, vision_document.md and tuition_request_search_specifications.md.
+   Shared presentation: shared-ui/shared.css. Business sources: use_case_model.md
+   (including diagrams), vision_document.md and tuition_request_search_specifications.md.
    Fixture changes live only in this tab; production authorization stays server-side. */
 (() => {
   'use strict';

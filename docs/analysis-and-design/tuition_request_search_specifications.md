@@ -4,7 +4,7 @@
 ---
 
 ## 1. Document Overview & Scope
-This document provides the formal **Rational Unified Process (RUP) Use-Case Specifications** for the functional modules assigned to **Ức Nguyễn Anh Võ (Product & Proposal Lead)** in **Project Assignment 3 (PA3)** (cross-referenced with System IDs in [`use_case_model.md`](use_case_model.md) and [`use_case_diagrams.md`](use_case_diagrams.md)):
+This document provides the formal **Rational Unified Process (RUP) Use-Case Specifications** for the functional modules assigned to **Ức Nguyễn Anh Võ (Product & Proposal Lead)** in **Project Assignment 3 (PA3)** (cross-referenced with System IDs and embedded diagrams in [`use_case_model.md`](use_case_model.md)):
 1. **`UC-REQ-01` (System `UC-14`)**: Post Tuition Request (*Đăng yêu cầu tìm gia sư*).
 2. **`UC-REQ-02` (System `UC-14` Included / `UC-REQ-02`)**: Select Learning Schedule & Availability (*Đăng ký lịch học cố định hoặc chọn giờ rảnh để sắp xếp*).
 3. **`UC-REQ-03` (System `UC-16`)**: Manage Tuition Applications Queue & Reserve Pool (*Quản lý hàng đợi ứng tuyển lớp học & bảo lưu đơn chờ trong thời gian học thử*).
@@ -289,7 +289,7 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ**. It loads the shared CSS and bundled Bridge Sans fonts directly from `shared-ui/`; feature composition and interactions are in `tuition-request-search/`. The [review guide](tuition-request-search/README.md) records routes, scenario links, migration decisions and verification evidence.
 
-The current [use-case model](use_case_model.md), [diagrams](use_case_diagrams.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
+The current [use-case model and diagrams](use_case_model.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
 
 ### 3.1. Screen Flow Diagram
 
