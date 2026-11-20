@@ -60,3 +60,18 @@ This document tracks all modifications, enhancements, and corrections made to th
   - Synchronized Mermaid Workflow 2 and all narrative descriptions in `vision_document.md` to align 100% with Booking & Insurance specifications (`UC-18 / FEE-01`).
 * **Rationale:**
   - Prevents platform circumvention (tutors acquiring contact details and bypassing the platform), protects student tutors with cash-flow flexibility, and guarantees unified financial and dispute rules across all team deliverables.
+
+### 5. Flexible Trial Booking & Schedule Reporting Protocol (Section 3.4, 3.5, 5.1.4 & 5.2.2)
+* **Previous State (PA2):**
+  - Learners were rigidly required to specify a minimum of at least 2 free days / available slots per week when submitting a tuition request or booking a trial lesson (*"minimum 2 free days per week"*).
+  - Tutors picked a slot from availability without a formal protocol for locking recurring weekly schedules or handling post-trial arrangements.
+* **Updated State (PA3):**
+  - Completely eliminated the restrictive "minimum 2 free days" requirement.
+  - Introduced dual flexible scheduling options for learners:
+    1. **Fixed Recurring Schedule (Lịch học cố định):** Learners specify their fixed recurring weekly learning schedule (e.g., Monday & Wednesday 18:00–20:00). Applicant tutors select one of the earliest two upcoming days in this schedule to conduct the trial lesson.
+    2. **Flexible Free Slots & Negotiation (Giờ rảnh & Thống nhất lịch):** Learners provide general free time windows to negotiate with the tutor. Following the first trial lesson, the tutor has the mandatory obligation to report the finalized recurring schedule back to the center/platform.
+  - Synchronized schedule reporting with the **24-hour continuation-confirmation deadline** (`continuation_due_at = first_lesson_end_at + 24h`): Tutors submit the agreed recurring schedule simultaneously with confirming class continuation and settling fees.
+  - Updated Section 3.4 (N-06), Competitor Matrix in Section 3.5, Feature 5.1.4, Mermaid Workflow 2, and the workflow narrative in `vision_document.md`.
+* **Rationale:**
+  - Accommodates practical parent and student scheduling habits: some families require strict fixed slots to avoid clashes with other subjects, while others need flexibility to negotiate based on tutor availability.
+  - Eliminates artificial barriers (the 2-day minimum constraint) while guaranteeing that official recurring class schedules are systematically captured and tracked for calendar management, attendance tracking, and 30-day insurance coverage.

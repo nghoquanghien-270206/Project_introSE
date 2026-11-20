@@ -101,7 +101,7 @@ However, both sides face big issues with the current options:
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
 | **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay a small 100,000 VND deposit to unlock contact details, then confirm continuation within 24h and settle the 35% fee after the first lesson to receive a full deposit refund. |
 | **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
-| **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Learners submit at least 2 free days and times per week, tutors pick a suitable slot on their interface, and the system notifies the learner to confirm the trial schedule. |
+| **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Flexible trial booking: Learners choose either a fixed recurring schedule (tutor picks 1 of the earliest 2 days for trial) or flexible free slots to negotiate with tutor (tutor is obligated to report the agreed fixed schedule within the 24h post-trial confirmation window). |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
 
 ### 3.5. Alternatives and Competitors
@@ -113,7 +113,7 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 | **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding + AI CV Assistant** and strict admin check of student IDs and qualifications. |
 | **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
 | **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Choice of 30% prepaid or 35% postpaid** (after trial) + **30-Day Class Insurance** via VietQR. |
-| **Communication & Trial Booking** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **In-app chat + structured trial booking** (learners submit 2+ free days, tutors pick, learners confirm). |
+| **Communication & Trial Booking** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **In-app chat + flexible trial booking** (learners choose fixed schedule or arrange free slots; tutor reports finalized schedule within 24h). |
 
 ---
 
@@ -174,9 +174,14 @@ Learners can filter tutors by subject, grade level, district, and hourly budget,
 * Hold multiple tutor applications in a queue until one tutor confirms the class, then automatically send email notifications to the remaining applicants that the class has been taken.
 
 #### 5.1.4. Trial Booking & Calendar Management
-When posting a class request or booking a trial lesson, learners submit their weekly available days and time slots (requiring at least 2 free days per week). These free slots are displayed on the tutor interface so the tutor can select a compatible slot and schedule the trial date, after which the platform notifies the learner to confirm the trial lesson. This structured workflow eliminates back-and-forth scheduling confusion and benefits both parents and tutors with a shared calendar.
-* Learners submit their weekly available days and time slots (minimum 2 free days per week) when requesting a trial lesson.
-* Tutors view the learner's available slots on their interface and select a suitable date and time for the trial session.
+When requesting a class or booking a trial lesson, learners are no longer restricted by a mandatory minimum two-day rule. Instead, the platform offers two flexible scheduling options:
+1. **Fixed Recurring Schedule:** The learner specifies their fixed weekly learning days and hours (e.g., Monday & Wednesday, 18:00 - 20:00). The applicant tutor selects one of the earliest two upcoming days within the learner's fixed schedule to conduct the trial lesson.
+2. **Flexible Free Slots & Arrangement:** The learner submits general available hours to arrange a trial time with the tutor. Following the first trial lesson, the tutor is strictly obligated to report the mutually arranged official recurring schedule back to the center/platform. This reporting obligation operates in tandem with the 24-hour continuation-confirmation deadline (`first_lesson_end_at + 24h`).
+
+This dual workflow eliminates back-and-forth scheduling confusion while accommodating both parents with strict recurring routines and those needing flexibility to negotiate with tutors on a shared calendar.
+* Dual scheduling options for learners: specify a fixed recurring schedule or provide flexible free slots to arrange with the tutor.
+* For fixed schedules, tutors select one of the earliest two upcoming days to conduct the trial lesson.
+* For flexible arrangements, tutors are required to report the mutually agreed recurring schedule to the platform within the 24-hour post-trial confirmation window.
 * Send automated notifications to the learner to confirm the scheduled trial lesson.
 * View upcoming trial sessions, request rescheduling, or cancel bookings on a shared calendar.
 
@@ -261,9 +266,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Learner Posts a Class Request<br/>& Weekly Availability (2+ Days)"]
+    A([Start]) --> B["Learner Posts a Class Request<br/>(Fixed Schedule OR Free Slots)"]
     B --> C["Verified Tutors Apply<br/>(Status: Pending)"]
-    C --> D["Tutor Picks Free Slot<br/>& Proposes Trial Lesson"]
+    C --> D["Tutor Picks 1 of Earliest 2 Fixed Days<br/>OR Proposes Trial from Free Slots"]
     D --> E{"Learner Confirms<br/>Trial Schedule?"}
     E -->|No| F["Revise Proposed Time"]
     F --> D
@@ -277,7 +282,7 @@ flowchart TD
     I --> J{"First Lesson Held &<br/>Class Continued?"}
     J -->|No / Dispute| K["Matching Continues / Deposit Arbitrated<br/>(Remaining Tutors Stay Pending)"]
     K --> C
-    J -->|Yes| L["Tutor Confirms Continuation (within 24h)<br/>& Class Marked Filled"]
+    J -->|Yes| L["Tutor Confirms Continuation & Reports<br/>Fixed Schedule within 24h (Class Filled)"]
     L --> M{"Selected Fee Plan?"}
     M -->|"Prepaid 30% (Already Paid)"| O["Send Class Confirmation Email"]
     M -->|"Postpaid 35%"| N["Pay 35% Fee via VietQR (within 15m)<br/>& Refund 100.000 VND Deposit within 24h"]
@@ -287,16 +292,16 @@ flowchart TD
 
 #### Workflow Description
 
-1. The learner posts a class request and provides available days and hours for the week (at least two days).
+1. The learner posts a class request with one of two scheduling options: a **Fixed Recurring Schedule** or **Flexible Free Slots** to arrange with the tutor (eliminating the rigid requirement to select at least two days).
 2. Verified tutors apply, and the system keeps their applications in a pending state.
-3. A tutor chooses a time from the learner's availability and proposes a trial lesson. The learner confirms the proposed schedule, or the tutor revises it.
+3. For a fixed schedule, the tutor selects one of the earliest two upcoming days in the learner's schedule for the trial lesson. For flexible slots, the tutor proposes a trial time from the learner's availability, and the learner confirms the proposed schedule in the app.
 4. **Before the trial lesson**, the tutor selects a brokerage fee plan:
    * **Prepaid 30%:** The tutor pays via VietQR before the system releases the learner's contact details. The system records the payment and sends an email receipt.
    * **Postpaid 35%:** The tutor pays a **100,000 VND commitment deposit** via VietQR before contact details are released.
 5. After the relevant contact details are released, the tutor and learner proceed with the scheduled trial or first lesson.
 6. Following the lesson:
    * If the tutor or learner chooses not to continue, the tutor records non-continuation (or files a dispute), and matching continues while the deposit is handled under arbitration rules.
-   * If both parties agree to continue, the tutor confirms continuation in the app within a strict **24-hour deadline** (`continuation_due_at`), and the system marks the class as filled, notifying reserve tutors.
+   * If both parties agree to continue, the tutor confirms continuation in the app within a strict **24-hour deadline** (`continuation_due_at`). For classes arranged flexibly, this confirmation includes the mandatory obligation to report the finalized recurring schedule to the platform. The system marks the class as filled, records the official schedule, and notifies reserve tutors.
 7. For the **postpaid 35%** plan, confirming continuation immediately opens a **15-minute fee payment window** to settle the full 35% brokerage fee via VietQR. Once reconciled, the system automatically schedules and issues a **full refund of the 100,000 VND commitment deposit** within 24 hours to the tutor's verified payout account. For the **prepaid 30%** plan, no additional fee payment is needed.
 8. The system sends the final class confirmation email to all stakeholders.
 

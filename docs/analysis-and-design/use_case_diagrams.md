@@ -230,6 +230,11 @@ flowchart LR
 
 ### 4.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
 
+> **Clarifications & Business Rule Boundaries (Peer Review - Trọng Nhân 20/11):**
+> - **Dual Scheduling Options on Tuition Request:** When posting a tuition request (`UC-14`), the Learner is not restricted to rigid shifts. The system provides two distinct scheduling options (`UC-14_Sched`):
+>   1. **Fixed Recurring Schedule (`UC-14a`):** Learner specifies exact weekly study days and custom time windows (e.g., Tuesday & Thursday, 18:30 - 20:30). Applicant tutors select one of the earliest two upcoming days to conduct the trial lesson.
+>   2. **Flexible Free Slots & Arrangement (`UC-14b`):** Learner selects flexible available hours. Applicant tutor proposes a trial slot. After the first trial session, tutor and learner agree on the official recurring schedule; the tutor is strictly obligated to report this finalized schedule back to the platform within the 24-hour continuation window (`first_lesson_end_at + 24h`).
+
 ```mermaid
 flowchart LR
     ActorLearner["Learner"]
@@ -242,7 +247,9 @@ flowchart LR
         UC24(["UC-24: Consult AI Search Assistant"]):::extended
         UC13(["UC-13: View Detailed Profile"])
         UC14(["UC-14: Post Tuition Request"])
-        UC14_Slots(["Select Weekly Availability Slots"]):::included
+        UC14_Sched(["Select Schedule Option"]):::included
+        UC14_Fixed(["Specify Fixed Recurring Schedule"]):::specialized
+        UC14_Flex(["Select Flexible Free Slots & Arrange"]):::specialized
         UC15(["UC-15: Browse Class Board & Apply for Class"])
         UC16(["UC-16: Manage Applications Queue"])
         UC16_Reserve(["Hold Applications in Reserve During Trial"]):::included
@@ -263,7 +270,10 @@ flowchart LR
     UC24 -.-> ActorAI
 
     UC12 -.->|«extend»| UC13
-    UC14 -.->|«include»| UC14_Slots
+    UC14 -.->|«include»| UC14_Sched
+
+    UC14_Fixed --|> UC14_Sched
+    UC14_Flex --|> UC14_Sched
 
     UC15 -.->|«extend»| UC16
 
@@ -273,6 +283,7 @@ flowchart LR
 
     classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
     classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
+    classDef specialized fill:#f3e8ff,stroke:#7c3aed;
 ```
 
 ---
