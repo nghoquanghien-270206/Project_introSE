@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { PrivateArea } from "@/components/auth/PrivateArea";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {
   ShieldCheck,
@@ -311,13 +312,19 @@ const formatVND = (amount: number) => {
   return new Intl.NumberFormat("vi-VN").format(amount) + " đ";
 };
 
-export default function AdminPage() {
+function AdminContent() {
+  const query = useSearchParams();
   const router = useRouter();
-  const { profile, isAdmin, setAdminForDemo, approveTutorForDemo } = useAuth();
+  const { profile, isAdmin } = useAuth();
 
   // 4 Dedicated Task Tabs (European Minimalist approach: 1 tab per task)
   type AdminTab = "overview" | "profiles" | "payments" | "tickets";
   const [activeTab, setActiveTab] = useState<AdminTab>("profiles");
+
+  useEffect(() => {
+    const view = query.get("view");
+    setActiveTab(view === "transactions" ? "payments" : view === "disputes" ? "tickets" : "profiles");
+  }, [query]);
 
   // State
   const [applications, setApplications] = useState<TutorApplication[]>(DEFAULT_APPLICATIONS);
@@ -403,12 +410,7 @@ export default function AdminPage() {
     );
     saveApps(updated);
 
-    if (app.isCurrentUser || app.email === profile?.email || app.name === profile?.display_name) {
-      await approveTutorForDemo();
-      showToast(`Đã duyệt hồ sơ ${app.name}! Đã kích hoạt Tutor Mode.`);
-    } else {
-      showToast(`Đã duyệt hồ sơ gia sư: ${app.name}`);
-    }
+    showToast(`Đã duyệt hồ sơ gia sư: ${app.name}`);
   };
 
   const handleRejectApp = (app: TutorApplication) => {
@@ -492,55 +494,6 @@ export default function AdminPage() {
   const currentSelectedTicket = useMemo(() => {
     return tickets.find((t) => t.id === selectedTicketId) || tickets[0];
   }, [tickets, selectedTicketId]);
-
-  // Non-Admin Gate: Calm, Minimalist Security Barrier
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-[#fcfbf9] py-16 px-4 flex items-center justify-center font-sans">
-        <div className="max-w-md w-full bg-white border border-[#e5e7eb] rounded-2xl p-8 shadow-xs text-center space-y-6">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 grid place-items-center mx-auto">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-              Quản trị Sàn TutorBridge
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Trang nội bộ phục vụ xét duyệt hồ sơ, đối soát thù lao và giải quyết khiếu nại.
-            </p>
-          </div>
-
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-left text-xs text-slate-600 leading-relaxed">
-            Dành cho Giảng viên / Đánh giá dự án IntroSE: Bạn có thể kích hoạt nhanh quyền Admin thử nghiệm để xem toàn bộ giao diện quản trị.
-          </div>
-
-          <div className="space-y-3">
-            <button
-              type="button"
-              disabled={isActivatingAdmin}
-              onClick={async () => {
-                setIsActivatingAdmin(true);
-                await setAdminForDemo(true);
-                setIsActivatingAdmin(false);
-                showToast("Đã kích hoạt quyền Admin!");
-              }}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#214aa5] text-white font-medium text-xs hover:bg-[#16387d] transition-colors cursor-pointer"
-            >
-              {isActivatingAdmin ? "Đang mở quyền…" : "Kích hoạt quyền Admin thử nghiệm"}
-            </button>
-
-            <Link
-              href="/"
-              className="inline-flex items-center text-xs text-slate-500 hover:text-slate-900 gap-1"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Về Trang chủ
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#faf9f6] text-slate-800 font-sans pb-16 selection:bg-[#214aa5]/10">
@@ -1350,4 +1303,8 @@ export default function AdminPage() {
       )}
     </div>
   );
+}
+
+export default function AdminPage() {
+  return <PrivateArea action="vào trang quản trị" next="/admin" admin><Suspense fallback={<p role="status">Đang tải…</p>}><AdminContent /></Suspense></PrivateArea>;
 }

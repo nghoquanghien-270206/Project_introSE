@@ -7,12 +7,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { verifyOtpSchema, VerifyOtpInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { useReturnPath } from "@/lib/useReturnPath";
+import { authDestination } from "@/lib/authReturn";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
 
 export default function VerifyPage() {
   const router = useRouter();
+  const next = useReturnPath();
   const { pendingEmail, verifyOtp, resendOtp } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
@@ -34,6 +37,7 @@ export default function VerifyPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<VerifyOtpInput>({
+    mode: "onBlur",
     resolver: zodResolver(verifyOtpSchema),
     defaultValues: {
       code: "",
@@ -60,7 +64,7 @@ export default function VerifyPage() {
         return;
       }
 
-      router.push("/");
+      router.push(next);
     } catch {
       setServerError("Không thể kết nối máy chủ để xác minh mã. Vui lòng thử lại.");
     }
@@ -93,12 +97,12 @@ export default function VerifyPage() {
     <AuthShell>
       <div className="max-w-md w-full mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Xác minh email
           </h1>
           <p className="text-sm text-muted mt-1">
             Nhập mã xác minh OTP đã gửi đến{" "}
-            <strong className="text-ink font-semibold">{maskedEmail}</strong>.
+            <strong className="text-ink font-bold">{maskedEmail}</strong>.
           </p>
         </div>
 
@@ -107,7 +111,7 @@ export default function VerifyPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1">
-            <label htmlFor="code" className="block text-xs font-bold text-ink">
+            <label htmlFor="code" className="block text-sm font-bold text-ink">
               Mã xác minh (OTP)
             </label>
             <input
@@ -118,15 +122,16 @@ export default function VerifyPage() {
               maxLength={10}
               placeholder="Nhập mã xác minh (6–8 số)"
               aria-invalid={Boolean(errors.code)}
+              aria-describedby={errors.code ? "code-error" : undefined}
               {...register("code")}
-              className={`w-full min-h-[46px] text-center tracking-widest text-lg font-mono px-3.5 py-2 rounded-lg border bg-white text-ink transition-colors ${
-                errors.code ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+              className={`w-full min-h-[46px] text-center tracking-widest text-lg font-sans px-3.5 py-2 rounded-lg border bg-surface text-ink transition-colors ${
+                errors.code ? "border-error focus:ring-error" : "border-line"
               }`}
             />
             {errors.code && (
-              <p className="text-xs text-error font-medium">{errors.code.message}</p>
+              <p id="code-error" role="alert" className="text-sm text-error font-bold">{errors.code.message}</p>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               Gợi ý: Nhập đủ mã gồm 6 đến 8 chữ số nhận qua email của bạn.
             </p>
           </div>
@@ -134,7 +139,7 @@ export default function VerifyPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+            className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
           >
             {isSubmitting ? (
               <>
@@ -147,7 +152,7 @@ export default function VerifyPage() {
           </button>
         </form>
 
-        <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+        <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm font-bold">
           <button
             type="button"
             onClick={handleResend}
@@ -157,7 +162,7 @@ export default function VerifyPage() {
             {cooldown > 0 ? `Gửi lại mã sau (${cooldown}s)` : "Gửi lại mã xác minh"}
           </button>
 
-          <Link href="/register" className="text-muted hover:text-ink hover:underline py-2">
+          <Link href={authDestination("/register", next)} className="text-muted hover:text-ink hover:underline py-2">
             Đổi địa chỉ email
           </Link>
         </div>
