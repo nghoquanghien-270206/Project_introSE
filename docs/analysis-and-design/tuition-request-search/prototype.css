@@ -1,0 +1,48 @@
+/* Feature composition only. Shared tokens, type, header, controls and overlays
+   come from ../shared-ui/shared.css; no shared root values are overridden. */
+.trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:24px 0 40px}
+.trust-item{display:grid;align-content:start;gap:8px;padding:20px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--radius-card)}
+.trust-item svg{color:var(--accent)}
+.feature-section{margin-top:32px}.section-heading{margin-bottom:20px}.title-row{margin-bottom:24px}
+.filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.filter-chips{margin-top:16px}.filter-chips:empty{display:none}
+.listing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tutor-card{align-content:start;grid-template-rows:auto 1fr auto}.tutor-card h2{font-size:20px}
+.tutor-card .card-bottom{align-self:end}.tutor-card .avatar{background:var(--soft);color:var(--accent)}
+.content-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:24px}
+.content-grid>.panel{align-self:start}.price-note{font-size:14px;font-weight:400;color:var(--muted)}
+.profile-intro{padding-bottom:24px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.review-card{padding:16px;background:var(--soft);border-radius:var(--radius-control)}
+.feature-form{display:grid;gap:24px}.form-actions .row{justify-content:flex-end}
+.schedule-days{display:grid;gap:12px}.day-row{display:grid;grid-template-columns:110px 1fr 1fr;gap:12px;align-items:end;border:1px solid var(--line);border-radius:var(--radius-control);padding:12px}
+.day-row .checkline{align-items:center;align-self:center;font-weight:700}
+.schedule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot-cell{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-control)}
+.slot-cell .row{flex-wrap:nowrap}.slot-cell .field{flex:1}.slot-cell .checkline{font-weight:700}
+.queue-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
+.queue-card .row{justify-content:flex-end}.queue-list{display:grid;gap:16px}
+.record-list{display:grid;gap:20px}.record-list .panel{display:grid;gap:16px}
+.calendar-nav{margin:24px 0}.calendar-event{border-left:4px solid var(--accent)}
+.calendar-date{font-weight:700;color:var(--accent)}
+.pagination{display:flex;justify-content:center;gap:12px;margin-top:24px;align-items:center;flex-wrap:wrap}
+.account .dropdown .button{border:0}.navigation-icon{width:20px;height:20px;flex-shrink:0}
+.form-notice{margin-bottom:24px}.readonly-copy{padding:16px;background:var(--soft);border-radius:var(--radius-control)}
+.auth-page{max-width:560px;margin-inline:auto}.auth-page .panel{display:grid;gap:24px}
+.auth-page .segment{width:max-content}.auth-page .segment a{padding:8px 16px;font-size:14px;font-weight:700;border-radius:var(--radius-pill)}
+.auth-page .segment a[aria-current=page]{background:var(--surface);color:var(--accent)}
+.hero-actions .button{flex:1}.hero-actions{max-width:530px}.hero-art{transform:none}
+.identity .button,.identity .segment{flex-shrink:0}.account-full{word-break:break-word}
+.error-text{min-height:0}.field .error-text:empty{display:none}.field .secondary:empty{display:none}
+.dialog-body p+p{margin-top:12px}.dialog-head{flex-shrink:0}.dialog-actions{flex-shrink:0}
+.detail-values{margin:0}.detail-values dd{white-space:pre-wrap}.header .menu-trigger{width:auto;display:none;gap:8px;font-size:14px;font-weight:700}
+.header.compact .menu-trigger{display:flex}.header-inner{min-width:0}
+.empty h1{font-size:24px}.main:focus{outline:none}.main{min-height:65vh}
+.text-enlarged .header-inner{flex-wrap:wrap;padding-block:8px}.text-enlarged .brand{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.text-enlarged .segment{flex-wrap:wrap;white-space:normal}.text-enlarged .between{flex-wrap:wrap}
+.text-enlarged .day-row{grid-template-columns:1fr}.text-enlarged .schedule-grid,.text-enlarged .filter-grid{grid-template-columns:1fr}
+.text-enlarged .listing-grid,.text-enlarged .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.text-enlarged .panel,.text-enlarged .trust-item{overflow-wrap:anywhere}
+@media(max-width:1100px){.listing-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1023px){.header .menu-trigger{display:flex}.content-grid{grid-template-columns:1fr}.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.listing-grid,.filter-grid,.schedule-grid{grid-template-columns:1fr}.trust-grid{grid-template-columns:1fr;gap:12px}.trust-item{padding:16px}.hero-actions{display:grid}.hero-actions .button{width:100%}.queue-card{grid-template-columns:auto minmax(0,1fr)}.queue-card>.row{grid-column:1/-1;justify-content:flex-start}.day-row{grid-template-columns:1fr 1fr}.day-row>.checkline{grid-column:1/-1}.title-row{align-items:flex-start}.form-actions>.row{width:100%}.profile-intro .row{align-items:flex-start}.calendar-nav .button{flex:1}.header .brand{font-size:20px}.card-bottom .button{width:100%}.review-controls{grid-template-columns:1fr}.review-controls label:first-child{grid-column:auto}}
+@media(max-width:767px){.text-enlarged .listing-grid,.text-enlarged .trust-grid{grid-template-columns:1fr}.text-enlarged .hero{padding:20px}.text-enlarged .hero-actions{min-width:0}.text-enlarged .hero-copy{min-width:0}.text-enlarged .hero h1{overflow-wrap:anywhere}}

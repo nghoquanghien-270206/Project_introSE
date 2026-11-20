@@ -25,6 +25,12 @@ This document tracks modifications, enhancements, and corrections made to the pr
 * Updated Vision sections 1.2 and 5.1.1 for public orientation, four trust commitments, protected role entry, preserved authentication destinations and Header session states; clarified View Calendar in section 5.1.4.
 * This update is limited to `use_case_diagrams.md`, `use_case_model.md`, the current `vision_document.md`, and `Changes.md`.
 
+### Prototype UI Alignment · 21/11/2026
+* Migrated Anh Võ's `prototype_tuition_request_search.html` to Nhân's existing shared CSS/fonts and separated feature composition and interaction code under `tuition-request-search/`.
+* Replaced inconsistent tab routing with distinct Public, Learner, Tutor and Admin destinations, accurate active links, compact navigation, account disclosure and permission-aware mode switching. Added HOME-01 and contextual authentication with preserved return paths.
+* Kept UC-11 as View Calendar; removed fake attendance, wallet and schedule-report success actions. Trial actions hand off to coordination, and Learner candidate selection no longer assigns a class before the owning confirmation/payment workflow.
+* Added validated request steps, full review, unknown-outcome reconciliation, private-state cleanup, and refreshed desktop/mobile screenshot evidence in Anh Võ's UI specification and prototype review guide. Shared sources and other members' prototypes/specifications remain unchanged.
+
 ### 1. Authentication Flow & Email OTP Clarification (Section 1.2, 3.3, 5.1.1 & NFR-08)
 * **Previous State (PA2):** 
   - The authentication description previously stated *"login via email OTP verification"*, which introduced architectural ambiguity regarding session lifecycle and login mechanics. Early UI mockups also casually referenced SMS OTP.

@@ -15,7 +15,7 @@ This document provides the formal **Rational Unified Process (RUP) Use-Case Spec
 > * **Learner (Parent/Student):** Directly initiates `UC-REQ-01` (Post Tuition Request), configures weekly fixed schedule or free slots via `UC-REQ-02`, searches marketplace via `UC-SRCH-01/02`, and reviews applicants via `UC-REQ-03`.
 > * **Tutor:** Does **NOT** post tuition requests. Tutors browse open tuition requests on the Class Board and submit applications (`UC-15: Apply for Class`). Submitted applications then populate the Learner's application queue (`UC-REQ-03`).
 
-Each specification includes actors, preconditions, detailed step-by-step basic flows, extensive alternative/exception flows, postconditions, special requirements, and corresponding UI prototype screen references adhering to `prototype-san-hoc-tap-chi-hoc-duong.html`.
+Each specification includes actors, preconditions, detailed step-by-step basic flows, extensive alternative/exception flows, postconditions, special requirements, and corresponding UI prototype screen references following [the current shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared prototype](prototype-shared-ui-ux.html).
 
 ---
 
@@ -293,128 +293,132 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 ## 3. UI Prototype Screen Flow & Visual Mockups
 
-The UI specifications below are directly realized in the dedicated interactive HTML prototype at [`prototype_tuition_request_search.html`](prototype_tuition_request_search.html). Developed strictly adhering to the canonical **TutorBridge UI/UX Standards** ([`shared-ui-ux-guidelines.md`](shared-ui-ux-guidelines.md)) and the shared foundation of [`prototype-shared-ui-ux.html`](prototype-shared-ui-ux.html) (featuring the embedded **Bridge Sans** typography [400 Regular / 700 Bold], warm cream background `--paper: #fbf4e8`, deep navy `--accent: #214aa5`, 1,200 px container, 720 px form shell, and $\ge$ 14 px status badges), the prototype delivers high-fidelity simulated interactions across the 4 core views.
+The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ**. It loads the shared CSS and bundled Bridge Sans fonts directly from `shared-ui/`; feature composition and interactions are in `tuition-request-search/`. The [review guide](tuition-request-search/README.md) records routes, scenario links, migration decisions and verification evidence.
+
+The current [use-case model](use_case_model.md), [diagrams](use_case_diagrams.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
 
 ### 3.1. Screen Flow Diagram
 
 ```mermaid
 flowchart TD
-    ScreenSearch["Screen 1: Marketplace Search & Filter (UC-SRCH-01)"]
-    ScreenDetail["Screen 2: Detailed Tutor Profile & Reviews (UC-SRCH-02)"]
-    ScreenPostForm["Screen 3: Post Tuition Request Form (UC-REQ-01)"]
-    ScreenSchedule["Screen 4: 7-Day Schedule & Availability Matrix (UC-REQ-02)"]
-    ScreenSuccess["Screen 5: Request Published to Class Board"]
-    ScreenQueue["Screen 6: Applicant Tutors Queue & Reserve Pool (UC-REQ-03)"]
-
-    ScreenSearch -->|Clicks Tutor Card| ScreenDetail
-    ScreenSearch -->|Clicks 'Post Request' Button| ScreenPostForm
-    ScreenPostForm -->|Configures 7-Day Matrix| ScreenSchedule
-    ScreenSchedule -->|Configures Fixed or Flexible Schedule & Submits| ScreenSuccess
-    ScreenSuccess -->|Navigates to My Classes| ScreenQueue
-    ScreenQueue -->|Selects Candidate for Trial| ScreenDetail
+    Home["HOME-01: Public Landing"] --> Search["Search & Filter Tutors"]
+    Home --> Board["Public Class Board"]
+    Home -->|Guest role action| Prompt["SignInRequired: Sign in / Register / Return"]
+    Search --> Profile["Public Tutor Profile & Reviews"]
+    Profile -->|Guest protected action| Prompt
+    Prompt --> Auth["Authentication; preserve local destination"]
+    Auth -->|Learner action| Info["Request: Information"]
+    Info -->|Validate| Schedule["Fixed Schedule or Flexible Hours"]
+    Schedule -->|Validate| Review["Review All Request Details"]
+    Review -->|Confirm; record once| Requests["My Requests"]
+    Requests --> Queue["Applicant Queue & Reserve Pool"]
+    Queue --> Profile
+    Board --> Detail["Public Class Details"]
+    Detail -->|Verified Tutor; confirm once| Applications["My Applications: Pending"]
+    Calendar["UC-11: View Calendar"] -->|Read only| Recorded["Recorded Schedule & Learner Availability"]
 ```
-
----
 
 ### 3.2. Prototype Screen Mockups & Visual Artifacts
 
-The system prototype captures comprehensive user interaction states, filter scenarios, edge cases, and schedule configurations across all core use cases.
+Screenshots below were recaptured from the updated prototype. Reviewer controls are hidden; all names and records are fixtures. Desktop screenshots use 1,440 × 1,000 CSS px (full-page captures may be taller); mobile uses 390 × 844 px. The [capture manifest](../images/tuition_request_search/manifest.json) provides each scenario URL and capture type.
 
-#### 3.2.1. Screen 1: Multi-Criteria Tutor Search, Filtering & Sorting (`UC-SRCH-01`)
+#### 3.2.1. Public Landing & Protected Role Entry (HOME-01)
 
-##### Case 1.1: Default Marketplace View (Initial State)
-* **Description:** Initial landing state of the tutor search marketplace. Candidate tutors are sorted by default by **Rating: High to Low** (`★ 5.0` to `★ 4.6`). All verification trust badges (Student ID, GPA, Certified Credentials) and rate tags are clearly visible.
-![Figure 1.1: Default Marketplace View - Sorted by Rating High to Low](../images/tuition_request_search/search_filter_tutors.png)
+The Landing Page presents four trust commitments, balanced Hero actions, featured verified tutors and open classes. Header sign-in returns to Landing; protected role actions retain their own destination. Registration verification follows the same return rule.
 
-##### Case 1.2: Sorting by Salary: Low to High (Tăng dần)
-* **Description:** The user selects *"Mức lương từ thấp đến cao"*. The list immediately re-orders from lowest tuition fee to highest (`120.000 ₫` → `150.000 ₫` → `160.000 ₫` → `180.000 ₫` → `200.000 ₫` → `220.000 ₫`...).
-![Figure 1.2: Sorted by Salary Low to High](../images/tuition_request_search/search_sort_salary_asc.png)
+![Guest Landing Page with public navigation and four trust commitments](../images/tuition_request_search/home_guest.png)
 
-##### Case 1.3: Sorting by Salary: High to Low (Giảm dần)
-* **Description:** The user selects *"Mức lương từ cao đến thấp"*. Premium specialized tutors with extensive track records are presented at the top (`550.000 ₫` → `450.000 ₫` → `300.000 ₫` → `250.000 ₫`...).
-![Figure 1.3: Sorted by Salary High to Low](../images/tuition_request_search/search_sort_salary_desc.png)
+| Case | Evidence |
+| --- | --- |
+| Guest selects Trở thành gia sư | [SignInRequired; tutor profile destination](../images/tuition_request_search/home_tutor_auth_required.png) |
+| Guest selects Đăng yêu cầu học | [SignInRequired; request creation destination](../images/tuition_request_search/home_request_auth_required.png) |
+| Registration preserves return context | [Authentication destination](../images/tuition_request_search/auth_preserved_return.png) |
+| Guest selects Đặt học thử on tutor profile | [Protected tutor action](../images/tuition_request_search/profile_guest_auth_required.png) |
+| Sign-out restores public state | [Guest Landing after sign-out](../images/tuition_request_search/signout_guest.png) |
 
-##### Case 1.4: Multi-Criteria Filtering: Subject (Toán) + Grade (Lớp 12)
-* **Description:** The user narrows down criteria to Math tutors specialized in Grade 12 university entrance exam preparation.
-![Figure 1.4: Filtered by Math and Grade 12](../images/tuition_request_search/search_filter_math_grade12.png)
+#### 3.2.2. Search, Filters & Tutor Profiles (UC-12 / UC-13)
 
-##### Case 1.5: Filtering by Gender (Nữ)
-* **Description:** Filtering exclusively for verified female tutors (e.g., Trần Thị B, Hoàng Thị Mai, Đỗ Thảo Vy, Bùi Phương Linh) to meet personal and family tutoring preferences.
-![Figure 1.5: Filtered by Female Tutors](../images/tuition_request_search/search_filter_gender_female.png)
+Search uses real combined filtering and sorting over the fixture list, with ten results per page. Filters and list position remain when returning from a tutor profile. Monthly budget tiers use an explicit estimate of **8 hours/month**; profile and card prices are **₫/hour**. This presentation estimate is not a billing rule.
 
-##### Case 1.6: Filtering by Monthly Salary Tier (Từ 1 triệu - 2 triệu)
-* **Description:** Filter restricted to tutors within the `1-2m` monthly budget range (`150.000 ₫` to `200.000 ₫/buổi`).
-![Figure 1.6: Filtered by Salary Tier 1-2m](../images/tuition_request_search/search_filter_salary_range.png)
+![Search with independent role navigation and active page matching](../images/tuition_request_search/search_filter_tutors.png)
 
-##### Case 1.7: Zero-Match Empty State & Recovery Suggestion
-* **Description:** When a strict combination of criteria yields 0 results, the system presents an intuitive empty state with an actionable *"Đặt lại bộ lọc"* button to reset constraints without page reload.
-![Figure 1.7: Zero-Match Empty State](../images/tuition_request_search/search_empty_results.png)
+| Case | Evidence |
+| --- | --- |
+| Price ascending | [Low to high](../images/tuition_request_search/search_sort_salary_asc.png) |
+| Price descending | [High to low](../images/tuition_request_search/search_sort_salary_desc.png) |
+| Math and Grade 12 | [Combined filters](../images/tuition_request_search/search_filter_math_grade12.png) |
+| Female tutors | [Gender filter](../images/tuition_request_search/search_filter_gender_female.png) |
+| Monthly budget 1–2 million VND | [Explicit hourly-to-monthly estimate](../images/tuition_request_search/search_filter_salary_range.png) |
+| No results; filters remain removable | [Empty results and recovery](../images/tuition_request_search/search_empty_results.png) |
+| Nguyễn Văn A | [Public profile and verified reviews](../images/tuition_request_search/tutor_profile_modal.png) |
+| Trần Thị B | [Public profile and verified reviews](../images/tuition_request_search/tutor_profile_female_top_rated.png) |
+| Signed-in trial action | [Coordination handoff, without a booking wizard](../images/tuition_request_search/trial_coordination_handoff.png) |
 
----
+The trial action preserves the selected tutor and authentication context. It does not create an appointment or assign a class. Subsequent coordination and fee settlement belong to UC-17/UC-18.
 
-#### 3.2.2. Screen 2: Detailed Tutor Profile & Verified Ratings (`UC-SRCH-02`)
+#### 3.2.3. Request Creation & Learning Availability (UC-14)
 
-##### Case 2.1: Detailed Profile - Tutor Nguyễn Văn A (HCMUS)
-* **Description:** Public tutor profile displaying administrative trust badges, verified GPA 3.8/4.0, Olympic medals, parent feedback ratings, and direct trial booking CTA.
-![Figure 2.1: Detailed Profile - Tutor Nguyễn Văn A](../images/tuition_request_search/tutor_profile_modal.png)
+The form uses three validated steps: class information, learning availability, then full review. Prices, learning format, private address, notes and all day/time selections appear before publishing. Fixed and flexible options allow distinct **24-hour HH:mm** ranges per selected day. A user must explicitly confirm publishing; retries never invent a successful response.
 
-##### Case 2.2: Detailed Profile - Tutor Trần Thị B (FTU - Top Rated 5.0)
-* **Description:** Detailed profile of FTU tutor with IELTS 8.0, national prize credentials, and verified parent reviews.
-![Figure 2.2: Detailed Profile - Tutor Trần Thị B](../images/tuition_request_search/tutor_profile_female_top_rated.png)
+![Fixed schedule inside the shared 720 px form shell](../images/tuition_request_search/post_tuition_request_schedule.png)
 
----
+| Case | Evidence |
+| --- | --- |
+| Step 1: subject, level, price, location and notes | [Request information](../images/tuition_request_search/request_information.png) |
+| Required-field and price validation | [Linked error summary](../images/tuition_request_search/request_validation_errors.png) |
+| One fixed day | [One session](../images/tuition_request_search/schedule_fixed_1_session.png) |
+| Two fixed days | [Two sessions](../images/tuition_request_search/schedule_fixed_2_sessions.png) |
+| Three days with independent hours | [Three sessions](../images/tuition_request_search/schedule_fixed_3_sessions.png) |
+| No fixed day selected | [Selection warning](../images/tuition_request_search/schedule_fixed_zero_validation.png) |
+| Four flexible days with editable hours | [Flexible availability](../images/tuition_request_search/schedule_flexible_slots.png) |
+| No flexible day selected | [Selection warning](../images/tuition_request_search/schedule_flexible_zero_validation.png) |
+| End time before start time | [Time-range error](../images/tuition_request_search/schedule_invalid_time.png) |
+| Step 3: complete information before publishing | [Review](../images/tuition_request_search/request_review.png) |
+| Recorded request after explicit publishing | [Published request](../images/tuition_request_search/request_published.png) |
+| Unsaved changes on navigation/cancel | [Keep editing or discard](../images/tuition_request_search/request_discard_confirmation.png) |
+| Save failure retains safe input | [Failure state](../images/tuition_request_search/request_load_failure.png) |
+| Uncertain submission; status check before retry | [Unknown outcome](../images/tuition_request_search/request_outcome_unknown.png) |
 
-#### 3.2.3. Screen 3 & 4: Tuition Request & Scheduling Models (`UC-REQ-01` & `UC-REQ-02`)
+#### 3.2.4. Applicant Queue, Class Board & Tutor Applications (UC-15 / UC-16)
 
-##### Case 3.1: Post Tuition Request Overview & Fixed Schedule
-* **Description:** Tuition request publishing form with the dual scheduling mode selector (**Lịch cố định hàng tuần** vs. **Ca rảnh linh hoạt**).
-![Figure 3.1: Post Tuition Request Overview](../images/tuition_request_search/post_tuition_request_schedule.png)
+The Learner selects a candidate and sees **Chờ gia sư xác nhận**. Selection alone does not assign the class. During a postpaid trial, reserve applicants stay pending. **Đã giao lớp** is a recorded fixture after payment reconciliation, with reserve closure/notification copy; the Learner has no button that bypasses UC-17/UC-18.
 
-##### Case 3.2: Fixed Recurring Schedule - 1 Session per Week
-* **Description:** Learner selects exactly 1 day per week (Thứ 4: 18:00 - 20:00). The dynamic rule banner validates the selection immediately: *"Gia sư ứng tuyển sẽ chọn ngày này để học thử"*.
-![Figure 3.2: Fixed Schedule 1 Session per Week](../images/tuition_request_search/schedule_fixed_1_session.png)
+![Trial in progress with preserved reserve applicants](../images/tuition_request_search/candidate_applications_queue.png)
 
-##### Case 3.3: Fixed Recurring Schedule - 2 Sessions per Week
-* **Description:** Learner selects 2 days per week (Thứ 3 & Thứ 5: 18:30 - 20:30). Dynamic rule banner updates to: *"Gia sư ứng tuyển sẽ chọn 1 trong 2 ngày đầu tiên gần nhất trong lịch này để tiến hành học thử"*.
-![Figure 3.3: Fixed Schedule 2 Sessions per Week](../images/tuition_request_search/schedule_fixed_2_sessions.png)
+| Case | Evidence |
+| --- | --- |
+| Recorded assignment and closed reserve applications | [Assigned state](../images/tuition_request_search/candidate_confirm_assigned.png) |
+| Tutor browsing public open classes | [Class board](../images/tuition_request_search/tutor_mode_class_board.png) |
+| Confirm application before sending | [Application confirmation](../images/tuition_request_search/tutor_apply_confirmation.png) |
+| Submitted application visible once, pending review | [My Applications](../images/tuition_request_search/tutor_applications.png) |
 
-##### Case 3.4: Fixed Recurring Schedule - 3 Sessions per Week (Independent Daily Hours)
-* **Description:** Demonstrates independent time selection per day without forcing identical hours (Thứ 2: 17:30 - 19:30, Thứ 4: 18:00 - 20:00, Thứ 6: 19:30 - 21:30).
-![Figure 3.4: Fixed Schedule 3 Sessions with Independent Hours](../images/tuition_request_search/schedule_fixed_3_sessions.png)
+#### 3.2.5. Header, Identity, Session & Calendar Cases
 
-##### Case 3.5: Fixed Recurring Schedule - Zero-Day Validation Warning
-* **Description:** Error state when no day is selected. Banner transforms into an amber warning alert prompting the user to select at least 1 study day before submission.
-![Figure 3.5: Fixed Schedule Zero-Day Validation Warning](../images/tuition_request_search/schedule_fixed_zero_validation.png)
+One shared outer layout owns Header, Main, Footer and the body-level modal portal. Public, Learner, Tutor and Admin navigation comes from a single feature navigation map. Account, Tutor profile and verification are distinct destinations. Messages, transactions and other-module screens show appropriate empty/handoff states rather than false success notifications.
 
-##### Case 3.6: Flexible Free Slots Matrix (Ca rảnh linh hoạt)
-* **Description:** 7-day open matrix without rigid shift hours. Learner selects 4 available slots (T3 tối, T5 tối, T7 sáng, CN sáng). The rule banner displays the 24-hour tutor reporting obligation following the first trial lesson.
-![Figure 3.6: Flexible Free Slots Matrix](../images/tuition_request_search/schedule_flexible_slots.png)
+![UC-11 displays recorded appointments and Learner availability without editing controls](../images/tuition_request_search/calendar_view_tutor.png)
 
-##### Case 3.7: Flexible Free Slots - Zero-Slot Validation Warning
-* **Description:** Validation state when 0 free slots are selected in flexible mode. Prevents request posting until at least 1 slot is chosen.
-![Figure 3.7: Flexible Slots Zero-Slot Validation Warning](../images/tuition_request_search/schedule_flexible_zero_validation.png)
+| Case | Evidence |
+| --- | --- |
+| Account menu uses Anh Võ's name and separates destinations | [Account menu](../images/tuition_request_search/account_menu.png) |
+| Account information leaves unrelated main links unselected | [Account destination](../images/tuition_request_search/account_destination.png) |
+| Unverified applicant attempts Tutor Mode | [Eligibility explanation](../images/tuition_request_search/unverified_tutor_blocked.png) |
+| Learner calendar | [Recorded calendar](../images/tuition_request_search/calendar_view_learner.png) |
+| No appointments in selected week | [Empty calendar](../images/tuition_request_search/calendar_empty.png) |
+| Session loading with no private form | [Loading](../images/tuition_request_search/session_loading.png) |
+| Expired session on a private URL | [Expiry and sign-in protection](../images/tuition_request_search/session_expired.png) |
+| Admin header without a role/area toggle | [Admin navigation](../images/tuition_request_search/admin_header.png) |
 
-##### Case 3.8: Direct Trial Booking with Selected Tutor (Đặt lịch học thử trực tiếp)
-* **Description:** When initiating booking directly from a tutor's profile modal (`UC-SRCH-02`), the system switches context to Direct Trial Booking. A dedicated highlight banner features the selected tutor's credentials (avatar, subject, hourly fee), pre-binds request parameters, and transforms the submission CTA to *"Gửi đề xuất học thử đến gia sư"* instead of broadcasting an open listing.
-![Figure 3.8: Direct Trial Booking with Tutor](../images/tuition_request_search/direct_trial_booking_with_tutor.png)
+#### 3.2.6. Responsive & Accessibility Evidence
 
----
+| Case | Evidence |
+| --- | --- |
+| Public home at 390 px | [Mobile Landing](../images/tuition_request_search/home_guest_mobile.png) |
+| Guest compact navigation | [Guest menu](../images/tuition_request_search/guest_mobile_menu.png) |
+| Tutor compact navigation and account group | [Tutor menu](../images/tuition_request_search/tutor_mobile_menu.png) |
+| Full-viewport sign-in overlay with three reachable actions | [Mobile modal](../images/tuition_request_search/auth_required_mobile.png) |
+| Stacked schedule fields and readable step names | [Mobile form](../images/tuition_request_search/schedule_mobile.png) |
+| Tutor Header at 390 / 768 / 1,024 / 1,440 px | [390](../images/tuition_request_search/tutor_header_390.png), [768](../images/tuition_request_search/tutor_header_768.png), [1024](../images/tuition_request_search/tutor_header_1024.png), [1440](../images/tuition_request_search/tutor_header_1440.png) |
+| Text enlarged to 200%, without page overflow | [Desktop](../images/tuition_request_search/text_zoom_200_desktop.png), [Mobile](../images/tuition_request_search/text_zoom_200_mobile.png) |
 
-#### 3.2.4. Screen 5 & 6: Applicant Queue Management & Reserve Pool (`UC-REQ-03`)
-
-##### Case 4.1: Candidate Queue & Trial Reserve State
-* **Description:** Learner manages applicant tutors. One candidate is actively `In_Trial` (Nguyễn Văn A), while backup candidates remain securely preserved in `Pending` reserve status.
-![Figure 4.1: Candidate Queue & Trial Reserve State](../images/tuition_request_search/candidate_applications_queue.png)
-
-##### Case 4.2: Official Tutor Finalized (`Assigned` Status)
-* **Description:** Learner confirms trial completion and continues officially. The selected tutor becomes `Active Tutor`, class transitions to `Assigned`, and reserve applicants are automatically closed with polite notifications.
-![Figure 4.2: Official Tutor Assigned](../images/tuition_request_search/candidate_confirm_assigned.png)
-
----
-
-#### 3.2.5. Screen 7: Tutor Mode - Class Board (`Bảng tin lớp học - UC-15`)
-
-##### Case 5.1: Tutor Perspective - Browsing Open Classes & Applying
-* **Description:** When switching to Tutor Mode (`Gia sư`), the interface seamlessly updates to show the active Class Board (`Bảng tin lớp học`). Tutors can review open learner requests, examine compensation and availability, and submit an application (`Nộp đơn ứng tuyển - UC-15`) cleanly without alert interruptions or mismatched learner tools.
-![Figure 5.1: Tutor Mode Class Board](../images/tuition_request_search/tutor_mode_class_board.png)
-```
+The reviewer guide and capture manifest distinguish verified interactions from fixture-only business states. Authentication, backend permissions, real emails/payments, durable drafts and cross-module scheduling require their owning implementation; these screenshots demonstrate the prototype UI.
