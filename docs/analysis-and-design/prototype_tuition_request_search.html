@@ -355,8 +355,8 @@
     .filters-bar {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-      gap: 12px;
-      padding: 16px;
+      gap: 14px;
+      padding: 16px 20px;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius-card);
@@ -370,6 +370,7 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--ink);
+      min-width: 0;
     }
     .filters-bar select, .filters-bar input:not([type=range]) {
       min-height: 44px;
@@ -377,13 +378,22 @@
       border-radius: var(--radius-control);
       background: var(--surface);
       padding: 8px 12px;
-      font-size: 16px;
+      font-size: 15px;
       color: var(--ink);
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
     input[type=range] {
       accent-color: var(--accent);
-      min-height: 38px;
+      min-height: 44px;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      margin: 0;
+      cursor: pointer;
     }
 
     /* ==========================================================================
@@ -684,7 +694,10 @@
         </label>
 
         <label>
-          Học phí tối đa: <output id="budget-val">250.000 ₫/buổi</output>
+          <span style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Học phí tối đa</span>
+            <output id="budget-val" style="color:var(--accent); font-weight:700;">250.000 ₫/buổi</output>
+          </span>
           <input type="range" id="filter-budget" min="100000" max="400000" step="25000" value="250000" oninput="document.getElementById('budget-val').value = Number(this.value).toLocaleString('vi-VN') + ' ₫/buổi'">
         </label>
 
@@ -914,10 +927,10 @@
           <div style="border-top:1px solid var(--line); padding-top:20px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <div>
-                <h2 style="font-size: 20px;">2. Chọn ca rảnh hàng tuần (UC-REQ-02)</h2>
+                <h2 style="font-size: 20px;">2. Chọn ca rảnh hàng tuần</h2>
                 <p style="font-size:13px; color:var(--muted);">Quy tắc hệ thống: Người học bắt buộc chọn <strong>tối thiểu 2 ca rảnh/tuần</strong> để gia sư đề xuất lịch thử.</p>
               </div>
-              <button class="btn" style="font-size:12px; min-height:36px; padding:0 10px;" onclick="resetSlots()">Đặt lại</button>
+              <button class="btn" style="font-size:13px; font-weight:700; min-height:36px; padding:6px 16px; white-space:nowrap;" onclick="resetSlots()">Đặt lại</button>
             </div>
 
             <div class="matrix-wrap">
@@ -999,8 +1012,8 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
           <div>
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
-              <h2 style="font-size: 24px;">Lớp Toán 12 - Luyện thi THPT Quốc gia (#REQ-2026-108)</h2>
-              <span class="queue-status status-trial" id="class-status-badge">Đang học thử (In_Trial)</span>
+              <h2 style="font-size: 24px;">Lớp Toán 12 - Luyện thi THPT Quốc gia</h2>
+              <span class="queue-status status-trial" id="class-status-badge">Đang học thử</span>
             </div>
             <div style="font-size:13px; color:var(--muted);">
               Địa chỉ: Phường 4, Quận 5, TP.HCM · Thù lao: 200.000 ₫/buổi (2 buổi/tuần) · Lịch rảnh: Tối T3, Tối T5, Sáng T7, Sáng CN
@@ -1059,7 +1072,7 @@
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
               <strong style="font-size:16px;">Trần Thị B</strong>
-              <span class="queue-status status-pending" id="cand-2-status">Chờ dự phòng (Pending)</span>
+              <span class="queue-status status-pending" id="cand-2-status">Chờ dự phòng</span>
               <span class="rating">★ 5.0 (12)</span>
             </div>
             <div style="font-size:13px; color:var(--muted); margin-top:2px;">
@@ -1080,7 +1093,7 @@
           <div>
             <div style="display:flex; align-items:center; gap:8px;">
               <strong style="font-size:16px;">Lê Hoàng C</strong>
-              <span class="queue-status status-pending" id="cand-3-status">Chờ dự phòng (Pending)</span>
+              <span class="queue-status status-pending" id="cand-3-status">Chờ dự phòng</span>
               <span class="rating">★ 4.8 (9)</span>
             </div>
             <div style="font-size:13px; color:var(--muted); margin-top:2px;">
@@ -1206,13 +1219,13 @@
 
     function confirmOfficialClass() {
       if (confirm('Xác nhận hoàn thành học thử và tiếp tục học chính thức với gia sư Nguyễn Văn A?\n\nLớp sẽ chuyển sang trạng thái Assigned. Các đơn ứng tuyển dự phòng còn lại sẽ được đóng và gửi thư cảm ơn tự động.')) {
-        document.getElementById('class-status-badge').textContent = 'Đã chốt gia sư (Assigned)';
+        document.getElementById('class-status-badge').textContent = 'Đã chốt gia sư';
         document.getElementById('class-status-badge').className = 'queue-status status-assigned';
         document.getElementById('cand-1-status').textContent = 'Gia sư chính thức';
         document.getElementById('cand-1-status').className = 'queue-status status-assigned';
-        document.getElementById('cand-2-status').textContent = 'Đã đóng đơn (Closed)';
+        document.getElementById('cand-2-status').textContent = 'Đã đóng đơn';
         document.getElementById('cand-2-status').className = 'queue-status';
-        document.getElementById('cand-3-status').textContent = 'Đã đóng đơn (Closed)';
+        document.getElementById('cand-3-status').textContent = 'Đã đóng đơn';
         document.getElementById('cand-3-status').className = 'queue-status';
         alert('THÀNH CÔNG!\n1. Lớp chuyển sang trạng thái Assigned.\n2. Gia sư Nguyễn Văn A trở thành Active Tutor của lớp.\n3. Đã tự động gửi email cảm ơn đến 2 ứng viên còn lại trong hàng đợi dự phòng.');
       }
