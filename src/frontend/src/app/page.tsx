@@ -516,7 +516,7 @@ function HomeContent() {
           </div>
           <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <Users className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span className="whitespace-nowrap">Phụ huynh & Gia sư 1 tài khoản</span>
+            <span className="whitespace-nowrap">1 tài khoản, linh hoạt 2 vai trò</span>
           </div>
           <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#214aa5] shrink-0" />
