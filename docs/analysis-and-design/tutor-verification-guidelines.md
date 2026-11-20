@@ -24,6 +24,8 @@ Hệ thống kiểm tra tính đầy đủ của hồ sơ. Admin đánh giá n�
 
 **Khi kê khai kinh nghiệm giảng dạy:** ứng viên thuộc nhóm giáo viên/người đi làm/ứng viên khác phải bổ sung nơi dạy, thời gian dạy (từ tháng/năm đến tháng/năm hoặc đang giảng dạy) và tệp xác nhận, hợp đồng hoặc tài liệu tương đương hỗ trợ thông tin đã khai. Nếu không kê khai kinh nghiệm, mục này không bắt buộc.
 
+Kinh nghiệm công khai chỉ lấy từ nội dung đã kê khai và được duyệt. Hồ sơ chưa kê khai hiển thị “Chưa kê khai kinh nghiệm giảng dạy”; hệ thống không tự thêm số năm hoặc nội dung kinh nghiệm mẫu.
+
 Trong cùng một mục, “hoặc” là các lựa chọn thay thế; các mục bắt buộc khác nhau đều phải được cung cấp. Chỉ nộp thẻ học sinh/sinh viên không thay thế được mục tài liệu học tập hoặc CCCD hai mặt.
 
 ## 3. Quy cách tệp và kiểm tra trước khi gửi
@@ -47,6 +49,10 @@ Admin đối chiếu CCCD hai mặt với thông tin đã khai, kiểm tra tài 
 Giấy tờ thay thế, môn dạy, khối/cấp học, kinh nghiệm, phần giới thiệu, phương pháp và điểm mạnh cần được xét duyệt trước khi công khai bản cập nhật. Quy tắc này áp dụng cả khi chỉ sửa một trường lẫn khi sửa nhiều trường cùng lúc. Trong thời gian chờ duyệt hoặc khi bản cập nhật bị từ chối, trạng thái Đã xác minh và các nội dung công khai đã duyệt vẫn có hiệu lực. Trang trạng thái hiển thị riêng xác minh hiện tại và yêu cầu cập nhật, kèm phản hồi và thời điểm quyết định.
 
 Học phí mong muốn, hình thức dạy và khu vực dạy được cập nhật ngay sau khi lưu hợp lệ, kể cả khi lần lưu đó có cả nội dung cần duyệt. Chỉ dạy trực tuyến thì khu vực không áp dụng; có dạy trực tiếp thì phải cung cấp khu vực. Khi Admin chấp thuận, hệ thống công khai đầy đủ các trường đã duyệt trước khi kết thúc bản chờ; không dùng bản chờ cũ để ghi đè học phí, hình thức hoặc khu vực vừa được cập nhật hợp lệ sau đó. Từ chối giữ nguyên nội dung chuyên môn đã được duyệt trước đó.
+
+Khi đã có bản cập nhật chờ duyệt, gia sư được chỉnh tiếp cùng bản đó. Màn chỉnh sửa mở lại nội dung chuyên môn đã gửi gần nhất và giữ các minh chứng đã nộp. Lưu thay đổi chuyên môn cập nhật phiên bản xét duyệt; chỉ sửa học phí, hình thức hoặc khu vực không xóa hay đặt lại bản chờ. Bỏ phần đang sửa chưa lưu không hủy nội dung đã gửi. Nếu đổi môn đề nghị lần nữa, giữ các tệp trước đó và bổ sung minh chứng phù hợp với môn mới trước khi duyệt.
+
+Thay giấy tờ và sửa thông tin giảng dạy dùng chung một bản cập nhật đang chờ, không ghi đè mất nội dung của nhau. Admin xét đúng phiên bản mới nhất và áp dụng đủ thông tin chuyên môn được duyệt, kể cả khi chúng được gửi kèm giấy tờ thay thế. Nội dung chưa lưu không nằm trong phiên bản xét duyệt.
 
 ## 6. Quyền xem giấy tờ
 
