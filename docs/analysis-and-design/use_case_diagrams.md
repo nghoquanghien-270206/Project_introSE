@@ -48,6 +48,7 @@ flowchart LR
     subgraph Boundary ["TutorBridge Platform Boundary"]
         direction TB
         subgraph Sub1 ["1. Authentication & Roles (Quang Hiển)"]
+            HOME01(["UC-26 (HOME-01): Public Landing & Role-Based Entry"])
             UC01(["UC-01: Register with Email OTP"])
             UC02(["UC-02: Sign In"])
             UC03(["UC-03: Sign Out"])
@@ -59,7 +60,7 @@ flowchart LR
         subgraph Sub2 ["2. Tutor Onboarding & Schedule (Trọng Nhân)"]
             UC07(["UC-07: Submit Tutor Verification"])
             UC09(["UC-09: Audit Tutor Credentials"])
-            UC11(["UC-11: Manage Availability & Calendar"])
+            UC11(["UC-11: View Calendar"])
         end
 
         subgraph Sub3 ["3. Search & Class Board (Anh Võ)"]
@@ -87,12 +88,14 @@ flowchart LR
     end
 
     %% Guest associations
+    G --- HOME01
     G --- UC01
     G --- UC02
     G --- UC04
     G --- UC12
 
     %% Learner associations
+    L --- HOME01
     L --- UC02
     L --- UC03
     L --- UC06
@@ -105,6 +108,7 @@ flowchart LR
     L --- UC24
 
     %% Tutor associations (Tutor applies for class, does NOT post tuition request)
+    T --- HOME01
     T --- UC02
     T --- UC03
     T --- UC05
@@ -139,6 +143,8 @@ flowchart LR
 
 ### 4.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
 
+`HOME-01` supports public browsing without authentication. Sign-in, registration, sign-out and eligible mode switching are optional extensions. Protected role entry preserves the destination through the shared `SignInRequired` modal; navigation does not submit the intended action automatically. See the [condensed HOME-01 specification](use_case_model.md#511-home-01--public-landing--role-based-entry).
+
 ```mermaid
 flowchart LR
     ActorGuest["Guest"]
@@ -148,6 +154,8 @@ flowchart LR
     ActorEmail["Email Service"]
 
     subgraph SubsystemAuth ["Boundary: Authentication & Account Management"]
+        HOME01(["UC-26 (HOME-01): Public Landing & Role-Based Entry"])
+        HOME01_Protected(["Protected Role Entry: SignInRequired"]):::extended
         UC01(["UC-01 (AUTH-01): Register Account"])
         UC01_OTP(["Send 6-Digit Email OTP"]):::included
         UC02(["UC-02 (AUTH-02): Sign In"])
@@ -161,6 +169,9 @@ flowchart LR
         UC06(["UC-06 (AUTH-06): Manage Account Details"])
     end
 
+    ActorGuest --- HOME01
+    ActorUser --- HOME01
+    ActorTutor --- HOME01
     ActorGuest --- UC01
     ActorGuest --- UC02
     ActorGuest --- UC04
@@ -172,6 +183,14 @@ flowchart LR
     ActorAdmin --- UC03
 
     %% Relationships
+    UC01 -.->|«extend»: guest chooses registration| HOME01
+    UC02 -.->|«extend»: guest chooses sign-in| HOME01
+    UC03 -.->|«extend»: user chooses sign-out| HOME01
+    UC05 -.->|«extend»: eligible tutor switches mode| HOME01
+    HOME01_Protected -.->|«extend»: guest starts protected action| HOME01
+    HOME01_Protected -.->|Preserve next=/tutor/profile| TutorEntry["UC-07: Tutor Onboarding"]
+    HOME01_Protected -.->|Preserve next=/requests/new| LearnerEntry["UC-14: Post Tuition Request"]
+    HOME01_Protected -.->|Preserve selected tutor destination| TutorCardEntry["Tutor-card trial action"]
     UC01 -.->|«include»| UC01_OTP
     UC01_OTP -.-> ActorEmail
 
@@ -194,6 +213,7 @@ flowchart LR
 > **Clarifications (Peer Review):**
 > - **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
 > - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors propose compatible trial slots accordingly (`UC-17`). Subsequent official teaching schedules are negotiated and finalized privately between Tutor and Learner.
+> - **View Calendar (`UC-11`):** Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`. UC-11 does not edit availability or submit schedule changes. Eligible actions hand off to `UC-17`.
 
 ```mermaid
 flowchart LR
@@ -208,7 +228,7 @@ flowchart LR
         UC09(["UC-09 (TUT-03): Review & Audit Credentials"])
         UC09_Reject(["Reject with Feedback"]):::extended
         UC10(["UC-10 (TUT-04): Manage Teaching Profile"])
-        UC11(["UC-11 (TUT-05): Manage Availability & Calendar"])
+        UC11(["UC-11 (TUT-05): View Calendar"])
     end
 
     ActorUser --- UC07
@@ -220,6 +240,8 @@ flowchart LR
     %% Relationships
     UC07 -.->|«include»| UC07_Upload
     UC09_Reject -.->|«extend»| UC09
+    UC11 -.->|Reads Learner availability| AvailabilitySource["UC-14 / UC-REQ-02: Learner Availability"]
+    UC11 -.->|Eligible schedule action| ScheduleAction["UC-17: Schedule Reporting & Confirmation"]
 
     classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
     classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;

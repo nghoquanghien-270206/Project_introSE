@@ -4,7 +4,7 @@
 > **Sprint:** Sprint 3 (PA3 - 2nd Submission)  
 > **Date:** 16/11/2026  
 
-This document tracks all modifications, enhancements, and corrections made to the project deliverables for **Project Assignment 3 (PA3)** compared to the previous **PA2** submission, strictly addressing Instructor and Teaching Assistant (TA) feedback.
+This document tracks modifications, enhancements, and corrections made to the project deliverables for **Project Assignment 3 (PA3)** compared to the previous **PA2** submission, including Instructor and Teaching Assistant (TA) feedback and subsequent use-case alignment.
 
 ---
 
@@ -17,6 +17,13 @@ This document tracks all modifications, enhancements, and corrections made to th
 
 ## Section B: Detailed Vision Document (2nd Submission)
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
+
+### Use-Case Alignment · 21/11/2026
+* Renamed **UC-11 / TUT-05** to **View Calendar** in the inventory, diagrams and traceability matrix. Revised Key Relationships to read appointments and Learner availability from UC-14 / UC-REQ-02, reference applications from UC-15, and hand off eligible schedule actions to UC-17. Calendar viewing does not manage availability or submit schedule changes.
+* Added a condensed **HOME-01 · Public Landing & Role-Based Entry** specification under the Authentication subsystem in `use_case_model.md`, preserving Nguyễn Hồ Quang Hiển's author/editor and Ức Nguyễn Anh Võ's reviewer attribution.
+* Assigned **UC-26** to HOME-01 without renumbering existing use cases, and updated ownership, subsystem scope, diagrams and requirement traceability accordingly.
+* Updated Vision sections 1.2 and 5.1.1 for public orientation, four trust commitments, protected role entry, preserved authentication destinations and Header session states; clarified View Calendar in section 5.1.4.
+* This update is limited to `use_case_diagrams.md`, `use_case_model.md`, the current `vision_document.md`, and `Changes.md`.
 
 ### 1. Authentication Flow & Email OTP Clarification (Section 1.2, 3.3, 5.1.1 & NFR-08)
 * **Previous State (PA2):** 

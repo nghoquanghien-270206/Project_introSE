@@ -17,6 +17,7 @@ However, both sides face big issues with the current options:
 * **Student tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with vague refund policies if the class is cancelled early.
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
+* **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
 * **Verified Tutor Profiles:** Admins check student cards and qualifications before publishing any tutor profile.
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and post tuition requests.
 * **Fair Fees & 30-Day Insurance:** Tutors choose between a 30% prepaid commission (direct class assignment without trial) or a 35% postpaid option with a 100,000 VND commitment deposit (reimbursed upon timely fee payment within 24 hours of first lesson confirmation). If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest under the 30-Day Class Insurance policy.
@@ -151,7 +152,13 @@ TutorBridge is an online web application that connects learners and tutors direc
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 5.1.1. Authentication & Dual-Role Switching
+The public Landing Page (`/`, **HOME-01 / UC-26**) introduces TutorBridge to guests and authenticated Learners or Tutors. It presents featured verified tutors, recent open classes and four trust commitments: Student Card Verification with curated academic records, 30-Day Tuition Insurance based on delivered lessons, one account with two roles, and a 24/7 Smart AI Assistant.
+
 This feature allows users to register an account using Email & Password with mandatory 6-digit **Email OTP** verification to confirm their email address before activation, or sign in directly with Google OAuth 2.0. Existing users log in using Email & Password or Google sign-in, and can easily recover forgotten passwords via automated email reset links. Once logged in, verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar using a single account without creating multiple credentials. We need this because email OTP is free, reliable, eliminates external SMS gateway fees, and university students often tutor one subject while hiring a tutor for another.
+* Provide public navigation (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), a single guest **Đăng nhập** button, and Hero actions **Trở thành gia sư** and **Đăng yêu cầu học**.
+* Protect guest Hero actions and tutor-card **Đặt học thử** actions with `SignInRequired`, offering sign-in, registration or cancellation. Preserve the valid local destination (`/tutor/profile`, `/requests/new`, or the selected tutor destination) through authentication and required verification, then recheck permissions and resume without duplicate entry or automatic submission. Closing the modal restores page context and trigger focus.
+* Return Header sign-in users to the Landing Page with an authenticated **Tài khoản** menu (name, avatar and navigation links) and the dual-role switcher for eligible tutors. Sign-out clears the session and restores the guest page. Existing administrator sign-in routing remains `/admin`.
+* Follow the shared 1,200 px layout and responsive Trust Bar; see the [condensed HOME-01 specification](../analysis-and-design/use_case_model.md#511-home-01--public-landing--role-based-entry) for the detailed flow and presentation requirements.
 * Register with Email & Password with automated 6-digit Email OTP sent for account activation.
 * Secure login via Email & Password or 1-click Google OAuth 2.0.
 * Recover forgotten passwords through automated email reset links.
@@ -174,6 +181,8 @@ Learners can filter tutors by subject, grade level, district, and hourly budget,
 * Hold multiple tutor applications in a queue until one tutor confirms the class, then automatically send email notifications to the remaining applicants that the class has been taken.
 
 #### 5.1.4. Class Confirmation, Schedule Reporting & Assignment
+**View Calendar (UC-11 / TUT-05)** lets verified Tutors read recorded appointments, dates, times and statuses, and Learner availability published through **UC-14 / UC-REQ-02**, with applications originating in **UC-15**. UC-11 displays calendar information and hands off eligible schedule actions to **UC-17**. Calendar viewing does not edit availability, submit schedule changes or confirm class assignment.
+
 The platform eliminates complex in-app trial booking mechanisms. Instead, scheduling coordination and class assignment follow a clear, accountable protocol depending on the tutor's selected fee settlement plan:
 1. **Postpaid Plan (35% Commission + 100,000 VND Commitment Deposit - Pilot Window):**
    * Upon paying the 100,000 VND commitment deposit via VietQR, the platform releases the learner's contact details to the tutor.
