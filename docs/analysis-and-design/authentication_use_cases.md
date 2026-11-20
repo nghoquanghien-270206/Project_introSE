@@ -56,8 +56,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 1. The visitor views the Public Landing Page within the shared 1,200 px container. The sticky Header displays the brand logo on the left, public area navigation in the center (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), and a single primary **Đăng nhập** button on the far right.
 2. The visitor reviews the Hero Section presenting two balanced, role-specific action buttons:
-   - Primary Blue: **Đăng yêu cầu học** (Learner action).
-   - Secondary White: **Trở thành gia sư** (Tutor recruitment action).
+   - Primary Blue: **Trở thành gia sư** (Tutor recruitment action).
+   - Secondary White: **Đăng yêu cầu học** (Learner action).
 3. The visitor reviews the 4 Trust Commitments (Trust Bar) rendered in a responsive CSS Grid:
    - 100% Student Card Verification (curated academic records).
    - 30-Day Tuition Insurance (fair compensation based on delivered lessons).

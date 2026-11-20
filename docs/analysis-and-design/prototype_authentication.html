@@ -330,8 +330,8 @@ function getPortalPage(key) {
   
   const heroActions = isTutor
     ? '<a href="#classes" class="button">Xem bảng tin lớp</a><a href="#schedule" class="button secondary">Lịch giảng dạy</a>'
-    : '<a href="#tutors" class="button">Khám phá gia sư →</a>' + 
-      '<button type="button" class="button secondary" data-action="require-auth">Đăng yêu cầu học</button>';
+    : '<button type="button" class="button" data-action="become-tutor">Trở thành gia sư →</button>' + 
+      '<button type="button" class="button secondary" data-action="post-request">Đăng yêu cầu học</button>';
 
   const trustBar = '<section class="trust-bar-line">' +
     '<div class="trust-line-items">' +
@@ -562,9 +562,17 @@ document.querySelector('#portal-shell').addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const name = button.dataset.action;
-  if (name === 'require-auth') {
+  if (name === 'become-tutor') {
     if (hasSession) return go('application');
     requestSignIn('application','Bạn cần đăng nhập để đăng ký làm gia sư.');
+  }
+  if (name === 'post-request') {
+    if (hasSession) return go('my-requests');
+    requestSignIn('my-requests','Bạn cần đăng nhập để đăng yêu cầu học mới.');
+  }
+  if (name === 'require-auth') {
+    if (hasSession) return go('application');
+    requestSignIn('application','Bạn cần đăng nhập để tiếp tục.');
   }
 });
 dialog.addEventListener('close', () => { if (dialog.returnValue === 'discard') { pendingAvatar = ''; privateDraft = null; go('account'); } });
