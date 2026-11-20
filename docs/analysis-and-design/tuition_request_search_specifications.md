@@ -103,7 +103,7 @@ This dual workflow eliminates the previous restriction requiring at least two ri
 | Step | Actor Action | System Response |
 | :---: | :--- | :--- |
 | **1** | The Learner reaches the **"Weekly Schedule & Availability"** section of the tuition form. | Displays the schedule configuration widget allowing the Learner to choose between two modes: **Option A (Fixed Recurring Schedule)** and **Option B (Flexible Free Slots to Arrange)**. |
-| **2** | **Option A (Fixed Recurring Schedule):** The Learner selects days of the week (e.g., Tuesday & Thursday) and specifies session hours via custom time pickers or presets (e.g., 18:30 - 20:30). | Validates that start time precedes end time and session duration meets platform standards (default 90-120 mins). Displays fixed schedule badge: *"✓ Fixed recurring schedule set: T3 & T5 (18:30 - 20:30). Tutor selects 1 of the earliest 2 days for trial lesson"*. |
+| **2** | **Option A (Fixed Recurring Schedule):** The Learner selects days of the week (e.g., Tuesday & Thursday) and specifies session hours for each day independently via side-by-side time pickers or presets (e.g., T3: 18:30 - 20:30, T5: 18:30 - 20:30, preventing forced identical times across days). | Validates that start time precedes end time and session duration meets platform standards (default 90-120 mins). Dynamically updates the fixed schedule rule banner: *"✔ QUY TẮC LỊCH CỐ ĐỊNH: Bạn đã chọn 2 buổi/tuần (Thứ 3: 18:30 - 20:30, Thứ 5: 18:30 - 20:30). Gia sư ứng tuyển sẽ chọn 1 trong 2 ngày đầu tiên gần nhất trong lịch này để tiến hành học thử."*. |
 | **3** | **Option B (Flexible Free Slots):** Alternatively, the Learner selects open time slots across the 7-day matrix to give candidate tutors flexibility. | Validates selected available hours and displays status badge: *"✓ Flexible availability set: Tutor proposes trial time and is obligated to report the agreed fixed schedule within 24h post-trial"*. |
 | **4** | The Learner sets the preferred duration per session (default: 90 minutes or 120 minutes). | Automatically binds session duration to the selected slots. |
 | **5** | The Learner clicks **"Save Schedule Configuration"** to confirm. | Stores the schedule preference array in the parent form and advances to the next step. |
@@ -144,7 +144,9 @@ This dual workflow eliminates the previous restriction requiring at least two ri
 * **Secondary Actors:** Tutor, External Email Service
 
 #### 2. Brief Description
-When multiple verified tutors apply for an open tuition request on the Class Board, the platform holds their applications in an organized candidate queue with status `Pending`. The Learner reviews the applicants' verified profiles, compares teaching rates, and selects one candidate to schedule a trial lesson. During the trial period, the class status transitions to `In_Trial`, while the remaining applications are preserved in `Pending` status in the reserve queue. Only after both parties successfully complete the trial lesson and mutually confirm to proceed with official ongoing classes does the class transition to `Assigned`, at which point the remaining pending applications are closed and polite notification emails are dispatched.
+When multiple verified tutors apply for an open tuition request on the Class Board, the platform holds their applications in an organized candidate queue with status `Pending`. The Learner reviews the applicants' verified profiles, compares teaching rates, and selects one candidate to connect. 
+* If the tutor chooses the **Prepaid 30% Plan**, the tutor settles the fee upfront via VietQR: the class is **immediately Assigned** (`Đã giao lớp`) with **NO trial lesson**, and automated notification emails are dispatched immediately to all pending reserve tutors.
+* If the tutor chooses the **Postpaid 35% Plan**, the tutor places a 100,000 VND commitment deposit to unlock contact info, coordinates directly with the learner to arrange the first trial lesson, and reports the schedule (recurring days + trial date/time) to the center within 24 hours. During the trial period, other applications remain safely preserved in `Pending` status in the reserve queue. Following the trial, within 24 hours the tutor confirms continuation (settling the 35% fee in a 15-minute window to trigger `Assigned` status, 100k deposit refund within 24h, and email notifications to pending tutors) or cancels with a mandatory reason.
 
 #### 3. Preconditions
 1. The Learner has an active tuition request on the Class Board with status `Available`.
@@ -157,13 +159,13 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to **"My Requests"** (`Yêu cầu của tôi`) and selects a request showing an **"Applications Received"** badge (e.g., *"3 Tutors Applied"*). | Displays the applicant queue listing candidate summary cards (tutor avatar, full name, university, major, GPA/ratings, proposed hourly rate, and profile link). |
 | **2** | The Learner clicks **"View Profile"** on an applicant card. | Opens the tutor's verified profile modal (`UC-SRCH-02`) showcasing verified badges, past parent reviews, and credentials. |
-| **3** | The Learner evaluates the applicants and clicks **"Select for Trial Lesson"** on the preferred candidate's card. | Displays a confirmation modal explaining the trial matching protocol: *"Tutor [Name] will be invited to conduct a trial lesson. Other candidate applications will remain on hold in reserve during the trial period."* |
-| **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's schedule configuration (`UC-REQ-02`) to the tutor. For fixed schedules, the tutor selects 1 of the earliest 2 days for the trial; for flexible slots, the tutor proposes a time and is bound to report the finalized recurring schedule within 24h post-trial. |
-| **5** | The System holds all remaining candidate applications in `Pending` state. | Keeps remaining applications active in reserve; other tutors see an informational status: *"Class in trial lesson. Your application is on hold in reserve queue."* |
-| **6** | The trial lesson is conducted. Both Learner and Tutor confirm on the platform to proceed with ongoing classes. | System prompts both sides for mutual confirmation of the match. |
-| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, records the official recurring schedule (mandatory reporting by tutor within 24h for flexible classes), updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 15-minute QR payment session grace period, 35% fee settlement, and deposit reimbursement). |
-| **8** | The System closes the reserve application queue. | Updates all remaining applications from `Pending` to `Closed_Unselected`. |
-| **9** | The System dispatches automated email notifications. | Sends courteous automated emails to unselected applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned after a successful trial. You can explore new opportunities on the Class Board."* |
+| **3** | The Learner selects a preferred candidate to proceed. | Displays matching confirmation. The candidate tutor selects their fee settlement plan (`UC-18`): **30% Prepaid** or **35% Postpaid (+ 100k Deposit)**. |
+| **4** | **Branch A – 30% Prepaid Plan (No Trial):** The tutor settles the 30% fee immediately via VietQR. | System verifies payment, **immediately assigns the class** (`Assigned`), sends automated notification emails to all other applicant tutors in the reserve queue holding `Pending` status that the class has been assigned, and releases contact details for direct regular teaching under 30-Day Insurance. Flow ends at Step 9. |
+| **5** | **Branch B – 35% Postpaid Plan (With Direct Trial Arrangement):** The tutor pays a 100,000 VND commitment deposit via VietQR. | Releases learner contact details. Class transitions to `In_Trial`. System starts the **24-hour Schedule Reporting Countdown** (`deposit_paid_at + 24h`). Remaining applications stay on hold in `Pending` reserve status. |
+| **6** | The tutor contacts the learner directly (outside the platform or via in-app chat) to coordinate the first trial session. | Within 24 hours of deposit, the tutor reports back to the center on the platform: (1) Official recurring weekly days, and (2) First trial session exact date and time. |
+| **7** | The trial lesson is conducted. Following the session, the tutor has 24 hours (`first_trial_end_at + 24h`) to confirm continuation with the center. | Tutor clicks **"Confirm Class Continuation"** (or submits cancellation with mandatory reason). |
+| **8** | The tutor agrees to take the class and confirms continuation. | Triggers a dedicated 15-minute dynamic VietQR payment session to settle the 35% fee. Upon payment verification: class status transitions to `Assigned`, the 100,000 VND deposit is automatically scheduled for refund within 24 hours, and remaining reserve applications are closed. |
+| **9** | The System dispatches automated email notifications. | Sends courteous automated emails to all unselected reserve applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned. You can explore new teaching opportunities on the Class Board."* |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. Trial Lesson Unsuccessful or Cancelled (Reserve Queue Activation):**
@@ -203,7 +205,7 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 * **Secondary Actors:** System, Google Gemini AI (Optional Extension)
 
 #### 2. Brief Description
-A Learner or Guest searches for qualified tutors using a multi-criteria filter panel. Filtering criteria include Subject, Grade Level, District/Location, Hourly Budget Range, University, and Minimum Rating. The system displays matching verified tutor cards in real time with pagination (10 items per page when total results exceed 10; without pagination controls when total results ≤ 10), sorting options (Rating: High to Low, Price: Low to High), and quick action links.
+A Learner or Guest searches for qualified tutors using a comprehensive multi-criteria filter panel. Filtering criteria include **Subject** (Toán, Tiếng Anh, Vật lý, Hóa học, Ngữ văn, Sinh học, Tin học), **Grade Level** (Lớp 1-5, Lớp 6-9, Lớp 10, Lớp 11, Lớp 12, Đại học / Khác), **Gender** (Nam, Nữ), **Province/City** (TP. Hồ Chí Minh, Hà Nội, Đà Nẵng, Toàn quốc / Online), and **Salary/Tuition Range** (Dưới 1 triệu, Từ 1 - 2 triệu, Trên 2 - 3 triệu, Trên 3 - 4 triệu, Trên 4 - 5 triệu, Trên 5 triệu). The system provides flexible sorting options: **Default Sorting by Rating** (Đánh giá cao nhất), **Salary: Low to High** (Mức lương từ thấp đến cao), and **Salary: High to Low** (Mức lương từ cao đến thấp). The system displays matching verified tutor cards in real time with pagination rules (10 items per page when total results exceed 10; without pagination controls when total results ≤ 10) and interactive "View Profile" links.
 
 #### 3. Preconditions
 1. The user navigates to the `/tutors` marketplace page.
@@ -213,12 +215,12 @@ A Learner or Guest searches for qualified tutors using a multi-criteria filter p
 ##### 4.1. Basic Flow (Main Success Scenario)
 | Step | Actor Action | System Response |
 | :---: | :--- | :--- |
-| **1** | The user lands on the **Tutor Search Page**. | Displays the search bar, filter sidebar, and default list of top-rated verified tutors with active status badges. |
-| **2** | The user selects filter parameters: **Subject** (e.g., *"English"*), **Grade Level** (e.g., *"IELTS / High School"*), and **District** (e.g., *"District 1, District 3"*). | Immediately filters candidate records matching selected criteria via Supabase indexed queries. |
-| **3** | The user adjusts the **Hourly Budget Slider** (e.g., 150,000 VND - 300,000 VND/hour). | Narrows results to tutors whose advertised rate falls within the selected range. |
-| **4** | The user selects **Sorting Preference** (e.g., *"Highest Rated"* or *"Most Experienced"*). | Re-orders the result set and updates the count banner (e.g., *"Found 18 verified tutors matching your criteria"*). |
-| **5** | The user browses the result cards showing tutor avatar, name, verified university badge, hourly rate, and rating score. | Enables hover cards and vertical scrolling for up to 10 cards per page. Pagination controls appear only when total results exceed 10; if count ≤ 10, all cards display on a single page. |
-| **6** | The user clicks on a tutor card to view detailed specifications. | Invokes `UC-SRCH-02` (View Detailed Tutor Profile). |
+| **1** | The user lands on the **Tutor Search Page**. | Displays the search bar, filter panel, and default list of verified tutors sorted automatically by **Rating: High to Low** (`★ 5.0` to `★ 4.6`) with verified badges and active status. |
+| **2** | The user selects filter parameters: **Subject** (e.g., *"Toán học"*), **Grade Level** (e.g., *"Lớp 12"*), **Gender** (e.g., *"Nam"* or *"Nữ"*), and **Province/City** (e.g., *"TP. Hồ Chí Minh"*). | Dynamically filters candidate records matching the selected parameters in real time. |
+| **3** | The user chooses a **Salary Range** (e.g., *"Từ 1 triệu - 2 triệu"* or *"Trên 2 triệu - 3 triệu"*). | Narrows the candidate results strictly to tutors within the selected tuition fee tier. |
+| **4** | The user selects **Sorting Preference** (e.g., *"Mức lương từ thấp đến cao"*, *"Mức lương từ cao đến thấp"*, or *"Đánh giá cao nhất"*). | Instantly re-orders the result cards and updates the live counter badge (e.g., *"10 kết quả"*, *"3 kết quả"*). |
+| **5** | The user browses the result cards showing tutor avatar, name, verified university badge, tuition rate, and rating score. | Displays responsive cards with full credential badges. Pagination controls appear only when total results exceed 10; if count ≤ 10, all cards display cleanly on a single page. |
+| **6** | The user clicks on **"Xem hồ sơ"** on a tutor card. | Invokes `UC-SRCH-02` (View Detailed Tutor Profile), rendering the selected tutor's full qualifications and review history. |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. No Matching Tutors Found (Zero Results):**
@@ -270,15 +272,15 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 | **3** | The Learner reads the tutor's biography, teaching methodology, subjects taught, and achievements. | Displays formatted Markdown bio, honors, and certificates. |
 | **4** | The Learner scrolls to the **Reviews & Ratings Section**. | Displays average 5-star rating score, breakdown histogram, and chronologically verified reviews left by confirmed learners. |
 | **5** | The Learner checks the tutor's **Teaching Subjects & Hourly Rates**. | Displays the tutor's qualified subjects, grade levels, district coverage, and hourly rates. |
-| **6** | The Learner decides to proceed and clicks **"Book Trial Lesson"** or **"Send Message"**. | Initiates the trial request flow where the Learner submits their own weekly available time slots (minimum 2 distinct days via `UC-REQ-02`) for the tutor to review and confirm a compatible slot, or opens In-App Messaging (`UC-20`). |
+| **6** | The Learner decides to proceed and clicks **"Send Message"** or **"Invite to Class"**. | Launches direct in-app messaging (`UC-20`) to coordinate directly with the tutor, or invites the tutor to apply for one of the learner's active tuition requests on the Class Board (`UC-REQ-01`). |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. Tutor Profile Temporarily Unavailable:**
   * If the tutor has toggled their availability status to `Inactive` or their account is under administrative audit:
   * The system displays: *"This tutor is currently not accepting new students"*.
-  * The booking action is disabled, and the system recommends similar verified tutors.
-* **4.2.2. Unauthenticated User Clicks "Book Trial":**
-  * If a Guest clicks "Book Trial Lesson":
+  * The connection action is disabled, and the system recommends similar verified tutors.
+* **4.2.2. Unauthenticated User Clicks Action:**
+  * If a Guest clicks "Send Message" or "Invite to Class":
   * The system triggers a sign-in modal prompting the user to log in or register with Email OTP before continuing.
 
 #### 5. Postconditions
@@ -316,19 +318,115 @@ flowchart TD
 
 ### 3.2. Prototype Screen Mockups & Visual Artifacts
 
-#### Screen 1: Search & Filter Interface (`UC-SRCH-01`)
-* **Purpose:** Multi-criteria search and filter interface for learners to discover verified university tutors with real-time subject, district, university, and budget filters.
-![Screen 1: Search & Filter Interface](../images/tuition_request_search/search_filter_tutors.png)
+The system prototype captures comprehensive user interaction states, filter scenarios, edge cases, and schedule configurations across all core use cases.
 
-#### Screen 2: Detailed Tutor Profile & Verified Ratings (`UC-SRCH-02`)
-* **Purpose:** Detailed public view of verified student tutor credentials (student ID, verified GPA), biography, teaching levels, verified parent reviews, and trial booking trigger.
-![Screen 2: Detailed Tutor Profile & Reviews](../images/tuition_request_search/tutor_profile_modal.png)
+#### 3.2.1. Screen 1: Multi-Criteria Tutor Search, Filtering & Sorting (`UC-SRCH-01`)
 
-#### Screen 3 & 4: Tuition Request & Schedule Configuration (`UC-REQ-01` & `UC-REQ-02`)
-* **Purpose:** Request creation form supporting dual scheduling models (**Fixed Recurring Schedule** vs. **Flexible Free Slots** with 24h tutor reporting obligation) via an interactive 7-day schedule grid with immediate visual validation feedback.
-![Screen 3 & 4: Tuition Request & 7-Day Availability Matrix](../images/tuition_request_search/post_tuition_request_schedule.png)
+##### Case 1.1: Default Marketplace View (Initial State)
+* **Description:** Initial landing state of the tutor search marketplace. Candidate tutors are sorted by default by **Rating: High to Low** (`★ 5.0` to `★ 4.6`). All verification trust badges (Student ID, GPA, Certified Credentials) and rate tags are clearly visible.
+![Figure 1.1: Default Marketplace View - Sorted by Rating High to Low](../images/tuition_request_search/search_filter_tutors.png)
 
-#### Screen 5 & 6: Applicant Queue Management & Reserve Pool (`UC-REQ-03`)
-* **Purpose:** Manage candidates who applied for an open class request. Demonstrates the trial reserve protocol where remaining candidates stay `Pending` during the trial lesson until mutual continuation confirms `Assigned` status.
-![Screen 5 & 6: Applicant Queue Management & Reserve Pool](../images/tuition_request_search/candidate_applications_queue.png)
+##### Case 1.2: Sorting by Salary: Low to High (Tăng dần)
+* **Description:** The user selects *"Mức lương từ thấp đến cao"*. The list immediately re-orders from lowest tuition fee to highest (`120.000 ₫` → `150.000 ₫` → `160.000 ₫` → `180.000 ₫` → `200.000 ₫` → `220.000 ₫`...).
+![Figure 1.2: Sorted by Salary Low to High](../images/tuition_request_search/search_sort_salary_asc.png)
+
+##### Case 1.3: Sorting by Salary: High to Low (Giảm dần)
+* **Description:** The user selects *"Mức lương từ cao đến thấp"*. Premium specialized tutors with extensive track records are presented at the top (`550.000 ₫` → `450.000 ₫` → `300.000 ₫` → `250.000 ₫`...).
+![Figure 1.3: Sorted by Salary High to Low](../images/tuition_request_search/search_sort_salary_desc.png)
+
+##### Case 1.4: Multi-Criteria Filtering: Subject (Toán) + Grade (Lớp 12)
+* **Description:** The user narrows down criteria to Math tutors specialized in Grade 12 university entrance exam preparation.
+![Figure 1.4: Filtered by Math and Grade 12](../images/tuition_request_search/search_filter_math_grade12.png)
+
+##### Case 1.5: Filtering by Gender (Nữ)
+* **Description:** Filtering exclusively for verified female tutors (e.g., Trần Thị B, Hoàng Thị Mai, Đỗ Thảo Vy, Bùi Phương Linh) to meet personal and family tutoring preferences.
+![Figure 1.5: Filtered by Female Tutors](../images/tuition_request_search/search_filter_gender_female.png)
+
+##### Case 1.6: Filtering by Monthly Salary Tier (Từ 1 triệu - 2 triệu)
+* **Description:** Filter restricted to tutors within the `1-2m` monthly budget range (`150.000 ₫` to `200.000 ₫/buổi`).
+![Figure 1.6: Filtered by Salary Tier 1-2m](../images/tuition_request_search/search_filter_salary_range.png)
+
+##### Case 1.7: Zero-Match Empty State & Recovery Suggestion
+* **Description:** When a strict combination of criteria yields 0 results, the system presents an intuitive empty state with an actionable *"Đặt lại bộ lọc"* button to reset constraints without page reload.
+![Figure 1.7: Zero-Match Empty State](../images/tuition_request_search/search_empty_results.png)
+
+---
+
+#### 3.2.2. Screen 2: Detailed Tutor Profile & Verified Ratings (`UC-SRCH-02`)
+
+##### Case 2.1: Detailed Profile - Tutor Nguyễn Văn A (HCMUS)
+* **Description:** Public tutor profile displaying administrative trust badges, verified GPA 3.8/4.0, Olympic medals, parent feedback ratings, and direct trial booking CTA.
+![Figure 2.1: Detailed Profile - Tutor Nguyễn Văn A](../images/tuition_request_search/tutor_profile_modal.png)
+
+##### Case 2.2: Detailed Profile - Tutor Trần Thị B (FTU - Top Rated 5.0)
+* **Description:** Detailed profile of FTU tutor with IELTS 8.0, national prize credentials, and verified parent reviews.
+![Figure 2.2: Detailed Profile - Tutor Trần Thị B](../images/tuition_request_search/tutor_profile_female_top_rated.png)
+
+---
+
+#### 3.2.3. Screen 3 & 4: Tuition Request & Scheduling Models (`UC-REQ-01` & `UC-REQ-02`)
+
+##### Case 3.1: Post Tuition Request Overview & Fixed Schedule
+* **Description:** Tuition request publishing form with the dual scheduling mode selector (**Lịch cố định hàng tuần** vs. **Ca rảnh linh hoạt**).
+![Figure 3.1: Post Tuition Request Overview](../images/tuition_request_search/post_tuition_request_schedule.png)
+
+##### Case 3.2: Fixed Recurring Schedule - 1 Session per Week
+* **Description:** Learner selects exactly 1 day per week (Thứ 4: 18:00 - 20:00). The dynamic rule banner validates the selection immediately: *"Gia sư ứng tuyển sẽ chọn ngày này để học thử"*.
+![Figure 3.2: Fixed Schedule 1 Session per Week](../images/tuition_request_search/schedule_fixed_1_session.png)
+
+##### Case 3.3: Fixed Recurring Schedule - 2 Sessions per Week
+* **Description:** Learner selects 2 days per week (Thứ 3 & Thứ 5: 18:30 - 20:30). Dynamic rule banner updates to: *"Gia sư ứng tuyển sẽ chọn 1 trong 2 ngày đầu tiên gần nhất trong lịch này để tiến hành học thử"*.
+![Figure 3.3: Fixed Schedule 2 Sessions per Week](../images/tuition_request_search/schedule_fixed_2_sessions.png)
+
+##### Case 3.4: Fixed Recurring Schedule - 3 Sessions per Week (Independent Daily Hours)
+* **Description:** Demonstrates independent time selection per day without forcing identical hours (Thứ 2: 17:30 - 19:30, Thứ 4: 18:00 - 20:00, Thứ 6: 19:30 - 21:30).
+![Figure 3.4: Fixed Schedule 3 Sessions with Independent Hours](../images/tuition_request_search/schedule_fixed_3_sessions.png)
+
+##### Case 3.5: Fixed Recurring Schedule - Zero-Day Validation Warning
+* **Description:** Error state when no day is selected. Banner transforms into an amber warning alert prompting the user to select at least 1 study day before submission.
+![Figure 3.5: Fixed Schedule Zero-Day Validation Warning](../images/tuition_request_search/schedule_fixed_zero_validation.png)
+
+##### Case 3.6: Flexible Free Slots Matrix (Ca rảnh linh hoạt)
+* **Description:** 7-day open matrix without rigid shift hours. Learner selects 4 available slots (T3 tối, T5 tối, T7 sáng, CN sáng). The rule banner displays the 24-hour tutor reporting obligation following the first trial lesson.
+![Figure 3.6: Flexible Free Slots Matrix](../images/tuition_request_search/schedule_flexible_slots.png)
+
+##### Case 3.7: Flexible Free Slots - Zero-Slot Validation Warning
+* **Description:** Validation state when 0 free slots are selected in flexible mode. Prevents request posting until at least 1 slot is chosen.
+![Figure 3.7: Flexible Slots Zero-Slot Validation Warning](../images/tuition_request_search/schedule_flexible_zero_validation.png)
+
+##### Case 3.8: Direct Trial Booking with Selected Tutor (Đặt lịch học thử trực tiếp)
+* **Description:** When initiating booking directly from a tutor's profile modal (`UC-SRCH-02`), the system switches context to Direct Trial Booking. A dedicated highlight banner features the selected tutor's credentials (avatar, subject, hourly fee), pre-binds request parameters, and transforms the submission CTA to *"Gửi đề xuất học thử đến gia sư"* instead of broadcasting an open listing.
+![Figure 3.8: Direct Trial Booking with Tutor](../images/tuition_request_search/direct_trial_booking_with_tutor.png)
+
+---
+
+#### 3.2.4. Screen 5 & 6: Applicant Queue Management & Reserve Pool (`UC-REQ-03`)
+
+##### Case 4.1: Candidate Queue & Trial Reserve State
+* **Description:** Learner manages applicant tutors. One candidate is actively `In_Trial` (Nguyễn Văn A), while backup candidates remain securely preserved in `Pending` reserve status.
+![Figure 4.1: Candidate Queue & Trial Reserve State](../images/tuition_request_search/candidate_applications_queue.png)
+
+##### Case 4.2: Official Tutor Finalized (`Assigned` Status)
+* **Description:** Learner confirms trial completion and continues officially. The selected tutor becomes `Active Tutor`, class transitions to `Assigned`, and reserve applicants are automatically closed with polite notifications.
+![Figure 4.2: Official Tutor Assigned](../images/tuition_request_search/candidate_confirm_assigned.png)
+
+---
+
+#### 3.2.5. Screen 7: Tutor Mode - Class Board (`Bảng tin lớp học`)
+
+##### Case 5.1: Tutor Perspective - Browsing Open Classes & Applying
+* **Description:** When switching to Tutor Mode (`Gia sư`), the interface seamlessly updates to show the active Class Board (`Bảng tin lớp học`). Tutors can review open learner requests, examine compensation and availability, and submit an application (`Nộp đơn ứng tuyển`) cleanly without alert interruptions, reminder boxes, or mismatched learner tools. Each listing indicates that the trial lesson is paid (counted as lesson 1) to verify class authenticity.
+![Figure 5.1: Tutor Mode Class Board](../images/tuition_request_search/tutor_mode_class_board.png)
+
+---
+
+#### 3.2.6. Screen 8 & 9: Tutor Mode - Teaching Schedule & Classes Management (`Lịch dạy & Lớp học của tôi`)
+
+##### Case 6.1: Weekly Teaching Schedule & Paid Verification Trial Session
+* **Description:** The tutor views their weekly teaching timeline (`Lịch dạy tuần này`). Displays the upcoming trial session for today (Thứ Năm: 18:30 - 20:30), clearly marked with the paid verification trial badge (`Buổi học thử xác thực - Tính phí buổi 1`) to confirm genuine student identity and protect tutor rights. Provides one-click attendance logging (`Điểm danh hoàn thành buổi dạy`) and integrated messaging.
+![Figure 6.1: Tutor Weekly Teaching Schedule](../images/tuition_request_search/tutor_teaching_schedule.png)
+
+##### Case 6.2: My Classes & 24-Hour Schedule Reporting Obligation
+* **Description:** The tutor manages their active classes and application pipeline (`Quản lý lớp dạy & Đơn ứng tuyển`). Features the 4-metric KPI summary, the in-trial status banner, and the mandatory action button: *"Báo cáo lịch cố định cho trung tâm (trong 24h sau buổi học thử)"* to finalize class formalization (`Assigned`).
+![Figure 6.2: Tutor Classes & Application Status](../images/tuition_request_search/tutor_classes_management.png)
 ```
