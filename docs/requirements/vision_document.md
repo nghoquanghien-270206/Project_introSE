@@ -20,7 +20,7 @@ However, both sides face big issues with the current options:
 * **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
 * **Verified Tutor Profiles:** Admins check student cards and qualifications before publishing any tutor profile.
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and post tuition requests.
-* **Fair Fees & 30-Day Insurance:** Tutors choose between a 30% prepaid commission (direct class assignment without trial) or a 35% postpaid option with a 100,000 VND commitment deposit (reimbursed upon timely fee payment within 24 hours of first lesson confirmation). If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest under the 30-Day Class Insurance policy.
+* **Fair Fees & 30-Day Insurance:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Fees use the four-week monthly tuition defined in §5.1.3. Prepaid assigns the class without a trial; postpaid requires timely full fee settlement after the first paid lesson. The deposit is separate from the fee and is refunded within 24h of verification of timely full payment. Insurance refunds unused commission if the assigned class stops within its first 30 days.
 * **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant helps student tutors turn rough notes into clean bios.
 * **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
@@ -51,7 +51,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
 | **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
-| **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (with a 100,000 VND commitment deposit and 24-hour continuation window after the first lesson), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
+| **A successful solution would be** | A verified tutoring marketplace offering a launch-period postpaid fee option (with a separate 100,000 VND deposit, a 24-hour window to confirm continuation/open payment after the first lesson, and a full 15-minute QR session), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
 
 ### 2.2. Product Position Statement
 
@@ -62,7 +62,7 @@ However, both sides face big issues with the current options:
 | **The product name** | **TutorBridge** |
 | **That** | Is a web platform featuring verified student profiles, flexible commission options, and a clear 30-day class insurance policy. |
 | **Unlike** | Traditional tutoring agencies that force upfront payment without trial protection, and unmoderated Facebook/Zalo groups with fake profiles and no dispute support. |
-| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers flexible fee choices for tutors (30% prepaid or 35% postpaid with a refundable 100,000 VND commitment deposit), guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
+| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers launch-period fee choices (30% prepaid or 35% postpaid with a separate refundable 100,000 VND deposit), followed by 35% prepaid for new commitments from 01/02/2027, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
 
 ---
 
@@ -82,7 +82,7 @@ However, both sides face big issues with the current options:
 | User Role | Description | Main Actions on the Platform |
 | :--- | :--- | :--- |
 | **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views verified credentials, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
-| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, picks a fee option (30% prepaid for immediate assignment without trial or 35% postpaid with a 100,000 VND deposit), coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
+| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, after Learner selection, picks an eligible fee option under the dated policy in §5.1.5, coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
 | **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks VietQR payments, and handles refund requests under the 30-day insurance rule. |
 
 ### 3.3. User Environment
@@ -100,9 +100,9 @@ However, both sides face big issues with the current options:
 | **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student ID and qualifications before any profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
-| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay a small 100,000 VND deposit to unlock contact details, coordinate the first trial session, then confirm continuation within 24h and settle the 35% fee after the first lesson to receive a full deposit refund. |
+| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Launch-period postpaid option (§5.1.5): pay a separate 100,000 VND deposit to unlock contact details, report the initial schedule within 24h of deposit receipt, then confirm continuation/open payment within 24h after the first paid lesson. Pay the full 35% fee within the 15-minute QR session for an automatic deposit refund within 24h of verification. |
 | **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
-| **N-06** | Both | Scheduling friction and lack of trial accountability. | Streamlined schedule coordination without in-app trial booking: Tutors communicate directly with learners to arrange the first trial session. For postpaid matches, tutors must report the official recurring schedule (days) and first trial session (exact date/time) to the center within 24 hours of placing the deposit, then confirm continuation or cancel with reason within 24h post-trial. |
+| **N-06** | Both | Scheduling friction and lack of trial accountability. | Direct coordination without in-app trial booking. After contact release, prepaid flexible requests require an official schedule report within 24h of fee receipt; prepaid fixed requests use the posted schedule. Postpaid requests report the first trial date/time within 24h of deposit receipt and the official recurring schedule if flexible. Confirm continuation/open payment or cancel with reason within 24h after the trial (§5.1.4). |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
 
 ### 3.5. Alternatives and Competitors
@@ -113,8 +113,8 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 | **Account & Role System** | Only supports tutor accounts; learners have no accounts and cannot switch roles. | No user account system at all; users only fill out static submission forms. | Personal social media accounts; no tutoring management tools. | **Unified account with Dual-Role switching** (`Learner Mode` and `Tutor Mode`). |
 | **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding + AI CV Assistant** and strict admin check of student IDs and qualifications. |
 | **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
-| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Choice of 30% prepaid (no trial) or 35% postpaid (with trial)** + **30-Day Class Insurance** via VietQR. |
-| **Communication & Class Scheduling** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **Direct messaging + schedule reporting to center** (tutor reports recurring schedule and first trial session within 24h of deposit; 24h post-trial continuation confirmation). |
+| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Launch-period 30% prepaid / 35% postpaid** (01/12/2026–31/01/2027); **35% prepaid** for new commitments from 01/02/2027, with valid pilot deposits grandfathered + **30-Day Class Insurance** via VietQR. |
+| **Communication & Class Scheduling** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **Direct coordination + schedule reporting** after contact release: prepaid flexible schedule within 24h of fee receipt; postpaid first trial and flexible recurring schedule within 24h of deposit receipt; separate 24h post-trial decision/payment-opening window. |
 
 ---
 
@@ -173,46 +173,32 @@ Tutors complete a multi-step registration form and upload photos of their studen
 * Admin verification dashboard to inspect uploaded documents and approve or reject applications with feedback.
 
 #### 5.1.3. Multi-Criteria Search & Class Board
-Learners can filter tutors by subject, grade level, district, and hourly budget, or post tuition requests to a public Class Board where verified tutors can apply. When multiple tutors apply for the same class, the system keeps their applications in a pending state until one tutor officially confirms the class, then automatically emails the remaining pending tutors that the class has been taken. Having both direct search and an organized application queue prevents confusion and ensures tutors are not left waiting without an answer.
-* Search and filter verified tutors by subject, grade level, district, university, and budget.
-* View detailed tutor profiles, verified credentials, and past ratings.
-* Post new tuition requests to the public Class Board with subject, schedule, location, and salary details.
-* Browse available classes on the Class Board with status badges (`Available`, `Assigned`) and submit teaching applications.
-* Hold multiple tutor applications in a queue until one tutor confirms the class, then automatically send email notifications to the remaining applicants that the class has been taken.
+Learners search verified tutor profiles or post requests to the public Class Board. Verified tutors apply; the Learner reviews the queue and explicitly selects one candidate before the tutor enters fee settlement.
+* Record subject, grade, teaching format, location, tuition amount and unit (VND/session or VND/hour), required sessions/week, and session duration when priced hourly. The hourly prototype uses a minimum of 100,000 VND/hour.
+* Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+* Example: 200,000 VND/hour × 2 hours/session × 2 sessions/week × 4 = 3,200,000 VND/month; brokerage fee is 960,000 VND at 30% or 1,120,000 VND at 35%, excluding the separate postpaid deposit.
+* Allow custom fixed weekly schedules or flexible availability. Flexible requests specify intended sessions/week and hours/session separately from the available windows; confirmed teaching terms must match the displayed fee basis or be agreed and recalculated before payment.
+* Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+* Keep unselected applications `Pending` while awaiting the selected tutor and throughout a postpaid trial. Close them and email assignment notices only after verified eligible full fee settlement records `Assigned`. After a cancelled trial and reopening, the Learner can select another pending applicant.
 
 #### 5.1.4. Class Confirmation, Schedule Reporting & Assignment
-**View Calendar (UC-11 / TUT-05)** lets verified Tutors read recorded appointments, dates, times and statuses, and Learner availability published through **UC-14 / UC-REQ-02**, with applications originating in **UC-15**. UC-11 displays calendar information and hands off eligible schedule actions to **UC-17**. Calendar viewing does not edit availability, submit schedule changes or confirm class assignment.
+**View Calendar (UC-11 / TUT-05)** lets verified Tutors read recorded appointments and Learner availability from **UC-14 / UC-REQ-02**; applications originate in **UC-15**. Eligible actions hand off to **UC-17**. Calendar viewing does not edit availability, create a trial booking or confirm assignment.
 
-The platform eliminates complex in-app trial booking mechanisms. Instead, scheduling coordination and class assignment follow a clear, accountable protocol depending on the tutor's selected fee settlement plan:
-1. **Postpaid Plan (35% Commission + 100,000 VND Commitment Deposit - Pilot Window):**
-   * Upon paying the 100,000 VND commitment deposit via VietQR, the platform releases the learner's contact details to the tutor.
-   * **24-Hour Schedule Reporting Deadline (`deposit_paid_at + 24h`):** The tutor has strictly 24 hours to communicate directly with the learner and report back to the center on the platform:
-     - **Official Recurring Schedule:** Designating the agreed recurring days of the week for ongoing classes.
-     - **First Trial Lesson:** Designating the exact date and time (hour and day), establishing the precise baseline timeline for trial completion.
-   * **24-Hour Post-Trial Decision Window (`first_trial_end_at + 24h`):** Within 24 hours after the first trial lesson ends, the tutor is responsible for taking one of two formal actions with the center:
-     - **Agree to Take Class (Confirm Continuation):** Triggers a dedicated 15-minute dynamic VietQR payment session to settle the full 35% fee. Upon successful payment verification, the class officially transitions to `Assigned`, the 100,000 VND commitment deposit is automatically refunded within 24 hours, and the system automatically sends notification emails to all reserve applicants holding `Pending` status that the class has been assigned.
-     - **Cancel Class Assignment:** The tutor submits a cancellation request with a mandatory explanation of reasons (e.g., student level mismatch, scheduling deadlock, parent withdrawal). The center reviews the cancellation, arbitrates the deposit, and reopens the class to activate candidates in the Reserve Pool.
-2. **Prepaid Plan (30% Commission - Pilot Window):**
-   * The tutor settles the 30% brokerage fee immediately via VietQR.
-   * Upon payment confirmation, the class is **immediately Assigned** (`Đã giao lớp`).
-   * **There is NO trial lesson in the prepaid plan.**
-   * The system immediately dispatches automated notification emails to all candidate tutors holding `Pending` status that the class has been assigned, and releases learner contact details for direct commencement of regular classes under 30-Day Class Insurance protection.
-
-* Eliminate in-app trial booking; scheduling coordination is negotiated directly between tutor and learner.
-* Enforce a strict **24-hour schedule reporting window** post-deposit for postpaid tutors to submit official recurring days and the exact trial date/time.
-* Enforce a **24-hour post-trial decision deadline** post-trial for tutors to confirm continuation (followed by a 15-minute 35% fee payment session) or cancel with a mandatory reason.
-* Automatically transition class status to `Assigned` upon full fee settlement, release full deposit refund within 24 hours, and automatically notify all pending reserve applicants by email.
-* Immediate class assignment and pending applicant email notifications for the 30% prepaid plan without trial sessions.
+There is no in-app trial booking wizard. Tutor and Learner coordinate directly after contact release.
+* Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+* **Prepaid:** After timely full fee payment is verified, record `Assigned`, release contact details and notify remaining pending applicants. There is no trial. Flexible requests still require the schedule report above; fixed requests use the posted schedule.
+* **Postpaid:** A verified separate 100,000 VND deposit releases contact details and starts initial reporting; it does not assign the class. The first trial lesson is charged normal tuition. Keep reserve applicants `Pending` throughout the trial.
+* **After the trial:** By `first_trial_end_at + 24h`, confirm continuation and open the 35% fee QR, or cancel with a mandatory reason for center review. Each opened QR grants a full 15 minutes to pay. Only verified timely full fee payment records `Assigned` and closes/notifies reserve applications. Cancellation and reopening return the Learner to UC-16 to choose another pending applicant; deposit arbitration is separate.
 
 #### 5.1.5. Fee Settlement & Class Insurance
-Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid plan (immediate assignment without trial) or a 35% postpaid plan requiring a 100,000 VND commitment deposit before contact release (with direct trial arrangement and post-trial confirmation). For postpaid matches, the tutor reports schedule details within 24 hours of deposit, confirms continuation within 24 hours after the trial lesson ends, and settles the 35% fee within 15 minutes to trigger an automated full reimbursement of the 100,000 VND deposit within 24 hours. If an assigned class stops early within the first 30 days due to objective reasons, the platform calculates a fair refund under the 30-Day Class Insurance policy by only charging commission on sessions actually taught. This protects student tutors from financial loss while maintaining a transparent, sustainable revenue model.
-* Select a commission payment plan during the pilot launch (01/12/2026 - 31/01/2027): **30% prepaid** (full payment before contact release, immediate assignment, no trial) or **35% postpaid** (100,000 VND commitment deposit, direct trial arrangement, post-trial 35% fee settlement, and full deposit refund upon continuation confirmation). From 01/02/2027 onwards, new commitments adopt 35% prepaid only.
-* Enforce a strict **24-hour continuation-confirmation window** post-trial and a dedicated **15-minute dynamic payment session** (granting an on-time grace period even if confirmed right before the 24-hour mark) for postpaid matches.
-* Require a mandatory cancellation reason if a postpaid tutor cancels class assignment after the first trial session.
-* Generate dynamic VietQR codes for commission fee and deposit payments and verify transaction status.
-* Send automated email receipts for completed payments, class confirmations, and deposit return notifications, as well as automatic assignment notices to pending applicant tutors.
-* Calculate pro-rata refunds under the **30-Day Class Insurance** policy if an assigned class ends early within the first month (`Refund = Fee Paid - Commission Rate * Sessions Taught * Fee per Session`).
-* Process refund transfers back to the tutor via VietQR.
+During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+
+* Calculate commission from the monthly tuition defined in §5.1.3; show its unit, sessions/week, duration, amount, applicable rate and resulting fee before payment.
+* Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+* The 100,000 VND postpaid deposit is **not deducted** from the 35% fee. Ordinary deposit refund is automatic under UC-18 within 24h from verification of timely full fee receipt; parent-fault or genuinely late transfers require Admin review under UC-22. An on-time bank receipt reconciled later remains on time.
+* Report schedules according to §5.1.4, separately from the post-trial confirmation/payment-opening deadline. The first postpaid trial lesson has normal tuition; prepaid has no trial.
+* Generate VietQR codes for deposits and fees; send selected-tutor payment-request emails, receipts, assignment notices to reserve applicants, and deposit refund notifications at their respective events.
+* **30-Day Class Insurance:** Coverage ends at 23:59 on the 30th calendar day after the official start date, Vietnam time. Refund unused commission for eligible early class stoppage: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session` (convert hourly tuition using the agreed session duration). Process eligible refunds through the support/arbitration workflow.
 
 #### 5.1.6. Direct In-App Messaging
 Matched learners and tutors can exchange real-time text messages directly inside the web application to discuss learning goals, study materials, and lesson arrangements before classes begin. In-app messaging keeps personal phone numbers private until a match is confirmed and gives both sides a convenient communication channel.
@@ -277,59 +263,45 @@ flowchart TD
 
 #### 5.2.2. Workflow 2: Class Application, Schedule Reporting & Fee Settlement
 
-**Objective:** Illustrate the streamlined TutorBridge matching workflow, from a learner posting a class request and verified tutors applying, through fee plan selection, direct tutor-learner coordination with mandatory schedule reporting, to class confirmation/cancellation and email notifications.
+**Objective:** Show Learner selection, the payment request, separate reporting and payment deadlines, and reserve closure only at official assignment. No in-app trial booking is created.
 
-**Actors:**
-- **Learner:** Posts a class request, coordinates lesson times directly with the tutor, and conducts lessons.
-- **Verified Tutor:** Applies for a class, selects a fee plan (30% prepaid or 35% postpaid), coordinates and reports schedule details, confirms continuation or cancels with reason, and settles fees.
-- **System:** Maintains application statuses, verifies VietQR transactions, enforces 24-hour reporting/confirmation deadlines, issues automated deposit refunds, and sends email notifications.
+**Actors:** Learner, Verified Tutor, System, Email Service, VietQR and Administrator for exceptions.
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Learner Posts a Class Request<br/>(Subject, Budget, Location & Schedule)"]
-    B --> C["Verified Tutors Apply<br/>(Status: Pending in Reserve Pool)"]
-    C --> D{"Tutor Selects<br/>Brokerage Fee Plan"}
-
-    %% Prepaid Branch
-    D -->|"Prepaid 30%"| E1["Pay 30% Fee via VietQR<br/>(Immediate Assignment)"]
-    E1 --> E2["Class Assigned & Contact Released<br/>(NO Trial Lesson)"]
-    E2 --> E3["Send Email to Pending Tutors:<br/>Class Has Been Assigned"]
-    E3 --> Z([End])
-
-    %% Postpaid Branch
-    D -->|"Postpaid 35%"| F1["Pay 100.000 VND Deposit via VietQR<br/>to Unlock Learner Contact"]
-    F1 --> F2["Tutor Contacts Learner Directly<br/>& Coordinates First Trial Session"]
-    F2 --> F3["Tutor Reports to Center (within 24h):<br/>1. Official Recurring Days<br/>2. First Trial Date & Time"]
-    F3 --> F4["First Trial Lesson Conducted"]
-    F4 --> F5{"Tutor Action<br/>within 24h Post-Trial?"}
-
-    F5 -->|"Cancel Class"| G1["Submit Cancellation with Reason<br/>(Deposit Arbitrated by Admin)"]
-    G1 --> G2["Class Reopened & Reserve Pool Reactivated"]
-    G2 --> C
-
-    F5 -->|"Agree / Accept Class"| H1["Open 15-Minute Dynamic VietQR<br/>to Settle 35% Fee"]
-    H1 --> H2{"Payment<br/>Reconciled?"}
-    H2 -->|No / Expired| G1
-    H2 -->|Yes| H3["Class Assigned & 100.000 VND Deposit<br/>Refunded Automatically within 24h"]
-    H3 --> H4["Send Email to Pending Tutors:<br/>Class Has Been Assigned"]
-    H4 --> Z
+    A([Start]) --> B["Learner posts request: tuition unit, sessions/week,<br/>hours/session, location and schedule; 4-week monthly basis"]
+    B --> C["Verified tutors apply; applications Pending"]
+    C --> S["Learner selects one applicant; not Assigned"]
+    S --> N["Email selected tutor: eligible plans, amount and deadline<br/>Open initial fee/deposit QR within 24h of selection"]
+    N --> D{"Eligible fee plan?<br/>Pilot: 30% prepaid / 35% postpaid<br/>New commitments from 01/02/2027: 35% prepaid"}
+    D -->|Prepaid| E1["Open fee QR by selection + 24h<br/>Full 15 minutes from QR creation to pay"]
+    E1 --> E2["Verify timely full fee; Assigned; release contact<br/>No trial; close and email pending applicants"]
+    E2 --> E3{"Posted fixed schedule?"}
+    E3 -->|Yes| Z([End])
+    E3 -->|No| E4["Agree and report official recurring schedule<br/>within 24h of prepaid fee receipt"]
+    E4 --> Z
+    D -->|Eligible pilot postpaid| F1["Open deposit QR by selection + 24h; 15 minutes to pay<br/>Verify separate 100,000 VND deposit; release contact"]
+    F1 --> F2["Within deposit receipt + 24h: report first trial date/time<br/>and recurring schedule if flexible; retain posted fixed schedule"]
+    F2 --> F3["First trial lesson at normal tuition<br/>Other applicants remain Pending"]
+    F3 --> F4{"Decision by trial end + 24h?"}
+    F4 -->|Cancel with reason| G["Center reviews cancellation and reopens request<br/>Learner can select another pending applicant"]
+    G --> S
+    F4 -->|Confirm continuation| H1["Open full 35% fee QR by trial end + 24h<br/>Full 15 minutes from QR creation; no deposit deduction"]
+    H1 --> H2{"Timely full bank receipt verified?"}
+    H2 -->|Yes, including delayed reconciliation| H3["Assigned; close and email pending applicants<br/>Automatic deposit refund within 24h of verification"]
+    H3 --> Z
+    H2 -->|Uncertain or actually late| R["Check payment status; late transfer to Admin UC-22<br/>No automatic assignment or duplicate payment"]
 ```
 
 #### Workflow Description
 
-1. The learner posts a class request detailing academic subject, hourly budget, teaching format, district/location, and schedule preferences.
-2. Verified tutors browse the public Class Board and submit applications, which are held in `Pending` status in the candidate reserve queue.
-3. The tutor selects a brokerage fee settlement plan:
-   * **Prepaid 30% Plan (Pilot Window):** The tutor settles the 30% brokerage fee immediately via VietQR. Upon payment confirmation, the class is **immediately Assigned** (`Đã giao lớp`). **There is NO trial lesson.** The system immediately sends automated email notifications to all candidate tutors in `Pending` status that the class has been assigned, and releases learner contact details for direct commencement of regular classes under 30-Day Class Insurance protection.
-   * **Postpaid 35% Plan (Pilot Window):**
-     a. The tutor pays a **100,000 VND commitment deposit** via VietQR to unlock learner contact details.
-     b. **Within 24 hours of deposit (`deposit_paid_at + 24h`)**, the tutor communicates directly with the learner (outside the app or via chat) to coordinate the first trial session, and reports back to the center on the platform:
-        - **Official Recurring Schedule:** Designating the agreed recurring days of the week.
-        - **First Trial Lesson:** Designating the exact date and time (establishing the timeline for trial completion).
-     c. The first trial lesson takes place as mutually arranged.
-     d. **Within 24 hours after the trial lesson ends (`first_trial_end_at + 24h`)**, the tutor completes formal class confirmation:
-        - **If Agreeing to Take Class:** The tutor confirms continuation, which immediately opens a dedicated **15-minute dynamic payment session** to pay the full 35% fee via VietQR. Once verified, the class status officially transitions to `Assigned`, the 100,000 VND deposit is automatically refunded within 24 hours, and the system automatically sends email notifications to all remaining pending tutors that the class has been assigned.
-        - **If Cancelling Class:** The tutor submits a cancellation request with a mandatory explanation of reasons. The center reviews the case, arbitrates the deposit, and reopens the class to activate candidates in the Reserve Pool.
+1. Record request teaching terms and calculate the four-week monthly tuition and brokerage fee (§5.1.3).
+2. Tutors apply; the Learner reviews profiles and selects one. The system emails the selected tutor the amount payable, eligible fee plans, and the deadline to open payment; selection alone never assigns the class.
+3. During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+4. Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+5. Verified prepaid full payment assigns the class without a trial, releases contact details and notifies the reserve queue. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+6. Postpaid deposit payment releases contact details and preserves other applicants as Pending. Conduct the first lesson at normal tuition. By trial end + 24h, confirm continuation/open the full 35% fee QR or cancel with reason. Timely full payment, once verified, assigns the class and triggers reserve notices and the ordinary deposit refund within 24h of verification. The deposit is not a fee deduction.
+7. Cancelled trials return to the Learner's remaining pending candidates after reopening. Deposit exceptions and genuinely late transfers require UC-22; uncertain bank responses require status reconciliation before further action.
 
 ---
 

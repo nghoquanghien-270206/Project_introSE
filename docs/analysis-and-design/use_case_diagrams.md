@@ -10,7 +10,7 @@ This document contains the complete collection of **UML Use-Case Diagrams** for 
 
 ## 2. Actor Specialization & Hierarchy Diagram
 
-* **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, booking trial lessons, and submitting reviews.
+* **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, coordinating lessons directly, and submitting reviews.
 * **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification.
 * **Administrator (Admin):** A specialized registered user (`is_admin = true`) platform operator auditing credentials, resolving disputes, and overseeing transactions.
 
@@ -42,6 +42,7 @@ flowchart LR
         G["Guest"]
         L["Learner"]
         T["Tutor"]
+        Applicant["Tutor Applicant (Registered User)"]
         A["Admin"]
     end
 
@@ -103,7 +104,6 @@ flowchart LR
     L --- UC14
     L --- UC16
     L --- UC17
-    L --- UC17_Sched
     L --- UC21
     L --- UC24
 
@@ -117,10 +117,10 @@ flowchart LR
     T --- UC11
     T --- UC15
     T --- UC17
-    T --- UC17_Sched
     T --- UC18
     T --- UC21
     T --- UC25
+    Applicant --- UC25
 
     %% Admin associations (Includes session authentication & operational oversight)
     A --- UC02
@@ -212,7 +212,7 @@ flowchart LR
 
 > **Clarifications (Peer Review):**
 > - **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
-> - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors propose compatible trial slots accordingly (`UC-17`). Subsequent official teaching schedules are negotiated and finalized privately between Tutor and Learner.
+> - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors coordinate directly after contact release. Initial reports follow UC-17: prepaid flexible within 24h of fee receipt; postpaid first trial for both modes plus flexible recurring schedule within 24h of deposit receipt.
 > - **View Calendar (`UC-11`):** Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`. UC-11 does not edit availability or submit schedule changes. Eligible actions hand off to `UC-17`.
 
 ```mermaid
@@ -251,10 +251,12 @@ flowchart LR
 
 ### 4.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
 
-> **Clarifications & Business Rule Boundaries (Peer Review - Trọng Nhân 20/11):**
-> - **Dual Scheduling Options on Tuition Request:** When posting a tuition request (`UC-14`), the Learner is not restricted to rigid shifts. The system provides two distinct scheduling options (`UC-14_Sched`):
->   1. **Fixed Recurring Schedule (`UC-14a`):** Learner specifies exact weekly study days and custom time windows (e.g., Tuesday & Thursday, 18:30 - 20:30). Applicant tutors select one of the earliest two upcoming days to conduct the trial lesson.
->   2. **Flexible Free Slots & Arrangement (`UC-14b`):** Learner selects flexible available hours. Applicant tutor proposes a trial slot. After the first trial session, tutor and learner agree on the official recurring schedule; the tutor is strictly obligated to report this finalized schedule back to the platform within the 24-hour continuation window (`first_lesson_end_at + 24h`).
+> **Clarifications & Business Rule Boundaries (Nhân review, 21/11/2026):**
+> - **Tuition basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+> - **Fixed schedule (UC-14a):** Learner specifies weekly days and custom start/end times; no automatic in-app trial date selection.
+> - **Flexible availability (UC-14b):** Available windows are separate from intended sessions/week and hours/session. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+> - **Selection and reserve:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment. Other applicants remain Pending throughout the postpaid trial. Notify/close reserves only when verified full eligible fee payment records Assigned. After cancellation/reopening, Learner selects another pending applicant.
+> - **Relationships:** Viewing a profile optionally extends searching (UC-13 → UC-12). Tutor application and Learner queue management are separate goals; application data populates the queue without an extend relationship.
 
 ```mermaid
 flowchart LR
@@ -273,8 +275,10 @@ flowchart LR
         UC14_Flex(["Select Flexible Free Slots & Arrange"]):::specialized
         UC15(["UC-15: Browse Class Board & Apply for Class"])
         UC16(["UC-16: Manage Applications Queue"])
-        UC16_Reserve(["Hold Applications in Reserve During Trial"]):::included
-        UC16_Notify(["Notify Unselected Applicants Upon Class Assignment"]):::included
+        UC16_Select(["Learner Selects One Applicant"]):::included
+        UC16_PaymentEmail(["Email Selected Tutor: Amount and QR-Opening Deadline"]):::included
+        UC16_Reserve(["Hold Applications Pending Until Verified Assignment"]):::included
+        UC16_Notify(["Notify Unselected Applicants Upon Class Assignment"]):::extended
     end
 
     %% Learner interactions (Posts class, searches, reviews queue)
@@ -290,16 +294,19 @@ flowchart LR
     UC24 -.->|«extend»| UC12
     UC24 -.-> ActorAI
 
-    UC12 -.->|«extend»| UC13
+    UC13 -.->|«extend»: open a profile| UC12
     UC14 -.->|«include»| UC14_Sched
 
-    UC14_Fixed --|> UC14_Sched
-    UC14_Flex --|> UC14_Sched
+    UC14_Fixed -->|Generalization| UC14_Sched
+    UC14_Flex -->|Generalization| UC14_Sched
 
-    UC15 -.->|«extend»| UC16
+    %% UC15 applications populate the UC16 queue; separate actor goals.
 
+    UC16 -.->|«include»| UC16_Select
+    UC16_Select -.->|«include»| UC16_PaymentEmail
+    UC16_PaymentEmail -.-> ActorEmail
     UC16 -.->|«include»| UC16_Reserve
-    UC16 -.->|«include»| UC16_Notify
+    UC16_Notify -.->|«extend»: verified class assignment| UC16
     UC16_Notify -.-> ActorEmail
 
     classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
@@ -311,24 +318,23 @@ flowchart LR
 
 ### 4.4. Subsystem 4: Class Confirmation, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
-> **Clarifications & Business Rule Boundaries (Trial Booking Elimination & Class Assignment Protocol):**
-> - **UC-17 (Elimination of In-App Trial Booking):** In-app trial booking has been completely eliminated. The platform no longer hosts trial booking calendar wizards. Tutors coordinate directly with learners (outside the platform or via in-app chat) to arrange lesson times and report schedule milestones to the center.
-> - **UC-17 / UC-18 (Postpaid Matching & Reporting Deadlines):** 
->   - Tutors pay a 100,000 VND commitment deposit via VietQR to unlock learner contact details.
->   - **24-Hour Schedule Reporting Deadline (`deposit_paid_at + 24h`):** The tutor has strictly 24 hours to coordinate with the learner and report back to the center on the platform: (1) Official recurring schedule (days of the week), and (2) First trial lesson date and time (hour/day).
->   - **24-Hour Post-Trial Decision Window (`first_trial_end_at + 24h`):** Within 24 hours after the trial lesson ends, the tutor is responsible for taking one of two formal actions with the center:
->     - **Agree to Take Class (Confirm Continuation):** Opens a dedicated 15-minute dynamic VietQR payment session to settle the full 35% fee. Upon payment verification, class status transitions to `Assigned`, the 100,000 VND deposit is automatically refunded within 24 hours, and automated emails are sent to all pending applicants in the reserve queue (`UC-16`).
->     - **Cancel Class Assignment:** The tutor submits a cancellation request with a mandatory explanation of reasons for center review and deposit arbitration; the class is reopened for reserve applicants.
-> - **UC-18 (Prepaid Matching Protocol - No Trial):** For the 30% prepaid option (pilot window 01/12/2026 - 31/01/2027), the tutor settles the 30% fee immediately via VietQR. Upon payment, the class is **immediately Assigned** (`Đã giao lớp`), **there is NO trial lesson**, and the system automatically sends notification emails to all pending applicants that the class has been assigned. From 01/02/2027 onwards, all new commitments adopt 35% prepaid only.
-> - **UC-19 (30-Day Insurance Validity):** Insurance validity extends until **23:59 on the 30th calendar day** following the official start date (Vietnam Time / ICT UTC+7). If an assigned class stops early, pro-rata refund is calculated for untaught sessions.
-> - **UC-21 (Evidence Requirements by Ticket Type):** General support and 30-day insurance refund: factual text explanation is sufficient, photos optional (`«extend»`). Deposit refund due to parent fault: mandatory evidence (parent message screenshots) or official Admin parent contact log.
-> - **UC-22 (Arbitration & Reserve Queue Reactivation):** Center contacts parent to verify stoppage; if parent agrees to recruit a new tutor, system transitions to `UC-16` to re-activate candidates in the Reserve Pool.
-> - **UC-25 (AI CV Generator):** Explicitly maps `Verified Tutor` -> `UC-25` -> `Google Gemini AI`.
+> **Clarifications & Business Rule Boundaries:**
+> - **UC-17:** No in-app trial booking. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+> - **UC-18 / payment policy:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+> - **UC-18 / fee basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+> - **Payment and decision deadlines:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+> - **Postpaid assignment:** First trial lesson has normal tuition; reserve applications remain Pending. Deposit is not deducted from the full 35% fee. Only verified timely full fee settlement records Assigned and triggers reserve closure/email; ordinary deposit refund under UC-18 occurs within 24h of verification. Parent-fault and genuinely late-transfer cases require UC-22 arbitration.
+> - **Prepaid assignment:** Verified timely full payment records Assigned, releases contact details and notifies reserves; no trial. Flexible requests still need the initial recurring schedule report.
+> - **UC-19:** Insurance ends at 23:59 on the 30th calendar day after official start, Vietnam time.
+> - **UC-21:** General support/insurance accept factual text, with optional photos. Parent-fault deposit refund requires evidence or an Admin parent-contact log and Admin verification; self-declared text alone cannot establish eligibility.
+> - **UC-22:** Center contacts parent to verify stoppage; reopen via UC-16 if the parent wants another tutor. Deposit arbitration is separate from ordinary UC-18 deposit refund.
+> - **UC-25:** Registered Tutor Applicants can use AI CV before approval; Verified Tutors can also use it. Both associate with UC-25 and Google Gemini AI.
 
 ```mermaid
 flowchart LR
     ActorLearner["Learner"]
     ActorTutor["Verified Tutor"]
+    ActorApplicant["Tutor Applicant (Registered User)"]
     ActorAdmin["Administrator"]
     ActorQR["VietQR Gateway"]
     ActorEmail["Email Service"]
@@ -336,17 +342,17 @@ flowchart LR
 
     subgraph SubsystemOperations ["Boundary: Class Confirmation, Financial Settlement & Disputes"]
         UC17(["UC-17: Report Schedule & Confirm Class Assignment"])
-        UC17_Report(["Report Recurring Days & First Trial Date (Postpaid 24h)"]):::included
-        UC17_Confirm(["Confirm Continuation & Pay 35% Fee"]):::specialized
-        UC17_Cancel(["Cancel Class Assignment with Mandatory Reason"]):::specialized
+        UC17_Report(["UC-17a: Initial Schedule Report after Contact Release"]):::extended
+        UC17_Confirm(["UC-17b: Confirm Continuation / Open Fee QR by Trial End + 24h"]):::specialized
+        UC17_Cancel(["UC-17c: Cancel Class Assignment with Mandatory Reason"]):::specialized
 
         UC18(["UC-18: Settle Fee via VietQR"])
-        UC18_Prepaid(["30% Prepaid (Immediate Assignment, No Trial)"]):::specialized
-        UC18_Postpaid(["35% Postpaid (100k Deposit + Post-Trial 35%)"]):::specialized
+        UC18_Prepaid(["Prepaid: Pilot 30%; New Commitments from 01/02/2027 35% (No Trial)"]):::specialized
+        UC18_Postpaid(["Pilot 35% Postpaid: Separate 100k Deposit; Full 35% Fee"]):::specialized
         UC19(["UC-19: Claim 30-Day Insurance Refund"])
         UC20(["UC-20: Direct In-App Messaging"])
         UC21(["UC-21: Submit Dispute Ticket"])
-        UC21_Evidence(["Upload Evidence Photos (Optional / Req for Deposit)"]):::extended
+        UC21_Evidence(["Upload Evidence Photos (Optional; Deposit Proof or Admin Log)"]):::extended
         UC22(["UC-22: Arbitrate Dispute & Deposit Refund"])
         UC22_Refund(["Approve VietQR Refund"]):::extended
         UC22_Reopen(["Reopen Class & Reactivate Reserve Queue"]):::extended
@@ -365,13 +371,14 @@ flowchart LR
     ActorTutor --- UC20
     ActorTutor --- UC21
     ActorTutor --- UC25
+    ActorApplicant --- UC25
 
     ActorAdmin --- UC22
 
     %% Schedule & Confirmation relationships
-    UC17 -.->|«include»| UC17_Report
-    UC17_Confirm --|> UC17
-    UC17_Cancel --|> UC17
+    UC17_Report -.->|«extend»: prepaid flexible or postpaid| UC17
+    UC17_Confirm -->|Generalization| UC17
+    UC17_Cancel -->|Generalization| UC17
     UC17_Confirm -.->|Triggers| UC18_Postpaid
 
     %% Payment & Dispute relationships
@@ -380,8 +387,8 @@ flowchart LR
     UC18 -.-> ActorQR
 
     %% Email Notifications upon Class Assignment
-    UC17_Confirm -.->|Triggers Email| ActorEmail
-    UC18_Prepaid -.->|Triggers Email| ActorEmail
+    UC18_Postpaid -.->|Only after verified full fee: assignment email| ActorEmail
+    UC18_Prepaid -.->|Only after verified full fee: assignment email| ActorEmail
     ActorEmail -.->|Notifies Assignment| UC16_Ref["UC-16 (Pending Reserve Tutors)"]
 
     UC21_Evidence -.->|«extend»| UC21

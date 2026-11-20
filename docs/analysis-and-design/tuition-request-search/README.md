@@ -53,6 +53,14 @@ Paths below are prototype hash routes, not promises of production route implemen
 
 ## Verification and limits
 
+### PR #19 review follow-up · 21/11/2026
+
+The request prototype explicitly uses **VND/hour**. Fixed schedules derive frequency and total hours from the chosen day ranges. Flexible schedules collect **sessions/week** and **hours/session** separately from availability windows, with validation for positive values and enough usable days. The schedule and full review show `hourly price × weekly teaching hours × 4`, the monthly tuition basis for 30%/35% brokerage fees, and the separate 100,000 VND postpaid deposit. The policy copy limits the two plans to 01/12/2026–31/01/2027 and retains valid pilot deposits; new commitments from 01/02/2027 use 35% prepaid.
+
+Candidate selection explains the selected-tutor payment email and separates 24 hours to open a payment session from the full 15 minutes after QR creation. This is a handoff explanation; no email is sent and no QR/payment flow is implemented here. Only the recorded Assigned fixture represents completed payment.
+
+Browser verification covered 200,000 × 2 hours × 2 sessions × 4 = 3,200,000 VND/month (960,000 / 1,120,000 VND fees), unequal fixed durations, four flexible windows with two intended lessons, edited frequency/duration, invalid or unavailable lesson counts, selection without assignment, and overflow at 390/768/1,024/1,440 px. The affected schedule/review screenshots were recaptured; the manifest also reads actual dimensions from PNG headers. All nine Mermaid blocks in the consolidated diagrams, current Vision and this feature's specification rendered successfully using Mermaid 10.9.3.
+
 Evidence is in the [capture manifest](../../images/tuition_request_search/manifest.json) and the [updated UI specification](../tuition_request_search_specifications.md#32-prototype-screen-mockups--visual-artifacts). Screenshots omit reviewer controls. Legacy `direct_trial_booking_with_tutor.png` is historical and is no longer referenced; `trial_coordination_handoff.png` is the current evidence.
 
 - Guest Hero protection, modal cancellation/focus restoration, sign-in and registration/verification return were exercised in the browser.

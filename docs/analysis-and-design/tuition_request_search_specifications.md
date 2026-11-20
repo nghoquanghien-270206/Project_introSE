@@ -30,7 +30,7 @@ Each specification includes actors, preconditions, detailed step-by-step basic f
 * **Secondary Actors:** System, External Email Service
 
 #### 2. Brief Description
-A logged-in Learner creates and publishes a new tuition request on the public Class Board. The request specifies the academic subject, grade level, target learning goals, hourly budget, teaching format (In-person / Online), student address/district, and required weekly schedule. Once published, qualified tutors can discover and apply for the class.
+A logged-in Learner creates and publishes a new tuition request on the public Class Board. The request specifies the academic subject, grade level, target learning goals, tuition amount and unit, required sessions/week, duration per session for hourly pricing, teaching format (In-person / Online), student address/district, and required weekly schedule. Once published, qualified tutors can discover and apply for the class.
 
 #### 3. Preconditions
 1. The Learner has registered an account and successfully logged into the platform.
@@ -43,7 +43,7 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to the Class Board and clicks the **"Post a Tuition Request"** (`Đăng yêu cầu tìm gia sư`) button. | Displays the structured tuition request form with clear input sections (Subject, Level, Budget, Location, Availability). |
 | **2** | The Learner selects the **Subject** (e.g., Mathematics, English, Physics) and **Grade Level** (e.g., Grade 9, Grade 12, University Entrance). | Dynamically adjusts the suggested hourly budget range based on market benchmarks. |
-| **3** | The Learner enters the **Hourly Budget** (VND/hour) and selects the **Teaching Format** (In-person at home or Online via video call). | Validates that the entered budget meets the system minimum threshold (≥ 100,000 VND/hour). |
+| **3** | The Learner enters tuition amount/unit, required sessions/week and hours/session if hourly, then selects the **Teaching Format**. | Validates positive frequency/duration and the hourly minimum (≥ 100,000 VND/hour); displays four-week monthly tuition as the brokerage fee basis. The prototype supports hourly pricing explicitly. |
 | **4** | If In-person format is chosen, the Learner selects the **District** (e.g., District 5, Thu Duc City) and provides the street address. | Geocodes the general district for public display (exact home address is kept private until matching). |
 | **5** | The Learner defines the schedule preference by invoking `UC-REQ-02` (Select Learning Schedule & Availability). | Records either a fixed recurring schedule or flexible available time slots. |
 | **6** | The Learner enters student notes (e.g., *"Focus on geometry revision and national exam preparation"*). | Performs client-side character count and input sanitization. |
@@ -73,6 +73,7 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 * **Failure:** No record is committed; the Learner remains on the form with entered values intact.
 
 #### 6. Special Requirements
+* **Tuition & Brokerage Basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased. Example: 200,000 VND/hour × 2 hours × 2 sessions/week × 4 = 3,200,000 VND/month; 30% = 960,000 VND, 35% = 1,120,000 VND, separate deposit excluded. Review shows frequency, unit, duration, monthly amount and fee basis. Flexible availability does not inflate teaching frequency.
 * **Form Auto-Save:** The form should cache draft values in local storage so page refreshes do not lose data.
 * **Privacy Guard:** Learner phone numbers and exact street numbers MUST NOT be visible on the public Class Board. Only the City, District, and Grade are shown.
 
@@ -87,14 +88,14 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 * **Secondary Actors:** System, Tutor
 
 #### 2. Brief Description
-During tuition request creation (`UC-REQ-01`) or trial lesson scheduling, the Learner interacts with an interactive schedule configuration widget to designate their study timing. To eliminate scheduling rigidities and support real-world tutoring arrangements, the platform provides two flexible scheduling models:
-1. **Fixed Recurring Schedule (Lịch học cố định - `UC-REQ-02a`):** The Learner defines fixed weekly study days (e.g., Tuesday & Thursday) and flexible/customizable session hours (e.g., custom time range 18:30 - 20:30, without rigid morning/afternoon/evening shift constraints). The applicant tutor selects one of the earliest two upcoming days within this fixed schedule to conduct the trial lesson.
-2. **Flexible Free Slots & Arrangement (Ca rảnh linh hoạt - `UC-REQ-02b`):** The Learner selects general available time slots or windows to negotiate with the tutor. Following the first trial lesson, the tutor and learner agree on an official recurring schedule, and the tutor is strictly obligated to report this finalized schedule back to the center/platform within the 24-hour continuation-confirmation deadline (`first_lesson_end_at + 24h`).
+During tuition request creation, the Learner selects one of two modes, without creating a trial booking:
+1. **Fixed (UC-REQ-02a / UC-14a):** Exact weekly days and custom session times. Count scheduled sessions/week and derive each duration; sum weekly teaching hours for hourly monthly tuition when lengths vary.
+2. **Flexible (UC-REQ-02b / UC-14b):** Custom available windows, plus intended sessions/week and hours/session recorded separately. Availability windows are not billable sessions. Tutor and Learner agree on an official recurring schedule after contact release.
 
-This dual workflow eliminates the previous restriction requiring at least two rigid shifts, granting full flexibility to families while guaranteeing administrative accountability.
+Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
 
 #### 3. Preconditions
-1. The Learner is creating a tuition request or booking a trial lesson.
+1. The Learner is creating a tuition request; this use case does not book a trial.
 2. The schedule configuration widget is rendered on the screen.
 
 #### 4. Flow of Events
@@ -103,9 +104,9 @@ This dual workflow eliminates the previous restriction requiring at least two ri
 | Step | Actor Action | System Response |
 | :---: | :--- | :--- |
 | **1** | The Learner reaches the **"Weekly Schedule & Availability"** section of the tuition form. | Displays the schedule configuration widget allowing the Learner to choose between two modes: **Option A (Fixed Recurring Schedule)** and **Option B (Flexible Free Slots to Arrange)**. |
-| **2** | **Option A (Fixed Recurring Schedule):** The Learner selects days of the week (e.g., Tuesday & Thursday) and specifies session hours for each day independently via side-by-side time pickers or presets (e.g., T3: 18:30 - 20:30, T5: 18:30 - 20:30, preventing forced identical times across days). | Validates that start time precedes end time and session duration meets platform standards (default 90-120 mins). Dynamically updates the fixed schedule rule banner: *"✔ QUY TẮC LỊCH CỐ ĐỊNH: Bạn đã chọn 2 buổi/tuần (Thứ 3: 18:30 - 20:30, Thứ 5: 18:30 - 20:30). Gia sư ứng tuyển sẽ chọn 1 trong 2 ngày đầu tiên gần nhất trong lịch này để tiến hành học thử."*. |
-| **3** | **Option B (Flexible Free Slots):** Alternatively, the Learner selects open time slots across the 7-day matrix to give candidate tutors flexibility. | Validates selected available hours and displays status badge: *"✓ Flexible availability set: Tutor proposes trial time and is obligated to report the agreed fixed schedule within 24h post-trial"*. |
-| **4** | The Learner sets the preferred duration per session (default: 90 minutes or 120 minutes). | Automatically binds session duration to the selected slots. |
+| **2** | **Fixed:** Select weekly days and independent custom start/end times. | Validate HH:mm and end after start; show sessions/week, each session duration and four-week tuition. No trial date is chosen here. |
+| **3** | **Flexible:** Select available windows for coordination. | Validate windows; keep intended sessions/week and hours/session separate from window count. Explain initial reporting after contact release. |
+| **4** | Review the frequency, duration and tuition basis. | Fixed: derive from scheduled ranges. Flexible: validate positive frequency/duration and enough usable weekly availability; do not count unused windows as lessons. |
 | **5** | The Learner clicks **"Save Schedule Configuration"** to confirm. | Stores the schedule preference array in the parent form and advances to the next step. |
 
 ##### 4.2. Alternative Flows
@@ -113,19 +114,14 @@ This dual workflow eliminates the previous restriction requiring at least two ri
   * If the Learner tries to save or submit without selecting any slot or fixed schedule:
   * The schedule container displays an error alert: *"Please select your weekly study schedule or available free time slots"*.
   * The form prevents progression until at least one valid slot is selected.
-* **4.2.2. Tutor Selects Trial Date for Fixed Schedule:**
-  * When a tutor applies or confirms a class posted under Option A (Fixed Schedule):
-  * The system restricts trial date selection to one of the earliest two upcoming days in the learner's fixed weekly schedule.
-* **4.2.3. Mandatory Tutor Schedule Reporting for Flexible Classes:**
-  * For classes posted under Option B (Flexible Free Slots):
-  * After the trial lesson is completed, during the 24-hour confirmation window (`first_lesson_end_at + 24h`), the tutor is obligated to submit the mutually arranged recurring schedule as part of confirming class continuation.
-  * If the tutor attempts to confirm continuation without reporting the agreed recurring schedule, the system blocks completion with a prompt: *"Please report the agreed weekly recurring schedule before finalizing class confirmation"*.
+* **4.2.2. Fixed Schedule Handoff:** Use the posted recurring schedule; there is no in-app choice of the earliest two trial dates. Prepaid requires no repeat report. Postpaid still reports the agreed first trial date/start/end within 24h of deposit receipt.
+* **4.2.3. Flexible Schedule Handoff:** Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window. These reports belong to UC-17; this form only captures request preferences and tuition inputs.
 * **4.2.4. Modifying Selected Slots:**
   * The Learner clicks on an active slot or changes time range:
   * The system deselects the slot, updates the schedule preview, and re-validates the configuration in real time.
 
 #### 5. Postconditions
-* **Success:** A valid schedule configuration JSON (storing mode `fixed` or `flexible`, selected days, custom start/end time, and duration) is attached to the tuition request.
+* **Success:** A valid schedule configuration JSON (storing mode `fixed` or `flexible`, selected days, custom start/end time, tuition unit, sessions/week, session durations and four-week monthly basis) is attached to the tuition request.
 * **Failure:** The Learner cannot submit the parent request form until a valid schedule configuration is selected.
 
 #### 6. Special Requirements
@@ -144,9 +140,7 @@ This dual workflow eliminates the previous restriction requiring at least two ri
 * **Secondary Actors:** Tutor, External Email Service
 
 #### 2. Brief Description
-When multiple verified tutors apply for an open tuition request on the Class Board, the platform holds their applications in an organized candidate queue with status `Pending`. The Learner reviews the applicants' verified profiles, compares teaching rates, and selects one candidate to connect. 
-* If the tutor chooses the **Prepaid 30% Plan**, the tutor settles the fee upfront via VietQR: the class is **immediately Assigned** (`Đã giao lớp`) with **NO trial lesson**, and automated notification emails are dispatched immediately to all pending reserve tutors.
-* If the tutor chooses the **Postpaid 35% Plan**, the tutor places a 100,000 VND commitment deposit to unlock contact info, coordinates directly with the learner to arrange the first trial lesson, and reports the schedule (recurring days + trial date/time) to the center within 24 hours. During the trial period, other applications remain safely preserved in `Pending` status in the reserve queue. Following the trial, within 24 hours the tutor confirms continuation (settling the 35% fee in a 15-minute window to trigger `Assigned` status, 100k deposit refund within 24h, and email notifications to pending tutors) or cancels with a mandatory reason.
+The Learner reviews verified applicants and explicitly selects one. During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment. Other applicants remain Pending until verified eligible full payment records Assigned. A postpaid deposit and first lesson are not assignment; the first lesson is charged normal tuition.
 
 #### 3. Preconditions
 1. The Learner has an active tuition request on the Class Board with status `Available`.
@@ -159,18 +153,18 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to **"My Requests"** (`Yêu cầu của tôi`) and selects a request showing an **"Applications Received"** badge (e.g., *"3 Tutors Applied"*). | Displays the applicant queue listing candidate summary cards (tutor avatar, full name, university, major, GPA/ratings, proposed hourly rate, and profile link). |
 | **2** | The Learner clicks **"View Profile"** on an applicant card. | Opens the tutor's verified profile modal (`UC-SRCH-02`) showcasing verified badges, past parent reviews, and credentials. |
-| **3** | The Learner selects a preferred candidate to proceed. | Displays matching confirmation. The candidate tutor selects their fee settlement plan (`UC-18`): **30% Prepaid** or **35% Postpaid (+ 100k Deposit)**. |
-| **4** | **Branch A – 30% Prepaid Plan (No Trial):** The tutor settles the 30% fee immediately via VietQR. | System verifies payment, **immediately assigns the class** (`Assigned`), sends automated notification emails to all other applicant tutors in the reserve queue holding `Pending` status that the class has been assigned, and releases contact details for direct regular teaching under 30-Day Insurance. Flow ends at Step 9. |
-| **5** | **Branch B – 35% Postpaid Plan (With Direct Trial Arrangement):** The tutor pays a 100,000 VND commitment deposit via VietQR. | Releases learner contact details. Class transitions to `In_Trial`. System starts the **24-hour Schedule Reporting Countdown** (`deposit_paid_at + 24h`). Remaining applications stay on hold in `Pending` reserve status. |
-| **6** | The tutor contacts the learner directly (outside the platform or via in-app chat) to coordinate the first trial session. | Within 24 hours of deposit, the tutor reports back to the center on the platform: (1) Official recurring weekly days, and (2) First trial session exact date and time. |
-| **7** | The trial lesson is conducted. Following the session, the tutor has 24 hours (`first_trial_end_at + 24h`) to confirm continuation with the center. | Tutor clicks **"Confirm Class Continuation"** (or submits cancellation with mandatory reason). |
-| **8** | The tutor agrees to take the class and confirms continuation. | Triggers a dedicated 15-minute dynamic VietQR payment session to settle the 35% fee. Upon payment verification: class status transitions to `Assigned`, the 100,000 VND deposit is automatically scheduled for refund within 24 hours, and remaining reserve applications are closed. |
-| **9** | The System dispatches automated email notifications. | Sends courteous automated emails to all unselected reserve applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned. You can explore new teaching opportunities on the Class Board."* |
+| **3** | Learner selects one candidate and confirms the choice. | Record selection, keep others Pending, and email the selected tutor the class ID, four-week monthly tuition, eligible plans, amounts and deadline to open payment (selected_at + 24h). Do not assign the class. |
+| **4** | Selected tutor chooses an eligible plan in UC-18 and opens initial fee/deposit QR by selection + 24h. | Grant a full 15 minutes from QR creation. Prepaid: on verified timely full payment, assign without trial, release contact details and proceed to Step 9. Flexible requests still require reporting within fee_paid_at + 24h; fixed use the posted schedule. |
+| **5** | Postpaid tutor pays the separate 100,000 VND deposit. | Verify receipt, release contact and start initial reporting deadline deposit_paid_at + 24h; class is not Assigned. Others stay Pending. |
+| **6** | Tutor coordinates directly with Learner and reports the first trial date/start/end, plus official recurring schedule if flexible, within 24h of deposit receipt. | Retain the posted fixed recurring schedule; record initial report before trial, not during the post-trial decision window. |
+| **7** | Conduct the first trial lesson at normal tuition. | Keep reserve applications Pending. Start the separate decision/open-payment deadline first_trial_end_at + 24h. |
+| **8** | By that deadline, tutor confirms continuation and opens fee QR, or cancels with a mandatory reason. | QR allows a full 15 minutes to pay the full 35% fee (no deposit deduction). Only verified timely full fee receipt records Assigned; schedule deposit refund within 24h of verification. Cancellation follows alternative 4.2.1. |
+| **9** | System records official assignment after verified eligible full fee payment. | Close and email remaining pending applicants that the class has been assigned. Do not send this notice upon selection, deposit, schedule reporting or continuation confirmation alone. |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. Trial Lesson Unsuccessful or Cancelled (Reserve Queue Activation):**
   * If the trial lesson is completed but either the Learner or Tutor decides not to proceed, or the trial is cancelled:
-  * The class status automatically reverts from `In_Trial` back to `Available`.
+  * After the cancellation with reason is recorded and the center reopens recruitment, the request returns to `Available`; deposit arbitration remains in UC-22.
   * The unselected candidate applications remain in `Pending` status in the active queue.
   * The Learner can immediately review the remaining candidate pool and select the next tutor for a trial lesson without having to recreate or re-publish the tuition request.
 * **4.2.2. Tutor Withdraws Application Before Selection:**
@@ -186,10 +180,10 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 * **4.2.5. Postpaid Fee Settlement Grace Period (15-Minute VietQR Validity):**
   * When a tutor confirms continuation near the conclusion of the 24-hour post-trial window (e.g., at the 23-hour 59-minute mark):
   * The system generates a dynamic VietQR payment code with an active 15-minute countdown.
-  * The payment is recorded as strictly on-time as long as the bank transfer is reconciled within that 15-minute session window, even if the completion timestamp passes the original 24-hour mark (aligned with UC-18 acceptance scenario).
+  * The payment is recorded as strictly on-time as long as the bank receives the full amount within that 15-minute session window, even if reconciliation occurs later, even if the completion timestamp passes the original 24-hour mark (aligned with UC-18 acceptance scenario).
 
 #### 5. Postconditions
-* **Success:** Upon mutual confirmation post-trial, the class request transitions to `Assigned`. Exactly one tutor is officially assigned. Remaining applicants receive courteous emails and their queues are cleanly closed.
+* **Success:** Only after verified timely full fee payment under the eligible prepaid/postpaid plan, the class request transitions to `Assigned`. Exactly one tutor is officially assigned. Remaining applicants receive courteous emails and their queues are cleanly closed.
 * **Failure / Ongoing Trial:** During the trial period, reserve applications remain safely in `Pending` status to guarantee a seamless fallback if the trial lesson does not match.
 
 ![Candidate Applications Queue and Trial Reserve Management (UC-REQ-03)](../images/tuition_request_search/candidate_applications_queue.png)
@@ -313,6 +307,9 @@ flowchart TD
     Review -->|Confirm; record once| Requests["My Requests"]
     Requests --> Queue["Applicant Queue & Reserve Pool"]
     Queue --> Profile
+    Queue -->|Learner confirms candidate selection| Selected["Selected; not Assigned"]
+    Selected --> PaymentEmail["Email selected tutor: amount and deadline to open payment"]
+    PaymentEmail --> FeeHandoff["UC-18: open QR within 24h; full 15 minutes to pay"]
     Board --> Detail["Public Class Details"]
     Detail -->|Verified Tutor; confirm once| Applications["My Applications: Pending"]
     Calendar["UC-11: View Calendar"] -->|Read only| Recorded["Recorded Schedule & Learner Availability"]
@@ -360,6 +357,8 @@ The trial action preserves the selected tutor and authentication context. It doe
 
 The form uses three validated steps: class information, learning availability, then full review. Prices, learning format, private address, notes and all day/time selections appear before publishing. Fixed and flexible options allow distinct **24-hour HH:mm** ranges per selected day. A user must explicitly confirm publishing; retries never invent a successful response.
 
+The prototype uses **VND/hour** explicitly. Fixed schedules derive sessions/week and total weekly hours from the selected day ranges. Flexible schedules ask for intended sessions/week and hours/session separately from available windows. Both show **four-week monthly tuition as the brokerage fee basis**, with 30%/35% amounts and the dated plan policy; the separate 100,000 VND deposit is not deducted. For example, four available windows with two planned two-hour lessons at 200,000 VND/hour still means 3,200,000 VND/month. Invalid frequency/duration or too few usable days blocks progression.
+
 ![Fixed schedule inside the shared 720 px form shell](../images/tuition_request_search/post_tuition_request_schedule.png)
 
 | Case | Evidence |
@@ -383,10 +382,13 @@ The form uses three validated steps: class information, learning availability, t
 
 The Learner selects a candidate and sees **Chờ gia sư xác nhận**. Selection alone does not assign the class. During a postpaid trial, reserve applicants stay pending. **Đã giao lớp** is a recorded fixture after payment reconciliation, with reserve closure/notification copy; the Learner has no button that bypasses UC-17/UC-18.
 
+The selection confirmation explains the request's monthly tuition basis, the selected-tutor payment email, **24 hours to open payment**, and the **full 15-minute QR validity**. The prototype sends no real email and opens no payment session; those operations belong to UC-18.
+
 ![Trial in progress with preserved reserve applicants](../images/tuition_request_search/candidate_applications_queue.png)
 
 | Case | Evidence |
 | --- | --- |
+| Candidate selection, monthly basis and payment-request handoff | [Selection confirmation](../images/tuition_request_search/candidate_selection_payment_notice.png) |
 | Recorded assignment and closed reserve applications | [Assigned state](../images/tuition_request_search/candidate_confirm_assigned.png) |
 | Tutor browsing public open classes | [Class board](../images/tuition_request_search/tutor_mode_class_board.png) |
 | Confirm application before sending | [Application confirmation](../images/tuition_request_search/tutor_apply_confirmation.png) |

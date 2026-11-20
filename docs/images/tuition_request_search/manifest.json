@@ -7,7 +7,8 @@
     "All screenshots are real browser captures of the local in-memory prototype.",
     "Reviewer fixtures are hidden in evidence; no real authentication, payment or email.",
     "Desktop viewport 1440x1000, mobile 390x844; tablet/breakpoint captures are named explicitly.",
-    "200% text is a reviewer text-enlargement fixture, not device zoom."
+    "200% text is a reviewer text-enlargement fixture, not device zoom.",
+    "21/11/2026 review follow-up: refreshed affected form/review screenshots; actual dimensions read from PNG IHDR. Older captures retain their original interaction evidence."
   ],
   "responsiveChecks": [
     {
@@ -49,7 +50,8 @@
     "Guest profile trial modal hides background accessibility content; Escape restores trial button focus. Pagination page 2 contains two records. Non-admin /admin access denied.",
     "Actual three-step publish records REQ-105; it appears on public board without private address.",
     "Gender filter remains selected after profile round trip.",
-    "Not-recorded outcome unlocks explicit review/retry only after status check."
+    "Not-recorded outcome unlocks explicit review/retry only after status check.",
+    "PR19 review: fixed 2 × 2h × 200k × 4 = 3.2m; unequal fixed durations total weekly hours; flexible 4 windows retain 2 lessons, 3 × 1.5h = 3.6m; zero/excess frequency blocked; selection notice shows separate 24h opening and 15m QR windows."
   ],
   "screenshots": [
     {
@@ -168,64 +170,73 @@
       "file": "post_tuition_request_schedule.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1786,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_fixed_2_sessions.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1,3#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1786,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_fixed_1_session.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=2#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1786,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_fixed_3_sessions.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=0,2,4#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1786,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "request_review.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1295,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_fixed_zero_validation.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&step=2&days=#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1837,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_flexible_slots.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible&slots=4#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1812,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_flexible_zero_validation.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1926,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "schedule_invalid_time.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1&scene=invalid-time-2#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1837,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "request_discard_confirmation.png",
@@ -252,8 +263,9 @@
       "file": "request_load_failure.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=error#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1399,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "tutor_mode_class_board.png",
@@ -392,15 +404,18 @@
       "file": "schedule_mobile.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&mobile=1#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 390,
+      "height": 2519,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
     },
     {
       "file": "request_outcome_unknown.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/requests/new",
       "fullPage": true,
-      "width": 65536,
-      "height": 4292542531
+      "width": 1440,
+      "height": 1443,
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
+      "interaction": "Click publish under unknown-unresolved fixture; status reconciliation is required and repeat submission disabled."
     },
     {
       "file": "signout_guest.png",
@@ -457,6 +472,14 @@
       "fullPage": true,
       "width": 65536,
       "height": 4292542531
+    },
+    {
+      "file": "candidate_selection_payment_notice.png",
+      "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1#/requests/REQ-104/applications",
+      "fullPage": false,
+      "interaction": "Select first candidate; confirmation shows monthly basis and payment-opening/QR deadlines.",
+      "width": 1440,
+      "height": 1000
     }
   ]
 }

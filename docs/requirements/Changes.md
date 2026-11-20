@@ -18,6 +18,16 @@ This document tracks modifications, enhancements, and corrections made to the pr
 ## Section B: Detailed Vision Document (2nd Submission)
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
+### Nhân PR #19 Review Follow-up · 21/11/2026
+* Added request tuition unit, required sessions/week and session duration; use four weeks/month to calculate monthly tuition as the 30%/35% brokerage fee basis. Flexible availability windows are distinct from lesson frequency.
+* Added explicit Learner selection before fee settlement and a selected-tutor email with eligible plans, amount and payment-opening deadline. Selection is not assignment.
+* Separated 24h to open initial fee/deposit QR after selection from the full 15 minutes to transfer after QR creation; the same full session applies when continuation/opening occurs at hour 23:59 post-trial. Bank receipt, not reconciliation time, determines timeliness.
+* Initial reporting starts after payment/contact release: prepaid flexible within fee_paid_at + 24h; prepaid fixed needs no repeat report. Postpaid reports first trial for both modes and recurring schedule if flexible within deposit_paid_at + 24h. This replaces former post-trial reporting wording below; the post-trial 24h is for continuation/opening payment or cancellation with reason.
+* Reserve applicants stay Pending until verified eligible full fee payment records Assigned. Cancelled/reopened trials allow the Learner to select another pending candidate. First postpaid lesson has normal tuition; deposit is separate, not deducted from the full fee, with ordinary refund within 24h of verification.
+* Repeated the dated pilot policy and valid-deposit carryover, added pre-approval Tutor Applicant as an AI CV actor, corrected profile/search extend direction, removed application/queue extend, and replaced invalid flowchart --|> syntax with labelled generalization arrows. Removed stray undefined schedule nodes and moved assignment email triggering to verified payment.
+* Scope: Võ's four consolidated documents, tuition/search specification and own prototype assets only. Other members' specifications/prototypes, shared UI and the PA2 baseline remain unchanged. Earlier entries below describe their respective historical updates; this follow-up governs current behavior.
+* Review source: [Nhân's latest requested changes](https://github.com/nghoquanghien-270206/Project_introSE/pull/19#pullrequestreview-5998320498).
+
 ### Use-Case Alignment · 21/11/2026
 * Renamed **UC-11 / TUT-05** to **View Calendar** in the inventory, diagrams and traceability matrix. Revised Key Relationships to read appointments and Learner availability from UC-14 / UC-REQ-02, reference applications from UC-15, and hand off eligible schedule actions to UC-17. Calendar viewing does not manage availability or submit schedule changes.
 * Added a condensed **HOME-01 · Public Landing & Role-Based Entry** specification under the Authentication subsystem in `use_case_model.md`, preserving Nguyễn Hồ Quang Hiển's author/editor and Ức Nguyễn Anh Võ's reviewer attribution.
