@@ -18,7 +18,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-paper text-ink">
         <AuthProvider>
           <Header />
-          <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6">
+          <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6">
             {children}
           </main>
           <footer className="py-6 border-t border-gold-line text-center text-xs text-muted">
