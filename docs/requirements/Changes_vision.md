@@ -94,7 +94,7 @@ This report describes only the changes to the current [Vision Document](vision_d
 
 **Reason:** Support direct coordination while retaining clear reporting responsibilities and distinct deadlines.
 
-## 7. Payment Opening, QR Validity & Bank Receipt Time
+## 7. Payment Opening, QR Validity & Successful Transaction Time
 **Vision sections:** 5.1.3, 5.1.4, 5.1.5 and 5.2.2.
 
 **Previous requirement:** Payment timing was described broadly as before or after the trial, without a clear distinction between opening payment, transferring money and reconciling the receipt.
@@ -103,10 +103,12 @@ This report describes only the changes to the current [Vision Document](vision_d
 * Open the initial fee/deposit payment session within 24 hours of Learner selection.
 * After the postpaid trial ends, confirm continuation and open the full fee session within 24 hours, or cancel with a mandatory reason.
 * Each generated QR provides a full 15 minutes to transfer, even if it is opened at hour 23:59 of the preceding 24-hour window.
-* Timeliness follows when the bank receives the full amount. Delayed reconciliation preserves an on-time bank receipt; genuinely late transfers require administrator arbitration.
+* The bank must record successful completion of the full required transfer within 15 minutes of QR creation. Initiating the transfer within that period is insufficient if actual success occurs after expiry.
+* The session ends at the 15-minute expiry. Application notification and reconciliation may occur later, but do not change the bank-recorded success time, extend the session or reopen it.
+* Example: QR at 10:00 ends at 10:15. Bank-recorded success at 10:14 with an application update at 10:16 is on time; bank-recorded success at 10:16 is late and requires administrator arbitration. Assignment and deposit refund remain subject to transaction verification.
 * An uncertain bank response requires status reconciliation before further action, rather than duplicate payment or automatic assignment.
 
-**Reason:** Give each payment attempt its full validity period and separate bank receipt from later verification.
+**Reason:** Distinguish actual successful transfer from the application updating its result. This clarification defines on-time payment; it does not extend the 15-minute session.
 
 ## 8. Insurance Coverage & End-to-End Requirement Consistency
 **Vision sections:** 1.2, 2.2, 3.4, 3.5, 5.1.5 and 5.2.2.
