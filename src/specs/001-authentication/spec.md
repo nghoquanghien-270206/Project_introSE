@@ -113,19 +113,19 @@ An account owner who has forgotten their password can request a password recover
 
 ---
 
-### User Story 6 - Administrator Authentication & Navigation Switcher (Priority: P2)
+### User Story 6 - Administrator Authentication & Account Navigation (Priority: P2)
 
-An authorized System Administrator (`is_admin = true`) signing into the platform is automatically redirected to the Administrative Portal (`/admin`) to perform moderation, dispute arbitration, and financial reconciliation. The system navigation header provides an intuitive interface switcher (`[ 🏠 Trang chủ | 🛡️ Quản trị Admin ]`) allowing the administrator to switch seamlessly between administrative governance and the live user-facing application without context loss or privilege leakage.
+An authorized System Administrator (`is_admin = true`) signing into the platform opens an authorized return destination, or defaults to `/admin`. The single shared Header has no area toggle or Learner/Tutor switch. Its logo opens the public home page without losing the Admin session; **Tài khoản → Quản trị** returns to administration.
 
 **Why this priority**: Required for administrative operations, tutor application verification, and platform governance while allowing staff to inspect the live marketplace state.
 
-**Independent Test**: Can be tested independently by authenticating with an administrator account (`is_admin = true`), verifying automatic redirection to `/admin`, and toggling between the home page and the administration portal using the navigation header switcher.
+**Independent Test**: Sign in as an authorized administrator, verify the permitted return destination or `/admin` default, navigate home with the logo and return through **Tài khoản → Quản trị**. The account and permission remain unchanged.
 
 **Acceptance Scenarios**:
 
-1. **Given** an administrator account with `is_admin = true`, **When** the user signs in with valid credentials, **Then** the system automatically navigates to `/admin` instead of the standard learner home page.
-2. **Given** an authenticated administrator, **When** viewing the navigation header on any page, **Then** the header displays a dedicated switcher allowing direct navigation between the public application (`/`) and the admin portal (`/admin`), alongside an Administrator badge.
-3. **Given** a non-administrator user (`is_admin = false`), **When** attempting to access `/admin` or viewing the navigation header, **Then** the system withholds the administrator switcher and denies access to administrative routes with an authorization error.
+1. **Given** an administrator account, **When** sign-in succeeds, **Then** open its validated authorized return destination or default to `/admin`.
+2. **Given** an authenticated administrator, **When** navigating through the shared Header, **Then** the logo opens `/` and the account menu exposes **Quản trị**, with neither an area toggle nor a Learner/Tutor switch.
+3. **Given** a non-administrator account, **When** opening `/admin`, **Then** withhold private contents and show an authorization error without sending the signed-in user through another sign-in loop.
 
 ---
 
@@ -162,8 +162,8 @@ An authorized System Administrator (`is_admin = true`) signing into the platform
 - **FR-014**: The system MUST protect against user enumeration by returning generic confirmation messages for existing-email registration attempts and password recovery requests.
 - **FR-015**: The system MUST allow authenticated users to terminate their active session (Sign Out), invalidating session credentials and clearing local authentication state.
 - **FR-016**: The system MUST expose only public tutor identities (account ID and display name of verified tutors) to marketplace queries, strictly withholding personal contact phone numbers and emails from unauthorized users.
-- **FR-017**: When an authenticated user with `is_admin = true` signs in successfully, the system MUST automatically redirect them to the Administrative Portal (`/admin`).
-- **FR-018**: The system navigation header MUST provide a direct navigation switcher for authenticated administrators allowing seamless transitions between the public home view (`/`) and the administrative portal (`/admin`).
+- **FR-017**: When an administrator signs in successfully, the system MUST open a validated authorized return destination, or default to `/admin`.
+- **FR-018**: The single shared Header MUST expose **Tài khoản → Quản trị** for authorized administrators and use the logo for public home navigation while preserving their session. It MUST NOT show an Admin area toggle or Learner/Tutor mode switch to administrators.
 
 ---
 
@@ -192,6 +192,10 @@ An authorized System Administrator (`is_admin = true`) signing into the platform
 ---
 
 ## Assumptions
+
+### Shared UI alignment, 20 November 2026
+
+Authentication screens and the prototype follow the [shared UI/UX standards](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). The shared header uses Guest, Learner, Tutor and Admin navigation. Guest identity controls show one **Đăng nhập** action. Signed-in non-Admin controls show **Người học / Gia sư** and **Tài khoản**; Admin uses **Quản trị** within the account menu. Protected guest actions open the **Yêu cầu đăng nhập** dialog with sign-in, registration and return choices. Authentication preserves a validated local return destination and rechecks permission before returning. Account settings provide view/edit states, avatar crop/zoom and confirmation before discarding edits. Typography uses local Bridge Sans Regular/Bold and shared tokens.
 
 - **Target Audience & Connectivity**: Users access TutorBridge through standard modern web browsers on desktop or mobile devices with internet access capable of receiving emails.
 - **Email Service Availability**: The platform utilizes an email delivery service capable of delivering OTP verification codes and password reset links to valid destination inboxes.

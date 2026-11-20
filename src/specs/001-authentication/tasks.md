@@ -149,25 +149,32 @@
 - [x] T024 [QH-04] Xây dựng component chuyển đổi Mode (`Learner Mode <-> Tutor Mode`) trên thanh Navigation Header trong `src/frontend/src/components/navigation/Header.tsx`, kết nối thao tác cập nhật `active_role` qua FastAPI / Supabase và xử lý rollback UI nếu gặp lỗi constraint.
 - [x] T025 [QH-04] Xây dựng màn hình cài đặt tài khoản cá nhân trong `src/frontend/src/app/account/settings/`, kết nối lưu dữ liệu `display_name`, `contact_phone`, và `avatar_url` qua API kèm xử lý validation.
 - [x] T026 [QH-04] Tích hợp thao tác Đăng xuất (`signOut`) trên menu tài khoản, dọn dẹp authenticated state và điều hướng người dùng về trang chủ công khai kèm thông báo đã đăng xuất.
-- [x] T026b [QH-05] Đồng bộ hóa Cookie SSR và Context State: Tích hợp `syncCookies` trong `AuthContext` đảm bảo duy trì session khi F5 không bị giật giao diện và dọn dẹp sạch sẽ cookie khi đăng xuất.
+- [x] T026b [QH-05] Đồng bộ hóa session SDK và Context State, giữ trạng thái loading đến khi tải profile. `syncCookies` chỉ phục vụ demo local khi chưa cấu hình Supabase; cookie mô phỏng không cấp quyền trong cấu hình thật.
 - [x] T027 [QH-05] Thiết lập cơ chế quản lý phiên trình duyệt Next.js 15 sử dụng `@supabase/ssr`: lưu trữ session cookie an toàn, vòng lặp tự động refresh token với Supabase Auth, và middleware bảo vệ các route yêu cầu đăng nhập (`src/frontend/src/middleware.ts` & `src/frontend/src/lib/supabaseServer.ts`).
-- [x] T028 [QH-05] Thực hiện kiểm thử toàn trình End-to-End (E2E Test) trên trình duyệt cho toàn bộ 8 kịch bản (TC-01 đến TC-08), xuất báo cáo nghiệm thu chi tiết tại `docs/test/e2e_auth_session_report.md` đạt 100% PASS.
+- [ ] T028 [QH-05] Kiểm thử toàn trình các tích hợp Auth/session thật. Báo cáo tám ca cũ tại `docs/test/e2e_auth_session_report.md` chỉ là mô phỏng JavaScript. Kiểm tra trình duyệt UI mới đạt 10 ca trên demo local theo `docs/test/auth_ui_alignment_report.md`; Google OAuth, email delivery và refresh/revocation thật chưa được chứng nhận bởi đợt kiểm tra này.
 
 ---
 
 ## Requirements Coverage Matrix
 
+### Shared UI/UX alignment follow-up
+
+- [x] T029 Align AUTH-01 through AUTH-06 and the shared sign-in-required extension with the approved UI/UX guidelines.
+- [x] T030 Align the Auth prototype, regenerate its screenshots and validate the document image references.
+- [x] T031 Align the frontend header, account menu, typography, protected-action prompt and safe authentication return flow with the updated contract.
+- [x] T032 Verify the changed browser flows, dialog keyboard behavior and responsive layout; build the frontend and record the limits in `docs/test/auth_ui_alignment_report.md`.
+
 | Yêu cầu đặc tả (Spec FR / SC) | Mức độ bao phủ | Task IDs liên quan | Trạng thái hiện tại |
 | :--- | :---: | :--- | :---: |
 | **FR-001, FR-002, FR-003**: Đăng ký & Email OTP | Đầy đủ | T006, T010, T022, T023 | T006 & T010: ĐÃ ĐẠT (Dev); T022, T023: ĐÃ ĐẠT (UI Build) |
 | **FR-004, FR-005**: Đăng nhập Email / Google OAuth | Đầy đủ | T007, T011, T012, T022, T023 | T011 & T012: ĐÃ ĐẠT (Dev); T007: Pending dev; T022, T023: ĐÃ ĐẠT (UI Build) |
-| **FR-006, FR-007**: 1:1 Profile mặc định Learner | Đầy đủ | T001, T004, T005, T011 | T001, T004, T005, T011: ĐÃ ĐẠT |
-| **FR-008, FR-009, FR-010**: Dual-Role Mode Switching | Đầy đủ | T001, T005, T015, T016, T024 | T001, T005, T015, T016: ĐÃ ĐẠT (Dev); T024: ĐÃ ĐẠT (UI Build) |
-| **FR-011, FR-012**: Quyền chính chủ & RLS đọc/sửa | Đầy đủ | T001, T005, T013, T025 | T001, T005, T013: ĐÃ ĐẠT (Dev); T025: ĐÃ ĐẠT (UI Build) |
-| **FR-013**: Chặn tự cấp quyền (`is_parent`, `is_tutor`, `is_admin`) | Đầy đủ | T001, T005, T014 | T001, T005, T014: ĐÃ ĐẠT (Dev) |
-| **FR-014, FR-015**: Password recovery & Anti-enumeration | Đầy đủ | T018, T022, T023 | T018: ĐÃ ĐẠT (Dev); T022, T023: ĐÃ ĐẠT (UI Build) |
-| **FR-016**: Đăng xuất an toàn | Đầy đủ | T002, T026 | T002: ĐÃ ĐẠT; T026: ĐÃ ĐẠT (UI Build) |
-| **FR-017**: Danh bạ gia sư công khai (`public_tutor_identities`) | Đầy đủ | T001, T005, T017 | T001, T005, T017: ĐÃ ĐẠT (Dev) |
-| **FR-018**: Quản lý phiên Next.js 15 SSR Cookie & Route Guards | Đầy đủ | T026b, T027, T028 | ĐÃ ĐẠT (SSR Middleware & E2E 8/8 PASS) |
+| **FR-006**: 1:1 Profile mặc định Learner | Đầy đủ | T001, T004, T005, T011 | Bằng chứng Dev cũ được giữ nguyên |
+| **FR-007, FR-008, FR-009**: Dual-Role Mode Switching | Đầy đủ | T001, T005, T015, T016, T024, T031, T032 | UI chuyển hai chiều và chặn chưa duyệt: PASS local |
+| **FR-010, FR-011**: Hồ sơ cá nhân và cách ly dữ liệu | Đầy đủ | T001, T005, T013, T025, T032 | UI crop/hủy: PASS local; avatar Storage còn cần tích hợp |
+| **FR-012**: Chặn tự cấp quyền (`is_parent`, `is_tutor`, `is_admin`) | Đầy đủ | T001, T005, T014, T031 | Bằng chứng RLS Dev cũ; cookie demo không được dùng trong cấu hình thật |
+| **FR-013, FR-014**: Password recovery & Anti-enumeration | Đầy đủ | T018, T022, T023, T028 | T018 giữ bằng chứng Dev cũ; browser/cloud đầy đủ còn pending |
+| **FR-015**: Đăng xuất an toàn | Đầy đủ | T002, T026, T032 | UI và dọn state: PASS local; revocation thật cần xác minh riêng |
+| **FR-016**: Danh bạ gia sư công khai (`public_tutor_identities`) | Đầy đủ | T001, T005, T017 | Bằng chứng Dev cũ được giữ nguyên |
+| **FR-017, FR-018**: Admin destination và account navigation | Đầy đủ | T029, T030, T031, T032 | Menu/Logo/quyền UI: PASS local; live Auth xem giới hạn báo cáo |
 | **SC-001 đến SC-006**: Tiêu chí bảo mật và truy cập | Đầy đủ | T004, T010 - T017 | T004, T010-T017: ĐÃ ĐẠT (Dev) |
 | **SC-007**: Chặn mã OTP & link reset hết hạn hoặc đã dùng | Đầy đủ | T018, T023 | T018: ĐÃ ĐẠT (Dev 4/4 ca); T023: ĐÃ ĐẠT (UI Build) |
