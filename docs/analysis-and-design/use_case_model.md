@@ -60,12 +60,12 @@ The table below breaks down the 9 functional groups into **25 distinct Use Cases
 | **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Select Weekly Free Slots (`UC-REQ-02`) |
 | **UC-15** | `CLASS-01` | Browse Class Board & Apply for Class | Tutor | 5.1.3. Search & Class Board | **Anh Võ** | Tutor reviews requests & applies (cannot post classes) |
 | **UC-16** | `UC-REQ-03` | Manage Applications Queue & Reserve Pool | Learner / System | 5.1.3. Search & Class Board | **Anh Võ** | Holds applicants `Pending` in reserve during trial |
-| **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` View Schedule, `«extend»` Reschedule/Cancel |
-| **UC-18** | `FEE-01` | Settle Brokerage Fee via VietQR | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Options: 30% Prepaid / 35% Postpaid |
+| **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` View Trial Calendar (`UC-17a`), `«extend»` Cancel Trial Booking (`UC-17c`) (no rescheduling) |
+| **UC-18** | `FEE-01` | Settle Brokerage Fee via VietQR | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Pilot (01/12/26-31/01/27): 30% Prepaid / 35% Postpaid (+100k Deposit); Post-pilot (01/02/27+): 35% Prepaid only |
 | **UC-19** | `FEE-02` | Claim 30-Day Insurance Refund | Tutor | 5.1.5. Fee Settlement | Thúy Hiền | Valid until 23:59 on 30th calendar day post start date (ICT / UTC+7); pro-rata refund |
 | **UC-20** | `CHAT-01` | Direct In-App Messaging | Learner & Tutor | 5.1.6. In-App Messaging | Thúy Hiền | Precondition: Matched pair |
-| **UC-21** | `DISP-01` | Submit Dispute / Support Ticket | Learner / Tutor | 5.1.7. Dispute Support | Thúy Hiền | `«extend»` Upload Evidence Photos (optional; text explanation valid) |
-| **UC-22** | `DISP-02` | Arbitrate Dispute & Approve Refund | Admin | 5.1.7. Dispute Support | Thúy Hiền | Center verifies with parent; triggers VietQR refund; `«extend»` Reopen Class to reactivate Reserve Pool (`UC-16`) |
+| **UC-21** | `DISP-01` | Submit Dispute / Support Ticket | Learner / Tutor | 5.1.7. Dispute Support | Thúy Hiền | `«extend»` Upload Evidence Photos (optional for insurance; mandatory for parent-fault deposit refund) |
+| **UC-22** | `DISP-02` | Arbitrate Dispute & Approve Refund | Admin | 5.1.7. Dispute Support | Thúy Hiền | Center verifies with parent; triggers VietQR refund; handles parent-fault/late transfer deposit reviews; `«extend»` Reopen Class to reactivate Reserve Pool (`UC-16`) |
 | **UC-23** | `RATE-01` | Submit Rating & Review | Learner | 5.1.8. Rating System | Thúy Hiền | Postcondition: Recalculate Score |
 | **UC-24** | `AI-01` | Consult AI Smart Search Assistant | Learner | 5.1.9. AI Tools | Thúy Hiền | Integrates Google Gemini API |
 | **UC-25** | `AI-02` | Generate AI Profile Bio / CV | Tutor | 5.1.9. AI Tools | Thúy Hiền | Primary Actor: Verified Tutor; integrates Google Gemini API |
@@ -104,7 +104,7 @@ Per PA3 guidelines and peer review recommendations, detailed UML Use-Case diagra
 * **Diagram:** 👉 **[`use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ`](use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ)**
 
 ### 5.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
-* **Scope:** Trial lesson booking (view calendar, reschedule, cancel), brokerage fee settlement via VietQR (30% Prepaid / 35% Postpaid), 30-day class insurance refund claims (valid until 23:59 on the 30th calendar day post start date), direct messaging, dispute support (optional evidence photos), dispute arbitration with reserve queue reactivation (`UC-16`), verified ratings, AI search consultant, and AI CV generator (`UC-25` connected to Google Gemini AI).
+* **Scope:** Trial lesson booking (view calendar, confirm slot selection, cancel booking; no rescheduling branch), brokerage fee settlement via VietQR with pilot window rules (01/12/2026 - 31/01/2027: 30% Prepaid / 35% Postpaid + 100k Commitment Deposit; post-pilot from 01/02/2027: 35% Prepaid only), 30-day class insurance refund claims (valid until 23:59 on the 30th calendar day post start date), direct messaging, dispute support (evidence photos optional for insurance; mandatory for parent-fault deposit refund), dispute arbitration with deposit reviews and reserve queue reactivation (`UC-16`), verified ratings, AI search consultant, and AI CV generator (`UC-25` connected to Google Gemini AI).
 * **Diagram:** 👉 **[`use_case_diagrams.md#44-subsystem-4-booking-fee-settlement-dispute--ai-assistant-nguyễn-thúy-hiền`](use_case_diagrams.md#44-subsystem-4-booking-fee-settlement-dispute--ai-assistant-nguyễn-thúy-hiền)**
 
 ---
@@ -118,8 +118,8 @@ This matrix guarantees that 100% of the functional requirements detailed in `doc
 | **5.1.1** | Authentication & Dual-Role Switching | `UC-01`, `UC-02`, `UC-03`, `UC-04`, `UC-05`, `UC-06` (`AUTH-01`..`AUTH-06`) | **100% Covered** |
 | **5.1.2** | Tutor Onboarding & Academic Verification | `UC-07`, `UC-08`, `UC-09`, `UC-10` (`TUT-01`..`TUT-04`) | **100% Covered** |
 | **5.1.3** | Multi-Criteria Search & Class Board | `UC-12` (Search/Filter), `UC-13` (Profile/Reviews), `UC-14` (Post Class), `UC-15` (Apply for Class), `UC-16` (Candidate Queue & Reserve Pool) | **100% Covered** |
-| **5.1.4** | Trial Booking & Calendar Management | `UC-11` (Manage Free Slots), `UC-17` (Book Trial Lesson), `UC-17a` (View Trial Calendar), `UC-17b` (Reschedule Trial), `UC-17c` (Cancel Trial Booking) | **100% Covered** |
-| **5.1.5** | Fee Settlement & Class Insurance | `UC-18` (30% Prepaid / 35% Postpaid VietQR), `UC-19` (30-Day Insurance Refund) | **100% Covered** |
+| **5.1.4** | Trial Booking & Calendar Management | `UC-11` (Manage Free Slots), `UC-17` (Book Trial Lesson), `UC-17a` (View Trial Calendar), `UC-17c` (Cancel Trial Booking) | **100% Covered** |
+| **5.1.5** | Fee Settlement & Class Insurance | `UC-18` (Pilot 30% Prepaid / 35% Postpaid + 100k Deposit; Post-pilot 35% Prepaid VietQR), `UC-19` (30-Day Insurance Refund) | **100% Covered** |
 | **5.1.6** | Direct In-App Messaging | `UC-20` (`CHAT-01`) | **100% Covered** |
 | **5.1.7** | Dispute Support Center | `UC-21` (Submit Dispute Ticket with Evidence), `UC-22` (Arbitrate Dispute & Refund) | **100% Covered** |
 | **5.1.8** | Verified Rating & Reputation System | `UC-23` (`RATE-01`) | **100% Covered** |
