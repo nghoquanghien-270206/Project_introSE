@@ -24,6 +24,7 @@ function ResetPasswordForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordInput>({
+    mode: "onBlur",
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: {
       password: "",
@@ -35,7 +36,7 @@ function ResetPasswordForm() {
     return (
       <AuthShell>
         <div className="max-w-md w-full mx-auto space-y-6 text-center">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Liên kết không dùng được
           </h1>
           <p className="text-sm text-muted">
@@ -44,13 +45,13 @@ function ResetPasswordForm() {
           <div className="pt-2 flex flex-col gap-3">
             <Link
               href="/forgot-password"
-              className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center shadow-sm"
+              className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center shadow-sm"
             >
               Yêu cầu liên kết mới
             </Link>
             <Link
               href="/sign-in"
-              className="text-xs font-bold text-accent hover:underline py-2"
+              className="text-sm font-bold text-accent hover:underline py-2"
             >
               Quay lại Đăng nhập
             </Link>
@@ -82,7 +83,7 @@ function ResetPasswordForm() {
     <AuthShell>
       <div className="max-w-md w-full mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Đặt lại mật khẩu
           </h1>
           <p className="text-sm text-muted mt-1">
@@ -103,7 +104,7 @@ function ResetPasswordForm() {
             </div>
             <Link
               href="/sign-in"
-              className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center shadow-sm"
+              className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center shadow-sm"
             >
               Đăng nhập ngay
             </Link>
@@ -114,7 +115,7 @@ function ResetPasswordForm() {
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="space-y-1">
-                <label htmlFor="password" className="block text-xs font-bold text-ink">
+                <label htmlFor="password" className="block text-sm font-bold text-ink">
                   Mật khẩu mới
                 </label>
                 <input
@@ -123,18 +124,19 @@ function ResetPasswordForm() {
                   autoComplete="new-password"
                   placeholder="Tối thiểu 8 ký tự, có chữ và số"
                   aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? "password-error" : undefined}
                   {...register("password")}
-                  className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                    errors.password ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+                  className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                    errors.password ? "border-error focus:ring-error" : "border-line"
                   }`}
                 />
                 {errors.password && (
-                  <p className="text-xs text-error font-medium">{errors.password.message}</p>
+                  <p id="password-error" role="alert" className="text-sm text-error font-bold">{errors.password.message}</p>
                 )}
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="confirmation" className="block text-xs font-bold text-ink">
+                <label htmlFor="confirmation" className="block text-sm font-bold text-ink">
                   Xác nhận mật khẩu mới
                 </label>
                 <input
@@ -143,13 +145,14 @@ function ResetPasswordForm() {
                   autoComplete="new-password"
                   placeholder="Nhập lại đúng mật khẩu mới"
                   aria-invalid={Boolean(errors.confirmation)}
+              aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
                   {...register("confirmation")}
-                  className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                    errors.confirmation ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+                  className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                    errors.confirmation ? "border-error focus:ring-error" : "border-line"
                   }`}
                 />
                 {errors.confirmation && (
-                  <p className="text-xs text-error font-medium">
+                  <p id="confirmation-error" role="alert" className="text-sm text-error font-bold">
                     {errors.confirmation.message}
                   </p>
                 )}
@@ -158,7 +161,7 @@ function ResetPasswordForm() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+                className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
               >
                 {isSubmitting ? (
                   <>
@@ -172,7 +175,7 @@ function ResetPasswordForm() {
             </form>
 
             <div className="pt-2 border-t border-line text-center">
-              <Link href="/sign-in" className="text-xs font-bold text-accent hover:underline">
+              <Link href="/sign-in" className="text-sm font-bold text-accent hover:underline">
                 Quay lại trang Đăng nhập
               </Link>
             </div>

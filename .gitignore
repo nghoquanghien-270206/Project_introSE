@@ -11,6 +11,9 @@ build/
 __pycache__/
 .next/
 .venv/
+*.tsbuildinfo
+.auth_ui_check/
+src/frontend/scripts/test_shared_auth_ui.cjs
 
 # OS files
 .DS_Store

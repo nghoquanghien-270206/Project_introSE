@@ -21,7 +21,7 @@ export function AuthShell({ children }: AuthShellProps) {
           </svg>
         </span>
         <div className="max-w-[360px] text-left">
-          <p className="text-[clamp(27px,3.4vw,45px)] font-[775] leading-[1.1] tracking-[-0.055em] text-[#1d2943]">
+          <p className="text-[clamp(27px,3.4vw,45px)] font-bold leading-[1.1] tracking-[-0.055em] text-ink">
             Việc học bắt đầu từ{" "}
             <em className="text-[#214aa5] not-italic">một kết nối.</em>
           </p>

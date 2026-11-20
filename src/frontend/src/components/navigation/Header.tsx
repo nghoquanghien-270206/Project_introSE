@@ -1,271 +1,163 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { AuthToggle } from "@/components/auth/AuthToggle";
-import { Menu, X, ShieldAlert, ShieldCheck, LogOut, User } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { AvatarImage } from "@/components/ui/AvatarImage";
+import { areaNavigation } from "./navigation";
+import { ChevronDown, Menu, X } from "lucide-react";
 
-export function Header() {
-  const { user, profile, mode, isTutor, isAdmin, switchMode, signOut } = useAuth();
+function HeaderContent() {
+  const { user, profile, mode, isTutor, isAdmin, isLoading, switchMode, signOut } = useAuth();
   const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const search = query ? "?" + query : "";
   const router = useRouter();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showRestrictedDialog, setShowRestrictedDialog] = useState(false);
-  const [isSwitching, setIsSwitching] = useState(false);
-
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [restricted, setRestricted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const headerRef = useRef<HTMLElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountButton = useRef<HTMLButtonElement>(null);
+  const compactButton = useRef<HTMLButtonElement>(null);
+  const mobileRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
   const signedIn = Boolean(user || profile);
-  const isTutorMode = mode === "tutor";
-  const modeLabel = isTutorMode ? "Tutor Mode" : "Learner Mode";
+  const area = isAdmin ? "admin" : signedIn ? mode : "guest";
+  const items = isLoading ? [] : areaNavigation[area];
 
-  const handleRoleToggle = async () => {
-    if (isSwitching) return;
-    if (isTutorMode) {
-      setIsSwitching(true);
-      await switchMode("learner");
-      setIsSwitching(false);
-    } else {
-      if (!isTutor) {
-        setShowRestrictedDialog(true);
-        return;
-      }
-      setIsSwitching(true);
-      await switchMode("tutor");
-      setIsSwitching(false);
+  useEffect(() => {
+    const fit = () => {
+      const row = rowRef.current;
+      if (!row) return;
+      const brand = row.querySelector<HTMLElement>("[data-brand]");
+      const nav = row.querySelector<HTMLElement>("[data-area-nav]");
+      const identity = row.querySelector<HTMLElement>("[data-identity]");
+      const needed = (brand?.offsetWidth || 0) + (nav?.scrollWidth || 0) + (identity?.offsetWidth || 0) + 64;
+      setCompact(window.innerWidth < 1024 || needed > row.clientWidth - 48);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    if (rowRef.current) observer.observe(rowRef.current);
+    document.fonts.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => { observer.disconnect(); window.removeEventListener("resize", fit); };
+  }, [area, isLoading, profile?.display_name]);
+
+  useEffect(() => {
+    if (accountOpen) accountRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    if (mobileOpen) mobileRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+  }, [accountOpen, mobileOpen]);
+
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) { setAccountOpen(false); setMobileOpen(false); }
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+
+  const closeMenus = () => { setAccountOpen(false); setMobileOpen(false); };
+  const chooseMode = async (target: "learner" | "tutor") => {
+    if (busy || target === mode) return;
+    closeMenus();
+    if (target === "tutor" && !isTutor) { setRestricted(true); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await switchMode(target);
+      if (!result.success) setError(result.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
+    } catch { setError("Chưa chuyển được chế độ. Vui lòng thử lại."); }
+    finally { setBusy(false); }
+  };
+
+  const logout = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await signOut();
+      closeMenus();
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError("Chưa đăng xuất được. Vui lòng thử lại.");
+      setBusy(false);
     }
   };
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.push("/");
-  };
+  const navigation = () => <nav aria-label="Điều hướng chính" className="area-navigation">
+    {items.map(item => {
+      const current = item.href.split("#")[0];
+      const active = current === pathname + search;
+      return <Link key={item.label} href={item.href} aria-current={active ? "page" : undefined} onClick={() => {
+        closeMenus();
+      }}>{item.label}</Link>;
+    })}
+  </nav>;
 
-  return (
-    <>
-      <header className="bg-paper border-b border-gold-line sticky top-0 z-40">
-        <div className="w-min-[1200px] max-w-[1200px] mx-auto px-4 sm:px-6 min-h-[74px] flex items-center justify-between gap-4">
-          {/* Brand */}
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-ink font-extrabold text-[22px] tracking-[-0.045em] no-underline shrink-0"
-          >
-            <span className="w-9 h-9 rounded-[11px] bg-accent text-white grid place-items-center shrink-0">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                className="w-5 h-5"
-                aria-hidden="true"
-              >
-                <path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6" />
-              </svg>
-            </span>
-            TutorBridge
-          </Link>
+  const modeControl = () => !isAdmin && <div role="group" aria-label="Chế độ sử dụng" className="mode-segment">
+    <button type="button" aria-pressed={mode === "learner"} disabled={busy} onClick={() => chooseMode("learner")}>Người học</button>
+    <button type="button" aria-pressed={mode === "tutor"} disabled={busy} onClick={() => chooseMode("tutor")}>Gia sư</button>
+  </div>;
 
-          {/* Desktop Controls */}
-          <div className="hidden md:flex items-center gap-3">
-            {signedIn ? (
-              <>
-                {/* Admin Mode Switcher Pill */}
-                {isAdmin && (
-                  <div className="inline-flex items-center rounded-full border border-gold-line bg-[#fbf4e8] p-0.5 shadow-xs">
-                    <Link
-                      href="/"
-                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                        pathname === "/"
-                          ? "bg-accent text-white shadow-xs"
-                          : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      Trang chủ
-                    </Link>
-                    <Link
-                      href="/admin"
-                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                        pathname?.startsWith("/admin")
-                          ? "bg-accent text-white shadow-xs"
-                          : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                      Quản trị Admin
-                    </Link>
-                  </div>
-                )}
+  const accountLinks = () => <>
+    <div className="account-details"><strong>{profile?.display_name || "Chưa đặt tên"}</strong><span>{isAdmin ? "Quản trị viên" : isTutor ? "Gia sư đã duyệt" : "Người học"}</span></div>
+    <Link href="/account/settings" onClick={closeMenus}>Thông tin tài khoản</Link>
+    {isAdmin ? <Link href="/admin" onClick={closeMenus}>Quản trị</Link> : <>
+      <Link href="/tutor/profile" onClick={closeMenus}>Hồ sơ gia sư</Link>
+      <Link href="/verification-status" onClick={closeMenus}>Trạng thái xác minh</Link>
+    </>}
+    <button type="button" className="account-signout" disabled={busy} onClick={logout}>Đăng xuất</button>
+  </>;
 
-                {/* Role Switcher Pill */}
-                <button
-                  type="button"
-                  onClick={handleRoleToggle}
-                  disabled={isSwitching}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-bold tracking-tight bg-sage text-accent hover:bg-blue-100 transition-colors flex items-center gap-1.5 shadow-sm"
-                  title="Nhấn để chuyển đổi chế độ"
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isTutorMode ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
-                    }`}
-                  />
-                  {modeLabel}
-                </button>
-
-                {/* Account Settings Link */}
-                <Link
-                  href="/account/settings"
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-ink hover:bg-sage transition-colors ${
-                    pathname === "/account/settings" ? "bg-sage" : ""
-                  }`}
-                >
-                  <User className="w-4 h-4 text-muted" />
-                  <span>{profile?.display_name || "Tài khoản"}</span>
-                </Link>
-
-                {/* Sign Out Button */}
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="p-2 text-muted hover:text-error rounded-lg hover:bg-sage transition-colors"
-                  title="Đăng xuất"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </>
-            ) : (
-              <AuthToggle size="md" />
-            )}
-          </div>
-
-          {/* Mobile Menu Trigger */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg border border-gold-line text-ink"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {/* Mobile Dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gold-line bg-white px-4 py-4 space-y-3 shadow-lg">
-            {signedIn ? (
-              <>
-                {isAdmin && (
-                  <div className="pb-2 border-b border-gray-100 flex items-center justify-between">
-                    <span className="text-xs text-muted font-medium">Phân hệ:</span>
-                    <div className="inline-flex items-center gap-1">
-                      <Link
-                        href="/"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${
-                          pathname === "/" ? "bg-accent text-white" : "bg-sage text-ink"
-                        }`}
-                      >
-                        Trang chủ
-                      </Link>
-                      <Link
-                        href="/admin"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${
-                          pathname?.startsWith("/admin") ? "bg-accent text-white" : "bg-sage text-ink"
-                        }`}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                        Admin
-                      </Link>
-                    </div>
-                  </div>
-                )}
-
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                  <span className="text-xs text-muted font-medium">Chế độ hiện tại:</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleRoleToggle();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="px-3 py-1.5 rounded-full text-xs font-bold bg-sage text-accent"
-                  >
-                    {modeLabel} (Đổi)
-                  </button>
-                </div>
-
-                <Link
-                  href="/account/settings"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-lg text-sm font-semibold text-ink hover:bg-sage"
-                >
-                  Tài khoản ({profile?.display_name || "Cài đặt"})
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleSignOut();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-error hover:bg-red-50 flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Đăng xuất
-                </button>
-              </>
-            ) : (
-              <div className="pt-2 border-t border-gray-100 flex justify-center py-2">
-                <AuthToggle />
-              </div>
-            )}
-          </div>
-        )}
-      </header>
-
-      {/* Restricted Tutor Mode Dialog */}
-      {showRestrictedDialog && (
-        <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
-          <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-line space-y-4">
-            <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 grid place-items-center">
-              <ShieldAlert className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-ink">Tutor Mode chưa mở</h2>
-              <p className="text-sm text-muted mt-1 leading-relaxed">
-                Bạn vẫn đang ở <strong>Learner Mode</strong>. Hồ sơ gia sư cần được quản trị viên xét
-                duyệt bằng cấp và thẻ sinh viên trước khi mở quyền giảng dạy.
-              </p>
-            </div>
-            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3 text-xs leading-relaxed">
-              Hồ sơ của bạn đang ở trạng thái chờ duyệt hoặc bạn có thể nộp hồ sơ gia sư mới để được xét duyệt.
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowRestrictedDialog(false)}
-                className="w-full sm:w-auto flex-1 px-4 py-2.5 rounded-lg text-sm font-bold bg-accent text-white hover:bg-accent-hover transition-colors"
-              >
-                Về trang chính
+  return <>
+    <header ref={headerRef} className={"shared-header" + (compact ? " compact" : "")} onKeyDown={event => {
+      if (event.key === "Escape") {
+        if (accountOpen) accountButton.current?.focus();
+        else if (mobileOpen) compactButton.current?.focus();
+        closeMenus();
+      }
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) closeMenus();
+    }}>
+      <div className="header-row" ref={rowRef}>
+        <Link href="/" data-brand className="header-brand" onClick={closeMenus}>
+          <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>TutorBridge
+        </Link>
+        <div data-area-nav className="desktop-navigation">{navigation()}</div>
+        <div data-identity className="header-identity">
+          {isLoading ? <div className="identity-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"/> : signedIn ? <>
+            {modeControl()}
+            <div className="account-disclosure">
+              <button ref={accountButton} type="button" className="account-trigger" aria-expanded={accountOpen} aria-controls="account-menu" onClick={() => setAccountOpen(!accountOpen)}>
+                <span aria-hidden="true" className="header-avatar"><AvatarImage src={profile?.avatar_url} alt="" fallback={(profile?.display_name || "TB").slice(0,2).toUpperCase()} /></span>
+                Tài khoản<ChevronDown size={16} aria-hidden="true"/>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowRestrictedDialog(false);
-                  if (typeof window !== "undefined") {
-                    window.dispatchEvent(new CustomEvent("open-tutor-onboard"));
-                  }
-                }}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-lg text-sm font-bold bg-[#214aa5] text-white hover:bg-[#16387d] transition-colors"
-              >
-                Nộp hồ sơ xét duyệt thẻ SV ngay
-              </button>
+              {accountOpen && <div id="account-menu" className="account-dropdown" ref={accountRef}>{accountLinks()}</div>}
             </div>
-          </div>
+          </> : <Link href="/sign-in" className="shared-button">Đăng nhập</Link>}
         </div>
-      )}
-    </>
-  );
+        <button ref={compactButton} type="button" className="compact-menu-trigger shared-icon-button" aria-label={mobileOpen ? "Đóng menu" : "Mở menu"} aria-expanded={mobileOpen} aria-controls="compact-navigation" onClick={() => setMobileOpen(!mobileOpen)}>
+          {mobileOpen ? <X size={20} aria-hidden="true"/> : <Menu size={20} aria-hidden="true"/>}<span>Menu</span>
+        </button>
+      </div>
+      {mobileOpen && <div className="compact-navigation" id="compact-navigation" ref={mobileRef}>{navigation()}
+        {isLoading ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> : signedIn ? <div className="compact-account">{modeControl()}<strong>Tài khoản</strong>{accountLinks()}</div> : <Link href="/sign-in" onClick={closeMenus} className="shared-button">Đăng nhập</Link>}
+      </div>}
+      {error && <p role="alert" className="header-feedback">{error}</p>}
+    </header>
+    {restricted && <Dialog title="Chưa thể chuyển sang Gia sư" onClose={() => setRestricted(false)}>
+      <p className="mb-6 text-muted">Hồ sơ gia sư cần được quản trị viên xét duyệt bằng cấp và thẻ sinh viên trước khi mở quyền giảng dạy. Bạn vẫn đang ở chế độ Người học.</p>
+      <div className="flex flex-wrap gap-3"><Link className="shared-button" href="/verification-status" onClick={() => setRestricted(false)}>Hồ sơ và trạng thái xác minh</Link><button className="shared-button secondary" type="button" onClick={() => setRestricted(false)}>Quay lại</button></div>
+    </Dialog>}
+  </>;
+}
+
+export function Header() {
+  return <Suspense fallback={<header className="shared-header"><div className="header-row"><Link href="/" className="header-brand">TutorBridge</Link><div className="identity-loading ml-auto" role="status" aria-label="Đang kiểm tra phiên đăng nhập" /></div></header>}><HeaderContent /></Suspense>;
 }

@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useReturnPath } from "@/lib/useReturnPath";
+import { authDestination } from "@/lib/authReturn";
 
 interface AuthToggleProps {
   current?: "sign-in" | "register";
@@ -12,6 +14,7 @@ interface AuthToggleProps {
 
 export function AuthToggle({ current, className = "", size = "md" }: AuthToggleProps) {
   const pathname = usePathname();
+  const next = useReturnPath();
 
   const activeSegment: "sign-in" | "register" =
     current ?? (pathname === "/register" ? "register" : "sign-in");
@@ -30,7 +33,7 @@ export function AuthToggle({ current, className = "", size = "md" }: AuthToggleP
       aria-label="Lựa chọn phương thức xác thực"
     >
       <Link
-        href="/sign-in"
+        href={authDestination("/sign-in", next)}
         className={`relative z-10 rounded-full font-bold transition-all duration-200 ease-in-out flex items-center justify-center text-center ${paddingClass} ${
           isSignIn
             ? "bg-[#214aa5] text-white shadow-md font-bold"
@@ -42,7 +45,7 @@ export function AuthToggle({ current, className = "", size = "md" }: AuthToggleP
       </Link>
 
       <Link
-        href="/register"
+        href={authDestination("/register", next)}
         className={`relative z-10 rounded-full font-bold transition-all duration-200 ease-in-out flex items-center justify-center text-center ${paddingClass} ${
           !isSignIn
             ? "bg-[#214aa5] text-white shadow-md font-bold"

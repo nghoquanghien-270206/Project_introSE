@@ -10,6 +10,8 @@ const config: Config = {
     extend: {
       colors: {
         paper: "var(--paper)",
+        surface: "var(--surface)",
+        warning: "var(--warning)",
         warm: "var(--warm)",
         orbit: "var(--orbit)",
         "gold-line": "var(--gold-line)",
@@ -26,7 +28,7 @@ const config: Config = {
         success: "var(--success)",
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["var(--font-ui)"],
       },
     },
   },
