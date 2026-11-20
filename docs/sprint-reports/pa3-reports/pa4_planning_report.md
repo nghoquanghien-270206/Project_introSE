@@ -1,5 +1,5 @@
 # Sprint 4 Planning Meeting
->**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+> **Meeting Date:** 21/11/2026 | **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 ## Attendees
 
@@ -16,8 +16,8 @@
 
 During the final review of Sprint 3 (PA3), the team evaluated the completion of both mandatory deliverables and initial stretch goals:
 - **Mandatory Deliverables:** All core PA3 requirements were successfully completed, including the Revised Project Plan (Part A), Detailed Vision Document (Part B), Use-Case Model (Part C), Use-Case Specifications & UI Prototypes (Part D), Full-Stack User Authentication via Spec Kit (Part E), and AI / Scrum Reports (Part F).
-- **Completed Extra Work:** The team successfully established the **Shared UI/UX Design System**, developed **Multi-Feature Frontend & Backend Scaffolding**, and achieved **System Integration & Build 1 Stabilization** (11 static pages compiled with zero build errors).
-- **Lessons Learned & Task Rollover (Đánh giá lại tiến độ):** During Sprint 3, the team initially underestimated the complexity of coordinating multi-module database migrations and cross-functional schemas while simultaneously standardizing Spec Kit workflows. To avoid rushed, conflicting database tables across four different member branches, the team deliberately decoupled database implementations outside of Authentication. Consequently, the **Full Database Schema Initialization** (Tuition Requests, Tutor Profiles, Schedules, and Bookings & Insurance) that was previously planned as extra work for Sprint 3 is formally deferred and rolled over into the **Sprint 4 Extra Tasks** backlog.
+- **Completed Extra Work:** The team successfully established the Shared UI/UX Design System, developed multi-feature frontend & backend scaffolding, and achieved System Integration & Build 1 Stabilization (11 static pages compiled with zero build errors).
+- **Lessons Learned & Scope Realignment:** During Sprint 3, the team initially underestimated the complexity of coordinating multi-module database migrations and cross-functional schemas while simultaneously standardizing Spec Kit workflows. To avoid rushed, conflicting database tables across four different member branches, the team deliberately decoupled database implementations outside of Authentication. Consequently, the full database schema initialization (Tuition Requests, Tutor Profiles, Schedules, and Bookings & Insurance) that was previously planned as extra work for Sprint 3 is formally deferred and rolled over into the Sprint 4 Extra Tasks backlog.
 
 ---
 
@@ -45,7 +45,7 @@ During the final review of Sprint 3 (PA3), the team evaluated the completion of 
 The team analyzed the PA4 deliverables and categorized tasks into three priority levels:
 
 1. **High Priority (Core Architecture, Database Foundations & Spec Kit Coding):**
-   * **Full Database Schema Initialization:** Consolidate foreign keys and RLS policies on Supabase before module feature development starts.
+   * Full Database Schema initialization: Consolidate foreign keys and RLS policies on Supabase before module feature development starts.
    * Software Architecture modeling: C4 Level 1 (System Context), C4 Level 2 (Container), C4 Level 3 (Component), and Deployment diagram.
    * End-to-end implementation of 2 Functional Groups using Spec Kit (Spec-Driven Development) and recording two (2) narrated demo videos.
    * AI Chatbot prompt engineering, boundary guardrails, and testing.
