@@ -6,13 +6,13 @@
 ## 1. Document Overview & Scope
 This document provides the formal **Rational Unified Process (RUP) Use-Case Specifications** for the functional modules assigned to **Ức Nguyễn Anh Võ (Product & Proposal Lead)** in **Project Assignment 3 (PA3)** (cross-referenced with System IDs in [`use_case_model.md`](use_case_model.md) and [`use_case_diagrams.md`](use_case_diagrams.md)):
 1. **`UC-REQ-01` (System `UC-14`)**: Post Tuition Request (*Đăng yêu cầu tìm gia sư*).
-2. **`UC-REQ-02` (System `UC-14` Included / `UC-REQ-02`)**: Select Weekly Availability Slots (*Đăng ký chọn lịch rảnh hàng tuần - quy tắc tối thiểu 2 ngày/tuần*).
+2. **`UC-REQ-02` (System `UC-14` Included / `UC-REQ-02`)**: Select Learning Schedule & Availability (*Đăng ký lịch học cố định hoặc chọn giờ rảnh để sắp xếp*).
 3. **`UC-REQ-03` (System `UC-16`)**: Manage Tuition Applications Queue & Reserve Pool (*Quản lý hàng đợi ứng tuyển lớp học & bảo lưu đơn chờ trong thời gian học thử*).
 4. **`UC-SRCH-01` (System `UC-12`)**: Multi-Criteria Search & Filter Tutors (*Tìm kiếm và lọc gia sư đa tiêu chí*).
 5. **`UC-SRCH-02` (System `UC-13`)**: View Detailed Tutor Profile & Verified Ratings (*Xem hồ sơ chi tiết gia sư và đánh giá xác thực*).
 
 > **Architectural Actor Clarification:**
-> * **Learner (Parent/Student):** Directly initiates `UC-REQ-01` (Post Tuition Request), configures weekly free slots via `UC-REQ-02`, searches marketplace via `UC-SRCH-01/02`, and reviews applicants via `UC-REQ-03`.
+> * **Learner (Parent/Student):** Directly initiates `UC-REQ-01` (Post Tuition Request), configures weekly fixed schedule or free slots via `UC-REQ-02`, searches marketplace via `UC-SRCH-01/02`, and reviews applicants via `UC-REQ-03`.
 > * **Tutor:** Does **NOT** post tuition requests. Tutors browse open tuition requests on the Class Board and submit applications (`UC-15: Apply for Class`). Submitted applications then populate the Learner's application queue (`UC-REQ-03`).
 
 Each specification includes actors, preconditions, detailed step-by-step basic flows, extensive alternative/exception flows, postconditions, special requirements, and corresponding UI prototype screen references adhering to `prototype-san-hoc-tap-chi-hoc-duong.html`.
@@ -45,14 +45,14 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 | **2** | The Learner selects the **Subject** (e.g., Mathematics, English, Physics) and **Grade Level** (e.g., Grade 9, Grade 12, University Entrance). | Dynamically adjusts the suggested hourly budget range based on market benchmarks. |
 | **3** | The Learner enters the **Hourly Budget** (VND/hour) and selects the **Teaching Format** (In-person at home or Online via video call). | Validates that the entered budget meets the system minimum threshold (≥ 100,000 VND/hour). |
 | **4** | If In-person format is chosen, the Learner selects the **District** (e.g., District 5, Thu Duc City) and provides the street address. | Geocodes the general district for public display (exact home address is kept private until matching). |
-| **5** | The Learner defines the weekly availability by invoking `UC-REQ-02` (Select Weekly Availability Slots). | Records at least 2 compatible weekly time slots. |
+| **5** | The Learner defines the schedule preference by invoking `UC-REQ-02` (Select Learning Schedule & Availability). | Records either a fixed recurring schedule or flexible available time slots. |
 | **6** | The Learner enters student notes (e.g., *"Focus on geometry revision and national exam preparation"*). | Performs client-side character count and input sanitization. |
 | **7** | The Learner clicks **"Review & Publish Request"**. | Displays a confirmation summary modal showing all entered details, privacy terms, and matching rules. |
 | **8** | The Learner confirms the submission by clicking **"Publish to Class Board"**. | Generates a unique Class Request ID, stores the record with status `Available`, posts it to the Class Board, and displays a success notification with a direct link to track applications. |
 
 ##### 4.2. Alternative Flows
 * **4.2.1. Incomplete Required Fields (Validation Error):**
-  * At Step 7, if any mandatory field (Subject, Grade, Budget, District, or Free Slots) is blank:
+  * At Step 7, if any mandatory field (Subject, Grade, Budget, District, or Schedule Configuration) is blank:
   * The system highlights the missing fields in red with descriptive helper text (e.g., *"Please specify an hourly budget"*).
   * The form prevents submission, keeping all previously entered data intact. The flow resumes at Step 2.
 * **4.2.2. Budget Below Minimum Threshold:**
@@ -78,47 +78,55 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 
 ---
 
-### 2.2. Use-Case Specification: UC-REQ-02 – Select Weekly Availability Slots
+### 2.2. Use-Case Specification: UC-REQ-02 – Select Learning Schedule & Availability Slots
 
 #### 1. Identification
 * **Use-Case ID:** `UC-REQ-02`
-* **Use-Case Name:** Select Weekly Availability Slots
+* **Use-Case Name:** Select Learning Schedule & Availability Slots
 * **Primary Actor:** Learner
-* **Secondary Actors:** System
+* **Secondary Actors:** System, Tutor
 
 #### 2. Brief Description
-During tuition request creation (`UC-REQ-01`) or trial lesson scheduling, the Learner interacts with an interactive 7-day schedule grid to designate compatible weekly learning slots. To ensure feasibility for student tutors and eliminate back-and-forth scheduling deadlocks, the system enforces a strict rule: **the Learner must designate at least 2 distinct available days per week**.
+During tuition request creation (`UC-REQ-01`) or trial lesson scheduling, the Learner interacts with an interactive schedule configuration widget to designate their study timing. To eliminate scheduling rigidities and support real-world tutoring arrangements, the platform provides two flexible scheduling models:
+1. **Fixed Recurring Schedule (Lịch học cố định - `UC-REQ-02a`):** The Learner defines fixed weekly study days (e.g., Tuesday & Thursday) and flexible/customizable session hours (e.g., custom time range 18:30 - 20:30, without rigid morning/afternoon/evening shift constraints). The applicant tutor selects one of the earliest two upcoming days within this fixed schedule to conduct the trial lesson.
+2. **Flexible Free Slots & Arrangement (Ca rảnh linh hoạt - `UC-REQ-02b`):** The Learner selects general available time slots or windows to negotiate with the tutor. Following the first trial lesson, the tutor and learner agree on an official recurring schedule, and the tutor is strictly obligated to report this finalized schedule back to the center/platform within the 24-hour continuation-confirmation deadline (`first_lesson_end_at + 24h`).
+
+This dual workflow eliminates the previous restriction requiring at least two rigid shifts, granting full flexibility to families while guaranteeing administrative accountability.
 
 #### 3. Preconditions
 1. The Learner is creating a tuition request or booking a trial lesson.
-2. The schedule grid widget is rendered on the screen.
+2. The schedule configuration widget is rendered on the screen.
 
 #### 4. Flow of Events
 
 ##### 4.1. Basic Flow (Main Success Scenario)
 | Step | Actor Action | System Response |
 | :---: | :--- | :--- |
-| **1** | The Learner reaches the **"Weekly Schedule & Availability"** section of the tuition form. | Renders an interactive 7-day calendar matrix (Monday to Sunday) divided into 3 standardized daily shifts: Morning (08:00 - 11:30), Afternoon (14:00 - 17:30), and Evening (18:00 - 21:00). |
-| **2** | The Learner clicks on time blocks to select their free study sessions (e.g., Tuesday Evening and Saturday Morning). | Selected blocks toggle to active visual state (highlighted in primary theme color with checkmark icons). Counter updates: *"Selected: 2 days, 2 slots"*. |
-| **3** | The system verifies the **Minimum 2-Day Rule** in real time. | Since 2 distinct days are selected, the status indicator turns green: *"✓ Schedule rule satisfied (Minimum 2 free days selected)"*. |
+| **1** | The Learner reaches the **"Weekly Schedule & Availability"** section of the tuition form. | Displays the schedule configuration widget allowing the Learner to choose between two modes: **Option A (Fixed Recurring Schedule)** and **Option B (Flexible Free Slots to Arrange)**. |
+| **2** | **Option A (Fixed Recurring Schedule):** The Learner selects days of the week (e.g., Tuesday & Thursday) and specifies session hours via custom time pickers or presets (e.g., 18:30 - 20:30). | Validates that start time precedes end time and session duration meets platform standards (default 90-120 mins). Displays fixed schedule badge: *"✓ Fixed recurring schedule set: T3 & T5 (18:30 - 20:30). Tutor selects 1 of the earliest 2 days for trial lesson"*. |
+| **3** | **Option B (Flexible Free Slots):** Alternatively, the Learner selects open time slots across the 7-day matrix to give candidate tutors flexibility. | Validates selected available hours and displays status badge: *"✓ Flexible availability set: Tutor proposes trial time and is obligated to report the agreed fixed schedule within 24h post-trial"*. |
 | **4** | The Learner sets the preferred duration per session (default: 90 minutes or 120 minutes). | Automatically binds session duration to the selected slots. |
-| **5** | The Learner clicks **"Save Schedule Slots"** to confirm. | Stores the weekly schedule array in the parent form and advances to the next step. |
+| **5** | The Learner clicks **"Save Schedule Configuration"** to confirm. | Stores the schedule preference array in the parent form and advances to the next step. |
 
 ##### 4.2. Alternative Flows
-* **4.2.1. Insufficient Available Days (Violation of Minimum 2-Day Rule):**
-  * At Step 2 or 5, if the Learner only selects slots within 1 single day (e.g., Saturday Morning and Saturday Afternoon only):
-  * The system highlights the rule badge in amber: *"⚠ Please select at least 1 more available day (minimum 2 distinct days required to give tutors scheduling flexibility)"*.
-  * The **"Proceed"** button remains disabled until slots on a second day are selected.
-* **4.2.2. Zero Slots Selected:**
-  * If the Learner tries to submit the form without selecting any slot:
-  * The schedule container shakes with an error border: *"Please select your weekly free time slots"*.
-* **4.2.3. Modifying Pre-Selected Slots:**
-  * The Learner clicks on an active slot:
-  * The system deselects the slot, updates the day counter, and re-evaluates the 2-day requirement dynamically.
+* **4.2.1. Zero Slots Selected:**
+  * If the Learner tries to save or submit without selecting any slot or fixed schedule:
+  * The schedule container displays an error alert: *"Please select your weekly study schedule or available free time slots"*.
+  * The form prevents progression until at least one valid slot is selected.
+* **4.2.2. Tutor Selects Trial Date for Fixed Schedule:**
+  * When a tutor applies or confirms a class posted under Option A (Fixed Schedule):
+  * The system restricts trial date selection to one of the earliest two upcoming days in the learner's fixed weekly schedule.
+* **4.2.3. Mandatory Tutor Schedule Reporting for Flexible Classes:**
+  * For classes posted under Option B (Flexible Free Slots):
+  * After the trial lesson is completed, during the 24-hour confirmation window (`first_lesson_end_at + 24h`), the tutor is obligated to submit the mutually arranged recurring schedule as part of confirming class continuation.
+  * If the tutor attempts to confirm continuation without reporting the agreed recurring schedule, the system blocks completion with a prompt: *"Please report the agreed weekly recurring schedule before finalizing class confirmation"*.
+* **4.2.4. Modifying Selected Slots:**
+  * The Learner clicks on an active slot or changes time range:
+  * The system deselects the slot, updates the schedule preview, and re-validates the configuration in real time.
 
 #### 5. Postconditions
-* **Success:** A valid weekly availability JSON array (containing day of week, shift ID, start/end times) is validated and attached to the tuition request.
-* **Failure:** The Learner cannot submit the parent request form until the 2-day constraint is satisfied.
+* **Success:** A valid schedule configuration JSON (storing mode `fixed` or `flexible`, selected days, custom start/end time, and duration) is attached to the tuition request.
+* **Failure:** The Learner cannot submit the parent request form until a valid schedule configuration is selected.
 
 #### 6. Special Requirements
 * **Mobile Responsiveness:** On mobile viewports (< 768px), the 7-day matrix switches from a wide grid to a day-by-day swipeable carousel or collapsible accordion.
@@ -150,10 +158,10 @@ When multiple verified tutors apply for an open tuition request on the Class Boa
 | **1** | The Learner navigates to **"My Requests"** (`Yêu cầu của tôi`) and selects a request showing an **"Applications Received"** badge (e.g., *"3 Tutors Applied"*). | Displays the applicant queue listing candidate summary cards (tutor avatar, full name, university, major, GPA/ratings, proposed hourly rate, and profile link). |
 | **2** | The Learner clicks **"View Profile"** on an applicant card. | Opens the tutor's verified profile modal (`UC-SRCH-02`) showcasing verified badges, past parent reviews, and credentials. |
 | **3** | The Learner evaluates the applicants and clicks **"Select for Trial Lesson"** on the preferred candidate's card. | Displays a confirmation modal explaining the trial matching protocol: *"Tutor [Name] will be invited to conduct a trial lesson. Other candidate applications will remain on hold in reserve during the trial period."* |
-| **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's availability schedule (`UC-REQ-02`) to the tutor for session confirmation. |
+| **4** | The Learner confirms the trial selection. | Updates the selected tutor's application status to `Trial_Scheduled`, transitions the class request status from `Available` to `In_Trial`, and passes the Learner's schedule configuration (`UC-REQ-02`) to the tutor. For fixed schedules, the tutor selects 1 of the earliest 2 days for the trial; for flexible slots, the tutor proposes a time and is bound to report the finalized recurring schedule within 24h post-trial. |
 | **5** | The System holds all remaining candidate applications in `Pending` state. | Keeps remaining applications active in reserve; other tutors see an informational status: *"Class in trial lesson. Your application is on hold in reserve queue."* |
 | **6** | The trial lesson is conducted. Both Learner and Tutor confirm on the platform to proceed with ongoing classes. | System prompts both sides for mutual confirmation of the match. |
-| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 15-minute QR payment session grace period, 35% fee settlement, and deposit reimbursement). |
+| **7** | Upon mutual confirmation, the System finalizes the class assignment. | Transitions the class request status from `In_Trial` to `Assigned`, records the official recurring schedule (mandatory reporting by tutor within 24h for flexible classes), updates the confirmed tutor's status to `Active_Tutor`, and triggers brokerage fee settlement (`UC-18 / FEE-01`: tutor settles fee plan, with postpaid matches requiring 100,000 VND deposit, 24-hour continuation confirmation, 15-minute QR payment session grace period, 35% fee settlement, and deposit reimbursement). |
 | **8** | The System closes the reserve application queue. | Updates all remaining applications from `Pending` to `Closed_Unselected`. |
 | **9** | The System dispatches automated email notifications. | Sends courteous automated emails to unselected applicants: *"Thank you for your application for Class #[ID]. The class has officially been assigned after a successful trial. You can explore new opportunities on the Class Board."* |
 
@@ -292,14 +300,14 @@ flowchart TD
     ScreenSearch["Screen 1: Marketplace Search & Filter (UC-SRCH-01)"]
     ScreenDetail["Screen 2: Detailed Tutor Profile & Reviews (UC-SRCH-02)"]
     ScreenPostForm["Screen 3: Post Tuition Request Form (UC-REQ-01)"]
-    ScreenSchedule["Screen 4: 7-Day Availability Matrix (UC-REQ-02)"]
+    ScreenSchedule["Screen 4: 7-Day Schedule & Availability Matrix (UC-REQ-02)"]
     ScreenSuccess["Screen 5: Request Published to Class Board"]
     ScreenQueue["Screen 6: Applicant Tutors Queue & Reserve Pool (UC-REQ-03)"]
 
     ScreenSearch -->|Clicks Tutor Card| ScreenDetail
     ScreenSearch -->|Clicks 'Post Request' Button| ScreenPostForm
     ScreenPostForm -->|Configures 7-Day Matrix| ScreenSchedule
-    ScreenSchedule -->|Satisfies 2-day rule & Submits| ScreenSuccess
+    ScreenSchedule -->|Configures Fixed or Flexible Schedule & Submits| ScreenSuccess
     ScreenSuccess -->|Navigates to My Classes| ScreenQueue
     ScreenQueue -->|Selects Candidate for Trial| ScreenDetail
 ```
@@ -316,8 +324,8 @@ flowchart TD
 * **Purpose:** Detailed public view of verified student tutor credentials (student ID, verified GPA), biography, teaching levels, verified parent reviews, and trial booking trigger.
 ![Screen 2: Detailed Tutor Profile & Reviews](../images/tuition_request_search/tutor_profile_modal.png)
 
-#### Screen 3 & 4: Tuition Request & 7-Day Availability Matrix (`UC-REQ-01` & `UC-REQ-02`)
-* **Purpose:** Request creation form enforcing the strict **Minimum 2-Day Rule** via an interactive 7-day schedule grid with immediate visual validation feedback.
+#### Screen 3 & 4: Tuition Request & Schedule Configuration (`UC-REQ-01` & `UC-REQ-02`)
+* **Purpose:** Request creation form supporting dual scheduling models (**Fixed Recurring Schedule** vs. **Flexible Free Slots** with 24h tutor reporting obligation) via an interactive 7-day schedule grid with immediate visual validation feedback.
 ![Screen 3 & 4: Tuition Request & 7-Day Availability Matrix](../images/tuition_request_search/post_tuition_request_schedule.png)
 
 #### Screen 5 & 6: Applicant Queue Management & Reserve Pool (`UC-REQ-03`)

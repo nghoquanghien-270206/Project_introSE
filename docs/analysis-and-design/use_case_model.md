@@ -57,7 +57,9 @@ The table below breaks down the 9 functional groups into **25 distinct Use Cases
 | **UC-11** | `TUT-05` | Manage Availability & Calendar | Tutor | 5.1.4. Booking & Schedule | Trọng Nhân | Propose trial slots matching learner availability |
 | **UC-12** | `UC-SRCH-01` | Multi-Criteria Search & Filter Tutors | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | `«extend»` Consult AI Search Assistant |
 | **UC-13** | `UC-SRCH-02` | View Tutor Profile & Verified Ratings | Learner / Guest | 5.1.3. Search & Class Board | **Anh Võ** | Displays verified badges & reviews |
-| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Select Weekly Free Slots (`UC-REQ-02`) |
+| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | 5.1.3. Search & Class Board | **Anh Võ** | `«include»` Select Schedule Option (`UC-REQ-02`: Fixed Schedule `UC-14a` or Flexible Free Slots `UC-14b`) |
+| **UC-14a** | `UC-REQ-02a` | Specify Fixed Recurring Schedule | Learner | 5.1.3. Search & Class Board | **Anh Võ** | Learner selects weekly study days & custom time range; tutor picks 1 of earliest 2 days for trial |
+| **UC-14b** | `UC-REQ-02b` | Select Flexible Free Slots & Negotiate | Learner / Tutor | 5.1.3. Search & Class Board | **Anh Võ** | Learner designates free hours; tutor proposes trial; tutor reports agreed recurring schedule within 24h post-trial |
 | **UC-15** | `CLASS-01` | Browse Class Board & Apply for Class | Tutor | 5.1.3. Search & Class Board | **Anh Võ** | Tutor reviews requests & applies (cannot post classes) |
 | **UC-16** | `UC-REQ-03` | Manage Applications Queue & Reserve Pool | Learner / System | 5.1.3. Search & Class Board | **Anh Võ** | Holds applicants `Pending` in reserve during trial |
 | **UC-17** | `BOOK-01` | Book Trial Lesson | Learner / Tutor | 5.1.4. Booking & Schedule | Thúy Hiền | `«include»` View Trial Calendar (`UC-17a`), `«extend»` Cancel Trial Booking (`UC-17c`) (no rescheduling) |
@@ -100,7 +102,7 @@ Per PA3 guidelines and peer review recommendations, detailed UML Use-Case diagra
 * **Diagram:** 👉 **[`use_case_diagrams.md#42-subsystem-2-tutor-onboarding-academic-verification--schedule-trọng-nhân`](use_case_diagrams.md#42-subsystem-2-tutor-onboarding-academic-verification--schedule-trọng-nhân)**
 
 ### 5.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
-* **Scope:** Multi-criteria search and filtering for tutors, posting tuition requests with learner availability slots (≥ 2 slots/week), tutor application to posted classes, and management of candidate applications queue with the Trial Reserve Protocol.
+* **Scope:** Multi-criteria search and filtering for tutors, posting tuition requests with dual scheduling options (Option A: Fixed recurring schedule with custom session hours where applicant tutor selects 1 of the earliest 2 days for trial; Option B: Flexible free slots arrangement where tutor proposes trial and reports finalized recurring schedule within the 24-hour post-trial confirmation window), tutor application to posted classes, and management of candidate applications queue with the Trial Reserve Protocol.
 * **Diagram:** 👉 **[`use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ`](use_case_diagrams.md#43-subsystem-3-tuition-request-searchfilter--class-board-ức-nguyễn-anh-võ)**
 
 ### 5.4. Subsystem 4: Booking, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
@@ -117,7 +119,7 @@ This matrix guarantees that 100% of the functional requirements detailed in `doc
 | :--- | :--- | :--- | :---: |
 | **5.1.1** | Authentication & Dual-Role Switching | `UC-01`, `UC-02`, `UC-03`, `UC-04`, `UC-05`, `UC-06` (`AUTH-01`..`AUTH-06`) | **100% Covered** |
 | **5.1.2** | Tutor Onboarding & Academic Verification | `UC-07`, `UC-08`, `UC-09`, `UC-10` (`TUT-01`..`TUT-04`) | **100% Covered** |
-| **5.1.3** | Multi-Criteria Search & Class Board | `UC-12` (Search/Filter), `UC-13` (Profile/Reviews), `UC-14` (Post Class), `UC-15` (Apply for Class), `UC-16` (Candidate Queue & Reserve Pool) | **100% Covered** |
+| **5.1.3** | Multi-Criteria Search & Class Board | `UC-12` (Search/Filter), `UC-13` (Profile/Reviews), `UC-14` (Post Class), `UC-14a` (Fixed Schedule), `UC-14b` (Flexible Free Slots), `UC-15` (Apply for Class), `UC-16` (Candidate Queue & Reserve Pool) | **100% Covered** |
 | **5.1.4** | Trial Booking & Calendar Management | `UC-11` (Manage Free Slots), `UC-17` (Book Trial Lesson), `UC-17a` (View Trial Calendar), `UC-17c` (Cancel Trial Booking) | **100% Covered** |
 | **5.1.5** | Fee Settlement & Class Insurance | `UC-18` (Pilot 30% Prepaid / 35% Postpaid + 100k Deposit; Post-pilot 35% Prepaid VietQR), `UC-19` (30-Day Insurance Refund) | **100% Covered** |
 | **5.1.6** | Direct In-App Messaging | `UC-20` (`CHAT-01`) | **100% Covered** |

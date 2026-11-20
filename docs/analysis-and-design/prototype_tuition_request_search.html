@@ -856,7 +856,7 @@
             <h4 style="font-size: 18px; margin-bottom:10px; color:var(--accent);">Quy trình đặt lịch & Học thử</h4>
             <ul style="font-size:13px; color:var(--ink); padding-left:18px; display:grid; gap:8px;">
               <li><strong>Học thử 01 buổi:</strong> Hoàn toàn miễn phí, không phát sinh chi phí ban đầu.</li>
-              <li><strong>Nguyên tắc lên lịch:</strong> Học viên gửi lịch rảnh tối thiểu 2 ngày/tuần, gia sư sẽ chọn ca phù hợp nhất để thống nhất.</li>
+              <li><strong>Nguyên tắc lên lịch:</strong> Học viên có thể chọn lịch học cố định hoặc chọn các ca rảnh. Gia sư sẽ chọn ngày học thử và có nghĩa vụ thông báo lịch cố định chính thức trong vòng 24h sau buổi học thử.</li>
               <li><strong>Bảo hiểm 30 ngày:</strong> Đảm bảo hoàn tiền hoặc đổi gia sư miễn phí nếu không đạt kỳ vọng sau 30 ngày.</li>
             </ul>
             <div style="margin-top:16px;">
@@ -926,69 +926,138 @@
             </label>
           </div>
 
-          <!-- 7-DAY SCHEDULE MATRIX -->
+          <!-- SCHEDULE & AVAILABILITY SELECTION (DUAL MODES: FIXED RECURRING OR FLEXIBLE FREE SLOTS) -->
           <div style="border-top:1px solid var(--line); padding-top:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
               <div>
-                <h2 style="font-size: 20px;">2. Chọn ca rảnh hàng tuần</h2>
-                <p style="font-size:13px; color:var(--muted);">Quy tắc hệ thống: Người học bắt buộc chọn <strong>tối thiểu 2 ca rảnh/tuần</strong> để gia sư đề xuất lịch thử.</p>
+                <h2 style="font-size: 20px;">2. Chọn lịch học mong muốn</h2>
+                <p style="font-size:13px; color:var(--muted); margin-top:2px;">Chọn <strong>Lịch cố định hàng tuần</strong> hoặc chọn <strong>Ca rảnh linh hoạt</strong> để gia sư đề xuất thời gian học thử.</p>
               </div>
-              <button class="btn" style="font-size:13px; font-weight:700; min-height:36px; padding:6px 16px; white-space:nowrap;" onclick="resetSlots()">Đặt lại</button>
             </div>
 
-            <div class="matrix-wrap">
-              <table class="matrix-table">
-                <thead>
-                  <tr>
-                    <th style="width:110px;">Buổi</th>
-                    <th>T2</th>
-                    <th>T3</th>
-                    <th>T4</th>
-                    <th>T5</th>
-                    <th>T6</th>
-                    <th>T7</th>
-                    <th>CN</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Sáng</strong><br><small style="color:var(--muted);">08:00 - 11:30</small></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sat')">✓ Đã chọn</button></td>
-                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Sun')">✓ Đã chọn</button></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Chiều</strong><br><small style="color:var(--muted);">14:00 - 17:30</small></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
-                  </tr>
-                  <tr>
-                    <td><strong>Tối</strong><br><small style="color:var(--muted);">18:00 - 21:00</small></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
-                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Tue')">✓ Đã chọn</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
-                    <td><button class="slot-btn active" onclick="toggleSlot(this, 'Thu')">✓ Đã chọn</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
-                    <td><button class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
-                  </tr>
-                </tbody>
-              </table>
+            <!-- Dual Option Mode Switcher (Pill Toggle) -->
+            <div style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
+              <button type="button" id="tab-sched-fixed" class="btn primary" style="font-size:13px; font-weight:700; padding:8px 18px; border-radius:24px;" onclick="switchScheduleMode('fixed')">
+                📅 Lịch cố định hàng tuần (Đề xuất)
+              </button>
+              <button type="button" id="tab-sched-flex" class="btn" style="font-size:13px; font-weight:700; padding:8px 18px; border-radius:24px; background:#f4eedf; color:var(--ink);" onclick="switchScheduleMode('flex')">
+                ⏱️ Ca rảnh linh hoạt (Sắp xếp với gia sư sau)
+              </button>
             </div>
 
-            <!-- Dynamic Rule Validation Indicator -->
-            <div id="rule-box" class="rule-box valid">
-              <span id="rule-text">✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc 4 ngày khác nhau (Tối T3, Tối T5, Sáng T7, Sáng CN). Đạt yêu cầu tối thiểu 2 ca rảnh/tuần.</span>
-              <span id="day-count-badge" style="background:#fff; border-radius:6px; padding:4px 10px; font-size:12px; border:1px solid #c3e6cb; color:#1e7e34; white-space:nowrap;">4 ngày hợp lệ</span>
+            <!-- OPTION 1: FIXED RECURRING SCHEDULE PANEL -->
+            <div id="panel-sched-fixed" style="display:block; background:#faf7f0; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px;">
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-weight:650; font-size:13px; margin-bottom:8px;">
+                  a) Chọn các ngày học trong tuần:
+                </label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="slot-btn" onclick="toggleFixedDay(this, 'T2')">Thứ 2</button>
+                  <button type="button" class="slot-btn active" onclick="toggleFixedDay(this, 'T3')">✓ Thứ 3</button>
+                  <button type="button" class="slot-btn" onclick="toggleFixedDay(this, 'T4')">Thứ 4</button>
+                  <button type="button" class="slot-btn active" onclick="toggleFixedDay(this, 'T5')">✓ Thứ 5</button>
+                  <button type="button" class="slot-btn" onclick="toggleFixedDay(this, 'T6')">Thứ 6</button>
+                  <button type="button" class="slot-btn" onclick="toggleFixedDay(this, 'T7')">Thứ 7</button>
+                  <button type="button" class="slot-btn" onclick="toggleFixedDay(this, 'CN')">Chủ Nhật</button>
+                </div>
+              </div>
+
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-weight:650; font-size:13px; margin-bottom:8px;">
+                  b) Khung giờ học mỗi buổi (Không giới hạn ca cứng nhắc, linh hoạt theo nhu cầu):
+                </label>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:13px; color:var(--muted);">Từ:</span>
+                    <input type="time" id="fixed-time-start" value="18:30" style="border:1px solid var(--line); padding:6px 10px; border-radius:8px; background:#fff; font-size:13px; font-weight:600; min-height:40px;">
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:13px; color:var(--muted);">Đến:</span>
+                    <input type="time" id="fixed-time-end" value="20:30" style="border:1px solid var(--line); padding:6px 10px; border-radius:8px; background:#fff; font-size:13px; font-weight:600; min-height:40px;">
+                  </div>
+                  <span style="font-size:12px; color:var(--muted);">(2 giờ / buổi)</span>
+                </div>
+
+                <!-- Quick Presets -->
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <span style="font-size:11px; color:var(--muted); font-weight:600;">Gợi ý nhanh:</span>
+                  <button type="button" class="tag" style="cursor:pointer; border:1px solid var(--line); background:#fff;" onclick="setTimePreset('17:30', '19:30')">17:30 - 19:30</button>
+                  <button type="button" class="tag" style="cursor:pointer; border:1px solid var(--line); background:#fff;" onclick="setTimePreset('18:00', '20:00')">18:00 - 20:00</button>
+                  <button type="button" class="tag" style="cursor:pointer; border:1px solid var(--accent); background:var(--accent); color:#fff; font-weight:700;" onclick="setTimePreset('18:30', '20:30')">18:30 - 20:30</button>
+                  <button type="button" class="tag" style="cursor:pointer; border:1px solid var(--line); background:#fff;" onclick="setTimePreset('19:30', '21:30')">19:30 - 21:30</button>
+                </div>
+              </div>
+
+              <!-- Rule Callout Box for Fixed Schedule -->
+              <div class="rule-box valid" style="background:#eaf7ee; border:1px solid #c3e6cb; border-radius:8px; padding:12px 14px; font-size:13px; color:#1e7e34; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span>✔ <strong>QUY TẮC LỊCH CỐ ĐỊNH:</strong> Bạn đã chọn <strong>2 buổi/tuần (Thứ 3, Thứ 5 lúc 18:30 - 20:30)</strong>. Gia sư ứng tuyển sẽ chọn 1 trong 2 ngày đầu tiên gần nhất trong lịch này để tiến hành học thử.</span>
+                <span style="background:#fff; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; border:1px solid #c3e6cb;">Lịch rõ ràng</span>
+              </div>
+            </div>
+
+            <!-- OPTION 2: FLEXIBLE FREE SLOTS PANEL (HIDDEN BY DEFAULT) -->
+            <div id="panel-sched-flex" style="display:none; background:#faf7f0; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <label style="font-weight:650; font-size:13px;">
+                  Chọn các ca rảnh trong tuần để gia sư đề xuất thời gian:
+                </label>
+                <button type="button" class="btn" style="font-size:12px; font-weight:700; min-height:32px; padding:4px 12px;" onclick="resetSlots()">Đặt lại</button>
+              </div>
+
+              <div class="matrix-wrap">
+                <table class="matrix-table">
+                  <thead>
+                    <tr>
+                      <th style="width:110px;">Buổi</th>
+                      <th>T2</th>
+                      <th>T3</th>
+                      <th>T4</th>
+                      <th>T5</th>
+                      <th>T6</th>
+                      <th>T7</th>
+                      <th>CN</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Sáng</strong><br><small style="color:var(--muted);">08:00 - 11:30</small></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                      <td><button type="button" class="slot-btn active" onclick="toggleSlot(this, 'Sat')">✓ Đã chọn</button></td>
+                      <td><button type="button" class="slot-btn active" onclick="toggleSlot(this, 'Sun')">✓ Đã chọn</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Chiều</strong><br><small style="color:var(--muted);">14:00 - 17:30</small></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Tue')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Thu')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Tối</strong><br><small style="color:var(--muted);">18:00 - 21:00</small></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Mon')">Trống</button></td>
+                      <td><button type="button" class="slot-btn active" onclick="toggleSlot(this, 'Tue')">✓ Đã chọn</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Wed')">Trống</button></td>
+                      <td><button type="button" class="slot-btn active" onclick="toggleSlot(this, 'Thu')">✓ Đã chọn</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Fri')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Sat')">Trống</button></td>
+                      <td><button type="button" class="slot-btn" onclick="toggleSlot(this, 'Sun')">Trống</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Rule Callout Box for Flexible Slots -->
+              <div id="rule-box" class="rule-box valid" style="background:#eaf7ee; border:1px solid #c3e6cb; border-radius:8px; padding:12px 14px; font-size:13px; color:#1e7e34; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span id="rule-text">✔ <strong>QUY TẮC CA RẢNH LINH HOẠT:</strong> Gia sư sẽ chọn 1 ca để học thử. Sau buổi học thử đầu tiên, gia sư có nghĩa vụ thống nhất lịch chính thức và báo lại trung tâm trong vòng 24 giờ.</span>
+                <span id="day-count-badge" style="background:#fff; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; border:1px solid #c3e6cb; color:#1e7e34;">4 ca rảnh hợp lệ</span>
+              </div>
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
@@ -1172,6 +1241,50 @@
       evaluateScheduleRule();
     }
 
+    let currentScheduleMode = 'fixed';
+
+    function switchScheduleMode(mode) {
+      currentScheduleMode = mode;
+      const btnFixed = document.getElementById('tab-sched-fixed');
+      const btnFlex = document.getElementById('tab-sched-flex');
+      const panelFixed = document.getElementById('panel-sched-fixed');
+      const panelFlex = document.getElementById('panel-sched-flex');
+
+      if (mode === 'fixed') {
+        btnFixed.className = 'btn primary';
+        btnFixed.style.background = 'var(--accent)';
+        btnFixed.style.color = '#fff';
+        btnFlex.className = 'btn';
+        btnFlex.style.background = '#f4eedf';
+        btnFlex.style.color = 'var(--ink)';
+        panelFixed.style.display = 'block';
+        panelFlex.style.display = 'none';
+      } else {
+        btnFlex.className = 'btn primary';
+        btnFlex.style.background = 'var(--accent)';
+        btnFlex.style.color = '#fff';
+        btnFixed.className = 'btn';
+        btnFixed.style.background = '#f4eedf';
+        btnFixed.style.color = 'var(--ink)';
+        panelFlex.style.display = 'block';
+        panelFixed.style.display = 'none';
+      }
+    }
+
+    function toggleFixedDay(btn, day) {
+      btn.classList.toggle('active');
+      if (btn.classList.contains('active')) {
+        btn.textContent = '✓ ' + btn.textContent.replace('✓ ', '');
+      } else {
+        btn.textContent = btn.textContent.replace('✓ ', '');
+      }
+    }
+
+    function setTimePreset(start, end) {
+      document.getElementById('fixed-time-start').value = start;
+      document.getElementById('fixed-time-end').value = end;
+    }
+
     function evaluateScheduleRule() {
       const days = new Set();
       document.querySelectorAll('tr').forEach(row => {
@@ -1186,34 +1299,42 @@
       const ruleText = document.getElementById('rule-text');
       const badge = document.getElementById('day-count-badge');
 
-      if (days.size >= 2) {
+      if (days.size >= 1) {
         ruleBox.className = 'rule-box valid';
-        ruleText.innerHTML = '✔ ĐÃ THỎA MÃN QUY TẮC: Bạn đã chọn các ca rảnh thuộc ' + days.size + ' ngày khác nhau trong tuần. Đạt yêu cầu tối thiểu 2 ca rảnh/tuần.';
-        badge.textContent = days.size + ' ngày hợp lệ';
+        ruleText.innerHTML = '✔ ĐÃ CHỌN CA RẢNH: Bạn đã chọn ca rảnh ở ' + days.size + ' ngày. Gia sư sẽ liên hệ học thử và có nghĩa vụ thông báo với trung tâm về lịch học cố định đã sắp xếp (trong hạn xác nhận nhận lớp 24h).';
+        badge.textContent = days.size + ' ngày đã chọn';
         badge.style.borderColor = '#c3e6cb';
         badge.style.color = '#1e7e34';
       } else {
         ruleBox.className = 'rule-box invalid';
-        ruleText.innerHTML = '⚠ CHƯA ĐỦ ĐIỀU KIỆN: Bạn mới chọn ca rảnh thuộc ' + days.size + ' ngày. Hệ thống yêu cầu tối thiểu 2 ngày khác nhau/tuần để tránh xung đột lịch.';
-        badge.textContent = days.size + ' / 2 ngày';
+        ruleText.innerHTML = '⚠ CHƯA CHỌN CA RẢNH: Vui lòng chọn ít nhất 1 ca rảnh trong tuần để gia sư liên hệ sắp xếp buổi học thử.';
+        badge.textContent = 'Chưa chọn ca';
         badge.style.borderColor = '#ffeeba';
         badge.style.color = '#92400e';
       }
     }
 
     function submitTuitionRequest() {
-      const days = new Set();
-      document.querySelectorAll('tr').forEach(row => {
-        row.querySelectorAll('td').forEach((td, idx) => {
-          if (idx > 0 && td.querySelector('.slot-btn.active')) {
-            days.add(idx);
-          }
+      if (currentScheduleMode === 'fixed') {
+        const activeFixed = document.querySelectorAll('#panel-sched-fixed .slot-btn.active');
+        if (activeFixed.length === 0) {
+          alert('LỖI: Vui lòng chọn ít nhất 1 ngày học trong tuần cho lịch cố định!');
+          return;
+        }
+      } else {
+        const days = new Set();
+        document.querySelectorAll('tr').forEach(row => {
+          row.querySelectorAll('td').forEach((td, idx) => {
+            if (idx > 0 && td.querySelector('.slot-btn.active')) {
+              days.add(idx);
+            }
+          });
         });
-      });
 
-      if (days.size < 2) {
-        alert('LỖI: Vui lòng chọn ca rảnh ở tối thiểu 2 ngày khác nhau trong tuần trước khi đăng yêu cầu!');
-        return;
+        if (days.size === 0) {
+          alert('LỖI: Vui lòng chọn ít nhất 1 ca rảnh trong tuần trước khi đăng yêu cầu!');
+          return;
+        }
       }
 
       alert('ĐĂNG YÊU CẦU THÀNH CÔNG!\n\nLớp học đã được đăng lên Bảng tin lớp học (Class Board). Các gia sư phù hợp sẽ nhận thông báo và nộp đơn ứng tuyển.');
