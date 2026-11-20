@@ -412,21 +412,9 @@ The system prototype captures comprehensive user interaction states, filter scen
 
 ---
 
-#### 3.2.5. Screen 7: Tutor Mode - Class Board (`Bảng tin lớp học`)
+#### 3.2.5. Screen 7: Tutor Mode - Class Board (`Bảng tin lớp học - UC-15`)
 
 ##### Case 5.1: Tutor Perspective - Browsing Open Classes & Applying
-* **Description:** When switching to Tutor Mode (`Gia sư`), the interface seamlessly updates to show the active Class Board (`Bảng tin lớp học`). Tutors can review open learner requests, examine compensation and availability, and submit an application (`Nộp đơn ứng tuyển`) cleanly without alert interruptions, reminder boxes, or mismatched learner tools. Each listing indicates that the trial lesson is paid (counted as lesson 1) to verify class authenticity.
+* **Description:** When switching to Tutor Mode (`Gia sư`), the interface seamlessly updates to show the active Class Board (`Bảng tin lớp học`). Tutors can review open learner requests, examine compensation and availability, and submit an application (`Nộp đơn ứng tuyển - UC-15`) cleanly without alert interruptions or mismatched learner tools.
 ![Figure 5.1: Tutor Mode Class Board](../images/tuition_request_search/tutor_mode_class_board.png)
-
----
-
-#### 3.2.6. Screen 8 & 9: Tutor Mode - Teaching Schedule & Classes Management (`Lịch dạy & Lớp học của tôi`)
-
-##### Case 6.1: Weekly Teaching Schedule & Paid Verification Trial Session
-* **Description:** The tutor views their weekly teaching timeline (`Lịch dạy tuần này`). Displays the upcoming trial session for today (Thứ Năm: 18:30 - 20:30), clearly marked with the paid verification trial badge (`Buổi học thử xác thực - Tính phí buổi 1`) to confirm genuine student identity and protect tutor rights. Provides one-click attendance logging (`Điểm danh hoàn thành buổi dạy`) and integrated messaging.
-![Figure 6.1: Tutor Weekly Teaching Schedule](../images/tuition_request_search/tutor_teaching_schedule.png)
-
-##### Case 6.2: My Classes & 24-Hour Schedule Reporting Obligation
-* **Description:** The tutor manages their active classes and application pipeline (`Quản lý lớp dạy & Đơn ứng tuyển`). Features the 4-metric KPI summary, the in-trial status banner, and the mandatory action button: *"Báo cáo lịch cố định cho trung tâm (trong 24h sau buổi học thử)"* to finalize class formalization (`Assigned`).
-![Figure 6.2: Tutor Classes & Application Status](../images/tuition_request_search/tutor_classes_management.png)
 ```
