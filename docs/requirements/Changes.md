@@ -1,103 +1,122 @@
-# Changes Report: Project Assignment 3 (PA3)
+# Vision Document Change Report: TutorBridge
 > **Course:** CSC13002 - Introduction to Software Engineering
 > **Project:** TutorBridge (Group 10)
-> **Sprint:** Sprint 3 (PA3 - 2nd Submission)
-> **Date:** 16/11/2026
+> **Deliverable:** PA3 - Detailed Vision Document
+> **Author / Editor:** Ức Nguyễn Anh Võ
 
-This document tracks modifications, enhancements, and corrections made to the project deliverables for **Project Assignment 3 (PA3)** compared to the previous **PA2** submission, including Instructor and Teaching Assistant (TA) feedback and subsequent use-case alignment.
-
----
-
-## Section A: Revised Project Plan (2nd Submission)
-> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
-
-*(Section A is maintained by Team Leader Nguyễn Thúy Hiền covering schedule adjustments, risk management updates, Notion Scrum tracking alignments, and Sprint 3–5 granular task allocations based on TA feedback).*
+This report describes only the changes to the current [Vision Document](vision_document.md) compared with the [PA2 Vision baseline](../../Submission/PA2-Group10/vision_document/vision_document.md). It records the previous requirement, the revised requirement and the reason for the change.
 
 ---
 
-## Section B: Detailed Vision Document (2nd Submission)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
+## 1. Authentication, Email Verification & Password Recovery
+**Vision sections:** 1.2, 3.3, 5.1.1 and 6.3 (NFR-08).
 
-### Nhân PR #19 Review Follow-up · 21/11/2026
-* Added request tuition unit, required sessions/week and session duration; use four weeks/month to calculate monthly tuition as the 30%/35% brokerage fee basis. Flexible availability windows are distinct from lesson frequency.
-* Added explicit Learner selection before fee settlement and a selected-tutor email with eligible plans, amount and payment-opening deadline. Selection is not assignment.
-* Separated 24h to open initial fee/deposit QR after selection from the full 15 minutes to transfer after QR creation; the same full session applies when continuation/opening occurs at hour 23:59 post-trial. Bank receipt, not reconciliation time, determines timeliness.
-* Initial reporting starts after payment/contact release: prepaid flexible within fee_paid_at + 24h; prepaid fixed needs no repeat report. Postpaid reports first trial for both modes and recurring schedule if flexible within deposit_paid_at + 24h. This replaces former post-trial reporting wording below; the post-trial 24h is for continuation/opening payment or cancellation with reason.
-* Reserve applicants stay Pending until verified eligible full fee payment records Assigned. Cancelled/reopened trials allow the Learner to select another pending candidate. First postpaid lesson has normal tuition; deposit is separate, not deducted from the full fee, with ordinary refund within 24h of verification.
-* Clarified the dated pilot fee policy, valid-deposit carryover, and AI CV availability before tutor approval in the Vision requirements.
-* Scope: the current Vision and its change report; prototype and use-case model changes are reviewed separately. Earlier entries below describe their historical updates.
-* Review source: [Nhân's latest requested changes](https://github.com/nghoquanghien-270206/Project_introSE/pull/19#pullrequestreview-5998320498).
+**Previous requirement:** Sign-in and email OTP verification were described together, leaving it unclear whether OTP was a login or password-recovery method.
 
-### Public Landing & Calendar Alignment
-* Updated Vision sections 1.2 and 5.1.1 for public orientation, four trust commitments, protected role entry, preserved authentication destinations and Header session states; clarified View Calendar in section 5.1.4.
-* The consolidated use-case model is reviewed in its own PR. Tuition/search specifications, prototype implementation and screenshot evidence remain in PR #19 and are outside this Vision PR.
+**Revised requirements:**
+* Everyday sign-in uses Email & Password or Google OAuth 2.0.
+* Email/password registration requires a six-digit Email OTP to verify ownership before account activation.
+* Password recovery uses an automated email reset link, not an OTP.
+* Automated notifications cover payment receipts, class confirmations and dispute replies separately from registration verification.
+* NFR-08 states these authentication methods consistently with the functional requirements.
 
-### 1. Authentication Flow & Email OTP Clarification (Section 1.2, 3.3, 5.1.1 & NFR-08)
-* **Previous State (PA2):**
-  - The authentication description previously stated *"login via email OTP verification"*, which introduced architectural ambiguity regarding session lifecycle and login mechanics. Early UI mockups also casually referenced SMS OTP.
-* **Updated State (PA3):**
-  - Explicitly specified **Email OTP** as the dedicated mechanism strictly used for **email verification during user registration** (sending a 6-digit one-time password to verify valid email ownership before activating new accounts).
-  - Standardized everyday login mechanisms: Users authenticate with **Email & Password** (for activated accounts) or via **Google OAuth 2.0**.
-  - Password recovery is conducted via automated email reset links/tokens.
-  - Completely eliminated SMS OTP references to avoid external SMS gateway billing costs and adhere to Supabase Auth free-tier capabilities.
-* **Rationale:**
-  - Eliminates implementation ambiguity across the frontend UI prototype, backend FastAPI endpoints, and database schema. Ensures a cost-effective, secure onboarding flow suitable for university students.
+**Reason:** Distinguish account activation, sign-in and password recovery so each requirement has a clear purpose.
 
-### 2. Feature Consistency & Non-Functional Requirements Alignment
-* **Previous State (PA2):**
-  - NFR-08 ambiguously stated *"Users shall authenticate securely using Google OAuth 2.0 or OTP sent to their registered email address."*
-* **Updated State (PA3):**
-  - Updated NFR-08 to: *"Users shall authenticate securely using Email & Password (with mandatory 6-digit Email OTP verification upon registration) or Google OAuth 2.0."*
-  - Synchronized Section 1.2, Section 3.3, Section 5.1.1, and NFR-08 to align seamlessly with project architecture in `constitution.md`, the Use-Case Model (`use_case_model.md`), and backend authentication specifications (`authentication_use_cases.md`).
-* **Rationale:**
-  - Guarantees 100% mutual consistency across system requirements, use-case specifications, and production codebases.
+## 2. Public Landing & Protected Role Entry
+**Vision sections:** 1.2 and 5.1.1.
 
-### 3. Competitor Analysis & User Environment Review (Section 3.3 & 3.5)
-* **Previous State (PA2):**
-  - Competitor analysis and user environment tables were drafted as initial surveys.
-* **Updated State (PA3):**
-  - Re-verified and consolidated the multi-criteria competitor comparison matrix (benchmarking TutorBridge against Gia Sư Ánh Sao, Gia Sư Thành Tài, and Facebook Groups) across Account/Role models, Verification workflows, Class Board features, Fee Settlement (30% prepaid vs 35% postpaid + 30-day insurance), and Trial Booking workflows.
-  - Confirmed device profiles, browser support matrix, and automated email trigger specifications in Section 3.3.
-* **Rationale:**
-  - Addresses PA3 Section B grading criteria regarding detailed competitor alternatives and operational user environments.
+**Previous requirement:** Authentication and dual-role switching were described without defining how public visitors discover the platform and enter a role-specific journey.
 
-### 4. Brokerage Fee Policy & Postpaid Commitment Deposit Synchronization (Section 1.2, 2.1, 2.2, 3.4, 5.1.5 & 5.2.2)
-* **Previous State (PA2):**
-  - The postpaid 35% option previously stated that learner contact details were released without any upfront payment ("without requiring an upfront payment"), and omitted operational timelines for continuation confirmation and fee settlement.
-* **Updated State (PA3):**
-  - Standardized the postpaid model with a **100,000 VND commitment deposit** required via VietQR before releasing learner contact info.
-  - Specified the **24-hour continuation-confirmation window** (`first_lesson_end_at + 24h`) after the first delivered lesson.
-  - Specified the **15-minute fee payment window** upon tutor continuation confirmation.
-  - Clarified the **Payment Session Grace Period**: If a tutor confirms continuation near the end of the 24-hour window (e.g., at the 23h59m mark), the generated dynamic VietQR payment session remains valid for a full 15 minutes. Settlement is recognized as strictly on-time as long as bank reconciliation completes within that 15-minute QR session, even if the final timestamp exceeds the initial 24-hour deadline.
-  - Implemented an automated **rolling 24-hour full reimbursement of the 100,000 VND deposit** back to the tutor's verified payout account once the 35% commission is settled.
-  - Clarified deposit forfeiture conditions if the tutor fails to confirm continuation within 24 hours without a qualifying dispute.
-  - Synchronized Mermaid Workflow 2 and all narrative descriptions in `vision_document.md` to align 100% with Booking & Insurance specifications (`UC-18 / FEE-01`).
-* **Rationale:**
-  - Prevents platform circumvention (tutors acquiring contact details and bypassing the platform), protects student tutors with cash-flow flexibility, and guarantees unified financial and dispute rules across all team deliverables.
+**Revised requirements:**
+* Provide a public landing page introducing featured verified tutors, open classes and four trust commitments: credential verification, 30-day insurance, one account with two roles, and AI assistance.
+* Provide public navigation and entry actions for becoming a tutor or posting a tuition request.
+* Guest actions requiring authentication preserve their intended destination or selected tutor context through sign-in, registration and required verification.
+* Recheck permissions before resuming the destination; authentication does not submit the intended action automatically.
+* Signing out clears the session and restores the guest state. Dual-role switching remains limited to eligible verified tutors.
 
-### 5. Elimination of In-App Trial Booking, Schedule Reporting & Class Assignment Protocol (Section 3.4, 3.5, 5.1.4 & 5.2.2)
-* **Previous State (PA2):**
-  - The system attempted to enforce an in-app trial booking mechanism where learners and tutors selected calendar slots and negotiated rescheduling inside the application.
-  - Ambiguity existed regarding how trial sessions were confirmed, when classes were officially assigned, and when unselected applicant tutors in the reserve queue were notified.
-* **Updated State (PA3):**
-  - **Completely eliminated in-app trial booking:** The platform no longer forces learners or tutors through in-app trial booking or calendar slot booking wizards. Tutors communicate directly with learners (outside the app or via chat) to coordinate lesson times.
-  - **Standardized Matching & Assignment Workflows by Fee Plan:**
-    1. **Prepaid 30% Plan (Pilot Window):**
-       - The tutor settles the 30% brokerage fee upfront via VietQR.
-       - The class is **immediately Assigned** (`Đã giao lớp`).
-       - **There is NO trial lesson in the prepaid plan.**
-       - The system automatically dispatches assignment notification emails to all candidate tutors holding `Pending` status in the reserve queue, while releasing learner contact details for regular classes.
-    2. **Postpaid 35% Plan (100k Commitment Deposit - Pilot Window):**
-       - The tutor pays a 100,000 VND commitment deposit via VietQR to unlock learner contact information.
-       - **24-Hour Schedule Reporting Deadline (`deposit_paid_at + 24h`):** The tutor has strictly 24 hours to coordinate with the learner and report back to the center on the platform:
-         - *Official recurring schedule:* Days of the week for ongoing classes.
-         - *First trial session:* Exact date and time (hour and day), establishing the completion benchmark.
-       - **24-Hour Post-Trial Decision Window (`first_trial_end_at + 24h`):** Following the first trial lesson, the tutor is responsible for taking one of two formal actions with the center:
-         - *Option A - Agree to Accept Class (Confirm Continuation):* Triggers a dedicated 15-minute dynamic VietQR payment session to settle the full 35% fee. Upon payment verification, the class officially transitions to `Assigned`, the 100,000 VND deposit is automatically refunded within 24 hours, and automated emails are sent to all pending applicants that the class has been assigned.
-         - *Option B - Cancel Class Assignment:* The tutor submits a cancellation request with a mandatory explanation of reasons. The center reviews the cancellation, arbitrates the deposit, and reopens the class to activate candidates in the Reserve Pool (`UC-16`).
-  - Synchronized Section 3.4 (N-06), Competitor Matrix in Section 3.5, Feature 5.1.4, Feature 5.1.5, Mermaid Workflow 2, and the workflow narrative in `vision_document.md`.
-* **Rationale:**
-  - Reflects real-world tutoring dynamics: parents and tutors prefer speaking directly rather than clicking through rigid calendar booking wizards.
-  - Establishes clear, enforceable platform deadlines (24 hours to report schedule after deposit; 24 hours post-trial to confirm or cancel).
-  - Guarantees fairness: prepaid classes lock in immediately without trial delays, while postpaid classes protect families with a trial lesson while holding tutors accountable through the 100k deposit and strict post-trial fee settlement.
-  - Ensures reserve tutors are promptly notified via automated emails as soon as any class reaches `Assigned` status.
+**Reason:** Define public discovery and authenticated entry without losing the user's original task.
+
+## 3. Tuition Inputs & Monthly Brokerage Basis
+**Vision section:** 5.1.3.
+
+**Previous requirement:** Tuition requests included budget and schedule details without an explicit lesson frequency, pricing unit or monthly calculation basis.
+
+**Revised requirements:**
+* Record tuition amount and unit (VND/session or VND/hour), required sessions/week and session duration for hourly pricing. Hourly tuition is at least 100,000 VND/hour.
+* Use four weeks per month: monthly tuition = price/session × sessions/week × 4; hourly pricing also multiplies by hours/session.
+* If fixed sessions have unequal durations, calculate monthly tuition from total scheduled hours/week × hourly rate × 4.
+* For flexible requests, record planned lesson frequency and duration separately from available windows; available windows do not all count as purchased lessons.
+* Use this monthly tuition as the basis for the 30%/35% brokerage fee. For example, 200,000 VND/hour × 2 hours/session × 2 sessions/week × 4 = 3,200,000 VND/month, giving fees of 960,000 VND at 30% or 1,120,000 VND at 35%.
+
+**Reason:** Make tuition and brokerage calculations explicit and prevent availability from being mistaken for teaching frequency.
+
+## 4. Learner Selection, Class Assignment & Reserve Applications
+**Vision sections:** 5.1.3, 5.1.4 and 5.2.2.
+
+**Previous requirement:** The transition from tutor applications to class confirmation did not clearly distinguish the Learner selecting a tutor from official assignment.
+
+**Revised requirements:**
+* The Learner explicitly selects one applicant before that tutor proceeds to fee settlement.
+* Email the selected tutor the class ID, monthly tuition basis, eligible plans, amount payable and deadline to open payment.
+* Selection, a postpaid deposit and a trial lesson do not independently assign the class.
+* Keep other applications Pending while awaiting the selected tutor and throughout a postpaid trial.
+* Record Assigned and close/email reserve applications only after verified eligible full fee payment.
+* After cancellation with a reason and reopening, the Learner can select another pending applicant without recreating the request.
+
+**Reason:** Separate selection from assignment and preserve a clear fallback if the selected tutor does not continue.
+
+## 5. Dated Fee Plans & Separate Commitment Deposit
+**Vision sections:** 1.2, 2.1, 2.2, 3.2, 3.4, 3.5, 5.1.5 and 5.2.2.
+
+**Previous requirement:** Tutors could choose 30% prepaid or 35% postpaid without a defined launch period; the postpaid description allowed contact release without an initial deposit.
+
+**Revised requirements:**
+* During 01/12/2026–31/01/2027 inclusive, Vietnam time, offer 30% prepaid or 35% postpaid with a separate 100,000 VND commitment deposit.
+* From 01/02/2027, new commitments use 35% prepaid only. Valid deposits paid during the launch period retain their postpaid terms even if the first lesson occurs later.
+* Prepaid full payment releases contact details and assigns the class without a trial.
+* A verified postpaid deposit releases contact details but does not assign the class. The first trial lesson has normal tuition.
+* The deposit is not deducted from the full 35% brokerage fee. Refund it automatically within 24 hours from verification of timely full fee receipt.
+* Parent-fault cases and genuinely late transfers require administrator arbitration rather than an ordinary automatic deposit refund.
+
+**Reason:** Define fee eligibility over time, protect contact access and distinguish deposit handling from brokerage charges.
+
+## 6. Direct Coordination, Initial Schedule Reporting & Calendar Viewing
+**Vision sections:** 2.1, 3.2, 3.4, 3.5, 5.1.4 and 5.2.2.
+
+**Previous requirement:** The application supported a trial-booking process based on Learner availability and tutor-proposed slots, followed by Learner confirmation and schedule revisions.
+
+**Revised requirements:**
+* Remove in-app trial booking; Tutor and Learner coordinate directly after verified payment releases contact details.
+* For prepaid flexible requests, agree and report the official recurring days and times within 24 hours of fee receipt. A fixed schedule already posted by the Learner requires no repeat report.
+* For postpaid requests, report the first trial date/start/end within 24 hours of deposit receipt for both scheduling modes, plus the official recurring schedule if flexible. Retain the posted fixed recurring schedule.
+* Initial reporting occurs before the trial and is separate from the 24-hour post-trial continuation or cancellation decision.
+* Calendar viewing displays recorded appointments and published Learner availability; it does not edit availability, create a trial booking or assign a class.
+
+**Reason:** Support direct coordination while retaining clear reporting responsibilities and distinct deadlines.
+
+## 7. Payment Opening, QR Validity & Bank Receipt Time
+**Vision sections:** 5.1.3, 5.1.4, 5.1.5 and 5.2.2.
+
+**Previous requirement:** Payment timing was described broadly as before or after the trial, without a clear distinction between opening payment, transferring money and reconciling the receipt.
+
+**Revised requirements:**
+* Open the initial fee/deposit payment session within 24 hours of Learner selection.
+* After the postpaid trial ends, confirm continuation and open the full fee session within 24 hours, or cancel with a mandatory reason.
+* Each generated QR provides a full 15 minutes to transfer, even if it is opened at hour 23:59 of the preceding 24-hour window.
+* Timeliness follows when the bank receives the full amount. Delayed reconciliation preserves an on-time bank receipt; genuinely late transfers require administrator arbitration.
+* An uncertain bank response requires status reconciliation before further action, rather than duplicate payment or automatic assignment.
+
+**Reason:** Give each payment attempt its full validity period and separate bank receipt from later verification.
+
+## 8. Insurance Coverage & End-to-End Requirement Consistency
+**Vision sections:** 1.2, 2.2, 3.4, 3.5, 5.1.5 and 5.2.2.
+
+**Previous requirement:** Insurance covered the first 30 days and refunded unused fees, without a precise end-of-day cutoff. The matching workflow still described in-app trial booking and older payment conditions.
+
+**Revised requirements:**
+* Insurance ends at 23:59 on the 30th calendar day after the official start date, Vietnam time.
+* Calculate eligible refunds from the paid fee less commission on taught sessions; convert hourly tuition using the agreed duration per session.
+* Update the product overview, positioning, user needs, comparison table and matching workflow to reflect the same fee, reporting, payment and assignment requirements.
+* State the Vision requirements directly in business terms; omit references to downstream design documents and their identifiers.
+
+**Reason:** Make the coverage boundary precise and keep the Vision self-contained as the source of product requirements.
