@@ -143,7 +143,7 @@ flowchart LR
 
 ### 4.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
 
-`HOME-01` supports public browsing without authentication. Sign-in, registration, sign-out and eligible mode switching are optional extensions. Protected role entry preserves the destination through the shared `SignInRequired` modal; navigation does not submit the intended action automatically. See the [condensed HOME-01 specification](use_case_model.md#511-home-01--public-landing--role-based-entry).
+`HOME-01` supports public browsing without authentication. Sign-in, registration, sign-out and eligible mode switching are optional extensions. Protected role entry preserves the destination through the shared `SignInRequired` modal; navigation does not submit the intended action automatically. See the [Authentication subsystem scope](use_case_model.md#51-subsystem-1-authentication--dual-role-switching-quang-hiển).
 
 ```mermaid
 flowchart LR
@@ -210,10 +210,11 @@ flowchart LR
 
 ### 4.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
 
-> **Clarifications (Peer Review):**
-> - **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
-> - **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors coordinate directly after contact release. Initial reports follow UC-17: prepaid flexible within 24h of fee receipt; postpaid first trial for both modes plus flexible recurring schedule within 24h of deposit receipt.
-> - **View Calendar (`UC-11`):** Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`. UC-11 does not edit availability or submit schedule changes. Eligible actions hand off to `UC-17`.
+#### Business Rules
+
+* **Flexible Tutor Identification:** Tutors may be university students, licensed teachers, or qualified educators (no rigid age restriction). Verification supports multiple credential types: Student Cards, Teacher ID/Badges, Degrees, or Certifications.
+* **Schedule Ownership Protocol:** Tutors do not post arbitrary class slots on the platform. Learners declare their weekly availability slots when posting requests (`UC-14`), and Tutors coordinate directly after contact release. Initial reports follow UC-17: prepaid flexible within 24h of fee receipt; postpaid first trial for both modes plus flexible recurring schedule within 24h of deposit receipt.
+* **View Calendar (`UC-11`):** Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`. UC-11 does not edit availability or submit schedule changes. Eligible actions hand off to `UC-17`.
 
 ```mermaid
 flowchart LR
@@ -251,12 +252,13 @@ flowchart LR
 
 ### 4.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
 
-> **Clarifications & Business Rule Boundaries (Nhân review, 21/11/2026):**
-> - **Tuition basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
-> - **Fixed schedule (UC-14a):** Learner specifies weekly days and custom start/end times; no automatic in-app trial date selection.
-> - **Flexible availability (UC-14b):** Available windows are separate from intended sessions/week and hours/session. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
-> - **Selection and reserve:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment. Other applicants remain Pending throughout the postpaid trial. Notify/close reserves only when verified full eligible fee payment records Assigned. After cancellation/reopening, Learner selects another pending applicant.
-> - **Relationships:** Viewing a profile optionally extends searching (UC-13 → UC-12). Tutor application and Learner queue management are separate goals; application data populates the queue without an extend relationship.
+#### Business Rules
+
+* **Tuition basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+* **Fixed schedule (UC-14a):** Learner specifies weekly days and custom start/end times; no automatic in-app trial date selection.
+* **Flexible availability (UC-14b):** Available windows are separate from intended sessions/week and hours/session. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+* **Selection and reserve:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment. Other applicants remain Pending throughout the postpaid trial. Notify/close reserves only when verified full eligible fee payment records Assigned. After cancellation/reopening, Learner selects another pending applicant.
+* **Relationships:** Viewing a profile optionally extends searching (UC-13 → UC-12). Tutor application and Learner queue management are separate goals; application data populates the queue without an extend relationship.
 
 ```mermaid
 flowchart LR
@@ -318,17 +320,18 @@ flowchart LR
 
 ### 4.4. Subsystem 4: Class Confirmation, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
-> **Clarifications & Business Rule Boundaries:**
-> - **UC-17:** No in-app trial booking. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
-> - **UC-18 / payment policy:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
-> - **UC-18 / fee basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
-> - **Payment and decision deadlines:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
-> - **Postpaid assignment:** First trial lesson has normal tuition; reserve applications remain Pending. Deposit is not deducted from the full 35% fee. Only verified timely full fee settlement records Assigned and triggers reserve closure/email; ordinary deposit refund under UC-18 occurs within 24h of verification. Parent-fault and genuinely late-transfer cases require UC-22 arbitration.
-> - **Prepaid assignment:** Verified timely full payment records Assigned, releases contact details and notifies reserves; no trial. Flexible requests still need the initial recurring schedule report.
-> - **UC-19:** Insurance ends at 23:59 on the 30th calendar day after official start, Vietnam time.
-> - **UC-21:** General support/insurance accept factual text, with optional photos. Parent-fault deposit refund requires evidence or an Admin parent-contact log and Admin verification; self-declared text alone cannot establish eligibility.
-> - **UC-22:** Center contacts parent to verify stoppage; reopen via UC-16 if the parent wants another tutor. Deposit arbitration is separate from ordinary UC-18 deposit refund.
-> - **UC-25:** Registered Tutor Applicants can use AI CV before approval; Verified Tutors can also use it. Both associate with UC-25 and Google Gemini AI.
+#### Business Rules
+
+* **UC-17:** No in-app trial booking. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+* **UC-18 / payment policy:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+* **UC-18 / fee basis:** Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+* **Payment and decision deadlines:** Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+* **Postpaid assignment:** First trial lesson has normal tuition; reserve applications remain Pending. Deposit is not deducted from the full 35% fee. Only verified timely full fee settlement records Assigned and triggers reserve closure/email; ordinary deposit refund under UC-18 occurs within 24h of verification. Parent-fault and genuinely late-transfer cases require UC-22 arbitration.
+* **Prepaid assignment:** Verified timely full payment records Assigned, releases contact details and notifies reserves; no trial. Flexible requests still need the initial recurring schedule report.
+* **UC-19:** Insurance ends at 23:59 on the 30th calendar day after official start, Vietnam time.
+* **UC-21:** General support/insurance accept factual text, with optional photos. Parent-fault deposit refund requires evidence or an Admin parent-contact log and Admin verification; self-declared text alone cannot establish eligibility.
+* **UC-22:** Center contacts parent to verify stoppage; reopen via UC-16 if the parent wants another tutor. Deposit arbitration is separate from ordinary UC-18 deposit refund.
+* **UC-25:** Registered Tutor Applicants can use AI CV before approval; Verified Tutors can also use it. Both associate with UC-25 and Google Gemini AI.
 
 ```mermaid
 flowchart LR

@@ -92,7 +92,7 @@ However, both sides face big issues with the current options:
   * *Laptops / Desktops:* Used by Admins to review documents and by Tutors to write detailed profiles.
   * *Smartphones / Tablets:* Fully responsive so parents and students can easily search, chat, book lessons, scan VietQR codes, and log in on their phones.
 * **Supported Browsers:** Chrome, Safari, Edge, and Firefox.
-* **Login & Email Notifications:** Sign-in with Email & Password or Google OAuth 2.0; automated 6-digit Email OTP is used for email verification upon registration and account password recovery (along with automated emails for payment receipts, class confirmation, and dispute replies).
+* **Login & Email Notifications:** Sign-in with Email & Password or Google OAuth 2.0; automated 6-digit Email OTP is used only for email verification upon registration. Password recovery uses automated email reset links. Email notifications also cover payment receipts, class confirmations, and dispute replies.
 
 ### 3.4. Key User Needs & Solutions
 | ID | User Role | Problem / Need | How TutorBridge Solves It |

@@ -93,44 +93,15 @@ The complete, interactive Mermaid diagram for the system boundary and actor allo
 
 ---
 
-## 5. Decomposed Subsystem Specifications & Diagram References
+## 5. Decomposed Subsystem Scope & Diagram References
 
-Per PA3 guidelines and peer review recommendations, detailed UML Use-Case diagrams are factored into the dedicated diagram specification [`use_case_diagrams.md`](use_case_diagrams.md). Below are the structural boundaries and direct links to each subsystem diagram:
+Detailed UML Use-Case diagrams are maintained in [`use_case_diagrams.md`](use_case_diagrams.md). Below are the structural boundaries and direct links to each subsystem diagram:
+
+<a id="511-home-01--public-landing--role-based-entry"></a>
 
 ### 5.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
 * **Scope:** Public landing and protected role entry (`HOME-01`), user registration with 6-digit Email OTP, login (Email/Password and Google OAuth 2.0) with preserved return destinations, password reset via email link, dual-role toggle, base account management, and admin authentication with automatic redirect to the Admin Portal (`/admin` via FR-017/018).
 * **Diagram:** 👉 **[`use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển`](use_case_diagrams.md#41-subsystem-1-authentication--dual-role-switching-quang-hiển)**
-
-#### 5.1.1. HOME-01 · Public Landing & Role-Based Entry
-
-**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
-
-**Actors:** Visitor (Guest), authenticated Learner or Tutor.
-
-**Description:** Introduce TutorBridge, its trust commitments, verified tutors and open classes, and provide Learner/Tutor entry with authentication and a preserved return path.
-
-**Preconditions:** The user opens `/`.
-
-**Basic flow**
-
-1. View the Landing Page in the shared 1,200 px container. The sticky Header shows the logo, **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**, and one guest **Đăng nhập** button at the far right.
-2. Review two balanced Hero actions: blue **Trở thành gia sư** and white **Đăng yêu cầu học**.
-3. Review the responsive CSS Grid Trust Bar: **100% Student Card Verification** (curated academic records), **30-Day Tuition Insurance** (fair compensation for delivered lessons), **1 tài khoản, linh hoạt 2 vai trò**, and **Smart AI Assistant** (24/7 matching and inquiry support).
-4. Browse featured verified tutors and recent open classes with the shared accent `border-t-4 border-t-[#214aa5]`.
-5. Select Header **Đăng nhập**. Preserve `/` as the return destination and open `/sign-in` (AUTH-02).
-6. After successful authentication, return to the Landing Page. Replace the guest button with the **Tài khoản** menu (name, avatar and navigation links) and the **[ Người học | Gia sư ]** switcher for eligible tutors (AUTH-05).
-
-**Alternative flows**
-
-* **2a · Guest selects Trở thành gia sư.** Show `SignInRequired`, preserving `next=/tutor/profile`.
-* **2b · Guest selects Đăng yêu cầu học.** Show the same modal with `next=/requests/new`; resume request creation after authentication without duplicate entry.
-* **4a · Guest selects Đặt học thử on a tutor card.** Show the same modal, preserving the selected tutor's booking destination. The owning feature defines the subsequent workflow.
-* **2a/2b/4a · Modal choice.** Offer **Đăng nhập** (AUTH-02), **Tạo tài khoản** (AUTH-01), or **Quay lại**. Closing preserves page context and restores trigger focus. Authentication and required email verification resume the valid local destination after permission checks, without submitting the action automatically.
-* **6a · User selects Đăng xuất.** Execute AUTH-03, clear the session and restore the public guest Landing Page.
-
-**Postconditions:** The user understands the platform and can initiate authentication or a protected role action with the intended destination preserved.
-
-**Special requirements:** Apply [shared UI/UX section 9](shared-ui-ux-guidelines.md#9-sign-in-required-interaction) for the modal and return flow. Tutor onboarding belongs to UC-07 and request creation to UC-14; opening either destination grants no additional permissions. Administrator sign-in retains the existing `/admin` redirect.
 
 ### 5.2. Subsystem 2: Tutor Onboarding, Academic Verification & Schedule (Trọng Nhân)
 * **Scope:** Flexible tutor onboarding (supporting university students, school teachers, and qualified educators without age restriction), credential upload (Student ID, Degree, Teacher Badge), verification auditing by Admin, teaching profile setup, and viewing recorded appointments and Learner availability. UC-11 displays calendar information and hands off schedule actions to UC-17.
