@@ -143,7 +143,17 @@ flowchart LR
 
 ### 4.1. Subsystem 1: Authentication & Dual-Role Switching (Quang Hiển)
 
-`HOME-01` supports public browsing without authentication. Sign-in, registration, sign-out and eligible mode switching are optional extensions. Protected role entry preserves the destination through the shared `SignInRequired` modal; navigation does not submit the intended action automatically. See the [Authentication subsystem scope](use_case_model.md#51-subsystem-1-authentication--dual-role-switching-quang-hiển).
+#### Business Rules
+
+* **Public Access (`UC-26` / `HOME-01`):** Guests can browse the public landing page without authentication. Registration, sign-in, sign-out and eligible mode switching are optional extensions of the landing experience.
+* **Protected Entry:** Guest actions requiring authentication open `SignInRequired` and preserve the intended destination or selected tutor context. After authentication and required verification, recheck permissions before returning to that destination; navigation does not submit the action automatically.
+* **Registration (`UC-01`):** Email/password registration requires a 6-digit Email OTP to verify email ownership before account activation. First-time Google registration follows the Google sign-in branch of `UC-02`.
+* **Sign-In (`UC-02`):** Users sign in with Email & Password or Google OAuth 2.0. Password sign-in requires a verified email account. Authenticated administrators are routed to `/admin` according to their authorization.
+* **Password Recovery (`UC-04`):** Password-based accounts recover access through a single-use, expiring email reset link. Email OTP is for registration verification, not password recovery; public responses do not disclose whether an account exists.
+* **Dual-Role Eligibility (`UC-05`):** New users begin in Learner Mode. Tutor Mode becomes available only after tutor approval; eligible users switch modes on the same account without registering a second identity.
+* **Account and Session (`UC-06` / `UC-03`):** Personal account management is separate from tutor onboarding and approval. Sign-out ends the authenticated session and returns the user to the public state; protected destinations require authentication again.
+
+See the [Authentication subsystem scope](use_case_model.md#51-subsystem-1-authentication--dual-role-switching-quang-hiển) and [authentication use-case specifications](authentication_use_cases.md) for the corresponding requirements.
 
 ```mermaid
 flowchart LR
