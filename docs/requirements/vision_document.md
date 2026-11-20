@@ -17,11 +17,12 @@ However, both sides face big issues with the current options:
 * **Student tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with vague refund policies if the class is cancelled early.
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
+* **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
 * **Verified Tutor Profiles:** Admins check student cards and qualifications before publishing any tutor profile.
-* **Free for Learners:** Parents and students can freely search profiles, read reviews, and book trial lessons.
-* **Fair Fees & 30-Day Insurance:** Tutors can choose to pay 30% upfront or 35% after trial lessons via VietQR. If a class stops within the first 30 days, we only charge for sessions actually taught and refund the rest.
+* **Free for Learners:** Parents and students can freely search profiles, read reviews, and post tuition requests.
+* **Fair Fees & 30-Day Insurance:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Fees use the four-week monthly tuition defined in §5.1.3. Prepaid assigns the class without a trial; postpaid requires timely full fee settlement after the first paid lesson. The deposit is separate from the fee and is refunded within 24h of verification of timely full payment. Insurance refunds unused commission if the assigned class stops within its first 30 days.
 * **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant helps student tutors turn rough notes into clean bios.
-* **Email Verification & Automated Alerts:** Users sign in with Google or verify their accounts via Email OTP, and receive automated emails for password recovery, fee payments, class confirmations, and dispute updates.
+* **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
 ### 1.3. References
 * *CSC13002 - Introduction to Software Engineering - PA2-2026*, Faculty of Information Technology, HCMUS.
@@ -42,7 +43,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Difficulty finding trusted tutors with real qualifications and fair prices. |
 | **Affects** | Parents and students looking for 1-on-1 tutoring. |
 | **The impact of which is** | Wasted time and money, poor learning results, and the risk of hiring unverified people from social media groups. |
-| **A successful solution would be** | A platform with verified tutor credentials (checked student IDs and qualifications) and structured trial lesson booking. |
+| **A successful solution would be** | A platform with verified tutor credentials (checked student IDs and qualifications) and direct class matching with transparent schedule reporting. |
 
 #### Problem 2: University Students and Tutors Looking for Classes
 | Element | Description |
@@ -50,7 +51,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
 | **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
-| **A successful solution would be** | A verified tutoring marketplace offering a postpaid fee option (paying only after trial lessons), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
+| **A successful solution would be** | A verified tutoring marketplace offering a launch-period postpaid fee option (with a separate 100,000 VND deposit, a 24-hour window to confirm continuation/open payment after the first lesson, and a full 15-minute QR session), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
 
 ### 2.2. Product Position Statement
 
@@ -61,7 +62,7 @@ However, both sides face big issues with the current options:
 | **The product name** | **TutorBridge** |
 | **That** | Is a web platform featuring verified student profiles, flexible commission options, and a clear 30-day class insurance policy. |
 | **Unlike** | Traditional tutoring agencies that force upfront payment without trial protection, and unmoderated Facebook/Zalo groups with fake profiles and no dispute support. |
-| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers a choice between 30% prepaid or 35% postpaid fees for tutors, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
+| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers launch-period fee choices (30% prepaid or 35% postpaid with a separate refundable 100,000 VND deposit), followed by 35% prepaid for new commitments from 01/02/2027, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
 
 ---
 
@@ -80,8 +81,8 @@ However, both sides face big issues with the current options:
 ### 3.2. User Summary
 | User Role | Description | Main Actions on the Platform |
 | :--- | :--- | :--- |
-| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views verified credentials, chats with tutors, submits weekly free time slots for trial lessons, and leaves reviews after class. |
-| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, picks a fee option (30% prepaid or 35% postpaid), selects trial dates from the learner's available time slots, and requests refunds if a class stops early. |
+| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views verified credentials, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
+| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, after Learner selection, picks an eligible fee option under the dated policy in §5.1.5, coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
 | **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks VietQR payments, and handles refund requests under the 30-day insurance rule. |
 
 ### 3.3. User Environment
@@ -91,7 +92,7 @@ However, both sides face big issues with the current options:
   * *Laptops / Desktops:* Used by Admins to review documents and by Tutors to write detailed profiles.
   * *Smartphones / Tablets:* Fully responsive so parents and students can easily search, chat, book lessons, scan VietQR codes, and log in on their phones.
 * **Supported Browsers:** Chrome, Safari, Edge, and Firefox.
-* **Login & Email Notifications:** Sign-in with Google or Email OTP verification (used for account verification, password recovery, payment receipts, class confirmation, and dispute replies).
+* **Login & Email Notifications:** Sign-in with Email & Password or Google OAuth 2.0; automated 6-digit Email OTP is used only for email verification upon registration. Password recovery uses automated email reset links. Email notifications also cover payment receipts, class confirmations, and dispute replies.
 
 ### 3.4. Key User Needs & Solutions
 | ID | User Role | Problem / Need | How TutorBridge Solves It |
@@ -99,9 +100,9 @@ However, both sides face big issues with the current options:
 | **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student ID and qualifications before any profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
-| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Postpaid option: pay 35% fee only after completing 1 successful trial lesson. |
+| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Launch-period postpaid option (§5.1.5): pay a separate 100,000 VND deposit to unlock contact details, report the initial schedule within 24h of deposit receipt, then confirm continuation/open payment within 24h after the first paid lesson. Pay the full 35% fee within the 15-minute QR session for an automatic deposit refund within 24h of verification. |
 | **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
-| **N-06** | Both | Confusion or mismatched schedules when booking trial lessons. | Learners submit at least 2 free days and times per week, tutors pick a suitable slot on their interface, and the system notifies the learner to confirm the trial schedule. |
+| **N-06** | Both | Scheduling friction and lack of trial accountability. | Direct coordination without in-app trial booking. After contact release, prepaid flexible requests require an official schedule report within 24h of fee receipt; prepaid fixed requests use the posted schedule. Postpaid requests report the first trial date/time within 24h of deposit receipt and the official recurring schedule if flexible. Confirm continuation/open payment or cancel with reason within 24h after the trial (§5.1.4). |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
 
 ### 3.5. Alternatives and Competitors
@@ -112,8 +113,8 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 | **Account & Role System** | Only supports tutor accounts; learners have no accounts and cannot switch roles. | No user account system at all; users only fill out static submission forms. | Personal social media accounts; no tutoring management tools. | **Unified account with Dual-Role switching** (`Learner Mode` and `Tutor Mode`). |
 | **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding + AI CV Assistant** and strict admin check of student IDs and qualifications. |
 | **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
-| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Choice of 30% prepaid or 35% postpaid** (after trial) + **30-Day Class Insurance** via VietQR. |
-| **Communication & Trial Booking** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **In-app chat + structured trial booking** (learners submit 2+ free days, tutors pick, learners confirm). |
+| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Launch-period 30% prepaid / 35% postpaid** (01/12/2026–31/01/2027); **35% prepaid** for new commitments from 01/02/2027, with valid pilot deposits grandfathered + **30-Day Class Insurance** via VietQR. |
+| **Communication & Class Scheduling** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **Direct coordination + schedule reporting** after contact release: prepaid flexible schedule within 24h of fee receipt; postpaid first trial and flexible recurring schedule within 24h of deposit receipt; separate 24h post-trial decision/payment-opening window. |
 
 ---
 
@@ -151,11 +152,18 @@ TutorBridge is an online web application that connects learners and tutors direc
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 5.1.1. Authentication & Dual-Role Switching
-This feature allows users to sign up and log in securely using Google OAuth or email verification via OTP, and easily recover their accounts through email if they forget their passwords. Once logged in, users who are verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar without creating multiple accounts. We need this because email OTP is free, easy to use for everyone, and university students often tutor one subject while hiring a tutor for another.
-* Register and log in via Google OAuth or email OTP verification.
+The public Landing Page (`/`, **HOME-01 / UC-26**) introduces TutorBridge to guests and authenticated Learners or Tutors. It presents featured verified tutors, recent open classes and four trust commitments: Student Card Verification with curated academic records, 30-Day Tuition Insurance based on delivered lessons, one account with two roles, and a 24/7 Smart AI Assistant.
+
+This feature allows users to register an account using Email & Password with mandatory 6-digit **Email OTP** verification to confirm their email address before activation, or sign in directly with Google OAuth 2.0. Existing users log in using Email & Password or Google sign-in, and can easily recover forgotten passwords via automated email reset links. Once logged in, verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar using a single account without creating multiple credentials. We need this because email OTP is free, reliable, eliminates external SMS gateway fees, and university students often tutor one subject while hiring a tutor for another.
+* Provide public navigation (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), a single guest **Đăng nhập** button, and Hero actions **Trở thành gia sư** and **Đăng yêu cầu học**.
+* Protect guest Hero actions and tutor-card **Đặt học thử** actions with `SignInRequired`, offering sign-in, registration or cancellation. Preserve the valid local destination (`/tutor/profile`, `/requests/new`, or the selected tutor destination) through authentication and required verification, then recheck permissions and resume without duplicate entry or automatic submission. Closing the modal restores page context and trigger focus.
+* Return Header sign-in users to the Landing Page with an authenticated **Tài khoản** menu (name, avatar and navigation links) and the dual-role switcher for eligible tutors. Sign-out clears the session and restores the guest page. Existing administrator sign-in routing remains `/admin`.
+* Follow the shared 1,200 px layout and responsive Trust Bar; see the [condensed HOME-01 specification](../analysis-and-design/use_case_model.md#511-home-01--public-landing--role-based-entry) for the detailed flow and presentation requirements.
+* Register with Email & Password with automated 6-digit Email OTP sent for account activation.
+* Secure login via Email & Password or 1-click Google OAuth 2.0.
 * Recover forgotten passwords through automated email reset links.
 * Manage personal account details, contact information, and profile avatars.
-* Switch between `Learner Mode` and `Tutor Mode` on the navigation bar using a single account (unlocked after tutor verification).
+* Switch seamlessly between `Learner Mode` and `Tutor Mode` on the navigation bar using a single unified account (unlocked after tutor verification).
 
 #### 5.1.2. Tutor Onboarding & Academic Verification
 Tutors complete a multi-step registration form and upload photos of their student ID cards and qualifications for administrators to review before their profiles become public. This solves the problem of fake credentials on unmoderated social media groups and builds immediate trust with parents. Verified tutors stand out with official badges, while parents gain peace of mind knowing every tutor's background has been checked.
@@ -165,27 +173,32 @@ Tutors complete a multi-step registration form and upload photos of their studen
 * Admin verification dashboard to inspect uploaded documents and approve or reject applications with feedback.
 
 #### 5.1.3. Multi-Criteria Search & Class Board
-Learners can filter tutors by subject, grade level, district, and hourly budget, or post tuition requests to a public Class Board where verified tutors can apply. When multiple tutors apply for the same class, the system keeps their applications in a pending state until one tutor officially confirms the class, then automatically emails the remaining pending tutors that the class has been taken. Having both direct search and an organized application queue prevents confusion and ensures tutors are not left waiting without an answer.
-* Search and filter verified tutors by subject, grade level, district, university, and budget.
-* View detailed tutor profiles, verified credentials, and past ratings.
-* Post new tuition requests to the public Class Board with subject, schedule, location, and salary details.
-* Browse available classes on the Class Board with status badges (`Available`, `Assigned`) and submit teaching applications.
-* Hold multiple tutor applications in a queue until one tutor confirms the class, then automatically send email notifications to the remaining applicants that the class has been taken.
+Learners search verified tutor profiles or post requests to the public Class Board. Verified tutors apply; the Learner reviews the queue and explicitly selects one candidate before the tutor enters fee settlement.
+* Record subject, grade, teaching format, location, tuition amount and unit (VND/session or VND/hour), required sessions/week, and session duration when priced hourly. The hourly prototype uses a minimum of 100,000 VND/hour.
+* Use four weeks per month: monthly tuition = price/session × sessions/week × 4, or price/hour × hours/session × sessions/week × 4. This monthly tuition is the basis for the 30%/35% brokerage fee. For unequal fixed session lengths, use price/hour × total scheduled hours/week × 4; flexible availability windows are options, not the number of lessons purchased.
+* Example: 200,000 VND/hour × 2 hours/session × 2 sessions/week × 4 = 3,200,000 VND/month; brokerage fee is 960,000 VND at 30% or 1,120,000 VND at 35%, excluding the separate postpaid deposit.
+* Allow custom fixed weekly schedules or flexible availability. Flexible requests specify intended sessions/week and hours/session separately from the available windows; confirmed teaching terms must match the displayed fee basis or be agreed and recalculated before payment.
+* Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+* Keep unselected applications `Pending` while awaiting the selected tutor and throughout a postpaid trial. Close them and email assignment notices only after verified eligible full fee settlement records `Assigned`. After a cancelled trial and reopening, the Learner can select another pending applicant.
 
-#### 5.1.4. Trial Booking & Calendar Management
-When posting a class request or booking a trial lesson, learners submit their weekly available days and time slots (requiring at least 2 free days per week). These free slots are displayed on the tutor interface so the tutor can select a compatible slot and schedule the trial date, after which the platform notifies the learner to confirm the trial lesson. This structured workflow eliminates back-and-forth scheduling confusion and benefits both parents and tutors with a shared calendar.
-* Learners submit their weekly available days and time slots (minimum 2 free days per week) when requesting a trial lesson.
-* Tutors view the learner's available slots on their interface and select a suitable date and time for the trial session.
-* Send automated notifications to the learner to confirm the scheduled trial lesson.
-* View upcoming trial sessions, request rescheduling, or cancel bookings on a shared calendar.
+#### 5.1.4. Class Confirmation, Schedule Reporting & Assignment
+**View Calendar (UC-11 / TUT-05)** lets verified Tutors read recorded appointments and Learner availability from **UC-14 / UC-REQ-02**; applications originate in **UC-15**. Eligible actions hand off to **UC-17**. Calendar viewing does not edit availability, create a trial booking or confirm assignment.
+
+There is no in-app trial booking wizard. Tutor and Learner coordinate directly after contact release.
+* Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+* **Prepaid:** After timely full fee payment is verified, record `Assigned`, release contact details and notify remaining pending applicants. There is no trial. Flexible requests still require the schedule report above; fixed requests use the posted schedule.
+* **Postpaid:** A verified separate 100,000 VND deposit releases contact details and starts initial reporting; it does not assign the class. The first trial lesson is charged normal tuition. Keep reserve applicants `Pending` throughout the trial.
+* **After the trial:** By `first_trial_end_at + 24h`, confirm continuation and open the 35% fee QR, or cancel with a mandatory reason for center review. Each opened QR grants a full 15 minutes to pay. Only verified timely full fee payment records `Assigned` and closes/notifies reserve applications. Cancellation and reopening return the Learner to UC-16 to choose another pending applicant; deposit arbitration is separate.
 
 #### 5.1.5. Fee Settlement & Class Insurance
-Tutors settle their platform brokerage fee via VietQR by choosing either a 30% prepaid option before receiving student contact info or a 35% postpaid option after completing the trial lesson, with automated email notifications sent for payment receipts and class confirmations. If a class stops early within the first 30 days due to objective reasons, the platform calculates a fair refund by only charging commission on sessions actually taught. This protects student tutors from financial loss while maintaining a transparent revenue model.
-* Select a commission payment plan: **30% prepaid** (before receiving learner contact info) or **35% postpaid** (settled after the trial session).
-* Generate dynamic VietQR codes for commission fee payment and verify transaction status.
-* Send automated email receipts for completed payments and class confirmation updates.
-* Calculate pro-rata refunds under the **30-Day Class Insurance** policy if a class ends early within the first month (`Refund = Fee Paid - Commission Rate * Sessions Taught * Fee per Session`).
-* Process refund transfers back to the tutor via VietQR.
+During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+
+* Calculate commission from the monthly tuition defined in §5.1.3; show its unit, sessions/week, duration, amount, applicable rate and resulting fee before payment.
+* Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+* The 100,000 VND postpaid deposit is **not deducted** from the 35% fee. Ordinary deposit refund is automatic under UC-18 within 24h from verification of timely full fee receipt; parent-fault or genuinely late transfers require Admin review under UC-22. An on-time bank receipt reconciled later remains on time.
+* Report schedules according to §5.1.4, separately from the post-trial confirmation/payment-opening deadline. The first postpaid trial lesson has normal tuition; prepaid has no trial.
+* Generate VietQR codes for deposits and fees; send selected-tutor payment-request emails, receipts, assignment notices to reserve applicants, and deposit refund notifications at their respective events.
+* **30-Day Class Insurance:** Coverage ends at 23:59 on the 30th calendar day after the official start date, Vietnam time. Refund unused commission for eligible early class stoppage: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session` (convert hourly tuition using the agreed session duration). Process eligible refunds through the support/arbitration workflow.
 
 #### 5.1.6. Direct In-App Messaging
 Matched learners and tutors can exchange real-time text messages directly inside the web application to discuss learning goals, study materials, and lesson arrangements before classes begin. In-app messaging keeps personal phone numbers private until a match is confirmed and gives both sides a convenient communication channel.
@@ -248,52 +261,47 @@ flowchart TD
 5. If rejected, the applicant receives feedback and can edit and resubmit the application.
 6. If approved, the tutor's status becomes *Verified*, and Tutor Mode and Class Board access are enabled.
 
-#### 5.2.2. Workflow 2: Class Application, Trial Booking & Fee Settlement
+#### 5.2.2. Workflow 2: Class Application, Schedule Reporting & Fee Settlement
 
-**Objective:** Illustrate the main Tutor Bridge matching workflow, from a learner posting a class request and verified tutors applying, through trial lesson scheduling and class confirmation, to brokerage fee settlement and email notifications.
+**Objective:** Show Learner selection, the payment request, separate reporting and payment deadlines, and reserve closure only at official assignment. No in-app trial booking is created.
 
-**Actors:**
-- **Learner:** Posts a class request, provides weekly availability, and confirms the proposed trial lesson.
-- **Verified Tutor:** Applies for a class, proposes a trial lesson time, confirms the class, and selects a brokerage fee plan.
-- **System:** Maintains application statuses, manages scheduling and payment records, and sends email notifications.
+**Actors:** Learner, Verified Tutor, System, Email Service, VietQR and Administrator for exceptions.
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Learner Posts a Class Request<br/>& Weekly Availability (2+ Days)"]
-    B --> C["Verified Tutors Apply<br/>(Status: Pending)"]
-    C --> D["Tutor Picks Free Slot<br/>& Proposes Trial Lesson"]
-    D --> E{"Learner Confirms<br/>Trial Schedule?"}
-    E -->|No| F["Revise Proposed Time"]
-    F --> D
-    E -->|Yes| G{"Tutor Selects<br/>Brokerage Fee Plan"}
-
-    G -->|"Prepaid 30%"| H["Pay via VietQR Before<br/>Contact Release & Email Receipt"]
-    H --> I["Release Learner Contact Details<br/>& Conduct Trial Lesson"]
-    G -->|"Postpaid 35%"| I
-
-    I --> J{"Class Confirmed<br/>After Trial?"}
-    J -->|No| K["Matching Continues<br/>(Remaining Tutors Stay Pending)"]
-    K --> C
-    J -->|Yes| L["Mark Class as Filled & Email<br/>Remaining Pending Tutors"]
-    L --> M{"Selected Fee Plan?"}
-    M -->|"Prepaid 30% (Already Paid)"| O["Send Class Confirmation Email"]
-    M -->|"Postpaid 35%"| N["Pay via VietQR After Trial<br/>& Send Email Receipt"]
-    N --> O
-    O --> P([End])
+    A([Start]) --> B["Learner posts request: tuition unit, sessions/week,<br/>hours/session, location and schedule; 4-week monthly basis"]
+    B --> C["Verified tutors apply; applications Pending"]
+    C --> S["Learner selects one applicant; not Assigned"]
+    S --> N["Email selected tutor: eligible plans, amount and deadline<br/>Open initial fee/deposit QR within 24h of selection"]
+    N --> D{"Eligible fee plan?<br/>Pilot: 30% prepaid / 35% postpaid<br/>New commitments from 01/02/2027: 35% prepaid"}
+    D -->|Prepaid| E1["Open fee QR by selection + 24h<br/>Full 15 minutes from QR creation to pay"]
+    E1 --> E2["Verify timely full fee; Assigned; release contact<br/>No trial; close and email pending applicants"]
+    E2 --> E3{"Posted fixed schedule?"}
+    E3 -->|Yes| Z([End])
+    E3 -->|No| E4["Agree and report official recurring schedule<br/>within 24h of prepaid fee receipt"]
+    E4 --> Z
+    D -->|Eligible pilot postpaid| F1["Open deposit QR by selection + 24h; 15 minutes to pay<br/>Verify separate 100,000 VND deposit; release contact"]
+    F1 --> F2["Within deposit receipt + 24h: report first trial date/time<br/>and recurring schedule if flexible; retain posted fixed schedule"]
+    F2 --> F3["First trial lesson at normal tuition<br/>Other applicants remain Pending"]
+    F3 --> F4{"Decision by trial end + 24h?"}
+    F4 -->|Cancel with reason| G["Center reviews cancellation and reopens request<br/>Learner can select another pending applicant"]
+    G --> S
+    F4 -->|Confirm continuation| H1["Open full 35% fee QR by trial end + 24h<br/>Full 15 minutes from QR creation; no deposit deduction"]
+    H1 --> H2{"Timely full bank receipt verified?"}
+    H2 -->|Yes, including delayed reconciliation| H3["Assigned; close and email pending applicants<br/>Automatic deposit refund within 24h of verification"]
+    H3 --> Z
+    H2 -->|Uncertain or actually late| R["Check payment status; late transfer to Admin UC-22<br/>No automatic assignment or duplicate payment"]
 ```
 
 #### Workflow Description
 
-1. The learner posts a class request and provides available days and hours for the week (at least two days).
-2. Verified tutors apply, and the system keeps their applications in a pending state.
-3. A tutor chooses a time from the learner's availability and proposes a trial lesson. The learner confirms the proposed schedule, or the tutor revises it.
-4. **Before the trial lesson**, the tutor selects a brokerage fee plan:
-   * **Prepaid 30%:** The tutor pays via VietQR before the system releases the learner's contact details. The system records the payment and sends an email receipt.
-   * **Postpaid 35%:** The tutor chooses to pay after the trial lesson. The system releases the learner's contact details without requiring an upfront payment.
-5. After the relevant contact details are released, the tutor and learner proceed with the scheduled trial lesson. They then confirm whether the class will continue. If it is not confirmed, the application remains pending or matching continues.
-6. If the class is successfully confirmed, the system marks the class as filled and emails the remaining pending tutors that the position has been taken.
-7. For the **postpaid 35%** plan, the tutor pays via VietQR after the trial lesson, and the system records the payment and sends an email receipt. For the **prepaid 30%** plan, no additional payment is required at this stage.
-8. The system sends the class confirmation email.
+1. Record request teaching terms and calculate the four-week monthly tuition and brokerage fee (§5.1.3).
+2. Tutors apply; the Learner reviews profiles and selects one. The system emails the selected tutor the amount payable, eligible fee plans, and the deadline to open payment; selection alone never assigns the class.
+3. During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
+4. Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. Bank receipt time determines timeliness; delayed reconciliation does not make an on-time receipt late. Actual late transfers go to Admin review (UC-22), not automatic assignment.
+5. Verified prepaid full payment assigns the class without a trial, releases contact details and notifies the reserve queue. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
+6. Postpaid deposit payment releases contact details and preserves other applicants as Pending. Conduct the first lesson at normal tuition. By trial end + 24h, confirm continuation/open the full 35% fee QR or cancel with reason. Timely full payment, once verified, assigns the class and triggers reserve notices and the ordinary deposit refund within 24h of verification. The deposit is not a fee deduction.
+7. Cancelled trials return to the Learner's remaining pending candidates after reopening. Deposit exceptions and genuinely late transfers require UC-22; uncertain bank responses require status reconciliation before further action.
 
 ---
 
@@ -323,7 +331,7 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 
 | ID | Requirement |
 |---|---|
-| NFR-08 | Users shall authenticate securely using Google OAuth 2.0 or OTP sent to their registered email address. |
+| NFR-08 | Users shall authenticate securely using Email & Password (with mandatory 6-digit Email OTP verification upon registration) or Google OAuth 2.0. |
 | NFR-09 | The system should implement role-based access control for Learners, Tutors, and Administrators. |
 | NFR-10 | Uploaded student IDs, academic transcripts, and certificates shall be stored securely and shall not be publicly accessible. Only the document owners and authorized administrators shall be allowed to access these documents. |
 | NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied. |
