@@ -1036,7 +1036,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(e.key==='Tab'&&state.modal){const f=all('#overlay-root button:not([disabled]),#overlay-root a[href],#overlay-root input');const first=f[0],last=f.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
   });
   document.addEventListener('click',e=>{if(state.account&&!e.target.closest('.account')){state.account=false;header();}});
-  const picker=$('#demo-case');picker.add(new Option('Chọn tình huống mẫu…',''));for(const group of [...new Set(demoCases.map(c=>c.group))]){const opt=document.createElement('optgroup');opt.label=group;for(const c of demoCases.filter(c=>c.group===group))opt.append(new Option(c.label,c.id));picker.append(opt);}
+  const picker=$('#demo-case');for(const group of [...new Set(demoCases.map(c=>c.group))]){const opt=document.createElement('optgroup');opt.label=group;for(const c of demoCases.filter(c=>c.group===group))opt.append(new Option(c.label,c.id));picker.append(opt);}
   picker.addEventListener('change',()=>startDemo(picker.value));$('#demo-reset').onclick=()=>startDemo(activeDemoId||'search');$('#demo-next').onclick=()=>{const i=demoCases.findIndex(c=>c.id===activeDemoId);startDemo(demoCases[(i+1)%demoCases.length].id);};
   $('#hide-review').onclick=()=>{$('#review').hidden=true;$('#show-review').hidden=false;};
   $('#show-review').onclick=()=>{$('#review').hidden=false;$('#show-review').hidden=true;};
