@@ -18,8 +18,8 @@ The [Vision](../requirements/vision_document.md) defines the product requirement
 
 | Stage | Deliverable for these four feature areas |
 | --- | --- |
-| **PA3 — specification** | Use-case flows, alternative flows, preconditions/postconditions, business constraints, screen flow, a local HTML mockup, and desktop/mobile illustrations. All interactive results are fixture demonstrations. |
-| **PA4 — implementation** | Production frontend screens/components and integration, backend services/APIs and authorization, database design/migrations/constraints, persistent storage and end-to-end tests for the four feature areas. |
+| **PA3 - specification** | Use-case flows, alternative flows, preconditions/postconditions, business constraints, screen flow, a local HTML mockup, and desktop/mobile illustrations. All interactive results are fixture demonstrations. |
+| **PA4 - implementation** | Production frontend screens/components and integration, backend services/APIs and authorization, database design/migrations/constraints, persistent storage and end-to-end tests for the four feature areas. |
 
 The HTML is a disposable specification mockup, not the production frontend. No PA3 mock interaction demonstrates a deployed API, a database write, a delivered email or a completed payment. The future system behavior described below is a requirement for implementation in PA4; it is not a completion report.
 
@@ -34,7 +34,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 ## 2. Use-Case Specifications
 
-### 2.1. UC-REQ-01 — Post Tuition Request / My Requests
+### 2.1. UC-REQ-01 - Post Tuition Request / My Requests
 
 **System ID:** UC-14. **Primary actor:** Learner. **Purpose:** Review owned requests and publish a clearly described tuition need to the Class Board.
 
@@ -45,7 +45,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
 | 1 | Open My Tuition Requests. | Show the Learner's requests with their IDs, subject/level, schedule and recorded status; offer Create Tuition Request. |
-| 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other — Working adults / Additional learning. |
+| 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. |
 | 3 | Enter tuition amount/unit, teaching format and location. | Require a positive amount, explicitly priced per hour or per session. There is no fixed 100,000 VND/hour floor. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
 | 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
 | 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
@@ -65,7 +65,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Optional student information, requirements and goals are identified as public at entry and previewed before publication; prompts discourage identifying or contact information. PA4 must enforce this boundary beyond the mockup prompts. Durable, authenticated draft storage and duplicate-safe processing are PA4 responsibilities. The HTML draft lasts only in the current tab and resets on reload.
 
-### 2.2. UC-REQ-02 — Select Desired Schedule & Availability
+### 2.2. UC-REQ-02 - Select Desired Schedule & Availability
 
 **System IDs:** UC-14a / UC-14b. **Primary actor:** Learner. **Purpose:** Describe when learning is desired as part of a request, without booking a lesson.
 
@@ -92,7 +92,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Special requirements:** On mobile, stack the day cards and time fields without page-wide horizontal scrolling. A fixed 2 × 2-hour weekly schedule at 200,000 VND/hour gives 3,200,000 VND/month; the same two lessons priced at 200,000 VND/session give 1,600,000 VND/month. Brokerage collection and fee-plan rules are outside this UI specification.
 
-### 2.3. UC-REQ-03 — Manage Candidate Queue & Reserve Applications
+### 2.3. UC-REQ-03 - Manage Candidate Queue & Reserve Applications
 
 **System ID:** UC-16. **Primary actor:** Learner. **Secondary actor:** Applicant Tutor. **Purpose:** Inspect applications for an owned request, select one candidate and understand reserve status.
 
@@ -120,7 +120,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Special requirements:** Pending, selected, In_Trial and Assigned views must be distinguishable in words. In_Trial/Assigned in the prototype are supplied fixture states only; the Learner has no button that performs payment or official assignment.
 
-### 2.4. UC-SRCH-01 — Search & Filter Tutors
+### 2.4. UC-SRCH-01 - Search & Filter Tutors
 
 **System ID:** UC-12. **Primary actor:** Visitor or Learner. **Purpose:** Find public verified tutor profiles matching a learning need.
 
@@ -131,7 +131,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Step | User action | Required system behavior |
 | --- | --- | --- |
 | 1 | Open search. | Show public verified tutors, filters and default rating order. |
-| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, Other — Working adults / Additional learning. |
+| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, Other - Working adults / Additional learning. |
 | 3 | Choose a budget tier and sorting order. | Update results and count; order by rating or ascending/descending hourly rate. |
 | 4 | Browse results and pages. | Show at most ten results per page and meaningful empty/loading/failure states. |
 | 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list position. |
@@ -142,7 +142,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Special requirements:** State pricing units explicitly. The HTML's monthly search tiers are labeled as an 8-hours/month comparison estimate, not a billing rule; actual request tuition uses UC-REQ-02's declared schedule. AI search is a separate feature and is not implemented here.
 
-### 2.5. UC-SRCH-02 — View Public Tutor Profile & Existing Reviews
+### 2.5. UC-SRCH-02 - View Public Tutor Profile & Existing Reviews
 
 **System ID:** UC-13. **Primary actor:** Visitor or Learner. **Purpose:** Read public information before deciding to create a request or inspect an applicant.
 
@@ -154,7 +154,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Postconditions:** Only public information has been viewed. The use case does not submit ratings, edit a teaching profile, verify credentials, start chat or book a trial.
 
-### 2.6. CLASS-01 — Browse Class Board, Apply & View My Applications
+### 2.6. CLASS-01 - Browse Class Board, Apply & View My Applications
 
 **System ID:** UC-15. **Primary actor:** Verified Tutor. **Purpose:** Discover an open request, apply once, and inspect the submitted application.
 
@@ -178,7 +178,7 @@ The board card and detail screen use the same public request data. The reference
 | Field | Required presentation |
 | --- | --- |
 | Teaching subjects | Main subject and any additional subjects declared for this request; show all of them. |
-| Grade / level | One of Grades 1–12, University, or Other — Working adults / Additional learning, matching the request form and search levels. |
+| Grade / level | One of Grades 1–12, University, or Other - Working adults / Additional learning, matching the request form and search levels. |
 | Public location | For in-person learning, street name, district and optional general area only. Never display house/building/apartment numbers or the private full address. For online learning, display Online. |
 | Tuition | The Learner's exact amount and selected unit: VND/hour or VND/session. Never silently convert a session price to an hourly or monthly price. |
 | Lesson frequency and duration | Sessions per week and minutes per session. For unequal fixed lessons, show each day's duration; for flexible requests, show the intended frequency/duration independently of the available windows. |
@@ -227,11 +227,11 @@ The screenshots below are local mockup illustrations for PA3. They are not produ
 
 Search includes independent grade levels, school/area filters, sorting and pagination. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
 
-**Desktop — search and filters**
+**Desktop - search and filters**
 
 ![Desktop tutor search](../images/tuition_request_search/search_filter_tutors.png)
 
-**Mobile — filtered adult English results**
+**Mobile - filtered adult English results**
 
 ![Mobile tutor search for working adults](../images/tuition_request_search/search_mobile.png)
 
@@ -243,43 +243,43 @@ Search includes independent grade levels, school/area filters, sorting and pagin
 
 The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. Monthly estimates retain the chosen hourly/per-session unit.
 
-**Desktop — owned request list**
+**Desktop - owned request list**
 
 ![My requests desktop](../images/tuition_request_search/request_published.png)
 
-**Mobile — owned request list**
+**Mobile - owned request list**
 
 ![My requests mobile](../images/tuition_request_search/my_requests_mobile.png)
 
-**Desktop — request information**
+**Desktop - request information**
 
 ![Request information desktop](../images/tuition_request_search/request_information.png)
 
-**Mobile — request information**
+**Mobile - request information**
 
 ![Request information mobile](../images/tuition_request_search/request_information_mobile.png)
 
-**Desktop — desired schedule**
+**Desktop - desired schedule**
 
 ![Fixed weekly schedule desktop](../images/tuition_request_search/post_tuition_request_schedule.png)
 
-**Mobile — desired schedule**
+**Mobile - desired schedule**
 
 ![Fixed weekly schedule mobile](../images/tuition_request_search/schedule_mobile.png)
 
-**Desktop — full review before publishing**
+**Desktop - full review before publishing**
 
 ![Review request desktop](../images/tuition_request_search/request_review.png)
 
-**Mobile — full review before publishing**
+**Mobile - full review before publishing**
 
 ![Review request mobile](../images/tuition_request_search/request_review_mobile.png)
 
-**Desktop — candidate queue and externally supplied trial status**
+**Desktop - candidate queue and externally supplied trial status**
 
 ![Candidate queue desktop](../images/tuition_request_search/candidate_applications_queue.png)
 
-**Mobile — candidate queue**
+**Mobile - candidate queue**
 
 ![Candidate queue mobile](../images/tuition_request_search/candidate_queue_mobile.png)
 
@@ -295,11 +295,11 @@ The board and public details show subjects, grade, public street/district/area, 
 
 ![Class board mobile](../images/tuition_request_search/class_board_mobile.png)
 
-**Desktop — multi-subject class details, priced per session**
+**Desktop - multi-subject class details, priced per session**
 
 ![In-person class details desktop](../images/tuition_request_search/class_details_desktop.png)
 
-**Mobile — adult English, hourly tuition and flexible availability**
+**Mobile - adult English, hourly tuition and flexible availability**
 
 ![Online class details mobile](../images/tuition_request_search/class_details_mobile.png)
 
@@ -315,13 +315,13 @@ The list shows a submitted application's recorded status and links back to its c
 
 ![My applications mobile](../images/tuition_request_search/applications_mobile.png)
 
-**Selected application — integration entries, desktop and mobile**
+**Selected application - integration entries, desktop and mobile**
 
 ![Selected application desktop](../images/tuition_request_search/applications_selected_desktop.png)
 
 ![Selected application mobile](../images/tuition_request_search/applications_selected_mobile.png)
 
-**Class taken by another Tutor — red status, desktop and mobile**
+**Class taken by another Tutor - red status, desktop and mobile**
 
 ![Class taken by another Tutor desktop](../images/tuition_request_search/applications_assigned_desktop.png)
 
