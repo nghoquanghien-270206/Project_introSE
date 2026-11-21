@@ -7,10 +7,10 @@ This PA3 document specifies only Anh Võ's four feature areas. Public tutor prof
 
 | Feature area | Included use cases and screens |
 | --- | --- |
-| Tìm gia sư | UC-SRCH-01 / UC-12: search, filters and sorting; UC-SRCH-02 / UC-13: public tutor details and existing verified reviews. |
-| Yêu cầu học của tôi | UC-REQ-01 / UC-14: request list and creation; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: candidate selection and reserve display. |
-| Bảng tin lớp | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
-| Ứng tuyển của tôi | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
+| Tutor Search | UC-SRCH-01 / UC-12: search, filters and sorting; UC-SRCH-02 / UC-13: public tutor details and existing verified reviews. |
+| My Tuition Requests | UC-REQ-01 / UC-14: request list and creation; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: candidate selection and reserve display. |
+| Class Board | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
+| My Applications | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
 
 The [Vision](../requirements/vision_document.md) defines the product requirements. The [consolidated use-case model](use_case_model.md) supplies the system IDs. The [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared visual reference](prototype-shared-ui-ux.html) govern presentation.
 
@@ -44,11 +44,11 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
-| 1 | Open Yêu cầu học của tôi. | Show the Learner's requests with their IDs, subject/level, schedule and recorded status; offer Đăng yêu cầu học. |
-| 2 | Start a new request and select subject and level. | Offer Lớp 1 through Lớp 12 individually, Đại học, and Khác — Người đi làm / Học thêm. |
-| 3 | Enter tuition amount/unit, teaching format and location. | Require a positive amount, explicitly priced per hour or per session. There is no fixed 100,000 VND/hour floor. Keep the exact address private. |
-| 4 | Enter goals/notes and invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Khác, allow needs such as workplace English or additional skills to be described in notes. |
-| 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, location, private address, notes and all selected ranges. |
+| 1 | Open My Tuition Requests. | Show the Learner's requests with their IDs, subject/level, schedule and recorded status; offer Create Tuition Request. |
+| 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other — Working adults / Additional learning. |
+| 3 | Enter tuition amount/unit, teaching format and location. | Require a positive amount, explicitly priced per hour or per session. There is no fixed 100,000 VND/hour floor. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
+| 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
+| 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
 | 6 | Explicitly confirm publishing. | Register one Available request in the target system and make only its public fields visible on the Class Board. In PA3, demonstrate this using an in-memory sample record only. |
 | 7 | Return to the request list. | Show the published result and provide access to received applications through UC-REQ-03. |
 
@@ -63,7 +63,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Postconditions:** Success creates one logical Available request; failure creates no confirmed result. An unknown outcome remains unresolved until checked. These are future-system requirements; PA3 records only the browser fixture outcome.
 
-**Special requirements:** Public fields include subject, level, general area, format, tuition and desired schedule; exact street address and contact details remain private. Durable, authenticated draft storage and duplicate-safe processing are PA4 responsibilities. The HTML draft lasts only in the current tab and resets on reload.
+**Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Optional student information, requirements and goals are identified as public at entry and previewed before publication; prompts discourage identifying or contact information. PA4 must enforce this boundary beyond the mockup prompts. Durable, authenticated draft storage and duplicate-safe processing are PA4 responsibilities. The HTML draft lasts only in the current tab and resets on reload.
 
 ### 2.2. UC-REQ-02 — Select Desired Schedule & Availability
 
@@ -75,7 +75,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
-| 1 | Select Lịch cố định or Giờ rảnh linh hoạt. | Keep the two meanings explicit. |
+| 1 | Select Fixed Schedule or Flexible Availability. | Keep the two meanings explicit. |
 | 2a | For a fixed schedule, choose weekly days and independent custom start/end times. | Record the desired recurring lessons; derive sessions/week and each duration. |
 | 2b | For flexible availability, choose possible windows and intended sessions/week plus hours/session. | Keep available windows separate from purchased lessons; unused windows are not additional lessons. |
 | 3 | Inspect the tuition estimate. | Use four weeks/month: price/session × sessions/week × 4, or hourly price × weekly teaching hours × 4. Sum durations for unequal fixed sessions. |
@@ -124,19 +124,19 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **System ID:** UC-12. **Primary actor:** Visitor or Learner. **Purpose:** Find public verified tutor profiles matching a learning need.
 
-**Precondition:** The user opens Tìm gia sư. Browsing public records does not require this feature to implement authentication.
+**Precondition:** The user opens Tutor Search. Browsing public records does not require this feature to implement authentication.
 
 #### Basic Flow
 
 | Step | User action | Required system behavior |
 | --- | --- | --- |
 | 1 | Open search. | Show public verified tutors, filters and default rating order. |
-| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Lớp 1–12 individually, Đại học, Khác — Người đi làm / Học thêm. |
+| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, Other — Working adults / Additional learning. |
 | 3 | Choose a budget tier and sorting order. | Update results and count; order by rating or ascending/descending hourly rate. |
 | 4 | Browse results and pages. | Show at most ten results per page and meaningful empty/loading/failure states. |
 | 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list position. |
 
-**Alternative flows:** No matching result keeps filters visible with individual removal and clear-all controls. Failed loading offers retry without fabricating results. A Khác/English filter returns representative tutors for adult additional-learning needs.
+**Alternative flows:** No matching result keeps filters visible with individual removal and clear-all controls. Failed loading offers retry without fabricating results. An Other/English filter returns representative tutors for adult additional-learning needs.
 
 **Postconditions:** The user sees the public matches or a clear recovery state. No application, request, booking or payment is submitted by searching.
 
@@ -164,12 +164,31 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 | Step | Tutor action | Required system behavior |
 | --- | --- | --- |
-| 1 | Open Bảng tin lớp. | List public open requests with subject/level, area, price/unit and fixed or flexible schedule preference. |
-| 2 | Open class details. | Show public teaching needs and preserve address/contact privacy. |
-| 3 | Choose Nộp đơn ứng tuyển. | Show a confirmation with the request identity; state that application is not assignment. |
+| 1 | Open Class Board. | Show the recruitment status, request ID and every public field in the contract below, using readable labeled values. |
+| 2 | Open class details. | Show the same public field values as the board card and an application action; preserve address/contact privacy. |
+| 3 | Choose Apply to Class. | Show a confirmation with the request identity; state that application is not assignment. |
 | 4 | Confirm application. | Register one Pending application for this Tutor/request pair in the target system; PA3 demonstrates it only in memory. |
-| 5 | Open Ứng tuyển của tôi. | Show the submitted application once, its request link and recorded status. |
+| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. |
 | 6 | Return to the same class. | Display that the application already exists instead of offering an unqualified duplicate submission. |
+
+#### Public Class Listing Field Contract
+
+The board card and detail screen use the same public request data. The reference layout supplies information categories; it does not introduce a contact section, a brokerage banner or a payment workflow.
+
+| Field | Required presentation |
+| --- | --- |
+| Teaching subjects | Main subject and any additional subjects declared for this request; show all of them. |
+| Grade / level | One of Grades 1–12, University, or Other — Working adults / Additional learning, matching the request form and search levels. |
+| Public location | For in-person learning, street name, district and optional general area only. Never display house/building/apartment numbers or the private full address. For online learning, display Online. |
+| Tuition | The Learner's exact amount and selected unit: VND/hour or VND/session. Never silently convert a session price to an hourly or monthly price. |
+| Lesson frequency and duration | Sessions per week and minutes per session. For unequal fixed lessons, show each day's duration; for flexible requests, show the intended frequency/duration independently of the available windows. |
+| Time preferences | Explicit Fixed Schedule or Flexible Availability label, weekly days and HH:mm start/end ranges. Availability windows are possibilities, not all purchased lessons. |
+| Student information | Voluntarily supplied public learning context, such as school level, current proficiency or working-adult status. Show Not provided when omitted. |
+| Tutor requirements | Public desired qualifications, experience or teaching approach. Show No additional requirements when omitted. |
+| Learning goals | The Learner's public goals/notes; retain meaningful adult-learning needs. |
+| Teaching format | In person (at home) or Online, as selected by the Learner. |
+
+No contact field or contact action appears in either the board card or the public details. The mockup uses fictional records, including a multi-subject Grade 6 request priced per session and an adult English request priced per hour with flexible availability.
 
 **Alternative flows:** Cancel confirmation without change; show an empty applications list with a route to the Class Board; reject duplicate applications or a request no longer accepting applicants; show recoverable loading/failure feedback. A Tutor may withdraw an eligible pending application after confirmation; the target implementation must enforce eligibility and update the candidate queue.
 
@@ -179,24 +198,24 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 ## 3. Screen Flow & Scoped Prototype
 
-The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. Its collapsible Menu mô phỏng has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
+The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. This specification uses English prose and screen names; the product mockup and its screenshots retain Vietnamese UI labels in accordance with the shared presentation contract. Its collapsible Scenario Menu has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
 
-The shared shell remains complete: logo/home destination, Public/Learner/Tutor/Admin navigation, Learner/Tutor mode control, the far-right Tài khoản menu, and compact mobile navigation follow the shared UI/UX contract. Only the four owned feature areas have business content in this file. Other entries retain their route and display a clearly named integration handoff, ready to be replaced by the owning member’s prototype when composed. A handoff can return to the previous owned screen without implementing that other module. Mode switching changes only the sample display context on the same fixture account; signing out clears private fixture state and shows the shared Guest shell. No real account, authentication or cross-module business operation is performed.
+The shared shell remains complete: logo/home destination, Public/Learner/Tutor/Admin navigation, Learner/Tutor mode control, the far-right Account menu, and compact mobile navigation follow the shared UI/UX contract. Only the four owned feature areas have business content in this file. Other entries retain their route and display a clearly named integration handoff, ready to be replaced by the owning member’s prototype when composed. A handoff can return to the previous owned screen without implementing that other module. Mode switching changes only the sample display context on the same fixture account; signing out clears private fixture state and shows the shared Guest shell. No real account, authentication or cross-module business operation is performed.
 
 ```mermaid
 flowchart TD
-    Search["Tìm gia sư: filters and results"] --> Profile["Public tutor details and existing reviews"]
+    Search["Tutor Search: filters and results"] --> Profile["Public tutor details and existing reviews"]
     Profile --> Search
     Profile --> New["New tuition request"]
-    Requests["Yêu cầu học của tôi"] --> New
+    Requests["My Tuition Requests"] --> New
     New --> Schedule["Fixed schedule or flexible availability"]
     Schedule --> Review["Review details and tuition basis"]
     Review -->|Explicit publish| Requests
     Requests --> Queue["Candidate applications and reserve"]
     Queue --> Profile
     Queue -->|Confirm candidate only| Selected["Selected; not officially Assigned"]
-    Board["Bảng tin lớp"] --> Details["Public class details"]
-    Details -->|Confirm application| Applications["Ứng tuyển của tôi: recorded application status"]
+    Board["Class Board"] --> Details["Public class details"]
+    Details -->|Confirm application| Applications["My Applications: recorded application status"]
     Applications --> Details
 ```
 
@@ -204,7 +223,7 @@ flowchart TD
 
 The screenshots below are local mockup illustrations for PA3. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Images from older, wider-scope versions may remain as history but are not referenced as current scope evidence here.
 
-### 4.1. Tìm gia sư
+### 4.1. Tutor Search
 
 Search includes independent grade levels, school/area filters, sorting and pagination. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
 
@@ -220,9 +239,9 @@ Search includes independent grade levels, school/area filters, sorting and pagin
 
 ![Public tutor profile and existing reviews](../images/tuition_request_search/tutor_profile_modal.png)
 
-### 4.2. Yêu cầu học của tôi
+### 4.2. My Tuition Requests
 
-The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Khác. Monthly estimates retain the chosen hourly/per-session unit.
+The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. Monthly estimates retain the chosen hourly/per-session unit.
 
 **Desktop — owned request list**
 
@@ -264,9 +283,9 @@ The list, three-step request form and candidate queue belong to this feature. Cr
 
 ![Candidate queue mobile](../images/tuition_request_search/candidate_queue_mobile.png)
 
-### 4.3. Bảng tin lớp
+### 4.3. Class Board
 
-The board and its public class details lead to a confirmation to apply. No payment, trial scheduling or class assignment controls appear.
+The board and public details show subjects, grade, public street/district/area, the selected tuition unit, sessions and duration, fixed/flexible time preferences, student information, tutor requirements, learning goals and teaching format. They lead to a confirmation to apply. No payment, trial scheduling or class assignment controls appear.
 
 **Desktop**
 
@@ -276,7 +295,15 @@ The board and its public class details lead to a confirmation to apply. No payme
 
 ![Class board mobile](../images/tuition_request_search/class_board_mobile.png)
 
-### 4.4. Ứng tuyển của tôi
+**Desktop — multi-subject class details, priced per session**
+
+![In-person class details desktop](../images/tuition_request_search/class_details_desktop.png)
+
+**Mobile — adult English, hourly tuition and flexible availability**
+
+![Online class details mobile](../images/tuition_request_search/class_details_mobile.png)
+
+### 4.4. My Applications
 
 The list shows a submitted application's recorded status and links back to its class. Empty and duplicate-application cases remain within this feature.
 
@@ -291,7 +318,8 @@ The list shows a submitted application's recorded status and links back to its c
 ## 5. PA3 Review Checklist
 
 * Review all named cases for the four feature areas; inspect normal, empty, validation, failure and uncertain-result states. Check the complete shared shell separately: consistent menus, sample role/account controls, mobile navigation and clearly marked cross-module handoffs.
-* Check that Lớp 1–12, Đại học and Khác are distinct in both search and request creation, with relevant public fixture data.
+* Check that Grades 1–12, University and Other are distinct in both search and request creation, with relevant public fixture data.
+* Compare board cards and details with the submitted public fields; verify per-hour/per-session units, all selected subjects, fixed/flexible duration, and the absence of private addresses and contact details.
 * Check four-week tuition calculations and that available windows are not purchased lessons.
 * Confirm that candidate selection is distinct from official assignment, and application submission is distinct from both.
 * Inspect the embedded desktop/mobile illustrations and verify no horizontal page overflow at the tested widths.

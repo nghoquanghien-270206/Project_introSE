@@ -204,15 +204,16 @@
     },
     {
       "file": "request_information.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-adult#/requests/new",
       "fullPage": true,
       "width": 1440,
-      "height": 1331,
+      "height": 1939,
       "interaction": "Open the scoped PA3 case request-adult",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "post_tuition_request_schedule.png",
@@ -262,16 +263,17 @@
     },
     {
       "file": "request_review.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review#/requests/new",
       "fullPage": true,
       "width": 1440,
-      "height": 1232,
+      "height": 1394,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -358,15 +360,16 @@
     },
     {
       "file": "tutor_mode_class_board.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-board&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes",
       "fullPage": true,
       "width": 1440,
-      "height": 1000,
+      "height": 1307,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "tutor_apply_confirmation.png",
@@ -380,7 +383,7 @@
     },
     {
       "file": "tutor_applications.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-applied&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -388,7 +391,8 @@
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "account_menu.png",
@@ -672,25 +676,29 @@
     },
     {
       "file": "request_information_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-adult#/requests/new",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1858,
+      "height": 2756,
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "request_review_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review#/requests/new",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1793,
+      "height": 2045,
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "candidate_queue_mobile.png",
@@ -705,25 +713,49 @@
     },
     {
       "file": "class_board_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-board&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1409,
+      "height": 3231,
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "evidenceStatus": "Current PA3 public class field update"
     },
     {
       "file": "applications_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-applied&capture=1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
       "height": 844,
       "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "evidenceStatus": "Current PA3 public class field update"
+    },
+    {
+      "file": "class_details_desktop.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
+      "fullPage": true,
+      "width": 1440,
+      "height": 1120,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": true,
+      "evidenceStatus": "Current PA3 public class field update"
+    },
+    {
+      "file": "class_details_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-202",
+      "fullPage": true,
+      "width": 390,
+      "height": 1763,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": true,
+      "evidenceStatus": "Current PA3 public class field update"
     }
   ],
   "pa3ScopedVerification": {
@@ -1379,13 +1411,13 @@
   "currentSpecification": {
     "file": "docs/analysis-and-design/tuition_request_search_specifications.md",
     "scope": [
-      "Tìm gia sư",
-      "Yêu cầu học của tôi",
-      "Bảng tin lớp",
-      "Ứng tuyển của tôi"
+      "Tutor Search",
+      "My Tuition Requests",
+      "Class Board",
+      "My Applications"
     ],
-    "embeddedImages": 17,
-    "embeddedMobileImages": 8,
+    "embeddedImages": 19,
+    "embeddedMobileImages": 9,
     "pa3": "Use-case specifications and local UI mockup",
     "pa4": "Production frontend, backend and database implementation"
   },
@@ -1498,5 +1530,38 @@
       }
     ],
     "runtimeErrors": []
+  },
+  "publicClassFieldVerification": {
+    "date": "2026-11-21",
+    "specificationLanguage": "English prose; Vietnamese proper names preserved. Prototype UI remains Vietnamese.",
+    "checks": [
+      "Board cards show all public fields, multi-subject, per-session and hourly fixtures.",
+      "Class details apply once and replace the application action.",
+      "Published hour request retains public fields and excludes private address.",
+      "Published session request retains public fields and excludes private address.",
+      "Flexible availability keeps requested frequency distinct from candidate windows.",
+      "Board/detail layouts fit 390, 768, 1024 and 1440 px.",
+      "All 31 named scenarios render."
+    ],
+    "screenshotsRefreshed": [
+      "tutor_mode_class_board.png",
+      "class_board_mobile.png",
+      "class_details_desktop.png",
+      "class_details_mobile.png",
+      "request_information.png",
+      "request_information_mobile.png",
+      "request_review.png",
+      "request_review_mobile.png",
+      "tutor_applications.png",
+      "applications_mobile.png"
+    ],
+    "widths": [
+      390,
+      768,
+      1024,
+      1440
+    ],
+    "runtimeErrors": [],
+    "privacy": "Only public street name, district and area are projected. The separate full address is excluded from board cards and details. No contact field/action is present. Free text uses mockup prompts; production privacy enforcement belongs to PA4."
   }
 }
