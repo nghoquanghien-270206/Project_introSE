@@ -71,6 +71,7 @@
 .prototype-guide{margin-top:12px;font-size:14px;max-width:900px}.prototype-guide summary{cursor:pointer;min-height:36px}.prototype-guide p{margin-top:8px}.prototype-guide a{color:inherit}.review strong{font-size:14px}.pricing-note{margin-block:16px}
 
 @media(max-width:767px){.form-actions>.row{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:stretch;width:100%}.form-actions>.row>.button{width:100%}}
+.demo-panel{border-bottom:1px solid var(--gold-line);padding-block:16px;background:var(--paper)}.demo-panel details{border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);padding:12px 20px}.demo-panel summary{font-weight:700;cursor:pointer;min-height:32px;color:var(--accent)}.demo-panel details>p{margin-top:12px}.demo-picker{display:flex;align-items:end;gap:12px;margin-top:16px;flex-wrap:wrap}.demo-picker>.field{min-width:min(260px,100%)}.demo-picker>.field{flex:1}.demo-case-guide{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.demo-case-guide>div{padding:16px;border-radius:var(--radius-control);background:var(--soft)}.demo-case-guide strong{display:block;margin-bottom:6px}.demo-scope{font-size:14px}.demo-current{margin-top:12px;font-size:14px}@media(max-width:767px){.demo-picker{display:grid;grid-template-columns:1fr}.demo-case-guide{grid-template-columns:1fr}.demo-panel details{padding:12px 16px}.demo-picker>.button{width:100%}}
 </style>
 
 
@@ -179,17 +180,10 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
 </head>
 <body>
 <a class="skip" href="#main">Đến nội dung chính</a>
-<aside id="review" class="review" aria-label="Điều khiển dành cho reviewer">
- <div class="container review-inner"><div><strong>PROTOTYPE · ỨC NGUYỄN ANH VÕ</strong><p class="meta">Dữ liệu mô phỏng trong bộ nhớ · Mã xác minh mẫu: 123456 · Không tạo tài khoản, gửi email hoặc thanh toán thật.</p></div>
- <div class="review-controls">
- <label>Tài khoản<select id="review-role"><option value="guest">Khách</option><option value="learner">Người học</option><option value="applicant">Ứng viên chưa xác minh</option><option value="tutor">Gia sư đã xác minh</option><option value="admin">Quản trị viên</option><option value="loading">Đang kiểm tra phiên</option><option value="expired">Phiên hết hạn</option></select></label>
- <label>Màn hình<select id="review-view"><option value="/">Trang chủ</option><option value="/tutors">Tìm gia sư</option><option value="/tutors/tutor-1">Hồ sơ gia sư</option><option value="/classes">Bảng tin lớp</option><option value="/requests">Yêu cầu học của tôi</option><option value="/requests/new">Đăng yêu cầu học</option><option value="/requests/REQ-104/applications">Hàng đợi ứng viên</option><option value="/applications">Ứng tuyển của tôi</option><option value="/calendar">Lịch học</option><option value="/messages">Tin nhắn</option><option value="/transactions">Giao dịch</option><option value="/account">Thông tin tài khoản</option></select></label>
- <label>Tình huống<select id="review-state"><option value="ready">Sẵn sàng</option><option value="loading">Đang tải</option><option value="empty">Chưa có dữ liệu</option><option value="error">Lỗi tải / lưu</option><option value="unknown-saved">Mất phản hồi · đã ghi nhận</option><option value="unknown-not-saved">Mất phản hồi · chưa ghi nhận</option><option value="unknown-unresolved">Mất phản hồi · chưa xác định</option><option value="assigned">Đã giao lớp (ghi nhận thanh toán)</option><option value="trial">Đang học thử · Bảo lưu ứng viên</option></select></label>
- <button id="hide-review" class="review-link" type="button">Ẩn điều khiển</button>
- </div><details class="prototype-guide"><summary>Hướng dẫn mở và kiểm tra prototype</summary><p>File HTML độc lập: CSS, JavaScript và hai font Bridge Sans 400/700 được nhúng sẵn. Mở trực tiếp bằng trình duyệt, không cần máy chủ hoặc mạng. Chọn tài khoản, màn hình và tình huống ở đây; đây là bộ điều khiển mẫu, không phải điều hướng khách hàng.</p><p>Phạm vi: tìm/lọc gia sư, hồ sơ công khai, đăng yêu cầu học với lịch cố định hoặc giờ rảnh, hàng đợi ứng viên, bảng tin lớp và đơn ứng tuyển. Thanh toán, báo lịch, xác minh hồ sơ và tin nhắn chỉ có màn chuyển tiếp theo phạm vi thành viên phụ trách.</p><p>Dữ liệu lưu trong bộ nhớ của tab; tải lại hoặc đăng xuất sẽ xóa dữ liệu riêng. Không gửi email, tạo tài khoản, thu tiền hay kết nối dịch vụ thật. Trạng thái “Đã giao lớp” là bản ghi mẫu đã xác minh thanh toán; người học không tự giao lớp bằng nút xác nhận.</p><p>Chọn đơn vị học phí theo giờ hoặc theo buổi; tiền tháng tính theo 4 tuần. Học phí không có mức tối thiểu 100.000 ₫/giờ. Cọc trả sau 100.000 ₫ là khoản riêng. Sau khi được chọn, gia sư có 24 giờ mở phiên thanh toán; phiên QR kết thúc sau 15 phút. Ngân hàng ghi nhận thành công trong phiên mới đúng hạn, dù ứng dụng cập nhật sau đó; không gia hạn phiên vì đối soát chậm.</p><p>Ví dụ kiểm tra trực tiếp: thêm <code>?role=learner&amp;sample=1&amp;step=2#/requests/new</code> để xem form, <code>?role=tutor#/classes</code> để xem bảng tin, hoặc <code>?role=learner&amp;state=trial#/requests/REQ-104/applications</code> để xem hàng chờ. Thêm <code>capture=1</code> để ẩn bộ điều khiển khi chụp ảnh.</p></details></div>
-</aside>
-<button id="show-review" class="review-reopen" type="button" hidden>Mở bộ điều khiển mẫu</button>
+
+<button id="show-review" class="review-reopen" type="button" hidden>Menu mô phỏng</button>
 <header id="header" class="header"></header>
+<aside id="review" class="demo-panel" aria-label="Menu mô phỏng dành cho người kiểm tra"><div class="container"><details id="demo-menu"><summary>Menu mô phỏng · Chọn tình huống để kiểm tra</summary><p class="secondary">Mỗi tình huống đã có sẵn tài khoản, màn hình và dữ liệu phù hợp. Không cần tự ghép các bộ chọn. Dữ liệu mẫu trong bộ nhớ; không gửi email hoặc thanh toán thật. Mã xác minh mẫu: <strong>123456</strong>.</p><div class="demo-picker"><div class="field"><label for="demo-case">Tình huống mẫu</label><select id="demo-case"></select></div><button type="button" class="button" id="demo-reset">Chạy lại tình huống</button><button type="button" class="button" id="demo-next">Tình huống kế tiếp</button><button id="hide-review" class="button ghost" type="button">Ẩn menu mô phỏng</button></div><section id="demo-instructions" aria-live="polite"></section><p class="secondary demo-scope">Phạm vi: tìm/lọc gia sư, hồ sơ công khai, yêu cầu học, lịch mong muốn và hàng đợi ứng viên. Các màn xác thực, lịch, thanh toán là điểm chuyển tiếp hoặc dữ liệu mẫu theo phạm vi nhóm. Chọn tình huống khác sẽ bắt đầu một bộ dữ liệu mới.</p></details></div></aside>
 <main id="main" class="container main" tabindex="-1"></main>
 <footer class="footer"><div class="container footer-inner"><a class="brand small" href="#/">TutorBridge</a><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p><a class="button ghost" href="#/support">Hỗ trợ</a></div></footer>
 <div id="overlay-root"></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -235,14 +229,451 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     ['Lâm Quang Huy','QH','ĐH Khoa học Tự nhiên','Sinh học',200000,4.6,'Nam','Quận 5','Học qua ví dụ và sơ đồ'],
     ['Lê Bảo Ngọc','BN','ĐH Sư phạm','Toán',180000,4.8,'Nữ','Quận 10','Củng cố kiến thức và ôn thi vào 10']
   ];
-  const tutors = tutorSeed.map((t,i) => ({id:`tutor-${i+1}`,name:t[0],initials:t[1],school:t[2],subject:t[3],rate:t[4],rating:t[5],gender:t[6],location:t[7],bio:t[8],grades:i===6?['Lớp 6-9','Lớp 10']:['Lớp 10','Lớp 11','Lớp 12']}));
+  const gradeLevels=[...Array.from({length:12},(_,i)=>'Lớp '+(i+1)),'Đại học','Khác'];
+  const gradeChoices=gradeLevels.map(v=>[v,v==='Khác'?'Khác — Người đi làm / Học thêm':v]);
+  const tutorGrades=[gradeLevels.slice(9,12),[...gradeLevels.slice(5),],gradeLevels.slice(9,12),gradeLevels.slice(0,9),gradeLevels.filter(v=>v!=='Đại học'),gradeLevels.slice(7,12),gradeLevels.slice(5,12),gradeLevels.slice(9,13),gradeLevels.slice(5),gradeLevels.slice(9),gradeLevels.slice(5,12),gradeLevels.slice(0,9)];
+  const tutors = tutorSeed.map((t,i) => ({id:`tutor-${i+1}`,name:t[0],initials:t[1],school:t[2],subject:t[3],rate:t[4],rating:t[5],gender:t[6],location:t[7],bio:t[8],grades:tutorGrades[i]}));
   const classes = [
     {id:'CLS-201',subject:'Toán',grade:'Lớp 12',area:'Quận 5',rate:200000,schedule:'Thứ 3 và Thứ 5 · 18:30–20:30',mode:'Lịch cố định'},
     {id:'CLS-202',subject:'Tiếng Anh',grade:'Lớp 10',area:'Online',rate:180000,schedule:'Thứ 2, 4, 6 · 18:00–20:00',mode:'Giờ rảnh linh hoạt'},
     {id:'CLS-203',subject:'Vật lý',grade:'Lớp 11',area:'Thủ Đức',rate:200000,schedule:'Thứ 7 · 14:30–16:30',mode:'Lịch cố định'}
   ];
   const freshDraft = () => ({subject:'',grade:'',budget:'',unit:'hour',sessions:'2',hours:'2',format:'Tại nhà',district:'',address:'',notes:'',mode:'fixed',fixed:{},slots:{}});
+  const demoCases=[
+  {
+    "id": "home",
+    "group": "Khách & truy cập",
+    "label": "Trang chủ công khai",
+    "role": "guest",
+    "route": "/",
+    "params": {},
+    "steps": "Chọn Đăng yêu cầu học hoặc mở một hồ sơ gia sư.",
+    "expected": "Khách xem được nội dung công khai; hành động riêng yêu cầu đăng nhập."
+  },
+  {
+    "id": "guest-request",
+    "group": "Khách & truy cập",
+    "label": "Khách đăng yêu cầu · yêu cầu đăng nhập",
+    "role": "guest",
+    "route": "/",
+    "params": {},
+    "steps": "Chọn Đăng nhập, Tạo tài khoản hoặc Quay lại trong hộp thoại.",
+    "expected": "Đóng hộp thoại giữ trang gốc; đăng nhập trở lại form, không tự đăng yêu cầu.",
+    "after": "new-request"
+  },
+  {
+    "id": "guest-profile",
+    "group": "Khách & truy cập",
+    "label": "Khách liên hệ gia sư · giữ hồ sơ đã chọn",
+    "role": "guest",
+    "route": "/tutors/tutor-1",
+    "params": {},
+    "steps": "Chọn Đăng nhập trong hộp thoại; nhập email mẫu reviewer@example.test.",
+    "expected": "Sau đăng nhập trở lại đúng gia sư, không tự tạo lịch học thử.",
+    "after": "trial"
+  },
+  {
+    "id": "search",
+    "group": "Tìm gia sư",
+    "label": "Tìm kiếm · tất cả gia sư",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {},
+    "steps": "Lọc môn, lớp, trường, khu vực; đổi sắp xếp hoặc chuyển trang.",
+    "expected": "Bộ lọc kết hợp, số kết quả và phân trang thay đổi tương ứng."
+  },
+  {
+    "id": "grade-one",
+    "group": "Tìm gia sư",
+    "label": "Lọc riêng Lớp 1",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "grade": "Lớp 1"
+    },
+    "steps": "Mở bộ lọc Trình độ / Lớp và lần lượt thử Lớp 1 đến Lớp 12.",
+    "expected": "Từng lớp là một lựa chọn riêng; thẻ kết quả có đúng lớp đã chọn."
+  },
+  {
+    "id": "grade-twelve",
+    "group": "Tìm gia sư",
+    "label": "Lọc riêng Lớp 12",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "grade": "Lớp 12"
+    },
+    "steps": "Chọn môn hoặc trường, mở hồ sơ rồi quay lại kết quả.",
+    "expected": "Lớp 12 và các bộ lọc khác được giữ khi quay lại."
+  },
+  {
+    "id": "university",
+    "group": "Tìm gia sư",
+    "label": "Lọc Đại học",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "grade": "Đại học"
+    },
+    "steps": "Xem hồ sơ và các môn được dạy ở bậc Đại học.",
+    "expected": "Kết quả thuộc bậc Đại học; nhóm Khác có lựa chọn riêng."
+  },
+  {
+    "id": "adult",
+    "group": "Tìm gia sư",
+    "label": "Tiếng Anh cho người đi làm / học thêm",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "grade": "Khác",
+      "subject": "Tiếng Anh"
+    },
+    "steps": "Xem các gia sư dạy Tiếng Anh cho người đi làm hoặc nhu cầu học thêm.",
+    "expected": "Kết quả thuộc nhóm Khác, không bị gộp vào các lớp phổ thông hoặc Đại học."
+  },
+  {
+    "id": "search-empty",
+    "group": "Tìm gia sư",
+    "label": "Lọc không có kết quả",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "subject": "Toán",
+      "school": "ĐH Ngoại Thương"
+    },
+    "steps": "Bỏ một chip bộ lọc hoặc chọn Đặt lại bộ lọc.",
+    "expected": "Hiện trạng thái không có kết quả, vẫn giữ bộ lọc để sửa."
+  },
+  {
+    "id": "search-sort",
+    "group": "Tìm gia sư",
+    "label": "Sắp xếp học phí tăng dần",
+    "role": "learner",
+    "route": "/tutors",
+    "params": {
+      "sort": "price-asc"
+    },
+    "steps": "So sánh giá trên thẻ; thử đổi sang học phí giảm dần.",
+    "expected": "Danh sách thay đổi theo giá, không chỉ đổi nhãn."
+  },
+  {
+    "id": "profile",
+    "group": "Tìm gia sư",
+    "label": "Hồ sơ công khai & chuyển tiếp trao đổi",
+    "role": "learner",
+    "route": "/tutors/tutor-1",
+    "params": {},
+    "steps": "Chọn Đặt học thử rồi Quay lại hồ sơ.",
+    "expected": "Chỉ giải thích bước trao đổi; không tạo lịch hẹn hay giao lớp trong ứng dụng."
+  },
+  {
+    "id": "request-new",
+    "group": "Đăng yêu cầu học",
+    "label": "Form mới · kiểm tra trường bắt buộc",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {},
+    "steps": "Để trống và bấm Tiếp tục, rồi bổ sung các trường báo lỗi.",
+    "expected": "Chỉ rõ từng trường cần nhập; dữ liệu đã nhập được giữ."
+  },
+  {
+    "id": "request-errors",
+    "group": "Đăng yêu cầu học",
+    "label": "Form · lỗi trường hiển thị sẵn",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {},
+    "steps": "Chọn liên kết trong phần lỗi để đến trường cần sửa.",
+    "expected": "Học phí chỉ cần là số dương; không có mức tối thiểu 100.000 ₫/giờ.",
+    "after": "validation"
+  },
+  {
+    "id": "request-fixed",
+    "group": "Đăng yêu cầu học",
+    "label": "Lịch cố định · giờ riêng từng ngày",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "2"
+    },
+    "steps": "Đổi ngày, giờ từng ngày rồi Tiếp tục xem bản kiểm tra.",
+    "expected": "Số buổi, số giờ và tiền tháng theo 4 tuần được tính lại."
+  },
+  {
+    "id": "request-flexible",
+    "group": "Đăng yêu cầu học",
+    "label": "Giờ rảnh linh hoạt · số buổi riêng",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "2",
+      "schedule": "flexible",
+      "slots": "4"
+    },
+    "steps": "Giữ 4 cửa sổ rảnh, nhập 2 buổi/tuần và 2 giờ/buổi; sau đó đổi số buổi.",
+    "expected": "Không tính cả 4 cửa sổ thành 4 buổi; cần đủ ngày rảnh cho số buổi dự kiến."
+  },
+  {
+    "id": "request-session",
+    "group": "Đăng yêu cầu học",
+    "label": "Học phí theo buổi",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "unit": "session",
+      "step": "3"
+    },
+    "steps": "Kiểm tra học phí 200.000 ₫/buổi, 2 buổi/tuần rồi đăng hoặc quay lại chỉnh.",
+    "expected": "Tiền tháng là 1.600.000 ₫; đơn vị theo buổi được giữ trên bảng tin."
+  },
+  {
+    "id": "request-adult",
+    "group": "Đăng yêu cầu học",
+    "label": "Người đi làm · yêu cầu học Tiếng Anh",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "requestGrade": "Khác",
+      "requestSubject": "Tiếng Anh"
+    },
+    "steps": "Xem nhóm Khác; nhập mục tiêu như giao tiếp công việc vào ghi chú rồi tiếp tục.",
+    "expected": "Khác là lựa chọn riêng; dữ liệu nhu cầu học thêm được giữ trong bản kiểm tra."
+  },
+  {
+    "id": "request-time-error",
+    "group": "Đăng yêu cầu học",
+    "label": "Lịch · giờ kết thúc trước giờ bắt đầu",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "2",
+      "days": "1"
+    },
+    "steps": "Sửa giờ kết thúc để sau giờ bắt đầu và bấm Tiếp tục.",
+    "expected": "Chặn khoảng giờ sai, chỉ cho đi tiếp khi lịch hợp lệ.",
+    "after": "time-error"
+  },
+  {
+    "id": "request-review",
+    "group": "Đăng yêu cầu học",
+    "label": "Kiểm tra toàn bộ trước khi đăng",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "3"
+    },
+    "steps": "Xem học phí, số buổi, lịch và địa chỉ riêng; chỉ đăng khi bấm xác nhận.",
+    "expected": "Tiền tháng 3.200.000 ₫ với mẫu 200.000 ₫/giờ, 2 giờ × 2 buổi/tuần."
+  },
+  {
+    "id": "request-published",
+    "group": "Đăng yêu cầu học",
+    "label": "Yêu cầu đã đăng trong dữ liệu mẫu",
+    "role": "learner",
+    "route": "/requests",
+    "params": {
+      "sample": "1"
+    },
+    "steps": "Mở bảng tin lớp bằng điều hướng công khai hoặc xem yêu cầu đã đăng.",
+    "expected": "Yêu cầu REQ-105 đã có trong bộ nhớ mẫu; không gửi yêu cầu thật.",
+    "after": "published"
+  },
+  {
+    "id": "request-discard",
+    "group": "Đăng yêu cầu học",
+    "label": "Rời form · giữ hoặc bỏ bản nháp",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "2"
+    },
+    "steps": "Chọn Tiếp tục chỉnh sửa hoặc Bỏ thay đổi trong hộp thoại.",
+    "expected": "Giữ bản nháp nếu tiếp tục; xóa bản nháp khi xác nhận bỏ.",
+    "after": "discard"
+  },
+  {
+    "id": "request-save-error",
+    "group": "Lỗi & kết quả gửi",
+    "label": "Đăng yêu cầu · lưu thất bại",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "3",
+      "state": "error"
+    },
+    "steps": "Thử đăng; sau đó chọn tình huống Form mới để bắt đầu lại.",
+    "expected": "Hiện lỗi lưu và giữ nội dung; không báo đăng thành công."
+  },
+  {
+    "id": "unknown-saved",
+    "group": "Lỗi & kết quả gửi",
+    "label": "Mất phản hồi · đã được ghi nhận",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "3",
+      "state": "unknown-saved"
+    },
+    "steps": "Chọn Kiểm tra trạng thái.",
+    "expected": "Mở yêu cầu đã có, không gửi thêm bản trùng.",
+    "after": "unknown"
+  },
+  {
+    "id": "unknown-missing",
+    "group": "Lỗi & kết quả gửi",
+    "label": "Mất phản hồi · chưa được ghi nhận",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "3",
+      "state": "unknown-not-saved"
+    },
+    "steps": "Chọn Kiểm tra trạng thái, đóng thông báo và chủ động thử đăng lại.",
+    "expected": "Chỉ cho thử lại sau khi xác nhận chưa có yêu cầu.",
+    "after": "unknown"
+  },
+  {
+    "id": "unknown-pending",
+    "group": "Lỗi & kết quả gửi",
+    "label": "Mất phản hồi · kết quả vẫn chưa rõ",
+    "role": "learner",
+    "route": "/requests/new",
+    "params": {
+      "sample": "1",
+      "step": "3",
+      "state": "unknown-unresolved"
+    },
+    "steps": "Chọn Kiểm tra trạng thái; thử về trang chủ và quay lại.",
+    "expected": "Giữ mã YC-105, vẫn chặn gửi lặp khi kết quả chưa xác định.",
+    "after": "unknown"
+  },
+  {
+    "id": "queue",
+    "group": "Hàng đợi ứng viên",
+    "label": "Xem ứng viên & chọn một gia sư",
+    "role": "learner",
+    "route": "/requests/REQ-104/applications",
+    "params": {},
+    "steps": "Mở hồ sơ rồi chọn một gia sư và xác nhận lựa chọn.",
+    "expected": "Chỉ ghi nhận đã chọn; không chuyển sang Đã giao lớp."
+  },
+  {
+    "id": "queue-selected",
+    "group": "Hàng đợi ứng viên",
+    "label": "Đã chọn · chờ gia sư thanh toán",
+    "role": "learner",
+    "route": "/requests/REQ-104/applications",
+    "params": {},
+    "steps": "Đọc thông báo khoản cần thanh toán và thời hạn mở phiên.",
+    "expected": "Các ứng viên khác vẫn chờ; chưa có giao lớp hay thanh toán thật.",
+    "after": "selected"
+  },
+  {
+    "id": "queue-trial",
+    "group": "Hàng đợi ứng viên",
+    "label": "Đang học thử · giữ ứng viên dự phòng",
+    "role": "learner",
+    "route": "/requests/REQ-104/applications",
+    "params": {
+      "state": "trial"
+    },
+    "steps": "Xem trạng thái gia sư được chọn và các ứng viên dự phòng.",
+    "expected": "Ứng viên dự phòng vẫn Pending; người học không có nút tự giao lớp."
+  },
+  {
+    "id": "queue-assigned",
+    "group": "Hàng đợi ứng viên",
+    "label": "Đã giao lớp · bản ghi sau thanh toán",
+    "role": "learner",
+    "route": "/requests/REQ-104/applications",
+    "params": {
+      "state": "assigned"
+    },
+    "steps": "So sánh với tình huống Đang học thử.",
+    "expected": "Mẫu đã xác minh thanh toán; các đơn dự phòng đóng và có thông báo."
+  },
+  {
+    "id": "tutor-board",
+    "group": "Gia sư",
+    "label": "Bảng tin lớp · nộp đơn ứng tuyển",
+    "role": "tutor",
+    "route": "/classes",
+    "params": {},
+    "steps": "Mở chi tiết một lớp, chọn Nộp đơn ứng tuyển rồi xác nhận.",
+    "expected": "Chỉ tạo một đơn Pending; ứng tuyển không tự giao lớp hay thu tiền."
+  },
+  {
+    "id": "tutor-applied",
+    "group": "Gia sư",
+    "label": "Ứng tuyển đã gửi",
+    "role": "tutor",
+    "route": "/applications",
+    "params": {},
+    "steps": "Mở lớp đã ứng tuyển; thử nộp lại hoặc đổi sang chế độ Người học.",
+    "expected": "Đơn chỉ xuất hiện một lần và giữ trên cùng tài khoản khi đổi vai trò.",
+    "after": "applied"
+  },
+  {
+    "id": "unverified",
+    "group": "Gia sư",
+    "label": "Chưa xác minh · không được vào Tutor Mode",
+    "role": "applicant",
+    "route": "/tutors",
+    "params": {},
+    "steps": "Đóng thông báo rồi mở Hồ sơ gia sư hoặc Trạng thái xác minh trong Tài khoản.",
+    "expected": "Giữ chế độ Người học và giải thích cần phê duyệt.",
+    "after": "mode-tutor"
+  },
+  {
+    "id": "calendar",
+    "group": "Phiên & quyền truy cập",
+    "label": "Xem lịch học đã ghi nhận",
+    "role": "tutor",
+    "route": "/calendar",
+    "params": {},
+    "steps": "Đổi tuần, xem giờ rảnh người học rồi mở chi tiết lớp.",
+    "expected": "Lịch chỉ hiển thị; không có điểm danh, báo lịch hay ghi ví thành công giả."
+  },
+  {
+    "id": "loading",
+    "group": "Phiên & quyền truy cập",
+    "label": "Đang kiểm tra phiên",
+    "role": "loading",
+    "route": "/requests/new",
+    "params": {},
+    "steps": "Quan sát nội dung, sau đó chọn một tình huống khác để tiếp tục.",
+    "expected": "Không hiển thị form hoặc dữ liệu riêng khi phiên chưa xác định."
+  },
+  {
+    "id": "expired",
+    "group": "Phiên & quyền truy cập",
+    "label": "Phiên hết hạn · yêu cầu đăng nhập lại",
+    "role": "expired",
+    "route": "/requests/new",
+    "params": {},
+    "steps": "Đăng nhập bằng email mẫu hoặc Quay lại.",
+    "expected": "Ẩn dữ liệu riêng, giữ trang đích để đăng nhập lại; không tự đăng yêu cầu."
+  }
+];
   const q = new URLSearchParams(location.search);
+  const initialDemo=demoCases.find(c=>c.id===q.get('case'));
+  if(initialDemo){for(const key of ['role','state','sample','step','schedule','slots','days','unit','subject','grade','school','area','sort','text','requestGrade','requestSubject'])q.delete(key);q.set('role',initialDemo.role);for(const [key,value] of Object.entries(initialDemo.params))q.set(key,value);}
+  let activeDemoId=initialDemo?.id||(!location.search&&!location.hash?'home':'');
+  let openedDemoIds=new Set();
+  try{openedDemoIds=new Set(JSON.parse(sessionStorage.getItem('tutorbridge-demo-opened-v1')||'[]').filter(id=>demoCases.some(c=>c.id===id)));}catch{}
+  if(activeDemoId){openedDemoIds.add(activeDemoId);try{sessionStorage.setItem('tutorbridge-demo-opened-v1',JSON.stringify([...openedDemoIds]));}catch{}}
+
+
   const roles = ['guest','learner','applicant','tutor','admin','loading','expired'];
   const state = {
     role:roles.includes(q.get('role'))?q.get('role'):'guest', mode:q.get('role')==='tutor'?'tutor':'learner',
@@ -304,7 +735,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   const options=arr=>arr.map(v=>[v,v]);
   const filterDefs=[
     ['subject','Môn học',[['all','Tất cả môn'],...options(['Toán','Tiếng Anh','Vật lý','Hóa học','Ngữ văn','Sinh học','Tin học'])]],
-    ['grade','Trình độ / Lớp',[['all','Tất cả trình độ'],...options(['Lớp 1-5','Lớp 6-9','Lớp 10','Lớp 11','Lớp 12','Đại học / Khác'])]],
+    ['grade','Trình độ / Lớp',[['all','Tất cả trình độ'],...gradeChoices]],
     ['gender','Giới tính',[['all','Tất cả giới tính'],...options(['Nam','Nữ'])]],
     ['school','Trường / Đơn vị đào tạo',[['all','Tất cả trường'],...options([...new Set(tutors.map(t=>t.school))])]],
     ['area','Khu vực',[['all','Tất cả khu vực'],...options(['TP.HCM','Hà Nội','Đà Nẵng','Quận 1','Quận 3','Quận 5','Quận 10','Thủ Đức','Online'])]],
@@ -373,7 +804,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   }
   function requestForm() {
     const d=state.draft;const errorList=Object.entries(state.errors);
-    return `<div class="form-shell">${title('Đăng yêu cầu học','Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu của bạn.')}<ol class="steps">${['Thông tin lớp học','Lịch học mong muốn','Kiểm tra & đăng'].map((s,i)=>`<li class="${state.step===i+1?'current':state.step>i+1?'complete':''}" ${state.step===i+1?'aria-current="step"':''}><span class="step-dot">${i+1}</span>${s}</li>`).join('')}</ol>${errorList.length?`<div class="error-summary form-notice" tabindex="-1" role="alert"><strong>Vui lòng kiểm tra thông tin</strong><ul>${errorList.map(([k,v])=>`<li><a href="#${k==='schedule'?'schedule-feedback':'req-'+k}" data-focus="${k==='schedule'?'schedule-feedback':'req-'+k}">${esc(v)}</a></li>`).join('')}</ul></div>`:''}${state.unknown?notice('Chưa xác định được kết quả gửi','Mã đối chiếu YC-105. Kiểm tra trạng thái trước khi gửi lại; nội dung yêu cầu được giữ nguyên.','warning')+`<div class="row section">${button('Kiểm tra trạng thái','check-outcome','primary')}</div>`:''}<form id="request-form" class="panel feature-form" novalidate>${state.step===1?`<h2>Thông tin lớp học</h2><div class="grid cols-2">${input('subject','Môn học',d.subject,{options:[['','Chọn môn học'],...options(['Toán','Tiếng Anh','Vật lý','Hóa học','Ngữ văn','Sinh học','Tin học'])]})}${input('grade','Trình độ / Lớp',d.grade,{options:[['','Chọn trình độ'],...options(['Lớp 1-5','Lớp 6-9','Lớp 10','Lớp 11','Lớp 12','Đại học / Khác'])]})}${input('unit','Đơn vị học phí',d.unit,{options:[['hour','Theo giờ (₫/giờ)'],['session','Theo buổi (₫/buổi)']]})}${input('budget',d.unit==='session'?'Học phí dự kiến (₫/buổi)':'Học phí dự kiến (₫/giờ)',d.budget,{type:'number',hint:'Nhập mức học phí dự kiến; không có mức tối thiểu cố định.'})}${input('format','Hình thức học',d.format,{options:options(['Tại nhà','Online'])})}${d.format==='Tại nhà'?input('district','Quận / Huyện',d.district)+input('address','Địa chỉ học',d.address,{hint:'Địa chỉ cụ thể được giữ riêng tư, không đăng lên bảng tin.'}):''}</div>${input('notes','Mục tiêu và ghi chú',d.notes,{textarea:true,optional:true})}`:state.step===2?'<h2>Lịch học mong muốn</h2>'+scheduleMarkup():`<h2>Kiểm tra yêu cầu trước khi đăng</h2>${summary()}${notice('Bảo vệ thông tin riêng tư','Bảng tin chỉ công khai môn học, trình độ, khu vực, học phí và lịch mong muốn; địa chỉ nhà không công khai.')}${state.scenario==='error'?notice('Chưa đăng được yêu cầu','Lỗi lưu đã được mô phỏng. Nội dung vẫn được giữ để bạn thử lại.','error'):''}`}<div class="form-actions"><div>${state.step>1?button('Quay lại','form-back'):link('← Yêu cầu của tôi','/requests','ghost')}</div><div class="row">${button('Hủy','cancel-form')}${state.step===3?`<button class="button primary submit-action" type="submit" ${state.busy||state.unknown?'disabled':''} aria-busy="${state.busy}"><span class="submit-label">Đăng lên bảng tin</span><span class="submit-loading">Đang đăng…</span></button>`:'<button class="button primary" type="submit">Tiếp tục</button>'}</div></div></form></div>`;
+    return `<div class="form-shell">${title('Đăng yêu cầu học','Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu của bạn.')}<ol class="steps">${['Thông tin lớp học','Lịch học mong muốn','Kiểm tra & đăng'].map((s,i)=>`<li class="${state.step===i+1?'current':state.step>i+1?'complete':''}" ${state.step===i+1?'aria-current="step"':''}><span class="step-dot">${i+1}</span>${s}</li>`).join('')}</ol>${errorList.length?`<div class="error-summary form-notice" tabindex="-1" role="alert"><strong>Vui lòng kiểm tra thông tin</strong><ul>${errorList.map(([k,v])=>`<li><a href="#${k==='schedule'?'schedule-feedback':'req-'+k}" data-focus="${k==='schedule'?'schedule-feedback':'req-'+k}">${esc(v)}</a></li>`).join('')}</ul></div>`:''}${state.unknown?notice('Chưa xác định được kết quả gửi','Mã đối chiếu YC-105. Kiểm tra trạng thái trước khi gửi lại; nội dung yêu cầu được giữ nguyên.','warning')+`<div class="row section">${button('Kiểm tra trạng thái','check-outcome','primary')}</div>`:''}<form id="request-form" class="panel feature-form" novalidate>${state.step===1?`<h2>Thông tin lớp học</h2><div class="grid cols-2">${input('subject','Môn học',d.subject,{options:[['','Chọn môn học'],...options(['Toán','Tiếng Anh','Vật lý','Hóa học','Ngữ văn','Sinh học','Tin học'])]})}${input('grade','Trình độ / Lớp',d.grade,{options:[['','Chọn trình độ'],...gradeChoices]})}${input('unit','Đơn vị học phí',d.unit,{options:[['hour','Theo giờ (₫/giờ)'],['session','Theo buổi (₫/buổi)']]})}${input('budget',d.unit==='session'?'Học phí dự kiến (₫/buổi)':'Học phí dự kiến (₫/giờ)',d.budget,{type:'number',hint:'Nhập mức học phí dự kiến; không có mức tối thiểu cố định.'})}${input('format','Hình thức học',d.format,{options:options(['Tại nhà','Online'])})}${d.format==='Tại nhà'?input('district','Quận / Huyện',d.district)+input('address','Địa chỉ học',d.address,{hint:'Địa chỉ cụ thể được giữ riêng tư, không đăng lên bảng tin.'}):''}</div>${d.grade==='Khác'?'<p class="secondary">Dành cho người đi làm hoặc nhu cầu học thêm, ví dụ Tiếng Anh giao tiếp, chứng chỉ hoặc kỹ năng công việc. Ghi mục tiêu cụ thể bên dưới.</p>':''}${input('notes','Mục tiêu và ghi chú',d.notes,{textarea:true,optional:true})}`:state.step===2?'<h2>Lịch học mong muốn</h2>'+scheduleMarkup():`<h2>Kiểm tra yêu cầu trước khi đăng</h2>${summary()}${notice('Bảo vệ thông tin riêng tư','Bảng tin chỉ công khai môn học, trình độ, khu vực, học phí và lịch mong muốn; địa chỉ nhà không công khai.')}${state.scenario==='error'?notice('Chưa đăng được yêu cầu','Lỗi lưu đã được mô phỏng. Nội dung vẫn được giữ để bạn thử lại.','error'):''}`}<div class="form-actions"><div>${state.step>1?button('Quay lại','form-back'):link('← Yêu cầu của tôi','/requests','ghost')}</div><div class="row">${button('Hủy','cancel-form')}${state.step===3?`<button class="button primary submit-action" type="submit" ${state.busy||state.unknown?'disabled':''} aria-busy="${state.busy}"><span class="submit-label">Đăng lên bảng tin</span><span class="submit-loading">Đang đăng…</span></button>`:'<button class="button primary" type="submit">Tiếp tục</button>'}</div></div></form></div>`;
   }
   function requests() {
     return title('Yêu cầu học của tôi','Theo dõi lớp học và những gia sư đã ứng tuyển.',link('Đăng yêu cầu học','/requests/new','primary'))+(dataState('yêu cầu học')||`<div class="stack-lg">${state.published?notice('Đã đăng yêu cầu '+state.published.id,`${esc(state.published.subject)} · ${esc(state.published.grade)} · Chờ gia sư ứng tuyển.`,'success'):''}<article class="panel stack"><div class="between"><h2>Toán lớp 12 · Quận 5</h2>${badge(state.scenario==='assigned'?'Đã giao lớp':'Đang tuyển',state.scenario==='assigned'?'success':'')}</div><p class="secondary">REQ-104 · Thứ 3, Thứ 5 · 18:30–20:30 · 200.000 ₫/giờ</p><div class="row">${link('Xem 3 ứng viên','/requests/REQ-104/applications','primary')}</div></article></div>`);
@@ -413,7 +844,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(rule&&!signed())return title(state.role==='expired'?'Phiên đăng nhập đã hết hạn':'Bạn cần đăng nhập')+empty('Nội dung riêng tư',state.role==='expired'?'Đăng nhập lại để tiếp tục. Thông tin riêng tư hiện được ẩn.':'Đăng nhập để xem và thực hiện thao tác này.',button('Đăng nhập để tiếp tục','protect-current','primary')+link('Về trang chủ','/'));
     if(rule==='admin'&&state.role!=='admin')return denied();
     if(rule==='learner'&&!isLearner())return wrongMode('learner');
-    if(rule==='tutor'&&!isTutor())return state.verified?wrongMode('tutor'):verificationNeeded();
+    if(rule==='tutor'&&!isTutor())return state.role==='admin'?denied():state.verified?wrongMode('tutor'):verificationNeeded();
     if(state.path==='/')return home();
     if(state.path==='/tutors')return search();
     if(state.path.startsWith('/tutors/'))return profile(tutors.find(t=>t.id===state.path.split('/')[2]));
@@ -518,13 +949,24 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   }
   function updateSchedule(){const active=document.activeElement;const id=active?.id;const selectedDay=active?.dataset.day||active?.dataset.slot;$('#request-form').outerHTML=(()=>{const temp=document.createElement('div');temp.innerHTML=requestForm();return temp.querySelector('#request-form').outerHTML;})();if(id)$('#'+CSS.escape(id))?.focus();else if(selectedDay!==undefined)$(`[data-day="${selectedDay}"], [data-slot="${selectedDay}"]`)?.focus();}
   function toast(text){clearTimeout(state.toastTimer);$('#toast').textContent=text;$('#toast').hidden=false;state.toastTimer=setTimeout(()=>$('#toast').hidden=true,4000);}
-  function syncReviewer(){
-    $('#review-role').value=state.role;$('#review-state').value=state.scenario;$('#review-view').value=state.path;
+  function syncReviewer() {
+    $('#demo-case').value=activeDemoId;
+    const c=demoCases.find(c=>c.id===activeDemoId);
+    $('#demo-instructions').innerHTML=c?'<p class="demo-current"><strong>Đang xem: '+esc(c.label)+'</strong></p><div class="demo-case-guide"><div><strong>Bạn thao tác</strong><p>'+esc(c.steps)+'</p></div><div><strong>Kết quả cần thấy</strong><p>'+esc(c.expected)+'</p></div></div>':'<p class="demo-current">Bạn đang thao tác tự do. Chọn một tình huống mẫu nếu muốn bắt đầu với dữ liệu và hướng dẫn sẵn.</p>';
+    $('#demo-instructions').insertAdjacentHTML('beforeend','<p class="demo-current">Đã mở '+openedDemoIds.size+'/'+demoCases.length+' tình huống trong phiên xem này. Tiến độ mở không phải kết quả kiểm thử tự động.</p>');
   }
+  function startDemo(id,force=false){
+    const c=demoCases.find(c=>c.id===id);if(!c)return;
+    const go=()=>{state.dirty=false;const u=new URL(location.href);u.search='';u.searchParams.set('case',id);u.searchParams.set('run',Date.now());u.hash=c.route;location.assign(u.href);};
+    if(!force&&(state.dirty||state.unknown)){state.nextDemo=id;openDialog('Bắt đầu tình huống khác?','<p>Tình huống mới sẽ xóa dữ liệu mô phỏng đang thao tác trong tab, gồm bản nháp hoặc kết quả đang chờ kiểm tra. Chọn Tiếp tục thao tác để giữ tình huống hiện tại.</p>',button('Tiếp tục thao tác','close-dialog')+button('Bắt đầu tình huống mới','confirm-demo','primary'));return;}
+    go();
+  }
+
   document.addEventListener('click',e=>{
     const focusLink=e.target.closest('[data-focus]');if(focusLink){e.preventDefault();$('#'+focusLink.dataset.focus)?.focus();return;}
     const anchor=e.target.closest('a[href^="#/"]');if(anchor){e.preventDefault();navigate(anchor.getAttribute('href').slice(1));return;}
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;
+    if(action==='confirm-demo'){const id=state.nextDemo;closeDialog(false);startDemo(id,true);return;}
     if(action==='account'){state.account=!state.account;header();if(state.account)$('#account-menu a')?.focus();else $('.account-trigger')?.focus();return;}
     if(action==='mobile'){state.mobile=!state.mobile;header();if(state.mobile)$('#mobile-menu a')?.focus();else $('.menu-trigger')?.focus();return;}
     if(action==='close-dialog'||action==='keep-editing'){closeDialog();return;}
@@ -586,7 +1028,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(el.dataset.filter){state.filters[el.dataset.filter]=el.value;state.page=1;render(false);$('#filter-'+el.dataset.filter)?.focus();return;}
     if(el.closest('#request-form')){
       state.dirty=true;syncDraft($('#request-form'));
-      if(el.name==='format'||el.name==='unit'){render(false);return;}
+      if(el.name==='format'||el.name==='unit'||el.name==='grade'){render(false);return;}
       const d=state.draft;
       if(el.dataset.day!==undefined){const i=el.dataset.day;if(el.checked)d.fixed[i]={start:'18:30',end:'20:30'};else delete d.fixed[i];updateSchedule();}
       else if(el.dataset.slot!==undefined){const i=el.dataset.slot;if(el.checked)d.slots[i]={start:'18:00',end:'20:00'};else delete d.slots[i];updateSchedule();}
@@ -594,9 +1036,6 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
       else if(el.dataset.slotStart!==undefined||el.dataset.slotEnd!==undefined){const i=el.dataset.slotStart??el.dataset.slotEnd;d.slots[i][el.dataset.slotStart!==undefined?'start':'end']=el.value;$('#schedule-feedback').innerHTML=scheduleFeedback();$('#tuition-basis').innerHTML=tuitionMarkup();}
       else if(el.name==='sessions'||el.name==='hours')$('#tuition-basis').innerHTML=tuitionMarkup();
     }
-    if(el.id==='review-role'){closeDialog(false);cleanPrivate();state.role=el.value;state.verified=el.value==='tutor';state.mode=el.value==='tutor'?'tutor':'learner';state.scenario='ready';route();}
-    if(el.id==='review-view'){navigate(el.value);}
-    if(el.id==='review-state'){state.scenario=el.value;render(false);}
   });
   document.addEventListener('input',e=>{if(e.target.closest('#request-form')){state.dirty=true;syncDraft($('#request-form'));if($('#tuition-basis'))$('#tuition-basis').innerHTML=tuitionMarkup();if(state.errors[e.target.name]){delete state.errors[e.target.name];e.target.removeAttribute('aria-invalid');$('#req-'+e.target.name+'-error').textContent='';}}});
   document.addEventListener('focusout',e=>{
@@ -616,6 +1055,8 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(e.key==='Tab'&&state.modal){const f=all('#overlay-root button:not([disabled]),#overlay-root a[href],#overlay-root input');const first=f[0],last=f.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
   });
   document.addEventListener('click',e=>{if(state.account&&!e.target.closest('.account')){state.account=false;header();}});
+  const picker=$('#demo-case');picker.add(new Option('Chọn tình huống mẫu…',''));for(const group of [...new Set(demoCases.map(c=>c.group))]){const opt=document.createElement('optgroup');opt.label=group;for(const c of demoCases.filter(c=>c.group===group))opt.append(new Option(c.label,c.id));picker.append(opt);}
+  picker.addEventListener('change',()=>startDemo(picker.value));$('#demo-reset').onclick=()=>startDemo(activeDemoId||'home');$('#demo-next').onclick=()=>{const i=demoCases.findIndex(c=>c.id===activeDemoId);startDemo(demoCases[(i+1)%demoCases.length].id);};
   $('#hide-review').onclick=()=>{$('#review').hidden=true;$('#show-review').hidden=false;};
   $('#show-review').onclick=()=>{$('#review').hidden=false;$('#show-review').hidden=true;};
   if(q.get('capture')==='1'){$('#review').hidden=true;$('#show-review').hidden=true;}
@@ -630,9 +1071,22 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   if(q.get('slots')==='4')state.draft.slots={1:{start:'18:00',end:'20:00'},3:{start:'18:30',end:'20:30'},5:{start:'09:00',end:'11:00'},6:{start:'09:00',end:'11:00'}};
   if(q.get('slots')==='4')state.draft.slots={1:{start:'18:00',end:'20:00'},3:{start:'18:00',end:'20:00'},5:{start:'09:00',end:'11:00'},6:{start:'09:00',end:'11:00'}};
   if(q.has('days')){state.draft.fixed={};q.get('days').split(',').filter(Boolean).forEach(i=>{if(Number(i)>=0&&Number(i)<7)state.draft.fixed[i]={start:i==='0'?'17:30':i==='4'?'19:30':'18:30',end:i==='0'?'19:30':i==='4'?'21:30':'20:30'};});}
+  if(gradeLevels.includes(q.get('requestGrade')))state.draft.grade=q.get('requestGrade');
+  if(q.has('requestSubject'))state.draft.subject=q.get('requestSubject');
+  if(state.draft.grade==='Khác')state.draft.notes='Tiếng Anh giao tiếp trong công việc, luyện phỏng vấn và thuyết trình.';
   filterDefs.forEach(([k])=>{if(q.has(k))state.filters[k]=q.get(k);});
   if(!location.hash&&q.has('view'))history.replaceState(null,'','#'+q.get('view'));
-  route();document.fonts.ready.then(fitHeader);
+  if(initialDemo){history.replaceState(null,'','#'+initialDemo.route);if(q.get('capture')!=='1')$('#demo-menu').open=true;}
+  if(initialDemo?.after==='selected')state.selection=tutors[0].name;
+  if(initialDemo?.after==='applied')state.applications.add('CLS-201');
+  if(initialDemo?.after==='published'){state.published={...state.draft,id:'REQ-105'};state.draft=freshDraft();}
+  if(initialDemo?.after==='unknown'){state.unknown=true;state.dirty=true;}
+  if(initialDemo?.after==='time-error'){state.draft.fixed={1:{start:'21:30',end:'20:30'}};validate();}
+  if(initialDemo?.after==='validation')validate();
+  route();
+  if(initialDemo?.after==='discard'){state.dirty=true;askDiscard(()=>navigate('/requests',{discard:true}));}
+  if(['new-request','trial','mode-tutor'].includes(initialDemo?.after))$('[data-action="'+initialDemo.after+'"]')?.click();
+  document.fonts.ready.then(fitHeader);
 })();
 
 </script>

@@ -58,11 +58,12 @@
   "screenshots": [
     {
       "file": "home_guest.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&review=final#/",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=home&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1733,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "height": 1791,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open named demo case home; account, route, data and expected outcome are set together."
     },
     {
       "file": "home_tutor_auth_required.png",
@@ -87,20 +88,21 @@
     },
     {
       "file": "request_validation_errors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-errors&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1591,
-      "interaction": "Submit empty request; require positive numeric tuition, without a fixed hourly floor.",
+      "interaction": "Open named demo case request-errors; account, route, data and expected outcome are set together.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
     },
     {
       "file": "search_filter_tutors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=search&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 2493,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "height": 2746,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open named demo case search; account, route, data and expected outcome are set together."
     },
     {
       "file": "search_sort_salary_asc.png",
@@ -169,11 +171,11 @@
     },
     {
       "file": "request_information.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1265,
-      "interaction": "Open sample request information; tuition has no fixed floor.",
+      "height": 1331,
+      "interaction": "Open named demo case request-adult; account, route, data and expected outcome are set together.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
     },
     {
@@ -214,12 +216,13 @@
     },
     {
       "file": "request_review.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1295,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open named demo case request-review; account, route, data and expected outcome are set together."
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -836,6 +839,147 @@
         }
       ],
       "mobileActions": "Full width; verified after final CSS correction",
+      "runtimeErrors": []
+    }
+  },
+  "guidedDemoVerification": {
+    "scenarioCount": 35,
+    "allScenariosOpened": true,
+    "educationLevels": [
+      "Lớp 1",
+      "Lớp 2",
+      "Lớp 3",
+      "Lớp 4",
+      "Lớp 5",
+      "Lớp 6",
+      "Lớp 7",
+      "Lớp 8",
+      "Lớp 9",
+      "Lớp 10",
+      "Lớp 11",
+      "Lớp 12",
+      "Đại học",
+      "Khác"
+    ],
+    "formAndFilterOptionsMatch": true,
+    "representativeTutorForEachLevel": true,
+    "adultEnglishRequestPreserved": true,
+    "dirtyScenarioSwitchConfirmed": true,
+    "layouts": [
+      {
+        "width": 390,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "request-adult",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "queue",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "request-adult",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "queue",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "request-adult",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "queue",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "request-adult",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "queue",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "tutor-board",
+        "overflow": false
+      }
+    ],
+    "runtimeErrors": [],
+    "finalMenuChecks": {
+      "nextCaseWorks": true,
+      "openedProgressTracked": true,
+      "fullCaseNameVisible": true,
+      "menuBelowHeader": true,
+      "widths": [
+        320,
+        390,
+        768,
+        1024,
+        1440
+      ],
       "runtimeErrors": []
     }
   }

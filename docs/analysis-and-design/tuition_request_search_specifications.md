@@ -288,9 +288,13 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 ## 3. UI Prototype Screen Flow & Visual Mockups
 
-The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ** and is delivered as a single self-contained HTML file. It embeds the current shared styles, feature interactions, Bridge Sans Regular/Bold fonts and their redistribution license. Open the HTML directly in a browser; it needs no server, network or sibling asset folders. The separate reviewer controls include account, screen and scenario selectors plus an expandable guide; hide them with **Ẩn điều khiển** or `capture=1` when reviewing customer screens.
+The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ** and is delivered as a single self-contained HTML file. It embeds the current shared styles, feature interactions, Bridge Sans Regular/Bold fonts and their redistribution license. Open the HTML directly in a browser; it needs no server, network or sibling asset folders. A collapsible **Menu mô phỏng** follows the authentication prototype: a single grouped list of named cases sets the account, destination and fixture data together. Each case provides **Bạn thao tác** instructions and **Kết quả cần thấy**. Use **Chạy lại tình huống** to reset that case, **Tình huống kế tiếp** to go through cases in order, or **Ẩn menu mô phỏng** / `capture=1` to hide test controls. The menu counts cases opened in the current browser session; that count is not an automated pass result. Switching cases asks before discarding a dirty draft or unresolved submission.
 
 The current [use-case model and diagrams](use_case_model.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes_vision.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
+
+### Guided Prototype Testing
+
+Open **Menu mô phỏng**, then choose one of 35 named cases grouped into public access, tutor search, request creation, errors/unknown outcomes, candidate queues, tutor applications and session/permissions. The menu sets a valid account and matching page/state automatically, so a tester never has to construct combinations such as Admin with a Tutor-only transaction page. Read the action and expected-result panels, interact with the page, then rerun the case or use the next-case button. These are seeded browser demonstrations, not automatic proof that backend operations succeeded. Existing direct scenario URLs remain available for screenshot replay.
 
 ### 3.1. Screen Flow Diagram
 
@@ -336,7 +340,7 @@ The Landing Page presents four trust commitments, balanced Hero actions, feature
 
 #### 3.2.2. Search, Filters & Tutor Profiles (UC-12 / UC-13)
 
-Search uses real combined filtering by subject, grade, gender, school/training institution and area/district, plus sorting over the fixture list, with ten results per page. Filters and list position remain when returning from a tutor profile. Monthly budget tiers use an explicit estimate of **8 hours/month**; profile and card prices are **₫/hour**. This presentation estimate is not a billing rule.
+Search uses real combined filtering by subject, grade, gender, school/training institution and area/district, plus sorting over the fixture list, with ten results per page. Grade options are **Lớp 1** through **Lớp 12** individually, followed by **Đại học** and **Khác — Người đi làm / Học thêm**. Representative tutors cover every level, including English for working adults; changing a filter does not use grouped school-grade ranges. Filters and list position remain when returning from a tutor profile. Monthly budget tiers use an explicit estimate of **8 hours/month**; profile and card prices are **₫/hour**. This presentation estimate is not a billing rule.
 
 ![Search with independent role navigation and active page matching](../images/tuition_request_search/search_filter_tutors.png)
 
@@ -356,7 +360,7 @@ The trial action preserves the selected tutor and authentication context. It doe
 
 #### 3.2.3. Request Creation & Learning Availability (UC-14)
 
-The form uses three validated steps: class information, learning availability, then full review. Prices, learning format, private address, notes and all day/time selections appear before publishing. Fixed and flexible options allow distinct **24-hour HH:mm** ranges per selected day. A user must explicitly confirm publishing; retries never invent a successful response.
+The form uses three validated steps: class information, learning availability, then full review. The same 14 distinct grade levels are used as in search; **Đại học** and **Khác** are separate choices. For **Khác**, helper text explains working-adult or additional-learning needs and the goals/notes field preserves a request such as workplace English. Prices, learning format, private address, notes and all day/time selections appear before publishing. Fixed and flexible options allow distinct **24-hour HH:mm** ranges per selected day. A user must explicitly confirm publishing; retries never invent a successful response.
 
 The prototype supports **VND/hour** and **VND/session**, selected in the first step and preserved in the review and public class details. Fixed schedules derive sessions/week and total weekly hours from the selected day ranges. Flexible schedules ask for intended sessions/week and hours/session separately from available windows. Both show **four-week monthly tuition as the brokerage fee basis** (price/session × sessions/week × 4, or price/hour × weekly teaching hours × 4), with 30%/35% amounts and the dated plan policy; the separate 100,000 VND deposit is not deducted. For example, four available windows with two planned two-hour lessons at 200,000 VND/hour still means 3,200,000 VND/month. Invalid frequency/duration or too few usable days blocks progression.
 
