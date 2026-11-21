@@ -112,16 +112,13 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
   - **1. Hạng mục bắt buộc PA3 (Mandatory PA3 Deliverables):**
     - [x] **Part A – Revised Project Plan:** Cập nhật kế hoạch dự án và lịch trình theo góp ý của TA, kèm file `Changes.md`.
     - [x] **Part B – Detailed Vision Document:** Cập nhật yêu cầu sản phẩm và phân tích đối thủ trong file `Changes.md`.
-    - [x] **Part C – Use-Case Model:** Vẽ sơ đồ Use Case bằng Mermaid bao phủ toàn bộ tính năng hệ thống.
-    - [x] **Part D – Use-Case Specification & UI Prototype:** Viết đặc tả chi tiết các bước Use Case và đính kèm hình ảnh giao diện UI Prototype.
-    - [x] **Part E – Implement 1 Functional Group using Spec Kit:** Hiện thực full-stack tính năng **Authentication**, quay video demo YouTube có thuyết minh (voice) và nộp code kèm các file Spec Kit.
-    - [x] **Part F – AI Usage Report & Weekly Report:** Ghi chép biên bản họp Scrum và báo cáo sử dụng công cụ AI.
-  - **2. Công việc làm sớm để đẩy nhanh tiến độ (Extra Tasks to Speed Up Progress):**
-    - [x] **Supabase Database:** Tạo các bảng dữ liệu (tables), khóa ngoại (foreign keys) và storage buckets lưu trữ hình ảnh.
-    - [x] **Tutor Profile Page:** Hiện thực trang hồ sơ cho phép gia sư tải lên thẻ sinh viên/bằng cấp và xem thông tin giảng dạy.
-    - [x] **Class Search and Filters:** Đăng yêu cầu tìm gia sư kèm lịch rảnh hàng tuần của người học (tối thiểu 2 buổi/tuần) và lọc lớp theo môn học hoặc học phí.
-    - [x] **Trial Booking and 30-Day Insurance:** Hiện thực luồng chọn ngày học thử, hàng đợi gia sư ứng tuyển (pending tutor queue) và quy tắc hoàn phí bảo hiểm 30 ngày.
-    - [x] **Teaching Schedule:** Xây dựng lịch (calendar) theo dõi ngày học và điểm danh buổi dạy.
+    - [x] **Part C – Use-Case Model:** Vẽ sơ đồ Use Case bằng Mermaid bao phủ toàn bộ tính năng hệ thống và ma trận phân quyền.
+    - [x] **Part D – Use-Case Specification & UI Prototype:** Viết đặc tả chi tiết 4 nhóm Use Case (Authentication, Insurance, Tutor Profile/Schedule, Tuition Request Search) và bộ 5 HTML UI Prototype tương tác kèm Shared UI/UX Guidelines.
+    - [x] **Part E – Implement 1 Functional Group using Spec Kit:** Hiện thực full-stack nhóm chức năng **Authentication & Hiển thị trang chủ** (Home Page, Header điều hướng, Guest & Role views), quay video demo YouTube có thuyết minh (voice) và nộp code kèm các file Spec Kit (`plan.md`, `research.md`, `data-model.md`, `spec.md`, `tasks.md`, `quickstart.md`, API contracts).
+    - [x] **Part F – AI Usage Report & Weekly Report:** Ghi chép biên bản họp Scrum Sprint 3, Weekly Report và báo cáo sử dụng công cụ AI.
+  - **2. Công việc làm thêm hoàn thành trong Sprint 3 (Extra Work Completed in Sprint 3):**
+    - [x] **Shared UI/UX Design System:** Xây dựng hệ thống component dùng chung, bảng màu chuẩn, typography và prototype tương tác chung cho toàn nhóm (`share-ui-ux-guidelines/`).
+    - [x] **System Integration & Build 1 Stabilization:** Tích hợp bộ khung giao diện đa chức năng, cấu hình Next.js 15 & FastAPI, đảm bảo 0 lỗi build (11 static pages compiled thành công).
 
 - [ ] **PA04 – Sprint 4 (22/11/2026 – 05/12/2026): Kiến trúc phần mềm C4 & Tích hợp AI / Dịch vụ ngoài (`Build 2 – Beta`)**
   - **1. Hạng mục bắt buộc PA4 (Mandatory PA4 Deliverables):**
@@ -129,9 +126,14 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
     - [ ] **Part B – System Context Architecture:** Giải thích tech stack và vẽ sơ đồ kiến trúc C4 Level 1.
     - [ ] **Part C – Container & Component Diagrams:** Vẽ sơ đồ kiến trúc C4 Level 2 và Level 3 bằng Mermaid.
     - [ ] **Part D – Deployment Diagram:** Biểu diễn kiến trúc triển khai hệ thống web trên Cloudflare và Supabase.
-    - [ ] **Part E – Implement 2 Functional Groups via Spec Kit:** Hiện thực thêm 2 nhóm chức năng bằng Spec Kit và nộp 2 video demo.
+    - [ ] **Part E – Implement 2 Functional Groups via Spec Kit:** Hiện thực thêm 2 nhóm chức năng (Yêu cầu tìm gia sư và Đặt lịch học thử / Bảo hiểm 30 ngày) bằng Spec Kit và nộp 2 video demo.
     - [ ] **Part F – AI Usage Report & Weekly Report:** Báo cáo họp tuần và ảnh chụp tiến độ task trên Notion.
-  - **2. Công việc tích hợp AI & Dịch vụ ngoài (Extra AI and External Services Tasks):**
+  - **2. Công việc tích hợp AI & Các hạng mục chuyển tiếp từ Sprint 3 (Deferred & Extra Tasks):**
+    - [ ] **Full Database Schema Initialization:** Hiện thực toàn bộ schema database (Tuition Requests, Tutor Profiles, Schedules, Bookings & Insurance) với RLS và Foreign Keys trên Supabase (chuyển tiếp từ Sprint 3 để tránh xung đột nhánh).
+    - [ ] **Tutor Profile Page:** Hiện thực trang hồ sơ cho phép gia sư tải lên thẻ sinh viên/văn bằng và xem thông tin giảng dạy.
+    - [ ] **Class Search and Filters:** Đăng yêu cầu tìm gia sư kèm lịch rảnh hàng tuần của người học (tối thiểu 2 buổi/tuần) và lọc lớp theo môn học hoặc học phí.
+    - [ ] **Trial Booking and 30-Day Insurance:** Hiện thực luồng chọn ngày học thử, hàng đợi gia sư ứng tuyển (pending tutor queue) và quy tắc hoàn phí bảo hiểm 30 ngày.
+    - [ ] **Teaching Schedule:** Xây dựng lịch (calendar) theo dõi ngày học và điểm danh buổi dạy.
     - [ ] **AI Chatbot:** Thiết lập prompt cho chatbot, giới hạn phạm vi kiến thức trong lĩnh vực gia sư và kiểm thử các câu hỏi.
     - [ ] **AI CV Generator:** Phân tích và chuyển đổi ghi chú thô từ gia sư thành hồ sơ giảng dạy chỉnh chu.
     - [ ] **Email OTP and Notifications:** Xác thực tài khoản người dùng, đặt lại mật khẩu, gửi email xác nhận thanh toán / lớp học và tự động báo cho các gia sư đang chờ khi lớp đã được nhận.
