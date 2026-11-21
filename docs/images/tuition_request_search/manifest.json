@@ -63,28 +63,36 @@
       "width": 1440,
       "height": 1791,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "interaction": "Open named demo case home; account, route, data and expected outcome are set together."
+      "interaction": "Open named demo case home; account, route, data and expected outcome are set together.",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "home_tutor_auth_required.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&review=final#/",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "home_request_auth_required.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&review=final#/",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "auth_preserved_return.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1#/register?next=%2Frequests%2Fnew",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_validation_errors.png",
@@ -93,73 +101,94 @@
       "width": 1440,
       "height": 1591,
       "interaction": "Open named demo case request-errors; account, route, data and expected outcome are set together.",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_filter_tutors.png",
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=search&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 2746,
+      "height": 2726,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "interaction": "Open named demo case search; account, route, data and expected outcome are set together."
+      "interaction": "Open the scoped PA3 case search",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "search_sort_salary_asc.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_sort_salary_desc.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_filter_math_grade12.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_filter_gender_female.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_filter_salary_range.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_empty_results.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_profile_female_top_rated.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/tutors/tutor-2",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_profile_modal.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=profile#/tutors/tutor-1",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=profile&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case profile",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "trial_coordination_handoff.png",
@@ -167,25 +196,32 @@
       "fullPage": false,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_information.png",
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1331,
-      "interaction": "Open named demo case request-adult; account, route, data and expected outcome are set together.",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "height": 1311,
+      "interaction": "Open the scoped PA3 case request-adult",
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "post_tuition_request_schedule.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1786,
+      "height": 1703,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case request-fixed",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "schedule_fixed_2_sessions.png",
@@ -194,7 +230,9 @@
       "width": 1440,
       "height": 1786,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_fixed_1_session.png",
@@ -203,7 +241,9 @@
       "width": 1440,
       "height": 1786,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_fixed_3_sessions.png",
@@ -212,17 +252,21 @@
       "width": 1440,
       "height": 1786,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_review.png",
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1295,
+      "height": 1212,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "interaction": "Open named demo case request-review; account, route, data and expected outcome are set together."
+      "interaction": "Open the scoped PA3 case request-review",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -230,7 +274,9 @@
       "fullPage": true,
       "width": 1440,
       "height": 1837,
-      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_flexible_slots.png",
@@ -239,7 +285,9 @@
       "width": 1440,
       "height": 1812,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_flexible_zero_validation.png",
@@ -247,7 +295,9 @@
       "fullPage": true,
       "width": 1440,
       "height": 1926,
-      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_invalid_time.png",
@@ -255,22 +305,29 @@
       "fullPage": true,
       "width": 1440,
       "height": 1837,
-      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis"
+      "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_discard_confirmation.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1&scene=invalid-time-2#/requests/new",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "candidate_applications_queue.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&state=trial#/requests/REQ-104/applications",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue-trial&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1195,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "height": 1175,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case queue-trial",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "candidate_confirm_assigned.png",
@@ -278,7 +335,9 @@
       "fullPage": true,
       "width": 1440,
       "height": 1299,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_load_failure.png",
@@ -287,15 +346,20 @@
       "width": 1440,
       "height": 1399,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_mode_class_board.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-board&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case tutor-board",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "tutor_apply_confirmation.png",
@@ -303,36 +367,47 @@
       "fullPage": false,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_applications.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-applied&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case tutor-applied",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "account_menu.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/tutors",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "account_destination.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/account",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "unverified_tutor_blocked.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=applicant#/tutors",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "calendar_view_tutor.png",
@@ -340,100 +415,129 @@
       "fullPage": true,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "calendar_empty.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/calendar",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "calendar_view_learner.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner#/calendar",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "session_loading.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=loading#/requests/new",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "session_expired.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=expired#/requests/new",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_header_390.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&size=390#/classes",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_mobile_menu.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&size=390#/classes",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_header_768.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&size=768#/classes",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_header_1024.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&size=1024#/classes",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "tutor_header_1440.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&size=1440#/classes",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "home_guest_mobile.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&size=390#/",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "guest_mobile_menu.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&size=390#/",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "auth_required_mobile.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&size=390#/",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "schedule_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&mobile=1#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
       "fullPage": true,
       "width": 390,
-      "height": 2519,
+      "height": 2341,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case request-fixed",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "request_outcome_unknown.png",
@@ -443,544 +547,828 @@
       "height": 1443,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "interaction": "Click publish under unknown-unresolved fixture; status reconciliation is required and repeat submission disabled.",
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "signout_guest.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "admin_header.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=admin#/admin",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "text_zoom_200_desktop.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&text=200#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "text_zoom_200_mobile.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&text=200&mobile=1#/",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "profile_guest_auth_required.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&scene=trial-guest#/tutors/tutor-1",
       "fullPage": false,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "search_pagination_page2.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=guest&scene=trial-guest#/tutors",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "access_denied.png",
       "url": "http://127.0.0.1:8766/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=denied#/admin",
       "fullPage": true,
       "width": 65536,
-      "height": 4292542531
+      "height": 4292542531,
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
     },
     {
       "file": "request_published.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&scene=publish-final#/requests/new",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-published&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "interaction": "Open the scoped PA3 case request-published",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": true
     },
     {
       "file": "candidate_selection_payment_notice.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1#/requests/REQ-104/applications",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue&capture=1",
       "fullPage": false,
-      "interaction": "Select first candidate; confirmation shows monthly basis and payment-opening/QR deadlines.",
+      "interaction": "Open the candidate selection confirmation.",
       "width": 1440,
       "height": 1000,
-      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code"
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
+    },
+    {
+      "file": "search_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=adult&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case adult",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 2865,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "my_requests_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-published&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case request-published",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 947,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "request_information_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case request-adult",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 1806,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "request_review_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case request-review",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 1741,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "candidate_queue_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue-trial&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case queue-trial",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 1368,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "class_board_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-board&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case tutor-board",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 1357,
+      "referencedByCurrentPa3Spec": true
+    },
+    {
+      "file": "applications_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=tutor-applied&capture=1",
+      "fullPage": true,
+      "interaction": "Open the scoped PA3 case tutor-applied",
+      "scope": "PA3 specification mockup: four owned feature areas only",
+      "width": 390,
+      "height": 844,
+      "referencedByCurrentPa3Spec": true
     }
   ],
-  "singleFileVerification": {
-    "artifact": "docs/analysis-and-design/prototype_tuition_request_search.html",
-    "offline": true,
-    "externalRequests": 0,
-    "embeddedFonts": [
-      "Bridge Sans 400",
-      "Bridge Sans 700"
+  "pa3ScopedVerification": {
+    "scope": [
+      "Tìm gia sư",
+      "Yêu cầu học của tôi",
+      "Bảng tin lớp",
+      "Ứng tuyển của tôi"
     ],
-    "pricingUnits": [
-      "hour",
-      "session"
+    "caseCount": 31,
+    "cases": [
+      "search",
+      "grade-one",
+      "grade-twelve",
+      "university",
+      "adult",
+      "search-empty",
+      "search-sort",
+      "profile",
+      "my-requests",
+      "request-new",
+      "request-errors",
+      "request-fixed",
+      "request-flexible",
+      "request-session",
+      "request-adult",
+      "request-time-error",
+      "request-review",
+      "request-published",
+      "request-discard",
+      "request-save-error",
+      "unknown-saved",
+      "unknown-missing",
+      "unknown-pending",
+      "queue",
+      "queue-selected",
+      "queue-trial",
+      "queue-assigned",
+      "tutor-board",
+      "tutor-applied",
+      "board-empty",
+      "applications-empty"
     ],
-    "tuitionFloor": false,
-    "runtimeErrors": [],
+    "outOfScopeRoutes": "Only boundary notice; no module UI",
+    "pa3": "Specifications and local UI mockups only",
+    "pa4": "Production frontend, backend and database implementation",
+    "desktopAndMobileCaptures": [
+      "search_filter_tutors.png",
+      "tutor_profile_modal.png",
+      "request_published.png",
+      "request_information.png",
+      "request_review.png",
+      "post_tuition_request_schedule.png",
+      "candidate_applications_queue.png",
+      "candidate_selection_payment_notice.png",
+      "tutor_mode_class_board.png",
+      "tutor_applications.png",
+      "search_mobile.png",
+      "my_requests_mobile.png",
+      "request_information_mobile.png",
+      "schedule_mobile.png",
+      "request_review_mobile.png",
+      "candidate_queue_mobile.png",
+      "class_board_mobile.png",
+      "applications_mobile.png"
+    ],
     "layouts": [
       {
         "width": 390,
-        "role": "guest",
-        "route": "/",
+        "id": "search",
         "overflow": false
       },
       {
         "width": 390,
-        "role": "learner",
-        "route": "/tutors",
+        "id": "my-requests",
         "overflow": false
       },
       {
         "width": 390,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "request-review",
         "overflow": false
       },
       {
         "width": 390,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "tutor-board",
         "overflow": false
       },
       {
         "width": 390,
-        "role": "tutor",
-        "route": "/classes",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "role": "tutor",
-        "route": "/calendar",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "role": "admin",
-        "route": "/admin",
+        "id": "tutor-applied",
         "overflow": false
       },
       {
         "width": 768,
-        "role": "guest",
-        "route": "/",
+        "id": "search",
         "overflow": false
       },
       {
         "width": 768,
-        "role": "learner",
-        "route": "/tutors",
+        "id": "my-requests",
         "overflow": false
       },
       {
         "width": 768,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "request-review",
         "overflow": false
       },
       {
         "width": 768,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "tutor-board",
         "overflow": false
       },
       {
         "width": 768,
-        "role": "tutor",
-        "route": "/classes",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "role": "tutor",
-        "route": "/calendar",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "role": "admin",
-        "route": "/admin",
+        "id": "tutor-applied",
         "overflow": false
       },
       {
         "width": 1024,
-        "role": "guest",
-        "route": "/",
+        "id": "search",
         "overflow": false
       },
       {
         "width": 1024,
-        "role": "learner",
-        "route": "/tutors",
+        "id": "my-requests",
         "overflow": false
       },
       {
         "width": 1024,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "request-review",
         "overflow": false
       },
       {
         "width": 1024,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "tutor-board",
         "overflow": false
       },
       {
         "width": 1024,
-        "role": "tutor",
-        "route": "/classes",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "role": "tutor",
-        "route": "/calendar",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "role": "admin",
-        "route": "/admin",
+        "id": "tutor-applied",
         "overflow": false
       },
       {
         "width": 1440,
-        "role": "guest",
-        "route": "/",
+        "id": "search",
         "overflow": false
       },
       {
         "width": 1440,
-        "role": "learner",
-        "route": "/tutors",
+        "id": "my-requests",
         "overflow": false
       },
       {
         "width": 1440,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "request-review",
         "overflow": false
       },
       {
         "width": 1440,
-        "role": "learner",
-        "route": "/requests/new",
+        "id": "tutor-board",
         "overflow": false
       },
       {
         "width": 1440,
-        "role": "tutor",
-        "route": "/classes",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "role": "tutor",
-        "route": "/calendar",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "role": "admin",
-        "route": "/admin",
+        "id": "tutor-applied",
         "overflow": false
       }
     ],
-    "refreshedScreenshots": [
-      "home_guest.png",
-      "request_validation_errors.png",
-      "search_filter_tutors.png",
-      "tutor_profile_modal.png",
-      "trial_coordination_handoff.png",
-      "request_information.png",
-      "post_tuition_request_schedule.png",
-      "schedule_fixed_2_sessions.png",
-      "schedule_fixed_1_session.png",
-      "schedule_fixed_3_sessions.png",
-      "request_review.png",
-      "schedule_flexible_slots.png",
-      "candidate_applications_queue.png",
-      "candidate_confirm_assigned.png",
-      "request_load_failure.png",
-      "tutor_mode_class_board.png",
-      "tutor_apply_confirmation.png",
-      "tutor_applications.png",
-      "calendar_view_tutor.png",
-      "schedule_mobile.png",
-      "request_outcome_unknown.png",
-      "request_published.png",
-      "candidate_selection_payment_notice.png"
-    ],
-    "checks": [
-      "Isolated file:// load with no sibling assets",
-      "Per-hour and per-session four-week monthly basis",
-      "50,000 VND/hour accepted",
-      "Flexible window count independent from purchased lessons",
-      "Time validation and draft discard cancellation",
-      "Authentication return and verification gating",
-      "Selection never assigns a class",
-      "Reserve pending through trial",
-      "Single pending application",
-      "Unknown outcome blocks duplicate send; safe navigation preserves context",
-      "Filter/profile round trip",
-      "Mobile full-viewport modal, focus trap, Escape and focus restoration"
-    ],
-    "finalChecks": {
+    "runtimeErrors": [],
+    "interactionChecks": [
+      "Adult request with 50,000/hour publishes once and is listed as REQ-105",
+      "Published public class retains unit and keeps private address hidden",
+      "Tutor application records one Pending entry and duplicate action is absent",
+      "Candidate selection has no QR/payment action and does not assign class",
+      "Unknown request result blocks repeat send"
+    ]
+  },
+  "historicalVerification": {
+    "singleFileVerification": {
+      "status": "Historical broader-scope prototype; superseded by pa3ScopedVerification",
+      "artifact": "docs/analysis-and-design/prototype_tuition_request_search.html",
+      "offline": true,
+      "externalRequests": 0,
+      "embeddedFonts": [
+        "Bridge Sans 400",
+        "Bridge Sans 700"
+      ],
+      "pricingUnits": [
+        "hour",
+        "session"
+      ],
+      "tuitionFloor": false,
+      "runtimeErrors": [],
       "layouts": [
         {
           "width": 390,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=2",
-          "overflow": false
-        },
-        {
-          "width": 390,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=3&unit=session",
+          "role": "guest",
+          "route": "/",
           "overflow": false
         },
         {
           "width": 390,
           "role": "learner",
           "route": "/tutors",
-          "extras": "text=200",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "role": "tutor",
+          "route": "/classes",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "role": "tutor",
+          "route": "/calendar",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "role": "admin",
+          "route": "/admin",
           "overflow": false
         },
         {
           "width": 768,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=2",
-          "overflow": false
-        },
-        {
-          "width": 768,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=3&unit=session",
+          "role": "guest",
+          "route": "/",
           "overflow": false
         },
         {
           "width": 768,
           "role": "learner",
           "route": "/tutors",
-          "extras": "text=200",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "role": "tutor",
+          "route": "/classes",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "role": "tutor",
+          "route": "/calendar",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "role": "admin",
+          "route": "/admin",
           "overflow": false
         },
         {
           "width": 1024,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=2",
-          "overflow": false
-        },
-        {
-          "width": 1024,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=3&unit=session",
+          "role": "guest",
+          "route": "/",
           "overflow": false
         },
         {
           "width": 1024,
           "role": "learner",
           "route": "/tutors",
-          "extras": "text=200",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "role": "tutor",
+          "route": "/classes",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "role": "tutor",
+          "route": "/calendar",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "role": "admin",
+          "route": "/admin",
           "overflow": false
         },
         {
           "width": 1440,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=2",
-          "overflow": false
-        },
-        {
-          "width": 1440,
-          "role": "learner",
-          "route": "/requests/new",
-          "extras": "sample=1&step=3&unit=session",
+          "role": "guest",
+          "route": "/",
           "overflow": false
         },
         {
           "width": 1440,
           "role": "learner",
           "route": "/tutors",
-          "extras": "text=200",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "role": "learner",
+          "route": "/requests/new",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "role": "tutor",
+          "route": "/classes",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "role": "tutor",
+          "route": "/calendar",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "role": "admin",
+          "route": "/admin",
           "overflow": false
         }
       ],
-      "sessionPrivacy": [
-        "loading",
-        "expired"
+      "refreshedScreenshots": [
+        "home_guest.png",
+        "request_validation_errors.png",
+        "search_filter_tutors.png",
+        "tutor_profile_modal.png",
+        "trial_coordination_handoff.png",
+        "request_information.png",
+        "post_tuition_request_schedule.png",
+        "schedule_fixed_2_sessions.png",
+        "schedule_fixed_1_session.png",
+        "schedule_fixed_3_sessions.png",
+        "request_review.png",
+        "schedule_flexible_slots.png",
+        "candidate_applications_queue.png",
+        "candidate_confirm_assigned.png",
+        "request_load_failure.png",
+        "tutor_mode_class_board.png",
+        "tutor_apply_confirmation.png",
+        "tutor_applications.png",
+        "calendar_view_tutor.png",
+        "schedule_mobile.png",
+        "request_outcome_unknown.png",
+        "request_published.png",
+        "candidate_selection_payment_notice.png"
       ],
-      "loadedFonts": [
+      "checks": [
+        "Isolated file:// load with no sibling assets",
+        "Per-hour and per-session four-week monthly basis",
+        "50,000 VND/hour accepted",
+        "Flexible window count independent from purchased lessons",
+        "Time validation and draft discard cancellation",
+        "Authentication return and verification gating",
+        "Selection never assigns a class",
+        "Reserve pending through trial",
+        "Single pending application",
+        "Unknown outcome blocks duplicate send; safe navigation preserves context",
+        "Filter/profile round trip",
+        "Mobile full-viewport modal, focus trap, Escape and focus restoration"
+      ],
+      "finalChecks": {
+        "layouts": [
+          {
+            "width": 390,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=2",
+            "overflow": false
+          },
+          {
+            "width": 390,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=3&unit=session",
+            "overflow": false
+          },
+          {
+            "width": 390,
+            "role": "learner",
+            "route": "/tutors",
+            "extras": "text=200",
+            "overflow": false
+          },
+          {
+            "width": 768,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=2",
+            "overflow": false
+          },
+          {
+            "width": 768,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=3&unit=session",
+            "overflow": false
+          },
+          {
+            "width": 768,
+            "role": "learner",
+            "route": "/tutors",
+            "extras": "text=200",
+            "overflow": false
+          },
+          {
+            "width": 1024,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=2",
+            "overflow": false
+          },
+          {
+            "width": 1024,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=3&unit=session",
+            "overflow": false
+          },
+          {
+            "width": 1024,
+            "role": "learner",
+            "route": "/tutors",
+            "extras": "text=200",
+            "overflow": false
+          },
+          {
+            "width": 1440,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=2",
+            "overflow": false
+          },
+          {
+            "width": 1440,
+            "role": "learner",
+            "route": "/requests/new",
+            "extras": "sample=1&step=3&unit=session",
+            "overflow": false
+          },
+          {
+            "width": 1440,
+            "role": "learner",
+            "route": "/tutors",
+            "extras": "text=200",
+            "overflow": false
+          }
+        ],
+        "sessionPrivacy": [
+          "loading",
+          "expired"
+        ],
+        "loadedFonts": [
+          {
+            "family": "Bridge Sans",
+            "weight": "400",
+            "status": "loaded"
+          },
+          {
+            "family": "Bridge Sans",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        "mobileActions": "Full width; verified after final CSS correction",
+        "runtimeErrors": []
+      }
+    },
+    "guidedDemoVerification": {
+      "status": "Historical broader-scope prototype; superseded by pa3ScopedVerification",
+      "scenarioCount": 35,
+      "allScenariosOpened": true,
+      "educationLevels": [
+        "Lớp 1",
+        "Lớp 2",
+        "Lớp 3",
+        "Lớp 4",
+        "Lớp 5",
+        "Lớp 6",
+        "Lớp 7",
+        "Lớp 8",
+        "Lớp 9",
+        "Lớp 10",
+        "Lớp 11",
+        "Lớp 12",
+        "Đại học",
+        "Khác"
+      ],
+      "formAndFilterOptionsMatch": true,
+      "representativeTutorForEachLevel": true,
+      "adultEnglishRequestPreserved": true,
+      "dirtyScenarioSwitchConfirmed": true,
+      "layouts": [
         {
-          "family": "Bridge Sans",
-          "weight": "400",
-          "status": "loaded"
+          "width": 390,
+          "id": "search",
+          "overflow": false
         },
         {
-          "family": "Bridge Sans",
-          "weight": "700",
-          "status": "loaded"
+          "width": 390,
+          "id": "request-adult",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "id": "request-review",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "id": "queue",
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "id": "tutor-board",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "id": "search",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "id": "request-adult",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "id": "request-review",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "id": "queue",
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "id": "tutor-board",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "id": "search",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "id": "request-adult",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "id": "request-review",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "id": "queue",
+          "overflow": false
+        },
+        {
+          "width": 1024,
+          "id": "tutor-board",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "id": "search",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "id": "request-adult",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "id": "request-review",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "id": "queue",
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "id": "tutor-board",
+          "overflow": false
         }
       ],
-      "mobileActions": "Full width; verified after final CSS correction",
-      "runtimeErrors": []
+      "runtimeErrors": [],
+      "finalMenuChecks": {
+        "nextCaseWorks": true,
+        "openedProgressTracked": true,
+        "fullCaseNameVisible": true,
+        "menuBelowHeader": true,
+        "widths": [
+          320,
+          390,
+          768,
+          1024,
+          1440
+        ],
+        "runtimeErrors": []
+      }
     }
   },
-  "guidedDemoVerification": {
-    "scenarioCount": 35,
-    "allScenariosOpened": true,
-    "educationLevels": [
-      "Lớp 1",
-      "Lớp 2",
-      "Lớp 3",
-      "Lớp 4",
-      "Lớp 5",
-      "Lớp 6",
-      "Lớp 7",
-      "Lớp 8",
-      "Lớp 9",
-      "Lớp 10",
-      "Lớp 11",
-      "Lớp 12",
-      "Đại học",
-      "Khác"
+  "currentSpecification": {
+    "file": "docs/analysis-and-design/tuition_request_search_specifications.md",
+    "scope": [
+      "Tìm gia sư",
+      "Yêu cầu học của tôi",
+      "Bảng tin lớp",
+      "Ứng tuyển của tôi"
     ],
-    "formAndFilterOptionsMatch": true,
-    "representativeTutorForEachLevel": true,
-    "adultEnglishRequestPreserved": true,
-    "dirtyScenarioSwitchConfirmed": true,
-    "layouts": [
-      {
-        "width": 390,
-        "id": "search",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "id": "request-adult",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "id": "request-review",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "id": "queue",
-        "overflow": false
-      },
-      {
-        "width": 390,
-        "id": "tutor-board",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "id": "search",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "id": "request-adult",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "id": "request-review",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "id": "queue",
-        "overflow": false
-      },
-      {
-        "width": 768,
-        "id": "tutor-board",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "id": "search",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "id": "request-adult",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "id": "request-review",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "id": "queue",
-        "overflow": false
-      },
-      {
-        "width": 1024,
-        "id": "tutor-board",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "id": "search",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "id": "request-adult",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "id": "request-review",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "id": "queue",
-        "overflow": false
-      },
-      {
-        "width": 1440,
-        "id": "tutor-board",
-        "overflow": false
-      }
-    ],
-    "runtimeErrors": [],
-    "finalMenuChecks": {
-      "nextCaseWorks": true,
-      "openedProgressTracked": true,
-      "fullCaseNameVisible": true,
-      "menuBelowHeader": true,
-      "widths": [
-        320,
-        390,
-        768,
-        1024,
-        1440
-      ],
-      "runtimeErrors": []
-    }
+    "embeddedImages": 17,
+    "embeddedMobileImages": 8,
+    "pa3": "Use-case specifications and local UI mockup",
+    "pa4": "Production frontend, backend and database implementation"
   }
 }
