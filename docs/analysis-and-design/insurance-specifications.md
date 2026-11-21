@@ -1,9 +1,146 @@
-# Insurance and Transactions — Use-Case Specifications
+# Schedule Reporting, Insurance and Transactions — Use-Case Specifications
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-**Scope:** UC-18, UC-19, UC-21 and UC-22, owned by Nguyễn Thúy Hiền. This focused deliverable documents Transactions, brokerage fees, deposits, insurance, support claims and Admin refunds. Schedule reporting and class confirmation belong to UC-17/CONF-01 and UC-17a–c; their recorded times and assignment outcomes are integration inputs. This revision aligns with the [Use-Case Model, §§3 and 5.4](use_case_model.md) and [Vision Document, §§5.1.3–5.1.7 and 5.2.2](../requirements/vision_document.md).
+**Scope:** UC-17a, UC-18, UC-19, UC-21 and UC-22, owned by Nguyễn Thúy Hiền. This deliverable documents the schedule-reporting destination, Transactions, brokerage fees, deposits, insurance, support claims and Admin refunds. The source feature's **Thông báo lịch học** entry (Anh Võ's module) hands the authorized class context to UC-17a; UC-17b/c retain continuation and cancellation responsibilities. Recorded first-trial times and assignment outcomes are integration inputs to the financial flows. This revision aligns with the [Use-Case Model, §§3 and 5.4](use_case_model.md) and [Vision Document, §§5.1.3–5.1.7 and 5.2.2](../requirements/vision_document.md).
 
-**Artifacts:** [Interactive HTML prototype](prototype-insurance.html), [screenshot catalog below](#prototype-and-screenshot-catalog), [shared UI/UX standards](shared-ui-ux-guidelines.md). Screenshots are in `../images/insurance/`.
+**Artifacts:** [Schedule-reporting HTML prototype](prototype-schedule-report.html), [Insurance HTML prototype](prototype-insurance.html), [screenshot catalog below](#prototype-and-screenshot-catalog), [shared UI/UX standards](shared-ui-ux-guidelines.md). Insurance screenshots are in `../images/insurance/`; schedule-reporting screenshots are in `../images/schedule-report/`.
+
+## UC-17a / CONF-02 · Report Teaching Schedule & First Trial Date
+**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+
+**Actors:** Verified Tutor; Learner receives the recorded-schedule notification.
+
+**Description:** After the Tutor selects **Thông báo lịch học** in the source feature, open a dedicated page titled **Thông báo lịch học** for the same authorized class. For flexible classes, the **Lịch học hàng tuần** section collects weekdays only. It does not request recurring start/end times. Postpaid classes additionally report the first-trial date and start/end time so that the post-trial 24-hour decision window has a recorded anchor. The first trial is a normally paid teaching session.
+
+**Preconditions:** The Tutor is authorized for the selected class; the applicable prepaid fee or postpaid deposit has been verified and Learner contact details released. Read the committed payment plan, schedule mode, purchased sessions/week, published availability, existing fixed schedule and payment timestamps from the owning modules. Opening this page does not restart a deadline or verify payment.
+
+**Applicable cases:**
+- **Prepaid + fixed:** Keep the posted schedule. No repeat report, report button or reporting deadline is required; display **Không áp dụng** rather than a missing-data error if this destination is opened directly. No trial fields apply.
+- **Prepaid + flexible:** Report weekly teaching weekdays by `fee_paid_at + 24 hours`. No trial date/time fields apply.
+- **Postpaid + fixed:** Keep the posted weekly schedule read-only. Report the first-trial date, start and end time by `deposit_paid_at + 24 hours`.
+- **Postpaid + flexible:** Report weekly teaching weekdays and the first-trial date, start and end time by `deposit_paid_at + 24 hours`.
+
+**Basic flow:**
+1. From **Thông báo lịch học**, open the reporting page with the original class context. Display class ID/title, Learner, committed payment plan, schedule mode, verified payment and applicable reporting deadline in Vietnam time.
+2. For a flexible class, render **Lịch học hàng tuần** with exactly the recorded purchased number of sessions/week: two sessions produce **Buổi thứ 1–2**, three produce **Buổi thứ 1–3**. The number of published availability windows does not determine the number of fields. This is not a limit of two or three sessions in the production contract; those counts are the current prototype fixtures.
+3. Each required **Buổi thứ N** control initially displays **Chọn thứ**. Opening it lists the weekdays from the Learner's published availability, using weekday labels only. Multiple availability windows on one day are represented by one weekday choice. Weekdays already selected for another session are disabled and labeled **Đã chọn ở buổi khác**. Selecting an option updates the field and closes the list. No weekly start/end inputs are presented.
+4. For a fixed class, display the original weekly weekdays read-only; do not ask the Tutor to enter it again. For a postpaid class, additionally require the first-trial calendar date, start and end time; its weekday must belong to the agreed weekly schedule. The weekly schedule records weekdays only, including fixed classes. Do not compare the first-trial clock times against a hardcoded weekly time range. Preserve the separately agreed lesson duration for the first trial and fee calculation. These first-trial time fields are separate from the weekday-only weekly report.
+5. Select **Kiểm tra thông tin**. Validate applicable required fields and show a summary of weekly weekdays and, for postpaid, the first-trial date/start/end. **Chỉnh sửa** returns to the populated form without losing selections.
+6. Select **Gửi thông báo lịch học**. After successful persistence, record the report for the class, notify the Learner without requiring another Learner confirmation click and return its recorded schedule to UC-11. Show the saved result; do not show success before the owning service accepts the report. This operation does not settle a fee or independently change assignment/continuation status.
+
+**Alternative flows and validation:**
+- **17a-A1 · Missing or duplicate weekdays:** Require one weekday per purchased weekly session. Do not allow a day selected for another session to be selected again. Identify the field needing correction and keep the other selections.
+- **17a-A2 · Invalid first-trial details:** For postpaid, require a date and both times, end after start, and consistency with agreed teaching terms. A weekly weekday-only report must not invent a recurring start/end time. Keep the recorded lesson duration for fee calculation; removing weekly clock inputs does not remove the duration or change the fee quote.
+- **17a-A3 · Not applicable:** Prepaid fixed classes use the existing schedule and **Không áp dụng** deadline; do not classify this as incomplete source data.
+- **17a-A4 · Missing source data, unverified payment or expired reporting window:** Do not invent a deadline or allow a new reporting period from page load. Explain the unavailable prerequisite or expired window and route to the owning payment/support flow. In production, verify authorization and deadline again on submit.
+- **17a-A5 · Save failure or duplicate submission:** Preserve the form, allow retry and prevent repeated submissions while saving. A failed save must not create a success notification or a new report.
+- **17a-A6 · Change after submission:** Do not provide unilateral schedule editing/cancellation. Direct correction requests to Admin support with a reason and retain the original report history.
+
+**Shared UI requirements:** Reuse Bridge Sans, shared tokens/header, the 1,200 px outer container and 720 px form width. Each day selector has a visible required label, an expanded state and keyboard support: Enter/Space or ArrowDown opens, arrow keys/Home/End move, Enter/Space selects, Escape closes and restores trigger focus, and leaving the picker closes it without trapping focus. Show the selected weekday as text. Keep meaningful labels/options at the shared type sizes and the controls usable on mobile.
+
+**Traceability clarification:** Weekday-only **Lịch học hàng tuần** reporting is the feature owner's clarification in this revision. It replaces recurring day/time entry in this form; the first-trial timestamps required by the Model/Vision and financial flows remain separate and mandatory for postpaid classes. The HTML is a local interaction preview using sample class/payment records and in-memory submission. It does not implement real source-feature routing, payment callbacks, persistence or notification delivery.
+
+### Schedule-reporting screens and selector examples
+Open [the reporting prototype](prototype-schedule-report.html). The review controls below the footer switch payment/schedule scenarios and the three-session fixture; these controls are hidden in report screenshots.
+
+**Weekday selector detail:** a day already selected for another weekly session remains visible but cannot be selected again.
+
+![Lịch học hàng tuần — danh sách chọn thứ](../images/schedule-report/weekday-picker-detail.png)
+
+<details>
+<summary>Trả sau · lịch linh hoạt · 3 buổi/tuần</summary>
+
+![Trả sau · lịch linh hoạt · 3 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-3-desktop.png)
+
+![Trả sau · lịch linh hoạt · 3 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-3-mobile.png)
+
+</details>
+
+<details>
+<summary>Trả sau · lịch linh hoạt · 2 buổi/tuần</summary>
+
+![Trả sau · lịch linh hoạt · 2 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-2-desktop.png)
+
+![Trả sau · lịch linh hoạt · 2 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-2-mobile.png)
+
+</details>
+
+<details>
+<summary>Trả trước · lịch linh hoạt</summary>
+
+![Trả trước · lịch linh hoạt — desktop](../images/schedule-report/prepaid-flexible-desktop.png)
+
+![Trả trước · lịch linh hoạt — mobile](../images/schedule-report/prepaid-flexible-mobile.png)
+
+</details>
+
+<details>
+<summary>Trả sau · lịch cố định</summary>
+
+![Trả sau · lịch cố định — desktop](../images/schedule-report/postpaid-fixed-desktop.png)
+
+![Trả sau · lịch cố định — mobile](../images/schedule-report/postpaid-fixed-mobile.png)
+
+</details>
+
+<details>
+<summary>Trả trước · lịch cố định · Không áp dụng</summary>
+
+![Trả trước · lịch cố định · Không áp dụng — desktop](../images/schedule-report/prepaid-fixed-desktop.png)
+
+![Trả trước · lịch cố định · Không áp dụng — mobile](../images/schedule-report/prepaid-fixed-mobile.png)
+
+</details>
+
+<details>
+<summary>Mở chọn thứ cho buổi 1</summary>
+
+![Mở chọn thứ cho buổi 1 — desktop](../images/schedule-report/choose-day-1-desktop.png)
+
+![Mở chọn thứ cho buổi 1 — mobile](../images/schedule-report/choose-day-1-mobile.png)
+
+</details>
+
+<details>
+<summary>Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa</summary>
+
+![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-2-desktop.png)
+
+![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-2-mobile.png)
+
+</details>
+
+<details>
+<summary>Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa</summary>
+
+![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-3-desktop.png)
+
+![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-3-mobile.png)
+
+</details>
+
+<details>
+<summary>Đã chọn đủ thứ cho 3 buổi</summary>
+
+![Đã chọn đủ thứ cho 3 buổi — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
+
+![Đã chọn đủ thứ cho 3 buổi — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
+
+</details>
+
+<details>
+<summary>Kiểm tra lịch trước khi gửi</summary>
+
+![Kiểm tra lịch trước khi gửi](../images/schedule-report/review-desktop.png)
+
+</details>
+
+<details>
+<summary>Kết quả ghi nhận lịch · mô phỏng</summary>
+
+![Kết quả ghi nhận lịch · mô phỏng](../images/schedule-report/submitted-desktop.png)
+
+</details>
 
 ## UC-18 / FEE-01 · Settle Brokerage Fee via VietQR
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
@@ -41,7 +178,7 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 | `bank_completed_at` | Trusted bank-recorded successful completion of the full required transfer to the correct recipient/reference. It is on time when completed within that QR's 15-minute session. Starting or scanning before expiry is insufficient if bank success is recorded afterward. |
 | `payment_reconciled_at` | When the application verifies the actual recipient, reference, full amount and bank completion time. A delayed notification/reconciliation neither extends the expired session nor makes an on-time transfer late. Assignment and contact release wait for verification. |
 | `fee_paid_at` / `deposit_paid_at` | Bank-recorded successful receipt of the verified prepaid fee or separate deposit. These anchor initial schedule-reporting deadlines, not the selection time or later report click. |
-| Initial reporting due | Prepaid flexible: official recurring days/times by `fee_paid_at + 24 hours`; prepaid fixed: retain the posted schedule, no repeat report. Postpaid fixed/flexible: report first-trial date/start/end by `deposit_paid_at + 24 hours`, adding the official recurring schedule for flexible requests and retaining the posted schedule for fixed requests. Reporting follows verified payment/contact release and occurs before the trial. |
+| Initial reporting due | Prepaid flexible: weekly teaching weekdays by `fee_paid_at + 24 hours`; prepaid fixed: retain the posted schedule, no repeat report. Postpaid fixed/flexible: report first-trial date/start/end by `deposit_paid_at + 24 hours`, adding the official recurring schedule for flexible requests and retaining the posted schedule for fixed requests. Reporting follows verified payment/contact release and occurs before the trial. |
 | `first_trial_end_at` / `continuation_due_at` | End of the postpaid first trial recorded under UC-17a, then `continuation_due_at = first_trial_end_at + 24 hours`. Initial reporting and the post-trial decision are separate windows. |
 | Post-trial fee opening | By `continuation_due_at`, record continuation and open the full 35% fee QR through UC-17b, or cancel with a mandatory reason through UC-17c. Its payment deadline is the fee QR's actual `qr_created_at + 15 minutes`, not the confirmation click or end of the 24-hour window. |
 | `deposit_return_due_at` | Verification of timely full postpaid fee receipt + 24 hours. Return the separate 100.000 VND to the Tutor's registered, verified payout account within this period. |
@@ -62,7 +199,7 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 
 ### Alternative flows and exception handling
 
-- **18-A1 · Prepaid plan.** During the pilot use 30%; new commitments from 01/02/2027 use 35%. Open the initial full-fee QR by selection + 24 hours; its full 15-minute session starts at QR creation. Only verified eligible timely full payment records Assigned, releases contacts and closes/emails reserve applicants. No trial or postpaid deposit applies. Fixed requests retain the posted schedule; flexible requests report official recurring days/times under UC-17a by `fee_paid_at + 24 hours`. A later eligible early stop follows insurance/support rules.
+- **18-A1 · Prepaid plan.** During the pilot use 30%; new commitments from 01/02/2027 use 35%. Open the initial full-fee QR by selection + 24 hours; its full 15-minute session starts at QR creation. Only verified eligible timely full payment records Assigned, releases contacts and closes/emails reserve applicants. No trial or postpaid deposit applies. Fixed requests retain the posted schedule; flexible requests report weekly teaching weekdays under UC-17a by `fee_paid_at + 24 hours`. A later eligible early stop follows insurance/support rules.
 - **18-A2 · Deposit not paid, mismatched or ineligible.** Keep contacts locked and reserve applicants Pending until an eligible full deposit, completed within its session, is verified. A partial, mismatched, actually late or out-of-pilot transfer goes to transaction/Admin review. Generating a QR during the pilot does not itself establish postpaid eligibility; a valid pilot deposit retains postpaid terms even if the first lesson occurs later.
 - **18-A3 · Payment opening expires, QR generation fails, QR expires or the result is uncertain.** Enforce the initial selection + 24-hour opening deadline and the separate post-trial end + 24-hour opening deadline. For an opened QR, retain its full 15-minute session and original reference. Check the existing attempt before retry/reissue. When those 15 minutes expire the session ends; a missing callback does not extend or reopen it. Show **Chưa xác định kết quả thanh toán** and reconcile actual bank completion before classifying the transfer or inviting another transfer.
 - **18-A4 · No continuation confirmation within 24 hours.** If no valid UC-17b continuation/payment opening, UC-17c cancellation or timely Learner-caused dispute is recorded, expire the postpaid continuation opportunity and record the default against this Tutor/match. Apply the deposit/default decision after checking outstanding records; notify participants. Reserve applications are not closed as Assigned. Preserve the posting/history; reopening through UC-16 requires the Learner to want a replacement.
