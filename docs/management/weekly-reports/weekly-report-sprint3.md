@@ -9,8 +9,6 @@
 None
 
 ## Status reports:
-Upcoming tasks follow the [Sprint 4 Planning Report](../../sprint-reports/pa3-reports/pa4_planning_report.md). Non-Auth database work rolls over to Sprint 4 under DB-02, led by Quang Hiển; dependent integration starts after the shared schema is approved and applied.
-
 * Nguyễn Trần Trọng Nhân
     * Completed tasks:
         * Revised shared UI/UX guidelines based on peer feedback to standardize typography, navigation, components, and interaction states.
