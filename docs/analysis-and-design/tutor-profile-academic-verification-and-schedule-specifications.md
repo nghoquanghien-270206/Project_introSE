@@ -1,5 +1,5 @@
 # Tutor Profile, Academic Verification & Schedule Use-Case Specifications
-**Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển  · **Editor:** Nguyễn Trần Trọng Nhân
+**Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền · **Editor:** Nguyễn Trần Trọng Nhân
 
 ## Shared Requirements for These Use Cases
 
@@ -557,40 +557,107 @@ Sau khi Admin phê duyệt, hồ sơ công khai hiển thị cả phương pháp
 
 **Actors** Verified Tutor in Tutor Mode.
 
-**Description** Read recorded lessons and published Learner availability. Learners choose **Lịch cố định** or **Lịch sắp xếp sau**. Payment plans are always **Trả trước · 30%** or **Trả sau · 35%**. Payment plan, scheduling mode, lesson type (trial/official) and recorded status are independent. Postpaid classes can contain official lessons after continuation; never infer lesson type from a percentage.
+**Description** Read recorded lessons and compare them with Learner availability during the center's first-month monitoring of each class. Learners choose fixed schedules or arrange-later schedules. UC-11 displays current source data; it does not manage reporting, payment or assignment.
 
-**Preconditions** Signed in, verified, in Tutor Mode and authorized to read the records. Empty calendars are valid; no minimum number of available days, application or private Tutor availability calendar is required to open the view.
+**Preconditions** Signed in, verified, in Tutor Mode and authorized to read the records. Empty calendars are valid. No Tutor private availability calendar is collected.
 
 **Basic flow**
 
-1. Open **Lịch học**. Load authorized records in Asia/Ho_Chi_Minh (UTC+7), with week and list views.
-2. For fixed schedules, display the recorded teaching days and times. For arrange-later classes without a recorded schedule report, display every Learner-published availability window in the displayed period, for both payment plans. Label them **Giờ rảnh của người học · Cần sắp xếp lịch trong vòng 24 giờ**. These windows are not booked lessons; do not reduce them to two options or count them as purchased sessions.
-3. Display the reporting deadline supplied by UC-17, not a new 24-hour timer starting on page load. Open a record to inspect its class, Learner, time, scheduling mode, payment plan and lesson type.
-4. An eligible **Báo lịch đã thống nhất** action hands class context, original published availability and reporting deadline to UC-17 / CONF-01 **Report Schedule & Confirm Class Assignment**, including UC-17a **Report Teaching Schedule & First Trial Date**. UC-17 owns permissions, the reporting form, persistence and notifications. UC-11 does not choose proposed options or require Learner confirmation.
-5. After the data source confirms a successful schedule report, replace that class's availability windows with the recorded agreed schedule, using the same presentation as fixed schedules. Keep other classes unchanged. Reporting does not itself confirm continuation, payment or assignment; retain the actual trial/official type of each lesson.
+1. Open **Lịch học**. Default to recorded lessons for all classes currently monitored, in Asia/Ho_Chi_Minh (UTC+7). Desktop supports week/list views; compact screens show a chronological list grouped by date.
+2. Select a class in **Đối chiếu giờ rảnh** to overlay all its Learner-published windows in the displayed period. Keep other classes' recorded lessons visible. Availability uses a dashed outline and **Giờ rảnh của người học · Chưa thống nhất lịch**; recorded lessons use solid surfaces with class names and actual trial/official labels.
+3. Compare intervals on the same date. For example, an availability window 18:00–21:00 overlapping a recorded lesson 19:00–20:00 remains visible in full; mark only 19:00–20:00 as overlapping and name the conflicting class. Split at every intersection boundary when multiple lessons overlap. Adjacent intervals touching at an endpoint are not conflicts. Canceled lessons do not block time. Availability from another unconfirmed class is not a booked conflict.
+4. If two recorded lessons overlap, retain both and label the intersecting time and class. Warnings are informational: do not reject, assign, reschedule or cancel anything. Lack of overlap is not proof of private Tutor availability.
+5. Read the time, class, actual lesson type, status and overlap warnings directly on calendar entries. Entries are not clickable and do not open a detail screen or dialog. The list view additionally shows Learner, teaching format, stored fee plan, scheduling mode and class-specific monitoring dates inline. Select **Đã kết thúc theo dõi** to review older records. Do not generate recurring sessions beyond the source monitoring period.
+6. When the source records an agreed schedule, show its recorded sessions using the same presentation as fixed schedules and stop showing that class as unresolved availability. Preserve other classes. A failed or unknown report does not constitute a recorded schedule; UC-11 keeps the last confirmed data.
 
 **Alternative flows**
 
-- **1a · Empty period.** Show **Chưa có lịch học trong tuần này**, with period navigation.
-- **1b · Retrieval fails.** Show an error and retry; never substitute demo records for a failed production read.
+- **1a · Empty period or filter.** Explain the empty state and allow week/filter navigation. Unresolved classes remain selectable even if there are no recorded lessons in the week.
+- **1b · Retrieval fails.** Show an error and retry, not sample records as a substitute.
 - **1c · Session expires/access denied.** Withhold private records and delegate to Auth.
-- **2a · Missing type, plan or deadline.** Show unavailable information explicitly; do not infer a type from fees or invent a deadline. Contact the source module to resolve incomplete data.
-- **3a · Record unavailable.** Show **Không tìm thấy lịch học** and return to the calendar.
-- **4a · Report failed or outcome unknown.** Keep the last confirmed calendar data. Reconcile through UC-17 before treating the report as recorded; do not prematurely replace availability.
-- **4b · Reporting deadline passed.** Show the supplied deadline as overdue. UC-17 decides permitted follow-up; viewing alone never cancels or assigns a class.
+- **2a · No pending availability.** Show the recorded calendar without an availability overlay.
+- **3a · Multiple conflicts or partial overlap.** Identify every affected interval and class in both week and list views; do not hide overlapping records.
+- **5a · Metadata missing.** Show unavailable type/plan/monitoring dates explicitly rather than infer them. No reporting deadline is required for viewing a calendar.
+- **5b · Monitoring finished.** Keep historical records read-only. Monitoring dates/status are class-specific source data, not a global calendar-month calculation.
 
-**Postconditions** The Tutor sees authorized calendar/availability information or an empty/error/access response. No booking, reporting, payment, cancellation or attendance mutation is performed by UC-11.
+**Postconditions** The Tutor reads and compares schedules. Viewing or filtering records no report, booking, payment, attendance, confirmation or cancellation.
 
 **Special requirements and ownership**
 
-- Read-only handoff data includes class/record reference, fixed/arrange-later mode, published availability, recorded agreed sessions, actual lesson type, payment plan, status and UC-17 reporting deadline. These are semantic requirements, not new backend enum or API definitions.
-- Forms for reporting, payment and confirmation belong to their owners. No local applications, class board, messaging, transaction, home or Auth interfaces are implemented.
-- Preserve shared typography, header, responsive views and keyboard navigation. No Tutor free/busy editor, rescheduling or two-option booking workflow.
-- The agreed fee rule here is prepaid 30% / postpaid 35%. The dated prepaid-35% passage remaining in Model/Vision needs separate correction by its owner; this specification follows the user's latest confirmed rule.
+- UC-14 supplies posted fixed schedules and Learner availability. UC-17/17a supplies recorded agreed schedules and trial information; the payment owner supplies the stored plan. These are semantic integration requirements, not new backend schema or enum definitions.
+- Reporting entry/button belongs to Anh Võ's module. UC-11 contains no report button, handoff handler or reporting form. This UI allocation does not transfer the UC-17 business logic or form ownership.
+- Display the stored fee option and rate independently of lesson type. Vision/Model govern eligibility: 01/12/2026–31/01/2027 prepaid 30% or eligible postpaid 35%; new commitments from 01/02/2027 prepaid 35%; valid pilot deposits retain postpaid terms. Do not reinterpret old commitments using today's date or hardcode prepaid as 30%.
+- UC-11 does not start a 24-hour timer or decide payment/reporting deadlines. The source modules own those rules; a non-applicable reporting deadline is not missing calendar data.
+- Preserve shared typography, colors, readable 14 px state labels, keyboard focus and mobile hit areas. Use text and dashed/solid treatment as well as color. Current UC-11 screenshots are included below; they show local prototype fixtures, not production records.
 
-**Current prototype walkthrough**
+**Prototype walkthrough**
 
-Open `#/calendar` in the Tutor fixture. Compare fixed official prepaid, postpaid trial and postpaid official lessons. Both plans also have arrange-later classes showing all published availability and a deadline, plus separate already-reported fixtures rendered as recorded sessions. Reviewer-only handoff reports the UC-17 boundary; no reporting form or fake successful submission is implemented. These are local sample records, not production integration. Check missing records, empty/error/access states and desktop/mobile layouts. No screenshots are created or updated.
+Open [the Tutor prototype](prototype-tutor-profile-academic-verification-and-schedule.html), choose **Gia sư đã xác minh** in reviewer controls, then **Lịch học**. Select **Hóa lớp 11** to compare 18:00–21:00 with Toán 19:00–20:00 on the next day. Three days ahead, Toán and Vật lý overlap at 19:30–20:00 and both remain visible. Five days ahead, the canceled Toán record does not block the Hóa window. Switch between list/week, change the selected class or monitoring filter, and read the information inline without opening another screen. Fixtures include prepaid 30%, prepaid 35% and postpaid trial/official sessions. All data is local simulation; this is not a production integration test.
+
+
+**Prototype screenshots — UC-11**
+
+Ảnh chụp toàn trang từ prototype HTML hiện tại bằng Chrome: desktop 1.440 px, mobile 390 px. Ngày và lớp trong ảnh là dữ liệu mô phỏng; không chứng minh kết nối UC-14/UC-17 hoặc backend đã hoàn tất. Các ảnh này thay bộ ảnh lịch học thử cũ làm minh họa hiện hành cho UC-11.
+
+**Lịch tổng theo tuần — basic flow 1**
+
+Các buổi đã ghi nhận của nhiều lớp, gồm học thử, chính thức và lịch hủy; chưa bật lớp giờ rảnh.
+
+![Lịch tổng theo tuần — basic flow 1](../images/tutor-profile-and-schedule/uc11-view-calendar-overview-desktop.png)
+
+**Đối chiếu giờ rảnh — basic flows 2–4**
+
+Giữ lịch tất cả lớp; chỉ đánh dấu các đoạn trùng trong khung giờ rảnh Hóa lớp 11. Hai buổi đã ghi nhận trùng nhau vẫn hiển thị đầy đủ.
+
+![Đối chiếu giờ rảnh — basic flows 2–4](../images/tutor-profile-and-schedule/uc11-view-calendar-overlay-desktop.png)
+
+**Danh sách theo ngày — basic flows 1–4**
+
+Cùng dữ liệu đối chiếu trong chế độ danh sách trên desktop, kèm người học, hình thức, gói phí và thời gian theo dõi ngay trên từng mục; không có màn chi tiết.
+
+![Danh sách theo ngày — basic flows 1–4](../images/tutor-profile-and-schedule/uc11-view-calendar-list-desktop.png)
+
+**Danh sách trên mobile — basic flows 1–4**
+
+Viewport 390 px: các buổi và đoạn giao nhau được nhóm theo ngày.
+
+![Danh sách trên mobile — basic flows 1–4](../images/tutor-profile-and-schedule/uc11-view-calendar-overlay-mobile.png)
+
+
+
+
+
+
+**Lớp đã kết thúc theo dõi — alternative 5b**
+
+Lọc lớp đã kết thúc theo dõi và chuyển về khoảng lịch cũ để xem lại.
+
+![Lớp đã kết thúc theo dõi — alternative 5b](../images/tutor-profile-and-schedule/uc11-view-calendar-ended.png)
+
+**Không có lịch — alternative 1a**
+
+Giữ bộ lọc và điều hướng khi khoảng đang xem không có bản ghi.
+
+![Không có lịch — alternative 1a](../images/tutor-profile-and-schedule/uc11-view-calendar-empty.png)
+
+**Đang tải lịch — basic flow 1**
+
+Trạng thái chờ dữ liệu, chưa hiển thị các bản ghi lịch.
+
+![Đang tải lịch — basic flow 1](../images/tutor-profile-and-schedule/uc11-view-calendar-loading.png)
+
+**Lỗi tải lịch — alternative 1b**
+
+Thông báo lỗi kèm Thử lại; không thay dữ liệu thất bại bằng lịch mẫu.
+
+![Lỗi tải lịch — alternative 1b](../images/tutor-profile-and-schedule/uc11-view-calendar-load-error.png)
+
+
+**Không đủ quyền — alternative 1c**
+
+Màn Tutor từ chối hiển thị dữ liệu lịch riêng tư. Không minh họa hoặc triển khai màn đăng nhập của Auth.
+
+![Không đủ quyền — alternative 1c](../images/tutor-profile-and-schedule/uc11-view-calendar-forbidden.png)
 
 ## Tutor-owned form and profile presentation
 
@@ -599,7 +666,7 @@ Open `#/calendar` in the Tutor fixture. Compare fixed official prepaid, postpaid
 - Use **Học phí mong muốn** with **₫/giờ**. Tutors can edit these values. Apply the authoritative UC-10 field-publication table to immediate and reviewed changes, including introduction, methods and strengths; production API support remains a separate implementation task.
 - The final review groups each evidence category with its actual file controls directly underneath; do not duplicate a filename summary and a combined file list. Show names, sizes and image thumbnails where available, with preview and a return to the relevant upload category.
 - Display the account name as read-only shared data, separate from **Họ và tên theo CCCD** in the private application. UC-10 contains no account-name or avatar update controls. All account editing belongs to Hiển.
-- This revision changes only Tutor-owned specifications and HTML simulation. No screenshots, image assets, PDF, shared files, teammate modules or production frontend/backend/database are changed. The public home, Auth/account interfaces, applications, class board, messages, transactions and booking mutations remain with their owners; Tutor retains only its shared shell and required read-only context handoffs. Existing registration illustrations precede the clarified account/CCCD labels; the current HTML governs those labels.
+- This revision changes only Tutor-owned specifications and HTML simulation. UC-11 screenshot assets are updated alongside this specification. PDF, shared files, teammate modules and production frontend/backend/database are outside this UI illustration update. The public home, Auth/account interfaces, applications, class board, messages, transactions and booking mutations remain with their owners; Tutor retains only its shared shell and required read-only context handoffs. Existing registration illustrations precede the clarified account/CCCD labels; the current HTML governs those labels.
 
 
 **Updated Tutor form illustrations**

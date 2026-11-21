@@ -63,6 +63,14 @@ dialog.admin-panel{width:min(980px,calc(100% - 28px));max-height:90dvh;padding:2
 .admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.admin-grid .output{display:grid;gap:4px}.admin-grid strong{font-size:22px}
 .admin-item{border:1px solid var(--line);border-radius:12px;padding:15px}.admin-item h3{font-size:18px}.proofs{display:flex;flex-wrap:wrap;gap:8px}.proofs a{color:var(--accent)}
 @media(max-width:650px){dialog.admin-panel{padding:15px}.admin-grid{grid-template-columns:1fr}.admin-panel .dialoghead h2{font-size:26px}}
+
+.calendar-filters{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px}
+.calendar-week{padding:0;overflow:hidden}
+.calendar-event.availability{border:2px dashed var(--accent);background:var(--surface)}
+.availability-part{display:block;padding:8px;border:1px solid var(--line);background:var(--soft);border-radius:var(--radius-control);margin-top:8px;font-size:14px}
+.availability-part.overlap,.overlap-note{display:block;background:var(--warning-bg);color:var(--warning);border-left:3px solid var(--warning);padding:8px;margin-top:8px;font-size:14px}
+@media(max-width:1023px){.calendar-week{display:none}.calendar-week+.lesson-list{display:block!important}.calendar-view-switch{display:none}}
+@media(max-width:767px){.calendar-filters{grid-template-columns:1fr}}
 </style>
 <!-- License for the shared local DejaVu Sans font assets
 0 Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
@@ -475,7 +483,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       other: { label: 'Minh chứng khác', institution: 'Nguồn minh chứng', detail: 'Mô tả minh chứng dùng để xác minh', fileRequired: true }
     };
     const statusLabels = { none: 'Chưa gửi hồ sơ', pending: 'Chờ xét duyệt', approved: 'Đã xác minh', rejected: 'Bị từ chối', confirmed: 'Đã xác nhận', cancelled: 'Đã hủy' };
-    const bookingStatus = status => status === 'pending' ? 'Cần sắp xếp trong vòng 24 giờ' : statusLabels[status];
+    const bookingStatus = status => status === 'pending' ? 'Chưa thống nhất lịch' : statusLabels[status];
     const badge = (status, label = statusLabels[status]) => '<span class="badge ' + status + '">' + escapeHtml(label) + '</span>';
     const link = (label, route, primary = false) => '<a class="btn' + (primary ? ' primary' : '') + '" href="#' + route + '">' + label + '</a>';
     const button = (label, action, classes = '', attributes = '') => '<button type="button" class="btn ' + classes + '" data-action="' + action + '" ' + attributes + '>' + label + '</button>';
@@ -515,27 +523,48 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       return { id: 'TB-2026-0142', status, personal: { ...samplePersonal }, evidenceType: 'student', institution: 'Đại học Khoa học Tự nhiên, ĐHQG-HCM', detail: 'Sinh viên ngành Công nghệ thông tin', files: [{ name: 'the-sinh-vien-mau.png', type: 'image/png', sample: true }], submittedAt: nowLabel(), decidedAt: '', reviewer: '', feedback: '', version: 1 };
     }
     function initialLessons() {
-      const base = { learner:'Trần Khánh Linh', format:'Trực tuyến', scheduleMode:'fixed', status:'confirmed' };
-      const records = [
-        { ...base, id:'lesson-1', title:'Toán lớp 9', paymentPlan:'prepaid', kind:'official', date:futureDay(1), start:'19:00', end:'20:00' },
-        { ...base, id:'lesson-2', title:'Vật lý lớp 10 · Buổi đầu', paymentPlan:'postpaid', kind:'trial', date:futureDay(2), start:'18:30', end:'19:30' },
-        { ...base, id:'lesson-3', title:'Vật lý lớp 10 · Đã nhận lớp', paymentPlan:'postpaid', kind:'official', date:futureDay(4), start:'18:30', end:'19:30' }
+      const base = {learner:'Trần Khánh Linh',format:'Trực tuyến',scheduleMode:'fixed',status:'confirmed',monitoringStatus:'active',trackingStart:futureDay(-4),trackingEnd:futureDay(25)};
+      return [
+        {...base,id:'math-1',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',date:futureDay(1),start:'19:00',end:'20:00'},
+        {...base,id:'math-2',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',date:futureDay(3),start:'19:00',end:'20:00'},
+        {...base,id:'physics-1',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'trial',date:futureDay(3),start:'19:30',end:'20:30'},
+        {...base,id:'physics-2',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'official',date:futureDay(5),start:'18:00',end:'19:00'},
+        {...base,id:'english-1',classId:'english',title:'Tiếng Anh lớp 8',paymentPlan:'prepaid',planRate:35,kind:'official',scheduleMode:'arrange_later',reported:true,date:futureDay(4),start:'18:00',end:'19:30'},
+        ...[1,3,5].map((day,index)=>({...base,id:'chemistry-'+index,classId:'chemistry',title:'Hóa lớp 11',learner:'Lê Hoàng Nam',paymentPlan:'postpaid',planRate:35,kind:'availability',scheduleMode:'arrange_later',status:'pending',trackingStart:null,trackingEnd:null,date:futureDay(day),start:'18:00',end:'21:00'})),
+        {...base,id:'literature-1',classId:'literature',title:'Ngữ văn lớp 7',learner:'Phạm Gia Hân',paymentPlan:'prepaid',planRate:30,kind:'availability',scheduleMode:'arrange_later',status:'pending',trackingStart:null,trackingEnd:null,date:futureDay(1),start:'17:00',end:'20:00'},
+        {...base,id:'old-1',classId:'old',title:'Toán lớp 6',paymentPlan:'prepaid',planRate:30,kind:'official',monitoringStatus:'ended',trackingStart:futureDay(-33),trackingEnd:futureDay(-4),date:futureDay(-5),start:'19:00',end:'20:00'},
+        {...base,id:'cancelled-1',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',status:'cancelled',date:futureDay(5),start:'19:30',end:'20:30'}
       ];
-      for (const paymentPlan of ['prepaid','postpaid']) {
-        const classId = 'arranged-' + paymentPlan;
-        const windows = [{date:futureDay(1),start:'17:00',end:'18:00'},{date:futureDay(3),start:'19:00',end:'20:00'},{date:futureDay(5),start:'18:00',end:'19:00'}];
-        windows.forEach((window,index) => records.push({ ...base,...window,id:classId+'-'+index,classId,title:'Lớp cần sắp xếp lịch',paymentPlan,kind:'availability',scheduleMode:'arrange_later',status:'pending',reportDueAt:futureDay(1)+'T12:00:00+07:00',windows }));
-        records.push({ ...base,id:classId+'-reported',classId:classId+'-reported',title:'Lớp đã báo lịch · Buổi định kỳ',paymentPlan,kind:'official',scheduleMode:'arrange_later',reported:true,date:futureDay(6),start:'16:00',end:'17:00' });
-      }
-      return records;
     }
-    const scheduleKind = lesson => ({ availability:'Giờ rảnh của người học', official:'Lịch học chính thức', trial:'Lịch học thử' })[lesson.kind] || 'Chưa có phân loại';
-    const schedulePlan = lesson => ({ prepaid:'Trả trước · 30%', postpaid:'Trả sau · 35%' })[lesson.paymentPlan] || 'Chưa có thông tin gói';
+    const scheduleKind = lesson => ({availability:'Giờ rảnh của người học',official:'Chính thức',trial:'Học thử'})[lesson.kind] || 'Chưa có phân loại';
+    const schedulePlan = lesson => ({prepaid:'Trả trước',postpaid:'Trả sau'})[lesson.paymentPlan] ? ({prepaid:'Trả trước',postpaid:'Trả sau'})[lesson.paymentPlan] + (Number.isFinite(lesson.planRate) ? ' · '+lesson.planRate+'%' : ' · Chưa có tỷ lệ phí') : 'Chưa có thông tin gói';
+    function overlaps(lesson, records) {
+      return records.filter(other => other.id!==lesson.id && other.kind!=='availability' && other.status!=='cancelled' && lesson.status!=='cancelled' && other.date===lesson.date && other.start<lesson.end && other.end>lesson.start);
+    }
+    function availabilitySegments(lesson, records) {
+      const conflicts=overlaps(lesson,records);
+      const points=[...new Set([lesson.start,lesson.end,...conflicts.flatMap(other=>[other.start>lesson.start?other.start:lesson.start,other.end<lesson.end?other.end:lesson.end])])].sort();
+      return points.slice(0,-1).map((start,index)=>({start,end:points[index+1],conflicts:conflicts.filter(other=>other.start<points[index+1]&&other.end>start)}));
+    }
+    function calendarRecords(records, scope, selected) {
+      const scoped=records.filter(lesson=>scope==='all'||(scope==='ended'?lesson.monitoringStatus==='ended':lesson.monitoringStatus!=='ended'));
+      const reported=new Set(records.filter(lesson=>lesson.reported && lesson.kind!=='availability').map(lesson=>lesson.classId));
+      return scoped.filter(lesson=>lesson.kind!=='availability'||(lesson.classId===selected && !reported.has(lesson.classId))).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
+    }
+    function overlapMarkup(lesson,records) {
+      if(lesson.kind==='availability')return '<div class="availability-segments">'+availabilitySegments(lesson,records).map(part=>'<span class="availability-part'+(part.conflicts.length?' overlap':'')+'"><strong>'+part.start+'–'+part.end+'</strong> · '+(part.conflicts.length?'Trùng '+part.conflicts.map(other=>escapeHtml(other.title)+' ('+other.start+'–'+other.end+')').join(', '):'Không trùng lịch đã ghi nhận')+'</span>').join('')+'</div>';
+      const conflicts=overlaps(lesson,records);
+      return conflicts.length?'<span class="overlap-note">Buổi học trùng giờ: '+conflicts.map(other=>escapeHtml(other.title)+' · '+(other.start>lesson.start?other.start:lesson.start)+'–'+(other.end<lesson.end?other.end:lesson.end)).join('; ')+'</span>':'';
+    }
+    function calendarItem(lesson,records,listView=false) {
+      const metadata=listView?'<span>Người học · '+escapeHtml(lesson.learner)+' · '+escapeHtml(lesson.format)+'</span><span>'+schedulePlan(lesson)+' · '+(lesson.scheduleMode==='fixed'?'Lịch cố định':'Lịch sắp xếp sau')+'</span><span>Thời gian trung tâm theo dõi: '+(lesson.trackingStart&&lesson.trackingEnd?dateLabel(lesson.trackingStart)+' – '+dateLabel(lesson.trackingEnd):'Chưa xác định')+'</span>':'';
+      return '<article class="calendar-event '+(lesson.kind==='availability'?'availability':lesson.status)+'"><strong>'+lesson.start+'–'+lesson.end+' · '+escapeHtml(lesson.title)+'</strong><span>'+scheduleKind(lesson)+' · '+(lesson.kind==='availability'?'Chưa thống nhất lịch':bookingStatus(lesson.status))+'</span>'+metadata+overlapMarkup(lesson,records)+'</article>';
+    }
     const state = {
       persona: 'applicant', role: 'learner', scenario: 'normal', application: null, draft: initialDraft(), step: 1,
       dirty: false, profile: emptyProfile(), profileDraft: null, profileStep: 1, profileDirty: false,
       account: { displayName: 'Minh Anh' }, lessons: initialLessons(),
-      calendarView: 'week', weekOffset: 0, queueStatus: 'pending', queueSearch: '', queueScroll: 0,
+      calendarView: 'week', calendarScope:'active', calendarClass:'', weekOffset: 0, queueStatus: 'pending', queueSearch: '', queueScroll: 0,
       busy: false, uploading: false, errors: {}, actionError: '', success: '', route: '', retry: null, dialogTrigger: null
     };
     const verified = () => state.activeVerification === true || state.application?.status === 'approved';
@@ -561,7 +590,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       $('#header').classList.remove('compact');if(innerWidth<1024)return;
       const row=$('.header-inner'),nav=$('.desktop-nav'),identity=$('.identity');
       const navWidth=[...nav.children].reduce((n,e)=>n+e.getBoundingClientRect().width,0)+Math.max(0,nav.children.length-1)*4;
-      if($('.brand').getBoundingClientRect().width+identity.getBoundingClientRect().width+navWidth+32>row.clientWidth-48)$('#header').classList.add('compact');
+      if($('.brand').getBoundingClientRect().width+identity.getBoundingClientRect().width+navWidth+32>row.clientWidth-48 || identity.getBoundingClientRect().right>Math.min(row.getBoundingClientRect().right,innerWidth)-24)$('#header').classList.add('compact');
     }
     function closeNavigation(){for(const [id,action] of [['account-menu','toggle-account'],['mobile-menu','toggle-menu']]){const content=document.getElementById(id);if(content)content.hidden=true;document.querySelector('[data-action="'+action+'"]')?.setAttribute('aria-expanded','false');}}
     function ownerLink(label,href,primary=false){return '<a class="btn'+(primary?' primary':'')+'" href="'+escapeHtml(href)+'" target="_blank" rel="noopener" data-owner-handoff>'+label+'</a>';}
@@ -673,40 +702,26 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       return '<nav class="breadcrumb" aria-label="Đường dẫn"><a href="#/admin">← Danh sách hồ sơ</a><span>/</span><span>' + app.id + '</span></nav>' + pageBanner(app.personal.name, app.id + ' · Đã gửi ' + app.submittedAt + ' (UTC+7)', badge(app.status)) + '<div class="review-layout"><div class="stack"><section class="panel"><h2>Thông tin người đăng ký</h2>' + dataList([['Họ và tên theo CCCD', app.personal.name], ['Giới tính', app.personal.gender || 'Chưa cung cấp'], ['Nhóm ứng viên', ['student_group','Sinh viên'].includes(app.personal.background) ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác'], ['Email', app.personal.email], ['Số điện thoại', app.personal.phone]]) + '</section><section class="panel"><h2>Minh chứng xác minh</h2>' + dataList([['Đơn vị liên quan', app.institution], ['Thông tin hỗ trợ', app.detail, true]]) + (state.scenario === 'document-error' ? '<div class="section-gap">' + alertBox('Không tải được minh chứng', app.files.map(file => file.name).join(', '), 'danger', button('Thử lại', 'retry-document')) + '</div>' : fileList(app.files)) + '<p class="hint section-gap">' + icon('shield') + ' Minh chứng riêng tư · Chỉ dùng cho việc xét duyệt hồ sơ.</p></section></div>' + decision + '</div>';
     }
 
-    function lessonCard(lesson) {
-      return '<article class="panel lesson-card">' + badge(lesson.status, bookingStatus(lesson.status)) + '<h2>' + escapeHtml(lesson.title) + '</h2><p class="secondary" style="margin-top:8px">' + (state.role === 'tutor' ? 'Người học · ' + escapeHtml(lesson.learner) : 'Gia sư · Nguyễn Minh Anh') + '</p><div class="lesson-time">' + icon('calendar') + dateLabel(lesson.date) + ' · ' + lesson.start + '–' + lesson.end + '</div><p class="secondary" style="margin-top:8px">' + escapeHtml(lesson.format) + ' · UTC+7</p><p class="secondary">' + scheduleKind(lesson) + ' · ' + schedulePlan(lesson) + '</p><div class="actions">' + link('Xem chi tiết', '/lesson/' + lesson.id, lesson.status === 'pending') + '</div></article>';
-    }
     function emptyCalendar(title, copy, actions) {
       return '<section class="panel empty-state"><div class="status-symbol">' + icon('calendar') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
     }
     function calendarPage() {
-      const lessons = state.scenario === 'empty' ? [] : state.lessons;
-      const start = futureDay(state.weekOffset * 7);
-      const end = futureDay(state.weekOffset * 7 + 6);
-      const visible = lessons.filter(lesson => lesson.date >= start && lesson.date <= end);
-      const toolbar = '<div class="spaced calendar-toolbar"><div><h2>' + dateLabel(start) + ' – ' + dateLabel(end) + '</h2><p class="secondary">Giờ Việt Nam · Asia/Ho_Chi_Minh (UTC+7)</p></div><div class="actions">' + button('←', 'previous-week', 'plain') + button('Hôm nay', 'today') + button('→', 'next-week', 'plain') + '<div class="segmented" role="group" aria-label="Cách xem lịch"><button class="btn" data-action="view-week" aria-pressed="' + (state.calendarView === 'week') + '">Tuần</button><button class="btn" data-action="view-list" aria-pressed="' + (state.calendarView === 'list') + '">Danh sách</button></div></div></div>';
-      let grid = '<div class="panel calendar-week"' + (state.calendarView !== 'week' ? ' hidden' : '') + ' style="padding:0;overflow:hidden"><div class="calendar-grid">';
-      const weekdayFormatter = new Intl.DateTimeFormat('vi-VN', { weekday: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-      for (let offset = 0; offset < 7; offset++) {
-        const date = futureDay(state.weekOffset * 7 + offset);
-        grid += '<div class="day-heading">' + weekdayFormatter.format(new Date(date + 'T12:00:00+07:00')) + '</div>';
-      }
-      for (let offset = 0; offset < 7; offset++) {
-        const date = futureDay(state.weekOffset * 7 + offset);
-        grid += '<div class="calendar-day' + (date === futureDay(0) ? ' today' : '') + '"><span class="day-label">' + dateLabel(date).slice(0, 5) + (date === futureDay(0) ? ' · Hôm nay' : '') + '</span>' + visible.filter(lesson => lesson.date === date).map(lesson => '<a href="#/lesson/' + lesson.id + '" class="calendar-event ' + lesson.status + '"><strong>' + lesson.start + '–' + lesson.end + '</strong><span>' + escapeHtml(lesson.title) + '</span><span>' + scheduleKind(lesson) + ' · ' + schedulePlan(lesson) + '</span><span>' + bookingStatus(lesson.status) + '</span></a>').join('') + '</div>';
-      }
-      grid += '</div></div>';
-      const list = visible.length ? '<div class="lesson-list"' + (state.calendarView === 'week' ? ' hidden' : '') + '><div class="lesson-grid">' + visible.map(lessonCard).join('') + '</div></div>' : '';
-      return pageBanner('Lịch học', 'Xem lịch cố định, lịch đã thống nhất và giờ rảnh của người học đang cần sắp xếp.') + toolbar + (!visible.length ? emptyCalendar('Chưa có lịch học trong tuần này', 'Chọn tuần khác hoặc quay về tuần hiện tại để xem các lịch đã đăng ký.', button('Về tuần hiện tại', 'today')) : grid + list) + '<div class="tags section-gap" aria-label="Trạng thái lịch">' + badge('pending', 'Cần sắp xếp trong vòng 24 giờ') + badge('confirmed') + badge('cancelled') + '</div>';
+      const lessons=state.scenario==='empty'?[]:state.lessons;
+      const start=futureDay(state.weekOffset*7),end=futureDay(state.weekOffset*7+6);
+      const scoped=lessons.filter(lesson=>state.calendarScope==='all'||(state.calendarScope==='ended'?lesson.monitoringStatus==='ended':lesson.monitoringStatus!=='ended'));
+      const reported=new Set(lessons.filter(lesson=>lesson.reported && lesson.kind!=='availability').map(lesson=>lesson.classId));
+      const classes=[...new Map(scoped.filter(lesson=>lesson.kind==='availability' && !reported.has(lesson.classId)).map(lesson=>[lesson.classId,lesson])).values()];
+      const visible=calendarRecords(lessons,state.calendarScope,state.calendarClass).filter(lesson=>lesson.date>=start&&lesson.date<=end);
+      const selected=classes.find(lesson=>lesson.classId===state.calendarClass);
+      const filters='<section class="panel calendar-filters section-gap" aria-label="Bộ lọc lịch"><label for="calendar-scope">Thời gian theo dõi<select id="calendar-scope"><option value="active"'+(state.calendarScope==='active'?' selected':'')+'>Đang được theo dõi</option><option value="ended"'+(state.calendarScope==='ended'?' selected':'')+'>Đã kết thúc theo dõi</option><option value="all"'+(state.calendarScope==='all'?' selected':'')+'>Tất cả</option></select></label><label for="calendar-class">Đối chiếu giờ rảnh · '+classes.length+' lớp cần sắp xếp<select id="calendar-class"><option value="">Chỉ xem lịch đã ghi nhận</option>'+classes.map(lesson=>'<option value="'+escapeHtml(lesson.classId)+'"'+(state.calendarClass===lesson.classId?' selected':'')+'>'+escapeHtml(lesson.title)+' · '+escapeHtml(lesson.learner)+'</option>').join('')+'</select></label></section>';
+      const toolbar='<div class="spaced calendar-toolbar section-gap"><div><h2>'+dateLabel(start)+' – '+dateLabel(end)+'</h2><p class="secondary">Giờ Việt Nam · UTC+7</p></div><div class="actions">'+button('←','previous-week','plain','aria-label="Tuần trước"')+button('Hôm nay','today')+button('→','next-week','plain','aria-label="Tuần sau"')+'<div class="segmented calendar-view-switch" role="group" aria-label="Cách xem lịch"><button class="btn" data-action="view-week" aria-pressed="'+(state.calendarView==='week')+'">Tuần</button><button class="btn" data-action="view-list" aria-pressed="'+(state.calendarView==='list')+'">Danh sách</button></div></div></div>';
+      let grid='<div class="panel calendar-week"'+(state.calendarView!=='week'?' hidden':'')+'><div class="calendar-grid">';
+      for(let i=0;i<7;i++)grid+='<div class="day-heading">'+new Intl.DateTimeFormat('vi-VN',{weekday:'short',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(futureDay(state.weekOffset*7+i)+'T12:00:00+07:00'))+'</div>';
+      for(let i=0;i<7;i++){const date=futureDay(state.weekOffset*7+i);grid+='<div class="calendar-day"><strong class="day-label">'+dateLabel(date)+'</strong>'+visible.filter(lesson=>lesson.date===date).map(lesson=>calendarItem(lesson,lessons)).join('')+'</div>';}
+      grid+='</div></div>';
+      const list='<div class="lesson-list"'+(state.calendarView==='week'?' hidden':'')+'>'+[...new Set(visible.map(lesson=>lesson.date))].map(date=>'<section class="panel section-gap"><h2>'+dateLabel(date)+'</h2>'+visible.filter(lesson=>lesson.date===date).map(lesson=>calendarItem(lesson,lessons,true)).join('')+'</section>').join('')+'</div>';
+      return pageBanner('Lịch học','Lịch trong thời gian trung tâm theo dõi tháng đầu của từng lớp.')+filters+(selected?alertBox('Đang đối chiếu: '+selected.title,'Giữ lịch đã ghi nhận của tất cả lớp để đối chiếu. Giờ rảnh người học là khung nét đứt; các đoạn trùng được ghi rõ. Không trùng trên hệ thống không có nghĩa gia sư rảnh ngoài hệ thống.'):'')+toolbar+(!visible.length?emptyCalendar('Chưa có lịch trong khoảng này','Chọn lớp cần sắp xếp để xem giờ rảnh hoặc chuyển tuần.',button('Về tuần hiện tại','today')):grid+list)+'<p class="hint section-gap">Lịch đã ghi nhận: nền đặc. Giờ rảnh người học: viền nét đứt. Cảnh báo trùng chỉ để đối chiếu, không tự đổi hoặc hủy lịch.</p>';
     }
-    function lessonPage(id) {
-      const lesson=state.lessons.find(item=>item.id===id);
-      if(!lesson)return accessPage('Không tìm thấy lịch học','Mở lịch học để cập nhật.',link('Về lịch học','/calendar'));
-      const options = lesson.kind === 'availability' ? '<section class="review-group section-gap"><h2>Lịch sắp xếp sau</h2>'+alertBox('Cần sắp xếp lịch trong vòng 24 giờ','Giờ rảnh do người học đăng, chưa phải lịch dạy đã thống nhất. Hạn báo lịch: '+new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(lesson.reportDueAt)))+'<div class="actions">'+button('Báo lịch đã thống nhất','schedule-handoff','','data-lesson="'+escapeHtml(id)+'"')+'</div></section>' : '<p class="hint section-gap">'+(lesson.scheduleMode==='fixed'?'Lịch cố định do người học đăng.':'Lịch đã báo về trung tâm; hiển thị theo các buổi đã ghi nhận.')+'</p>';
-
-      return breadcrumb('Lịch học','/calendar')+pageBanner('Chi tiết lịch học',lesson.title,badge(lesson.status,bookingStatus(lesson.status)))+'<section class="panel form-shell">'+dataList([['Loại lịch',scheduleKind(lesson)],['Gói đã đăng ký',schedulePlan(lesson)],['Ngày học',dateLabel(lesson.date)],['Thời gian',lesson.start+'–'+lesson.end+' (UTC+7)'],['Người học',lesson.learner],['Hình thức',lesson.format],['Trạng thái',bookingStatus(lesson.status)]])+options+'<div class="actions section-gap">'+link('Về lịch học','/calendar')+'</div></section>';
-    }
-
     function accessPage(title, copy, actions) {
       return pageBanner(title, '') + '<section class="panel empty-state"><div class="status-symbol">' + icon('shield') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
     }
@@ -715,11 +730,11 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (['/home','/account'].includes(route)||route.startsWith('/sign-in')) return '';
       if (state.scenario === 'expired') return accessPage('Phiên đăng nhập đã hết hạn', 'Vui lòng đăng nhập lại để tiếp tục.', ownerLink('Đăng nhập lại',authDestination('session'),true));
       if (state.scenario === 'forbidden' || (route.startsWith('/admin') && !isAdmin()) || (!route.startsWith('/admin') && owner() === false && ['/application', '/application/receipt', '/verification', '/profile', '/profile/edit'].includes(route))) return accessPage('Bạn không có quyền truy cập trang này', 'Mở một trang phù hợp với tài khoản hiện tại của bạn.', link(isAdmin() ? 'Về trang quản trị' : 'Về lịch học', isAdmin() ? '/admin' : '/calendar', true));
-      if ((route.startsWith('/profile') || route.startsWith('/calendar') || route.startsWith('/lesson')) && !isTutor()) {
+      if ((route.startsWith('/profile') || route.startsWith('/calendar')) && !isTutor()) {
         if (verified() && owner()) return accessPage('Chuyển sang chế độ Gia sư', 'Mở chế độ Gia sư để quản lý thông tin giảng dạy và lịch học thử.', ownerLink('Chuyển sang Gia sư',authDestination('mode'),true));
         return accessPage('Hồ sơ gia sư cần được xác minh', 'Bạn có thể gửi hồ sơ hoặc theo dõi kết quả xét duyệt từ tài khoản.', link('Xem trạng thái xác minh', '/verification', true));
       }
-      if ((route.startsWith('/calendar') || route.startsWith('/lesson')) && isAdmin()) return accessPage('Mở trang quản trị', 'Quản trị viên xem và xử lý hồ sơ trong khu vực quản trị.', link('Xác minh gia sư', '/admin', true));
+      if ((route.startsWith('/calendar')) && isAdmin()) return accessPage('Mở trang quản trị', 'Quản trị viên xem và xử lý hồ sơ trong khu vực quản trị.', link('Xác minh gia sư', '/admin', true));
       return '';
     }
     function render(focusMain = false) {
@@ -743,7 +758,6 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
         else if (state.route === '/admin/review') html = adminReview();
         else if (state.route === '/calendar') html = calendarPage();
 
-        else if (state.route.startsWith('/lesson/')) html = lessonPage(state.route.split('/')[2]);
         else if(state.route==='/home')html=boundaryPage('Trở về trang chủ','prototype-san-hoc-tap-chi-hoc-duong.html');
         else html = accessPage('Không tìm thấy trang', 'Vui lòng mở lại trang từ điều hướng.', link('Về trang hồ sơ', '/verification', true));
       }
@@ -1028,6 +1042,8 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     });
     document.addEventListener('change', event => {
       const element = event.target;
+      if (element.id === 'calendar-class') { state.calendarClass=element.value; render(); $('#calendar-class')?.focus(); return; }
+      if (element.id === 'calendar-scope') { state.calendarScope=element.value; state.calendarClass=''; render(); $('#calendar-scope')?.focus(); return; }
       if (element.id === 'demo-persona') setPersona(element.value);
       if (element.id === 'demo-scenario') { state.scenario = element.value; state.actionError = ''; state.errors = {}; render(); }
       if (element.name === 'evidenceType') { state.draft.evidenceType = element.value; state.dirty = true; state.errors = {}; render(); $('#evidenceType')?.focus(); }
@@ -1075,7 +1091,6 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       const action = control.dataset.action;
       if (state.busy) return;
       if(action==='open-learner-mode'||action==='open-tutor-mode'){window.open(authDestination(action==='open-tutor-mode'&&!verified()?'mode-restricted':'mode'),'_blank','noopener');return;}
-      if(action==='schedule-handoff'){const lesson=state.lessons.find(item=>item.id===control.dataset.lesson);if(!isTutor()||lesson?.kind!=='availability')return;const detail={classId:lesson.classId,reportDueAt:lesson.reportDueAt,availability:structuredClone(lesson.windows)};window.dispatchEvent(new CustomEvent('tutor:schedule-handoff',{detail}));$('#handoff-status').textContent='Bàn giao UC-17: báo lịch đã thống nhất. Prototype chỉ minh họa dữ liệu trước/sau báo lịch bằng các lớp mẫu riêng, không triển khai form hoặc ghi nhận báo lịch.';$('#demo-tools').open=true;return;}
 
       if(action==='toggle-account'||action==='toggle-menu'){const mobile=action==='toggle-menu',panel=document.getElementById(mobile?'mobile-menu':'account-menu'),opening=panel.hidden;closeNavigation();panel.hidden=!opening;control.setAttribute('aria-expanded',String(opening));if(opening)panel.querySelector('a,button')?.focus();else control.focus();return;}
       if(action==='check-submission'){const op=state.pendingSubmission;if(!op||op.checking||permissionResponse(op.route)||state.persona!==op.persona)return;op.checking=true;render();setTimeout(async()=>{if(state.pendingSubmission!==op||state.persona!==op.persona)return;op.checking=false;if(op.scenario==='unknown-unresolved'){op.message='Hiện vẫn chưa xác định được kết quả thao tác.';render();return;}state.pendingSubmission=null;state.scenario='normal';if(op.scenario==='unknown-saved'){await op.operation();state.operationRef=null;}else{state.actionError='Đã kiểm tra: thao tác chưa được ghi nhận. Bạn có thể thử lại với mã '+op.ref+'.';state.retry=()=>saveAction(op.label,op.operation);render();}},450);return;}
