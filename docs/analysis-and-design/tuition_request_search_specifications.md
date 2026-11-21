@@ -43,7 +43,7 @@ A logged-in Learner creates and publishes a new tuition request on the public Cl
 | :---: | :--- | :--- |
 | **1** | The Learner navigates to the Class Board and clicks the **"Post a Tuition Request"** (`Đăng yêu cầu tìm gia sư`) button. | Displays the structured tuition request form with clear input sections (Subject, Level, Budget, Location, Availability). |
 | **2** | The Learner selects the **Subject** (e.g., Mathematics, English, Physics) and **Grade Level** (e.g., Grade 9, Grade 12, University Entrance). | Dynamically adjusts the suggested hourly budget range based on market benchmarks. |
-| **3** | The Learner enters tuition amount/unit, required sessions/week and hours/session if hourly, then selects the **Teaching Format**. | Validates a positive tuition amount and positive frequency/duration; displays four-week monthly tuition as the brokerage fee basis. The prototype supports hourly pricing explicitly. |
+| **3** | The Learner enters tuition amount/unit, required sessions/week and hours/session if hourly, then selects the **Teaching Format**. | Validates a positive tuition amount and positive frequency/duration; displays four-week monthly tuition as the brokerage fee basis. The prototype supports both hourly and per-session pricing. |
 | **4** | If In-person format is chosen, the Learner selects the **District** (e.g., District 5, Thu Duc City) and provides the street address. | Geocodes the general district for public display (exact home address is kept private until matching). |
 | **5** | The Learner defines the schedule preference by invoking `UC-REQ-02` (Select Learning Schedule & Availability). | Records either a fixed recurring schedule or flexible available time slots. |
 | **6** | The Learner enters student notes (e.g., *"Focus on geometry revision and national exam preparation"*). | Performs client-side character count and input sanitization. |
@@ -288,7 +288,7 @@ The Learner views the comprehensive public profile of a selected tutor. The prof
 
 ## 3. UI Prototype Screen Flow & Visual Mockups
 
-The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ**. It loads the shared CSS and bundled Bridge Sans fonts directly from `shared-ui/`; feature composition and interactions are in `tuition-request-search/`. The [review guide](tuition-request-search/README.md) records routes, scenario links, migration decisions and verification evidence.
+The interactive [prototype](prototype_tuition_request_search.html) is maintained by **Ức Nguyễn Anh Võ** and is delivered as a single self-contained HTML file. It embeds the current shared styles, feature interactions, Bridge Sans Regular/Bold fonts and their redistribution license. Open the HTML directly in a browser; it needs no server, network or sibling asset folders. The separate reviewer controls include account, screen and scenario selectors plus an expandable guide; hide them with **Ẩn điều khiển** or `capture=1` when reviewing customer screens.
 
 The current [use-case model and diagrams](use_case_model.md), [Vision](../requirements/vision_document.md) and [Changes report](../requirements/Changes_vision.md) govern HOME-01, UC-11 and class assignment. The prototype is an in-memory demonstration: authentication, persistence, payment reconciliation and email delivery are simulated. Old screenshots illustrating a direct trial booking wizard or Learner-controlled assignment are superseded by the handoff and recorded-state examples below.
 
@@ -318,7 +318,7 @@ flowchart TD
 
 ### 3.2. Prototype Screen Mockups & Visual Artifacts
 
-Screenshots below were recaptured from the updated prototype. Reviewer controls are hidden; all names and records are fixtures. Desktop screenshots use 1,440 × 1,000 CSS px (full-page captures may be taller); mobile uses 390 × 844 px. The [capture manifest](../images/tuition_request_search/manifest.json) provides each scenario URL and capture type.
+The core screenshots below were recaptured from an isolated copy of the single-file prototype. The capture manifest identifies refreshed screenshots and records the offline and responsive checks; unchanged screenshots retain their earlier interaction evidence. Reviewer controls are hidden; all names and records are fixtures. Desktop screenshots use 1,440 × 1,000 CSS px (full-page captures may be taller); mobile uses 390 × 844 px. The [capture manifest](../images/tuition_request_search/manifest.json) provides each scenario URL and capture type.
 
 #### 3.2.1. Public Landing & Protected Role Entry (HOME-01)
 
@@ -336,7 +336,7 @@ The Landing Page presents four trust commitments, balanced Hero actions, feature
 
 #### 3.2.2. Search, Filters & Tutor Profiles (UC-12 / UC-13)
 
-Search uses real combined filtering and sorting over the fixture list, with ten results per page. Filters and list position remain when returning from a tutor profile. Monthly budget tiers use an explicit estimate of **8 hours/month**; profile and card prices are **₫/hour**. This presentation estimate is not a billing rule.
+Search uses real combined filtering by subject, grade, gender, school/training institution and area/district, plus sorting over the fixture list, with ten results per page. Filters and list position remain when returning from a tutor profile. Monthly budget tiers use an explicit estimate of **8 hours/month**; profile and card prices are **₫/hour**. This presentation estimate is not a billing rule.
 
 ![Search with independent role navigation and active page matching](../images/tuition_request_search/search_filter_tutors.png)
 
@@ -358,7 +358,7 @@ The trial action preserves the selected tutor and authentication context. It doe
 
 The form uses three validated steps: class information, learning availability, then full review. Prices, learning format, private address, notes and all day/time selections appear before publishing. Fixed and flexible options allow distinct **24-hour HH:mm** ranges per selected day. A user must explicitly confirm publishing; retries never invent a successful response.
 
-The prototype uses **VND/hour** explicitly. Fixed schedules derive sessions/week and total weekly hours from the selected day ranges. Flexible schedules ask for intended sessions/week and hours/session separately from available windows. Both show **four-week monthly tuition as the brokerage fee basis**, with 30%/35% amounts and the dated plan policy; the separate 100,000 VND deposit is not deducted. For example, four available windows with two planned two-hour lessons at 200,000 VND/hour still means 3,200,000 VND/month. Invalid frequency/duration or too few usable days blocks progression.
+The prototype supports **VND/hour** and **VND/session**, selected in the first step and preserved in the review and public class details. Fixed schedules derive sessions/week and total weekly hours from the selected day ranges. Flexible schedules ask for intended sessions/week and hours/session separately from available windows. Both show **four-week monthly tuition as the brokerage fee basis** (price/session × sessions/week × 4, or price/hour × weekly teaching hours × 4), with 30%/35% amounts and the dated plan policy; the separate 100,000 VND deposit is not deducted. For example, four available windows with two planned two-hour lessons at 200,000 VND/hour still means 3,200,000 VND/month. Invalid frequency/duration or too few usable days blocks progression.
 
 ![Fixed schedule inside the shared 720 px form shell](../images/tuition_request_search/post_tuition_request_schedule.png)
 
@@ -424,4 +424,4 @@ One shared outer layout owns Header, Main, Footer and the body-level modal porta
 | Tutor Header at 390 / 768 / 1,024 / 1,440 px | [390](../images/tuition_request_search/tutor_header_390.png), [768](../images/tuition_request_search/tutor_header_768.png), [1024](../images/tuition_request_search/tutor_header_1024.png), [1440](../images/tuition_request_search/tutor_header_1440.png) |
 | Text enlarged to 200%, without page overflow | [Desktop](../images/tuition_request_search/text_zoom_200_desktop.png), [Mobile](../images/tuition_request_search/text_zoom_200_mobile.png) |
 
-The reviewer guide and capture manifest distinguish verified interactions from fixture-only business states. Authentication, backend permissions, real emails/payments, durable drafts and cross-module scheduling require their owning implementation; these screenshots demonstrate the prototype UI.
+The guide embedded in the HTML and the capture manifest distinguish verified interactions from fixture-only business states. Authentication, backend permissions, real emails/payments, durable drafts and cross-module scheduling require their owning implementation; these screenshots demonstrate the prototype UI.
