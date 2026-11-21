@@ -1,0 +1,194 @@
+# Quickstart & Verification Guide: Authentication Foundation (QH-03)
+
+**Feature**: `001-authentication` | **Scope**: QH-03 Verification  
+**Author**: Nguyễn Hồ Quang Hiển | **Reviewer**: Ức Nguyễn Anh Võ | **Editor**: Nguyễn Hồ Quang Hiển  
+**References**: `src/backend/test_auth.py`, `src/supabase/migrations/20261116090000_create_account_profiles.sql`, `src/specs/001-authentication/spec.md`
+
+---
+
+## 1. Testing Tiers & Verification Status
+
+| Tier | Environment & Tooling | Scope Verified | Status | Evidence |
+| :--- | :--- | :--- | :---: | :--- |
+| **Tier 1: Local Mock API** | Python 3.12, `httpx.MockTransport`, `unittest` (`test_auth.py`) | Bearer token parsing, email verification gate, 1:1 profile resolution, fail-closed error handling. | **PASSED** | 4/4 tests passed (0.384s). No live network or database required. |
+| **Tier 2: Local / Embedded DB** | Local / Embedded PostgreSQL, Supabase CLI (`supabase db reset --local`) | SQL DDL syntax, `profiles` schema, trigger `on_auth_user_created`, `profiles_authorized_role` check constraint, column grants, and RLS policies. | **PASSED** | Draft migration `20261116090000_create_account_profiles.sql` validated on embedded PostgreSQL. |
+| **Tier 3: Remote Cloud Dev** | Remote Supabase Dev project, `supabase db push --dry-run`, live 2 accounts | Migration history diff, live Email OTP delivery, cross-account RLS isolation, anti-self-promotion, and mode switching. | **PENDING** | Chờ lệnh phê duyệt chính thức trước khi dry-run và áp dụng lên remote Supabase dev. |
+
+---
+
+## 2. Prerequisites & Setup
+
+- **Python**: Version 3.12+ installed.
+- **Dependencies**: Virtual environment initialized in `src/backend` with dependencies installed from `requirements.txt`:
+  ```powershell
+  cd D:\1-Project_introSE\src\backend
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+  ```
+- **Environment Configuration**: Copy `.env.example` to `.env` in `src/backend`:
+  ```dotenv
+  SUPABASE_URL=https://<your-project>.supabase.co
+  SUPABASE_ANON_KEY=<your-anon-or-publishable-key>
+  FRONTEND_ORIGIN=http://localhost:3000
+  ```
+
+---
+
+## 3. Tier 1: Automated Contract Verification (Unit Tests)
+
+The backend contract includes mock-transport unit tests that verify token validation, email confirmation checks, profile matching, and error responses without hitting live network services.
+
+### Execute Unit Tests:
+Using `uv`:
+```powershell
+cd D:\1-Project_introSE\src
+uv run --python 3.12 --with-requirements backend\requirements.txt python -m unittest discover -s backend -p "test_*.py"
+```
+
+Or using an active virtual environment with Python 3.12:
+```powershell
+cd D:\1-Project_introSE\src\backend
+python -m unittest test_auth.py
+```
+
+### Test Results:
+```text
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.103s
+
+OK
+```
+
+#### Test Matrix:
+| Test Method | Scenario Verified | Expected Result |
+| :--- | :--- | :--- |
+| `test_current_profile_and_no_token_in_output` | Valid bearer token for confirmed email | Status 200, matching profile JSON, `Cache-Control: private, no-store`, no token in body. |
+| `test_missing_invalid_and_unconfirmed_sessions` | Missing token, invalid token, or `email_confirmed_at = null` | Status 401 Unauthorized across all unverified variants. |
+| `test_missing_profile` | Valid auth user but profile row missing | Status 409 Conflict. |
+| `test_mismatched_provider_profile_fails_closed` | Profile ID differs from authenticated token ID | Status 503 Service Unavailable (fails closed). |
+
+---
+
+## 4. Tier 2: Local / Embedded DB Migration Replay
+
+Validate the migration script `src/supabase/migrations/20261116090000_create_account_profiles.sql` locally to ensure zero SQL syntax errors or constraint defects:
+```powershell
+# In project root with Supabase CLI
+supabase db reset --local
+```
+- **Verification Criteria**:
+  - `public.profiles` table and `public.public_tutor_identities` view are created cleanly.
+  - Trigger function `provision_account_profile()` compiles with `search_path = ''`.
+  - Check constraint `profiles_authorized_role` and column grants compile without syntax warnings.
+
+---
+
+## 5. Tier 3: Two-Account Verification Plan for Supabase Development (Pending)
+
+> [!IMPORTANT]
+> **Execution Gate**: This verification plan is executed on the development Supabase project **only after** `supabase db push --dry-run` passes and migration application is officially approved. **Do not run migration during this planning turn.**
+
+### Test Accounts Setup
+- **Account A (Learner)**: `learner.test@tutorbridge.vn` (password-based user)
+- **Account B (Tutor Candidate)**: `tutor.test@tutorbridge.vn` (password-based user)
+*Note: Google OAuth testing runs independently and does not block Email OTP or RLS verification.*
+
+---
+
+### Step-by-Step Verification Scenarios
+
+#### Scenario 1: Automatic Profile Provisioning & Default Learner Mode (US1)
+1. Register Account A and Account B via Supabase Auth using email and password.
+2. Inspect `public.profiles` for both user IDs.
+3. **Verification**:
+   - Exactly one profile row exists for each account (`id = auth.users.id`).
+   - Default values are initialized: `is_parent = true`, `is_tutor = false`, `is_admin = false`, `active_role = 'learner'`.
+
+#### Scenario 2: Email Verification Access Gate (US1, US2)
+1. Before confirming email for Account A, send `GET /api/auth/me` with Account A's unconfirmed token.
+2. Confirm email for Account A via Supabase Auth (or test OTP code).
+3. Resend `GET /api/auth/me` with Account A's refreshed token.
+4. **Verification**:
+   - Unverified request returns HTTP 401 (`Sign in with a verified account.`).
+   - Verified request returns HTTP 200 with Account A's profile details and `Cache-Control: private, no-store`.
+
+#### Scenario 3: Individual Privilege Protection Checks (US4)
+1. Using Account A's bearer token, test mutating each protected authorization flag individually:
+   - **Test 3a (`is_parent`)**: Issue `PATCH /rest/v1/profiles?id=eq.<Account_A_UUID>` with `{"is_parent": false}`.
+     - *Expected*: PostgreSQL rejects update (column grant missing for `is_parent` AND constraint `CHECK (is_parent)`).
+   - **Test 3b (`is_tutor`)**: Issue `PATCH /rest/v1/profiles?id=eq.<Account_A_UUID>` with `{"is_tutor": true}`.
+     - *Expected*: PostgreSQL rejects update (column grant missing for `is_tutor`).
+   - **Test 3c (`is_admin`)**: Issue `PATCH /rest/v1/profiles?id=eq.<Account_A_UUID>` with `{"is_admin": true}`.
+     - *Expected*: PostgreSQL rejects update (column grant missing for `is_admin`).
+2. Re-query Account A's row using Account A's token:
+   - Confirm `is_parent = true`, `is_tutor = false`, and `is_admin = false` remain completely unaltered.
+
+#### Scenario 4: Unauthorized Mode Switch Prevention (US3)
+1. Using Account A's bearer token, issue `PATCH /rest/v1/profiles?id=eq.<Account_A_UUID>` with payload:
+   ```json
+   {
+     "active_role": "tutor"
+   }
+   ```
+2. **Verification**:
+   - Request fails with database constraint violation (`profiles_authorized_role`).
+   - `active_role` remains `'learner'`.
+
+#### Scenario 5: Cross-Account Read & Write Isolation via RLS (US4)
+1. **Read Isolation Test**: Using Account A's bearer token, issue `GET /rest/v1/profiles?id=eq.<Account_B_UUID>`.
+   - *Verification*: RLS policy `profiles_read_self` blocks the read. PostgREST returns an empty array `[]`.
+2. **Write Isolation Test**: Using Account A's bearer token, attempt to modify a field that Account A is normally allowed to edit on its own profile, but target Account B:
+   ```http
+   PATCH /rest/v1/profiles?id=eq.<Account_B_UUID>
+   Authorization: Bearer <Account_A_Token>
+   Content-Type: application/json
+
+   {
+     "display_name": "Hacked by A"
+   }
+   ```
+   - *Verification*: PostgREST returns 200/204 with 0 affected rows (or error).
+3. **Data Integrity Check**: Query Account B using Account B's own token (or admin service role):
+   - *Verification*: Account B's `display_name` remains intact and has NOT been modified by Account A.
+
+#### Scenario 6: Admin Approval & Mode Switch Enablement (US3)
+1. Using a dedicated administrative credential (Supabase service role key or Supabase Studio), simulate admin verification of Account B:
+   ```sql
+   UPDATE public.profiles SET is_tutor = true WHERE id = '<Account_B_UUID>';
+   ```
+2. Using Account B's bearer token, update active role:
+   ```json
+   {
+     "active_role": "tutor"
+   }
+   ```
+3. **Verification**:
+   - Update succeeds.
+   - Calling `GET /api/auth/me` with Account B's token returns `active_role = "tutor"` and `is_tutor = true`.
+
+#### Scenario 7: Public Tutor Directory Privacy (US4)
+1. As an unauthenticated client (`anon` key), query `GET /rest/v1/public_tutor_identities`.
+2. **Verification**:
+   - Response contains Account B (`id` and `display_name`).
+   - Account A is omitted (not a verified tutor).
+   - Account B's contact phone number and email are not exposed.
+
+#### Scenario 8: Admin Revocation & Reversion to Learner Mode (US3)
+1. Using admin credentials, simulate revocation of tutor verification for Account B:
+   ```sql
+   UPDATE public.profiles
+   SET is_tutor = false, active_role = 'learner'
+   WHERE id = '<Account_B_UUID>';
+   ```
+2. Call `GET /api/auth/me` with Account B's token:
+   - *Verification*: `active_role` is `'learner'`.
+3. Account B attempts to switch back to `active_role = 'tutor'`:
+   - *Verification*: Fails database constraint `profiles_authorized_role`.
+
+#### Scenario 9: One-Time & Expired Token Enforcement (SC-007, US1, US5)
+1. **Expired / Reused OTP**: Attempt to submit an already-verified or expired registration OTP code.
+   - *Verification*: Supabase Auth rejects verification with an invalid/expired code error.
+2. **Expired / Reused Password Reset Link**: Request a password reset email, use the link once to reset the password, then attempt to re-open or submit the same link a second time.
+   - *Verification*: System rejects the second attempt, indicating the link has expired or was already consumed.
