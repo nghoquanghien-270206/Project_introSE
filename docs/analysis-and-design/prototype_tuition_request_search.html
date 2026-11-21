@@ -77,6 +77,11 @@
 .public-class-card > .row { margin-top: auto; }
 .public-class-fields { grid-template-columns: 1fr; gap: 12px; }
 .public-class-fields dt { font-weight: 700; }
+.application-actions { flex-wrap: wrap; gap: 12px; }
+@media (max-width: 599px) { .application-actions > * { width: 100%; } }
+.application-card > .between { flex-wrap: wrap; align-items: flex-start; }
+.application-card h2 { min-width: 0; overflow-wrap: anywhere; }
+.application-card .badge { white-space: normal; }
 </style>
 
 
@@ -607,6 +612,17 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     "after": "applied"
   },
   {
+    "id": "tutor-selected",
+    "group": "Ứng tuyển của tôi",
+    "label": "Đã được chọn · chờ lịch học và thanh toán",
+    "role": "tutor",
+    "route": "/applications",
+    "params": {},
+    "steps": "Xem hai mục cạnh Xem lớp học. Hai mục đang chờ tích hợp nên chưa bấm được. Mở lớp rồi quay lại hoặc đổi vai trò để kiểm tra trạng thái.",
+    "expected": "Đơn vẫn đang chờ, chưa giao lớp. Chỉ đơn đã được chọn mới hiện Thông báo lịch học và Thanh toán; không mở form, không tạo lịch hoặc thanh toán.",
+    "after": "applied-selected"
+  },
+  {
     "id": "board-empty",
     "group": "Bảng tin lớp",
     "label": "Bảng tin lớp · chưa có lớp",
@@ -643,7 +659,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     role:roles.includes(q.get('role'))?q.get('role'):'learner', mode:q.get('role')==='tutor'?'tutor':'learner',
     verified:!['guest','applicant','loading','expired'].includes(q.get('role')),  scenario:q.get('state') || 'ready', path:'/', query:new URLSearchParams(),
     account:false,mobile:false,filters:{subject:'all',grade:'all',gender:'all',school:'all',area:'all',budget:'all',sort:'rating'},page:1,
-    draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),
+    draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),selectedApplications:new Set(),
     calendarWeek:0,modal:null,searchScroll:0,unknown:false,authEmail:'',authError:'',epoch:0,busy:false,toastTimer:null
   };
   const signed=()=>['learner','applicant','tutor','admin'].includes(state.role);
@@ -783,7 +799,12 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     return `<div class="breadcrumb">${link('← Yêu cầu học của tôi','/requests','ghost')}</div>`+title('Ứng viên cho lớp Toán 12','REQ-104 · Quận 5 · Thứ 3, Thứ 5 · 18:30–20:30')+(dataState('ứng viên')||`<div class="stack-lg">${assigned?notice('Đã giao lớp cho Nguyễn Văn A','Thanh toán phí đã được ghi nhận trong tình huống mẫu. Các đơn dự phòng đã đóng; thông báo giao lớp được thể hiện bên dưới.','success'):trial?notice('Đang học thử · Giữ ứng viên dự phòng','Gia sư đã đặt cọc và báo cáo lịch trong tình huống mẫu. Các đơn khác vẫn chờ; lớp chưa được giao chính thức.','warning'):state.selection?notice('Đã chọn '+esc(state.selection),'Ứng viên đã được chọn và đang chờ quy trình giao lớp. Các đơn còn lại vẫn được giữ chờ. Lựa chọn này chưa giao lớp.') :notice('Bạn có 3 ứng viên','Xem hồ sơ và chọn gia sư phù hợp. Các đơn còn lại được giữ trong hàng đợi.')}<div>${[tutors[0],tutors[2],tutors[5]].map((t,i)=>`<article class="queue-card panel section"><div class="row"><span class="avatar large">${t.initials}</span><div class="stack"><h2>${t.name}</h2><p class="secondary">${t.school} · ★ ${t.rating.toFixed(1)}</p><strong>${money(t.rate)}/giờ</strong>${badge(assigned?(i===0?'Đã giao lớp':'Đã đóng · Lớp đã giao'):trial?(i===0?'Đang học thử':'Đang chờ · Dự phòng'):state.selection===t.name?'Chờ gia sư xác nhận':'Đang chờ',assigned?'success':trial?'warning':'')}</div></div><div class="row">${link('Xem hồ sơ',`/tutors/${t.id}`)}${!assigned&&!trial&&!state.selection?button('Chọn gia sư','select-candidate','primary',`data-id="${t.id}"`):''}</div></article>`).join('')}</div>${assigned?notice('Thông báo cho ứng viên dự phòng','Lớp REQ-104 đã được giao. Các gia sư còn lại có thể tìm cơ hội khác trên bảng tin.'):''}</div>`);
   }
   function applications() {
-    return title('Ứng tuyển của tôi','Theo dõi các đơn đã gửi. Mỗi đơn chỉ được gửi một lần.')+(dataState('đơn ứng tuyển')||(state.applications.size?`<div class="stack-lg">${[...state.applications].map(id=>{const c=classes.find(c=>c.id===id)||{id,area:state.published?.format==='Online'?'Online':state.published?.district||'',subject:state.published?.subject||'Lớp học',grade:state.published?.grade||'',rate:Number(state.published?.budget||0)};return `<article class="panel stack"><div class="between"><h2>${c.subject} · ${c.grade}</h2>${badge('Đang chờ','warning')}</div><p class="secondary">${c.id} · ${c.area}</p>${link('Xem lớp học','/classes/'+id)}</article>`;}).join('')}</div>`:empty('Bạn chưa gửi đơn ứng tuyển','Khám phá lớp học và gửi đơn khi tìm thấy lớp phù hợp.',link('Xem bảng tin lớp','/classes','primary'))));
+    const cards=[...state.applications].map(id=>{
+      const c=classes.find(c=>c.id===id)||(state.published?.id===id?publishedClass(state.published):{id,subject:'Lớp học',grade:'',area:''});
+      const selected=state.selectedApplications.has(id);
+      return '<article class="panel stack application-card"><div class="between"><h2>'+esc(c.subject)+' · '+esc(c.grade)+'</h2>'+badge(selected?'Đã được chọn · Đang chờ':'Đang chờ','warning')+'</div><p class="secondary">'+esc(c.id)+' · '+esc(publicLocation(c))+'</p>'+(selected?'<p>Người học đã chọn bạn. Lớp chưa được giao; các bước lịch học và thanh toán được xử lý ở phần tiếp theo.</p>':'')+'<div class="row application-actions">'+link('Xem lớp học','/classes/'+id)+(selected?'<button type="button" class="button" disabled aria-describedby="application-handoff-'+esc(id)+'">Thông báo lịch học</button><button type="button" class="button primary" disabled aria-describedby="application-handoff-'+esc(id)+'">Thanh toán</button>':'')+'</div>'+(selected?'<p class="secondary" id="application-handoff-'+esc(id)+'">Hai mục này đang chờ tích hợp, hiện chưa mở được trong bản mẫu.</p>':'')+'</article>';
+    });
+    return title('Ứng tuyển của tôi','Theo dõi các đơn đã gửi. Mỗi đơn chỉ được gửi một lần.')+(dataState('đơn ứng tuyển')||(cards.length?'<div class="stack-lg">'+cards.join('')+'</div>':empty('Bạn chưa gửi đơn ứng tuyển','Khám phá lớp học và gửi đơn khi tìm thấy lớp phù hợp.',link('Xem bảng tin lớp','/classes','primary'))));
   }
   function privateRule(){if(state.path.startsWith('/requests'))return 'learner';if(state.path==='/applications')return 'tutor';return null;}
   const sharedDestinations={
@@ -855,7 +876,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(focus)$('#main').focus({preventScroll:true});
   }
   function cleanPrivate() {
-    state.epoch++;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};state.published=null;state.selection=null;state.applications.clear();state.unknown=false;state.busy=false;state.authEmail='';state.authError='';state.calendarWeek=0;
+    state.epoch++;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};state.published=null;state.selection=null;state.applications.clear();state.selectedApplications.clear();state.unknown=false;state.busy=false;state.authEmail='';state.authError='';state.calendarWeek=0;
   }
   function navigate(path,{discard=false,replace=false}={}) {
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&!path.startsWith('/requests/new')&&!discard){askDiscard(()=>navigate(path,{discard:true,replace}));return;}
@@ -1025,7 +1046,8 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   if(!location.hash&&q.has('view'))history.replaceState(null,'','#'+q.get('view'));
   if(initialDemo){history.replaceState(null,'','#'+initialDemo.route);if(q.get('capture')!=='1')$('#demo-menu').open=true;}
   if(initialDemo?.after==='selected')state.selection=tutors[0].name;
-  if(initialDemo?.after==='applied')state.applications.add('CLS-201');
+  if(['applied','applied-selected'].includes(initialDemo?.after))state.applications.add('CLS-201');
+  if(initialDemo?.after==='applied-selected')state.selectedApplications.add('CLS-201');
   if(initialDemo?.after==='published'){state.published={...state.draft,id:'REQ-105'};state.draft=freshDraft();}
   if(initialDemo?.after==='unknown'){state.unknown=true;state.dirty=true;}
   if(initialDemo?.after==='time-error'){state.draft.fixed={1:{start:'21:30',end:'20:30'}};validate();}

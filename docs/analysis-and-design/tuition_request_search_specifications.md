@@ -168,7 +168,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 2 | Open class details. | Show the same public field values as the board card and an application action; preserve address/contact privacy. |
 | 3 | Choose Apply to Class. | Show a confirmation with the request identity; state that application is not assignment. |
 | 4 | Confirm application. | Register one Pending application for this Tutor/request pair in the target system; PA3 demonstrates it only in memory. |
-| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. |
+| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. If selected by the Learner while still Pending, identify that selection without marking the class Assigned; show Schedule Reporting and Payment entries beside View Class. |
 | 6 | Return to the same class. | Display that the application already exists instead of offering an unqualified duplicate submission. |
 
 #### Public Class Listing Field Contract
@@ -305,7 +305,7 @@ The board and public details show subjects, grade, public street/district/area, 
 
 ### 4.4. My Applications
 
-The list shows a submitted application's recorded status and links back to its class. Empty and duplicate-application cases remain within this feature.
+The list shows a submitted application's recorded status and links back to its class. A selected-but-Pending application additionally shows Schedule Reporting and Payment beside View Class. These are disabled integration placeholders in this mockup, with an explanation that the next screens are not yet connected. Their click behavior, schedule/payment forms, eligibility rules and resulting outcomes are supplied by the owning prototypes, not implemented here. An unselected Pending application does not show these entries. Selection never records payment or assignment. Use the tutor-selected scenario to inspect this state. Empty and duplicate-application cases remain within this feature.
 
 **Desktop**
 
@@ -314,6 +314,12 @@ The list shows a submitted application's recorded status and links back to its c
 **Mobile**
 
 ![My applications mobile](../images/tuition_request_search/applications_mobile.png)
+
+**Selected application — integration entries, desktop and mobile**
+
+![Selected application desktop](../images/tuition_request_search/applications_selected_desktop.png)
+
+![Selected application mobile](../images/tuition_request_search/applications_selected_mobile.png)
 
 ## 5. PA3 Review Checklist
 

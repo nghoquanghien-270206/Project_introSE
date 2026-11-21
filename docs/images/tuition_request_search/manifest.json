@@ -392,7 +392,7 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": true,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "Current PA3 applications integration entries"
     },
     {
       "file": "account_menu.png",
@@ -735,7 +735,7 @@
       "referencedByCurrentPa3Spec": true,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "Current PA3 applications integration entries"
     },
     {
       "file": "class_details_desktop.png",
@@ -756,6 +756,26 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": true,
       "evidenceStatus": "Current PA3 public class field update"
+    },
+    {
+      "file": "applications_selected_desktop.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+      "fullPage": true,
+      "width": 1440,
+      "height": 1000,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": true,
+      "evidenceStatus": "Current PA3 applications integration entries"
+    },
+    {
+      "file": "applications_selected_mobile.png",
+      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+      "fullPage": true,
+      "width": 390,
+      "height": 906,
+      "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
+      "referencedByCurrentPa3Spec": true,
+      "evidenceStatus": "Current PA3 applications integration entries"
     }
   ],
   "pa3ScopedVerification": {
@@ -1416,8 +1436,8 @@
       "Class Board",
       "My Applications"
     ],
-    "embeddedImages": 19,
-    "embeddedMobileImages": 9,
+    "embeddedImages": 21,
+    "embeddedMobileImages": 10,
     "pa3": "Use-case specifications and local UI mockup",
     "pa4": "Production frontend, backend and database implementation"
   },
@@ -1563,5 +1583,39 @@
     ],
     "runtimeErrors": [],
     "privacy": "Only public street name, district and area are projected. The separate full address is excluded from board cards and details. No contact field/action is present. Free text uses mockup prompts; production privacy enforcement belongs to PA4."
+  },
+  "applicationIntegrationEntryVerification": {
+    "date": "2026-11-21",
+    "featureCaseCount": 32,
+    "shots": [
+      {
+        "file": "tutor_applications.png",
+        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "width": 1440
+      },
+      {
+        "file": "applications_mobile.png",
+        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "width": 390
+      },
+      {
+        "file": "applications_selected_desktop.png",
+        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "width": 1440
+      },
+      {
+        "file": "applications_selected_mobile.png",
+        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "width": 390
+      }
+    ],
+    "checks": [
+      "Unselected Pending application has View Class only.",
+      "Selected Pending application shows disabled Schedule Reporting and Payment entries beside View Class, with integration explanation.",
+      "No new form, schedule, payment or assignment is performed.",
+      "Selected application persists across class navigation and sample role switch without duplication.",
+      "No horizontal overflow at 390, 768, 1024 and 1440 px."
+    ],
+    "runtimeErrors": []
   }
 }
