@@ -19,7 +19,7 @@ A learner posts a Grade 9 mathematics class. Minh and Lan apply. The learner cho
 
 **Policy precedence for this revision:** The fee rules below replace the older unrestricted "30% prepaid / 35% postpaid" wording in the cited Vision and Proposal. The launch offer is time-limited, and postpaid contact release requires a reconciled deposit. Those shared documents and diagrams must be synchronized before the requirements baseline is approved; they must not be used to bypass this revision's deposit and deadline rules.
 
-**References:** Shared Use-Case Model §§3 and 5.4, Use-Case Diagrams §§4.3–4.4, Vision Document §§5.1.4–5.1.7 and 5.2.2, Project Proposal §4.6, [shared UI/UX guidelines](shared-ui-ux-guidelines.md), [shared prototype reviewer guide](shared-ui/README.md), [shared interaction prototype](prototype-shared-ui-ux.html), and the UC-11 handoff in the [Tutor Profile and Schedule specification](tutor-profile-and-schedule-specifications.md).
+**References:** Shared Use-Case Model §§3 and 5.4, Use-Case Diagrams §§4.3–4.4, Vision Document §§5.1.4–5.1.7 and 5.2.2, Project Proposal §4.6, [shared UI/UX guidelines](shared-ui-ux-guidelines.md), [shared prototype reviewer guide](shared-ui/README.md), [shared interaction prototype](prototype-shared-ui-ux.html), and the UC-11 handoff in the [Tutor Profile and Schedule specification](tutor-profile-academic-verification-and-schedule-specifications.md).
 
 ## Shared interface and access requirements
 ### Shared visual foundation and layout ownership

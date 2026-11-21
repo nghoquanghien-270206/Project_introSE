@@ -1,4 +1,4 @@
-# Tutor Profile & Registered Teaching Schedule Use-Case Specifications
+# Tutor Profile, Academic Verification & Schedule Use-Case Specifications
 **Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển  · **Editor:** Nguyễn Trần Trọng Nhân
 
 ## Shared Requirements for These Use Cases
@@ -81,7 +81,7 @@ The prototype is a local simulation of UC-07 to UC-11 and reuses shared presenta
 - **Success** One complete application or update revision is recorded as **Pending** and available to authorized Administrators. An existing approved verification is tracked separately during update review.
 - **Failure** A confirmed unsuccessful save adds no application to the review queue. The last recorded application remains available. An unknown outcome stays unresolved until checked; the UI must not assert that no record exists merely because the response was lost.
 
-**Special requirements** Only the applicant and authorized Administrators may access submitted credentials (NFR-10). **Họ và tên theo CCCD** is private declared identity for review, not the account display name. The latter is read-only input from the Auth/account owner (Hiển) and remains the source for the header and displayed Tutor name. Submission, correction or approval of an application never updates the account name or avatar. No gender field is collected by the current approved form.
+**Special requirements** Only the applicant and authorized Administrators may access submitted credentials (NFR-10). **Họ và tên theo CCCD** is private declared identity for review, not the account display name. The latter is read-only input from the Auth/account owner (Hiển) and remains the source for the header and displayed Tutor name. Submission, correction or approval of an application never updates the account name or avatar. **Giới tính** is collected in step 1 as optional application information: **Nam**, **Nữ**, **Khác**, or **Không muốn chia sẻ**; an empty value displays **Chưa cung cấp**. It is preserved when navigating steps and reopening the application, and appears in the final review, submitted receipt and authorized Admin review. It does not modify the Auth account or become public profile data. Gender is not an eligibility condition.
 
 **Prototype screens**
 
@@ -91,7 +91,7 @@ The following screenshots show one sample application progressing through all fi
 
 **Step 1/5 · Personal and academic information**
 
-Declared full name matching the CCCD, application contact information, applicant group, institution and academic/professional details. The account display name is supplied by Auth and shown read-only; submitting an application does not change it.
+Declared full name matching the CCCD, optional gender, application contact information, applicant group, institution and academic/professional details. The account display name is supplied by Auth and shown read-only; submitting an application does not change it.
 
 ![Step 1 of 5 — Personal and academic information, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-01-desktop.png)
 
@@ -216,7 +216,7 @@ All entered details and each evidence category with its files directly underneat
 
 Accepted files are PDF, PNG and JPG/JPEG, at most **10 MB per file** (10 × 1024 × 1024 bytes). Empty, unreadable, unsupported and oversized files produce errors next to the affected category. Required categories are checked again when the applicant group or experience declaration changes, and at submission. Selecting a replacement file does not remove the existing attachment until the replacement passes validation.
 
-Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)](tutor-verification-guidelines.pdf). This system document explains required documents, file requirements, private access, review, correction and update rules; its A4 page count follows the content length.
+Applicants can open [Quy định nộp hồ sơ gia sư của hệ thống (PDF)](../policies/tutor-application-policy.pdf). This system document explains required documents, file requirements, private access, review, correction and update rules; its A4 page count follows the content length.
 
 **Prototype screens**
 
@@ -427,10 +427,12 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 | Field group | Publication rule |
 |---|---|
 | Desired hourly tuition, teaching format and effective teaching area (`rate`, `formats`, `areas`) | Publish after a valid save, including when the same save contains reviewed fields. Online-only teaching has no effective area; its retained draft choice is inactive. |
-| Subjects, grades/levels, teaching experience, introduction, methods and strengths (`subjects`, `levels`, `experience`, `introduction`, `methods`, `strengths`) | Save as a pending revision. The last approved values remain public until Admin approval. This also applies when only introduction, methods or strengths are edited. |
+| Applicant group (through credential update), subjects, grades/levels, teaching experience, introduction, methods and strengths (`subjects`, `levels`, `experience`, `introduction`, `methods`, `strengths`) | Save as a pending revision. The last approved values remain public until Admin approval. This also applies when only introduction, methods or strengths are edited. |
 
 - The final review and Admin comparison include every changed reviewed field. Approval publishes all reviewed fields from the approved revision before clearing it. It must not copy an old snapshot of `rate`, `formats` or `areas` over a later valid immediate-field save. Rejection preserves the approved public values and current verification, with recorded feedback. The same table applies to both a single-field save and a mixed save; no parallel field list may redefine it.
 - New-subject evidence can be added to the same pending revision through a private supplement action, using the UC-07.1 file rules (PDF, PNG, JPG/JPEG, maximum 10 MB/file). The supplement updates the revision version and becomes available to Admin under UC-09. Admin reviews the new-subject evidence before approval. Supplements do not publish the new subject or create a second pending revision.
+- Applicant group is published from the latest approved verification only. UC-07 retains a proposed group privately; UC-08 displays its update status separately. UC-09 compares and approves the proposed group and its required evidence. Pending or rejected updates never change the public group. Account identity remains owned by Auth.
+- Evidence supplementation follows the same uncertain-outcome protocol as profile saving: preserve selected files and the operation reference, check the recorded result before retry, and apply a confirmed supplement exactly once. Only confirmed storage advances the visible revision version. Recheck ownership and revision before applying a result; an unresolved result must not show success or permit duplicate upload.
 - Credential replacement starts an update application through UC-07 and UC-07.1, reviewed through UC-09. UC-08 displays current verification and update status separately.
 - At most one update is pending per Tutor in this flow. Teaching edits and credential replacement share its latest submitted teaching snapshot and private evidence. Reopening either entry point preserves that snapshot; saving one must not erase changes submitted through the other. The effective public profile, submitted revision and unsaved editor draft are distinct. A successful credential-update submission applies valid immediate fields, while all six reviewed fields remain pending under the same table.
 - Existing valid Verified Tutor eligibility continues during update review. Rejecting an update preserves the approved decision and records feedback. Approval publishes the reviewed revision.
@@ -551,42 +553,44 @@ Sau khi Admin phê duyệt, hồ sơ công khai hiển thị cả phương pháp
 
 </details>
 
-## UC-11 / TUT-05 · View Registered Teaching Schedule
+## UC-11 / TUT-05 · View Calendar
 
 **Actors** Verified Tutor in Tutor Mode.
 
-**Description** Manage the view of teaching schedules already registered on the website. Under the agreed Tutor scope, a record for the **30% plan** appears as **Lịch học chính thức**; a record for the **35% plan** appears as **Lịch học thử**. The calendar and mobile list show the same authorized records. The plan and schedule status are supplied with the registered record; this use case does not calculate fees, verify payment or create a registration.
+**Description** Read recorded lessons and published Learner availability. Learners choose **Lịch cố định** or **Lịch sắp xếp sau**. Payment plans are always **Trả trước · 30%** or **Trả sau · 35%**. Payment plan, scheduling mode, lesson type (trial/official) and recorded status are independent. Postpaid classes can contain official lessons after continuation; never infer lesson type from a percentage.
 
-**Preconditions** Signed in, verified and in Tutor Mode, authorized to read the registered schedules. An empty calendar is valid. No current class application, minimum availability count or separate Tutor free/busy calendar is required to open it.
+**Preconditions** Signed in, verified, in Tutor Mode and authorized to read the records. Empty calendars are valid; no minimum number of available days, application or private Tutor availability calendar is required to open the view.
 
 **Basic flow**
 
-1. Open **Lịch học**. TutorBridge loads the Tutor's registered records and shows the current period in Asia/Ho_Chi_Minh (UTC+7).
-2. Show the subject/class, Learner, date, start/end time, teaching format, registered plan, schedule type and recorded status. Use **Lịch học chính thức · Gói 30%** and **Lịch học thử · Gói 35%**; do not infer confirmation or payment success from the percentage alone.
-3. The Tutor changes the week or switches between calendar and list, then opens **Xem chi tiết** for a registered record. The detail remains read-only and identifies the original record and its status.
-4. If a 35% trial record includes an original submitted option set, display it read-only, including expired options marked unavailable. A handoff to the booking owner preserves the registered record reference and the full original set, not only the currently usable options. The receiving module revalidates its own permitted actions. The local prototype emits a reviewer-only handoff indication, not a booking decision.
+1. Open **Lịch học**. Load authorized records in Asia/Ho_Chi_Minh (UTC+7), with week and list views.
+2. For fixed schedules, display the recorded teaching days and times. For arrange-later classes without a recorded schedule report, display every Learner-published availability window in the displayed period, for both payment plans. Label them **Giờ rảnh của người học · Cần sắp xếp lịch trong vòng 24 giờ**. These windows are not booked lessons; do not reduce them to two options or count them as purchased sessions.
+3. Display the reporting deadline supplied by UC-17, not a new 24-hour timer starting on page load. Open a record to inspect its class, Learner, time, scheduling mode, payment plan and lesson type.
+4. An eligible **Báo lịch đã thống nhất** action hands class context, original published availability and reporting deadline to UC-17 / CONF-01 **Report Schedule & Confirm Class Assignment**, including UC-17a **Report Teaching Schedule & First Trial Date**. UC-17 owns permissions, the reporting form, persistence and notifications. UC-11 does not choose proposed options or require Learner confirmation.
+5. After the data source confirms a successful schedule report, replace that class's availability windows with the recorded agreed schedule, using the same presentation as fixed schedules. Keep other classes unchanged. Reporting does not itself confirm continuation, payment or assignment; retain the actual trial/official type of each lesson.
 
 **Alternative flows**
 
-- **1a · No records in the chosen week.** Show **Chưa có lịch học trong tuần này** and allow another week or **Hôm nay**. Do not substitute class applications or sample results for a failed read.
-- **1b · Loading fails.** Display an actionable error and **Thử lại**; do not imply that registered schedules were removed.
-- **1c · Session expires or access is denied.** Withhold private records and delegate sign-in or show access denial through the shared contract.
-- **2a · Registered plan/type is missing.** Show **Chưa có phân loại / Chưa có thông tin gói** and require the data source to resolve it. Do not default an unknown record to 30% or 35%.
-- **3a · Record is no longer available.** Show **Không tìm thấy lịch học** and return to the registered calendar.
-- **4a · A submitted option expires.** Keep the original option in the read-only set and label it unavailable. Preserve both original options in any handoff; availability filtering must not erase the submitted context. Tutor does not offer editing, a second option submission or replacement scheduling.
+- **1a · Empty period.** Show **Chưa có lịch học trong tuần này**, with period navigation.
+- **1b · Retrieval fails.** Show an error and retry; never substitute demo records for a failed production read.
+- **1c · Session expires/access denied.** Withhold private records and delegate to Auth.
+- **2a · Missing type, plan or deadline.** Show unavailable information explicitly; do not infer a type from fees or invent a deadline. Contact the source module to resolve incomplete data.
+- **3a · Record unavailable.** Show **Không tìm thấy lịch học** and return to the calendar.
+- **4a · Report failed or outcome unknown.** Keep the last confirmed calendar data. Reconcile through UC-17 before treating the report as recorded; do not prematurely replace availability.
+- **4b · Reporting deadline passed.** Show the supplied deadline as overdue. UC-17 decides permitted follow-up; viewing alone never cancels or assigns a class.
 
-**Postconditions** The Tutor sees their registered official/trial schedules and details, or an empty/error/access response. Viewing, navigating or handing off context creates no registration, booking, payment, cancellation or attendance record.
+**Postconditions** The Tutor sees authorized calendar/availability information or an empty/error/access response. No booking, reporting, payment, cancellation or attendance mutation is performed by UC-11.
 
 **Special requirements and ownership**
 
-- Only the registered schedule viewer and its read-only detail belong to this prototype. **Ứng tuyển của tôi**, class board, messages and transactions remain outside Tutor ownership and have no local page or action implementation here. Shared header labels may remain disabled until their owners supply navigation; do not redirect them to a generic home/marketplace as a substitute.
-- The booking owner controls time selection, Learner confirmation and eligible cancellation. Tutor does not implement those screens or mutation handlers. The confirmed two-option/one-submission rule and the unresolved different-day condition remain external input contracts; this calendar does not invent or change them.
-- A recorded cancellation remains visibly canceled. Plan/type, appointment status and payment status are separate facts. Regular/recurring records must come from the registration source rather than an invented Tutor availability editor.
-- Preserve the shared header, keyboard access, readable status labels and the same records on desktop/mobile. Account-mode switching remains supplied by Auth.
+- Read-only handoff data includes class/record reference, fixed/arrange-later mode, published availability, recorded agreed sessions, actual lesson type, payment plan, status and UC-17 reporting deadline. These are semantic requirements, not new backend enum or API definitions.
+- Forms for reporting, payment and confirmation belong to their owners. No local applications, class board, messaging, transaction, home or Auth interfaces are implemented.
+- Preserve shared typography, header, responsive views and keyboard navigation. No Tutor free/busy editor, rescheduling or two-option booking workflow.
+- The agreed fee rule here is prepaid 30% / postpaid 35%. The dated prepaid-35% passage remaining in Model/Vision needs separate correction by its owner; this specification follows the user's latest confirmed rule.
 
 **Current prototype walkthrough**
 
-Open `#/calendar`, inspect a 30% official record and a 35% trial record through `#/lesson/{id}`, change weeks and check empty/error/access states. Check the read-only original trial options and context handoff if supplied. No screenshots are taken or updated in this revision. Earlier trial-only calendar/application images remain in the asset directory as historical files and are not the screen contract for this UC.
+Open `#/calendar` in the Tutor fixture. Compare fixed official prepaid, postpaid trial and postpaid official lessons. Both plans also have arrange-later classes showing all published availability and a deadline, plus separate already-reported fixtures rendered as recorded sessions. Reviewer-only handoff reports the UC-17 boundary; no reporting form or fake successful submission is implemented. These are local sample records, not production integration. Check missing records, empty/error/access states and desktop/mobile layouts. No screenshots are created or updated.
 
 ## Tutor-owned form and profile presentation
 
