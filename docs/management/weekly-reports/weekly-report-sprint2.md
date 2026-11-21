@@ -16,7 +16,7 @@ None
     * To-do Tasks
         * B3. Mermaid Workflow Diagrams: Use Mermaid syntax to draw 1-2 workflow diagrams visually representing the most critical user actions.
         * B4. Non-Functional Requirements & Metrics: Define quantifiable non-functional requirements (e.g., page load time < 2s, support 100 concurrent users) instead of using vague terminology.
-        * C2. Spec Kit Training Evidence: Collect screenshots as evidence that all team members have watched and completed the Spec Kit training.
+        * C2. Spec Kit Training Summary: Collect screenshots or study logs as evidence that all team members have watched and completed the Spec Kit training.
 
     * Issues/Obstacles
         * Having difficulty visualizing and structuring the workflows to create clear Mermaid diagrams.
@@ -97,7 +97,7 @@ None
 
       * Task B4 (Non-Functional Requirements & Metrics): Defined quantifiable non-functional requirements (page load time < 2s, support 100 concurrent users, secure token handling).
 
-    * Task C2 (Spec Kit Training Evidence): Collected study screenshots from all 4 team members confirming completion of the Spec Kit tutorials.
+    * Task C2 (Spec Kit Training Summary): Collected study screenshots and training logs from all 4 team members confirming completion of the Spec Kit tutorials.
 
     * To-do Tasks
         * None.
@@ -182,8 +182,6 @@ Sprint Review: All tasks planned for PA2 have been successfully completed, revie
 Key Deliverables Achieved: The team finalized the Project Plan (Schedule, Roles, Risk Management, Build Plan), drafted the full Vision Document (Positioning, Features, Diagrams, NFRs), initialized Spec Kit inside /src, and gathered complete self-training evidence along with the AI Usage Report.
 
 Next Steps: Package the final deliverables into the required zip format for submission and conduct Sprint 3 Planning to prepare for Use Case detailing and the first implementation increment via Spec Kit.
-
----
 
 ## Task Assignment & Scrum Board Evidence
 
