@@ -183,9 +183,9 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
 
 <button id="show-review" class="review-reopen" type="button" hidden>Menu mô phỏng</button>
 <header id="header" class="header"></header>
-<aside id="review" class="demo-panel" aria-label="Menu mô phỏng dành cho người kiểm tra"><div class="container"><details id="demo-menu"><summary>Menu mô phỏng · Chọn tình huống để kiểm tra</summary><p class="secondary">Mỗi tình huống đã có sẵn tài khoản, màn hình và dữ liệu phù hợp. Không cần tự ghép các bộ chọn. PA3 chỉ gồm đặc tả và mô phỏng giao diện. Dữ liệu mẫu nằm trong bộ nhớ; không có xác thực, thanh toán hay gửi email thật. Frontend, backend và database được triển khai ở PA4.</p><div class="demo-picker"><div class="field"><label for="demo-case">Tình huống mẫu</label><select id="demo-case"></select></div><button type="button" class="button" id="demo-reset">Chạy lại tình huống</button><button type="button" class="button" id="demo-next">Tình huống kế tiếp</button><button id="hide-review" class="button ghost" type="button">Ẩn menu mô phỏng</button></div><section id="demo-instructions" aria-live="polite"></section><p class="secondary demo-scope">Phạm vi: tìm/lọc gia sư, hồ sơ công khai, yêu cầu học, lịch mong muốn và hàng đợi ứng viên. Không mô phỏng trang chủ, xác thực, tài khoản, lịch học, tin nhắn, giao dịch hoặc quản trị của thành viên khác. Chọn tình huống khác sẽ bắt đầu một bộ dữ liệu mới.</p></details></div></aside>
+<aside id="review" class="demo-panel" aria-label="Menu mô phỏng dành cho người kiểm tra"><div class="container"><details id="demo-menu"><summary>Menu mô phỏng · Chọn tình huống để kiểm tra</summary><p class="secondary">Mỗi tình huống đã có sẵn tài khoản, màn hình và dữ liệu phù hợp. Không cần tự ghép các bộ chọn. PA3 chỉ gồm đặc tả và mô phỏng giao diện. Dữ liệu mẫu nằm trong bộ nhớ; không có xác thực, thanh toán hay gửi email thật. Frontend, backend và database được triển khai ở PA4.</p><div class="demo-picker"><div class="field"><label for="demo-case">Tình huống mẫu</label><select id="demo-case"></select></div><button type="button" class="button" id="demo-reset">Chạy lại tình huống</button><button type="button" class="button" id="demo-next">Tình huống kế tiếp</button><button id="hide-review" class="button ghost" type="button">Ẩn menu mô phỏng</button></div><section id="demo-instructions" aria-live="polite"></section><p class="secondary demo-scope">Phạm vi: tìm/lọc gia sư, hồ sơ công khai, yêu cầu học, lịch mong muốn và hàng đợi ứng viên. Giữ đầy đủ header, menu, chuyển chế độ và Tài khoản theo UI chung. Các mục của thành viên khác là điểm chuyển tiếp để ghép prototype, không có nội dung nghiệp vụ riêng trong bản này. Chọn tình huống khác sẽ bắt đầu một bộ dữ liệu mới.</p></details></div></aside>
 <main id="main" class="container main" tabindex="-1"></main>
-<footer class="footer"><div class="container footer-inner"><span class="brand small">TutorBridge</span><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
+<footer class="footer"><div class="container footer-inner"><a class="brand small" href="#/">TutorBridge</a><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p><a class="button ghost" href="#/support">Hỗ trợ</a></div></footer>
 <div id="overlay-root"></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script id="tutorbridge-app">
 /* Anh Vo's standalone review prototype. No API, credentials, payment or email.
@@ -342,7 +342,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     "route": "/requests",
     "params": {},
     "steps": "Mở yêu cầu, xem ứng viên hoặc chọn Đăng yêu cầu học.",
-    "expected": "Chỉ có yêu cầu học và các thao tác thuộc phạm vi người học; không có lịch hay giao dịch."
+    "expected": "Nội dung chỉ thể hiện yêu cầu học của người học; các mục chung khác trong menu dẫn tới điểm chuyển tiếp."
   },
   {
     "id": "request-new",
@@ -633,27 +633,39 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   if(activeDemoId){openedDemoIds.add(activeDemoId);try{sessionStorage.setItem('tutorbridge-pa3-feature-cases-v2',JSON.stringify([...openedDemoIds]));}catch{}}
 
 
-  const roles = ['learner','tutor'];
+  const roles = ['guest','learner','applicant','tutor','admin','loading','expired'];
   const state = {
     role:roles.includes(q.get('role'))?q.get('role'):'learner', mode:q.get('role')==='tutor'?'tutor':'learner',
-    verified:true, scenario:q.get('state') || 'ready', path:'/', query:new URLSearchParams(),
+    verified:!['guest','applicant','loading','expired'].includes(q.get('role')),  scenario:q.get('state') || 'ready', path:'/', query:new URLSearchParams(),
     account:false,mobile:false,filters:{subject:'all',grade:'all',gender:'all',school:'all',area:'all',budget:'all',sort:'rating'},page:1,
     draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),
     calendarWeek:0,modal:null,searchScroll:0,unknown:false,authEmail:'',authError:'',epoch:0,busy:false,toastTimer:null
   };
-  const signed=()=>roles.includes(state.role);
-  const isTutor=()=>state.role==='tutor';
-  const isLearner=()=>state.role==='learner';
-  // Only feature-owned destinations are interactive in this PA3 mockup.
-  const navConfig={learner:[['Tìm gia sư','/tutors'],['Yêu cầu học của tôi','/requests']],tutor:[['Bảng tin lớp','/classes'],['Ứng tuyển của tôi','/applications']]};
+  const signed=()=>['learner','applicant','tutor','admin'].includes(state.role);
+  const isTutor=()=>signed()&&state.verified&&state.mode==='tutor'&&state.role!=='admin';
+  const isLearner=()=>signed()&&state.mode==='learner'&&state.role!=='admin';
+  // Shared shell stays complete; only owned feature routes have working content.
+  const navConfig = {
+    public:[['Trang chủ','/'],['Tìm gia sư','/tutors'],['Bảng tin lớp','/classes']],
+    learner:[['Tìm gia sư','/tutors'],['Yêu cầu học của tôi','/requests'],['Lịch học','/calendar'],['Tin nhắn','/messages']],
+    tutor:[['Bảng tin lớp','/classes'],['Ứng tuyển của tôi','/applications'],['Lịch học','/calendar'],['Tin nhắn','/messages'],['Giao dịch','/transactions']],
+    admin:[['Xác minh gia sư','/admin'],['Giao dịch','/admin/transactions'],['Tranh chấp và hoàn phí','/admin/disputes']]
+  };
   const isActive = path => path==='/'?state.path==='/':path==='/tutors'?state.path.startsWith('/tutors'):path==='/requests'?state.path.startsWith('/requests'):state.path===path;
   function navLinks() {
-    const area=state.role;
+    const area = state.role==='admin'?'admin':signed()?state.mode:'public';
     return navConfig[area].map(([label,path])=>`<a class="nav-link" href="#${path}" ${isActive(path)?'aria-current="page"':''}>${label}</a>`).join('');
   }
-  function identity(){return '<div class="row"><span class="avatar" aria-hidden="true">AV</span><span class="secondary">'+(isTutor()?'Gia sư':'Người học')+' · Ức Nguyễn Anh Võ</span></div>';}
+  function identity(mobile=false) {
+    if(state.role==='loading')return '<div class="header-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"></div>';
+    if(!signed())return button('Đăng nhập','signin','primary');
+    const modes=state.role==='admin'?'':`<div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" data-action="mode-learner" aria-pressed="${state.mode==='learner'}">Người học</button><button type="button" data-action="mode-tutor" aria-pressed="${state.mode==='tutor'}">Gia sư</button></div>`;
+    const menu=`<div class="account-full stack"><strong>Ức Nguyễn Anh Võ</strong><span class="secondary">${state.role==='admin'?'Quản trị viên':state.mode==='tutor'?'Chế độ Gia sư':'Chế độ Người học'}</span></div>${link('Thông tin tài khoản','/account','ghost')}${state.role==='admin'?link('Quản trị','/admin','ghost'):link('Hồ sơ gia sư','/tutor/profile','ghost')+link('Trạng thái xác minh','/verification','ghost')}${button('Đăng xuất','signout','ghost')}`;
+    if(mobile)return modes+menu;
+    return modes+`<div class="account"><button class="button ghost account-trigger" type="button" data-action="account" aria-controls="account-menu" aria-expanded="${state.account}"><span class="avatar" aria-hidden="true">AV</span><span class="account-name">Tài khoản</span>${icon('chevron')}</button><div class="dropdown" id="account-menu" ${state.account?'':'hidden'}>${menu}</div></div>`;
+  }
   function header() {
-    $('#header').innerHTML=`<div class="container header-inner"><span class="brand" aria-label="TutorBridge"><span class="brand-mark">${icon('book')}</span>TutorBridge</span><nav class="desktop-nav" aria-label="Điều hướng chính">${navLinks()}</nav><div class="identity">${identity()}</div><button type="button" class="icon-button menu-trigger" data-action="mobile" aria-label="Menu" aria-controls="mobile-menu" aria-expanded="${state.mobile}">${icon('menu')} Menu</button></div><div class="container mobile-menu" id="mobile-menu" ${state.mobile?'':'hidden'}><nav aria-label="Điều hướng thu gọn">${navLinks()}</nav><div class="identity-mobile">${identity(true)}</div></div>`;
+    $('#header').innerHTML=`<div class="container header-inner"><a class="brand" href="#/" aria-label="TutorBridge · Trang chủ"><span class="brand-mark">${icon('book')}</span>TutorBridge</a><nav class="desktop-nav" aria-label="Điều hướng chính">${navLinks()}</nav><div class="identity">${identity()}</div><button type="button" class="icon-button menu-trigger" data-action="mobile" aria-label="Menu" aria-controls="mobile-menu" aria-expanded="${state.mobile}">${icon('menu')} Menu</button></div><div class="container mobile-menu" id="mobile-menu" ${state.mobile?'':'hidden'}><nav aria-label="Điều hướng thu gọn">${navLinks()}</nav><div class="identity-mobile">${identity(true)}</div></div>`;
     applyTextZoom();fitHeader();
   }
   // Reviewer-only text enlargement: preserve each element's real base size,
@@ -755,7 +767,70 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     return title('Ứng tuyển của tôi','Theo dõi các đơn đã gửi. Mỗi đơn chỉ được gửi một lần.')+(dataState('đơn ứng tuyển')||(state.applications.size?`<div class="stack-lg">${[...state.applications].map(id=>{const c=classes.find(c=>c.id===id)||{id,area:state.published?.format==='Online'?'Online':state.published?.district||'',subject:state.published?.subject||'Lớp học',grade:state.published?.grade||'',rate:Number(state.published?.budget||0)};return `<article class="panel stack"><div class="between"><h2>${c.subject} · ${c.grade}</h2>${badge('Đang chờ','warning')}</div><p class="secondary">${c.id} · ${c.area}</p>${link('Xem lớp học','/classes/'+id)}</article>`;}).join('')}</div>`:empty('Bạn chưa gửi đơn ứng tuyển','Khám phá lớp học và gửi đơn khi tìm thấy lớp phù hợp.',link('Xem bảng tin lớp','/classes','primary'))));
   }
   function privateRule(){if(state.path.startsWith('/requests'))return 'learner';if(state.path==='/applications')return 'tutor';return null;}
-  function renderPage(){const rule=privateRule();if(rule&&state.role!==rule)return title('Chọn tình huống phù hợp')+empty('Màn này dùng tài khoản '+(rule==='learner'?'Người học':'Gia sư'),'Dùng Menu mô phỏng để chọn tình huống với tài khoản mẫu phù hợp.');if(state.path==='/tutors')return search();if(state.path.startsWith('/tutors/'))return profile(tutors.find(t=>t.id===state.path.split('/')[2]));if(state.path==='/classes')return board();if(state.path.startsWith('/classes/'))return board(state.path.split('/')[2]);if(state.path==='/requests/new')return requestForm();if(state.path==='/requests/REQ-104/applications')return queue();if(state.path==='/requests')return requests();if(state.path==='/applications')return applications();return title('Nội dung ngoài phạm vi prototype')+empty('Chỉ minh họa bốn phần công việc của Anh Võ','Tìm gia sư, Yêu cầu học của tôi, Bảng tin lớp và Ứng tuyển của tôi.',link('Tìm gia sư','/tutors','primary'));}
+  const sharedDestinations={
+  "/": [
+    "Trang chủ",
+    "Trang chủ công khai"
+  ],
+  "/sign-in": [
+    "Đăng nhập",
+    "Xác thực"
+  ],
+  "/register": [
+    "Tạo tài khoản",
+    "Xác thực"
+  ],
+  "/account": [
+    "Thông tin tài khoản",
+    "Quản lý tài khoản"
+  ],
+  "/tutor/profile": [
+    "Hồ sơ gia sư",
+    "Hồ sơ và xác minh gia sư"
+  ],
+  "/verification": [
+    "Trạng thái xác minh",
+    "Hồ sơ và xác minh gia sư"
+  ],
+  "/calendar": [
+    "Lịch học",
+    "Lịch học"
+  ],
+  "/messages": [
+    "Tin nhắn",
+    "Nhắn tin"
+  ],
+  "/transactions": [
+    "Giao dịch",
+    "Thanh toán và giao dịch"
+  ],
+  "/admin": [
+    "Quản trị",
+    "Quản trị"
+  ],
+  "/admin/transactions": [
+    "Giao dịch",
+    "Quản trị"
+  ],
+  "/admin/disputes": [
+    "Tranh chấp và hoàn phí",
+    "Quản trị"
+  ],
+  "/support": [
+    "Hỗ trợ",
+    "Hỗ trợ"
+  ]
+};
+  const ownsRoute=p=>/^\/(tutors|requests|classes|applications)(\/|$)/.test(p);
+  function sharedHandoff(){const [label,area]=sharedDestinations[state.path];return title(label)+empty('Điểm chuyển tiếp · '+area,'Mục này được giữ trong khung điều hướng chung. Nội dung sẽ nối với prototype của thành viên phụ trách khi nhóm ghép chung; bản này chỉ thể hiện phần công việc của Anh Võ.',link('Quay lại phần đang xem',state.returnFeature||(isTutor()?'/classes':'/tutors'),'primary'));}
+  function renderPage(){
+    if(sharedDestinations[state.path])return sharedHandoff();
+    const rule=privateRule();
+    if(state.role==='loading'&&rule)return title('Đang kiểm tra phiên đăng nhập…')+notice('Vui lòng chờ','Nội dung riêng tư chưa được hiển thị.');
+    if(rule&&!signed())return title('Cần đăng nhập để tiếp tục')+empty('Nội dung dành cho tài khoản đã đăng nhập','Phần xác thực được cung cấp bởi prototype phụ trách; bản này giữ điểm chuyển tiếp.',link('Đến Đăng nhập','/sign-in','primary'));
+    if(rule&&(rule==='learner'?!isLearner():!isTutor()))return title('Chọn ngữ cảnh phù hợp')+empty('Màn này dùng tài khoản '+(rule==='learner'?'Người học':'Gia sư'),'Chọn chế độ phù hợp trên khung chung hoặc dùng Menu mô phỏng.');
+    if(state.path==='/tutors')return search();if(state.path.startsWith('/tutors/'))return profile(tutors.find(t=>t.id===state.path.split('/')[2]));if(state.path==='/classes')return board();if(state.path.startsWith('/classes/'))return board(state.path.split('/')[2]);if(state.path==='/requests/new')return requestForm();if(state.path==='/requests/REQ-104/applications')return queue();if(state.path==='/requests')return requests();if(state.path==='/applications')return applications();return title('Không tìm thấy trang')+link('Tìm gia sư','/tutors','primary');
+  }
   function render(focus=true) {
     $('#main').innerHTML=(state.unknown&&state.path!=='/requests/new'?`<div class="form-notice">${notice('Yêu cầu YC-105 cần kiểm tra trạng thái','Kết quả gửi chưa được xác định. Hãy kiểm tra trước khi gửi lại.','warning')}${link('Kiểm tra yêu cầu đang gửi','/requests/new','ghost')}</div>`:'')+renderPage();header();syncReviewer();
     if(focus)$('#main').focus({preventScroll:true});
@@ -765,6 +840,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   }
   function navigate(path,{discard=false,replace=false}={}) {
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&!path.startsWith('/requests/new')&&!discard){askDiscard(()=>navigate(path,{discard:true,replace}));return;}
+    if(ownsRoute(state.path))state.returnFeature=state.path;
     closeDialog(false);state.account=false;state.mobile=false;
     if(state.path==='/tutors')state.searchScroll=scrollY;
     if(replace){history.replaceState(null,'','#'+path);route();}else if(location.hash==='#'+path){route();}else location.hash=path;
@@ -774,7 +850,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     const previous=state.path+(state.query.size?'?'+state.query.toString():'');
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&raw!==previous){history.replaceState(null,'','#'+previous);askDiscard(()=>navigate(raw,{discard:true}));return;}
     const u=new URL(raw.startsWith('/')?raw:'/',location.origin==='null'?'http://prototype.local':location.origin);
-    state.path=u.pathname==='/'?'/tutors':u.pathname;state.query=u.searchParams;state.mobile=false;state.account=false;
+    state.path=u.pathname;state.query=u.searchParams;state.mobile=false;state.account=false;
     render();window.scrollTo(0,state.path==='/tutors'?state.searchScroll:0);
   }
   let focusReturn=null;
@@ -793,6 +869,12 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   function askDiscard(proceed) {
     state.discardAction=proceed;
     openDialog('Bỏ thay đổi chưa lưu?','<p>Nội dung yêu cầu chưa được đăng. Nếu rời trang, bản nháp trong phiên này sẽ bị xóa.</p>',button('Tiếp tục chỉnh sửa','keep-editing','primary')+button('Bỏ thay đổi','discard','destructive'));
+  }
+  function changeMode(mode) {
+    if(!signed()||state.role==='admin')return;
+    if(mode==='tutor'&&!state.verified){openDialog('Cần xác minh gia sư','<p>Hoàn tất hồ sơ và chờ phê duyệt trước khi dùng chế độ Gia sư.</p>',link('Hồ sơ gia sư','/tutor/profile','primary')+link('Trạng thái xác minh','/verification')+button('Quay lại','close-dialog'));return;}
+    const change=()=>{const old=state.mode;state.mode=mode;state.role=mode==='tutor'?'tutor':state.role==='applicant'?'applicant':'learner';closeDialog(false);if(privateRule()==='learner'&&mode==='learner'||privateRule()==='tutor'&&mode==='tutor')render();else if(old!==mode)navigate(mode==='tutor'?'/classes':'/tutors',{discard:true});else header();};
+    if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&mode!=='learner')askDiscard(()=>{state.draft=freshDraft();state.dirty=false;state.step=1;change();});else change();
   }
   function validate() {
     const d=state.draft;const e={};
@@ -831,9 +913,13 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     const anchor=e.target.closest('a[href^="#/"]');if(anchor){e.preventDefault();navigate(anchor.getAttribute('href').slice(1));return;}
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action;
     if(action==='confirm-demo'){const id=state.nextDemo;closeDialog(false);startDemo(id,true);return;}
+    if(action==='account'){state.account=!state.account;header();if(state.account)$('#account-menu a')?.focus();else $('.account-trigger')?.focus();return;}
     if(action==='mobile'){state.mobile=!state.mobile;header();if(state.mobile)$('#mobile-menu a')?.focus();else $('.menu-trigger')?.focus();return;}
     if(action==='close-dialog'||action==='keep-editing'){closeDialog();return;}
     if(action==='discard'){const f=state.discardAction;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};closeDialog(false);f?.();return;}
+    if(action.startsWith('mode-')){changeMode(action.slice(5));return;}
+    if(action==='signin'){navigate('/sign-in');return;}
+    if(action==='signout'){closeDialog(false);cleanPrivate();state.role='guest';state.verified=false;state.mode='learner';state.scenario='ready';state.account=false;state.mobile=false;state.returnFeature=null;navigate('/',{discard:true});return;}
     if(action==='new-request'){navigate('/requests/new');return;}
     if(action==='reset-filters'){state.filters={subject:'all',grade:'all',gender:'all',school:'all',area:'all',budget:'all',sort:'rating'};state.page=1;state.searchScroll=0;render(false);return;}
     if(action==='remove-filter'){state.filters[b.dataset.key]='all';state.page=1;render(false);return;}

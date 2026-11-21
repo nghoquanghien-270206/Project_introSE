@@ -27,9 +27,9 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 | Outside this feature specification | Boundary used here |
 | --- | --- |
-| Landing page, registration, sign-in/out and personal account management | An authenticated Learner or an approved Tutor is a precondition for the relevant action. The mockup supplies that context through named cases; it does not implement authentication or account screens. |
+| Landing page, registration, sign-in/out and personal account management | An authenticated Learner or an approved Tutor is a precondition for the relevant action. The shared header retains the same role/account/sign-in entries as the other prototypes. Named cases supply the sample context; these entries lead to integration handoffs, not a separate authentication or account implementation. |
 | Tutor onboarding and credential verification | Search/profile screens read public verification badges. Tutor approval is a precondition for application; this artifact does not approve profiles. |
-| Calendar, messaging, schedule reporting, trial coordination, payments, insurance and administration | No screens or actions for these modules. The candidate queue may display an externally recorded In_Trial or Assigned result; it does not create that result. |
+| Calendar, messaging, schedule reporting, trial coordination, payments, insurance and administration | Keep the shared navigation entries and their destinations for later composition. These destinations show a named handoff rather than a feature workflow. The candidate queue may display an externally recorded In_Trial or Assigned result; it does not create that result. |
 | Notifications after selection or official assignment | Specify the event and intended recipient at the interface boundary. Delivery belongs to the notification/assignment workflow; no email is sent by this mockup. |
 
 ## 2. Use-Case Specifications
@@ -181,7 +181,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. Its collapsible Menu mô phỏng has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
 
-Shared typography, colors, spacing, container/form widths and modal behavior are retained. The navigation is deliberately limited to these feature-owned destinations; identity is a static sample context. There are no home, authentication, account, calendar, messaging, transaction or admin screens. Visiting another module's URL produces only an out-of-scope notice. The sample Tutor/Learner context is selected by the demo case, rather than an implemented role-management workflow.
+The shared shell remains complete: logo/home destination, Public/Learner/Tutor/Admin navigation, Learner/Tutor mode control, the far-right Tài khoản menu, and compact mobile navigation follow the shared UI/UX contract. Only the four owned feature areas have business content in this file. Other entries retain their route and display a clearly named integration handoff, ready to be replaced by the owning member’s prototype when composed. A handoff can return to the previous owned screen without implementing that other module. Mode switching changes only the sample display context on the same fixture account; signing out clears private fixture state and shows the shared Guest shell. No real account, authentication or cross-module business operation is performed.
 
 ```mermaid
 flowchart TD
@@ -290,7 +290,7 @@ The list shows a submitted application's recorded status and links back to its c
 
 ## 5. PA3 Review Checklist
 
-* Review all named cases for the four feature areas; inspect normal, empty, validation, failure and uncertain-result states.
+* Review all named cases for the four feature areas; inspect normal, empty, validation, failure and uncertain-result states. Check the complete shared shell separately: consistent menus, sample role/account controls, mobile navigation and clearly marked cross-module handoffs.
 * Check that Lớp 1–12, Đại học and Khác are distinct in both search and request creation, with relevant public fixture data.
 * Check four-week tuition calculations and that available windows are not purchased lessons.
 * Confirm that candidate selection is distinct from official assignment, and application submission is distinct from both.

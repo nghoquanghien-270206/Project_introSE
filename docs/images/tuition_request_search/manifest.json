@@ -110,11 +110,12 @@
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=search&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 2726,
+      "height": 2746,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case search",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "search_sort_salary_asc.png",
@@ -188,7 +189,8 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case profile",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "trial_coordination_handoff.png",
@@ -205,23 +207,25 @@
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-adult&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1311,
+      "height": 1331,
       "interaction": "Open the scoped PA3 case request-adult",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "post_tuition_request_schedule.png",
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1703,
+      "height": 1723,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-fixed",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "schedule_fixed_2_sessions.png",
@@ -261,12 +265,13 @@
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-review&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1212,
+      "height": 1232,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -323,11 +328,12 @@
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue-trial&capture=1",
       "fullPage": true,
       "width": 1440,
-      "height": 1175,
+      "height": 1195,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "candidate_confirm_assigned.png",
@@ -359,7 +365,8 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "tutor_apply_confirmation.png",
@@ -380,7 +387,8 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "account_menu.png",
@@ -532,12 +540,13 @@
       "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
       "fullPage": true,
       "width": 390,
-      "height": 2341,
+      "height": 2393,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-fixed",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "request_outcome_unknown.png",
@@ -623,7 +632,8 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-published",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "candidate_selection_payment_notice.png",
@@ -635,7 +645,8 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "Historical capture; not current PA3 scope evidence"
+      "evidenceStatus": "Historical capture; not current PA3 scope evidence",
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "search_mobile.png",
@@ -644,8 +655,9 @@
       "interaction": "Open the scoped PA3 case adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2865,
-      "referencedByCurrentPa3Spec": true
+      "height": 2917,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "my_requests_mobile.png",
@@ -654,8 +666,9 @@
       "interaction": "Open the scoped PA3 case request-published",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 947,
-      "referencedByCurrentPa3Spec": true
+      "height": 999,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "request_information_mobile.png",
@@ -664,8 +677,9 @@
       "interaction": "Open the scoped PA3 case request-adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1806,
-      "referencedByCurrentPa3Spec": true
+      "height": 1858,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "request_review_mobile.png",
@@ -674,8 +688,9 @@
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1741,
-      "referencedByCurrentPa3Spec": true
+      "height": 1793,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "candidate_queue_mobile.png",
@@ -684,8 +699,9 @@
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1368,
-      "referencedByCurrentPa3Spec": true
+      "height": 1420,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "class_board_mobile.png",
@@ -694,8 +710,9 @@
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1357,
-      "referencedByCurrentPa3Spec": true
+      "height": 1409,
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     },
     {
       "file": "applications_mobile.png",
@@ -705,7 +722,8 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
       "height": 844,
-      "referencedByCurrentPa3Spec": true
+      "referencedByCurrentPa3Spec": true,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
     }
   ],
   "pa3ScopedVerification": {
@@ -749,7 +767,7 @@
       "board-empty",
       "applications-empty"
     ],
-    "outOfScopeRoutes": "Only boundary notice; no module UI",
+    "outOfScopeRoutes": "Retain the complete shared shell and named integration handoffs; no other-module business content",
     "pa3": "Specifications and local UI mockups only",
     "pa4": "Production frontend, backend and database implementation",
     "desktopAndMobileCaptures": [
@@ -1370,5 +1388,115 @@
     "embeddedMobileImages": 8,
     "pa3": "Use-case specifications and local UI mockup",
     "pa4": "Production frontend, backend and database implementation"
+  },
+  "sharedShellVerification": {
+    "featureCaseCount": 31,
+    "sharedMenusRestored": true,
+    "accountAndRoleControls": true,
+    "privateFixtureCleanupOnSignOut": true,
+    "otherModuleContent": "Named handoff only, no owned business workflow implemented",
+    "screenshotsRefreshed": [
+      "search_filter_tutors.png",
+      "tutor_profile_modal.png",
+      "request_published.png",
+      "request_information.png",
+      "request_review.png",
+      "post_tuition_request_schedule.png",
+      "candidate_applications_queue.png",
+      "candidate_selection_payment_notice.png",
+      "tutor_mode_class_board.png",
+      "tutor_applications.png",
+      "search_mobile.png",
+      "my_requests_mobile.png",
+      "request_information_mobile.png",
+      "schedule_mobile.png",
+      "request_review_mobile.png",
+      "candidate_queue_mobile.png",
+      "class_board_mobile.png",
+      "applications_mobile.png"
+    ],
+    "layouts": [
+      {
+        "width": 390,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "id": "tutor-applied",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 768,
+        "id": "tutor-applied",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 1024,
+        "id": "tutor-applied",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "search",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "request-review",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "tutor-board",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "id": "tutor-applied",
+        "overflow": false
+      }
+    ],
+    "runtimeErrors": []
   }
 }
