@@ -27,8 +27,9 @@ function HeaderContent() {
   const compactButton = useRef<HTMLButtonElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
-  const signedIn = Boolean(user || profile);
-  const area = isAdmin ? "admin" : signedIn ? mode : "guest";
+  const isResetPassword = pathname.startsWith("/reset-password");
+  const signedIn = Boolean(user || profile) && !isResetPassword;
+  const area = isAdmin && !isResetPassword ? "admin" : signedIn ? mode : "guest";
   const items = isLoading ? [] : areaNavigation[area];
 
   useEffect(() => {
