@@ -625,13 +625,13 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   {
     "id": "tutor-assigned",
     "group": "Ứng tuyển của tôi",
-    "label": "Ứng tuyển · Lớp đã được giao",
+    "label": "Ứng tuyển · Đã có gia sư nhận",
     "role": "tutor",
     "route": "/applications",
     "params": {},
-    "steps": "Xem trạng thái lớp được hệ thống ghi nhận đã giao. Mở lớp rồi quay lại để kiểm tra.",
-    "expected": "Một trạng thái Lớp đã được giao màu đỏ. Chỉ đọc kết quả mẫu, không có thao tác tự giao lớp hoặc thu tiền.",
-    "after": "applied-assigned"
+    "steps": "Xem trạng thái lớp đã có gia sư khác nhận. Mở lớp rồi quay lại để kiểm tra.",
+    "expected": "Một trạng thái Đã có gia sư nhận màu đỏ: lớp do gia sư khác nhận, đơn của bạn không còn được xét. Chỉ đọc kết quả mẫu, không có thao tác giao lớp hoặc thu tiền.",
+    "after": "applied-taken"
   },
   {
     "id": "board-empty",
@@ -670,7 +670,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     role:roles.includes(q.get('role'))?q.get('role'):'learner', mode:q.get('role')==='tutor'?'tutor':'learner',
     verified:!['guest','applicant','loading','expired'].includes(q.get('role')),  scenario:q.get('state') || 'ready', path:'/', query:new URLSearchParams(),
     account:false,mobile:false,filters:{subject:'all',grade:'all',gender:'all',school:'all',area:'all',budget:'all',sort:'rating'},page:1,
-    draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),selectedApplications:new Set(),assignedApplications:new Set(),
+    draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),selectedApplications:new Set(),takenClasses:new Set(),
     calendarWeek:0,modal:null,searchScroll:0,unknown:false,authEmail:'',authError:'',epoch:0,busy:false,toastTimer:null
   };
   const signed=()=>['learner','applicant','tutor','admin'].includes(state.role);
@@ -725,7 +725,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     ['Thông tin người học',c.studentInfo||'Chưa cung cấp'],['Yêu cầu gia sư',c.requirements||'Chưa có yêu cầu bổ sung'],
     ['Mục tiêu học tập',c.notes||'Chưa có ghi chú bổ sung'],['Hình thức',c.format==='Online'?'Trực tuyến (Online)':'Trực tiếp (tại nhà)']
   ].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('');
-  const classCard = c => '<article class="panel accent-panel stack public-class-card"><div class="between">'+badge('Đang tuyển','success')+'<span class="meta">'+esc(c.id)+'</span></div><h2>'+esc(c.subject)+' · '+esc(c.grade)+'</h2><dl class="definition public-class-fields">'+classFields(c)+'</dl><div class="row">'+link('Xem chi tiết','/classes/'+c.id)+'</div></article>';
+  const classCard = c => '<article class="panel accent-panel stack public-class-card"><div class="between">'+badge(state.takenClasses.has(c.id)?'Đã có gia sư nhận':'Đang tuyển',state.takenClasses.has(c.id)?'error':'success')+'<span class="meta">'+esc(c.id)+'</span></div><h2>'+esc(c.subject)+' · '+esc(c.grade)+'</h2><dl class="definition public-class-fields">'+classFields(c)+'</dl><div class="row">'+link('Xem chi tiết','/classes/'+c.id)+'</div></article>';
   const optionList=(pairs,value)=>pairs.map(([v,t])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(t)}</option>`).join('');
   const options=arr=>arr.map(v=>[v,v]);
   const filterDefs=[
@@ -766,7 +766,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   function board(detail) {
     const publicClasses=state.published?[publishedClass(state.published),...classes]:classes;
     if(detail){const c=publicClasses.find(c=>c.id===detail);if(!c)return title('Không tìm thấy lớp')+link('Về bảng tin lớp','/classes');
-      return '<div class="breadcrumb">'+link('← Bảng tin lớp','/classes','ghost')+'</div>'+title(esc(c.subject)+' · '+esc(c.grade),esc(c.id))+'<div class="content-grid"><section class="panel stack">'+badge('Đang tuyển','success')+'<h2>Thông tin lớp học</h2><dl class="definition">'+classFields(c)+'</dl>'+notice('Bảo vệ thông tin riêng tư','Tin chỉ hiển thị tên đường, quận/huyện và khu vực. Không công khai số nhà hoặc thông tin liên hệ.')+(c.mode==='Giờ rảnh linh hoạt'?'<p class="secondary">Các khoảng giờ rảnh là lựa chọn để trao đổi, không phải toàn bộ số buổi sẽ học.</p>':'')+'</section><aside class="panel stack"><h2>Ứng tuyển lớp học</h2><p class="secondary">Gia sư đã xác minh có thể gửi đơn. Việc ứng tuyển không đồng nghĩa đã được giao lớp.</p>'+(state.applications.has(c.id)?notice('Đã gửi đơn ứng tuyển','Đơn đang chờ người học xem xét.','success')+link('Xem ứng tuyển của tôi','/applications'):button('Nộp đơn ứng tuyển','apply','primary','data-id="'+c.id+'"'))+'</aside></div>';
+      return '<div class="breadcrumb">'+link('← Bảng tin lớp','/classes','ghost')+'</div>'+title(esc(c.subject)+' · '+esc(c.grade),esc(c.id))+'<div class="content-grid"><section class="panel stack">'+badge(state.takenClasses.has(c.id)?'Đã có gia sư nhận':'Đang tuyển',state.takenClasses.has(c.id)?'error':'success')+'<h2>Thông tin lớp học</h2><dl class="definition">'+classFields(c)+'</dl>'+notice('Bảo vệ thông tin riêng tư','Tin chỉ hiển thị tên đường, quận/huyện và khu vực. Không công khai số nhà hoặc thông tin liên hệ.')+(c.mode==='Giờ rảnh linh hoạt'?'<p class="secondary">Các khoảng giờ rảnh là lựa chọn để trao đổi, không phải toàn bộ số buổi sẽ học.</p>':'')+'</section><aside class="panel stack"><h2>Ứng tuyển lớp học</h2><p class="secondary">Gia sư đã xác minh có thể gửi đơn. Việc ứng tuyển không đồng nghĩa đã được giao lớp.</p>'+(state.takenClasses.has(c.id)?notice('Đã có gia sư nhận','Lớp đã có gia sư khác nhận, đơn của bạn không còn được xét.','error')+link('Xem ứng tuyển của tôi','/applications'):state.applications.has(c.id)?notice('Đã gửi đơn ứng tuyển','Đơn đang chờ người học xem xét.','success')+link('Xem ứng tuyển của tôi','/applications'):button('Nộp đơn ứng tuyển','apply','primary','data-id="'+c.id+'"'))+'</aside></div>';
     }
     return title('Bảng tin lớp','Tìm lớp học phù hợp với chuyên môn và thời gian của bạn.')+(dataState('lớp học')||'<div class="listing-grid">'+publicClasses.map(classCard).join('')+'</div>');
   }
@@ -812,10 +812,10 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   function applications() {
     const cards=[...state.applications].map(id=>{
       const c=classes.find(c=>c.id===id)||(state.published?.id===id?publishedClass(state.published):{id,subject:'Lớp học',grade:'',area:''});
-      const assigned=state.assignedApplications.has(id);
-      const selected=!assigned&&state.selectedApplications.has(id);
-      const status=assigned?['Lớp đã được giao','error']:selected?['Đã được chọn','success']:['Đang chờ','warning'];
-      return '<article class="panel stack application-card"><div class="between"><h2>'+esc(c.subject)+' · '+esc(c.grade)+'</h2>'+badge(...status)+'</div><p class="secondary">'+esc(c.id)+' · '+esc(publicLocation(c))+'</p>'+(assigned?'<p>Lớp đã được giao theo kết quả xác nhận từ hệ thống.</p>':'')+(selected?'<p>Người học đã chọn bạn. Lớp chưa được giao; các bước lịch học và thanh toán được xử lý ở phần tiếp theo.</p>':'')+'<div class="row application-actions">'+link('Xem lớp học','/classes/'+id)+(selected?'<button type="button" class="button" disabled aria-describedby="application-handoff-'+esc(id)+'">Thông báo lịch học</button><button type="button" class="button primary" disabled aria-describedby="application-handoff-'+esc(id)+'">Thanh toán</button>':'')+'</div>'+(selected?'<p class="secondary" id="application-handoff-'+esc(id)+'">Hai mục này đang chờ tích hợp, hiện chưa mở được trong bản mẫu.</p>':'')+'</article>';
+      const taken=state.takenClasses.has(id);
+      const selected=!taken&&state.selectedApplications.has(id);
+      const status=taken?['Đã có gia sư nhận','error']:selected?['Đã được chọn','success']:['Đang chờ','warning'];
+      return '<article class="panel stack application-card"><div class="between"><h2>'+esc(c.subject)+' · '+esc(c.grade)+'</h2>'+badge(...status)+'</div><p class="secondary">'+esc(c.id)+' · '+esc(publicLocation(c))+'</p>'+(taken?'<p>Lớp đã có gia sư khác nhận, đơn của bạn không còn được xét.</p>':'')+(selected?'<p>Người học đã chọn bạn. Lớp chưa được giao; các bước lịch học và thanh toán được xử lý ở phần tiếp theo.</p>':'')+'<div class="row application-actions">'+link('Xem lớp học','/classes/'+id)+(selected?'<button type="button" class="button" disabled aria-describedby="application-handoff-'+esc(id)+'">Thông báo lịch học</button><button type="button" class="button primary" disabled aria-describedby="application-handoff-'+esc(id)+'">Thanh toán</button>':'')+'</div>'+(selected?'<p class="secondary" id="application-handoff-'+esc(id)+'">Hai mục này đang chờ tích hợp, hiện chưa mở được trong bản mẫu.</p>':'')+'</article>';
     });
     return title('Ứng tuyển của tôi','Theo dõi các đơn đã gửi. Mỗi đơn chỉ được gửi một lần.')+(dataState('đơn ứng tuyển')||(cards.length?'<div class="stack-lg">'+cards.join('')+'</div>':empty('Bạn chưa gửi đơn ứng tuyển','Khám phá lớp học và gửi đơn khi tìm thấy lớp phù hợp.',link('Xem bảng tin lớp','/classes','primary'))));
   }
@@ -889,7 +889,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(focus)$('#main').focus({preventScroll:true});
   }
   function cleanPrivate() {
-    state.epoch++;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};state.published=null;state.selection=null;state.applications.clear();state.selectedApplications.clear();state.assignedApplications.clear();state.unknown=false;state.busy=false;state.authEmail='';state.authError='';state.calendarWeek=0;
+    state.epoch++;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};state.published=null;state.selection=null;state.applications.clear();state.selectedApplications.clear();state.takenClasses.clear();state.unknown=false;state.busy=false;state.authEmail='';state.authError='';state.calendarWeek=0;
   }
   function navigate(path,{discard=false,replace=false}={}) {
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&!path.startsWith('/requests/new')&&!discard){askDiscard(()=>navigate(path,{discard:true,replace}));return;}
@@ -1059,9 +1059,9 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   if(!location.hash&&q.has('view'))history.replaceState(null,'','#'+q.get('view'));
   if(initialDemo){history.replaceState(null,'','#'+initialDemo.route);if(q.get('capture')!=='1')$('#demo-menu').open=true;}
   if(initialDemo?.after==='selected')state.selection=tutors[0].name;
-  if(['applied','applied-selected','applied-assigned'].includes(initialDemo?.after))state.applications.add('CLS-201');
+  if(['applied','applied-selected','applied-taken'].includes(initialDemo?.after))state.applications.add('CLS-201');
   if(initialDemo?.after==='applied-selected')state.selectedApplications.add('CLS-201');
-  if(initialDemo?.after==='applied-assigned')state.assignedApplications.add('CLS-201');
+  if(initialDemo?.after==='applied-taken')state.takenClasses.add('CLS-201');
   if(initialDemo?.after==='published'){state.published={...state.draft,id:'REQ-105'};state.draft=freshDraft();}
   if(initialDemo?.after==='unknown'){state.unknown=true;state.dirty=true;}
   if(initialDemo?.after==='time-error'){state.draft.fixed={1:{start:'21:30',end:'20:30'}};validate();}

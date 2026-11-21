@@ -168,7 +168,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 2 | Open class details. | Show the same public field values as the board card and an application action; preserve address/contact privacy. |
 | 3 | Choose Apply to Class. | Show a confirmation with the request identity; state that application is not assignment. |
 | 4 | Confirm application. | Register one Pending application for this Tutor/request pair in the target system; PA3 demonstrates it only in memory. |
-| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. Display exactly one application status: Waiting (yellow), Selected (green), or Class Assigned (red). Learner selection changes the displayed status to Selected; only an externally confirmed assignment shows Class Assigned. For Selected, show Schedule Reporting and Payment entries beside View Class. |
+| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. Display exactly one application status: Waiting (yellow), Selected (green), or Class Taken by Another Tutor (red). Learner selection changes the displayed status to Selected; only external confirmation that another Tutor received the class shows Class Taken by Another Tutor; this closes the current applicant's consideration and never claims that this applicant received the class. For Selected, show Schedule Reporting and Payment entries beside View Class. |
 | 6 | Return to the same class. | Display that the application already exists instead of offering an unqualified duplicate submission. |
 
 #### Public Class Listing Field Contract
@@ -305,7 +305,7 @@ The board and public details show subjects, grade, public street/district/area, 
 
 ### 4.4. My Applications
 
-The list shows a submitted application's recorded status and links back to its class. A Selected application additionally shows Schedule Reporting and Payment beside View Class. These are disabled integration placeholders in this mockup, with an explanation that the next screens are not yet connected. Their click behavior, schedule/payment forms, eligibility rules and resulting outcomes are supplied by the owning prototypes, not implemented here. A Waiting application does not show these entries. Selection never records payment or assignment. Use tutor-applied, tutor-selected and tutor-assigned to inspect the three separate statuses: Waiting (yellow), Selected (green), and Class Assigned (red). Never combine Waiting and Selected in one badge. The assignment case is a read-only external-result fixture. The integration note below the controls is independent of the application status. Empty and duplicate-application cases remain within this feature.
+The list shows a submitted application's recorded status and links back to its class. A Selected application additionally shows Schedule Reporting and Payment beside View Class. These are disabled integration placeholders in this mockup, with an explanation that the next screens are not yet connected. Their click behavior, schedule/payment forms, eligibility rules and resulting outcomes are supplied by the owning prototypes, not implemented here. A Waiting application does not show these entries. Selection never records payment or assignment. Use tutor-applied, tutor-selected and tutor-assigned to inspect the three separate statuses: Waiting (yellow), Selected (green), and Class Taken by Another Tutor (red). Never combine Waiting and Selected in one badge. The class-taken case is a read-only external-result fixture. Its class details show the same recruitment-closed status. The integration note below the controls is independent of the application status. Empty and duplicate-application cases remain within this feature.
 
 **Desktop**
 
@@ -321,11 +321,11 @@ The list shows a submitted application's recorded status and links back to its c
 
 ![Selected application mobile](../images/tuition_request_search/applications_selected_mobile.png)
 
-**Externally assigned class — red status, desktop and mobile**
+**Class taken by another Tutor — red status, desktop and mobile**
 
-![Assigned application desktop](../images/tuition_request_search/applications_assigned_desktop.png)
+![Class taken by another Tutor desktop](../images/tuition_request_search/applications_assigned_desktop.png)
 
-![Assigned application mobile](../images/tuition_request_search/applications_assigned_mobile.png)
+![Class taken by another Tutor mobile](../images/tuition_request_search/applications_assigned_mobile.png)
 
 ## 5. PA3 Review Checklist
 
