@@ -1,4 +1,4 @@
-=========== 21/11, Sprint 3 — Week 2 ===============
+=========== 21/11, Sprint 3 ===============
 ## Team members presents:
 - Nguyễn Trần Trọng Nhân
 - Nguyễn Hồ Quang Hiển
@@ -56,9 +56,9 @@ None
         * Revised scheduling and financial rules following team discussions and peer feedback.
         * Clarified handoff boundaries with View Calendar (UC-11) and Manage Applications Queue & Reserve Pool (UC-16).
         * Update the Revised Project Plan and consolidate weekly reports, Notion evidence, and submission materials.
-        * Final testing: Verify cross-module schedule-reporting and class-confirmation flows, permissions, payment states, and insurance cases.
     * To-do Tasks:
         * Database: Align class-confirmation, fee-settlement, insurance, and dispute relationships, constraints, and RLS with DB-02 before integrating the module.
+        * Final testing: Verify cross-module schedule-reporting and class-confirmation flows, permissions, payment states, and insurance cases.
         * Backend: Implement schedule-reporting, class-confirmation, payment-status, insurance, and dispute APIs using Spec Kit.
         * Frontend: Implement the approved Report Schedule & Confirm Class Assignment, Settle Brokerage Fee via VietQR, Claim 30-Day Insurance Refund, and dispute-support screens using Spec Kit and shared UI components.
         * PA4 SPEC-03 / DEV-03: Generate Spec Kit artifacts for Report Schedule & Confirm Class Assignment (UC-17), Settle Brokerage Fee via VietQR (UC-18), and Claim 30-Day Insurance Refund (UC-19) (29/11/2026) and complete end-to-end implementation (02/12/2026).
