@@ -72,6 +72,8 @@ async def update_account_profile(
             params={"id": f"eq.{context.user.id}"},
             json=update_data,
         )
+        if res.status_code == 400:
+            raise HTTPException(400, res.text)
         if not res.is_success:
             raise HTTPException(503, "The account service is temporarily unavailable.")
         rows = res.json()
