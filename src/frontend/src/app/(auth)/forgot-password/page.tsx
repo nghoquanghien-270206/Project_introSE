@@ -55,14 +55,6 @@ export default function ForgotPasswordPage() {
             <Alert type="success">
               Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu trong hộp thư.
             </Alert>
-            <div className="p-3.5 bg-soft rounded-lg text-sm text-muted border border-line">
-              <span className="font-bold text-ink">Thử nghiệm nguyên mẫu (Prototype):</span>{" "}
-              Bạn có thể{" "}
-              <Link href="/reset-password" className="text-accent font-bold underline">
-                mở liên kết mẫu tại đây
-              </Link>{" "}
-              để kiểm tra giao diện đổi mật khẩu.
-            </div>
           </div>
         )}
 

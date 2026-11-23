@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema, ResetPasswordInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2, CheckCircle2 } from "lucide-react";
@@ -14,33 +15,66 @@ import { Loader2, CheckCircle2 } from "lucide-react";
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const isExpired = searchParams.get("expired") === "true";
+  const hasError = Boolean(searchParams.get("error"));
 
-  const { updatePassword } = useAuth();
+  const { updatePassword, signOut } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
+  const [isInvalidLink, setIsInvalidLink] = useState<boolean>(false);
+  const [isCheckingLink, setIsCheckingLink] = useState<boolean>(true);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordInput>({
-    mode: "onBlur",
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      password: "",
-      confirmation: "",
-    },
-  });
+  useEffect(() => {
+    if (isExpired || hasError) {
+      setIsInvalidLink(true);
+      setIsCheckingLink(false);
+      return;
+    }
 
-  if (isExpired) {
+    const hasHashRecovery =
+      typeof window !== "undefined" &&
+      (window.location.hash.includes("type=recovery") ||
+        window.location.hash.includes("access_token="));
+    const hasCodeParam = Boolean(searchParams.get("code"));
+
+    if (isSupabaseConfigured) {
+      supabase.auth
+        .getSession()
+        .then(({ data: { session } }) => {
+          if (!session && !hasHashRecovery && !hasCodeParam) {
+            setIsInvalidLink(true);
+          }
+          setIsCheckingLink(false);
+        })
+        .catch(() => {
+          if (!hasHashRecovery && !hasCodeParam) {
+            setIsInvalidLink(true);
+          }
+          setIsCheckingLink(false);
+        });
+    } else {
+      setIsCheckingLink(false);
+    }
+  }, [isExpired, hasError, searchParams]);
+
+  if (isCheckingLink) {
+    return (
+      <AuthShell>
+        <div className="max-w-md w-full mx-auto p-8 text-center text-muted">
+          <Loader2 className="w-6 h-6 animate-spin mx-auto text-accent" />
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (isInvalidLink) {
     return (
       <AuthShell>
         <div className="max-w-md w-full mx-auto space-y-6 text-center">
           <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            Liên kết không dùng được
+            Liên kết không hợp lệ
           </h1>
           <p className="text-sm text-muted">
-            Liên kết đặt lại mật khẩu có thể đã hết hạn hoặc đã được sử dụng trước đó.
+            Liên kết đặt lại mật khẩu có thể đã hết hạn, không hợp lệ hoặc đã được sử dụng trước đó.
           </p>
           <div className="pt-2 flex flex-col gap-3">
             <Link
@@ -61,6 +95,19 @@ function ResetPasswordForm() {
     );
   }
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetPasswordInput>({
+    mode: "onBlur",
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      password: "",
+      confirmation: "",
+    },
+  });
+
   const onSubmit = async (data: ResetPasswordInput) => {
     setServerError(null);
 
@@ -72,6 +119,11 @@ function ResetPasswordForm() {
             "Chưa thể xác nhận mật khẩu đã được lưu. Hãy thử lại hoặc yêu cầu liên kết mới."
         );
         return;
+      }
+      try {
+        await signOut();
+      } catch {
+        // Safe to ignore sign out error during password reset cleanup
       }
       setSuccess(true);
     } catch {
@@ -124,7 +176,7 @@ function ResetPasswordForm() {
                   autoComplete="new-password"
                   placeholder="Tối thiểu 8 ký tự, có chữ và số"
                   aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "password-error" : undefined}
+                  aria-describedby={errors.password ? "password-error" : undefined}
                   {...register("password")}
                   className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
                     errors.password ? "border-error focus:ring-error" : "border-line"
@@ -145,7 +197,7 @@ function ResetPasswordForm() {
                   autoComplete="new-password"
                   placeholder="Nhập lại đúng mật khẩu mới"
                   aria-invalid={Boolean(errors.confirmation)}
-              aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
+                  aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
                   {...register("confirmation")}
                   className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
                     errors.confirmation ? "border-error focus:ring-error" : "border-line"
