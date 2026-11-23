@@ -232,6 +232,7 @@ function HomeContent() {
   // Modals state
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalAction, setAuthModalAction] = useState<string>("");
+  const [authModalDestination, setAuthModalDestination] = useState<string>("/");
 
   // Tutor Onboarding Modal state
   const [showTutorOnboardModal, setShowTutorOnboardModal] = useState<boolean>(false);
@@ -294,9 +295,14 @@ function HomeContent() {
     return true;
   });
 
-  const handleActionClick = (actionName: string, callback?: () => void) => {
+  const handleActionClick = (
+    actionName: string,
+    destination: string = "/",
+    callback?: () => void
+  ) => {
     if (!signedIn) {
       setAuthModalAction(actionName);
+      setAuthModalDestination(destination);
       setShowAuthModal(true);
     } else if (callback) {
       callback();
@@ -383,8 +389,10 @@ function HomeContent() {
             <button
               type="button"
               onClick={() =>
-                handleActionClick("đăng yêu cầu học", () =>
-                  setShowPostClassModal(true)
+                handleActionClick(
+                  "đăng yêu cầu học",
+                  "/requests/new",
+                  () => setShowPostClassModal(true)
                 )
               }
               className="px-6 py-2.5 rounded-full bg-[#214aa5] text-white font-bold text-sm sm:text-base hover:bg-[#16387d] transition-colors shadow-sm inline-flex items-center gap-2"
@@ -395,8 +403,10 @@ function HomeContent() {
             <button
               type="button"
               onClick={() =>
-                handleActionClick("đăng ký làm gia sư", () =>
-                  setShowTutorOnboardModal(true)
+                handleActionClick(
+                  "đăng ký làm gia sư",
+                  "/tutor/profile",
+                  () => setShowTutorOnboardModal(true)
                 )
               }
               className="px-6 py-2.5 rounded-full border border-[#d5bf87] bg-white text-ink font-bold text-sm sm:text-base hover:bg-[#f3eae0] transition-colors inline-flex items-center gap-2"
@@ -687,10 +697,14 @@ function HomeContent() {
                         <button
                           type="button"
                           onClick={() =>
-                            handleActionClick("đặt lịch học thử", () => {
-                              setBookingTutor(t);
-                              setBookingSlot(t.slots[0]);
-                            })
+                            handleActionClick(
+                              "đặt lịch học thử",
+                              `/bookings?tutorId=${t.id}`,
+                              () => {
+                                setBookingTutor(t);
+                                setBookingSlot(t.slots[0]);
+                              }
+                            )
                           }
                           className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
                         >
@@ -786,9 +800,13 @@ function HomeContent() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleActionClick("ứng tuyển nhận lớp", () => {
-                                alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
-                              })
+                              handleActionClick(
+                                "ứng tuyển nhận lớp",
+                                "/requests",
+                                () => {
+                                  alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
+                                }
+                              )
                             }
                             className="px-3.5 py-1.5 rounded-lg border border-[#ded6ca] text-ink font-semibold text-xs hover:bg-[#f3eae0] transition-colors"
                           >
@@ -807,7 +825,13 @@ function HomeContent() {
 
       {/* --- MODALS & DIALOGS --- */}
 
-      {showAuthModal && <SignInRequired action={authModalAction.toLocaleLowerCase('vi')} next={window.location.pathname + window.location.search + window.location.hash} onClose={() => setShowAuthModal(false)} />}
+      {showAuthModal && (
+        <SignInRequired
+          action={authModalAction.toLocaleLowerCase("vi")}
+          next={authModalDestination}
+          onClose={() => setShowAuthModal(false)}
+        />
+      )}
 
       {/* 2. Đặt lịch học thử Modal (Learner Mode) */}
       {bookingTutor && (
