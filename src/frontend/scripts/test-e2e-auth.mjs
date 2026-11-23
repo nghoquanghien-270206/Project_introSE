@@ -19,8 +19,18 @@ const registerSchema = z
   });
 
 const accountSettingsSchema = z.object({
-  display_name: z.string().min(2, "Tên hiển thị tối thiểu 2 ký tự").max(50, "Tên hiển thị tối đa 50 ký tự"),
-  contact_phone: z.string().regex(/^(0|\+84)[0-9]{9,10}$/, "Số điện thoại không hợp lệ"),
+  display_name: z
+    .string()
+    .trim()
+    .min(1, "Nhập tên hiển thị.")
+    .max(100, "Tên hiển thị tối đa 100 ký tự."),
+  contact_phone: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || /^\+?\d{8,15}$/.test(val.replace(/\s+/g, "")),
+      "Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +."
+    ),
   avatar_url: z.string().optional(),
 });
 
