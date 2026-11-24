@@ -390,23 +390,41 @@ async function runLiveHttpTests() {
   // LIVE-04: Reset password expired
   try {
     const res = await fetch(`${baseUrl}/reset-password?expired=true`, { redirect: "manual" });
-    const ok = res.status === 200;
+    const body = await res.text();
+    const ok = res.status === 200 && body.length > 0;
     recordLive(
       "LIVE-04",
-      "Reset password expired trả về HTTP 200",
+      "Reset password expired trả về HTTP 200 kèm nội dung",
       ok,
-      `status=${res.status}`
+      `status=${res.status}, bodyLength=${body.length}`
     );
   } catch (err) {
     recordLive("LIVE-04", "Reset password expired", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
   }
 
+  // LIVE-05: Recovery callback với code không hợp lệ
+  try {
+    const res = await fetch(`${baseUrl}/auth/callback?type=recovery&code=invalid-recovery-code`, {
+      redirect: "manual",
+    });
+    const location = res.headers.get("location") || "";
+    const ok = res.status === 307 && location.includes("/reset-password?expired=true");
+    recordLive(
+      "LIVE-05",
+      "Recovery callback code không hợp lệ redirect về /reset-password?expired=true",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-05", "Recovery callback code không hợp lệ", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
   console.log("\n================================================================================");
-  console.log(`KẾT QUẢ LIVE HTTP: ${livePassed}/4 KIỂM THỬ ĐẠT`);
+  console.log(`KẾT QUẢ LIVE HTTP: ${livePassed}/5 KIỂM THỬ ĐẠT`);
   console.log("================================================================================\n");
 
-  if (livePassed !== 4) {
-    console.error(`Live HTTP verification failed (${livePassed}/4 passed) against ${baseUrl}.`);
+  if (livePassed !== 5) {
+    console.error(`Live HTTP verification failed (${livePassed}/5 passed) against ${baseUrl}.`);
     process.exit(1);
   }
 }
