@@ -1,207 +1,115 @@
-# Tuition Request & Availability Database Foundation (Sprint 3 - PA3)
+# Tuition Request Database — PA4 Spec Alignment
 
-> **Module:** Tuition Request & Availability Data Foundation (Phân hệ 3)  
-> **Author:** Ức Nguyễn Anh Võ (Product & Proposal Lead)  
-> **Reviewer:** Nguyễn Trần Trọng Nhân (UI/UX & Full-stack)  
-> **Migration File:** `src/supabase/migrations/20261118090000_create_tuition_requests.sql`  
-> **Architecture Reference:** `MODULAR_ARCHITECTURE.md` (Build 1)  
-> **Updated:** 18/11/2026 (Peer Review Revisions Addressed)
+**Author / Editor:** Ức Nguyễn Anh Võ. **Review owner:** Nguyễn Trần Trọng Nhân (review requested; no new sign-off implied). Updated 24/11/2026.
 
----
+This supersedes the old PA3 verification claims. It documents a PA4 database implementation, not a claim that the complete feature/backend/UI is finished or deployed.
 
-## 1. Overview & Objectives
-This deliverable implements the complete database schema, Row Level Security (RLS) policies, lifecycle synchronization triggers, and seed data for the **Tuition Request, Availability Slots, and Candidate Applications Queue** modules of TutorBridge.
+## Sources and migration order
 
-All feedback from technical peer review (`PR #22`) by Nguyễn Trần Trọng Nhân has been resolved:
-1. **[P1 Fix - Security] Block Tutor Self-Assignment**:
-   - `class_applications_insert` strictly enforces `status = 'pending'`.
-   - Separated UPDATE policies: `class_applications_update_tutor` allows tutors only to update note/rate or set `status = 'withdrawn'`. Only the class request owner can transition candidates to `trial_scheduled`, `assigned`, or `closed_unselected` via `class_applications_update_owner`.
-   - Tutors cannot tamper with `request_id`.
-2. **[P1 Fix - Data Integrity] Enforce Trial Reserve Protocol**:
-   - Unique partial index `class_applications_one_trial_per_request`: ensures at most ONE candidate can be in trial (`status = 'trial_scheduled'`) at any time.
-   - Unique partial index `class_applications_one_assigned_per_request`: ensures at most ONE candidate can be assigned (`status = 'assigned'`).
-   - Trigger `sync_class_application_lifecycle()`:
-     - On candidate `trial_scheduled`: auto-syncs `tuition_requests.status = 'in_trial'`.
-     - On candidate `assigned`: auto-syncs `tuition_requests.status = 'assigned'` and auto-closes remaining queue candidates (`pending`, `trial_scheduled`) to `closed_unselected`.
-     - On candidate `withdrawn` or rejected from trial: auto-resets request back to `available` if no other candidate is in trial.
-3. **[P2 Fix - Security] Tutor Availability Isolation**:
-   - `availability_slots_select` restricts tutor slot visibility to profiles where `is_tutor = true`.
-   - Non-tutors cannot insert or update tutor availability slots.
-4. **[P2 Fix - Data Integrity] Minimum 2 Distinct Days Schedule Rule**:
-   - Implemented `DEFERRABLE INITIALLY DEFERRED` constraint trigger `trg_tuition_request_check_slots`.
-   - Strictly blocks publishing any active tuition request (`available`, `in_trial`) that has fewer than 2 distinct days of the week in `availability_slots`.
-5. **[P2 Fix - Role Boundary] Dual-Mode State Enforcement**:
-   - Enforces `profiles.active_role = 'learner'` for creating, updating, or deleting tuition requests.
-   - Enforces `profiles.active_role = 'tutor'` for submitting candidate applications.
-6. **Seed Data Corrections**:
-   - Ensured `is_parent = true` for mock tutors to respect `public.profiles` constraints and permit role-switching.
-   - Wrapped seed operations in `BEGIN ... COMMIT` transaction blocks.
+Compared with `origin/main` commit `84855c0` on 24/11/2026:
 
----
+- [Feature specification](../../../docs/analysis-and-design/tuition_request_search_specifications.md), sections 1–2: four owned areas, positive tuition, exact levels, public/private field contract, fixed/flexible schedule and selection/reserve behavior.
+- [Vision](../../../docs/requirements/vision_document.md), sections 5.1.3–5.1.5: four-week tuition basis; selection versus verified payment assignment; external trial/fee workflow.
+- [Use-case model](../../../docs/analysis-and-design/use_case_model.md): UC-14/15/16 own request/application interactions; UC-11 views recorded data, UC-17/18 own trial/payment results.
 
-## 2. Table Schemas & Foreign Keys
+Run migrations in timestamp order:
 
-```mermaid
-erDiagram
-    PROFILES ||--o{ TUITION_REQUESTS : "creates (user_id)"
-    PROFILES ||--o{ AVAILABILITY_SLOTS : "configures (tutor_id)"
-    PROFILES ||--o{ CLASS_APPLICATIONS : "applies (tutor_id)"
-    TUITION_REQUESTS ||--o{ AVAILABILITY_SLOTS : "specifies (request_id)"
-    TUITION_REQUESTS ||--o{ CLASS_APPLICATIONS : "receives (request_id)"
+1. `20261116090000_create_account_profiles.sql` (existing prerequisite).
+2. `20261118090000_create_tuition_requests.sql` (unchanged historical PA3 migration).
+3. `20261124100000_align_tuition_request_spec.sql` (new forward migration, authoritative resulting schema).
 
-    PROFILES {
-        uuid id PK
-        text display_name
-        boolean is_parent
-        boolean is_tutor
-        text active_role
-    }
+The original migration is deliberately retained even though its intermediate schema has obsolete rules. Do not deploy only that file. Updating an applied SQL file does not update an existing database. This PR does **not** apply anything to the shared Supabase environment.
 
-    TUITION_REQUESTS {
-        uuid id PK
-        uuid user_id FK
-        text title
-        text subject
-        text grade
-        numeric budget
-        text learning_mode
-        text location
-        text status
-        smallint sessions_per_week
-        text student_notes
-        timestamptz created_at
-        timestamptz updated_at
-    }
+## Resulting data contract
 
-    AVAILABILITY_SLOTS {
-        uuid id PK
-        uuid request_id FK
-        uuid tutor_id FK
-        text day_of_week
-        text shift
-        time start_time
-        time end_time
-        timestamptz created_at
-    }
+| Area | Final contract |
+| --- | --- |
+| Request ownership | `tuition_requests.user_id` references the Learner profile. New requests are Available; client cannot supply lifecycle status, timestamps or ownership updates. |
+| Subjects and level | `subject` is main subject, `additional_subjects` contains optional others. `grade_1`…`grade_12`, `university`, `other` are database level codes; API/UI map them to the approved labels. |
+| Tuition | `budget > 0`, explicit `price_unit = hour / session`; no fixed 100,000 VND minimum. Application proposal uses `proposed_rate > 0` plus `proposed_rate_unit`. The old `proposed_hourly_rate` column is renamed. |
+| Public location | `public_street`, `district`, `public_area`, plus `learning_mode`. Online does not need a physical address. No full-address field remains in the publicly readable request row. |
+| Private location | `tuition_request_private_details.full_address`, readable only by owner or trusted service. Tutors/Guest/other Learners cannot read it directly. Contact release must use the owning verified-payment workflow, not a public join. |
+| Public learning context | `student_information`, `tutor_requirements`, `student_notes` (learning goals/notes), all separate. They are intentionally public: backend validation and UI preview must prevent personal contact/house numbers being copied into public fields. Structural separation alone does not classify arbitrary user prose. |
+| Desired schedule | `schedule_type = fixed / flexible`. Request-owned ranges store weekday and independent 24-hour times; no mandatory morning/afternoon/evening shifts or Tutor-owned editable availability. |
+| Frequency | Fixed: sessions/week equals recorded ranges; per-day durations may differ. Flexible: sessions/week and `session_minutes` are independent of the possible windows. Total usable windows must fit the requested lessons. |
+| Validation | At least one range, end after start, minute precision, no overlapping ranges on the same weekday. Deferred checks cover parent, slot and private-address changes and read final transaction state. |
+| Publication retry | `publication_key`, unique per owner. Reuse the same key when retrying an uncertain publication; look up/open the existing result before sending another logical request. |
 
-    CLASS_APPLICATIONS {
-        uuid id PK
-        uuid request_id FK
-        uuid tutor_id FK
-        numeric proposed_hourly_rate
-        text note
-        text status
-        timestamptz applied_at
-        timestamptz updated_at
-    }
+For in-person requests, a nonempty public street/district and separate private full address are required before publishing. Cancellation requires a nonempty reason. Closing recruitment cannot act as cancellation/refund of an already selected/trial/assigned class.
+
+`tuition_monthly_estimate(request_id)` is a read-only, RLS-respecting estimate, rounded to two decimal places:
+
+- Per session: `budget × sessions_per_week × 4`.
+- Hourly fixed: `budget × sum(range durations in hours) × 4`.
+- Hourly flexible: `budget × sessions_per_week × session_minutes / 60 × 4`.
+
+Examples tested: 200k/hour with two 2-hour lessons → **3.2m/month**; 200k/session with two lessons → **1.6m/month**; unequal 1h + 2.5h at 200k/hour → **2.8m/month**. Three 3-hour flexible windows with only two intended 90-minute lessons at 150k/hour → **1.8m/month**, not the price of all nine available hours.
+
+## Permissions and business boundaries
+
+| Caller | Permitted operation |
+| --- | --- |
+| Guest | Read public active requests and their desired ranges; no private address, applications or outbox access. |
+| Learner owner | Publish atomically, edit own uncommitted-to-candidate request fields/ranges, inspect own private address and candidate queue, select one pending candidate, close unselected recruitment with reason. |
+| Approved Tutor in Tutor Mode | Apply to an Available request owned by somebody else, edit own pending note/proposal, withdraw an eligible pending application. Read own application history and its request's public fields even after recruitment closes. |
+| Unapproved applicant | Cannot apply or use Tutor mutation policies. |
+| Trusted service | After UC-17/18 validates the actual event, record trial/assignment or reopen recruitment. Read private details for authorized contact release and consume outbox events. The service key must never be given to the browser. |
+
+Column grants protect immutable IDs, lifecycle status, timestamps and selection fields; RLS controls ownership/mode. A trigger also rejects retargeting `id`, `request_id`, `tutor_id` or `applied_at`. No self-equality expression pretends to compare OLD and NEW. Definer functions pin `search_path`, explicitly check ownership/mode where callable by users, and have PUBLIC execution revoked.
+
+### Transactional RPCs
+
+| RPC | Contract |
+| --- | --- |
+| `publish_tuition_request(key, details, slots, private_address)` | Authenticated Learner only. Inserts parent, private details and ranges in one transaction. Ignores client status/owner claims; `auth.uid()` owns the row. Reusing the same key returns its existing request ID without changing its content. API must return that recorded result rather than claim the new payload was saved. |
+| `select_tuition_candidate(application_id)` | Learner owner only; locks request, re-reads application, checks approval/eligibility, records `selected` and `selected_at`, creates selection event. Repeating the same successful selection emits no duplicate event. |
+| `withdraw_tuition_application(application_id)` | Approved Tutor in Tutor Mode, own pending application only. Repeating a withdrawal is a no-op. |
+| `close_tuition_request(request_id, reason)` | Learner owner only, unselected Available recruitment. Records reason/time, closes pending applications and creates closure event. No physical client DELETE. |
+| `reopen_tuition_recruitment(request_id)` | Service-only after owning workflow confirms cancellation. Retires active selected/trial candidate, returns request to Available, preserves pending reserves, records reopening event. Assigned/cancelled recruitment cannot use this shortcut. |
+
+One partial unique index covers `selected`, `trial_scheduled` and `assigned` together: a request cannot have different candidates simultaneously in these active states. Pending reserves remain pending during selection/trial. A trusted assignment result updates request status and closes remaining pending candidates. Terminal applications cannot return to Pending through user operations.
+
+`trial_scheduled` is retained as the historical stored name for an externally recorded trial state; it is **not** an in-app booking action or proof that a deposit was paid. The financial workflow owns payment evidence, QR expiry, eligibility, contact release, trial timestamps, fees/refunds and schedule reporting. This migration does not implement those tables or infer payment from Learner selection. Direct `service_role` writes are trusted integration operations, not a payment-validation API.
+
+`tuition_request_events` is a durable service-only outbox: `candidate_selected`, `application_withdrawn`, `request_closed`, `recruitment_reopened`, `class_assigned`. A backend worker must resolve intended recipients, create payment-request/assignment email content and deliver idempotently using event ID. Set `delivered_at` only after real delivery. No email is sent by this SQL/test suite.
+
+Selection payload captures the Tutor ID, server selection time, 24-hour payment-opening deadline and tuition basis/monthly estimate at that moment. It does not calculate an eligible fee plan or verify a transfer. The owning worker must reject obsolete selection events after cancellation/reopening rather than send an outdated payment request.
+
+## Upgrading a database containing old PA3 data
+
+- Existing request `location` is copied into private `full_address`; original request data is preserved in private `legacy_payload`. It is never copied into a public street field.
+- Existing requests receive `needs_spec_review = true`: Guest cannot see them and they cannot be newly selected until trusted data review. New requests default false. Learners cannot clear this flag or write the audit payload.
+- Legacy `Lớp N` labels map to exact grade codes; other legacy labels map to Other provisionally. Use `legacy_payload` to review ambiguous University/adult labels and original pricing/schedule meaning.
+- Tutor-owned slots move into `legacy_tutor_availability_slots`, with access revoked from Guest/users. This is an archive, not a calendar API. Nothing is silently discarded.
+- A reviewer must classify fixed/flexible meaning, confirm public/private address and tuition unit/duration, repair overlaps/frequency if needed, then clear `needs_spec_review` in a trusted transaction. Clearing it invokes full schedule/private-address validation. Do not use a blind mass UPDATE to republish rows.
+- Historical `selected_at` is not invented from `applied_at`. Recover it from verified workflow/audit evidence before any deadline calculation. New selections use server time.
+- If historical data contains a trial candidate and another Assigned candidate for the same request, the combined unique index rejects the upgrade. Reconcile that conflict using a reviewed data plan; do not delete records to make the migration pass.
+- Renamed/dropped fields (`location`, `shift`, `tutor_id` on slots, `proposed_hourly_rate`) require coordinated updates to old backend/UI PRs. Those PRs must not be merged unchanged against this final schema.
+
+Use a snapshot-backed local/dev clone and a migration transaction first. Database application, data reconciliation, notification worker and API integration are separate deployment work; none has been run on the team's live database by this change.
+
+## Executed verification
+
+`src/supabase/tests/tuition-spec.test.cjs` replays migrations into disposable **PGlite 0.3.14** (PostgreSQL in WASM). It supplies only an `auth.users`/`auth.uid()` harness; it does not mock RLS results. It runs real SQL under anon/authenticated/service roles, checks commit-time validation, and replays seed twice.
+
+Executed result on 24/11/2026: **50/50 assertions passed**, including fresh replay, legacy-data upgrade, publication retry, private-address isolation, event snapshots and applicant schedule access after assignment. `node --check` and `git diff --check` also passed.
+
+Executed on 24/11/2026: **48/48 assertions passed**, including populated forward-upgrade quarantine/republication checks. This is local SQL evidence only.
+
+PowerShell example, from repo root (install test dependency into a scratch directory, not the production frontend):
+
+```powershell
+npm install --prefix .review-tools/pr22 --no-audit --no-fund --package-lock=false @electric-sql/pglite@0.3.14
+$env:PGLITE_MODULE = (Resolve-Path '.review-tools/pr22/node_modules/@electric-sql/pglite').Path
+node src/supabase/tests/tuition-spec.test.cjs
 ```
 
----
-
-## 3. Row Level Security (RLS) Policy Matrix
-
-| Table | Policy Name | Command | Target Role | Key Security Enforcements |
-| :--- | :--- | :---: | :---: | :--- |
-| `tuition_requests` | `tuition_requests_select` | `SELECT` | `anon`, `auth` | Public read for active (`available`, `in_trial`); owner views all. |
-| `tuition_requests` | `tuition_requests_insert` | `INSERT` | `auth` | Only authenticated user with `active_role = 'learner'`. |
-| `tuition_requests` | `tuition_requests_update` | `UPDATE` | `auth` | Owner with `active_role = 'learner'`. |
-| `tuition_requests` | `tuition_requests_delete` | `DELETE` | `auth` | Owner with `active_role = 'learner'`, only when `status = 'available'`. |
-| `availability_slots` | `availability_slots_select` | `SELECT` | `anon`, `auth` | Visible if request active, or tutor has `is_tutor = true`. |
-| `availability_slots` | `availability_slots_insert` | `INSERT` | `auth` | Request owner in Learner mode, or Verified Tutor in Tutor mode. |
-| `availability_slots` | `availability_slots_update` | `UPDATE` | `auth` | Request owner in Learner mode, or Verified Tutor in Tutor mode. |
-| `availability_slots` | `availability_slots_delete` | `DELETE` | `auth` | Request owner in Learner mode, or Verified Tutor in Tutor mode. |
-| `class_applications` | `class_applications_select` | `SELECT` | `auth` | Applicant tutor or Class request owner. |
-| `class_applications` | `class_applications_insert` | `INSERT` | `auth` | Verified tutor in Tutor mode, **forces `status = 'pending'`**, request must be `available`. |
-| `class_applications` | `class_applications_update_tutor` | `UPDATE` | `auth` | Tutor can only withdraw or adjust proposal, **cannot self-assign**, cannot alter `request_id`. |
-| `class_applications` | `class_applications_update_owner` | `UPDATE` | `auth` | Learner owner only: selects candidate for trial or assign, cannot change IDs. |
-
----
-
-## 4. Verification Test Cases (PostgreSQL / Supabase)
-
-Run the following test scenarios in the Supabase SQL Editor to verify the enforcement of constraints, security policies, and triggers.
-
-### TC-01: [P1] Tutor Cannot Self-Assign via INSERT
-```sql
--- Authenticate as Tutor A (b1111111-1111-4111-8111-111111111111)
-set local role authenticated;
-set local "request.jwt.claims" = '{"sub": "b1111111-1111-4111-8111-111111111111"}';
-
--- Attempt to insert an application with status = 'assigned'
-insert into public.class_applications (request_id, tutor_id, proposed_hourly_rate, note, status)
-values ('c2222222-2222-4222-8222-222222222222', 'b1111111-1111-4111-8111-111111111111', 250000, 'Self assign test', 'assigned');
--- EXPECTED: ERROR: new row violates row-level security policy for table "class_applications"
+```powershell
+npm install --prefix .review-tools/pr22 --no-audit --no-fund --package-lock=false @electric-sql/pglite@0.3.14
+$env:PGLITE_MODULE = (Resolve-Path .review-tools/pr22/node_modules/@electric-sql/pglite).Path
+node src/supabase/tests/tuition-spec.test.cjs
 ```
 
-### TC-02: [P1] Tutor Cannot Tamper with Status or Request ID via UPDATE
-```sql
--- Authenticate as Tutor B (b2222222-2222-4222-8222-222222222222)
-set local role authenticated;
-set local "request.jwt.claims" = '{"sub": "b2222222-2222-4222-8222-222222222222"}';
+Coverage: one-day/sub-100k publication, duplicate publication key, four-week estimates for both units and unequal/flexible ranges, private/public reads, identity/status spoofing, unapproved application denial, immutable application IDs, editable pending proposals, selection/retry/reserve limits, withdrawal, slot-only invalidation, closure, trusted trial/reopening/assignment, seed replay and forward data upgrade/archive.
 
--- Attempt to update existing pending application to 'assigned'
-update public.class_applications
-set status = 'assigned'
-where request_id = 'c1111111-1111-4111-8111-111111111111' and tutor_id = 'b2222222-2222-4222-8222-222222222222';
--- EXPECTED: ERROR: new row violates row-level security policy for table "class_applications"
-```
-
-### TC-03: [P1] Trial Reserve Protocol & Auto-Closure Trigger
-```sql
--- Class Owner assigns Candidate 1
-update public.class_applications
-set status = 'assigned'
-where request_id = 'c1111111-1111-4111-8111-111111111111' and tutor_id = 'b1111111-1111-4111-8111-111111111111';
-
--- Verify Tuition Request status synchronized to 'assigned'
-select status from public.tuition_requests where id = 'c1111111-1111-4111-8111-111111111111';
--- EXPECTED: 'assigned'
-
--- Verify remaining candidates automatically transitioned to 'closed_unselected'
-select tutor_id, status from public.class_applications where request_id = 'c1111111-1111-4111-8111-111111111111';
--- EXPECTED:
--- b1111111... -> assigned
--- b2222222... -> closed_unselected
--- b3333333... -> closed_unselected
-```
-
-### TC-04: [P1] Unique Partial Index Prevents Multiple Simultaneous Trials
-```sql
--- Attempt to set two candidates to 'trial_scheduled' on the same request
--- Candidate 1 is already in trial. Attempting to set Candidate 2 to 'trial_scheduled':
-update public.class_applications
-set status = 'trial_scheduled'
-where request_id = 'c1111111-1111-4111-8111-111111111111' and tutor_id = 'b2222222-2222-4222-8222-222222222222';
--- EXPECTED: ERROR: duplicate key value violates unique constraint "class_applications_one_trial_per_request"
-```
-
-### TC-05: [P2] Minimum 2 Distinct Days Constraint Trigger
-```sql
-begin;
--- Create tuition request with only 1 day of availability
-insert into public.tuition_requests (id, user_id, title, subject, grade, budget, learning_mode, location, status)
-values ('c9999999-9999-4999-8999-999999999999', 'a1111111-1111-4111-8111-111111111111', 'Toán 10 cấp tốc', 'Toán học', 'Lớp 10', 200000, 'online', 'Online', 'available');
-
-insert into public.availability_slots (request_id, day_of_week, shift, start_time, end_time)
-values ('c9999999-9999-4999-8999-999999999999', 'monday', 'evening', '19:00:00', '21:00:00');
-
-commit;
--- EXPECTED: ERROR: Yêu cầu tìm gia sư (ID: c9999999-9999-4999-8999-999999999999) bắt buộc phải có lịch rảnh ở tối thiểu 2 ngày khác nhau trong tuần trước khi công bố (Hiện có: 1 ngày).
-```
-
-### TC-06: [P2] Active Role Enforcement
-```sql
--- User in Tutor Mode attempting to create a tuition request
-set local role authenticated;
-set local "request.jwt.claims" = '{"sub": "b1111111-1111-4111-8111-111111111111"}';
-
-insert into public.tuition_requests (user_id, title, subject, grade, budget, learning_mode, location, status)
-values ('b1111111-1111-4111-8111-111111111111', 'Toán 11', 'Toán học', 'Lớp 11', 200000, 'online', 'Online', 'available');
--- EXPECTED: ERROR: new row violates row-level security policy for table "tuition_requests"
-```
-
----
-
-## 5. Summary & Sign-off
-
-All requirements defined in `MODULAR_ARCHITECTURE.md`, `Vision Document`, and the technical review on PR #22 have been verified and strictly implemented. The database layer is secure, resilient against race conditions, and enforces business rules directly at the data level.
+**Limits:** PGlite does not reproduce Supabase REST/Auth/Storage configuration or true multi-connection concurrency. PA4 integration must still test competing selections and apply-versus-close from separate PostgreSQL connections, transaction retries/deadlocks, service payment verification, outbox delivery/retries, authenticated API/UI behavior, and a copy of the actual dev migration history. No production readiness or live Supabase test is claimed.
