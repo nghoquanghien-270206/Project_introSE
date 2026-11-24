@@ -1,0 +1,57 @@
+# PA4 — Đề xuất dữ liệu cho Managing & Insurance
+
+**Người đề xuất:** Nguyễn Thúy Hiền
+**Gửi:** Nguyễn Hồ Quang Hiển (X1 — schema dùng chung)
+**Trạng thái:** Đề xuất để thống nhất; chưa phải migration SQL hoặc schema đã triển khai.
+
+## Phạm vi và nguồn đối chiếu
+
+- Luồng thuộc mảng này: báo lịch học/giờ học thử (UC-17a), phí môi giới và tiền cọc (UC-18), yêu cầu hoàn phí bảo hiểm 30 ngày (UC-19), phiếu hỗ trợ/tranh chấp (UC-21), quyết định và chi hoàn của Admin (UC-22).
+- Căn cứ nghiệp vụ: `docs/requirements/vision_document.md` §5.1.3–5.1.7 và `docs/analysis-and-design/insurance-specifications.md`.
+- `auth.users` và `public.profiles` đã có trong migration Authentication; mọi ID người dùng ở các bảng mới phải tham chiếu `public.profiles(id)`, không tạo bảng tài khoản thứ hai.
+- **Không tạo bảng “trial booking” hay luồng đặt lịch học thử trong app.** Người học và gia sư tự phối hợp sau khi thanh toán hợp lệ giải phóng liên hệ. Hệ thống chỉ lưu lịch/giờ học thử được báo cáo, trạng thái thanh toán, xác nhận tiếp tục và kết quả phân lớp.
+- `src/specs/005-database-foundation/spec.md` hiện vẫn mô tả trial-booking wizard và một số trạng thái cũ; cần chỉnh lại trước khi biến spec đó thành migration.
+
+## Quan hệ cần X1 thống nhất trước
+
+| Đối tượng nguồn | Dữ liệu cần nhận | Người xác nhận |
+| --- | --- | --- |
+| Yêu cầu học của Learner | ID yêu cầu, Learner ID, học phí và đơn vị tính, số buổi/tuần, thời lượng buổi học, lịch cố định hoặc khung rảnh linh hoạt | Võ |
+| Đơn ứng tuyển và lựa chọn gia sư | ID đơn, Tutor ID, yêu cầu học liên quan, `selected_at`, trạng thái Pending/Selected/Assigned/Cancelled và cơ chế ứng viên dự bị | Võ |
+| Hồ sơ và lịch của Tutor | Tutor ID, trạng thái xác minh, lịch đã công bố; dùng để kiểm tra quyền và xung đột lịch | Nguyễn Nhân |
+| Tài khoản dùng chung | `public.profiles(id)` của Learner, Tutor, Admin | Quang Hiển |
+
+**Khóa liên kết đề xuất:** một bản ghi thỏa thuận nhận lớp (`class_engagements`, tên tạm) tham chiếu **duy nhất** đơn ứng tuyển được chọn và yêu cầu học; `learner_id`/`tutor_id` lấy từ bản ghi nguồn, không cho client tự nhập khác với dữ liệu nguồn. Hiển và Võ thống nhất tên bảng/ID chính thức trước khi viết migration.
+
+## Bảng và cột đề xuất
+
+Các tên bảng dưới đây là **tên làm việc**. Cột `id`, `created_at`, `updated_at` là UUID và `timestamptz` theo quy ước chung; tiền dùng đơn vị **VND nguyên (`bigint`)**. Số tiền cuối cùng phải thu hoặc hoàn được làm tròn đến 1.000 VND: phần dư từ 500 VND trở lên làm tròn lên, dưới 500 VND làm tròn xuống. Mọi mốc thời gian lưu `timestamptz`; hiển thị và xét ngày bảo hiểm theo `Asia/Ho_Chi_Minh`.
+
+| Bảng | Cột nghiệp vụ tối thiểu | Quan hệ / ràng buộc chính |
+| --- | --- | --- |
+| `class_engagements` | `tuition_request_id`, `selected_application_id`, `learner_id`, `tutor_id`, `selected_at`, `payment_plan`, `commission_rate`, `monthly_tuition_vnd`, `fee_due_vnd`, `status`, `contact_released_at`, `assigned_at`, `official_start_date` | Khóa ngoại tới yêu cầu/đơn ứng tuyển và `profiles`; một đơn được chọn không sinh hai engagement còn hiệu lực. Chụp **snapshot** học phí, đơn vị, số buổi, thời lượng và chính sách phí tại lúc cam kết để lịch sử không đổi khi bài đăng sửa. Selection ≠ assignment. |
+| `schedule_reports` | `engagement_id`, `reported_by`, `report_kind`, `weekly_weekdays`, `first_trial_start_at`, `first_trial_end_at`, `reported_at`, `due_at`, `status` | Chỉ Tutor đã được chọn được báo lịch. Lịch cố định dùng lịch nguồn, không buộc báo lại. Postpaid phải báo thời gian học thử đầu tiên; đây là **bản báo cáo**, không phải booking do hệ thống tạo hoặc Learner xác nhận. Lưu phiên bản/lịch sử khi điều chỉnh. |
+| `payment_obligations` | `engagement_id`, `kind` (`prepaid_fee`, `postpaid_deposit`, `postpaid_fee`), `amount_due_vnd`, `plan_snapshot`, `open_due_at`, `status` | Tiền cọc 100.000 VND là nghĩa vụ **riêng**, không trừ khỏi phí 35%. Một nghĩa vụ có thể có nhiều lần mở QR nhưng chỉ một lần thanh toán hợp lệ được ghi nhận. |
+| `payment_sessions` | `obligation_id`, `qr_created_at`, `payment_due_at`, `reference`, `amount_vnd`, `status` | `payment_due_at = qr_created_at + 15 phút`; reference duy nhất. Mở/xem lại cùng session không gia hạn. |
+| `payment_ledger` | `obligation_id`, `session_id`, `provider_transaction_id`, `bank_completed_at`, `reconciled_at`, `amount_received_vnd`, `status`, `exception_reason` | Bản ghi giao dịch bất biến; `provider_transaction_id`/khóa idempotency duy nhất. Phân biệt **thời điểm ngân hàng hoàn tất** với thời điểm app đối soát. Chuyển thiếu, thừa, sai reference, trễ phải qua trạng thái xử lý ngoại lệ; không tự động Assigned. |
+| `deposit_refunds` | `engagement_id`, `deposit_ledger_id`, `approved_amount_vnd`, `return_due_at`, `payout_destination_ref`, `status`, `provider_payout_id`, `completed_at` | Hoàn cọc thường sau khi xác minh phí postpaid đầy đủ, đúng hạn; hạn hoàn ≤ 24 giờ từ lúc xác minh. Không hoàn hai lần cùng khoản cọc. Tài khoản nhận là tài khoản payout đã xác minh của Tutor. |
+| `insurance_claims` | `engagement_id`, `claimant_id`, `reason`, `official_start_date`, `coverage_end_at`, `sessions_taught`, `tuition_per_session_vnd`, `fee_paid_vnd`, `commission_rate`, `calculated_refund_vnd`, `status` | Chỉ áp dụng nếu đã có phí môi giới thực nhận và lớp ngừng trong thời hạn bảo hiểm. Lưu snapshot đầu vào phép tính; kết quả không âm/không vượt phí đã trả. Hạn bảo hiểm: **23:59 ngày lịch thứ 30 sau ngày bắt đầu chính thức, giờ Việt Nam**. |
+| `support_tickets` / `ticket_evidence` | Ticket: `engagement_id`, `opened_by`, `category`, `description`, `status`; evidence: `ticket_id`, `storage_path`, `uploaded_by`, `created_at` | Learner/Tutor liên quan được tạo ticket; ảnh bằng chứng ở bucket private, không lưu URL công khai. Không cho xem dữ liệu của lớp khác. |
+| `arbitration_decisions` / `payouts` | Decision: `ticket_id`, `decided_by`, `outcome`, `reason`, `decided_at`; payout: `decision_id`, `kind`, `amount_vnd`, `provider_payout_id`, `status`, `completed_at` | Chỉ Admin có quyền quyết định/duyệt chi. Quyết định, lệnh chi và xác nhận chuyển tiền là các mốc khác nhau. Chống chi trùng bằng idempotency/unique reference; giữ audit lịch sử. |
+
+## Quy tắc trạng thái và quyền tối thiểu
+
+1. Tutor được chọn vẫn **chưa Assigned**. Prepaid chỉ Assigned khi phí đầy đủ, đúng hạn được đối soát; postpaid chỉ giải phóng liên hệ sau cọc hợp lệ và chỉ Assigned sau phí 35% đầy đủ, đúng hạn. Các ứng viên dự bị giữ Pending trong giai đoạn học thử postpaid.
+2. Chính sách phí phải lưu snapshot: giai đoạn 01/12/2026–31/01/2027 dùng prepaid 30% hoặc postpaid 35% với cọc riêng; từ 01/02/2027 cam kết mới dùng prepaid 35%. Cọc postpaid hợp lệ trong giai đoạn ưu đãi giữ điều kiện cũ dù buổi học xảy ra sau đó.
+3. Refund bảo hiểm: `max(0, fee_paid_vnd - commission_rate × sessions_taught × tuition_per_session_vnd)`; đơn vị học phí theo giờ phải quy đổi bằng thời lượng buổi đã thỏa thuận. Tính tỷ lệ bằng phép toán thập phân chính xác; chỉ làm tròn **số tiền cuối cùng** của từng khoản phải thu/hoàn đến 1.000 VND (dư ≥ 500 VND thì lên, dư < 500 VND thì xuống), rồi lưu kết quả dưới dạng `bigint`. Ví dụ 100.499 → 100.000 VND; 100.500 → 101.000 VND. Lưu số tiền đã quyết định và các đầu vào tính toán để có thể đối chiếu.
+4. Learner/Tutor chỉ xem dữ liệu engagement, lịch báo cáo, giao dịch và ticket của **mình** theo mức cần thiết; không tự sửa trạng thái đã xác minh, ledger, quyết định Admin hoặc payout. Trước khi thanh toán hợp lệ, liên hệ Learner không được lộ cho Tutor. Service role xử lý đối soát; Admin xử lý ngoại lệ/tranh chấp. X2 sẽ viết và test RLS chi tiết sau X1.
+5. Không cascade xóa ledger, quyết định hoặc payout khi tài khoản/yêu cầu học bị xóa; giữ lịch sử tài chính và tranh chấp. Các thay đổi trạng thái quan trọng cần actor, thời điểm và audit trail.
+
+## Cần Hiển, Võ và Nhân xác nhận
+
+- Võ: tên bảng/ID thật của yêu cầu học và đơn ứng tuyển; trạng thái được chọn/Assigned; lớp linh hoạt lưu lịch ở đâu; ai là nguồn của `selected_at` và `official_start_date`.
+- Nhân: ID hồ sơ gia sư, trạng thái xác minh, lịch nào là nguồn để phát hiện xung đột; bảng payout account đã có chưa.
+- Hiển: quy ước migration và tên bảng chung; phương án transaction/locking chống chọn hoặc thanh toán trùng; bucket private cho evidence; ai được phép cập nhật ledger và chuyển trạng thái.
+- Cả nhóm: phạm vi PA4 thực sự triển khai đến đâu (đối soát VietQR tự động hay Admin xác minh thủ công; chi hoàn tự động hay lưu yêu cầu chi). Schema chỉ ghi trạng thái đã có bằng chứng, không giả định giao dịch đã thành công.
+
+**Đầu ra để review X1:** ba chủ mảng đồng ý các khóa liên kết và quy tắc trên; Hiển chuyển tên làm việc thành schema chung, migration và test trên Supabase dev. File này là đề xuất của mảng Insurance, chưa tự ý áp dụng database.
