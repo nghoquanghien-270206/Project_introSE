@@ -5,34 +5,39 @@ import { safeReturnPath } from "@/lib/authReturn";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const oauthError = searchParams.get("error");
   const next = safeReturnPath(searchParams.get("next") ?? "/");
 
-  if (code) {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const failUrl = new URL("/sign-in", origin);
+  failUrl.searchParams.set("error", "oauth_failed");
+  if (next && next !== "/") failUrl.searchParams.set("next", next);
 
-    if (supabaseUrl && supabaseAnonKey) {
-      const response = NextResponse.redirect(new URL(next, origin));
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-      const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              response.cookies.set(name, value, options);
-            });
-          },
-        },
-      });
-
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) {
-        return response;
-      }
-    }
+  if (oauthError || !code || !supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.redirect(failUrl);
   }
 
-  return NextResponse.redirect(new URL(next, origin));
+  const response = NextResponse.redirect(new URL(next, origin));
+
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+      },
+    },
+  });
+
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (!error) {
+    return response;
+  }
+
+  return NextResponse.redirect(failUrl);
 }
