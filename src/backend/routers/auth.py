@@ -1,9 +1,12 @@
+import logging
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from dependencies.auth import Authenticated, CurrentAccount
 from schemas.auth import CurrentUser, UpdateProfileRequest, UpdateRoleRequest
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Auth & Account"])
 
 
@@ -73,7 +76,12 @@ async def update_account_profile(
             json=update_data,
         )
         if res.status_code == 400:
-            raise HTTPException(400, res.text)
+            logger.warning(
+                "Profile update rejected with 400 for user %s: %s",
+                context.user.id,
+                res.text,
+            )
+            raise HTTPException(400, "Invalid profile update data.")
         if not res.is_success:
             raise HTTPException(503, "The account service is temporarily unavailable.")
         rows = res.json()

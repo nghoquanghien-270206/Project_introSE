@@ -19,6 +19,7 @@ ACCOUNT_ID = UUID("11111111-1234-4123-8123-111111111111")
 class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.confirmed = True
+        self.profile_patch_error = None
         self.rows = [{
             "id": str(ACCOUNT_ID), "display_name": "Learner", "contact_phone": "",
             "avatar_url": "", "is_parent": True, "is_tutor": False,
@@ -46,6 +47,8 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request.url.path, "/rest/v1/profiles")
         self.assertEqual(request.url.params["id"], f"eq.{ACCOUNT_ID}")
         if request.method == "PATCH":
+            if self.profile_patch_error is not None:
+                return self.profile_patch_error
             import json
             patch_data = json.loads(request.content)
             if patch_data.get("active_role") == "tutor" and not self.rows[0]["is_tutor"]:
@@ -111,6 +114,22 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json()["display_name"], "Nguyen Van A")
         self.assertEqual(res.json()["contact_phone"], "0912345678")
         self.assertEqual(res.json()["avatar_url"], "https://example.com/avatar.png")
+
+    async def test_update_profile_400_returns_safe_message_without_leaking_db_text(self):
+        self.profile_patch_error = httpx.Response(
+            400,
+            json={
+                "message": 'new row for relation "profiles" violates check constraint "profiles_contact_phone_check"'
+            },
+        )
+        res = await self.local.patch(
+            "/api/account/profile",
+            headers={"Authorization": "Bearer verified"},
+            json={"contact_phone": "invalid-phone"},
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()["detail"], "Invalid profile update data.")
+        self.assertNotIn("profiles_contact_phone_check", res.text)
 
 
 if __name__ == "__main__":
