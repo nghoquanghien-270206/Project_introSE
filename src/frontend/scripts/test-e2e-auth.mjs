@@ -309,6 +309,106 @@ async function runTests() {
   if (passedCount !== 8) {
     process.exit(1);
   }
+
+  const runLive = process.argv.includes("--live") || process.env.E2E_LIVE === "1";
+  if (!runLive) {
+    console.log(
+      'Tip: Chạy "node scripts/test-e2e-auth.mjs --live" khi Next.js đang chạy ở http://localhost:3000 để kiểm chứng middleware & route thực tế.'
+    );
+    return;
+  }
+
+  await runLiveHttpTests();
+}
+
+async function runLiveHttpTests() {
+  const baseUrl = (process.env.E2E_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  console.log("================================================================================");
+  console.log(`BẮT ĐẦU KIỂM THỬ HTTP LIVE MIDDLEWARE & ROUTES (${baseUrl})`);
+  console.log("================================================================================\n");
+
+  let livePassed = 0;
+
+  function recordLive(id, name, passed, detail) {
+    if (passed) livePassed++;
+    console.log(`[${passed ? "PASS" : "FAIL"}] ${id}: ${name}`);
+    if (detail) console.log(`       Chi tiết: ${detail}`);
+  }
+
+  // LIVE-01: Guest -> /account/settings
+  try {
+    const res = await fetch(`${baseUrl}/account/settings`, { redirect: "manual" });
+    const location = res.headers.get("location") || "";
+    const ok = res.status === 307 && location.includes("/sign-in?next=%2Faccount%2Fsettings");
+    recordLive(
+      "LIVE-01",
+      "Guest -> /account/settings bị redirect sang /sign-in kèm next",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-01", "Guest -> /account/settings", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-02: Guest -> /admin
+  try {
+    const res = await fetch(`${baseUrl}/admin`, { redirect: "manual" });
+    const location = res.headers.get("location") || "";
+    const resolvedPath = location ? new URL(location, baseUrl).pathname : "";
+    const ok = res.status === 307 && resolvedPath === "/";
+    recordLive(
+      "LIVE-02",
+      "Guest -> /admin bị redirect về /",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-02", "Guest -> /admin", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-03: OAuth Callback lỗi/thiếu code
+  try {
+    const res = await fetch(`${baseUrl}/auth/callback?next=%2Faccount%2Fsettings`, {
+      redirect: "manual",
+    });
+    const location = res.headers.get("location") || "";
+    const ok =
+      res.status === 307 &&
+      location.includes("/sign-in") &&
+      location.includes("error=oauth_failed") &&
+      location.includes("next=%2Faccount%2Fsettings");
+    recordLive(
+      "LIVE-03",
+      "OAuth Callback thiếu code redirect về /sign-in?error=oauth_failed kèm next",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-03", "OAuth Callback thiếu code", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-04: Reset password expired
+  try {
+    const res = await fetch(`${baseUrl}/reset-password?expired=true`, { redirect: "manual" });
+    const ok = res.status === 200;
+    recordLive(
+      "LIVE-04",
+      "Reset password expired trả về HTTP 200",
+      ok,
+      `status=${res.status}`
+    );
+  } catch (err) {
+    recordLive("LIVE-04", "Reset password expired", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  console.log("\n================================================================================");
+  console.log(`KẾT QUẢ LIVE HTTP: ${livePassed}/4 KIỂM THỬ ĐẠT`);
+  console.log("================================================================================\n");
+
+  if (livePassed !== 4) {
+    console.error(`Live HTTP verification failed (${livePassed}/4 passed) against ${baseUrl}.`);
+    process.exit(1);
+  }
 }
 
 runTests();
