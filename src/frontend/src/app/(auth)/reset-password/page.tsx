@@ -23,37 +23,102 @@ function ResetPasswordForm() {
   const [isInvalidLink, setIsInvalidLink] = useState<boolean>(false);
   const [isCheckingLink, setIsCheckingLink] = useState<boolean>(true);
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetPasswordInput>({
+    mode: "onBlur",
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      password: "",
+      confirmation: "",
+    },
+  });
+
   useEffect(() => {
-    if (isExpired || hasError) {
+    let cancelled = false;
+    let subscription: { unsubscribe: () => void } | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    if (isExpired || hasError || hash.includes("error=")) {
       setIsInvalidLink(true);
       setIsCheckingLink(false);
       return;
     }
 
-    const hasHashRecovery =
-      typeof window !== "undefined" &&
-      (window.location.hash.includes("type=recovery") ||
-        window.location.hash.includes("access_token="));
-    const hasCodeParam = Boolean(searchParams.get("code"));
-
-    if (isSupabaseConfigured) {
-      supabase.auth
-        .getSession()
-        .then(({ data: { session } }) => {
-          if (!session && !hasHashRecovery && !hasCodeParam) {
-            setIsInvalidLink(true);
-          }
-          setIsCheckingLink(false);
-        })
-        .catch(() => {
-          if (!hasHashRecovery && !hasCodeParam) {
-            setIsInvalidLink(true);
-          }
-          setIsCheckingLink(false);
-        });
-    } else {
+    if (!isSupabaseConfigured) {
+      const isDemo = searchParams.get("demo") === "1";
+      setIsInvalidLink(!isDemo && isExpired);
       setIsCheckingLink(false);
+      return;
     }
+
+    const verifyResetLink = async () => {
+      try {
+        const code = searchParams.get("code");
+        if (code) {
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+          if (cancelled) return;
+          if (error || !data.session) {
+            setIsInvalidLink(true);
+          } else {
+            setIsInvalidLink(false);
+          }
+          setIsCheckingLink(false);
+          return;
+        }
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (cancelled) return;
+
+        if (session) {
+          setIsInvalidLink(false);
+          setIsCheckingLink(false);
+          return;
+        }
+
+        if (!hash.includes("access_token=")) {
+          setIsInvalidLink(true);
+          setIsCheckingLink(false);
+          return;
+        }
+
+        const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+          if (cancelled) return;
+          if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && nextSession) {
+            if (timeoutId) clearTimeout(timeoutId);
+            subscription?.unsubscribe();
+            setIsInvalidLink(false);
+            setIsCheckingLink(false);
+          }
+        });
+        subscription = data.subscription;
+
+        timeoutId = setTimeout(() => {
+          if (cancelled) return;
+          subscription?.unsubscribe();
+          setIsInvalidLink(true);
+          setIsCheckingLink(false);
+        }, 2500);
+      } catch {
+        if (!cancelled) {
+          setIsInvalidLink(true);
+          setIsCheckingLink(false);
+        }
+      }
+    };
+
+    verifyResetLink();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      subscription?.unsubscribe();
+    };
   }, [isExpired, hasError, searchParams]);
 
   if (isCheckingLink) {
@@ -94,19 +159,6 @@ function ResetPasswordForm() {
       </AuthShell>
     );
   }
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordInput>({
-    mode: "onBlur",
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      password: "",
-      confirmation: "",
-    },
-  });
 
   const onSubmit = async (data: ResetPasswordInput) => {
     setServerError(null);
