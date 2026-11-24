@@ -537,8 +537,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     try {
       if (isSupabaseConfigured) {
-        const { error } = await supabase.auth.signOut();
-        if (error) console.error("Supabase sign out error:", error);
+        let shouldFallbackLocal = false;
+        try {
+          const { error } = await supabase.auth.signOut({ scope: "global" });
+          if (error) {
+            console.error("Supabase sign out error:", error);
+            shouldFallbackLocal = true;
+          }
+        } catch (err) {
+          console.error("Supabase sign out exception:", err);
+          shouldFallbackLocal = true;
+        }
+
+        if (shouldFallbackLocal) {
+          try {
+            await supabase.auth.signOut({ scope: "local" });
+          } catch (localErr) {
+            console.error("Supabase local sign out error:", localErr);
+          }
+        }
       }
     } finally {
       sessionGeneration.current++;
@@ -547,9 +564,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       if (typeof window !== "undefined") {
         for (const storage of [localStorage, sessionStorage]) {
-          for (const key of Object.keys(storage)) if (key.startsWith("tb_")) storage.removeItem(key);
+          for (const key of Object.keys(storage)) {
+            if (key.startsWith("tb_") || key.startsWith("sb-")) {
+              storage.removeItem(key);
+            }
+          }
         }
         syncCookies(null);
+        for (const cookie of document.cookie.split(";")) {
+          const cookieName = cookie.split("=")[0]?.trim();
+          if (cookieName && cookieName.startsWith("sb-")) {
+            document.cookie = `${cookieName}=; path=/; max-age=0; SameSite=Lax`;
+          }
+        }
       }
     }
   };
