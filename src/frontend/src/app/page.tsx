@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -211,6 +211,7 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 }
 
 function HomeContent() {
+  const router = useRouter();
   const query = useSearchParams();
   const { user, profile, mode } = useAuth();
   const signedIn = Boolean(user || profile);
@@ -273,6 +274,40 @@ function HomeContent() {
     if (view === "tutors" || view === "classes") setActiveTab(view);
     else setActiveTab(isTutorMode ? "classes" : "tutors");
   }, [query, isTutorMode]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    const action = query.get("action");
+    if (!action) return;
+
+    if (action === "post-class") {
+      setShowPostClassModal(true);
+    } else if (action === "tutor-onboard") {
+      setShowTutorOnboardModal(true);
+    } else if (action === "book-trial") {
+      const tutorId = query.get("tutorId");
+      const found = tutors.find((t) => t.id === tutorId);
+      if (found) {
+        setBookingTutor(found);
+        setBookingSlot(found.slots[0] || "");
+      }
+    } else if (action === "apply-class") {
+      setActiveTab("classes");
+      const classId = query.get("classId");
+      const found = classes.find((c) => c.id === classId);
+      if (found && isTutorMode) {
+        setApplyingClass(found);
+      }
+    }
+
+    const nextParams = new URLSearchParams(query.toString());
+    nextParams.delete("action");
+    nextParams.delete("tutorId");
+    nextParams.delete("classId");
+    const nextQuery = nextParams.toString();
+    const cleanUrl = nextQuery ? `/?${nextQuery}` : "/";
+    router.replace(cleanUrl, { scroll: false });
+  }, [signedIn, query, isTutorMode, tutors, classes, router]);
 
   // Currency formatter
   const formatMoney = (val: number) =>
@@ -391,7 +426,7 @@ function HomeContent() {
               onClick={() =>
                 handleActionClick(
                   "đăng yêu cầu học",
-                  "/requests/new",
+                  "/?action=post-class",
                   () => setShowPostClassModal(true)
                 )
               }
@@ -405,7 +440,7 @@ function HomeContent() {
               onClick={() =>
                 handleActionClick(
                   "đăng ký làm gia sư",
-                  "/tutor/profile",
+                  "/?action=tutor-onboard",
                   () => setShowTutorOnboardModal(true)
                 )
               }
@@ -699,7 +734,7 @@ function HomeContent() {
                           onClick={() =>
                             handleActionClick(
                               "đặt lịch học thử",
-                              `/bookings?tutorId=${t.id}`,
+                              `/?action=book-trial&tutorId=${encodeURIComponent(t.id)}`,
                               () => {
                                 setBookingTutor(t);
                                 setBookingSlot(t.slots[0]);
@@ -802,7 +837,7 @@ function HomeContent() {
                             onClick={() =>
                               handleActionClick(
                                 "ứng tuyển nhận lớp",
-                                "/requests",
+                                `/?view=classes&action=apply-class&classId=${encodeURIComponent(c.id)}#market`,
                                 () => {
                                   alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
                                 }
