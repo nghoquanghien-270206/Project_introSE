@@ -57,19 +57,6 @@ function ResetPasswordForm() {
 
     const verifyResetLink = async () => {
       try {
-        const code = searchParams.get("code");
-        if (code) {
-          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-          if (cancelled) return;
-          if (error || !data.session) {
-            setIsInvalidLink(true);
-          } else {
-            setIsInvalidLink(false);
-          }
-          setIsCheckingLink(false);
-          return;
-        }
-
         const {
           data: { session },
         } = await supabase.auth.getSession();

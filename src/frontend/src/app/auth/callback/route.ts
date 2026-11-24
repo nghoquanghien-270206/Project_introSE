@@ -6,11 +6,17 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const oauthError = searchParams.get("error");
-  const next = safeReturnPath(searchParams.get("next") ?? "/");
+  const type = searchParams.get("type");
+  const isRecovery = type === "recovery";
+  const next = isRecovery ? "/reset-password" : safeReturnPath(searchParams.get("next") ?? "/");
 
-  const failUrl = new URL("/sign-in", origin);
-  failUrl.searchParams.set("error", "oauth_failed");
-  if (next && next !== "/") failUrl.searchParams.set("next", next);
+  const failUrl = isRecovery
+    ? new URL("/reset-password?expired=true", origin)
+    : new URL("/sign-in", origin);
+  if (!isRecovery) {
+    failUrl.searchParams.set("error", "oauth_failed");
+    if (next && next !== "/") failUrl.searchParams.set("next", next);
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
