@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -213,7 +213,7 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 function HomeContent() {
   const router = useRouter();
   const query = useSearchParams();
-  const { user, profile, mode } = useAuth();
+  const { user, profile, mode, isLoading } = useAuth();
   const signedIn = Boolean(user || profile);
   const isTutorMode = mode === "tutor";
 
@@ -267,7 +267,17 @@ function HomeContent() {
   const [newClassBio, setNewClassBio] = useState("");
 
   const [applyingClass, setApplyingClass] = useState<ClassItem | null>(null);
+  const [pendingApplyClass, setPendingApplyClass] = useState<ClassItem | null>(null);
   const [applySuccess, setApplySuccess] = useState<boolean>(false);
+
+  const clearActionParams = useCallback(() => {
+    const nextParams = new URLSearchParams(query.toString());
+    nextParams.delete("action");
+    nextParams.delete("tutorId");
+    nextParams.delete("classId");
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `/?${nextQuery}` : "/", { scroll: false });
+  }, [query, router]);
 
   useEffect(() => {
     const view = query.get("view");
@@ -276,14 +286,16 @@ function HomeContent() {
   }, [query, isTutorMode]);
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (isLoading || !signedIn || !profile) return;
     const action = query.get("action");
     if (!action) return;
 
     if (action === "post-class") {
       setShowPostClassModal(true);
+      clearActionParams();
     } else if (action === "tutor-onboard") {
       setShowTutorOnboardModal(true);
+      clearActionParams();
     } else if (action === "book-trial") {
       const tutorId = query.get("tutorId");
       const found = tutors.find((t) => t.id === tutorId);
@@ -291,23 +303,25 @@ function HomeContent() {
         setBookingTutor(found);
         setBookingSlot(found.slots[0] || "");
       }
+      clearActionParams();
     } else if (action === "apply-class") {
       setActiveTab("classes");
       const classId = query.get("classId");
       const found = classes.find((c) => c.id === classId);
-      if (found && isTutorMode) {
+      if (!found) {
+        setPendingApplyClass(null);
+        clearActionParams();
+      } else if (isTutorMode) {
+        setPendingApplyClass(null);
         setApplyingClass(found);
+        clearActionParams();
+      } else {
+        setPendingApplyClass(found);
       }
+    } else {
+      clearActionParams();
     }
-
-    const nextParams = new URLSearchParams(query.toString());
-    nextParams.delete("action");
-    nextParams.delete("tutorId");
-    nextParams.delete("classId");
-    const nextQuery = nextParams.toString();
-    const cleanUrl = nextQuery ? `/?${nextQuery}` : "/";
-    router.replace(cleanUrl, { scroll: false });
-  }, [signedIn, query, isTutorMode, tutors, classes, router]);
+  }, [isLoading, signedIn, profile, query, isTutorMode, tutors, classes, clearActionParams]);
 
   // Currency formatter
   const formatMoney = (val: number) =>
@@ -754,6 +768,26 @@ function HomeContent() {
           </div>
         ) : (
           <div>
+            {pendingApplyClass && !isTutorMode && (
+              <div
+                role="status"
+                className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#d5bf87] bg-[#fbf4e8] px-4 py-3 text-xs text-ink"
+              >
+                <p className="leading-relaxed">
+                  Bạn đang chọn ứng tuyển lớp <strong>{pendingApplyClass.name}</strong>. Hãy chuyển sang chế độ Gia sư ở thanh điều hướng phía trên để mở biểu mẫu ứng tuyển.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingApplyClass(null);
+                    clearActionParams();
+                  }}
+                  className="self-start sm:self-auto shrink-0 px-3 py-1.5 rounded-lg border border-[#d5bf87] bg-white text-ink font-bold text-xs hover:bg-[#f3eae0] transition-colors"
+                >
+                  Hủy
+                </button>
+              </div>
+            )}
             {filteredClasses.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-[#ded6ca] space-y-3">
                 <p className="text-sm font-semibold text-ink">
