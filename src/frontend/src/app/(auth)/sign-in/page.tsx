@@ -18,6 +18,7 @@ function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = safeReturnPath(searchParams.get("next"));
+  const resetSuccess = searchParams.get("reset") === "success";
   const oauthError = searchParams.get("error");
   const oauthErrorMessage = oauthError
     ? "Đăng nhập bằng Google chưa hoàn tất hoặc phiên xác thực đã hết hạn. Vui lòng thử lại."
@@ -81,6 +82,12 @@ function SignInForm() {
             Dùng email và mật khẩu hoặc tiếp tục với Google.
           </p>
         </div>
+
+        {resetSuccess && !serverError && (
+          <Alert type="success">
+            Mật khẩu đã được cập nhật thành công! Bạn có thể đăng nhập ngay bằng mật khẩu mới.
+          </Alert>
+        )}
 
         {unverifiedAlert && (
           <Alert type="error">
