@@ -81,6 +81,10 @@ const DEFAULT_DEMO_PROFILE: UserProfile = {
   active_role: "learner",
 };
 
+function getApiBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -97,8 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (accountId.current !== sessionUser.id) { sessionGeneration.current++; accountId.current = sessionUser.id; }
     const generation = sessionGeneration.current;
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-      const response = await fetch(`${apiBase}/api/auth/me`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -446,28 +449,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const generation = sessionGeneration.current;
 
     let finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
+    let uploadedFilePath: string | null = null;
 
-    if (isSupabaseConfigured && finalAvatarUrl?.startsWith("data:")) {
-      const blob = dataUrlToBlob(finalAvatarUrl);
-      const filePath = `${profile.id}/avatar_${Date.now()}.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(filePath, blob, {
-          contentType: "image/jpeg",
-          upsert: true,
-        });
-
-      if (uploadError) {
-        console.error("Supabase storage upload error:", uploadError);
-        return { success: false, error: uploadError.message || "Chưa tải lên được ảnh đại diện." };
+    const cleanupUploadedAvatar = async () => {
+      if (!uploadedFilePath) return;
+      try {
+        await supabase.storage.from("avatars").remove([uploadedFilePath]);
+      } catch (cleanupErr) {
+        console.error("Supabase storage cleanup error:", cleanupErr);
       }
-
-      const { data: publicUrlData } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(filePath);
-
-      finalAvatarUrl = publicUrlData.publicUrl;
-    }
+    };
 
     let updated: UserProfile = {
       ...profile,
@@ -482,9 +473,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
       }
 
-      const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+      if (finalAvatarUrl?.startsWith("data:")) {
+        const blob = dataUrlToBlob(finalAvatarUrl);
+        const filePath = `${profile.id}/avatar_${Date.now()}.jpg`;
+        const { error: uploadError } = await supabase.storage
+          .from("avatars")
+          .upload(filePath, blob, {
+            contentType: "image/jpeg",
+            upsert: true,
+          });
+
+        if (uploadError) {
+          console.error("Supabase storage upload error:", uploadError);
+          return { success: false, error: "Chưa tải lên được ảnh đại diện. Vui lòng thử lại." };
+        }
+
+        uploadedFilePath = filePath;
+        const { data: publicUrlData } = supabase.storage
+          .from("avatars")
+          .getPublicUrl(filePath);
+
+        finalAvatarUrl = publicUrlData.publicUrl;
+      }
+
       try {
-        const response = await fetch(`${apiBase}/api/account/profile`, {
+        const response = await fetch(`${getApiBaseUrl()}/api/account/profile`, {
           method: "PATCH",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -498,6 +511,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (!response.ok) {
+          await cleanupUploadedAvatar();
           if (response.status === 401) {
             return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
           }
@@ -510,11 +524,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updated = await response.json();
       } catch (err) {
         console.error("Backend update profile error:", err);
+        await cleanupUploadedAvatar();
         return { success: false, error: "Không kết nối được máy chủ tài khoản. Vui lòng thử lại." };
       }
     }
 
-    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
+    if (generation !== sessionGeneration.current) {
+      return { success: false, error: "Phiên đăng nhập đã thay đổi." };
+    }
     if (typeof window !== "undefined") {
       try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
     }
@@ -542,9 +559,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
       }
 
-      const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
       try {
-        const response = await fetch(`${apiBase}/api/account/role`, {
+        const response = await fetch(`${getApiBaseUrl()}/api/account/role`, {
           method: "PATCH",
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -555,6 +571,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (!response.ok) {
           if (response.status === 403) {
+            void refreshProfile();
             return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
           }
           if (response.status === 401) {
