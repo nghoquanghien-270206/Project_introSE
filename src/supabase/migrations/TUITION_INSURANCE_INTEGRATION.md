@@ -2,6 +2,8 @@
 
 **Author / Editor:** Ức Nguyễn Anh Võ. Updated 25/11/2026.
 
+The complete four-part schema handoff (tables/columns, foreign keys, status codes and Storage/X4/X5 needs) is in [TUITION_X1_HANDOFF.md](TUITION_X1_HANDOFF.md).
+
 This records Võ's agreement with [Hiển's PR22 review](https://github.com/nghoquanghien-270206/Project_introSE/pull/22#pullrequestreview-6059555169) and the [Insurance proposal in PR58](https://github.com/nghoquanghien-270206/Project_introSE/blob/63723e3320a0e4850c7ab354eabfc45c5c59bd9e/docs/analysis-and-design/pa4-insurance-schema-proposal.md). It is an integration contract, not an Insurance migration or a claim of deployment. Keep PR22 unmerged until Hiển consolidates the shared X1 migration after Auth with Tutor and Insurance dependencies.
 
 ## 1. References and preservation of financial history
