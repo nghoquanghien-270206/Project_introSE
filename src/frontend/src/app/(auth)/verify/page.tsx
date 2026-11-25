@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { verifyOtpSchema, VerifyOtpInput } from "@/lib/validations/auth";
@@ -13,13 +13,77 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
 
-export default function VerifyPage() {
+const mapOtpError = (err?: string): string => {
+  if (!err) return "Mã xác minh chưa đúng hoặc đã hết hạn.";
+  const lower = err.toLowerCase();
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("too many") ||
+    lower.includes("over_email_send_rate_limit")
+  ) {
+    return "Bạn gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút trước khi gửi lại.";
+  }
+  if (
+    lower.includes("expired") ||
+    lower.includes("invalid") ||
+    lower.includes("token") ||
+    lower.includes("otp")
+  ) {
+    return "Mã xác minh chưa đúng hoặc đã hết hạn. Vui lòng kiểm tra lại.";
+  }
+  if (
+    lower.includes("already confirmed") ||
+    lower.includes("already verified")
+  ) {
+    return "Email này đã được xác minh. Bạn có thể đăng nhập ngay.";
+  }
+  if (lower.includes("not found")) {
+    return "Không tìm thấy tài khoản tương ứng với email này.";
+  }
+  return err;
+};
+
+function VerifyForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const next = useReturnPath();
-  const { pendingEmail, verifyOtp, resendOtp } = useAuth();
+  const { pendingEmail, verifyOtp, resendOtp, setPendingEmail } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number>(0);
+
+  // 1. Lấy email chờ xác minh theo thứ tự: searchParams.get("email") -> sessionStorage.getItem("tb_pending_email") -> pendingEmail -> "learner@example.test"
+  const emailParam = searchParams.get("email");
+  const [activeEmail, setActiveEmail] = useState<string>(() => {
+    if (emailParam) return emailParam;
+    if (typeof window !== "undefined") {
+      const stored = sessionStorage.getItem("tb_pending_email");
+      if (stored) return stored;
+    }
+    return pendingEmail || "learner@example.test";
+  });
+
+  // 2. Lưu email vào sessionStorage.setItem("tb_pending_email", email) khi render để người dùng F5 trang không bị mất email thật
+  useEffect(() => {
+    let resolved = emailParam;
+    if (!resolved && typeof window !== "undefined") {
+      resolved = sessionStorage.getItem("tb_pending_email");
+    }
+    if (!resolved) {
+      resolved = pendingEmail;
+    }
+    if (!resolved) {
+      resolved = "learner@example.test";
+    }
+
+    setActiveEmail(resolved);
+    if (typeof window !== "undefined" && resolved) {
+      sessionStorage.setItem("tb_pending_email", resolved);
+    }
+    if (setPendingEmail && resolved) {
+      setPendingEmail(resolved);
+    }
+  }, [emailParam, pendingEmail, setPendingEmail]);
 
   // Mask destination email: e.g. "nhqhien@gmail.com" -> "n•••@gmail.com"
   const maskEmail = (emailStr: string) => {
@@ -30,7 +94,7 @@ export default function VerifyPage() {
     return `${name.slice(0, 1)}•••@${domain}`;
   };
 
-  const maskedEmail = maskEmail(pendingEmail || "learner@example.test");
+  const maskedEmail = maskEmail(activeEmail);
 
   const {
     register,
@@ -58,9 +122,9 @@ export default function VerifyPage() {
     setSuccessNotice(null);
 
     try {
-      const res = await verifyOtp(pendingEmail, data.code);
+      const res = await verifyOtp(activeEmail, data.code);
       if (!res.success) {
-        setServerError(res.error || "Mã xác minh chưa đúng hoặc đã hết hạn.");
+        setServerError(mapOtpError(res.error));
         return;
       }
 
@@ -76,14 +140,9 @@ export default function VerifyPage() {
     setSuccessNotice(null);
 
     try {
-      const targetEmail = pendingEmail || "learner@example.test";
-      const res = await resendOtp(targetEmail);
+      const res = await resendOtp(activeEmail);
       if (!res.success) {
-        if (res.error?.toLowerCase().includes("rate limit") || res.error?.toLowerCase().includes("too many")) {
-          setServerError("Bạn gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút trước khi gửi lại.");
-        } else {
-          setServerError(res.error || "Chưa thể gửi lại mã xác minh. Vui lòng thử lại sau ít phút.");
-        }
+        setServerError(mapOtpError(res.error) || "Chưa thể gửi lại mã xác minh. Vui lòng thử lại sau ít phút.");
         return;
       }
       setSuccessNotice("Đã gửi mã xác minh mới vào hộp thư của bạn.");
@@ -168,5 +227,21 @@ export default function VerifyPage() {
         </div>
       </div>
     </AuthShell>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell>
+          <div className="max-w-md w-full mx-auto p-8 text-center text-muted">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-accent" />
+          </div>
+        </AuthShell>
+      }
+    >
+      <VerifyForm />
+    </Suspense>
   );
 }

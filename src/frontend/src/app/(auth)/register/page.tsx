@@ -42,7 +42,13 @@ export default function RegisterPage() {
     try {
       const res = await signUp(data.email, data.password);
       if (!res.success) {
-        if (res.error?.includes("tồn tại") || res.error?.includes("already registered")) {
+        if (
+          res.error?.includes("tồn tại") ||
+          res.error?.toLowerCase().includes("already registered") ||
+          res.error?.toLowerCase().includes("already in use") ||
+          res.error?.toLowerCase().includes("user already exists") ||
+          res.error?.toLowerCase().includes("identit")
+        ) {
           setExistingAccount(true);
         } else {
           setServerError(res.error || "Gửi yêu cầu thất bại. Vui lòng thử lại.");
@@ -51,7 +57,7 @@ export default function RegisterPage() {
       }
 
       setPendingEmail(data.email);
-      router.push(authDestination("/verify", next));
+      router.push(authDestination("/verify", next) + "&email=" + encodeURIComponent(data.email));
     } catch {
       setServerError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.");
     }

@@ -18,6 +18,11 @@ function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = safeReturnPath(searchParams.get("next"));
+  const resetSuccess = searchParams.get("reset") === "success";
+  const oauthError = searchParams.get("error");
+  const oauthErrorMessage = oauthError
+    ? "Đăng nhập bằng Google chưa hoàn tất hoặc phiên xác thực đã hết hạn. Vui lòng thử lại."
+    : null;
 
   const { signIn, signInWithGoogle } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -78,6 +83,12 @@ function SignInForm() {
           </p>
         </div>
 
+        {resetSuccess && !serverError && (
+          <Alert type="success">
+            Mật khẩu đã được cập nhật thành công! Bạn có thể đăng nhập ngay bằng mật khẩu mới.
+          </Alert>
+        )}
+
         {unverifiedAlert && (
           <Alert type="error">
             Email của bạn chưa được xác minh.{" "}
@@ -88,7 +99,9 @@ function SignInForm() {
           </Alert>
         )}
 
-        {serverError && <Alert type="error">{serverError}</Alert>}
+        {(serverError || oauthErrorMessage) && (
+          <Alert type="error">{serverError || oauthErrorMessage}</Alert>
+        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1">
