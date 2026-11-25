@@ -469,7 +469,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       finalAvatarUrl = publicUrlData.publicUrl;
     }
 
-    const updated: UserProfile = {
+    let updated: UserProfile = {
       ...profile,
       display_name: data.display_name,
       contact_phone: data.contact_phone,
@@ -477,18 +477,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          display_name: data.display_name,
-          contact_phone: data.contact_phone,
-          avatar_url: finalAvatarUrl,
-        })
-        .eq("id", profile.id);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+      }
 
-      if (error) {
-        console.error("Supabase update profile error:", error);
-        return { success: false, error: error.message || "Chưa lưu được thông tin. Bạn có thể thử lại." };
+      const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+      try {
+        const response = await fetch(`${apiBase}/api/account/profile`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            display_name: data.display_name,
+            contact_phone: data.contact_phone,
+            avatar_url: finalAvatarUrl,
+          }),
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+          }
+          if (response.status === 400 || response.status === 422) {
+            return { success: false, error: "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại." };
+          }
+          return { success: false, error: "Chưa lưu được thông tin. Bạn có thể thử lại." };
+        }
+
+        updated = await response.json();
+      } catch (err) {
+        console.error("Backend update profile error:", err);
+        return { success: false, error: "Không kết nối được máy chủ tài khoản. Vui lòng thử lại." };
       }
     }
 
@@ -512,15 +534,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
     }
 
-    const updated = { ...profile, active_role: newMode };
+    let updated: UserProfile = { ...profile, active_role: newMode };
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ active_role: newMode })
-        .eq("id", profile.id);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+      }
 
-      if (error) {
+      const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+      try {
+        const response = await fetch(`${apiBase}/api/account/role`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ active_role: newMode }),
+        });
+
+        if (!response.ok) {
+          if (response.status === 403) {
+            return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
+          }
+          if (response.status === 401) {
+            return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+          }
+          return { success: false, error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên." };
+        }
+
+        updated = await response.json();
+      } catch (err) {
+        console.error("Backend switch mode error:", err);
         return { success: false, error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên." };
       }
     }
