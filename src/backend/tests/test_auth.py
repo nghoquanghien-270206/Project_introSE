@@ -135,9 +135,51 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(parse_allowed_origins(None), ["http://localhost:3000"])
         self.assertEqual(parse_allowed_origins("   "), ["http://localhost:3000"])
         self.assertEqual(
-            parse_allowed_origins("http://localhost:3000/, https://staging.tutorbridge.app/ , "),
+            parse_allowed_origins(
+                "http://localhost:3000/, https://staging.tutorbridge.app/ , http://localhost:3000 , "
+            ),
             ["http://localhost:3000", "https://staging.tutorbridge.app"],
         )
+
+    def test_parse_allowed_origins_rejects_wildcard_and_malformed_origins(self):
+        invalid_values = [
+            "*",
+            "http://localhost:3000,*",
+            "https://*.tutorbridge.app",
+            "localhost:3000",
+            "ftp://example.com",
+            "https://staging.tutorbridge.app/path",
+            "https://staging.tutorbridge.app?foo=bar",
+            "https://user:pass@staging.tutorbridge.app",
+        ]
+        for raw in invalid_values:
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    parse_allowed_origins(raw)
+
+    async def test_cors_preflight_allows_configured_origin_and_rejects_unknown_origin(self):
+        allowed = await self.local.options(
+            "/api/account/profile",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.headers.get("access-control-allow-origin"), "http://localhost:3000")
+        self.assertEqual(allowed.headers.get("access-control-allow-credentials"), "true")
+
+        rejected = await self.local.options(
+            "/api/account/profile",
+            headers={
+                "Origin": "https://evil.example.test",
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            },
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIsNone(rejected.headers.get("access-control-allow-origin"))
 
 
 if __name__ == "__main__":
