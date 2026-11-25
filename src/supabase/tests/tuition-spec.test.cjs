@@ -55,6 +55,8 @@ let passed=0;
  await check('private data invisible to another Learner',async()=>assert.equal((await as('authenticated',other,`select * from public.tuition_request_private_details where request_id='${request}'`)).length,0));
  await check('private data invisible to Tutor before contact release',async()=>assert.equal((await as('authenticated',tutor,`select * from public.tuition_request_private_details where request_id='${request}'`)).length,0));
  await check('owner can read private address',async()=>assert.match((await as('authenticated',learner,`select full_address from public.tuition_request_private_details where request_id='${request}'`))[0].full_address,/PRIVATE-101/));
+ await check('client cannot hard-delete own request',()=>rejects('authenticated',learner,`delete from public.tuition_requests where id='${request}'`,/permission denied/));
+ await check('client cannot hard-delete own application',()=>rejects('authenticated',tutor,`delete from public.class_applications where id='${a}'`,/permission denied/));
  await check('public projection contains no full_address/location',async()=>{const r=await as('anon','',`select * from public.tuition_requests where id='${request}'`);assert.equal('full_address' in r[0],false);assert.equal('location' in r[0],false);assert.doesNotMatch(JSON.stringify(r),/PRIVATE-/);});
  await check('Learner cannot set Assigned directly',()=>rejects('authenticated',learner,`update public.class_applications set status='assigned' where id='${a}'`,/permission denied/));
  await check('Learner cannot forge request status',()=>rejects('authenticated',learner,`update public.tuition_requests set status='assigned' where id='${fixed}'`,/permission denied/));
@@ -77,7 +79,18 @@ let passed=0;
  await check('non-positive tuition rejected',()=>rejects('authenticated',learner,`update public.tuition_requests set budget=0 where id='${fixed}'`,/check constraint/));
  await check('closure requires reason',()=>rejects('authenticated',learner,`select public.close_tuition_request('${fixed}',' ')`,/Closure reason/));
  await check('selected class cannot be closed via recruitment action',()=>rejects('authenticated',learner,`select public.close_tuition_request('${request}','Đổi nhu cầu')`,/owning class workflow/));
- await check('close open recruitment stores reason and event',async()=>{await as('authenticated',learner,`select public.close_tuition_request('${fixed}','Đã tìm được gia sư')`);assert.equal((await db.query(`select status from public.tuition_requests where id='${fixed}'`)).rows[0].status,'cancelled');});
+ await check('close open recruitment stores reason and event',async()=>{
+   await as('authenticated',learner,`insert into public.tuition_request_private_details(request_id,full_address) values('${fixed}','PRIVATE-CLOSURE')`);
+   await as('authenticated',tutor,`insert into public.class_applications(request_id,tutor_id) values('${fixed}','${tutor}')`);
+   await as('authenticated',learner,`select public.close_tuition_request('${fixed}','Đã tìm được gia sư')`);
+   assert.equal((await db.query(`select status from public.tuition_requests where id='${fixed}'`)).rows[0].status,'cancelled');
+ });
+ await check('logical closure preserves request schedule private details and application',async()=>{
+   assert.equal((await as('authenticated',learner,`select * from public.tuition_requests where id='${fixed}'`)).length,1);
+   assert.equal((await as('authenticated',learner,`select * from public.availability_slots where request_id='${fixed}'`)).length,2);
+   assert.equal((await as('authenticated',learner,`select * from public.tuition_request_private_details where request_id='${fixed}'`)).length,1);
+   assert.equal((await as('authenticated',learner,`select status from public.class_applications where request_id='${fixed}'`))[0].status,'closed_unselected');
+ });
  await check('anonymous cannot invoke selection RPC',()=>rejects('anon','',`select public.select_tuition_candidate('${b}')`,/permission denied/));
  await check('client cannot reopen a trial workflow',()=>rejects('authenticated',learner,`select public.reopen_tuition_recruitment('${request}')`,/permission denied/));
  await check('service records trial without closing reserves',async()=>{await as('service_role','',`update public.class_applications set status='trial_scheduled' where id='${a}'`);assert.equal((await db.query(`select status from public.tuition_requests where id='${request}'`)).rows[0].status,'in_trial');});
@@ -104,6 +117,10 @@ let passed=0;
    assert.equal((await as('authenticated',applicant,`select * from public.tuition_requests where id='${request}'`)).length,1);
    assert.equal((await as('authenticated',applicant,`select * from public.availability_slots where request_id='${request}'`)).length,1);
  });
+ // No contact-release policy/RPC exists until X1/X2. Assignment alone must
+ // never expose the full address or the unclassified legacy_payload.
+ await check('assigned Tutor still cannot directly read private details',async()=>assert.equal((await as('authenticated',applicant,`select * from public.tuition_request_private_details where request_id='${request}'`)).length,0));
+ await check('assigned class cannot use recruitment closure as financial cancellation',()=>rejects('authenticated',learner,`select public.close_tuition_request('${request}','Đóng lớp đã giao')`,/owning class workflow/));
  await check('selection event captures immutable tuition basis',async()=>{
    const r=await db.query(`select payload from public.tuition_request_events where event_type='candidate_selected' order by created_at limit 1`);
    assert.equal(r.rows[0].payload.monthly_tuition,320000);assert.equal(r.rows[0].payload.tuition_unit,'session');

@@ -1,6 +1,6 @@
 # Tuition Request Database — PA4 Spec Alignment
 
-**Author / Editor:** Ức Nguyễn Anh Võ. **Review owner:** Nguyễn Trần Trọng Nhân (review requested; no new sign-off implied). Updated 24/11/2026.
+**Author / Editor:** Ức Nguyễn Anh Võ. **Review owner:** Nguyễn Trần Trọng Nhân (review requested; no new sign-off implied). Updated 25/11/2026.
 
 This supersedes the old PA3 verification claims. It documents a PA4 database implementation, not a claim that the complete feature/backend/UI is finished or deployed.
 
@@ -19,6 +19,8 @@ Run migrations in timestamp order:
 3. `20261124100000_align_tuition_request_spec.sql` (new forward migration, authoritative resulting schema).
 
 The original migration is deliberately retained even though its intermediate schema has obsolete rules. Do not deploy only that file. Updating an applied SQL file does not update an existing database. This PR does **not** apply anything to the shared Supabase environment.
+
+Per [Hiển's review on 25/11/2026](https://github.com/nghoquanghien-270206/Project_introSE/pull/22#pullrequestreview-6059555169), keep PR22 **unmerged pending X1 consolidation**. The order above describes this branch's isolated replay only. See the [Tuition–Insurance integration contract](TUITION_INSURANCE_INTEGRATION.md) for Võ's agreement to the proposed engagement `ON DELETE RESTRICT` references, future authorized contact release, and integration tests that remain owned by X1/X2. Current main also contains an Auth/Storage follow-up migration; X1 must reconcile the actual migration history rather than deploy this branch's list unchanged.
 
 ## Resulting data contract
 
@@ -94,19 +96,15 @@ Use a snapshot-backed local/dev clone and a migration transaction first. Databas
 
 Executed result on 24/11/2026: **50/50 assertions passed**, including fresh replay, legacy-data upgrade, publication retry, private-address isolation, event snapshots and applicant schedule access after assignment. `node --check` and `git diff --check` also passed.
 
-Executed on 24/11/2026: **48/48 assertions passed**, including populated forward-upgrade quarantine/republication checks. This is local SQL evidence only.
+The 25/11/2026 review adds regression coverage for denied client hard deletion, retained rows after recruitment closure, and private-address isolation after assignment. Future engagement foreign keys and contact-release authorization remain unimplemented here and require the X1/X2 integration tests listed in the contract above.
+
+Executed on 25/11/2026: **55/55 assertions passed** with PGlite 0.3.14, including those additional access/lifecycle checks. This replays PR22's own migration history only; it does not run the current main Auth/Storage follow-up or future Insurance migrations. `node --check` and `git diff --check` also passed.
 
 PowerShell example, from repo root (install test dependency into a scratch directory, not the production frontend):
 
 ```powershell
 npm install --prefix .review-tools/pr22 --no-audit --no-fund --package-lock=false @electric-sql/pglite@0.3.14
 $env:PGLITE_MODULE = (Resolve-Path '.review-tools/pr22/node_modules/@electric-sql/pglite').Path
-node src/supabase/tests/tuition-spec.test.cjs
-```
-
-```powershell
-npm install --prefix .review-tools/pr22 --no-audit --no-fund --package-lock=false @electric-sql/pglite@0.3.14
-$env:PGLITE_MODULE = (Resolve-Path .review-tools/pr22/node_modules/@electric-sql/pglite).Path
 node src/supabase/tests/tuition-spec.test.cjs
 ```
 
