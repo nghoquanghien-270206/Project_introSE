@@ -10,7 +10,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from main import app
+from main import app, parse_allowed_origins
 
 
 ACCOUNT_ID = UUID("11111111-1234-4123-8123-111111111111")
@@ -130,6 +130,14 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()["detail"], "Invalid profile update data.")
         self.assertNotIn("profiles_contact_phone_check", res.text)
+
+    def test_parse_allowed_origins_supports_multiple_comma_separated_origins(self):
+        self.assertEqual(parse_allowed_origins(None), ["http://localhost:3000"])
+        self.assertEqual(parse_allowed_origins("   "), ["http://localhost:3000"])
+        self.assertEqual(
+            parse_allowed_origins("http://localhost:3000/, https://staging.tutorbridge.app/ , "),
+            ["http://localhost:3000", "https://staging.tutorbridge.app"],
+        )
 
 
 if __name__ == "__main__":

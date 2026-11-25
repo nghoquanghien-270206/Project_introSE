@@ -23,10 +23,20 @@ async def lifespan(app: FastAPI):
         yield
 
 
+DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000"
+
+
+def parse_allowed_origins(raw: str | None) -> list[str]:
+    if not raw:
+        return [DEFAULT_FRONTEND_ORIGIN]
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip().rstrip("/")]
+    return origins or [DEFAULT_FRONTEND_ORIGIN]
+
+
 app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")],
+    allow_origins=parse_allowed_origins(os.getenv("FRONTEND_ORIGIN")),
     allow_credentials=True,
     allow_methods=["GET", "PATCH", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
