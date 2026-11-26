@@ -102,7 +102,8 @@ create table public.tutor_profiles (
   approved_experience_period text,
   approved_experience_summary text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint tutor_profiles_id_account_unique unique (id, account_id)
 );
 
 create index tutor_profiles_approved_subjects_gin on public.tutor_profiles using gin (approved_subjects);
@@ -154,7 +155,11 @@ create table public.tutor_profile_revisions (
   reviewed_at timestamptz,
   rejection_feedback text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint tutor_profile_revisions_profile_account_fk
+    foreign key (tutor_profile_id, account_id)
+    references public.tutor_profiles(id, account_id)
+    on delete cascade
 );
 
 create unique index tutor_profile_revisions_one_pending_per_profile
