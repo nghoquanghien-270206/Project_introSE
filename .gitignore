@@ -11,6 +11,9 @@ build/
 __pycache__/
 .next/
 .venv/
+*.tsbuildinfo
+.auth_ui_check/
+src/frontend/scripts/test_shared_auth_ui.cjs
 
 # OS files
 .DS_Store
@@ -19,4 +22,5 @@ Thumbs.db
 # Local scripts & logs
 build_finetuned.js
 build_pa2_pdfs.js
+build_pa3_pdfs.js
 *.log

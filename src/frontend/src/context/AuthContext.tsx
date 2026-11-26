@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { safeReturnPath } from "@/lib/authReturn";
 
 export interface UserProfile {
   id: string;
@@ -27,24 +28,36 @@ interface AuthContextType {
   signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   resendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtp: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; unverified?: boolean }>;
-  signInWithGoogle: () => Promise<void>;
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; isAdmin?: boolean }>;
+  signInWithGoogle: (next?: string) => Promise<boolean>;
   requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (password: string) => Promise<{ success: boolean; error?: string }>;
   updateProfile: (data: { display_name: string; contact_phone: string; avatar_url?: string }) => Promise<{ success: boolean; error?: string }>;
   switchMode: (newMode: "learner" | "tutor") => Promise<{ success: boolean; error?: string; restricted?: boolean }>;
-  approveTutorForDemo: () => Promise<{ success: boolean; error?: string }>;
-  setAdminForDemo: (enable?: boolean) => Promise<{ success: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper to convert Base64 Data URL to Blob
+function dataUrlToBlob(dataUrl: string): Blob {
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+  const bstr = atob(parts[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+}
+
 // Helper to synchronize authentication cookies for Next.js SSR middleware
 export const syncCookies = (p: UserProfile | null) => {
   if (typeof window === "undefined") return;
-  if (p) {
+  if (p && !isSupabaseConfigured) {
     document.cookie = "tb_auth_user=true; path=/; max-age=604800; SameSite=Lax";
     document.cookie = `tb_is_admin=${p.is_admin ? "true" : "false"}; path=/; max-age=604800; SameSite=Lax`;
     document.cookie = `tb_simulated_user=${encodeURIComponent(JSON.stringify(p))}; path=/; max-age=604800; SameSite=Lax`;
@@ -73,12 +86,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [pendingEmail, setPendingEmail] = useState<string>("learner@example.test");
+  const sessionGeneration = useRef(0);
+  const accountId = useRef<string | null>(null);
 
   const mode = profile?.active_role || "learner";
   const isTutor = Boolean(profile?.is_tutor);
   const isAdmin = Boolean(profile?.is_admin);
 
   const fetchProfile = useCallback(async (sessionUser: any, token: string) => {
+    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; accountId.current = sessionUser.id; }
+    const generation = sessionGeneration.current;
     try {
       const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
       const response = await fetch(`${apiBase}/api/auth/me`, {
@@ -95,9 +112,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             data.avatar_url = localAvatar;
           }
         }
+        if (generation !== sessionGeneration.current) return;
         setProfile(data);
         syncCookies(data);
-        return;
+        return data;
       }
     } catch {
       // Backend not running; fallback to Supabase table or local state
@@ -129,13 +147,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           is_admin: data.is_admin ?? false,
           active_role: data.active_role || "learner",
         };
+        if (generation !== sessionGeneration.current) return;
         setProfile(loadedProfile);
         syncCookies(loadedProfile);
-        return;
+        return loadedProfile;
       }
     }
 
-    // Default active profile for session
+    if (generation !== sessionGeneration.current) return;
+    if (isSupabaseConfigured) { setProfile(null); return; }
+    // Default active profile only for the isolated local demo.
     const defaultProfile: UserProfile = {
       id: sessionUser.id,
       email: sessionUser.email || "learner@example.test",
@@ -149,12 +170,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
     setProfile(defaultProfile);
     syncCookies(defaultProfile);
+    return defaultProfile;
   }, []);
 
   useEffect(() => {
     // Check local storage and cookies for persisted simulation or initial session
     let initialProfile: UserProfile | null = null;
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !isSupabaseConfigured) {
       const savedSimulation = localStorage.getItem("tb_simulated_user");
       if (savedSimulation) {
         try {
@@ -194,23 +216,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        setUser(session.user);
-        fetchProfile(session.user, session.access_token);
-      } else {
-        syncCookies(null);
-      }
-      setIsLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    let live = true;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!live) return;
       if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user, session.access_token);
       } else {
+        syncCookies(null);
+      }
+      if (live) setIsLoading(false);
+    }).catch(() => { if (live) { setProfile(null); setUser(null); setIsLoading(false); } });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!live) return;
+      if (session?.user) {
+        setUser(session.user);
+        await fetchProfile(session.user, session.access_token);
+      } else {
+        sessionGeneration.current++;
+        accountId.current = null;
         setUser(null);
         setProfile(null);
         syncCookies(null);
@@ -219,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      live = false;
       subscription.unsubscribe();
     };
   }, [fetchProfile]);
@@ -352,22 +380,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (data.session) {
       setUser(data.session.user);
-      await fetchProfile(data.session.user, data.session.access_token);
+      const loaded = await fetchProfile(data.session.user, data.session.access_token);
+      return { success:true, isAdmin:loaded?.is_admin === true };
     }
     return { success: true };
   };
 
-  const signInWithGoogle = async () => {
-    const isGoogleOAuthReady = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_OAUTH === "true";
-
-    if (isSupabaseConfigured && isGoogleOAuthReady) {
-      await supabase.auth.signInWithOAuth({
+  const signInWithGoogle = async (next = "/") => {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/`,
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeReturnPath(next))}`,
         },
       });
-      return;
+      if (error) throw error;
+      return false;
     }
 
     // Seamless Mock for Demo/Presentation when Google Cloud credentials are not yet linked
@@ -386,6 +414,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(googleProfile);
     syncCookies(googleProfile);
     localStorage.setItem("tb_simulated_user", JSON.stringify(googleProfile));
+    return true;
   };
 
   const requestPasswordReset = async (email: string) => {
@@ -393,7 +422,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: true };
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
     });
     if (error) {
       return { success: false, error: error.message };
@@ -414,32 +443,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = async (data: { display_name: string; contact_phone: string; avatar_url?: string }) => {
     if (!profile) return { success: false, error: "Chưa đăng nhập." };
+    const generation = sessionGeneration.current;
 
-    const avatarToPersist = data.avatar_url ?? profile.avatar_url;
-    let dbAvatarUrl = avatarToPersist || "";
+    let finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
 
-    if (typeof window !== "undefined") {
-      if (avatarToPersist && avatarToPersist.startsWith("data:")) {
-        try {
-          localStorage.setItem(`tb_avatar_${profile.id}`, avatarToPersist);
-        } catch {
-          // localStorage quota handling
-        }
-        // Constraint: char_length(avatar_url) <= 2048
-        if (dbAvatarUrl.length > 2048) {
-          dbAvatarUrl = "";
-        }
-      } else if (!avatarToPersist) {
-        localStorage.removeItem(`tb_avatar_${profile.id}`);
-        dbAvatarUrl = "";
+    if (isSupabaseConfigured && finalAvatarUrl?.startsWith("data:")) {
+      const blob = dataUrlToBlob(finalAvatarUrl);
+      const filePath = `${profile.id}/avatar_${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, blob, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+
+      if (uploadError) {
+        console.error("Supabase storage upload error:", uploadError);
+        return { success: false, error: uploadError.message || "Chưa tải lên được ảnh đại diện." };
       }
+
+      const { data: publicUrlData } = supabase.storage
+        .from("avatars")
+        .getPublicUrl(filePath);
+
+      finalAvatarUrl = publicUrlData.publicUrl;
     }
 
     const updated: UserProfile = {
       ...profile,
       display_name: data.display_name,
       contact_phone: data.contact_phone,
-      avatar_url: avatarToPersist,
+      avatar_url: finalAvatarUrl,
     };
 
     if (isSupabaseConfigured) {
@@ -448,7 +482,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .update({
           display_name: data.display_name,
           contact_phone: data.contact_phone,
-          avatar_url: dbAvatarUrl,
+          avatar_url: finalAvatarUrl,
         })
         .eq("id", profile.id);
 
@@ -458,16 +492,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
+    if (typeof window !== "undefined") {
+      try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
+    }
     setProfile(updated);
     syncCookies(updated);
     if (typeof window !== "undefined") {
-      localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
+      if (!isSupabaseConfigured) localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
     return { success: true };
   };
 
   const switchMode = async (newMode: "learner" | "tutor") => {
     if (!profile) return { success: false, error: "Chưa đăng nhập." };
+    const generation = sessionGeneration.current;
 
     if (newMode === "tutor" && !profile.is_tutor) {
       return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
@@ -486,68 +525,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
     setProfile(updated);
     syncCookies(updated);
     if (typeof window !== "undefined") {
-      localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
-    }
-    return { success: true };
-  };
-
-  const approveTutorForDemo = async () => {
-    if (!profile) return { success: false, error: "Chưa đăng nhập." };
-    const updated: UserProfile = { ...profile, is_tutor: true, active_role: "tutor" };
-    if (isSupabaseConfigured) {
-      await supabase.from("profiles").update({ is_tutor: true, active_role: "tutor" }).eq("id", profile.id);
-    }
-    setProfile(updated);
-    syncCookies(updated);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
-    }
-    return { success: true };
-  };
-
-  const setAdminForDemo = async (enable: boolean = true) => {
-    if (!profile) {
-      const adminProfile: UserProfile = {
-        ...DEFAULT_DEMO_PROFILE,
-        id: "99999999-1234-4123-8123-999999999999",
-        email: "admin@tutorbridge.vn",
-        display_name: "Quản trị viên Hệ thống",
-        is_admin: true,
-      };
-      setUser({ id: adminProfile.id, email: adminProfile.email });
-      setProfile(adminProfile);
-      syncCookies(adminProfile);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("tb_simulated_user", JSON.stringify(adminProfile));
-      }
-      return { success: true };
-    }
-
-    const updated: UserProfile = { ...profile, is_admin: enable };
-    setProfile(updated);
-    syncCookies(updated);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
+      if (!isSupabaseConfigured) localStorage.setItem("tb_simulated_user", JSON.stringify(updated));
     }
     return { success: true };
   };
 
   const signOut = async () => {
-    if (isSupabaseConfigured) {
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // ignore
+    try {
+      if (isSupabaseConfigured) {
+        let shouldFallbackLocal = false;
+        try {
+          const { error } = await supabase.auth.signOut({ scope: "global" });
+          if (error) {
+            console.error("Supabase sign out error:", error);
+            shouldFallbackLocal = true;
+          }
+        } catch (err) {
+          console.error("Supabase sign out exception:", err);
+          shouldFallbackLocal = true;
+        }
+
+        if (shouldFallbackLocal) {
+          try {
+            await supabase.auth.signOut({ scope: "local" });
+          } catch (localErr) {
+            console.error("Supabase local sign out error:", localErr);
+          }
+        }
       }
-    }
-    setUser(null);
-    setProfile(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("tb_simulated_user");
-      syncCookies(null);
+    } finally {
+      sessionGeneration.current++;
+      accountId.current = null;
+      setUser(null);
+      setProfile(null);
+      if (typeof window !== "undefined") {
+        for (const storage of [localStorage, sessionStorage]) {
+          for (const key of Object.keys(storage)) {
+            if (key.startsWith("tb_") || key.startsWith("sb-")) {
+              storage.removeItem(key);
+            }
+          }
+        }
+        syncCookies(null);
+        for (const cookie of document.cookie.split(";")) {
+          const cookieName = cookie.split("=")[0]?.trim();
+          if (cookieName && cookieName.startsWith("sb-")) {
+            document.cookie = `${cookieName}=; path=/; max-age=0; SameSite=Lax`;
+          }
+        }
+      }
     }
   };
 
@@ -571,13 +601,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updatePassword,
         updateProfile,
         switchMode,
-        approveTutorForDemo,
-        setAdminForDemo,
         signOut,
         refreshProfile,
       }}
     >
-      {children}
+      <React.Fragment key={user?.id || "guest"}>{children}</React.Fragment>
     </AuthContext.Provider>
   );
 }

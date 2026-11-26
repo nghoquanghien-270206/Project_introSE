@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { useAuth } from "@/context/AuthContext";
 import {
   GraduationCap,
@@ -208,8 +210,10 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
   return createPortal(children, document.body);
 }
 
-export default function HomePage() {
-  const { user, profile, mode, approveTutorForDemo } = useAuth();
+function HomeContent() {
+  const router = useRouter();
+  const query = useSearchParams();
+  const { user, profile, mode, isLoading } = useAuth();
   const signedIn = Boolean(user || profile);
   const isTutorMode = mode === "tutor";
 
@@ -229,6 +233,7 @@ export default function HomePage() {
   // Modals state
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalAction, setAuthModalAction] = useState<string>("");
+  const [authModalDestination, setAuthModalDestination] = useState<string>("/");
 
   // Tutor Onboarding Modal state
   const [showTutorOnboardModal, setShowTutorOnboardModal] = useState<boolean>(false);
@@ -242,7 +247,6 @@ export default function HomePage() {
   const [onboardDistrict, setOnboardDistrict] = useState<string>("Quận 5");
   const [onboardBio, setOnboardBio] = useState<string>("Sinh viên năm 3 có kinh nghiệm ôn thi chuyển cấp.");
   const [studentCardFile, setStudentCardFile] = useState<string>("");
-  const [isApprovingDemo, setIsApprovingDemo] = useState<boolean>(false);
 
   useEffect(() => {
     const handleOpenOnboard = () => setShowTutorOnboardModal(true);
@@ -263,9 +267,61 @@ export default function HomePage() {
   const [newClassBio, setNewClassBio] = useState("");
 
   const [applyingClass, setApplyingClass] = useState<ClassItem | null>(null);
+  const [pendingApplyClass, setPendingApplyClass] = useState<ClassItem | null>(null);
   const [applySuccess, setApplySuccess] = useState<boolean>(false);
 
-  const [showScheduleModal, setShowScheduleModal] = useState<boolean>(false);
+  const clearActionParams = useCallback(() => {
+    const nextParams = new URLSearchParams(query.toString());
+    nextParams.delete("action");
+    nextParams.delete("tutorId");
+    nextParams.delete("classId");
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `/?${nextQuery}` : "/", { scroll: false });
+  }, [query, router]);
+
+  useEffect(() => {
+    const view = query.get("view");
+    if (view === "tutors" || view === "classes") setActiveTab(view);
+    else setActiveTab(isTutorMode ? "classes" : "tutors");
+  }, [query, isTutorMode]);
+
+  useEffect(() => {
+    if (isLoading || !signedIn || !profile) return;
+    const action = query.get("action");
+    if (!action) return;
+
+    if (action === "post-class") {
+      setShowPostClassModal(true);
+      clearActionParams();
+    } else if (action === "tutor-onboard") {
+      setShowTutorOnboardModal(true);
+      clearActionParams();
+    } else if (action === "book-trial") {
+      const tutorId = query.get("tutorId");
+      const found = tutors.find((t) => t.id === tutorId);
+      if (found) {
+        setBookingTutor(found);
+        setBookingSlot(found.slots[0] || "");
+      }
+      clearActionParams();
+    } else if (action === "apply-class") {
+      setActiveTab("classes");
+      const classId = query.get("classId");
+      const found = classes.find((c) => c.id === classId);
+      if (!found) {
+        setPendingApplyClass(null);
+        clearActionParams();
+      } else if (isTutorMode) {
+        setPendingApplyClass(null);
+        setApplyingClass(found);
+        clearActionParams();
+      } else {
+        setPendingApplyClass(found);
+      }
+    } else {
+      clearActionParams();
+    }
+  }, [isLoading, signedIn, profile, query, isTutorMode, tutors, classes, clearActionParams]);
 
   // Currency formatter
   const formatMoney = (val: number) =>
@@ -288,9 +344,14 @@ export default function HomePage() {
     return true;
   });
 
-  const handleActionClick = (actionName: string, callback?: () => void) => {
+  const handleActionClick = (
+    actionName: string,
+    destination: string = "/",
+    callback?: () => void
+  ) => {
     if (!signedIn) {
       setAuthModalAction(actionName);
+      setAuthModalDestination(destination);
       setShowAuthModal(true);
     } else if (callback) {
       callback();
@@ -340,82 +401,6 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10 pb-16">
-      {/* Personalized Welcome Banner if Signed In */}
-      {signedIn && (
-        <section className="bg-white border border-[#ded6ca] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#e5edf8] text-[#214aa5]">
-              {isTutorMode ? (
-                <>
-                  <GraduationCap className="w-3.5 h-3.5" /> Chế độ Gia sư (Tutor Mode)
-                </>
-              ) : (
-                <>
-                  <BookOpen className="w-3.5 h-3.5" /> Chế độ Người học (Learner Mode)
-                </>
-              )}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-              Chào mừng trở lại, {profile?.display_name || "bạn"}!
-            </h2>
-            <p className="text-xs sm:text-sm text-muted">
-              {isTutorMode
-                ? "Hồ sơ của bạn đã được xác thực thẻ SV. Bạn có thể duyệt bảng tin lớp học và ứng tuyển ngay."
-                : "Tìm kiếm gia sư phù hợp hoặc đăng yêu cầu học mới cho học kỳ 2026."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isTutorMode ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowScheduleModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#214aa5] text-white hover:bg-[#16387d] transition-colors shadow-sm flex items-center gap-1.5"
-                >
-                  <Calendar className="w-4 h-4" /> Lịch dạy & Điểm danh
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("classes")}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#ded6ca] text-ink hover:bg-[#f3eae0] transition-colors"
-                >
-                  Xem lớp đang mở
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowPostClassModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#214aa5] text-white hover:bg-[#16387d] transition-colors shadow-sm flex items-center gap-1.5"
-                >
-                  <Send className="w-4 h-4" /> Đăng yêu cầu tìm gia sư
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowTutorOnboardModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-sm flex items-center gap-1.5"
-                >
-                  <GraduationCap className="w-4 h-4" /> Đăng ký làm gia sư
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("tutors");
-                    const el = document.getElementById("market");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#ded6ca] text-ink hover:bg-[#f3eae0] transition-colors"
-                >
-                  Lướt gia sư nổi bật
-                </button>
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
       {/* 1. Hero Banner Tạp chí Học đường */}
       <section
         className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-[#f2dea0] border border-[#d5bf87] pt-8 sm:pt-10 pb-6 sm:pb-8 px-4 sm:px-8 text-center shadow-[0_10px_30px_rgba(48,32,24,0.06)]"
@@ -450,24 +435,32 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a
-              href="#market"
-              onClick={() => setActiveTab("tutors")}
+            <button
+              type="button"
+              onClick={() =>
+                handleActionClick(
+                  "đăng yêu cầu học",
+                  "/?action=post-class",
+                  () => setShowPostClassModal(true)
+                )
+              }
               className="px-6 py-2.5 rounded-full bg-[#214aa5] text-white font-bold text-sm sm:text-base hover:bg-[#16387d] transition-colors shadow-sm inline-flex items-center gap-2"
             >
-              Khám phá gia sư <ArrowRight className="w-4 h-4" />
-            </a>
+              <Send className="w-4 h-4" /> Đăng yêu cầu học
+            </button>
 
             <button
               type="button"
               onClick={() =>
-                handleActionClick("đăng yêu cầu học", () =>
-                  setShowPostClassModal(true)
+                handleActionClick(
+                  "đăng ký làm gia sư",
+                  "/?action=tutor-onboard",
+                  () => setShowTutorOnboardModal(true)
                 )
               }
-              className="px-6 py-2.5 rounded-full border border-[#d5bf87] bg-white text-ink font-bold text-sm sm:text-base hover:bg-[#f3eae0] transition-colors"
+              className="px-6 py-2.5 rounded-full border border-[#d5bf87] bg-white text-ink font-bold text-sm sm:text-base hover:bg-[#f3eae0] transition-colors inline-flex items-center gap-2"
             >
-              Đăng yêu cầu học
+              <GraduationCap className="w-4 h-4 text-[#214aa5]" /> Trở thành gia sư
             </button>
           </div>
         </div>
@@ -568,25 +561,25 @@ export default function HomePage() {
 
       {/* 2. Thanh Cam kết 4 tiêu chí (Trust Bar) */}
       <section
-        className="border-y border-[#d5bf87] py-3.5 px-2"
+        className="border-y border-[#d5bf87] py-3.5 px-4"
         aria-label="Cam kết chất lượng"
       >
-        <div className="flex flex-wrap items-center justify-center gap-y-2.5 gap-x-6 sm:gap-x-10 text-xs sm:text-sm text-muted font-medium">
-          <div className="inline-flex items-center gap-2 whitespace-nowrap">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-3 gap-x-4 text-xs sm:text-sm text-muted font-medium">
+          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <BadgeCheck className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span>Thẻ sinh viên đối chiếu trực tiếp</span>
+            <span className="whitespace-nowrap">Thẻ sinh viên đối chiếu</span>
           </div>
-          <div className="inline-flex items-center gap-2 whitespace-nowrap">
+          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span>Bảo hiểm lớp học 30 ngày</span>
+            <span className="whitespace-nowrap">Bảo hiểm lớp học 30 ngày</span>
           </div>
-          <div className="inline-flex items-center gap-2 whitespace-nowrap">
+          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <Users className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span>Phụ huynh & Gia sư chung 1 tài khoản</span>
+            <span className="whitespace-nowrap">1 tài khoản, linh hoạt 2 vai trò</span>
           </div>
-          <div className="inline-flex items-center gap-2 whitespace-nowrap">
+          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span>Kết nối minh bạch trực tiếp</span>
+            <span className="whitespace-nowrap">Kết nối minh bạch trực tiếp</span>
           </div>
         </div>
       </section>
@@ -638,18 +631,6 @@ export default function HomePage() {
                 Lớp học đang tuyển ({filteredClasses.length})
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                handleActionClick("đăng yêu cầu học", () =>
-                  setShowPostClassModal(true)
-                )
-              }
-              className="hidden lg:inline-flex px-3.5 py-2 rounded-xl text-xs font-bold bg-[#214aa5] text-white hover:bg-[#16387d] transition-colors"
-            >
-              Đăng nhu cầu học
-            </button>
           </div>
         </div>
 
@@ -703,19 +684,11 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredTutors.map((t, idx) => {
-                  // Accent border-top cycle as defined in prototype
-                  const topBorderColor =
-                    idx % 3 === 0
-                      ? "border-t-[#214aa5]"
-                      : idx % 3 === 1
-                      ? "border-t-[#a82e46]"
-                      : "border-t-[#b18843]";
-
+                {filteredTutors.map((t) => {
                   return (
                     <article
                       key={t.id}
-                      className={`bg-white rounded-2xl border border-[#ded6ca] border-t-4 ${topBorderColor} p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4`}
+                      className="bg-white rounded-2xl border border-[#ded6ca] border-t-4 border-t-[#214aa5] p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-3">
                         {/* Header: Identity & Rating */}
@@ -773,10 +746,14 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() =>
-                            handleActionClick("đặt lịch học thử", () => {
-                              setBookingTutor(t);
-                              setBookingSlot(t.slots[0]);
-                            })
+                            handleActionClick(
+                              "đặt lịch học thử",
+                              `/?action=book-trial&tutorId=${encodeURIComponent(t.id)}`,
+                              () => {
+                                setBookingTutor(t);
+                                setBookingSlot(t.slots[0]);
+                              }
+                            )
                           }
                           className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
                         >
@@ -791,6 +768,26 @@ export default function HomePage() {
           </div>
         ) : (
           <div>
+            {pendingApplyClass && !isTutorMode && (
+              <div
+                role="status"
+                className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#d5bf87] bg-[#fbf4e8] px-4 py-3 text-xs text-ink"
+              >
+                <p className="leading-relaxed">
+                  Bạn đang chọn ứng tuyển lớp <strong>{pendingApplyClass.name}</strong>. Hãy chuyển sang chế độ Gia sư ở thanh điều hướng phía trên để mở biểu mẫu ứng tuyển.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingApplyClass(null);
+                    clearActionParams();
+                  }}
+                  className="self-start sm:self-auto shrink-0 px-3 py-1.5 rounded-lg border border-[#d5bf87] bg-white text-ink font-bold text-xs hover:bg-[#f3eae0] transition-colors"
+                >
+                  Hủy
+                </button>
+              </div>
+            )}
             {filteredClasses.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-[#ded6ca] space-y-3">
                 <p className="text-sm font-semibold text-ink">
@@ -872,9 +869,13 @@ export default function HomePage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleActionClick("ứng tuyển nhận lớp", () => {
-                                alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
-                              })
+                              handleActionClick(
+                                "ứng tuyển nhận lớp",
+                                `/?view=classes&action=apply-class&classId=${encodeURIComponent(c.id)}#market`,
+                                () => {
+                                  alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
+                                }
+                              )
                             }
                             className="px-3.5 py-1.5 rounded-lg border border-[#ded6ca] text-ink font-semibold text-xs hover:bg-[#f3eae0] transition-colors"
                           >
@@ -893,52 +894,12 @@ export default function HomePage() {
 
       {/* --- MODALS & DIALOGS --- */}
 
-      {/* 1. Auth Required Modal (cho Khách chưa đăng nhập) */}
       {showAuthModal && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#ded6ca] space-y-5">
-              <div className="w-12 h-12 rounded-full bg-[#e5edf8] text-[#214aa5] grid place-items-center">
-                <Lock className="w-6 h-6" />
-              </div>
-
-              <div className="space-y-1">
-                <h2 className="text-xl font-bold text-ink">Yêu cầu đăng nhập</h2>
-                <p className="text-sm text-muted leading-relaxed">
-                  Bạn cần đăng nhập hoặc tạo tài khoản để thực hiện thao tác{" "}
-                  <strong className="text-ink">{authModalAction}</strong> trên TutorBridge.
-                </p>
-              </div>
-
-              <div className="p-3 bg-[#fbf4e8] rounded-xl border border-[#d5bf87] text-xs text-muted">
-                Đăng ký hoàn toàn miễn phí chỉ mất 1 phút để kết nối ngay với hàng trăm gia sư sinh viên giỏi.
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                <Link
-                  href="/sign-in"
-                  className="w-full sm:w-auto flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-bold bg-[#214aa5] text-white hover:bg-[#16387d] transition-colors"
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  href="/register"
-                  className="w-full sm:w-auto flex-1 text-center px-4 py-2.5 rounded-lg text-sm font-semibold border border-[#ded6ca] text-ink hover:bg-[#f3eae0] transition-colors"
-                >
-                  Tạo tài khoản
-                </Link>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="w-full text-center text-xs text-muted hover:text-ink font-semibold py-1"
-              >
-                Để sau
-              </button>
-            </div>
-          </div>
-        </ModalPortal>
+        <SignInRequired
+          action={authModalAction.toLocaleLowerCase("vi")}
+          next={authModalDestination}
+          onClose={() => setShowAuthModal(false)}
+        />
       )}
 
       {/* 2. Đặt lịch học thử Modal (Learner Mode) */}
@@ -1241,75 +1202,6 @@ export default function HomePage() {
         </ModalPortal>
       )}
 
-      {/* 5. Lịch dạy & Điểm danh Modal (Tutor Mode Shortcut) */}
-      {showScheduleModal && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#ded6ca] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#214aa5]" />
-                <h2 className="text-lg font-bold text-ink">Lịch giảng dạy tuần này</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowScheduleModal(false)}
-                className="text-muted hover:text-ink"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-[#fbf4e8] rounded-xl border border-[#d5bf87] flex items-center justify-between">
-                <div>
-                  <strong className="block text-ink text-sm">Toán 9 · Nguyễn Minh Tú</strong>
-                  <span className="text-muted">Tối thứ Ba · 18:30 - 20:30 (Quận 5)</span>
-                </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                  Đã hoàn thành
-                </span>
-              </div>
-
-              <div className="p-3 bg-white rounded-xl border border-[#ded6ca] flex items-center justify-between">
-                <div>
-                  <strong className="block text-ink text-sm">Vật lý 12 · Lê Hoàng Nam</strong>
-                  <span className="text-muted">Tối thứ Năm · 19:00 - 21:00 (Thủ Đức)</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => alert("Đã điểm danh buổi dạy thành công!")}
-                  className="px-3 py-1 rounded-lg bg-[#214aa5] text-white font-bold text-[11px] hover:bg-[#16387d]"
-                >
-                  Điểm danh ngay
-                </button>
-              </div>
-
-              <div className="p-3 bg-white rounded-xl border border-[#ded6ca] flex items-center justify-between">
-                <div>
-                  <strong className="block text-ink text-sm">Toán 9 · Nguyễn Minh Tú</strong>
-                  <span className="text-muted">Sáng Chủ Nhật · 08:30 - 10:30 (Quận 5)</span>
-                </div>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#edf0f8] text-muted">
-                  Sắp diễn ra
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setShowScheduleModal(false)}
-                className="w-full py-2.5 rounded-xl border border-[#ded6ca] text-ink font-semibold text-xs hover:bg-[#f3eae0]"
-              >
-                Đóng lịch dạy
-              </button>
-            </div>
-          </div>
-        </div>
-        </ModalPortal>
-      )}
-
       {/* 6. Modal Đăng ký xét duyệt làm Gia sư (Tutor Onboarding) */}
       {showTutorOnboardModal && (
         <ModalPortal>
@@ -1353,35 +1245,14 @@ export default function HomePage() {
                   <div>• Thẻ sinh viên: <span className="text-emerald-700 font-bold">✓ Đã đính kèm tệp minh chứng ({studentCardFile || "the_sinh_vien.png"})</span></div>
                 </div>
 
-                {/* Demo Shortcut Button: Phê duyệt ngay */}
-                <div className="p-4 bg-blue-50 rounded-xl border border-blue-200 space-y-2">
-                  <div className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#214aa5]" /> Dành cho Giáo viên & Demo PA3:
+                {/* Trạng thái xét duyệt thực tế */}
+                <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                  <div className="font-bold flex items-center gap-1.5 mb-1 text-amber-900">
+                    <Clock className="w-4 h-4 text-amber-700" /> Trạng thái: Đang chờ xét duyệt
                   </div>
-                  <p className="text-[11px] text-blue-800 leading-relaxed">
-                    Bạn có thể mô phỏng phê duyệt ngay lập tức để chuyển tài khoản sang chế độ Gia sư và trải nghiệm toàn bộ tính năng dạy học.
+                  <p className="text-amber-800 text-[11px] leading-relaxed">
+                    Hồ sơ và thẻ sinh viên của bạn đã được chuyển đến ban quản trị. Quá trình đối chiếu thông tin thường mất tối đa 24 giờ làm việc. Bạn sẽ được mở quyền giảng dạy ngay sau khi xét duyệt hoàn tất.
                   </p>
-                  <button
-                    type="button"
-                    disabled={isApprovingDemo}
-                    onClick={async () => {
-                      setIsApprovingDemo(true);
-                      await approveTutorForDemo();
-                      setIsApprovingDemo(false);
-                      setShowTutorOnboardModal(false);
-                      setOnboardSubmitted(false);
-                      setActiveTab("classes");
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors shadow-sm flex items-center justify-center gap-2"
-                  >
-                    {isApprovingDemo ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" /> Đang cập nhật quyền...
-                      </>
-                    ) : (
-                      "⚡ Phê duyệt thẻ sinh viên ngay & Chuyển sang Tutor Mode"
-                    )}
-                  </button>
                 </div>
 
                 <button
@@ -1578,4 +1449,8 @@ export default function HomePage() {
       )}
     </div>
   );
+}
+
+export default function HomePage() {
+  return <Suspense fallback={<p role="status" className="py-12">Đang tải…</p>}><HomeContent /></Suspense>;
 }

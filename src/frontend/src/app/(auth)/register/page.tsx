@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, RegisterInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { useReturnPath } from "@/lib/useReturnPath";
+import { authDestination } from "@/lib/authReturn";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { GoogleButton } from "@/components/ui/GoogleButton";
 import { Alert } from "@/components/ui/Alert";
@@ -14,6 +16,7 @@ import { Loader2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const next = useReturnPath();
   const { signUp, signInWithGoogle, setPendingEmail } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [existingAccount, setExistingAccount] = useState<boolean>(false);
@@ -23,6 +26,7 @@ export default function RegisterPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
+    mode: "onBlur",
     resolver: zodResolver(registerSchema),
     defaultValues: {
       email: "",
@@ -38,7 +42,13 @@ export default function RegisterPage() {
     try {
       const res = await signUp(data.email, data.password);
       if (!res.success) {
-        if (res.error?.includes("tồn tại") || res.error?.includes("already registered")) {
+        if (
+          res.error?.includes("tồn tại") ||
+          res.error?.toLowerCase().includes("already registered") ||
+          res.error?.toLowerCase().includes("already in use") ||
+          res.error?.toLowerCase().includes("user already exists") ||
+          res.error?.toLowerCase().includes("identit")
+        ) {
           setExistingAccount(true);
         } else {
           setServerError(res.error || "Gửi yêu cầu thất bại. Vui lòng thử lại.");
@@ -47,7 +57,7 @@ export default function RegisterPage() {
       }
 
       setPendingEmail(data.email);
-      router.push("/verify");
+      router.push(authDestination("/verify", next) + "&email=" + encodeURIComponent(data.email));
     } catch {
       setServerError("Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.");
     }
@@ -57,7 +67,7 @@ export default function RegisterPage() {
     <AuthShell>
       <div className="max-w-md w-full mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Tạo tài khoản
           </h1>
           <p className="text-sm text-muted mt-1">
@@ -68,7 +78,7 @@ export default function RegisterPage() {
         {existingAccount && (
           <Alert type="info">
             Nếu bạn đã có tài khoản, hãy{" "}
-            <Link href="/sign-in" className="font-bold underline">
+            <Link href={authDestination("/sign-in", next)} className="font-bold underline">
               đăng nhập
             </Link>{" "}
             hoặc{" "}
@@ -83,7 +93,7 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1">
-            <label htmlFor="email" className="block text-xs font-bold text-ink">
+            <label htmlFor="email" className="block text-sm font-bold text-ink">
               Email
             </label>
             <input
@@ -92,18 +102,19 @@ export default function RegisterPage() {
               autoComplete="email"
               placeholder="ten@example.com"
               aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                errors.email ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                errors.email ? "border-error focus:ring-error" : "border-line"
               }`}
             />
             {errors.email && (
-              <p className="text-xs text-error font-medium">{errors.email.message}</p>
+              <p id="email-error" role="alert" className="text-sm text-error font-bold">{errors.email.message}</p>
             )}
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="password" className="block text-xs font-bold text-ink">
+            <label htmlFor="password" className="block text-sm font-bold text-ink">
               Mật khẩu
             </label>
             <input
@@ -112,18 +123,19 @@ export default function RegisterPage() {
               autoComplete="new-password"
               placeholder="Tối thiểu 8 ký tự, có chữ và số"
               aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? "password-error" : undefined}
               {...register("password")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                errors.password ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                errors.password ? "border-error focus:ring-error" : "border-line"
               }`}
             />
             {errors.password && (
-              <p className="text-xs text-error font-medium">{errors.password.message}</p>
+              <p id="password-error" role="alert" className="text-sm text-error font-bold">{errors.password.message}</p>
             )}
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="confirmation" className="block text-xs font-bold text-ink">
+            <label htmlFor="confirmation" className="block text-sm font-bold text-ink">
               Xác nhận mật khẩu
             </label>
             <input
@@ -132,20 +144,21 @@ export default function RegisterPage() {
               autoComplete="new-password"
               placeholder="Nhập lại mật khẩu"
               aria-invalid={Boolean(errors.confirmation)}
+              aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
               {...register("confirmation")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                errors.confirmation ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                errors.confirmation ? "border-error focus:ring-error" : "border-line"
               }`}
             />
             {errors.confirmation && (
-              <p className="text-xs text-error font-medium">{errors.confirmation.message}</p>
+              <p id="confirmation-error" role="alert" className="text-sm text-error font-bold">{errors.confirmation.message}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+            className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
           >
             {isSubmitting ? (
               <>
@@ -160,10 +173,13 @@ export default function RegisterPage() {
 
         <div className="pt-2 border-t border-line space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <GoogleButton onClick={() => signInWithGoogle()} disabled={isSubmitting} />
+            <GoogleButton onClick={async () => {
+              try { if (await signInWithGoogle(next)) router.push(next); }
+              catch { setServerError("Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại."); }
+            }} disabled={isSubmitting} />
             <Link
-              href="/sign-in"
-              className="text-xs font-bold text-accent hover:underline py-2"
+              href={authDestination("/sign-in", next)}
+              className="text-sm font-bold text-accent hover:underline py-2"
             >
               Đã có tài khoản? Đăng nhập
             </Link>

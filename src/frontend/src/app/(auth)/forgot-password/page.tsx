@@ -20,6 +20,7 @@ export default function ForgotPasswordPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordInput>({
+    mode: "onBlur",
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
       email: "",
@@ -41,7 +42,7 @@ export default function ForgotPasswordPage() {
     <AuthShell>
       <div className="max-w-md w-full mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Quên mật khẩu
           </h1>
           <p className="text-sm text-muted mt-1">
@@ -54,14 +55,6 @@ export default function ForgotPasswordPage() {
             <Alert type="success">
               Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu trong hộp thư.
             </Alert>
-            <div className="p-3.5 bg-soft rounded-lg text-xs text-muted border border-line">
-              <span className="font-semibold text-ink">Thử nghiệm nguyên mẫu (Prototype):</span>{" "}
-              Bạn có thể{" "}
-              <Link href="/reset-password" className="text-accent font-bold underline">
-                mở liên kết mẫu tại đây
-              </Link>{" "}
-              để kiểm tra giao diện đổi mật khẩu.
-            </div>
           </div>
         )}
 
@@ -70,7 +63,7 @@ export default function ForgotPasswordPage() {
         {!submitted && (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1">
-              <label htmlFor="email" className="block text-xs font-bold text-ink">
+              <label htmlFor="email" className="block text-sm font-bold text-ink">
                 Email tài khoản
               </label>
               <input
@@ -79,20 +72,21 @@ export default function ForgotPasswordPage() {
                 autoComplete="email"
                 placeholder="ten@example.com"
                 aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "email-error" : undefined}
                 {...register("email")}
-                className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-white text-ink transition-colors ${
-                  errors.email ? "border-error focus:ring-error" : "border-[#8e9bb0]"
+                className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                  errors.email ? "border-error focus:ring-error" : "border-line"
                 }`}
               />
               {errors.email && (
-                <p className="text-xs text-error font-medium">{errors.email.message}</p>
+                <p id="email-error" role="alert" className="text-sm text-error font-bold">{errors.email.message}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full min-h-[46px] rounded-lg bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+              className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
             >
               {isSubmitting ? (
                 <>
@@ -107,7 +101,7 @@ export default function ForgotPasswordPage() {
         )}
 
         <div className="pt-2 border-t border-line text-center">
-          <Link href="/sign-in" className="text-xs font-bold text-accent hover:underline">
+          <Link href="/sign-in" className="text-sm font-bold text-accent hover:underline">
             Quay lại trang Đăng nhập
           </Link>
         </div>

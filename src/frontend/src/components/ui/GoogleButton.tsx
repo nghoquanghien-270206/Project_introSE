@@ -1,17 +1,24 @@
-import React from "react";
+"use client";
+import React, { useState } from "react";
 
 interface GoogleButtonProps {
-  onClick?: () => void;
+  onClick?: () => void | Promise<void>;
   disabled?: boolean;
 }
 
 export function GoogleButton({ onClick, disabled }: GoogleButtonProps) {
+  const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex items-center justify-center gap-2.5 min-h-[46px] px-4 py-2 border border-[#8e9bb0] rounded-[10px] bg-white text-[#1d2943] text-sm font-semibold hover:bg-[#edf0f8] transition-colors disabled:opacity-70 disabled:cursor-wait"
+      onClick={async () => {
+        if (busy) return;
+        setBusy(true);
+        try { await onClick?.(); } finally { setBusy(false); }
+      }}
+      disabled={disabled || busy}
+      aria-busy={busy}
+      className="shared-button secondary disabled:opacity-70 disabled:cursor-wait"
     >
       <svg className="w-[19px] h-[19px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -31,7 +38,7 @@ export function GoogleButton({ onClick, disabled }: GoogleButtonProps) {
           d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4.1 3.1c.9-2.9 3.6-5 6.7-5Z"
         />
       </svg>
-      Tiếp tục với Google
+      <span className="grid"><span className={busy ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"} aria-hidden={busy}>Tiếp tục với Google</span>{busy && <span className="col-start-1 row-start-1">Đang kết nối…</span>}</span>
     </button>
   );
 }
