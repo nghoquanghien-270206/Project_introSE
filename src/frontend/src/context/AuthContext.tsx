@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { safeReturnPath } from "@/lib/authReturn";
+import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 
 export interface UserProfile {
   id: string;
@@ -448,17 +449,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!profile) return { success: false, error: "Chưa đăng nhập." };
     const generation = sessionGeneration.current;
 
-    let finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
-    let uploadedFilePath: string | null = null;
-
-    const cleanupUploadedAvatar = async () => {
-      if (!uploadedFilePath) return;
-      try {
-        await supabase.storage.from("avatars").remove([uploadedFilePath]);
-      } catch (cleanupErr) {
-        console.error("Supabase storage cleanup error:", cleanupErr);
-      }
-    };
+    const finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
 
     let updated: UserProfile = {
       ...profile,
@@ -468,65 +459,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     if (isSupabaseConfigured) {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
-      }
+      const result = await executeProfileUpdate({
+        profile,
+        data,
+        expectedGeneration: generation,
+        getGeneration: () => sessionGeneration.current,
+        getSession: async () => {
+          const { data: { session } } = await supabase.auth.getSession();
+          return session;
+        },
+        apiBaseUrl: getApiBaseUrl(),
+        fetchImpl: fetch,
+        uploadAvatar: async (profileId, dataUrl) => {
+          try {
+            const blob = dataUrlToBlob(dataUrl);
+            const filePath = `${profileId}/avatar_${Date.now()}.jpg`;
+            const { error: uploadError } = await supabase.storage
+              .from("avatars")
+              .upload(filePath, blob, {
+                contentType: "image/jpeg",
+                upsert: true,
+              });
 
-      if (finalAvatarUrl?.startsWith("data:")) {
-        const blob = dataUrlToBlob(finalAvatarUrl);
-        const filePath = `${profile.id}/avatar_${Date.now()}.jpg`;
-        const { error: uploadError } = await supabase.storage
-          .from("avatars")
-          .upload(filePath, blob, {
-            contentType: "image/jpeg",
-            upsert: true,
-          });
+            if (uploadError) {
+              return { error: uploadError };
+            }
 
-        if (uploadError) {
-          console.error("Supabase storage upload error:", uploadError);
-          return { success: false, error: "Chưa tải lên được ảnh đại diện. Vui lòng thử lại." };
-        }
+            const { data: publicUrlData } = supabase.storage
+              .from("avatars")
+              .getPublicUrl(filePath);
 
-        uploadedFilePath = filePath;
-        const { data: publicUrlData } = supabase.storage
-          .from("avatars")
-          .getPublicUrl(filePath);
-
-        finalAvatarUrl = publicUrlData.publicUrl;
-      }
-
-      try {
-        const response = await fetch(`${getApiBaseUrl()}/api/account/profile`, {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            display_name: data.display_name,
-            contact_phone: data.contact_phone,
-            avatar_url: finalAvatarUrl,
-          }),
-        });
-
-        if (!response.ok) {
-          await cleanupUploadedAvatar();
-          if (response.status === 401) {
-            return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+            return {
+              filePath,
+              publicUrl: publicUrlData.publicUrl,
+              error: null,
+            };
+          } catch (err) {
+            return { error: err };
           }
-          if (response.status === 400 || response.status === 422) {
-            return { success: false, error: "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại." };
-          }
-          return { success: false, error: "Chưa lưu được thông tin. Bạn có thể thử lại." };
-        }
+        },
+        removeAvatar: async (filePath) => {
+          const { error } = await supabase.storage.from("avatars").remove([filePath]);
+          return { error };
+        },
+        onError: (message, err) => {
+          console.error(message, err);
+        },
+      });
 
-        updated = await response.json();
-      } catch (err) {
-        console.error("Backend update profile error:", err);
-        await cleanupUploadedAvatar();
-        return { success: false, error: "Không kết nối được máy chủ tài khoản. Vui lòng thử lại." };
+      if (!result.success) {
+        if (
+          result.syncedProfile &&
+          generation === sessionGeneration.current &&
+          result.syncedProfile.id === profile.id
+        ) {
+          if (typeof window !== "undefined") {
+            try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
+          }
+          setProfile(result.syncedProfile);
+          syncCookies(result.syncedProfile);
+        }
+        return { success: false, error: result.error };
       }
+
+      updated = result.profile;
     }
 
     if (generation !== sessionGeneration.current) {
@@ -554,40 +550,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let updated: UserProfile = { ...profile, active_role: newMode };
 
     if (isSupabaseConfigured) {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+      const result = await executeRoleSwitch({
+        profile,
+        newMode,
+        expectedGeneration: generation,
+        getGeneration: () => sessionGeneration.current,
+        getSession: async () => {
+          const { data: { session } } = await supabase.auth.getSession();
+          return session;
+        },
+        apiBaseUrl: getApiBaseUrl(),
+        fetchImpl: fetch,
+        onForbiddenRefresh: () => {
+          void refreshProfile();
+        },
+        onError: (message, err) => {
+          console.error(message, err);
+        },
+      });
+
+      if (!result.success) {
+        return {
+          success: false,
+          restricted: result.restricted,
+          error: result.error,
+        };
       }
 
-      try {
-        const response = await fetch(`${getApiBaseUrl()}/api/account/role`, {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ active_role: newMode }),
-        });
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            void refreshProfile();
-            return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
-          }
-          if (response.status === 401) {
-            return { success: false, error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
-          }
-          return { success: false, error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên." };
-        }
-
-        updated = await response.json();
-      } catch (err) {
-        console.error("Backend switch mode error:", err);
-        return { success: false, error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên." };
-      }
+      updated = result.profile;
     }
 
-    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
+    if (generation !== sessionGeneration.current) {
+      return { success: false, error: "Phiên đăng nhập đã thay đổi." };
+    }
     setProfile(updated);
     syncCookies(updated);
     if (typeof window !== "undefined") {
