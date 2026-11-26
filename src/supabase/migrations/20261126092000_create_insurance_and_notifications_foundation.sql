@@ -38,9 +38,13 @@ create table public.class_engagements (
   official_start_date date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint class_engagements_application_belongs_to_request
-    foreign key (selected_application_id, tuition_request_id)
-    references public.class_applications(id, request_id)
+  constraint class_engagements_request_learner_fk
+    foreign key (tuition_request_id, learner_id)
+    references public.tuition_requests(id, user_id)
+    on delete restrict,
+  constraint class_engagements_application_request_tutor_fk
+    foreign key (selected_application_id, tuition_request_id, tutor_id)
+    references public.class_applications(id, request_id, tutor_id)
     on delete restrict,
   constraint class_engagements_distinct_parties check (learner_id <> tutor_id)
 );
@@ -336,13 +340,20 @@ begin
     coalesce(pd.full_address, '') as full_address,
     ce.contact_released_at
   from public.class_engagements ce
-  join public.profiles lp on lp.id = ce.learner_id
-  left join public.tuition_request_private_details pd on pd.request_id = ce.tuition_request_id
+  join public.tuition_requests tr
+    on tr.id = ce.tuition_request_id
+   and tr.user_id = ce.learner_id
+  join public.class_applications ca
+    on ca.id = ce.selected_application_id
+   and ca.request_id = ce.tuition_request_id
+   and ca.tutor_id = ce.tutor_id
+  join public.profiles lp on lp.id = tr.user_id
+  left join public.tuition_request_private_details pd on pd.request_id = tr.id
   where ce.id = p_engagement_id
     and (
       v_is_admin
-      or ce.learner_id = v_caller
-      or (ce.tutor_id = v_caller and ce.contact_released_at is not null)
+      or tr.user_id = v_caller
+      or (ca.tutor_id = v_caller and ce.contact_released_at is not null)
     );
 end;
 $$;
@@ -381,8 +392,14 @@ select
   sr.first_trial_end_at,
   sr.reported_at as schedule_reported_at
 from public.class_engagements ce
-join public.tuition_requests tr on tr.id = ce.tuition_request_id
-join public.profiles lp on lp.id = ce.learner_id
+join public.tuition_requests tr
+  on tr.id = ce.tuition_request_id
+ and tr.user_id = ce.learner_id
+join public.class_applications ca
+  on ca.id = ce.selected_application_id
+ and ca.request_id = ce.tuition_request_id
+ and ca.tutor_id = ce.tutor_id
+join public.profiles lp on lp.id = tr.user_id
 left join lateral (
   select r.*
   from public.schedule_reports r
@@ -390,7 +407,7 @@ left join lateral (
   order by r.reported_at desc
   limit 1
 ) sr on true
-where ce.tutor_id = (select auth.uid());
+where ca.tutor_id = (select auth.uid());
 
 revoke all on public.tutor_schedule_overview from public, anon, authenticated;
 grant select on public.tutor_schedule_overview to authenticated;
