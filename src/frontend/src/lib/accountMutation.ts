@@ -56,14 +56,10 @@ export function validateAccountSession(
 
 export interface CleanupAvatarParams {
   uploadedFilePath: string;
-  finalAvatarUrl: string;
   expectedProfileId: string;
   expectedGeneration: number;
   getGeneration: () => number;
   getSession: () => Promise<AccountSessionSnapshot | null>;
-  verifyUnreferenced: boolean;
-  apiBaseUrl: string;
-  fetchImpl: typeof fetch;
   removeAvatar: (filePath: string) => Promise<{ error: unknown | null }>;
   onError?: (message: string, err: unknown) => void;
 }
@@ -74,12 +70,14 @@ export interface CleanupAvatarResult {
     | "session_changed"
     | "expired"
     | "verification_failed"
-    | "still_referenced"
     | "remove_error";
-  serverProfile?: AccountProfileSnapshot;
   error?: unknown;
 }
 
+/**
+ * Deletes a newly uploaded avatar ONLY after a definitive server rejection (e.g. 400/403/422)
+ * where the PATCH could not have committed. Never call this for uncertain outcomes (5xx/network).
+ */
 export async function cleanupUploadedAvatarSafely(
   params: CleanupAvatarParams,
 ): Promise<CleanupAvatarResult> {
@@ -101,46 +99,6 @@ export async function cleanupUploadedAvatarSafely(
     return { cleaned: false, skippedReason: sessionCheck.reason };
   }
 
-  if (params.verifyUnreferenced) {
-    try {
-      const meResponse = await params.fetchImpl(`${params.apiBaseUrl}/api/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${sessionCheck.accessToken}`,
-        },
-      });
-      if (!meResponse.ok) {
-        params.onError?.(
-          "Skipping avatar cleanup because profile verification returned non-OK status:",
-          meResponse.status,
-        );
-        return { cleaned: false, skippedReason: "verification_failed" };
-      }
-
-      const latestProfile = (await meResponse.json()) as AccountProfileSnapshot;
-      if (!latestProfile || latestProfile.id !== params.expectedProfileId) {
-        return { cleaned: false, skippedReason: "session_changed" };
-      }
-
-      if (latestProfile.avatar_url === params.finalAvatarUrl) {
-        return {
-          cleaned: false,
-          skippedReason: "still_referenced",
-          serverProfile: latestProfile,
-        };
-      }
-    } catch (verifyErr) {
-      params.onError?.(
-        "Skipping avatar cleanup because current profile could not be verified:",
-        verifyErr,
-      );
-      return { cleaned: false, skippedReason: "verification_failed", error: verifyErr };
-    }
-
-    if (params.getGeneration() !== params.expectedGeneration) {
-      return { cleaned: false, skippedReason: "session_changed" };
-    }
-  }
-
   try {
     const { error } = await params.removeAvatar(params.uploadedFilePath);
     if (error) {
@@ -151,6 +109,71 @@ export async function cleanupUploadedAvatarSafely(
   } catch (cleanupErr) {
     params.onError?.("Supabase storage cleanup error:", cleanupErr);
     return { cleaned: false, skippedReason: "remove_error", error: cleanupErr };
+  }
+}
+
+interface SyncProfileAfterUncertainOutcomeParams {
+  finalAvatarUrl: string;
+  expectedProfileId: string;
+  expectedGeneration: number;
+  getGeneration: () => number;
+  getSession: () => Promise<AccountSessionSnapshot | null>;
+  apiBaseUrl: string;
+  fetchImpl: typeof fetch;
+  onError?: (message: string, err: unknown) => void;
+}
+
+/**
+ * Read-only reconciliation after an uncertain PATCH outcome (5xx or network failure).
+ * Syncs client state if the server already saved the new avatar, but NEVER deletes
+ * the uploaded object from storage because an in-flight PATCH may still commit later.
+ */
+async function trySyncProfileAfterUncertainOutcome(
+  params: SyncProfileAfterUncertainOutcomeParams,
+): Promise<AccountProfileSnapshot | undefined> {
+  let session: AccountSessionSnapshot | null;
+  try {
+    session = await params.getSession();
+  } catch {
+    return undefined;
+  }
+
+  const sessionCheck = validateAccountSession(
+    session,
+    params.expectedProfileId,
+    params.expectedGeneration,
+    params.getGeneration,
+  );
+  if (!sessionCheck.ok) {
+    return undefined;
+  }
+
+  try {
+    const meResponse = await params.fetchImpl(`${params.apiBaseUrl}/api/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${sessionCheck.accessToken}`,
+      },
+    });
+    if (!meResponse.ok) {
+      return undefined;
+    }
+
+    const latestProfile = (await meResponse.json()) as AccountProfileSnapshot;
+    if (
+      params.getGeneration() !== params.expectedGeneration ||
+      !latestProfile ||
+      latestProfile.id !== params.expectedProfileId
+    ) {
+      return undefined;
+    }
+
+    if (latestProfile.avatar_url === params.finalAvatarUrl) {
+      return latestProfile;
+    }
+    return undefined;
+  } catch (syncErr) {
+    params.onError?.("Profile sync after uncertain PATCH outcome failed:", syncErr);
+    return undefined;
   }
 }
 
@@ -271,47 +294,40 @@ export async function executeProfileUpdate(
         };
       }
 
-      if (response.status === 400 || response.status === 422) {
+      if (response.status === 400 || response.status === 403 || response.status === 422) {
         if (uploadedFilePath) {
           await cleanupUploadedAvatarSafely({
             uploadedFilePath,
-            finalAvatarUrl,
             expectedProfileId: params.profile.id,
             expectedGeneration: params.expectedGeneration,
             getGeneration: params.getGeneration,
             getSession: params.getSession,
-            verifyUnreferenced: false,
-            apiBaseUrl: params.apiBaseUrl,
-            fetchImpl: params.fetchImpl,
             removeAvatar: params.removeAvatar,
             onError: params.onError,
           });
         }
         return {
           success: false,
-          error: "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại.",
+          error:
+            response.status === 403
+              ? "Bạn không có quyền cập nhật thông tin này."
+              : "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại.",
         };
       }
 
-      let syncedProfile: AccountProfileSnapshot | undefined;
-      if (uploadedFilePath) {
-        const cleanupResult = await cleanupUploadedAvatarSafely({
-          uploadedFilePath,
-          finalAvatarUrl,
-          expectedProfileId: params.profile.id,
-          expectedGeneration: params.expectedGeneration,
-          getGeneration: params.getGeneration,
-          getSession: params.getSession,
-          verifyUnreferenced: true,
-          apiBaseUrl: params.apiBaseUrl,
-          fetchImpl: params.fetchImpl,
-          removeAvatar: params.removeAvatar,
-          onError: params.onError,
-        });
-        if (cleanupResult.skippedReason === "still_referenced") {
-          syncedProfile = cleanupResult.serverProfile;
-        }
-      }
+      // Uncertain outcome (e.g. 5xx): keep uploaded avatar intact in case PATCH commits late.
+      const syncedProfile = uploadedFilePath
+        ? await trySyncProfileAfterUncertainOutcome({
+            finalAvatarUrl,
+            expectedProfileId: params.profile.id,
+            expectedGeneration: params.expectedGeneration,
+            getGeneration: params.getGeneration,
+            getSession: params.getSession,
+            apiBaseUrl: params.apiBaseUrl,
+            fetchImpl: params.fetchImpl,
+            onError: params.onError,
+          })
+        : undefined;
       return {
         success: false,
         error: "Chưa lưu được thông tin. Bạn có thể thử lại.",
@@ -330,25 +346,19 @@ export async function executeProfileUpdate(
     return { success: true, profile: updated };
   } catch (err) {
     params.onError?.("Backend update profile error:", err);
-    let syncedProfile: AccountProfileSnapshot | undefined;
-    if (uploadedFilePath) {
-      const cleanupResult = await cleanupUploadedAvatarSafely({
-        uploadedFilePath,
-        finalAvatarUrl,
-        expectedProfileId: params.profile.id,
-        expectedGeneration: params.expectedGeneration,
-        getGeneration: params.getGeneration,
-        getSession: params.getSession,
-        verifyUnreferenced: true,
-        apiBaseUrl: params.apiBaseUrl,
-        fetchImpl: params.fetchImpl,
-        removeAvatar: params.removeAvatar,
-        onError: params.onError,
-      });
-      if (cleanupResult.skippedReason === "still_referenced") {
-        syncedProfile = cleanupResult.serverProfile;
-      }
-    }
+    // Uncertain outcome (network drop / timeout): never delete uploaded avatar from client.
+    const syncedProfile = uploadedFilePath
+      ? await trySyncProfileAfterUncertainOutcome({
+          finalAvatarUrl,
+          expectedProfileId: params.profile.id,
+          expectedGeneration: params.expectedGeneration,
+          getGeneration: params.getGeneration,
+          getSession: params.getSession,
+          apiBaseUrl: params.apiBaseUrl,
+          fetchImpl: params.fetchImpl,
+          onError: params.onError,
+        })
+      : undefined;
     return {
       success: false,
       error: "Không kết nối được máy chủ tài khoản. Vui lòng thử lại.",
