@@ -261,14 +261,19 @@ test("executeProfileUpdate keeps avatar on network error if /api/auth/me shows s
   assert.equal(result.syncedProfile?.avatar_url, uploadedUrl);
 });
 
-test("executeProfileUpdate removes avatar on network error only when /api/auth/me confirms unreferenced", async () => {
+test("executeProfileUpdate keeps avatar on network error even if GET reads old avatar before late PATCH commit", async () => {
+  const storageObjects = new Set();
   const removedPaths = [];
-  const uploadedUrl = "https://cdn.example.test/avatars/a/avatar_unreferenced.jpg";
+  const timeline = [];
+  const uploadedPath = `${ACCOUNT_A.id}/avatar_late_commit.jpg`;
+  const uploadedUrl = "https://cdn.example.test/avatars/a/avatar_late_commit.jpg";
+  let serverProfile = { ...ACCOUNT_A };
+  let commitLatePatch = null;
 
   const result = await executeProfileUpdate({
     profile: ACCOUNT_A,
     data: {
-      display_name: "A Unsaved",
+      display_name: "A Late Commit",
       contact_phone: "0901111111",
       avatar_url: "data:image/jpeg;base64,AAAA",
     },
@@ -281,27 +286,103 @@ test("executeProfileUpdate removes avatar on network error only when /api/auth/m
     apiBaseUrl: "http://localhost:8000",
     fetchImpl: async (_url, init) => {
       if (init?.method === "PATCH") {
-        throw new TypeError("Network error before reaching server");
+        timeline.push("patch_dropped_in_flight");
+        commitLatePatch = () => {
+          serverProfile = { ...serverProfile, display_name: "A Late Commit", avatar_url: uploadedUrl };
+          timeline.push("patch_committed_late");
+        };
+        throw new TypeError("Network dropped while server still processing PATCH");
       }
-      return new Response(JSON.stringify(ACCOUNT_A), {
+      timeline.push("get_me_read_old_avatar");
+      return new Response(JSON.stringify(serverProfile), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     },
-    uploadAvatar: async () => ({
-      filePath: `${ACCOUNT_A.id}/avatar_unreferenced.jpg`,
-      publicUrl: uploadedUrl,
-      error: null,
-    }),
+    uploadAvatar: async () => {
+      storageObjects.add(uploadedPath);
+      return {
+        filePath: uploadedPath,
+        publicUrl: uploadedUrl,
+        error: null,
+      };
+    },
     removeAvatar: async (filePath) => {
       removedPaths.push(filePath);
+      storageObjects.delete(filePath);
       return { error: null };
     },
     onError: () => {},
   });
 
+  // Simulate in-flight PATCH committing on the backend after client finished handling error
+  assert.ok(commitLatePatch);
+  commitLatePatch();
+
   assert.equal(result.success, false);
-  assert.deepEqual(removedPaths, [`${ACCOUNT_A.id}/avatar_unreferenced.jpg`]);
+  assert.deepEqual(timeline, [
+    "patch_dropped_in_flight",
+    "get_me_read_old_avatar",
+    "patch_committed_late",
+  ]);
+  assert.deepEqual(removedPaths, []);
+  assert.equal(serverProfile.avatar_url, uploadedUrl);
+  assert.equal(storageObjects.has(uploadedPath), true);
+});
+
+test("executeProfileUpdate keeps avatar on 503/504 even if GET reads old avatar before late PATCH commit", async () => {
+  const storageObjects = new Set();
+  const removedPaths = [];
+  const uploadedPath = `${ACCOUNT_A.id}/avatar_504_late.jpg`;
+  const uploadedUrl = "https://cdn.example.test/avatars/a/avatar_504_late.jpg";
+  let serverProfile = { ...ACCOUNT_A };
+
+  const result = await executeProfileUpdate({
+    profile: ACCOUNT_A,
+    data: {
+      display_name: "A 504 Late",
+      contact_phone: "0901111111",
+      avatar_url: "data:image/jpeg;base64,AAAA",
+    },
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({
+      access_token: "token-a",
+      user: { id: ACCOUNT_A.id },
+    }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: async (_url, init) => {
+      if (init?.method === "PATCH") {
+        return new Response("{}", { status: 504 });
+      }
+      // GET /api/auth/me still returns old avatar before late commit
+      return new Response(JSON.stringify(serverProfile), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    uploadAvatar: async () => {
+      storageObjects.add(uploadedPath);
+      return {
+        filePath: uploadedPath,
+        publicUrl: uploadedUrl,
+        error: null,
+      };
+    },
+    removeAvatar: async (filePath) => {
+      removedPaths.push(filePath);
+      storageObjects.delete(filePath);
+      return { error: null };
+    },
+    onError: () => {},
+  });
+
+  // Late server commit persists uploadedUrl
+  serverProfile = { ...serverProfile, avatar_url: uploadedUrl };
+
+  assert.equal(result.success, false);
+  assert.deepEqual(removedPaths, []);
+  assert.equal(storageObjects.has(uploadedPath), true);
 });
 
 test("executeProfileUpdate skips avatar deletion on network error when /api/auth/me is also unreachable", async () => {
