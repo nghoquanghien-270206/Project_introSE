@@ -40,7 +40,8 @@ create table public.tuition_requests (
   needs_spec_review boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint tuition_publication_once unique (user_id, publication_key)
+  constraint tuition_publication_once unique (user_id, publication_key),
+  constraint tuition_requests_id_user_unique unique (id, user_id)
 );
 
 -- ============================================================================
@@ -89,7 +90,8 @@ create table public.class_applications (
   updated_at timestamptz not null default now(),
   selected_at timestamptz,
   constraint class_applications_unique_pair unique (request_id, tutor_id),
-  constraint class_applications_id_request_unique unique (id, request_id)
+  constraint class_applications_id_request_unique unique (id, request_id),
+  constraint class_applications_id_request_tutor_unique unique (id, request_id, tutor_id)
 );
 
 create unique index applications_one_active_candidate
