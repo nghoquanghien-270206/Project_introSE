@@ -1,156 +1,153 @@
+import json
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
-
-import httpx
-from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-
-from schemas.requests import TutorCardResponse, TutorSearchResponse
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from pydantic import BaseModel
+from schemas.requests import Grade
+from services.tuition import provider
 
 router = APIRouter(tags=["Tutor Search"])
-
-# Sample mock profiles data for enrichment when public profiles lack curriculum fields
-MOCK_TUTOR_METADATA: dict[str, dict] = {
-    "default": {
-        "university": "Đại học Sư phạm TP.HCM",
-        "major": "Sư phạm Toán học",
-        "subjects": ["Toán học", "Hình học", "Đại số"],
-        "districts": ["Quận 5", "Quận 1", "Quận 10", "Thủ Đức"],
-        "hourly_rate": Decimal("180000"),
-        "rating": 4.9,
-        "review_count": 28,
-        "bio": "Sinh viên năm 3 ĐH Sư phạm TP.HCM. Từng đạt giải Nhì HSG cấp Tỉnh môn Toán, 3 năm kinh nghiệm gia sư cấp 2 và cấp 3.",
-    }
-}
+# Approved public view only. No phone, drafts, credentials or invented ratings.
+COLUMNS = "profile_id,account_id,display_name,avatar_url,approved_institution,approved_academic_details,hourly_rate_vnd,teaching_formats,teaching_areas,approved_subjects,approved_grade_levels,approved_bio,approved_teaching_methods,approved_strengths,approved_has_experience,approved_experience_workplace,approved_experience_period,approved_experience_summary,verified_at"
 
 
-@router.get("/api/tutors/search", response_model=TutorSearchResponse)
-async def search_tutors(
+class TutorCard(BaseModel):
+    id: UUID
+    profile_id: UUID
+    display_name: str
+    avatar_url: str
+    hourly_rate: Decimal | None
+    university: str | None
+    academic_details: dict | list | str | None
+    subjects: list[str]
+    grade_levels: list[str]
+    districts: list[str]
+    teaching_formats: list[str]
+    bio: str | None
+    rating: float | None = None
+    review_count: int | None = None
+    is_verified: bool = True
+    teaching_methods: str | None = None
+    strengths: str | None = None
+    has_experience: bool | None = None
+    experience_summary: str | None = None
+
+
+class SearchResult(BaseModel):
+    items: list[TutorCard]
+    total: int
+    page: int
+    limit: int
+
+
+def card(row):
+    return TutorCard(
+        id=row["account_id"],
+        profile_id=row["profile_id"],
+        display_name=row["display_name"],
+        avatar_url=row["avatar_url"],
+        hourly_rate=row["hourly_rate_vnd"],
+        university=row["approved_institution"],
+        academic_details=row["approved_academic_details"],
+        subjects=row["approved_subjects"],
+        grade_levels=row["approved_grade_levels"],
+        districts=row["teaching_areas"],
+        teaching_formats=row["teaching_formats"],
+        bio=row["approved_bio"],
+        teaching_methods=row.get("approved_teaching_methods"),
+        strengths=row.get("approved_strengths"),
+        has_experience=row.get("approved_has_experience"),
+        experience_summary=row.get("approved_experience_summary"),
+    )
+
+
+@router.get("/api/tutors/search", response_model=SearchResult)
+async def search(
     request: Request,
     response: Response,
-    q: Annotated[str | None, Query()] = None,
-    subject: Annotated[str | None, Query()] = None,
-    district: Annotated[str | None, Query()] = None,
+    q: str | None = None,
+    subject: str | None = None,
+    district: str | None = None,
+    grade: Grade | None = None,
+    university: str | None = None,
+    gender: str | None = None,
     min_price: Annotated[Decimal | None, Query(ge=0)] = None,
     max_price: Annotated[Decimal | None, Query(ge=0)] = None,
+    sort: Literal["name", "price_asc", "price_desc", "rating"] = "name",
     page: Annotated[int, Query(ge=1)] = 1,
-    limit: Annotated[int, Query(ge=1, le=50)] = 10,
-) -> TutorSearchResponse:
+    limit: Annotated[int, Query(ge=1, le=10)] = 10,
+):
+    if gender is not None or sort == "rating":
+        raise HTTPException(
+            422,
+            "Gender and verified review/rating data are not available in X1 public_tutors yet.",
+        )
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(422, "Invalid price range.")
     response.headers["Cache-Control"] = "public, max-age=60"
-    client: httpx.AsyncClient = request.app.state.supabase
-
-    params: dict[str, str] = {
-        "is_tutor": "eq.true",
-        "select": "id,display_name,contact_phone,avatar_url,is_tutor",
-    }
+    params = [
+        ("select", COLUMNS),
+        ("limit", str(limit)),
+        ("offset", str((page - 1) * limit)),
+        (
+            "order",
+            {
+                "name": "display_name.asc,account_id.asc",
+                "price_asc": "hourly_rate_vnd.asc.nullslast,account_id.asc",
+                "price_desc": "hourly_rate_vnd.desc.nullslast,account_id.asc",
+            }[sort],
+        ),
+    ]
     if q:
-        params["display_name"] = f"ilike.%{q}%"
-
-    try:
-        res = await client.get("/rest/v1/profiles", params=params)
-        if not res.is_success:
-            return TutorSearchResponse(items=[], total=0, page=page, limit=limit)
-
-        rows = res.json()
-        if not isinstance(rows, list):
-            return TutorSearchResponse(items=[], total=0, page=page, limit=limit)
-
-        tutor_cards: list[TutorCardResponse] = []
-        for r in rows:
-            tutor_id_str = str(r["id"])
-            meta = MOCK_TUTOR_METADATA.get(tutor_id_str, MOCK_TUTOR_METADATA["default"])
-
-            hourly_rate = meta["hourly_rate"]
-            subjects = meta["subjects"]
-            districts = meta["districts"]
-
-            # Filter by subject if specified
-            if subject and not any(subject.lower() in s.lower() for s in subjects):
-                continue
-
-            # Filter by district if specified
-            if district and not any(district.lower() in d.lower() for d in districts):
-                continue
-
-            # Filter by price range
-            if min_price is not None and hourly_rate < min_price:
-                continue
-            if max_price is not None and hourly_rate > max_price:
-                continue
-
-            card = TutorCardResponse(
-                id=UUID(r["id"]),
-                display_name=r.get("display_name") or "Gia sư",
-                avatar_url=r.get("avatar_url") or "",
-                rating=meta["rating"],
-                review_count=meta["review_count"],
-                hourly_rate=hourly_rate,
-                university=meta["university"],
-                major=meta["major"],
-                subjects=subjects,
-                districts=districts,
-                bio=meta["bio"],
-                is_verified=True,
+        params.append(
+            (
+                "display_name",
+                "ilike.%" + q.replace("*", "").replace("%", "").replace("_", "") + "%",
             )
-            tutor_cards.append(card)
-
-        total = len(tutor_cards)
-        start_idx = (page - 1) * limit
-        paginated_items = tutor_cards[start_idx : start_idx + limit]
-
-        return TutorSearchResponse(
-            items=paginated_items,
-            total=total,
-            page=page,
-            limit=limit,
         )
-
-    except (httpx.RequestError, ValueError):
-        return TutorSearchResponse(items=[], total=0, page=page, limit=limit)
-
-
-@router.get("/api/tutors/{tutor_id}", response_model=TutorCardResponse)
-async def get_tutor_profile(
-    tutor_id: UUID,
-    request: Request,
-    response: Response,
-) -> TutorCardResponse:
-    response.headers["Cache-Control"] = "public, max-age=60"
-    client: httpx.AsyncClient = request.app.state.supabase
-
+    for field, value in [
+        ("approved_subjects", subject),
+        ("teaching_areas", district),
+        ("approved_grade_levels", grade),
+    ]:
+        if value:
+            params.append((field, "cs.{" + json.dumps(value, ensure_ascii=False) + "}"))
+    if university:
+        params.append(("approved_institution", "eq." + university))
+    if min_price is not None:
+        params.append(("hourly_rate_vnd", "gte." + str(min_price)))
+    if max_price is not None:
+        params.append(("hourly_rate_vnd", "lte." + str(max_price)))
+    data, headers = await provider(
+        request.app.state.supabase,
+        "GET",
+        "/rest/v1/public_tutors",
+        params=params,
+        headers={"Prefer": "count=exact"},
+    )
+    if not isinstance(data, list):
+        raise HTTPException(503, "Invalid tutor response.")
     try:
-        res = await client.get(
-            "/rest/v1/profiles",
-            params={
-                "id": f"eq.{tutor_id}",
-                "is_tutor": "eq.true",
-                "select": "id,display_name,contact_phone,avatar_url,is_tutor",
-                "limit": "1",
-            },
-        )
-        if not res.is_success:
-            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The tutor service is temporarily unavailable.")
+        total = int(headers["content-range"].split("/")[-1])
+    except (KeyError, ValueError):
+        raise HTTPException(503, "Tutor result count unavailable.")
+    return SearchResult(
+        items=[card(r) for r in data], total=total, page=page, limit=limit
+    )
 
-        rows = res.json()
-        if not rows or not isinstance(rows, list):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Verified tutor {tutor_id} not found.")
 
-        r = rows[0]
-        meta = MOCK_TUTOR_METADATA.get(str(tutor_id), MOCK_TUTOR_METADATA["default"])
-
-        return TutorCardResponse(
-            id=UUID(r["id"]),
-            display_name=r.get("display_name") or "Gia sư",
-            avatar_url=r.get("avatar_url") or "",
-            rating=meta["rating"],
-            review_count=meta["review_count"],
-            hourly_rate=meta["hourly_rate"],
-            university=meta["university"],
-            major=meta["major"],
-            subjects=meta["subjects"],
-            districts=meta["districts"],
-            bio=meta["bio"],
-            is_verified=True,
-        )
-    except httpx.RequestError as error:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The tutor service is temporarily unavailable.") from error
+@router.get("/api/tutors/{tutor_id}", response_model=TutorCard)
+async def detail(tutor_id: UUID, request: Request, response: Response):
+    response.headers["Cache-Control"] = "public, max-age=60"
+    data, _ = await provider(
+        request.app.state.supabase,
+        "GET",
+        "/rest/v1/public_tutors",
+        params={"account_id": f"eq.{tutor_id}", "select": COLUMNS, "limit": "1"},
+    )
+    if not isinstance(data, list):
+        raise HTTPException(503, "Invalid tutor response.")
+    if not data:
+        raise HTTPException(404, "Public verified tutor unavailable.")
+    return card(data[0])

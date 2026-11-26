@@ -1,80 +1,169 @@
+import re
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from pydantic import BaseModel, Field, model_validator
+Day = Literal[
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+]
+Grade = Literal[
+    "grade_1",
+    "grade_2",
+    "grade_3",
+    "grade_4",
+    "grade_5",
+    "grade_6",
+    "grade_7",
+    "grade_8",
+    "grade_9",
+    "grade_10",
+    "grade_11",
+    "grade_12",
+    "university",
+    "other",
+]
+Mode = Literal["in_person", "online"]
+Unit = Literal["hour", "session"]
 
-DayOfWeek = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-Shift = Literal["morning", "afternoon", "evening"]
-LearningMode = Literal["in_person", "online"]
-RequestStatus = Literal["available", "in_trial", "assigned", "cancelled"]
-ApplicationStatus = Literal["pending", "trial_scheduled", "assigned", "closed_unselected", "withdrawn"]
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class AvailabilitySlotCreate(BaseModel):
-    day_of_week: DayOfWeek
-    shift: Shift
-    start_time: str = Field(..., pattern=r"^\d{2}:\d{2}(:\d{2})?$")
-    end_time: str = Field(..., pattern=r"^\d{2}:\d{2}(:\d{2})?$")
+class AvailabilitySlotCreate(Input):
+    day_of_week: Day
+    start_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d(:00)?$")
+    end_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d(:00)?$")
+
+    @property
+    def minutes(self):
+        def value(t):
+            h, m = map(int, t[:5].split(":"))
+            return h * 60 + m
+
+        return value(self.end_time) - value(self.start_time)
 
     @model_validator(mode="after")
-    def validate_times(self) -> "AvailabilitySlotCreate":
-        if self.end_time <= self.start_time:
-            raise ValueError("end_time must be strictly after start_time.")
+    def valid(self):
+        if self.minutes <= 0:
+            raise ValueError("End must follow start.")
+        return self
+
+
+class TuitionRequestCreate(Input):
+    publication_key: UUID
+    title: str = Field(min_length=5, max_length=200)
+    subject: str = Field(min_length=2, max_length=100)
+    additional_subjects: list[str] = Field(default_factory=list)
+    grade: Grade
+    budget: Decimal = Field(gt=0, max_digits=12, decimal_places=2, allow_inf_nan=False)
+    price_unit: Unit
+    learning_mode: Mode
+    public_street: str = ""
+    district: str = ""
+    public_area: str = ""
+    full_address: str = Field(default="", max_length=1000)
+    student_information: str = Field(default="", max_length=1000)
+    tutor_requirements: str = Field(default="", max_length=1000)
+    student_notes: str = Field(default="", max_length=1000)
+    schedule_type: Literal["fixed", "flexible"]
+    sessions_per_week: int = Field(ge=1, le=7)
+    session_minutes: int | None = Field(default=None, ge=1, le=1440)
+    slots: list[AvailabilitySlotCreate] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if self.learning_mode == "in_person" and not all(
+            (self.public_street, self.district, self.full_address)
+        ):
+            raise ValueError(
+                "Separate public location and private full address required."
+            )
+        public_values = [
+            self.title,
+            self.subject,
+            *self.additional_subjects,
+            self.public_street,
+            self.district,
+            self.public_area,
+            self.student_information,
+            self.tutor_requirements,
+            self.student_notes,
+        ]
+        for value in public_values:
+            if (
+                self.full_address and self.full_address.casefold() in value.casefold()
+            ) or re.search(
+                r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|(?<!\w)\+?\d(?:[\s().-]*\d){7,14}(?!\w)",
+                value,
+            ):
+                raise ValueError(
+                    "Keep private address, email and phone out of public fields."
+                )
+        for i, a in enumerate(self.slots):
+            for b in self.slots[i + 1 :]:
+                if (
+                    a.day_of_week == b.day_of_week
+                    and a.start_time[:5] < b.end_time[:5]
+                    and b.start_time[:5] < a.end_time[:5]
+                ):
+                    raise ValueError("Overlapping windows.")
+        if self.schedule_type == "fixed" and len(self.slots) != self.sessions_per_week:
+            raise ValueError("Fixed frequency must match lessons.")
+        if self.schedule_type == "flexible" and (
+            not self.session_minutes
+            or sum(s.minutes // self.session_minutes for s in self.slots)
+            < self.sessions_per_week
+        ):
+            raise ValueError("Flexible windows cannot fit intended lessons.")
         return self
 
 
 class AvailabilitySlotResponse(BaseModel):
     id: UUID
-    request_id: UUID | None = None
-    tutor_id: UUID | None = None
-    day_of_week: DayOfWeek
-    shift: Shift
+    request_id: UUID
+    day_of_week: Day
     start_time: str
     end_time: str
-    created_at: str | None = None
-
-
-class TuitionRequestCreate(BaseModel):
-    title: Annotated[str, Field(min_length=5, max_length=200)]
-    subject: Annotated[str, Field(min_length=2, max_length=100)]
-    grade: Annotated[str, Field(min_length=2, max_length=50)]
-    budget: Annotated[Decimal, Field(ge=Decimal("100000"))]
-    learning_mode: LearningMode = "in_person"
-    location: Annotated[str, Field(max_length=255)] = ""
-    sessions_per_week: Annotated[int, Field(ge=1, le=7)] = 2
-    student_notes: Annotated[str, Field(max_length=1000)] = ""
-    slots: Annotated[list[AvailabilitySlotCreate], Field(min_length=2)]
-
-    @model_validator(mode="after")
-    def validate_minimum_two_distinct_days(self) -> "TuitionRequestCreate":
-        distinct_days = {slot.day_of_week for slot in self.slots}
-        if len(distinct_days) < 2:
-            raise ValueError("Tuition request requires availability in at least 2 distinct days of the week.")
-        return self
 
 
 class TuitionRequestResponse(BaseModel):
     id: UUID
-    user_id: UUID
     title: str
     subject: str
-    grade: str
+    additional_subjects: list[str]
+    grade: Grade
     budget: Decimal
-    learning_mode: LearningMode
-    location: str
-    status: RequestStatus
-    sessions_per_week: int
+    price_unit: Unit
+    learning_mode: Mode
+    public_street: str
+    district: str
+    public_area: str
+    student_information: str
+    tutor_requirements: str
     student_notes: str
-    created_at: str | None = None
-    updated_at: str | None = None
-    slots: list[AvailabilitySlotResponse] = []
-    application_count: int = 0
+    schedule_type: Literal["fixed", "flexible"]
+    sessions_per_week: int
+    session_minutes: int | None = None
+    status: Literal["available", "in_trial", "assigned", "cancelled"]
+    slots: list[AvailabilitySlotResponse]
+    monthly_estimate: Decimal
 
 
-class ClassApplicationCreate(BaseModel):
-    proposed_hourly_rate: Annotated[Decimal | None, Field(ge=Decimal("100000"))] = None
-    note: Annotated[str, Field(max_length=1000)] = ""
+class OwnedRequest(TuitionRequestResponse):
+    publication_key: UUID
+    full_address: str = ""
+    closure_reason: str = ""
+    closed_at: str | None = None
+
+
+class ClassApplicationCreate(Input):
+    proposed_rate: Decimal | None = Field(
+        default=None, gt=0, max_digits=12, decimal_places=2, allow_inf_nan=False
+    )
+    proposed_rate_unit: Unit = "hour"
+    note: str = Field(default="", max_length=1000)
 
 
 class ClassApplicationResponse(BaseModel):
@@ -82,34 +171,24 @@ class ClassApplicationResponse(BaseModel):
     request_id: UUID
     tutor_id: UUID
     tutor_name: str | None = None
-    proposed_hourly_rate: Decimal | None = None
+    proposed_rate: Decimal | None = None
+    proposed_rate_unit: Unit
     note: str = ""
-    status: ApplicationStatus
+    status: Literal[
+        "pending",
+        "selected",
+        "trial_scheduled",
+        "assigned",
+        "closed_unselected",
+        "withdrawn",
+    ]
+    selected_at: str | None = None
     applied_at: str | None = None
-    updated_at: str | None = None
 
 
-class ClassApplicationUpdateStatus(BaseModel):
-    status: ApplicationStatus
+class ClassApplicationUpdateStatus(Input):
+    status: Literal["selected", "withdrawn"]
 
 
-class TutorCardResponse(BaseModel):
-    id: UUID
-    display_name: str
-    avatar_url: str = ""
-    rating: float = 5.0
-    review_count: int = 0
-    hourly_rate: Decimal = Decimal("150000")
-    university: str = ""
-    major: str = ""
-    subjects: list[str] = []
-    districts: list[str] = []
-    bio: str = ""
-    is_verified: bool = True
-
-
-class TutorSearchResponse(BaseModel):
-    items: list[TutorCardResponse]
-    total: int
-    page: int
-    limit: int
+class CloseRequest(Input):
+    reason: str = Field(min_length=1, max_length=1000)

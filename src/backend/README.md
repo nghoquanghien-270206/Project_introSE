@@ -36,25 +36,68 @@ Reference `public.profiles(id)` for account ownership. Only the owner may read t
 
 Before merging, verify the migration on a clean development database and test registration, Google sign-in, email delivery, private profile access with two accounts and tutor access before and after approval.
 
-## Tuition Request & Tutor Search API (Phân hệ 3 - Ức Nguyễn Anh Võ)
+## Tuition Request & Tutor Search API — PA4 / PR32
 
-### Endpoints Overview
+Author: Ức Nguyễn Anh Võ. Updated 27/11/2026.
 
-| Method | Endpoint | Access / Role | Description |
-|---|---|---|---|
-| `POST` | `/api/tuition-requests` | Authenticated (`learner`) | Create tuition request with weekly availability slots (enforces $\ge 2$ distinct days rule, budget $\ge 100,000$ VND). |
-| `GET` | `/api/tuition-requests` | Public / Authenticated | List open tuition requests with query filters (`subject`, `grade`, `learning_mode`, `status`). |
-| `GET` | `/api/tuition-requests/{id}` | Public / Authenticated | Fetch single tuition request details and associated availability schedule slots. |
-| `POST` | `/api/tuition-requests/{id}/apply` | Authenticated (`tutor`) | Tutor applies for class request (strictly enforces initial `status = 'pending'` for Trial Reserve Protocol). |
-| `GET` | `/api/tuition-requests/{id}/applications` | Authenticated (`learner` owner) | Class owner inspects candidate queue for their request. |
-| `PATCH` | `/api/class-applications/{id}/status` | Authenticated (`learner` / `tutor`) | Update application status (`trial_scheduled`, `assigned`, `withdrawn`). Strictly blocks tutor self-assignment. |
-| `GET` | `/api/tutors/search` | Public | Multi-criteria search & filter verified tutors (`q`, `subject`, `district`, `min_price`, `max_price`). |
-| `GET` | `/api/tutors/{tutor_id}` | Public | View verified tutor profile, bio, qualifications, and ratings. |
+### Schema dependency and merge order
 
-### Running Backend Tests
+This backend targets the clean X1 schema in PR63 (reviewed source `f58b8e3`), not the PA3 database. Merge/deploy the final reviewed X1 migrations before enabling these endpoints. PR32 does not bundle or apply SQL migrations or seeds; obsolete copies of the PA3 Tuition migration/verification/seed have been removed from this backend branch to prevent duplicate table creation. PR22 remains the historical handoff. No shared Supabase database was changed by this update.
 
-Run all unit & integration tests from `src/backend`:
+Auth changes on main are included. Pending PR59 Auth/CORS changes are not copied into this branch; when that PR merges, synchronize main normally.
 
-```powershell
-python -m unittest discover tests
+### Endpoints
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| POST | `/api/tuition-requests` | Learner Mode; atomic `publish_tuition_request` RPC; returns the recorded owner result (HTTP 200 on first publication and replay). |
+| GET | `/api/my/tuition-requests?publication_key=UUID` | Learner Mode; paged own requests, including closed records. Optional key checks an uncertain publication before retry. |
+| GET | `/api/my/tuition-requests/{id}` | Learner owner details including the private full address. |
+| GET | `/api/tuition-requests` | Guest Class Board: active, reviewed requests only; subject/grade/learning_mode filters, limit/offset. |
+| GET | `/api/tuition-requests/{id}` | Same public projection as board; no private address or account ID. |
+| POST | `/api/tuition-requests/{id}/close` | Learner owner; `{ "reason": "..." }`; calls logical closure RPC, not financial cancellation. |
+| POST | `/api/tuition-requests/{id}/apply` | Approved Tutor in Tutor Mode; optional `proposed_rate`, `proposed_rate_unit`, `note`. DB supplies Pending. |
+| GET | `/api/tuition-requests/{id}/applications` | Learner owner only; limit/offset queue, public applicant names and recorded statuses. |
+| GET | `/api/my/applications` | Approved Tutor in Tutor Mode; limit/offset, scoped to own ID. |
+| GET | `/api/my/applications/{id}/request` | Own application's public request/schedule, including after assignment/closure; never private address. |
+| PATCH | `/api/class-applications/{id}/status` | Only `selected` (Learner owner via selection RPC) or `withdrawn` (Tutor owner via withdrawal RPC). No client Trial/Assigned transitions. |
+| GET | `/api/tutors/search` | Real `public_tutors` view; q, subject, grade, district, university, min_price/max_price, sort=name/price_asc/price_desc, page, limit<=10. |
+| GET | `/api/tutors/{account_id}` | Real approved public Tutor profile; hidden/missing profiles return 404. |
+
+### Publication payload and retry
+
+```json
+{
+  "publication_key": "55555555-5555-4555-8555-555555555555",
+  "title": "English for working adults",
+  "subject": "English",
+  "additional_subjects": [],
+  "grade": "other",
+  "budget": "80000.00",
+  "price_unit": "session",
+  "learning_mode": "online",
+  "schedule_type": "fixed",
+  "sessions_per_week": 1,
+  "slots": [{"day_of_week": "monday", "start_time": "18:00", "end_time": "19:30"}]
+}
 ```
+
+Keep a stable UUID per logical publication and retain it when the outcome is unknown. Query the owner list using the same key; retry with that key only. RPC replay returns the original recorded payload, never claims the new draft replaced it. No automatic write retries. A 503 can follow a committed write; preserve the key/input and reconcile. Application retries should check My Applications; duplicate inserts produce 409, never a second logical application.
+
+In-person requests require separate `public_street`, `district` and `full_address`; optional `public_area` is public. Student context, tutor requirements and learning notes are explicitly public. The backend rejects copying the full private address, recognizable emails or phone numbers into those fields, but this is not a complete personal-data classifier; UI public-field prompts, preview and moderation remain necessary.
+
+Tuition is positive with explicit `hour`/`session`, with no 100k floor. Levels are grade_1 through grade_12, university, other. Fixed lessons use independent HH:mm ranges (unequal durations allowed); flexible windows require sessions_per_week and session_minutes with sufficient capacity. One day is valid; overlapping, invalid or second-precision ranges are rejected. All monthly estimates use four weeks and exact Decimal arithmetic.
+
+### Security, errors and integration boundaries
+
+User JWT + publishable/anon key only; no service key. Public queries use an explicit projection and response model; no private address, publication key, legacy payload or private profile reads. Owned responses are private/no-store. RLS and the transactional RPCs remain authoritative for ownership, concurrent selection, closure and eligibility. Provider outages return 503 instead of an empty successful result. Safe 401/403/409/422 messages never return raw database errors.
+
+Selection creates the SQL outbox event, not an email or payment. Notification delivery, verified payment/assignment, contact release and reopening belong to their owning workflows. No bypass endpoint was added for the outstanding engagement-integrity review on PR63.
+
+X1 currently has no public gender, verified rating/review source, or durable draft table. Search explicitly rejects gender/rating-sort requests (422); rating/review_count return null, and name order is the temporary default. No fabricated reviews, academic records, rates or ratings are returned. Those search capabilities need an agreed shared data source before completion. Atomic editing of a published request's parent/private address/ranges likewise needs an X1 update RPC; this branch exposes publication/read/close, not an unsafe multi-call editing endpoint. Durable draft synchronization and frontend preview/retry UI remain separate PA4 work.
+
+### Verification
+
+Run from `src/backend`: `python -m unittest discover -s tests -v`.
+
+The suite exercises validation, monetary estimates, public/private projection, publication RPC/replay, key lookup, roles, owner reads/queue, selection/withdrawal RPCs, rejected financial transitions, real-view search filters/pagination, and provider outage/unknown write outcomes. Supabase HTTP is mocked in API tests; Auth tests separately validate the shared authentication dependency. These are not live Supabase/PostgREST, migration, concurrent-transaction or browser E2E results. Final integration must run against the merged X1 schema and frontend PR27 after its payloads are updated.
