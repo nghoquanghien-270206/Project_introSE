@@ -1,55 +1,36 @@
-# Feature Specification: Tuition Request, Marketplace Search & Availability
+# PA4 Tuition Request & Tutor Search Frontend — PR27
 
-- **Feature**: `003-tuition-requests` (Phân hệ 3 - Sàn yêu cầu tìm gia sư & Lịch rảnh)
-- **Scope**: Multi-criteria Tutor Search, Tuition Requests, Weekly Availability Matrix, and Candidate Queue Management
-- **Author**: Ức Nguyễn Anh Võ (Product & Proposal Lead)
-- **Reviewer**: Nguyễn Trần Trọng Nhân
-- **Status**: Ready for Review / Implemented in Frontend
+Author / Editor: Ức Nguyễn Anh Võ. Updated 27/11/2026.
 
----
+## Contract and ownership
 
-## 1. Overview & Business Goals
+Targets backend PR32 (`64052d6`) and the final reviewed X1 schema (PR63). Backend and X1 must be available for real persistence. This branch changes frontend only and does not apply SQL, merge PR32/PR63, deliver email, verify payment or create trial bookings.
 
-TutorBridge kết nối người học (phụ huynh/học sinh) với các gia sư sinh viên và giáo viên uy tín. Module này đảm nhận 2 nhiệm vụ cốt lõi:
-1. **Tìm kiếm & Lọc gia sư (Marketplace Search)**: Giúp phụ huynh nhanh chóng tìm được gia sư phù hợp theo môn học, khu vực (quận/huyện tại TP.HCM), khoảng học phí và đánh giá uy tín.
-2. **Đăng yêu cầu học & Chọn lịch rảnh (Tuition Request & Availability)**: Cho phép người học đăng tin tuyển gia sư với mức học phí mong muốn ($\ge$ 100.000 ₫/buổi), số buổi/tuần và đặc biệt là chọn trước **ma trận lịch rảnh hàng tuần ($\ge$ 2 ca rảnh)** để gia sư tiện đề xuất lịch học thử.
-3. **Quy trình bảo lưu ứng viên (Trial Reserve Protocol)**: Khi có nhiều gia sư nộp đơn ứng tuyển một lớp, hệ thống cho phép người học chọn 1 gia sư để bắt đầu học thử, đồng thời **bảo lưu các hồ sơ còn lại ở trạng thái Chờ (Pending / Reserve Pool)**. Nếu buổi học thử không đạt, người học có thể chọn ngay gia sư kế tiếp mà không phải đăng lại bài.
+Shared Header, AuthProvider, Dialog and SignInRequired are reused. Main navigation now leads to /tutors, /requests (Learner requests), /classes (public board), /applications (Tutor history). The landing's legacy action return paths hand off to these screens instead of completing local mock request/booking/application flows. Landing sample display content remains owned by the Landing module.
 
----
+## Implemented screen/API map
 
-## 2. User Stories
+- /tutors: GET /api/tutors/search; keyword/name, subject, 14 level codes, district, school, hourly price bounds, name/price order and ten results/page. Filters and page are URL parameters; public Tutor details preserve return context. No fabricated ratings/reviews or unsupported gender/rating sort controls.
+- /tutors/{account_id}: GET /api/tutors/{id}; approved public curriculum only, no phone/email or credentials. Link to request creation, not a trial booking wizard.
+- /requests: GET /api/my/tuition-requests, Learner Mode only; paged list and creation entry.
+- /requests/new (and /requests/create alias): explicit review/confirm, POST /api/tuition-requests. Positive hour/session price, exact levels, additional subjects, separate public location/private full address, custom fixed or flexible windows and four-week estimate.
+- /requests/{id}: GET owner details including private address; GET paged applications queue; select Pending with PATCH /api/class-applications/{id}/status {status:selected}; close recruitment with POST /api/tuition-requests/{id}/close. Confirmation dialogs explain selection is not assignment and closure is not financial cancellation.
+- /classes and /classes/{id}: GET public board/detail, same field presentation; authenticated approved Tutor in Tutor Mode may POST .../{id}/apply after confirmation. Guest receives shared SignInRequired with preserved destination.
+- /applications: GET /api/my/applications; raw backend statuses get explicit Vietnamese labels; only Pending offers confirmed withdrawal via PATCH status:withdrawn.
+- /applications/{application_id}: GET /api/my/applications/{id}/request; retains access to the request's public fields after class assignment/closure without exposing private address.
 
-### US-1: Người học tìm kiếm gia sư
-- **Là** một phụ huynh hoặc học sinh,
-- **Tôi muốn** tìm kiếm và lọc danh sách gia sư theo môn học, khu vực, mức học phí và xem huy hiệu xác minh thẻ sinh viên / bằng cấp,
-- **Để** chọn được người dạy phù hợp nhất với điều kiện và mong muốn của gia đình.
+## Retry, privacy and session boundaries
 
-### US-2: Người học đăng yêu cầu tìm gia sư mới
-- **Là** một người học,
-- **Tôi muốn** tạo bài đăng yêu cầu lớp học chi tiết (môn học, khối lớp, học phí, hình thức học, địa chỉ) kèm lưới chọn lịch rảnh hàng tuần (tối thiểu 2 ca),
-- **Để** các gia sư có thể đọc tin và chủ động nộp hồ sơ ứng tuyển kèm ca học thử tương thích.
+Protected calls require a real configured Supabase session, matching account ID and bearer token. Demo cookies never authorize backend writes. Read requests abort/ignore late replies after navigation. Role/account changes remount private content. No mock success fallback is used when backend fails.
 
-### US-3: Gia sư duyệt bảng tin lớp & Ứng tuyển nhận lớp
-- **Là** một gia sư đã xác minh,
-- **Tôi muốn** xem các bài đăng lớp học mới, lọc theo môn dạy và khu vực di chuyển thuận tiện, sau đó bấm ứng tuyển và chọn một ca dạy thử phù hợp với lịch rảnh của phụ huynh,
-- **Để** kết nối với học viên và nhận lớp dạy mới một cách minh bạch.
+One publication_key UUID is retained per logical draft. Tab-local sessionStorage is account-scoped, not a backend draft-sync service; shared sign-out clears tb_ keys. On unknown publication result, freeze edits/submission, retain key/content across reload and offer owner lookup by publication_key. Found records open the authoritative saved result; absent records permit explicit retry with the same key. No automatic POST retries. Confirmed apply/close/select/withdraw errors refresh recorded state and direct users to inspect it before another action.
 
----
+Public fields are labeled and previewed, with basic email/phone/copied-address validation mirrored from backend. This is not a comprehensive personal-data classifier. Private full address is shown only in Learner owner view/review; never Tutor board/history. Browser storage is local/tab-scoped and must not be described as durable cross-device persistence.
 
-## 3. Functional Requirements (FR)
+## Dependencies / remaining integration
 
-- **FR-01 (Multi-criteria Search)**: Hệ thống cung cấp thanh tìm kiếm từ khóa linh hoạt kết hợp bộ lọc đa tiêu chí: Môn học, Khu vực (Quận/Huyện TP.HCM), Khoảng giá học phí, Hình thức dạy (Tại nhà / Online).
-- **FR-02 (Tutor Profile Cards)**: Hiển thị đầy đủ thông tin tóm tắt trên từng thẻ gia sư: Họ tên, Avatar, Trường ĐH & Chuyên ngành, Huy hiệu Verified, Học phí/buổi chuẩn định dạng Việt Nam Đồng, Đánh giá sao & số lượt nhận xét.
-- **FR-03 (Tuition Request Form)**: Form nhập thông tin yêu cầu học với đầy đủ các trường: Môn học, Khối lớp, Mức học phí mong muốn (ràng buộc $\ge$ 100.000 ₫/buổi), Số buổi/tuần, Hình thức học, Địa chỉ cụ thể và Ghi chú học lực.
-- **FR-04 (Weekly Availability Matrix)**: Ma trận lưới 7 ngày trong tuần $\times$ 3 ca (Sáng: 08:00–11:30, Chiều: 14:00–17:30, Tối: 18:30–21:00). Người học phải chọn **tối thiểu 2 ca rảnh/tuần** trước khi gửi yêu cầu.
-- **FR-05 (Trial Reserve Protocol)**: Hỗ trợ hàng chờ ứng viên cho lớp học: Khi người học chọn 1 ứng viên để học thử (`status = in_trial`), các đơn ứng tuyển còn lại được lưu giữ ở trạng thái `pending` trong Reserve Pool.
-- **FR-06 (Interface States)**: Xử lý mượt mà đầy đủ các trạng thái giao diện: Đang tải (Loading skeleton), Không có kết quả (Empty state kèm nút Xóa bộ lọc), Báo lỗi kết nối (Error alert kèm nút Thử lại) và Thông báo thành công (Success alert/toast).
+Payment, schedule reporting and contact release stay with their owners. There are no local trial/payment-success claims. Full schedule-report/payment entries await their owning routes; this frontend does not send users to nonexistent booking/payment pages. Gender/rating/review data, backend durable draft sync and atomic editing of published requests remain dependent on shared contracts recorded in PR32 README.
 
----
+## Validation
 
-## 4. Acceptance Criteria (Tiêu chí nghiệm thu)
-
-1. **AC-01**: Bấm tìm kiếm theo từ khóa hoặc chọn filter môn/quận/giá cập nhật danh sách gia sư tức thì.
-2. **AC-02**: Nhập học phí dưới 100.000 ₫/buổi hoặc chọn dưới 2 ca rảnh sẽ bị chặn submit và hiện thông báo lỗi tiếng Việt dễ hiểu.
-3. **AC-03**: Khi bấm nút "Xem hồ sơ", modal chi tiết mở lên hiển thị đầy đủ giới thiệu, bảng điểm, các môn dạy và nút "Đăng ký học thử".
-4. **AC-04**: Giao diện tuân thủ layout max-width 1.200px (desktop) và form max-width 720px theo chuẩn UI/UX của Trọng Nhân.
+Run `node --test scripts/test-tuition.test.mjs` (Node with native TypeScript support, matching the existing account-mutation test runner) and `npm run build`. Unit checks exercise payload validation, levels, windows, four-week estimates, stable key transport, bearer/public request boundaries and no automatic write retry. Browser smoke checks use HTTP fixtures and do not prove live Supabase persistence. Real end-to-end verification needs merged X1 + running backend PR32 and real Learner/Tutor accounts.

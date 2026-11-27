@@ -6,7 +6,9 @@
     "dev": "next dev --turbo",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:tuition": "node --test scripts/test-tuition.test.mjs",
+    "test:tuition:browser": "node scripts/test-tuition-browser.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -22,6 +24,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.9.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

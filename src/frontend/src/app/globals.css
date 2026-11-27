@@ -201,3 +201,8 @@ html { scroll-padding-top: 88px; }
 .header-feedback { margin:0 auto; max-width:1200px; padding:8px 24px; font-size:14px; color:var(--error); }
 @media(max-width:767px) { .header-row { padding-inline:16px; } .compact-navigation { padding-inline:16px; } }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
+.tuition-form input,.tuition-form select,.tuition-form textarea,.tuition-filters input,.tuition-filters select {display:block;width:100%;min-height:44px;border:1px solid #b8bec8;border-radius:10px;padding:10px 12px;background:white;color:#152644;margin-top:6px;}
+.tuition-form label,.tuition-filters label {font-weight:700;font-size:14px;}
+.tuition-form textarea{min-height:96px;font-weight:400;}
+.tuition-form input,.tuition-form select {font-weight:400;}
+.tuition-form fieldset:disabled{opacity:.65;}
