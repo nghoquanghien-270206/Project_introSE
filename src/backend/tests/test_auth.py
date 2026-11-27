@@ -131,6 +131,32 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json()["detail"], "Invalid profile update data.")
         self.assertNotIn("profiles_contact_phone_check", res.text)
 
+    async def test_update_profile_rejects_unsafe_avatar_url_schemes_and_maps_401_403(self):
+        for unsafe_url in ("javascript:alert(1)", "data:text/html,<svg/onload=alert(1)>", "http://evil.example.test/a.png"):
+            with self.subTest(unsafe_url=unsafe_url):
+                res = await self.local.patch(
+                    "/api/account/profile",
+                    headers={"Authorization": "Bearer verified"},
+                    json={"avatar_url": unsafe_url},
+                )
+                self.assertEqual(res.status_code, 422)
+
+        self.profile_patch_error = httpx.Response(403, json={"message": "RLS denied"})
+        res_403 = await self.local.patch(
+            "/api/account/profile",
+            headers={"Authorization": "Bearer verified"},
+            json={"display_name": "Blocked"},
+        )
+        self.assertEqual(res_403.status_code, 403)
+
+        self.profile_patch_error = httpx.Response(401, json={"message": "JWT expired"})
+        res_401 = await self.local.patch(
+            "/api/account/profile",
+            headers={"Authorization": "Bearer verified"},
+            json={"display_name": "Expired"},
+        )
+        self.assertEqual(res_401.status_code, 401)
+
     def test_parse_allowed_origins_supports_multiple_comma_separated_origins(self):
         self.assertEqual(parse_allowed_origins(None), ["http://localhost:3000"])
         self.assertEqual(parse_allowed_origins("   "), ["http://localhost:3000"])
