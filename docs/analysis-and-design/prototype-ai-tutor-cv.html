@@ -117,11 +117,6 @@
         message($('input-status'), 'Chưa tạo được bản nháp lúc này. Nội dung bạn đã nhập vẫn còn; hãy thử lại sau.', 'error');
         return;
       }
-      if (captureCase === 'unsupported') {
-        message($('input-status'), 'Bản nháp có thành tích không xuất hiện trong ghi chú của bạn nên chưa thể sử dụng. Hãy kiểm tra và thử lại.', 'error');
-        return;
-      }
-
       const major = $('major').value.trim();
       const subjects = $('subjects').value.trim();
       $('draft').value = `Tôi có chuyên môn ${major || 'trong lĩnh vực giảng dạy'} và mong muốn đồng hành cùng học sinh học ${subjects || 'các môn phù hợp'}. ${notes} Tôi ưu tiên trao đổi rõ mục tiêu học tập và điều chỉnh cách hướng dẫn theo tiến độ của từng học sinh.`;
@@ -215,7 +210,7 @@
     fitHeader();
 
     // URL states are used only to capture the review screenshots.
-    if (['draft', 'timeout', 'unsupported', 'applied', 'missing'].includes(captureCase)) {
+    if (['draft', 'timeout', 'applied', 'missing'].includes(captureCase)) {
       if (captureCase === 'missing') {
         $('notes').value = '';
         $('cv-form').requestSubmit();
