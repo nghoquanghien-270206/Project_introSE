@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Các trạng thái khác của trợ lý tìm gia sư</title>
+  <desc id="desc">Bốn minh họa: thiếu môn học, nhập không hợp lệ, trả lời chính sách có nguồn, và lỗi dịch vụ.</desc>
+  <rect width="1200" height="680" fill="#fbf5eb"/>
+  <text x="40" y="50" fill="#14294b" font-family="Arial,sans-serif" font-size="27" font-weight="700">Trợ lý tìm gia sư · Các trường hợp khác</text>
+  <g font-family="Arial,sans-serif">
+    <g transform="translate(40 82)">
+      <rect width="540" height="255" rx="18" fill="#fff" stroke="#d8dde9"/>
+      <rect width="540" height="54" rx="18" fill="#2250b0"/>
+      <text x="24" y="35" fill="#fff" font-size="17" font-weight="700">Cần hỏi thêm</text>
+      <rect x="184" y="78" width="330" height="45" rx="14" fill="#e7eeff"/>
+      <text x="202" y="107" fill="#14294b" font-size="15">Tìm gia sư cho lớp 9</text>
+      <rect x="24" y="140" width="448" height="72" rx="14" fill="#f5f7fb"/>
+      <text x="42" y="168" fill="#14294b" font-size="15">Bạn muốn học môn gì? Mình cần môn và lớp</text>
+      <text x="42" y="190" fill="#14294b" font-size="15">để tìm gia sư phù hợp.</text>
+      <text x="24" y="238" fill="#5d6b80" font-size="13">Không khẳng định lịch rảnh của gia sư.</text>
+    </g>
+    <g transform="translate(620 82)">
+      <rect width="540" height="255" rx="18" fill="#fff" stroke="#d8dde9"/>
+      <rect width="540" height="54" rx="18" fill="#2250b0"/>
+      <text x="24" y="35" fill="#fff" font-size="17" font-weight="700">Nhập không hợp lệ</text>
+      <rect x="24" y="82" width="490" height="57" rx="12" fill="#fff" stroke="#b72626" stroke-width="2"/>
+      <text x="42" y="116" fill="#14294b" font-size="15">a</text>
+      <text x="24" y="171" fill="#a32323" font-size="15">Hãy nhập ít nhất 2 ký tự, tối đa 500 ký tự.</text>
+      <text x="24" y="204" fill="#5d6b80" font-size="13">Số điện thoại, email và CCCD cũng bị chặn</text>
+      <text x="24" y="224" fill="#5d6b80" font-size="13">trước khi gửi đến dịch vụ AI.</text>
+    </g>
+    <g transform="translate(40 370)">
+      <rect width="540" height="260" rx="18" fill="#fff" stroke="#d8dde9"/>
+      <rect width="540" height="54" rx="18" fill="#2250b0"/>
+      <text x="24" y="35" fill="#fff" font-size="17" font-weight="700">Hỏi chính sách</text>
+      <rect x="150" y="77" width="364" height="45" rx="14" fill="#e7eeff"/>
+      <text x="168" y="106" fill="#14294b" font-size="15">Bảo hiểm lớp học áp dụng thế nào?</text>
+      <rect x="24" y="138" width="488" height="87" rx="14" fill="#f5f7fb"/>
+      <text x="40" y="165" fill="#14294b" font-size="14">Mình chỉ trả lời theo chính sách đã công bố.</text>
+      <text x="40" y="187" fill="#14294b" font-size="14">Điều kiện cụ thể cần xem ở hồ sơ lớp.</text>
+      <text x="40" y="210" fill="#2250b0" font-size="12">Nguồn: Vision §5.1.5 · phiên bản đang áp dụng</text>
+      <text x="24" y="247" fill="#5d6b80" font-size="13">Không tự suy diễn phí hoặc mức hoàn tiền.</text>
+    </g>
+    <g transform="translate(620 370)">
+      <rect width="540" height="260" rx="18" fill="#fff" stroke="#d8dde9"/>
+      <rect width="540" height="54" rx="18" fill="#2250b0"/>
+      <text x="24" y="35" fill="#fff" font-size="17" font-weight="700">Dịch vụ tạm gián đoạn</text>
+      <rect x="24" y="84" width="490" height="93" rx="14" fill="#fff1ef" stroke="#dfb7b1"/>
+      <text x="42" y="115" fill="#8e2923" font-size="15">Chưa thể xử lý yêu cầu lúc này.</text>
+      <text x="42" y="141" fill="#8e2923" font-size="14">Nội dung đã nhập vẫn được giữ trong phiên này.</text>
+      <rect x="24" y="197" width="112" height="40" rx="10" fill="#2250b0"/>
+      <text x="47" y="223" fill="#fff" font-size="14" font-weight="700">Thử lại</text>
+      <rect x="150" y="197" width="132" height="40" rx="10" fill="#fff" stroke="#2250b0"/>
+      <text x="168" y="223" fill="#2250b0" font-size="14" font-weight="700">Dùng bộ lọc</text>
+    </g>
+  </g>
+</svg>
