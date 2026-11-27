@@ -59,7 +59,7 @@ erDiagram
     support_tickets ||--o{ ticket_evidence : attaches
     support_tickets ||--o| insurance_claims : backs_claim
     support_tickets ||--o{ arbitration_decisions : decided_by
-    arbitration_decisions ||--o{ payouts : authorizes
+    arbitration_decisions ||--o| payouts : authorizes
 
     profiles ||--o{ email_notifications : receives_email
 ```
@@ -126,6 +126,7 @@ All categorical columns use `text` + `CHECK` constraints (standardized across al
 | **D3** | `deposit_refunds` required a verified Tutor payout destination while `tutor_payout_accounts` was marked optional. | Promoted `tutor_payout_accounts` into `20261126090000_create_tutor_foundation.sql` and linked `deposit_refunds.payout_account_id -> tutor_payout_accounts(id) ON DELETE RESTRICT` alongside `payout_destination_ref`. | Nhân, Hiền, Hiển |
 | **D4** | Supabase dev currently contains only the two Auth migrations; PR #22 carried a legacy archive table (`legacy_tutor_availability_slots`) meant for upgrading PA3 data. | Consolidated Tuition cleanly into `20261126091000_create_tuition_foundation.sql` without the unused legacy archive table, ordered cleanly after Tutor and before Insurance + `email_notifications`. PR #22 is superseded once X1 merges. | Võ, Hiển |
 | **D5** | Storage strategy across modules (`tutor-credentials` Supabase vs Cloudflare R2, plus `insurance-evidence` privacy) and controlled contact release without exposing `legacy_payload`. | Provisioned `tutor-credentials` and `insurance-evidence` as private Supabase Storage buckets (`public = false`, 10 MB limit, PDF/PNG/JPEG) while preserving `tutor_credentials.storage_provider` for future R2; added `get_released_engagement_contact()` RPC enforcing `contact_released_at IS NOT NULL`. | Nhân, Võ, Hiền, Hiển |
+| **D6** | Financial integrity review on `payment_ledger`, `deposit_refunds`, and `payouts` (same-obligation session, same-engagement matched deposit ledger, verified tutor payout account, and anti-duplicate/outcome-gated payouts). | Added composite FK `(session_id, obligation_id) -> payment_sessions(id, obligation_id)`, made `deposit_refunds.payout_account_id NOT NULL` with `guard_deposit_refund_integrity()` verifying matched `postpaid_deposit` ledger in the same engagement plus verified tutor ownership, enforced `payouts.decision_id UNIQUE`, and added `guard_payout_decision_outcome()` blocking `reject`/`no_payout` and mismatched payout kinds. | Hiền, Hiển |
 
 ---
 
@@ -134,9 +135,9 @@ All categorical columns use `text` + `CHECK` constraints (standardized across al
 | Domain | Owner | Schema Confirmation Status |
 | :--- | :--- | :---: |
 | Authentication & Shared Core | Nguyễn Hồ Quang Hiển | Confirmed (Author) |
-| Tuition Requests & Applications | Ức Nguyễn Anh Võ | Pending PR Review Sign-off |
+| Tuition Requests & Applications | Ức Nguyễn Anh Võ | Approved (PR #63) |
 | Tutor Profile, Verification & Schedule | Nguyễn Trần Trọng Nhân | Pending PR Review Sign-off |
-| Managing, 30-Day Insurance & X5 Email | Nguyễn Thúy Hiền | Pending PR Review Sign-off |
+| Managing, 30-Day Insurance & X5 Email | Nguyễn Thúy Hiền | Re-review Requested (D6 Fixed) |
 
 ---
 
