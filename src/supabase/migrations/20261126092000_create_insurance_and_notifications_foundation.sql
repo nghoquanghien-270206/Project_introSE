@@ -67,7 +67,12 @@ create table public.schedule_reports (
   report_kind text not null check (
     report_kind in ('weekly_schedule', 'first_trial', 'weekly_and_first_trial')
   ),
-  weekly_weekdays text[],
+  weekly_weekdays text[] check (
+    weekly_weekdays is null
+    or weekly_weekdays <@ array[
+      'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+    ]
+  ),
   weekly_slots jsonb check (weekly_slots is null or jsonb_typeof(weekly_slots) = 'array'),
   first_trial_start_at timestamptz,
   first_trial_end_at timestamptz,
@@ -82,6 +87,25 @@ create table public.schedule_reports (
       first_trial_start_at is not null
       and first_trial_end_at is not null
       and first_trial_end_at > first_trial_start_at
+    )
+  ),
+  constraint schedule_reports_kind_fields_check check (
+    (
+      report_kind = 'weekly_schedule'
+      and coalesce(array_length(weekly_weekdays, 1), 0) > 0
+      and first_trial_start_at is null
+      and first_trial_end_at is null
+    )
+    or (
+      report_kind = 'first_trial'
+      and first_trial_start_at is not null
+      and first_trial_end_at is not null
+    )
+    or (
+      report_kind = 'weekly_and_first_trial'
+      and coalesce(array_length(weekly_weekdays, 1), 0) > 0
+      and first_trial_start_at is not null
+      and first_trial_end_at is not null
     )
   )
 );
@@ -108,6 +132,10 @@ create table public.payment_obligations (
 
 create index payment_obligations_engagement_kind_idx
   on public.payment_obligations (engagement_id, kind, status);
+
+create unique index payment_obligations_one_active_per_engagement_kind
+  on public.payment_obligations (engagement_id, kind)
+  where status not in ('expired', 'cancelled');
 
 -- ============================================================================
 -- 4. public.payment_sessions (15-minute VietQR Payment Sessions)
@@ -143,11 +171,19 @@ create table public.payment_ledger (
     or exception_reason in ('underpaid', 'overpaid', 'wrong_reference', 'late', 'duplicate', 'unknown')
   ),
   created_at timestamptz not null default now(),
+  constraint payment_ledger_exception_reason_consistency check (
+    (status = 'exception' and exception_reason is not null)
+    or (status <> 'exception' and exception_reason is null)
+  ),
   constraint payment_ledger_session_same_obligation
     foreign key (session_id, obligation_id)
     references public.payment_sessions(id, obligation_id)
     on delete restrict
 );
+
+create unique index payment_ledger_one_matched_per_obligation
+  on public.payment_ledger (obligation_id)
+  where status = 'matched';
 
 -- ============================================================================
 -- 6. public.deposit_refunds (Postpaid Deposit Return <= 24h)
@@ -168,7 +204,17 @@ create table public.deposit_refunds (
   processed_by uuid references public.profiles(id) on delete restrict,
   completed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint deposit_refunds_completed_requires_proof check (
+    status <> 'completed'
+    or (
+      coalesce(trim(transfer_reference), '') <> ''
+      and coalesce(trim(proof_storage_path), '') <> ''
+      and proof_storage_path !~* '^https?://'
+      and processed_by is not null
+      and completed_at is not null
+    )
+  )
 );
 
 create unique index deposit_refunds_transfer_reference_unique
@@ -211,6 +257,24 @@ begin
     raise exception 'Deposit refund payout_account_id must be a verified payout account belonging to the engagement tutor';
   end if;
 
+  if new.processed_by is not null and not exists (
+    select 1 from public.profiles p where p.id = new.processed_by and p.is_admin = true
+  ) then
+    raise exception 'Deposit refund processed_by must reference an admin profile';
+  end if;
+
+  if new.status in ('approved', 'processing', 'completed') and exists (
+    select 1
+    from public.payouts pay
+    join public.arbitration_decisions ad on ad.id = pay.decision_id
+    join public.support_tickets st on st.id = ad.ticket_id
+    where st.engagement_id = new.engagement_id
+      and pay.kind = 'deposit_refund'
+      and pay.status in ('approved', 'processing', 'completed')
+  ) then
+    raise exception 'Deposit refund already authorized via arbitration payout for this engagement';
+  end if;
+
   return new;
 end $$;
 
@@ -242,7 +306,11 @@ create table public.ticket_evidence (
   ticket_id uuid not null references public.support_tickets(id) on delete restrict,
   storage_path text not null unique,
   uploaded_by uuid not null references public.profiles(id) on delete restrict,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint ticket_evidence_storage_path_namespace check (
+    storage_path like uploaded_by::text || '/%'
+    and storage_path !~* '^https?://'
+  )
 );
 
 -- ============================================================================
@@ -271,7 +339,10 @@ create table public.insurance_claims (
   constraint insurance_claims_ticket_same_engagement
     foreign key (ticket_id, engagement_id)
     references public.support_tickets(id, engagement_id)
-    on delete restrict
+    on delete restrict,
+  constraint insurance_claims_coverage_after_start check (
+    coverage_end_at >= official_start_date::timestamptz
+  )
 );
 
 create function public.guard_insurance_claim_ticket_category() returns trigger
@@ -283,6 +354,15 @@ begin
   ) then
     raise exception 'Insurance claim must reference a support ticket with category = insurance in the same engagement';
   end if;
+
+  if not exists (
+    select 1 from public.class_engagements ce
+    where ce.id = new.engagement_id
+      and new.claimant_id in (ce.learner_id, ce.tutor_id)
+  ) then
+    raise exception 'Insurance claim claimant_id must be a participant of the engagement';
+  end if;
+
   return new;
 end $$;
 
@@ -307,6 +387,23 @@ create table public.arbitration_decisions (
   created_at timestamptz not null default now()
 );
 
+create function public.guard_arbitration_decision_admin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (
+    select 1 from public.profiles p where p.id = new.decided_by and p.is_admin = true
+  ) then
+    raise exception 'Arbitration decision decided_by must reference an admin profile';
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.guard_arbitration_decision_admin() from public, anon, authenticated;
+
+create trigger trg_arbitration_decision_admin
+  before insert or update on public.arbitration_decisions
+  for each row execute function public.guard_arbitration_decision_admin();
+
 create table public.payouts (
   id uuid primary key default gen_random_uuid(),
   decision_id uuid not null unique references public.arbitration_decisions(id) on delete restrict,
@@ -320,7 +417,17 @@ create table public.payouts (
   processed_by uuid references public.profiles(id) on delete restrict,
   completed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint payouts_completed_requires_proof check (
+    status <> 'completed'
+    or (
+      coalesce(trim(transfer_reference), '') <> ''
+      and coalesce(trim(proof_storage_path), '') <> ''
+      and proof_storage_path !~* '^https?://'
+      and processed_by is not null
+      and completed_at is not null
+    )
+  )
 );
 
 create unique index payouts_transfer_reference_unique
@@ -331,10 +438,12 @@ create function public.guard_payout_decision_outcome() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_outcome text;
+  v_engagement_id uuid;
 begin
-  select ad.outcome
-    into v_outcome
+  select ad.outcome, st.engagement_id
+    into v_outcome, v_engagement_id
   from public.arbitration_decisions ad
+  join public.support_tickets st on st.id = ad.ticket_id
   where ad.id = new.decision_id;
 
   if v_outcome is null or v_outcome in ('reject', 'no_payout') then
@@ -344,6 +453,23 @@ begin
   if (v_outcome = 'approve_insurance_refund' and new.kind <> 'insurance_refund')
      or (v_outcome = 'approve_deposit_refund' and new.kind <> 'deposit_refund') then
     raise exception 'Payout kind (%) does not match arbitration decision outcome (%)', new.kind, v_outcome;
+  end if;
+
+  if new.processed_by is not null and not exists (
+    select 1 from public.profiles p where p.id = new.processed_by and p.is_admin = true
+  ) then
+    raise exception 'Payout processed_by must reference an admin profile';
+  end if;
+
+  if new.kind = 'deposit_refund'
+     and new.status in ('approved', 'processing', 'completed')
+     and exists (
+       select 1
+       from public.deposit_refunds dr
+       where dr.engagement_id = v_engagement_id
+         and dr.status in ('approved', 'processing', 'completed')
+     ) then
+    raise exception 'Deposit refund already authorized via deposit_refunds for this engagement';
   end if;
 
   return new;
@@ -482,7 +608,7 @@ left join lateral (
   select r.*
   from public.schedule_reports r
   where r.engagement_id = ce.id and r.status = 'submitted'
-  order by r.reported_at desc
+  order by r.reported_at desc, r.created_at desc, r.id desc
   limit 1
 ) sr on true
 where ca.tutor_id = (select auth.uid());
