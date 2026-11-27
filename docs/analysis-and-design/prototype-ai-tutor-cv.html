@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viết giới thiệu gia sư · TutorBridge</title>
+  <link rel="stylesheet" href="shared-ui/shared.css">
+  <style>
+    .cv-crumb{margin-bottom:16px;font-size:14px}
+    .cv-hero{padding:28px;border:1px solid var(--gold-line);border-radius:var(--radius-dialog);background:var(--warm)}
+    .cv-hero h1{margin:8px 0 10px}.cv-hero p{max-width:730px}
+    .cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:24px;margin-top:24px}
+    .cv-panel h2{margin-bottom:8px}.cv-panel>.secondary{margin-bottom:20px}
+    .cv-panel .field{margin-top:16px}.cv-panel .field textarea{min-height:112px}
+    .cv-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+    .cv-feedback{margin-top:14px}.cv-empty{min-height:202px;margin-top:16px;padding:16px;border:1px dashed var(--line);border-radius:var(--radius-control);background:var(--soft);color:var(--muted)}
+    .cv-review{min-height:180px!important}.cv-badge{margin-top:4px}
+    .account summary{list-style:none}.account[open] summary{background:var(--soft)}.account .dropdown{display:grid;gap:8px}.account .account-full{display:grid;gap:4px}
+    @media(max-width:1023px){.cv-grid{grid-template-columns:1fr}.cv-panel{max-width:720px}.header-inner{min-height:64px}}
+    @media(max-width:767px){.cv-hero{padding:24px}.cv-actions{display:grid}.cv-actions .button{width:100%}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="header"><div class="container header-inner">
+    <a class="brand" href="prototype-shared-ui-ux.html?view=home&amp;role=tutor" aria-label="TutorBridge, về trang chủ"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>TutorBridge</a>
+    <nav class="desktop-nav" aria-label="Điều hướng gia sư"><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=tutor&amp;nav=B%E1%BA%A3ng%20tin%20l%E1%BB%9Bp">Bảng tin lớp</a><a class="nav-link" href="prototype-tutor-profile-academic-verification-and-schedule.html">Ứng tuyển của tôi</a><a class="nav-link" href="prototype-tutor-profile-academic-verification-and-schedule.html">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=tutor&amp;nav=Tin%20nh%E1%BA%AFn">Tin nhắn</a><a class="nav-link" href="prototype-insurance.html">Giao dịch</a></nav>
+    <div class="identity"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" id="learner-mode" aria-pressed="false">Người học</button><button type="button" aria-pressed="true">Gia sư</button></div><details class="account"><summary class="button ghost account-trigger"><span class="avatar" aria-hidden="true">MA</span><span class="account-name">Tài khoản</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="dropdown"><div class="account-full"><strong>Nguyễn Minh Anh</strong><span class="secondary">Chế độ Gia sư</span></div><a class="button ghost" href="prototype-tutor-profile-academic-verification-and-schedule.html">Hồ sơ gia sư</a><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=tutor">Thông tin tài khoản</a></div></details></div>
+    <button class="icon-button menu-trigger" id="mobile-trigger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div><div class="container mobile-menu" id="mobile-menu" hidden><nav aria-label="Điều hướng gia sư trên thiết bị nhỏ"><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=tutor">Bảng tin lớp</a><a class="nav-link" href="prototype-tutor-profile-academic-verification-and-schedule.html">Ứng tuyển của tôi</a><a class="nav-link" href="prototype-tutor-profile-academic-verification-and-schedule.html">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=tutor">Tin nhắn</a><a class="nav-link" href="prototype-insurance.html">Giao dịch</a></nav><div class="identity-mobile"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" id="mobile-learner-mode" aria-pressed="false">Người học</button><button type="button" aria-pressed="true">Gia sư</button></div><a class="button ghost" href="prototype-tutor-profile-academic-verification-and-schedule.html">Hồ sơ gia sư</a><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=tutor">Tài khoản</a></div></div></header>
+  <main class="container main" id="main" tabindex="-1">
+    <div class="cv-crumb">Hồ sơ gia sư / Viết giới thiệu</div>
+    <section class="cv-hero"><div class="eyebrow">Trợ lý viết giới thiệu</div><h1>Viết bản giới thiệu gia sư</h1><p>Chia sẻ vài ghi chú về bản thân để nhận bản nháp. Bạn có thể đọc và chỉnh sửa trước khi dùng trong hồ sơ.</p></section>
+    <div class="cv-grid">
+      <section class="panel cv-panel" aria-labelledby="input-title"><h2 id="input-title">Thông tin của bạn</h2><p class="secondary">Viết những điều bạn muốn giới thiệu với người học. Không nhập số điện thoại, email hoặc thông tin giấy tờ.</p>
+        <form id="cv-form" novalidate>
+          <div class="field"><label for="major">Ngành học / chuyên môn</label><input id="major" maxlength="120" value="Sư phạm Toán" autocomplete="off"></div>
+          <div class="field"><label for="subjects">Môn và khối lớp muốn dạy</label><input id="subjects" maxlength="120" value="Toán lớp 6–9" autocomplete="off"></div>
+          <div class="field"><label for="notes">Ghi chú về kinh nghiệm, phương pháp, điểm mạnh <span class="required" aria-hidden="true">*</span></label><textarea id="notes" maxlength="1200" required aria-describedby="notes-error">Thích giải thích bằng ví dụ gần gũi. Có kinh nghiệm kèm học sinh ôn tập kiến thức nền. Kiên nhẫn, theo dõi tiến bộ từng buổi.</textarea><p class="error-text" id="notes-error" hidden></p></div>
+          <div class="cv-actions"><button class="button primary" id="generate" type="submit">Tạo bản nháp</button><button class="button" id="clear" type="button">Xóa nội dung</button></div>
+        </form>
+        <div class="cv-feedback" id="input-status" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel cv-panel" aria-labelledby="draft-title"><h2 id="draft-title">Bản giới thiệu gợi ý</h2><p class="secondary">Hãy đọc và sửa lại để mọi thông tin đều đúng với bạn.</p><span class="badge cv-badge" id="draft-badge">Chưa có bản nháp</span>
+        <div id="empty" class="cv-empty">Bản nháp sẽ xuất hiện ở đây sau khi bạn chọn “Tạo bản nháp”.</div>
+        <div class="field" id="edit-label" hidden><label for="draft">Chỉnh sửa bản giới thiệu</label><textarea class="cv-review" id="draft" maxlength="1600"></textarea></div>
+        <div class="cv-feedback" id="draft-status" role="status" aria-live="polite"></div>
+        <div class="cv-actions"><button class="button primary" id="apply" type="button" disabled>Dùng bản này</button><button class="button" id="discard" type="button" disabled>Bỏ bản nháp</button></div>
+      </section>
+    </div>
+  </main>
+  <footer class="footer"><div class="container footer-inner"><strong>TutorBridge</strong><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
+  <script>
+    const $ = id => document.getElementById(id);
+    const captureCase = new URLSearchParams(location.search).get('case');
+    const fields = ['major', 'subjects', 'notes'];
+    let requestNumber = 0;
+    let edited = false;
+    let sourceFingerprint = '';
+
+    function source() {
+      return fields.map(id => $(id).value.trim()).join('|');
+    }
+
+    function message(target, content, kind) {
+      target.replaceChildren();
+      if (!content) return;
+      const box = document.createElement('div');
+      box.className = 'alert ' + kind;
+      if (kind === 'error') box.setAttribute('role', 'alert');
+      box.textContent = content;
+      target.append(box);
+    }
+
+    function setNotesError(content) {
+      $('notes-error').textContent = content;
+      $('notes-error').hidden = !content;
+      if (content) $('notes').setAttribute('aria-invalid', 'true');
+      else $('notes').removeAttribute('aria-invalid');
+    }
+
+    function resetDraft() {
+      requestNumber++;
+      $('generate').disabled = false;
+      $('draft').value = '';
+      $('edit-label').hidden = true;
+      $('empty').hidden = false;
+      $('draft-badge').textContent = 'Chưa có bản nháp';
+      $('apply').disabled = true;
+      $('apply').textContent = 'Dùng bản này';
+      $('discard').disabled = true;
+      edited = false;
+      message($('draft-status'), '', 'info');
+      message($('input-status'), '', 'info');
+    }
+
+    $('cv-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const notes = $('notes').value.trim();
+      if (notes.length < 20) {
+        setNotesError('Hãy viết ít nhất 20 ký tự về kinh nghiệm hoặc cách dạy của bạn.');
+        $('notes').focus();
+        return;
+      }
+      setNotesError('');
+      if (edited && !confirm('Tạo lại sẽ thay bản nháp bạn đang sửa. Tiếp tục?')) return;
+
+      const current = ++requestNumber;
+      sourceFingerprint = source();
+      $('generate').disabled = true;
+      message($('input-status'), 'Đang viết bản nháp cho bạn…', 'info');
+      await new Promise(resolve => setTimeout(resolve, 450));
+      if (current !== requestNumber) return;
+      $('generate').disabled = false;
+
+      if (captureCase === 'timeout') {
+        message($('input-status'), 'Chưa tạo được bản nháp lúc này. Nội dung bạn đã nhập vẫn còn; hãy thử lại sau.', 'error');
+        return;
+      }
+      const major = $('major').value.trim();
+      const subjects = $('subjects').value.trim();
+      $('draft').value = `Tôi có chuyên môn ${major || 'trong lĩnh vực giảng dạy'} và mong muốn đồng hành cùng học sinh học ${subjects || 'các môn phù hợp'}. ${notes} Tôi ưu tiên trao đổi rõ mục tiêu học tập và điều chỉnh cách hướng dẫn theo tiến độ của từng học sinh.`;
+      $('empty').hidden = true;
+      $('edit-label').hidden = false;
+      $('draft-badge').textContent = 'Bản nháp của bạn';
+      $('apply').disabled = false;
+      $('apply').textContent = 'Dùng bản này';
+      $('discard').disabled = false;
+      edited = false;
+      message($('input-status'), 'Bản nháp đã sẵn sàng.', 'success');
+      message($('draft-status'), 'Hãy kiểm tra và sửa lại những thông tin chưa đúng trước khi dùng.', 'info');
+      $('draft').focus();
+      $('draft').setSelectionRange(0, 0);
+      $('draft').scrollTop = 0;
+    });
+
+    $('draft').addEventListener('input', () => {
+      edited = true;
+      $('apply').disabled = !$('draft').value.trim();
+      $('apply').textContent = 'Dùng bản này';
+      $('draft-badge').textContent = 'Bản nháp của bạn';
+      message($('draft-status'), '', 'info');
+    });
+
+    fields.forEach(id => $(id).addEventListener('input', () => {
+      if (id === 'notes') setNotesError('');
+      if (!$('edit-label').hidden && source() !== sourceFingerprint) {
+        message($('draft-status'), 'Thông tin bạn cung cấp đã thay đổi. Hãy xem lại hoặc tạo bản nháp mới.', 'info');
+      }
+    }));
+
+    $('apply').addEventListener('click', () => {
+      if (!$('draft').value.trim()) return;
+      $('draft-badge').textContent = 'Đã chọn bản này';
+      $('apply').disabled = true;
+      $('apply').textContent = 'Đã chọn';
+      message($('draft-status'), 'Đã chọn bản giới thiệu. Hãy lưu hồ sơ để hoàn tất.', 'success');
+    });
+
+    $('discard').addEventListener('click', () => {
+      if (edited && !confirm('Bỏ bản nháp đã chỉnh sửa?')) return;
+      resetDraft();
+    });
+
+    $('clear').addEventListener('click', () => {
+      if (!confirm('Xóa toàn bộ thông tin bạn đã nhập?')) return;
+      fields.forEach(id => $(id).value = '');
+      setNotesError('');
+      message($('input-status'), 'Đã xóa nội dung.', 'info');
+    });
+
+    function fitHeader() {
+      const header = document.querySelector('.header');
+      header.classList.remove('compact');
+      if (innerWidth < 1024) return;
+      const row = document.querySelector('.header-inner');
+      const nav = document.querySelector('.desktop-nav');
+      const identity = document.querySelector('.identity');
+      const brand = document.querySelector('.brand');
+      const navWidth = [...nav.children].reduce((width, link) => width + link.getBoundingClientRect().width, 0) + Math.max(0, nav.children.length - 1) * 4;
+      const needed = brand.getBoundingClientRect().width + navWidth + identity.getBoundingClientRect().width + 32;
+      if (needed > row.clientWidth - 48) header.classList.add('compact');
+    }
+
+    const mobileTrigger = $('mobile-trigger');
+    mobileTrigger.addEventListener('click', () => {
+      const expanded = mobileTrigger.getAttribute('aria-expanded') === 'true';
+      mobileTrigger.setAttribute('aria-expanded', String(!expanded));
+      mobileTrigger.setAttribute('aria-label', expanded ? 'Mở menu' : 'Đóng menu');
+      $('mobile-menu').hidden = expanded;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!$('mobile-menu').hidden) {
+        $('mobile-menu').hidden = true;
+        mobileTrigger.setAttribute('aria-expanded', 'false');
+        mobileTrigger.setAttribute('aria-label', 'Mở menu');
+        mobileTrigger.focus();
+      }
+      const account = document.querySelector('.account');
+      if (account.open) account.open = false;
+    });
+    for (const id of ['learner-mode', 'mobile-learner-mode']) {
+      $(id).addEventListener('click', () => {
+        location.href = 'prototype-shared-ui-ux.html?view=home&role=learner';
+      });
+    }
+    window.addEventListener('resize', fitHeader);
+    document.fonts.ready.then(fitHeader);
+    fitHeader();
+
+    // URL states are used only to capture the review screenshots.
+    if (['draft', 'timeout', 'applied', 'missing'].includes(captureCase)) {
+      if (captureCase === 'missing') {
+        $('notes').value = '';
+        $('cv-form').requestSubmit();
+      } else {
+        $('cv-form').requestSubmit();
+        if (captureCase === 'applied') setTimeout(() => $('apply').click(), 650);
+      }
+    }
+  </script>
+</body>
+</html>
