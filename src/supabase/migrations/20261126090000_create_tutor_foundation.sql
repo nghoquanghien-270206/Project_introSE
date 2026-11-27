@@ -31,7 +31,7 @@ create table public.tutor_applications (
   teaching_areas text[] not null default '{}',
   bio text not null,
   teaching_methods text not null,
-  strengths text not null,
+  strengths text not null default '',
   has_experience boolean not null default false,
   experience_workplace text,
   experience_period text,
@@ -44,6 +44,16 @@ create table public.tutor_applications (
   rejection_feedback text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint tutor_applications_formats_areas_check check (
+    coalesce(array_length(teaching_formats, 1), 0) > 0
+    and (
+      ('in_person' = any(teaching_formats) and coalesce(array_length(teaching_areas, 1), 0) > 0)
+      or (not ('in_person' = any(teaching_formats)) and coalesce(array_length(teaching_areas, 1), 0) = 0)
+    )
+  ),
+  constraint tutor_applications_rejection_feedback_check check (
+    status <> 'rejected' or coalesce(trim(rejection_feedback), '') <> ''
+  ),
   constraint tutor_applications_professional_experience_check check (
     applicant_group <> 'professional'
     or not has_experience
@@ -97,13 +107,20 @@ create table public.tutor_profiles (
   ),
   approved_bio text not null,
   approved_teaching_methods text not null,
-  approved_strengths text not null,
+  approved_strengths text not null default '',
   approved_has_experience boolean not null default false,
   approved_experience_workplace text,
   approved_experience_period text,
   approved_experience_summary text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint tutor_profiles_formats_areas_check check (
+    coalesce(array_length(teaching_formats, 1), 0) > 0
+    and (
+      ('in_person' = any(teaching_formats) and coalesce(array_length(teaching_areas, 1), 0) > 0)
+      or (not ('in_person' = any(teaching_formats)) and coalesce(array_length(teaching_areas, 1), 0) = 0)
+    )
+  ),
   constraint tutor_profiles_id_account_unique unique (id, account_id),
   constraint tutor_profiles_current_application_account_fk
     foreign key (current_application_id, account_id)
@@ -148,7 +165,7 @@ create table public.tutor_profile_revisions (
   ),
   proposed_bio text not null,
   proposed_teaching_methods text not null,
-  proposed_strengths text not null,
+  proposed_strengths text not null default '',
   proposed_has_experience boolean not null default false,
   proposed_experience_workplace text,
   proposed_experience_period text,
@@ -162,6 +179,9 @@ create table public.tutor_profile_revisions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint tutor_profile_revisions_id_account_unique unique (id, account_id),
+  constraint tutor_profile_revisions_rejection_feedback_check check (
+    status <> 'rejected' or coalesce(trim(rejection_feedback), '') <> ''
+  ),
   constraint tutor_profile_revisions_professional_experience_check check (
     coalesce(proposed_applicant_group, '') <> 'professional'
     or not proposed_has_experience
@@ -175,6 +195,22 @@ create table public.tutor_profile_revisions (
     references public.tutor_profiles(id, account_id)
     on delete cascade
 );
+
+create function public.bump_tutor_profile_revision_version() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if old.status = 'pending' and new.status = 'pending' then
+    new.review_version := old.review_version + 1;
+    new.updated_at := now();
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.bump_tutor_profile_revision_version() from public, anon, authenticated;
+
+create trigger trg_tutor_profile_revision_bump_version
+  before update on public.tutor_profile_revisions
+  for each row execute function public.bump_tutor_profile_revision_version();
 
 create unique index tutor_profile_revisions_one_pending_per_profile
   on public.tutor_profile_revisions (tutor_profile_id)
@@ -235,6 +271,14 @@ create table public.tutor_credentials (
     and storage_path !~* '^https?://'
   )
 );
+
+create index tutor_credentials_application_idx
+  on public.tutor_credentials (application_id)
+  where application_id is not null;
+
+create index tutor_credentials_revision_idx
+  on public.tutor_credentials (revision_id)
+  where revision_id is not null;
 
 -- ============================================================================
 -- 5. public.tutor_ai_cv_generations (AI-02 / X4)
@@ -472,10 +516,22 @@ begin
     current_application_id = excluded.current_application_id,
     verified_at = excluded.verified_at,
     verified_by = excluded.verified_by,
-    is_public = true,
-    hourly_rate_vnd = excluded.hourly_rate_vnd,
-    teaching_formats = excluded.teaching_formats,
-    teaching_areas = excluded.teaching_areas,
+    is_public = case
+      when public.tutor_profiles.verification_status = 'suspended' then true
+      else public.tutor_profiles.is_public
+    end,
+    hourly_rate_vnd = case
+      when public.tutor_profiles.verification_status = 'suspended' then excluded.hourly_rate_vnd
+      else public.tutor_profiles.hourly_rate_vnd
+    end,
+    teaching_formats = case
+      when public.tutor_profiles.verification_status = 'suspended' then excluded.teaching_formats
+      else public.tutor_profiles.teaching_formats
+    end,
+    teaching_areas = case
+      when public.tutor_profiles.verification_status = 'suspended' then excluded.teaching_areas
+      else public.tutor_profiles.teaching_areas
+    end,
     approved_applicant_group = excluded.approved_applicant_group,
     approved_institution = excluded.approved_institution,
     approved_academic_details = excluded.approved_academic_details,
@@ -501,6 +557,213 @@ $$;
 
 revoke all on function public.approve_tutor_application(uuid, integer, uuid) from public, anon, authenticated;
 grant execute on function public.approve_tutor_application(uuid, integer, uuid) to authenticated, service_role;
+
+create or replace function public.approve_tutor_profile_revision(
+  p_revision_id uuid,
+  p_review_version integer,
+  p_decision_operation_id uuid default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_id uuid := auth.uid();
+  v_rev public.tutor_profile_revisions;
+begin
+  if v_admin_id is null or not exists (
+    select 1 from public.profiles where id = v_admin_id and is_admin = true
+  ) then
+    raise exception 'Admin privileges required';
+  end if;
+
+  select * into v_rev
+  from public.tutor_profile_revisions
+  where id = p_revision_id
+  for update;
+
+  if not found then
+    raise exception 'Tutor profile revision not found';
+  end if;
+
+  if p_decision_operation_id is not null
+     and v_rev.decision_operation_id = p_decision_operation_id
+     and v_rev.status = 'approved' then
+    return v_rev.tutor_profile_id;
+  end if;
+
+  if v_rev.status <> 'pending' then
+    raise exception 'Only pending revisions can be approved';
+  end if;
+
+  if v_rev.review_version <> p_review_version then
+    raise exception 'Revision review_version conflict';
+  end if;
+
+  update public.tutor_profile_revisions
+  set
+    status = 'approved',
+    decision_operation_id = coalesce(p_decision_operation_id, decision_operation_id),
+    reviewer_id = v_admin_id,
+    reviewed_at = now(),
+    rejection_feedback = null,
+    updated_at = now()
+  where id = v_rev.id;
+
+  -- Strictly update approved_* fields only; preserve latest immediate fields
+  -- (hourly_rate_vnd, teaching_formats, teaching_areas, is_public) on tutor_profiles.
+  update public.tutor_profiles
+  set
+    approved_applicant_group = coalesce(v_rev.proposed_applicant_group, approved_applicant_group),
+    approved_institution = coalesce(v_rev.proposed_institution, approved_institution),
+    approved_academic_details = coalesce(v_rev.proposed_academic_details, approved_academic_details),
+    approved_subjects = v_rev.proposed_subjects,
+    approved_grade_levels = v_rev.proposed_grade_levels,
+    approved_bio = v_rev.proposed_bio,
+    approved_teaching_methods = v_rev.proposed_teaching_methods,
+    approved_strengths = v_rev.proposed_strengths,
+    approved_has_experience = v_rev.proposed_has_experience,
+    approved_experience_workplace = v_rev.proposed_experience_workplace,
+    approved_experience_period = v_rev.proposed_experience_period,
+    approved_experience_summary = v_rev.proposed_experience_summary,
+    updated_at = now()
+  where id = v_rev.tutor_profile_id
+    and account_id = v_rev.account_id;
+
+  return v_rev.tutor_profile_id;
+end;
+$$;
+
+revoke all on function public.approve_tutor_profile_revision(uuid, integer, uuid) from public, anon, authenticated;
+grant execute on function public.approve_tutor_profile_revision(uuid, integer, uuid) to authenticated, service_role;
+
+create or replace function public.reject_tutor_application(
+  p_application_id uuid,
+  p_review_version integer,
+  p_rejection_feedback text,
+  p_decision_operation_id uuid default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_id uuid := auth.uid();
+  v_app public.tutor_applications;
+begin
+  if v_admin_id is null or not exists (
+    select 1 from public.profiles where id = v_admin_id and is_admin = true
+  ) then
+    raise exception 'Admin privileges required';
+  end if;
+
+  if coalesce(trim(p_rejection_feedback), '') = '' then
+    raise exception 'Rejection feedback is required';
+  end if;
+
+  select * into v_app
+  from public.tutor_applications
+  where id = p_application_id
+  for update;
+
+  if not found then
+    raise exception 'Tutor application not found';
+  end if;
+
+  if p_decision_operation_id is not null
+     and v_app.decision_operation_id = p_decision_operation_id
+     and v_app.status = 'rejected' then
+    return v_app.id;
+  end if;
+
+  if v_app.status <> 'pending' then
+    raise exception 'Only pending applications can be rejected';
+  end if;
+
+  if v_app.review_version <> p_review_version then
+    raise exception 'Application review_version conflict';
+  end if;
+
+  update public.tutor_applications
+  set
+    status = 'rejected',
+    decision_operation_id = coalesce(p_decision_operation_id, decision_operation_id),
+    reviewer_id = v_admin_id,
+    reviewed_at = now(),
+    rejection_feedback = trim(p_rejection_feedback),
+    updated_at = now()
+  where id = v_app.id;
+
+  return v_app.id;
+end;
+$$;
+
+revoke all on function public.reject_tutor_application(uuid, integer, text, uuid) from public, anon, authenticated;
+grant execute on function public.reject_tutor_application(uuid, integer, text, uuid) to authenticated, service_role;
+
+create or replace function public.reject_tutor_profile_revision(
+  p_revision_id uuid,
+  p_review_version integer,
+  p_rejection_feedback text,
+  p_decision_operation_id uuid default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_id uuid := auth.uid();
+  v_rev public.tutor_profile_revisions;
+begin
+  if v_admin_id is null or not exists (
+    select 1 from public.profiles where id = v_admin_id and is_admin = true
+  ) then
+    raise exception 'Admin privileges required';
+  end if;
+
+  if coalesce(trim(p_rejection_feedback), '') = '' then
+    raise exception 'Rejection feedback is required';
+  end if;
+
+  select * into v_rev
+  from public.tutor_profile_revisions
+  where id = p_revision_id
+  for update;
+
+  if not found then
+    raise exception 'Tutor profile revision not found';
+  end if;
+
+  if p_decision_operation_id is not null
+     and v_rev.decision_operation_id = p_decision_operation_id
+     and v_rev.status = 'rejected' then
+    return v_rev.id;
+  end if;
+
+  if v_rev.status <> 'pending' then
+    raise exception 'Only pending revisions can be rejected';
+  end if;
+
+  if v_rev.review_version <> p_review_version then
+    raise exception 'Revision review_version conflict';
+  end if;
+
+  update public.tutor_profile_revisions
+  set
+    status = 'rejected',
+    decision_operation_id = coalesce(p_decision_operation_id, decision_operation_id),
+    reviewer_id = v_admin_id,
+    reviewed_at = now(),
+    rejection_feedback = trim(p_rejection_feedback),
+    updated_at = now()
+  where id = v_rev.id;
+
+  return v_rev.id;
+end;
+$$;
+
+revoke all on function public.reject_tutor_profile_revision(uuid, integer, text, uuid) from public, anon, authenticated;
+grant execute on function public.reject_tutor_profile_revision(uuid, integer, text, uuid) to authenticated, service_role;
 
 -- ============================================================================
 -- 9. Baseline Least-Privilege Grants & RLS (Full Role Matrix Audited in X2)
@@ -552,7 +815,7 @@ grant insert (
   proposed_strengths, proposed_has_experience, proposed_experience_workplace,
   proposed_experience_period, proposed_experience_summary, submitted_rate_snapshot_vnd
 ), update (
-  revision_kind, review_version, last_operation_id,
+  revision_kind, last_operation_id,
   proposed_applicant_group, proposed_declared_full_name, proposed_gender,
   proposed_institution, proposed_academic_details, proposed_subjects,
   proposed_grade_levels, proposed_bio, proposed_teaching_methods,
