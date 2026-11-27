@@ -1,0 +1,191 @@
+# X1 - Shared Database Schema, Migration Order and Conflict Resolution
+
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
+
+> **Task ID:** `X1` (PA4 Extra / Rollover `DB-02` - Shared Database Foundation)  
+> **Date:** 26/11/2026  
+> **Scope:** Unify table names, primary/foreign keys, shared status/enum codes, storage buckets, and SQL migration execution order across all four subsystems (Authentication, Tutor Profile & Verification, Tuition Requests & Applications, Managing & 30-Day Insurance, plus Shared X5 Email Notifications). Detailed role-matrix RLS penetration testing follows in **X2**.  
+> **Consolidated Inputs:**
+> - Authentication baseline on `main`: `20261116090000_create_account_profiles.sql`, `20261123180000_fix_account_profiles_and_storage.sql`, `20261126050000_allow_avatar_delete_policy.sql` (Nguyễn Hồ Quang Hiển)
+> - Tutor Profile, Verification, Schedule & AI CV proposal: [pa4_tutor_profile_schedule_schema_proposal.md](../pa4_tutor_profile_schedule_schema_proposal.md) (Nguyễn Trần Trọng Nhân)
+> - Tuition Requests handoff & integration contract: PR #22 (`feat/tuition-request-db-vo`, `TUITION_X1_HANDOFF.md`, `TUITION_INSURANCE_INTEGRATION.md`) (Ức Nguyễn Anh Võ)
+> - Managing, 30-Day Insurance & X5 Email proposal: [pa4_insurance_schema_proposal.md](../pa4_insurance_schema_proposal.md) (Nguyễn Thúy Hiền)
+
+---
+
+## 1. Official SQL Migration Execution Order (6 Migrations)
+
+All migrations in `src/supabase/migrations/` execute strictly in ascending UTC timestamp order without circular foreign keys or duplicate table definitions:
+
+| Order | Migration File | Owner / Domain | Objects Created |
+| :-: | :--- | :---: | :--- |
+| **1** | `20261116090000_create_account_profiles.sql` | Auth *(Applied on Dev)* | `profiles`, `provision_account_profile()` trigger, `public_tutor_identities` view |
+| **2** | `20261123180000_fix_account_profiles_and_storage.sql` | Auth *(Applied on Dev)* | Drops `is_parent` check, adds `avatar_url` to `public_tutor_identities`, OAuth metadata trigger sync, public bucket `avatars` |
+| **3** | `20261126050000_allow_avatar_delete_policy.sql` | Auth *(Merged via PR #59)* | Owner-only `DELETE` RLS policy on `storage.objects` for `avatars` bucket (`{auth.uid()}/%`) |
+| **4** | `20261126090000_create_tutor_foundation.sql` | Tutor (`X1`) | `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials`, `tutor_ai_cv_generations`, `tutor_payout_accounts`, `public_tutors` view, atomic Admin RPCs (`approve_tutor_application()`, `approve_tutor_profile_revision()`, `reject_tutor_application()`, `reject_tutor_profile_revision()`), private bucket `tutor-credentials` |
+| **5** | `20261126091000_create_tuition_foundation.sql` | Tuition (`X1`) | `tuition_requests`, `tuition_request_private_details`, `availability_slots`, `class_applications` (with `UNIQUE(id, request_id)` and `UNIQUE(id, request_id, tutor_id)`), `tuition_request_events`, deferred schedule triggers, `publish_tuition_request()`, `select_tuition_candidate()`, `withdraw_tuition_application()`, `close_tuition_request()`, `reopen_tuition_recruitment()` |
+| **6** | `20261126092000_create_insurance_and_notifications_foundation.sql` | Insurance & X5 (`X1`) | `class_engagements`, `schedule_reports` (with `weekly_slots jsonb`), `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `insurance_claims`, `arbitration_decisions`, `payouts`, `email_notifications`, `get_released_engagement_contact()` RPC, `tutor_schedule_overview` view, private bucket `insurance-evidence` |
+
+---
+
+## 2. Unified Entity-Relationship Diagram (Mermaid ERD)
+
+```mermaid
+erDiagram
+    profiles ||--o{ tutor_applications : submits
+    profiles ||--o| tutor_profiles : owns
+    tutor_profiles ||--o{ tutor_profile_revisions : has
+    tutor_applications ||--o{ tutor_credentials : attaches
+    tutor_profile_revisions ||--o{ tutor_credentials : attaches
+    profiles ||--o{ tutor_ai_cv_generations : generates
+    profiles ||--o{ tutor_payout_accounts : configures
+
+    profiles ||--o{ tuition_requests : posts
+    tuition_requests ||--|| tuition_request_private_details : hides_address
+    tuition_requests ||--o{ availability_slots : prefers
+    tuition_requests ||--o{ class_applications : receives
+    profiles ||--o{ class_applications : applies_as_tutor
+    tuition_requests ||--o{ tuition_request_events : emits
+
+    tuition_requests ||--o{ class_engagements : commits_to
+    class_applications ||--o| class_engagements : selected_for
+    class_engagements ||--o{ schedule_reports : tracks_schedule
+    class_engagements ||--o{ payment_obligations : requires
+    payment_obligations ||--o{ payment_sessions : opens_qr
+    payment_obligations ||--o{ payment_ledger : records_payment
+    payment_ledger ||--o| deposit_refunds : refunds_deposit
+    tutor_payout_accounts ||--o{ deposit_refunds : receives_refund
+
+    class_engagements ||--o{ support_tickets : raises
+    support_tickets ||--o{ ticket_evidence : attaches
+    support_tickets ||--o| insurance_claims : backs_claim
+    support_tickets ||--o{ arbitration_decisions : decided_by
+    arbitration_decisions ||--o| payouts : authorizes
+
+    profiles ||--o{ email_notifications : receives_email
+```
+
+---
+
+## 3. Shared Schema Inventory (24 Tables, 3 Views, 3 Storage Buckets)
+
+### 3.1. Base Tables by Domain
+
+| Domain | Tables (Total: 24) | Primary Foreign Keys & Shared Invariants |
+| :--- | :--- | :--- |
+| **Auth (1)** | `profiles` | `id -> auth.users(id)`. Single canonical account table referenced by all domains; no duplicate user tables. |
+| **Tutor (6)** | `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials`, `tutor_ai_cv_generations`, `tutor_payout_accounts` | All user refs point to `profiles(id)`; `tutor_profiles.account_id UNIQUE`; `ON DELETE RESTRICT` on audit refs (`reviewer_id`, `verified_by`, `current_application_id`); `tutor_credentials` enforces `application_id XOR revision_id`; atomic `approve_tutor_application()` elevates `profiles.is_tutor = true`. |
+| **Tuition (5)** | `tuition_requests`, `tuition_request_private_details`, `availability_slots`, `class_applications`, `tuition_request_events` | `availability_slots` is strictly Learner-owned (`request_id NOT NULL`, no `tutor_id`); `class_applications` carries `UNIQUE(request_id, tutor_id)`, `UNIQUE(id, request_id)` for Insurance composite FK, and partial unique `applications_one_active_candidate`; `tuition_request_private_details` isolates `full_address`. |
+| **Insurance (11)** | `class_engagements`, `schedule_reports`, `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `insurance_claims`, `arbitration_decisions`, `payouts` | All financial/audit links use `ON DELETE RESTRICT`; `class_engagements` uses composite FK `(selected_application_id, tuition_request_id) -> class_applications(id, request_id)`; `insurance_claims` enforces `ticket_id UNIQUE`, composite FK `(ticket_id, engagement_id) -> support_tickets(id, engagement_id)`, and trigger `category = 'insurance'`; `deposit_refunds` links `payout_account_id -> tutor_payout_accounts(id)`. |
+| **Shared X5 (1)** | `email_notifications` | Deduplication key `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`; shared across Tuition (`tuition_request_events`), Tutor approval/rejection events, and Insurance booking/payment events. |
+
+### 3.2. Security-Barrier Views & Cross-Module RPCs
+
+| Object | Type | Purpose & Security Boundary |
+| :--- | :---: | :--- |
+| `public.public_tutor_identities` | View (`security_barrier`) | Exposes `(id, display_name, avatar_url)` of verified tutors only to `anon`/`authenticated`. |
+| `public.public_tutors` | View (`security_barrier`) | Joins `tutor_profiles` + `public_tutor_identities` for Landing, Search, and AI Chatbot (`X3`), strictly hiding CCCD, `declared_full_name`, phone/email, credentials, drafts, and AI CV logs. |
+| `public.tutor_schedule_overview` | View (`security_barrier`) | Read-only `UC-11` calendar source scoped strictly to verified tutors (`ca.tutor_id = auth.uid()` and `profiles.is_tutor = true`), merging `class_engagements` snapshots (`ce.sessions_per_week`, `ce.session_duration_minutes as session_minutes`), latest submitted `schedule_reports` (`weekly_weekdays`, `weekly_slots`), ordered `request_availability_slots jsonb` from `availability_slots`, `tuition_requests` (`title`, `subject`, `grade`, `learning_mode`, `schedule_type`), and Learner `display_name` (zero PII leakage). |
+| `public.approve_tutor_application(...)` | RPC (`SECURITY DEFINER`) | Verifies `is_admin = true`, locks `tutor_applications FOR UPDATE`, checks `review_version`, upserts `tutor_profiles` (preserving live immediate fields on active profiles while restoring them when reactivating from `suspended`), and sets `profiles.is_tutor = true` atomically. |
+| `public.approve_tutor_profile_revision(...)` | RPC (`SECURITY DEFINER`) | Verifies `is_admin = true`, locks `tutor_profile_revisions FOR UPDATE`, checks `review_version`, marks revision `approved`, and updates only `approved_*` columns on `tutor_profiles` while strictly preserving latest `hourly_rate_vnd`, `teaching_formats`, `teaching_areas`, and `is_public`. |
+| `public.reject_tutor_application(...)` / `reject_tutor_profile_revision(...)` | RPCs (`SECURITY DEFINER`) | Verify `is_admin = true`, enforce non-empty `rejection_feedback` (`UC-09.1`), check `review_version` with `FOR UPDATE` locking and idempotent `decision_operation_id`, and preserve existing verified `tutor_profiles` on revision rejection. |
+| `public.get_released_engagement_contact(...)` | RPC (`SECURITY DEFINER`) | Releases `full_address` (excluding `legacy_payload`) and Learner `contact_phone` to the assigned Tutor **only** when `class_engagements.contact_released_at IS NOT NULL` (or to the Learner owner / Admin). |
+
+### 3.3. Supabase Storage Buckets
+
+| Bucket ID | Visibility | Size Limit | Allowed MIME Types | Usage |
+| :--- | :---: | :---: | :--- | :--- |
+| `avatars` | **Public** | Client <= 2 MB | `image/png`, `image/jpeg` | User cropped profile avatars (`{auth.uid()}/...`) |
+| `tutor-credentials` | **Private (`public = false`)** | 10 MB | `application/pdf`, `image/png`, `image/jpeg` | Tutor CCCD, student cards, degrees, transcripts (Signed URL access only) |
+| `insurance-evidence` | **Private (`public = false`)** | 10 MB | `application/pdf`, `image/png`, `image/jpeg` | Dispute ticket evidence and manual payout/refund transfer proofs (Signed URL access only) |
+
+---
+
+## 4. Shared Cross-Module Enum / Classification Contract
+
+All categorical columns use `text` + `CHECK` constraints (standardized across all domains):
+
+| Shared Concept | Exact Values | Used In |
+| :--- | :--- | :--- |
+| Learning / Teaching Format | `in_person`, `online` | `tuition_requests.learning_mode`, `tutor_applications.teaching_formats`, `tutor_profiles.teaching_formats` |
+| Grade Level | `grade_1` .. `grade_12`, `university`, `other` | `tuition_requests.grade`, `tutor_applications.proposed_grade_levels`, `tutor_profiles.approved_grade_levels`, `tutor_profile_revisions.proposed_grade_levels` |
+| Tuition Price Unit | `hour`, `session` | `tuition_requests.price_unit`, `class_applications.proposed_rate_unit`, `class_engagements.tuition_unit` |
+| Day of Week | `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday` | `availability_slots.day_of_week`, `schedule_reports.weekly_weekdays` / `weekly_slots` |
+| Account Active Role | `learner`, `tutor` | `profiles.active_role` |
+| Tuition Request Status | `available`, `in_trial`, `assigned`, `cancelled` | `tuition_requests.status` |
+| Class Application Status | `pending`, `selected`, `trial_scheduled`, `assigned`, `closed_unselected`, `withdrawn` | `class_applications.status` |
+| Engagement Status | `selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`, `assigned`, `cancelled`, `disputed` | `class_engagements.status` |
+| Payment Plan / Obligation Kind | `prepaid`, `postpaid` / `prepaid_fee`, `postpaid_deposit`, `postpaid_fee` | `class_engagements.payment_plan`, `payment_obligations.kind` |
+| Email Notification Status | `pending`, `sent`, `failed` | `email_notifications.status` |
+| Schedule Slot JSON Element (`UC-11` / `UC-17a`) | `[{"day_of_week": "monday", "start_time": "18:00", "end_time": "19:30"}]` | `schedule_reports.weekly_slots`, `tutor_schedule_overview.request_availability_slots` |
+
+---
+
+## 5. Cross-Module Conflict Resolution & Decision Log
+
+| # | Conflict / Gap Identified | Agreed Resolution Applied in X1 | Stakeholders |
+| :-: | :--- | :--- | :---: |
+| **D1** | `schedule_reports` only stored `weekly_weekdays text[]`, lacking time ranges needed by Tutor calendar `UC-11` for flexible classes; `UC-11` also asked about per-session cancellation. | Added optional `weekly_slots jsonb` (array check) to `schedule_reports` alongside `weekly_weekdays`, and created `public.tutor_schedule_overview`. PA4 cancellation remains at engagement level (`class_engagements.status = 'cancelled'`). | Hiền, Nhân, Hiển |
+| **D2** | Independent FKs on `class_engagements` did not guarantee that `selected_application_id` belongs to `tuition_request_id`, nor that `learner_id` matches `tuition_requests.user_id` and `tutor_id` matches `class_applications.tutor_id`, while `tuition_requests` had parent-to-child cascades. | Added `UNIQUE (id, user_id)` on `tuition_requests` and `UNIQUE (id, request_id, tutor_id)` on `class_applications`, enforcing composite FKs `(tuition_request_id, learner_id) -> tuition_requests(id, user_id) ON DELETE RESTRICT` and `(selected_application_id, tuition_request_id, tutor_id) -> class_applications(id, request_id, tutor_id) ON DELETE RESTRICT`. Hardened `get_released_engagement_contact()` and `tutor_schedule_overview` to join against source `tuition_requests` and `class_applications`. | Võ, Hiền, Hiển |
+| **D3** | `deposit_refunds` required a verified Tutor payout destination while `tutor_payout_accounts` was marked optional. | Promoted `tutor_payout_accounts` into `20261126090000_create_tutor_foundation.sql` and linked `deposit_refunds.payout_account_id -> tutor_payout_accounts(id) ON DELETE RESTRICT` alongside `payout_destination_ref`. | Nhân, Hiền, Hiển |
+| **D4** | Supabase dev currently contains only the two Auth migrations; PR #22 carried a legacy archive table (`legacy_tutor_availability_slots`) meant for upgrading PA3 data. | Consolidated Tuition cleanly into `20261126091000_create_tuition_foundation.sql` without the unused legacy archive table, ordered cleanly after Tutor and before Insurance + `email_notifications`. PR #22 is superseded once X1 merges. | Võ, Hiển |
+| **D5** | Storage strategy across modules (`tutor-credentials` Supabase vs Cloudflare R2, plus `insurance-evidence` privacy) and controlled contact release without exposing `legacy_payload`. | Provisioned `tutor-credentials` and `insurance-evidence` as private Supabase Storage buckets (`public = false`, 10 MB limit, PDF/PNG/JPEG) while preserving `tutor_credentials.storage_provider` for future R2; added `get_released_engagement_contact()` RPC enforcing `contact_released_at IS NOT NULL`. | Nhân, Võ, Hiền, Hiển |
+| **D6** | Financial integrity review on `payment_ledger`, `deposit_refunds`, `arbitration_decisions`, and `payouts` (same-obligation session, same-engagement matched deposit ledger, verified tutor payout account, anti-duplicate payout per ticket/claim/engagement, and fixed schedule slots in UC-11 view). | Added composite FK `(session_id, obligation_id) -> payment_sessions(id, obligation_id)`, made `deposit_refunds.payout_account_id NOT NULL` with `guard_deposit_refund_integrity()` (`FOR UPDATE` engagement lock), added partial unique index `arbitration_decisions_one_payout_approval_per_ticket` (`outcome IN ('approve_insurance_refund', 'approve_deposit_refund')`), enforced `payouts.decision_id UNIQUE` plus `guard_payout_decision_outcome()` (`FOR UPDATE` engagement lock blocking `reject`/`no_payout`, mismatched kinds, and duplicate active payouts per ticket or `(engagement_id, kind)`), and added ordered `request_availability_slots jsonb` from `availability_slots` into `public.tutor_schedule_overview`. | Hiền, Nhân, Hiển |
+| **D7** | Full-database proactive hardening audit across Tutor, Tuition, and Insurance (payout-account post-verification tampering, cross-account ownership FKs, UC-10/X4 User-JWT `UPDATE` grants, private storage path namespaces, manual payout proof invariants, cross-path double deposit-refund prevention, and admin-only arbitration/settlement actor guards). | Added `guard_tutor_payout_account_update()` (immutable verified bank details + auto-reset on rejected edits), composite ownership FKs on `tutor_profiles`, `tutor_credentials`, `tutor_ai_cv_generations`, and `tuition_request_events`, owner `UPDATE` grants/RLS for pending `tutor_profile_revisions` (UC-10) and `tutor_ai_cv_generations` (X4), full re-approval column sync in `approve_tutor_application()`, storage-path namespace checks on `tutor_credentials` & `ticket_evidence`, `schedule_reports`/`payment_obligations`/`payment_ledger` consistency checks, `completed` proof constraints + admin actor checks + cross-path double deposit-refund guards on `deposit_refunds` & `payouts`, and deterministic tie-breaker in `tutor_schedule_overview`. | Nhân, Võ, Hiền, Hiển |
+| **D8** | Final review sign-off items from Hiền (immutable `arbitration_decisions.outcome` and completed `payouts`/`deposit_refunds`) and Nhân (`teaching_formats`/`teaching_areas` & `rejection_feedback` CHECKs, server-bumped `review_version`, revision/rejection Admin RPCs, `UC-11` snapshot fields/`grade`/`is_tutor` guard, and 6-migration sync with `main`). | Blocked post-creation `outcome`/`ticket_id`/`decided_by` mutation on `arbitration_decisions` and post-`completed` reversion on `payouts` & `deposit_refunds`; added `teaching_formats`/`teaching_areas` & `rejection_feedback` CHECK constraints, `default ''` on `strengths*`, and partial indexes on `tutor_credentials`; revoked client `UPDATE(review_version)` and added `bump_tutor_profile_revision_version()` trigger; added `approve_tutor_profile_revision()`, `reject_tutor_application()`, and `reject_tutor_profile_revision()` RPCs while protecting live immediate fields in `approve_tutor_application()`; updated `tutor_schedule_overview` to use `ce.sessions_per_week`, `ce.session_duration_minutes`, `tr.grade`, `request_availability_slots`, and `is_tutor = true`; merged `main` to align all 6 migrations. Deferred `tutor-credentials` owner `DELETE` storage policy and pending `is_active` toggle to **X2**. | Hiền, Nhân, Võ, Hiển |
+
+---
+
+## 6. Domain Owner Sign-Off
+
+| Domain | Owner | Schema Confirmation Status |
+| :--- | :--- | :---: |
+| Authentication & Shared Core | Nguyễn Hồ Quang Hiển | Confirmed (Author) |
+| Tuition Requests & Applications | Ức Nguyễn Anh Võ | Approved (PR #63) |
+| Tutor Profile, Verification & Schedule | Nguyễn Trần Trọng Nhân | Re-review Requested (D8 Fixed) |
+| Managing, 30-Day Insurance & X5 Email | Nguyễn Thúy Hiền | Approved for Merge after D8 Fix |
+
+---
+
+## 7. Migration Replay & Verification Evidence
+
+### 7.1. Local Full-Chain PostgreSQL Replay Verification (PGlite)
+
+All 5 migrations were replayed sequentially on a clean PostgreSQL instance (PGlite) on **26/11/2026**, verifying schema creation, constraints, triggers, RPCs, views, and storage buckets:
+
+```text
+[PASS] Applied migration: 20261116090000_create_account_profiles.sql
+[PASS] Applied migration: 20261123180000_fix_account_profiles_and_storage.sql
+[PASS] Applied migration: 20261126090000_create_tutor_foundation.sql
+[PASS] Applied migration: 20261126091000_create_tuition_foundation.sql
+[PASS] Applied migration: 20261126092000_create_insurance_and_notifications_foundation.sql
+[PASS] Verified all 24 public tables exist cleanly
+[PASS] Verified all 3 security-barrier views exist
+[PASS] Verified 3 storage buckets (avatars=public, tutor-credentials=private, insurance-evidence=private)
+[PASS] approve_tutor_application atomically elevates profiles.is_tutor and publishes public_tutors
+[PASS] publish_tuition_request + select_tuition_candidate work with deferred schedule checks
+[PASS] Composite FKs block mismatched request/application, wrong learner_id, and wrong tutor_id on INSERT
+[PASS] Composite FKs block tampering learner_id or tutor_id on UPDATE
+[PASS] Composite FK blocks mismatched (tutor_profile_id, account_id) on tutor_profile_revisions
+[PASS] ON DELETE RESTRICT blocks hard deletion of tuition_requests/profiles with financial engagement
+[PASS] schedule_reports.weekly_slots & UC-11 tutor_schedule_overview return exact tutor schedule
+[PASS] get_released_engagement_contact hides PII before payment and releases after contact_released_at
+[PASS] tutor_payout_accounts connects cleanly to deposit_refunds
+[PASS] insurance_claims enforces category='insurance', same engagement, and ticket_id UNIQUE
+[PASS] email_notifications enforces deduplication key across modules
+[PASS] (27/11/2026 D6/D7 Hardening - 20/20 test groups) Verified tutor_payout_accounts immutability after verified, composite ownership FKs on tutor_profiles/tutor_credentials/tutor_ai_cv_generations/tuition_request_events, UC-10/X4 owner UPDATE grants, private storage-path namespaces, payment_ledger session/exception/single-matched checks, deposit_refunds verified-tutor & proof checks, admin-only arbitration/settlement actors, payout uniqueness/outcome guards, and cross-path anti-double deposit refund
+[PASS] (27/11/2026 D8 Final 6-Migration Replay - 23/23 test groups) Verified 6-file replay including 20261126050000_allow_avatar_delete_policy.sql, teaching_formats/teaching_areas & rejection_feedback CHECKs, server-bumped review_version, approve_tutor_profile_revision preserving immediate fields, reject_tutor_application/revision RPCs, tutor_schedule_overview snapshots + grade + request_availability_slots + is_tutor gate, and immutability of arbitration_decisions.outcome & completed payouts/deposit_refunds
+```
+
+### 7.2. Supabase Dev Environment Deployment Evidence
+
+- [x] Applied `20261126090000_create_tutor_foundation.sql`, `20261126091000_create_tuition_foundation.sql`, and `20261126092000_create_insurance_and_notifications_foundation.sql` to the shared Supabase dev project (`tutorbridge-pa3-dev`) on **26/11/2026** on top of existing Auth migrations (`20261116090000` and `20261123180000`).
+- [x] Verified **24 base tables + 3 security-barrier views (27 objects in `public`)** and **3 Storage buckets** (`avatars` Public; `tutor-credentials` and `insurance-evidence` Private with 10 MB limit and PDF/PNG/JPEG MIME restrictions).
+
+![X1 Supabase SQL Verification Query (24 tables, 3 views, 3 buckets)](../../images/pa4-evidences/x1_supabase_verify_query.jpg)
+
+![X1 Supabase Public Tables Part 1 (arbitration_decisions to profiles)](../../images/pa4-evidences/x1_supabase_tables_part1.jpg)
+
+![X1 Supabase Public Tables Part 2 (public_tutor_identities to tutor_schedule_overview - 27 total)](../../images/pa4-evidences/x1_supabase_tables_part2.jpg)
+
+![X1 Supabase Storage Buckets (avatars Public, tutor-credentials & insurance-evidence Private)](../../images/pa4-evidences/x1_supabase_buckets.png)
