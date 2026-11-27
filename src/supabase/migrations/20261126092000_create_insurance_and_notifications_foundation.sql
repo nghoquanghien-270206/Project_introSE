@@ -122,7 +122,8 @@ create table public.payment_sessions (
   status text not null default 'open' check (status in ('open', 'expired', 'paid', 'uncertain')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint payment_sessions_due_after_create check (payment_due_at > qr_created_at)
+  constraint payment_sessions_due_after_create check (payment_due_at > qr_created_at),
+  constraint payment_sessions_id_obligation_unique unique (id, obligation_id)
 );
 
 -- ============================================================================
@@ -131,7 +132,7 @@ create table public.payment_sessions (
 create table public.payment_ledger (
   id uuid primary key default gen_random_uuid(),
   obligation_id uuid not null references public.payment_obligations(id) on delete restrict,
-  session_id uuid references public.payment_sessions(id) on delete restrict,
+  session_id uuid,
   provider_transaction_id text not null unique,
   bank_completed_at timestamptz not null,
   reconciled_at timestamptz,
@@ -141,7 +142,11 @@ create table public.payment_ledger (
     exception_reason is null
     or exception_reason in ('underpaid', 'overpaid', 'wrong_reference', 'late', 'duplicate', 'unknown')
   ),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint payment_ledger_session_same_obligation
+    foreign key (session_id, obligation_id)
+    references public.payment_sessions(id, obligation_id)
+    on delete restrict
 );
 
 -- ============================================================================
@@ -153,7 +158,7 @@ create table public.deposit_refunds (
   deposit_ledger_id uuid not null unique references public.payment_ledger(id) on delete restrict,
   approved_amount_vnd bigint not null check (approved_amount_vnd > 0),
   return_due_at timestamptz,
-  payout_account_id uuid references public.tutor_payout_accounts(id) on delete restrict,
+  payout_account_id uuid not null references public.tutor_payout_accounts(id) on delete restrict,
   payout_destination_ref text not null,
   status text not null default 'pending_review' check (
     status in ('pending_review', 'approved', 'rejected', 'processing', 'completed', 'failed')
@@ -169,6 +174,51 @@ create table public.deposit_refunds (
 create unique index deposit_refunds_transfer_reference_unique
   on public.deposit_refunds (transfer_reference)
   where transfer_reference is not null;
+
+create function public.guard_deposit_refund_integrity() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_engagement_tutor_id uuid;
+begin
+  select ce.tutor_id
+    into v_engagement_tutor_id
+  from public.class_engagements ce
+  where ce.id = new.engagement_id;
+
+  if v_engagement_tutor_id is null then
+    raise exception 'Deposit refund must reference an existing class engagement';
+  end if;
+
+  if not exists (
+    select 1
+    from public.payment_ledger pl
+    join public.payment_obligations po on po.id = pl.obligation_id
+    where pl.id = new.deposit_ledger_id
+      and po.engagement_id = new.engagement_id
+      and po.kind = 'postpaid_deposit'
+      and pl.status = 'matched'
+  ) then
+    raise exception 'Deposit refund must reference a matched postpaid_deposit payment ledger of the same engagement';
+  end if;
+
+  if not exists (
+    select 1
+    from public.tutor_payout_accounts tpa
+    where tpa.id = new.payout_account_id
+      and tpa.account_id = v_engagement_tutor_id
+      and tpa.verification_status = 'verified'
+  ) then
+    raise exception 'Deposit refund payout_account_id must be a verified payout account belonging to the engagement tutor';
+  end if;
+
+  return new;
+end $$;
+
+revoke all on function public.guard_deposit_refund_integrity() from public, anon, authenticated;
+
+create trigger trg_deposit_refund_integrity
+  before insert or update on public.deposit_refunds
+  for each row execute function public.guard_deposit_refund_integrity();
 
 -- ============================================================================
 -- 7. public.support_tickets & public.ticket_evidence (UC-21)
@@ -259,7 +309,7 @@ create table public.arbitration_decisions (
 
 create table public.payouts (
   id uuid primary key default gen_random_uuid(),
-  decision_id uuid not null references public.arbitration_decisions(id) on delete restrict,
+  decision_id uuid not null unique references public.arbitration_decisions(id) on delete restrict,
   kind text not null check (kind in ('insurance_refund', 'deposit_refund')),
   amount_vnd bigint not null check (amount_vnd > 0),
   status text not null default 'approved' check (
@@ -276,6 +326,34 @@ create table public.payouts (
 create unique index payouts_transfer_reference_unique
   on public.payouts (transfer_reference)
   where transfer_reference is not null;
+
+create function public.guard_payout_decision_outcome() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_outcome text;
+begin
+  select ad.outcome
+    into v_outcome
+  from public.arbitration_decisions ad
+  where ad.id = new.decision_id;
+
+  if v_outcome is null or v_outcome in ('reject', 'no_payout') then
+    raise exception 'Cannot create or update payout for a rejected or no_payout arbitration decision';
+  end if;
+
+  if (v_outcome = 'approve_insurance_refund' and new.kind <> 'insurance_refund')
+     or (v_outcome = 'approve_deposit_refund' and new.kind <> 'deposit_refund') then
+    raise exception 'Payout kind (%) does not match arbitration decision outcome (%)', new.kind, v_outcome;
+  end if;
+
+  return new;
+end $$;
+
+revoke all on function public.guard_payout_decision_outcome() from public, anon, authenticated;
+
+create trigger trg_payout_decision_outcome
+  before insert or update on public.payouts
+  for each row execute function public.guard_payout_decision_outcome();
 
 -- ============================================================================
 -- 10. public.email_notifications (Shared X5 Transactional Email Deduplication Log)
