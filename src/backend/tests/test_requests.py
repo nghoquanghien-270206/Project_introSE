@@ -137,6 +137,12 @@ class ValidationTests(unittest.TestCase):
 
 
 class ApiTests(unittest.IsolatedAsyncioTestCase):
+    async def test_application_lookup_keeps_owner_and_request_scope(self):
+        self.tutor()
+        result = await self.local.get('/api/my/applications', params={'request_id': R})
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(self.calls[0].url.params['tutor_id'], 'eq.' + T)
+        self.assertEqual(self.calls[0].url.params['request_id'], 'eq.' + R)
     async def asyncSetUp(self):
         self.user = CurrentUser(
             id=L,

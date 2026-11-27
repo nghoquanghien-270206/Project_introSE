@@ -292,6 +292,7 @@ async def my_applications(
     context: Authenticated,
     request: Request,
     response: Response,
+    request_id: UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
@@ -303,6 +304,7 @@ async def my_applications(
         token=context.access_token,
         params={
             "tutor_id": f"eq.{context.user.id}",
+            **({"request_id": f"eq.{request_id}"} if request_id else {}),
             "order": "applied_at.desc,id.asc",
             "limit": str(limit),
             "offset": str(offset),
