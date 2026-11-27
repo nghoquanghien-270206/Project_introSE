@@ -229,7 +229,8 @@ begin
   select ce.tutor_id
     into v_engagement_tutor_id
   from public.class_engagements ce
-  where ce.id = new.engagement_id;
+  where ce.id = new.engagement_id
+  for update;
 
   if v_engagement_tutor_id is null then
     raise exception 'Deposit refund must reference an existing class engagement';
@@ -387,6 +388,12 @@ create table public.arbitration_decisions (
   created_at timestamptz not null default now()
 );
 
+-- At most one payout-authorizing arbitration decision per support ticket
+-- (allows prior reject/no_payout history before an appeal approval, but blocks double payout approvals)
+create unique index arbitration_decisions_one_payout_approval_per_ticket
+  on public.arbitration_decisions (ticket_id)
+  where outcome in ('approve_insurance_refund', 'approve_deposit_refund');
+
 create function public.guard_arbitration_decision_admin() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -438,10 +445,11 @@ create function public.guard_payout_decision_outcome() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_outcome text;
+  v_ticket_id uuid;
   v_engagement_id uuid;
 begin
-  select ad.outcome, st.engagement_id
-    into v_outcome, v_engagement_id
+  select ad.outcome, ad.ticket_id, st.engagement_id
+    into v_outcome, v_ticket_id, v_engagement_id
   from public.arbitration_decisions ad
   join public.support_tickets st on st.id = ad.ticket_id
   where ad.id = new.decision_id;
@@ -461,15 +469,43 @@ begin
     raise exception 'Payout processed_by must reference an admin profile';
   end if;
 
-  if new.kind = 'deposit_refund'
-     and new.status in ('approved', 'processing', 'completed')
-     and exists (
-       select 1
-       from public.deposit_refunds dr
-       where dr.engagement_id = v_engagement_id
-         and dr.status in ('approved', 'processing', 'completed')
-     ) then
-    raise exception 'Deposit refund already authorized via deposit_refunds for this engagement';
+  -- Serialize concurrent payout / deposit-refund checks on the owning engagement
+  perform 1 from public.class_engagements ce where ce.id = v_engagement_id for update;
+
+  if new.status not in ('failed', 'cancelled') then
+    if exists (
+      select 1
+      from public.payouts pay
+      join public.arbitration_decisions ad on ad.id = pay.decision_id
+      where ad.ticket_id = v_ticket_id
+        and pay.id <> new.id
+        and pay.status not in ('failed', 'cancelled')
+    ) then
+      raise exception 'An active payout already exists for this support ticket';
+    end if;
+
+    if exists (
+      select 1
+      from public.payouts pay
+      join public.arbitration_decisions ad on ad.id = pay.decision_id
+      join public.support_tickets st on st.id = ad.ticket_id
+      where st.engagement_id = v_engagement_id
+        and pay.kind = new.kind
+        and pay.id <> new.id
+        and pay.status not in ('failed', 'cancelled')
+    ) then
+      raise exception 'An active % payout already exists for this engagement', new.kind;
+    end if;
+
+    if new.kind = 'deposit_refund'
+       and exists (
+         select 1
+         from public.deposit_refunds dr
+         where dr.engagement_id = v_engagement_id
+           and dr.status in ('approved', 'processing', 'completed')
+       ) then
+      raise exception 'Deposit refund already authorized via deposit_refunds for this engagement';
+    end if;
   end if;
 
   return new;
@@ -594,7 +630,8 @@ select
   sr.weekly_slots,
   sr.first_trial_start_at,
   sr.first_trial_end_at,
-  sr.reported_at as schedule_reported_at
+  sr.reported_at as schedule_reported_at,
+  coalesce(av.request_availability_slots, '[]'::jsonb) as request_availability_slots
 from public.class_engagements ce
 join public.tuition_requests tr
   on tr.id = ce.tuition_request_id
@@ -611,6 +648,24 @@ left join lateral (
   order by r.reported_at desc, r.created_at desc, r.id desc
   limit 1
 ) sr on true
+left join lateral (
+  select jsonb_agg(
+    jsonb_build_object(
+      'day_of_week', s.day_of_week,
+      'start_time', to_char(s.start_time, 'HH24:MI'),
+      'end_time', to_char(s.end_time, 'HH24:MI')
+    )
+    order by
+      array_position(
+        array['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+        s.day_of_week
+      ),
+      s.start_time,
+      s.end_time
+  ) as request_availability_slots
+  from public.availability_slots s
+  where s.request_id = tr.id
+) av on true
 where ca.tutor_id = (select auth.uid());
 
 revoke all on public.tutor_schedule_overview from public, anon, authenticated;
