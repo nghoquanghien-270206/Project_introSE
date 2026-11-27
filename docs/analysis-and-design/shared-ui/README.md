@@ -131,7 +131,7 @@ Set `SHARED_UI_BROWSER` to your installed Chrome/Chromium executable if it is el
 |---|---|---|
 | `prototype-san-hoc-tap-chi-hoc-duong.html` | Historical visual foundation and Class Board/discovery flow reference | Adopt the new shared tokens, font, header states and responsive rules when migrated |
 | `prototype_authentication.html` | Authentication business-flow reference owned by its feature author | Adopt the shared font/header and sign-in-required interaction without rewriting Auth business rules |
-| `prototype-tutor-profile-and-schedule.html` | Tutor profile/schedule business-flow reference | Adopt the shared presentation when that feature's paused work resumes; retain approved UC boundaries |
+| `prototype-tutor-profile-academic-verification-and-schedule.html` | Tutor profile/schedule business-flow reference | Adopt the shared presentation when that feature's paused work resumes; retain approved UC boundaries |
 | Production frontend | Existing implementation, not evidence that the new standards are already applied | Shared-component implementation and screen migration after this prototype review |
 
 The new shared prototype is the canonical presentation/interaction sample. Existing feature specifications, prototypes and images are outside this shared-only task and remain unchanged. Their presentation migration stays in the register; UC-17 remains with its owner. A visual migration must not silently alter another feature's access rules, statuses or API contract.

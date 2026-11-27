@@ -1,0 +1,338 @@
+# Use-Case Specifications: Tutor Search, Tuition Requests & Class Applications
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
+
+## 1. Scope & Deliverable Boundary
+
+This PA3 document specifies only Anh Võ's four feature areas. Public tutor profiles and request schedules/candidate queues are subordinate screens of these areas, rather than additional modules.
+
+| Feature area | Included use cases and screens |
+| --- | --- |
+| Tutor Search | UC-SRCH-01 / UC-12: search, filters and sorting; UC-SRCH-02 / UC-13: public tutor details and existing verified reviews. |
+| My Tuition Requests | UC-REQ-01 / UC-14: request list and creation; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: candidate selection and reserve display. |
+| Class Board | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
+| My Applications | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
+
+The [Vision](../requirements/vision_document.md) defines the product requirements. The [consolidated use-case model](use_case_model.md) supplies the system IDs. The [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared visual reference](prototype-shared-ui-ux.html) govern presentation.
+
+### 1.1. PA3 versus PA4
+
+| Stage | Deliverable for these four feature areas |
+| --- | --- |
+| **PA3 - specification** | Use-case flows, alternative flows, preconditions/postconditions, business constraints, screen flow, a local HTML mockup, and desktop/mobile illustrations. All interactive results are fixture demonstrations. |
+| **PA4 - implementation** | Production frontend screens/components and integration, backend services/APIs and authorization, database design/migrations/constraints, persistent storage and end-to-end tests for the four feature areas. |
+
+The HTML is a disposable specification mockup, not the production frontend. No PA3 mock interaction demonstrates a deployed API, a database write, a delivered email or a completed payment. The future system behavior described below is a requirement for implementation in PA4; it is not a completion report.
+
+### 1.2. External Preconditions & Interfaces
+
+| Outside this feature specification | Boundary used here |
+| --- | --- |
+| Landing page, registration, sign-in/out and personal account management | An authenticated Learner or an approved Tutor is a precondition for the relevant action. The shared header retains the same role/account/sign-in entries as the other prototypes. Named cases supply the sample context; these entries lead to integration handoffs, not a separate authentication or account implementation. |
+| Tutor onboarding and credential verification | Search/profile screens read public verification badges. Tutor approval is a precondition for application; this artifact does not approve profiles. |
+| Calendar, messaging, schedule reporting, trial coordination, payments, insurance and administration | Keep the shared navigation entries and their destinations for later composition. These destinations show a named handoff rather than a feature workflow. The candidate queue may display an externally recorded In_Trial or Assigned result; it does not create that result. |
+| Notifications after selection or official assignment | Specify the event and intended recipient at the interface boundary. Delivery belongs to the notification/assignment workflow; no email is sent by this mockup. |
+
+## 2. Use-Case Specifications
+
+### 2.1. UC-REQ-01 - Post Tuition Request / My Requests
+
+**System ID:** UC-14. **Primary actor:** Learner. **Purpose:** Review owned requests and publish a clearly described tuition need to the Class Board.
+
+**Preconditions:** The actor has a valid Learner session supplied by the authentication module. The request being inspected belongs to that Learner.
+
+#### Basic Flow
+
+| Step | Learner action | Required system behavior |
+| --- | --- | --- |
+| 1 | Open My Tuition Requests. | Show the Learner's requests with their IDs, subject/level, schedule and recorded status; offer Create Tuition Request. |
+| 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. |
+| 3 | Enter tuition amount/unit, teaching format and location. | Require a positive amount, explicitly priced per hour or per session. There is no fixed 100,000 VND/hour floor. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
+| 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
+| 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
+| 6 | Explicitly confirm publishing. | Register one Available request in the target system and make only its public fields visible on the Class Board. In PA3, demonstrate this using an in-memory sample record only. |
+| 7 | Return to the request list. | Show the published result and provide access to received applications through UC-REQ-03. |
+
+#### Alternative & Exception Flows
+
+* **Invalid fields:** Identify each missing field or invalid/non-positive amount beside the field and in a linked error summary; preserve safe input.
+* **No owned requests:** Name the empty object and offer creation of a request.
+* **Cancel or leave an edited draft:** Ask whether to continue editing or discard; canceling the dialog retains all fields.
+* **Confirmed submission failure:** Show failure and retain safe input for an explicit retry.
+* **Uncertain submission result:** Keep the request reference and draft, block duplicate sending, and check the recorded result first. Open an existing result if found; allow an explicit retry only when no record is confirmed; otherwise keep the outcome unknown.
+* **Close an open request:** Require confirmation and a reason; record closure and specify the resulting applicant-notification event. No payment, trial cancellation or refund is performed by this use case.
+
+**Postconditions:** Success creates one logical Available request; failure creates no confirmed result. An unknown outcome remains unresolved until checked. These are future-system requirements; PA3 records only the browser fixture outcome.
+
+**Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Optional student information, requirements and goals are identified as public at entry and previewed before publication; prompts discourage identifying or contact information. PA4 must enforce this boundary beyond the mockup prompts. Durable, authenticated draft storage and duplicate-safe processing are PA4 responsibilities. The HTML draft lasts only in the current tab and resets on reload.
+
+### 2.2. UC-REQ-02 - Select Desired Schedule & Availability
+
+**System IDs:** UC-14a / UC-14b. **Primary actor:** Learner. **Purpose:** Describe when learning is desired as part of a request, without booking a lesson.
+
+**Precondition:** The Learner is editing a request through UC-REQ-01.
+
+#### Basic Flow
+
+| Step | Learner action | Required system behavior |
+| --- | --- | --- |
+| 1 | Select Fixed Schedule or Flexible Availability. | Keep the two meanings explicit. |
+| 2a | For a fixed schedule, choose weekly days and independent custom start/end times. | Record the desired recurring lessons; derive sessions/week and each duration. |
+| 2b | For flexible availability, choose possible windows and intended sessions/week plus hours/session. | Keep available windows separate from purchased lessons; unused windows are not additional lessons. |
+| 3 | Inspect the tuition estimate. | Use four weeks/month: price/session × sessions/week × 4, or hourly price × weekly teaching hours × 4. Sum durations for unequal fixed sessions. |
+| 4 | Continue to review. | Attach the valid schedule and tuition basis to the request; create no calendar appointment or trial. |
+
+#### Alternative & Exception Flows
+
+* No selected day/window prevents progression.
+* Each range uses 24-hour HH:mm and an end after its start; highlight the specific range requiring correction.
+* Frequency/duration must be positive and compatible with the available windows.
+* Editing a day or range updates the preview while retaining the rest of the request.
+
+**Postconditions:** The request has valid fixed or flexible preferences and a four-week estimate. No report to the center, trial date, payment or official assignment has occurred.
+
+**Special requirements:** On mobile, stack the day cards and time fields without page-wide horizontal scrolling. A fixed 2 × 2-hour weekly schedule at 200,000 VND/hour gives 3,200,000 VND/month; the same two lessons priced at 200,000 VND/session give 1,600,000 VND/month. Brokerage collection and fee-plan rules are outside this UI specification.
+
+### 2.3. UC-REQ-03 - Manage Candidate Queue & Reserve Applications
+
+**System ID:** UC-16. **Primary actor:** Learner. **Secondary actor:** Applicant Tutor. **Purpose:** Inspect applications for an owned request, select one candidate and understand reserve status.
+
+**Preconditions:** The request belongs to the Learner and has received applications. The record's current status allows the action being offered.
+
+#### Basic Flow
+
+| Step | Learner action | Required system behavior |
+| --- | --- | --- |
+| 1 | Open the applications for an owned request. | Show applicant names, public qualifications, rates, recorded statuses and profile links. |
+| 2 | Inspect an applicant. | Open the public profile through UC-SRCH-02 and preserve queue context for return. |
+| 3 | Choose one eligible applicant. | Ask for confirmation; explain that selection does not itself assign the class. |
+| 4 | Confirm selection. | Record the selected candidate and keep other applications Pending in reserve; identify the selection event for the next owning workflow. |
+| 5 | Reopen the queue later. | Display the externally recorded class/application status. While In_Trial, reserves stay Pending; after official Assigned is received, display closed reserve applications and the assignment-notification outcome. |
+
+#### Alternative & Exception Flows
+
+* No applications: show an appropriate empty state.
+* Cancel selection confirmation: leave the queue unchanged.
+* Another process changes the record: show the latest status and re-evaluate eligible actions before another selection.
+* If the owning workflow cancels/reopens recruitment, preserve remaining Pending candidates so the Learner can choose another without recreating the request.
+* Closing the whole request is handled through My Requests, not a substitute for trial cancellation or financial arbitration.
+
+**Postconditions:** One candidate is selected or the queue remains unchanged. Selection never changes the class directly to Assigned. Notification delivery, trial coordination, schedule reporting, payment verification and refunds are external to this use case.
+
+**Special requirements:** Pending, selected, In_Trial and Assigned views must be distinguishable in words. In_Trial/Assigned in the prototype are supplied fixture states only; the Learner has no button that performs payment or official assignment.
+
+### 2.4. UC-SRCH-01 - Search & Filter Tutors
+
+**System ID:** UC-12. **Primary actor:** Visitor or Learner. **Purpose:** Find public verified tutor profiles matching a learning need.
+
+**Precondition:** The user opens Tutor Search. Browsing public records does not require this feature to implement authentication.
+
+#### Basic Flow
+
+| Step | User action | Required system behavior |
+| --- | --- | --- |
+| 1 | Open search. | Show public verified tutors, filters and default rating order. |
+| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, Other - Working adults / Additional learning. |
+| 3 | Choose a budget tier and sorting order. | Update results and count; order by rating or ascending/descending hourly rate. |
+| 4 | Browse results and pages. | Show at most ten results per page and meaningful empty/loading/failure states. |
+| 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list position. |
+
+**Alternative flows:** No matching result keeps filters visible with individual removal and clear-all controls. Failed loading offers retry without fabricating results. An Other/English filter returns representative tutors for adult additional-learning needs.
+
+**Postconditions:** The user sees the public matches or a clear recovery state. No application, request, booking or payment is submitted by searching.
+
+**Special requirements:** State pricing units explicitly. The HTML's monthly search tiers are labeled as an 8-hours/month comparison estimate, not a billing rule; actual request tuition uses UC-REQ-02's declared schedule. AI search is a separate feature and is not implemented here.
+
+### 2.5. UC-SRCH-02 - View Public Tutor Profile & Existing Reviews
+
+**System ID:** UC-13. **Primary actor:** Visitor or Learner. **Purpose:** Read public information before deciding to create a request or inspect an applicant.
+
+**Precondition:** The selected profile is public and administratively verified.
+
+**Basic flow:** Open a profile from search or the candidate queue; display public biography, qualifications/verification badges, subjects, exact supported levels, teaching area, hourly rate and existing verified reviews. Return to the originating list with its context. An eligible Learner may navigate to request creation without submitting it automatically.
+
+**Alternative flows:** A missing, hidden or inactive profile produces a clear unavailable state with a route back. Loading and failure states must not present private records as public.
+
+**Postconditions:** Only public information has been viewed. The use case does not submit ratings, edit a teaching profile, verify credentials, start chat or book a trial.
+
+### 2.6. CLASS-01 - Browse Class Board, Apply & View My Applications
+
+**System ID:** UC-15. **Primary actor:** Verified Tutor. **Purpose:** Discover an open request, apply once, and inspect the submitted application.
+
+**Preconditions:** Browsing uses public class fields. Submitting requires an authenticated, verified Tutor supplied by other modules and a request still accepting applications.
+
+#### Basic Flow
+
+| Step | Tutor action | Required system behavior |
+| --- | --- | --- |
+| 1 | Open Class Board. | Show the recruitment status, request ID and every public field in the contract below, using readable labeled values. |
+| 2 | Open class details. | Show the same public field values as the board card and an application action; preserve address/contact privacy. |
+| 3 | Choose Apply to Class. | Show a confirmation with the request identity; state that application is not assignment. |
+| 4 | Confirm application. | Register one Pending application for this Tutor/request pair in the target system; PA3 demonstrates it only in memory. |
+| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. Display exactly one application status: Waiting (yellow), Selected (green), or Class Taken by Another Tutor (red). Learner selection changes the displayed status to Selected; only external confirmation that another Tutor received the class shows Class Taken by Another Tutor; this closes the current applicant's consideration and never claims that this applicant received the class. For Selected, show Schedule Reporting and Payment entries beside View Class. |
+| 6 | Return to the same class. | Display that the application already exists instead of offering an unqualified duplicate submission. |
+
+#### Public Class Listing Field Contract
+
+The board card and detail screen use the same public request data. The reference layout supplies information categories; it does not introduce a contact section, a brokerage banner or a payment workflow.
+
+| Field | Required presentation |
+| --- | --- |
+| Teaching subjects | Main subject and any additional subjects declared for this request; show all of them. |
+| Grade / level | One of Grades 1–12, University, or Other - Working adults / Additional learning, matching the request form and search levels. |
+| Public location | For in-person learning, street name, district and optional general area only. Never display house/building/apartment numbers or the private full address. For online learning, display Online. |
+| Tuition | The Learner's exact amount and selected unit: VND/hour or VND/session. Never silently convert a session price to an hourly or monthly price. |
+| Lesson frequency and duration | Sessions per week and minutes per session. For unequal fixed lessons, show each day's duration; for flexible requests, show the intended frequency/duration independently of the available windows. |
+| Time preferences | Explicit Fixed Schedule or Flexible Availability label, weekly days and HH:mm start/end ranges. Availability windows are possibilities, not all purchased lessons. |
+| Student information | Voluntarily supplied public learning context, such as school level, current proficiency or working-adult status. Show Not provided when omitted. |
+| Tutor requirements | Public desired qualifications, experience or teaching approach. Show No additional requirements when omitted. |
+| Learning goals | The Learner's public goals/notes; retain meaningful adult-learning needs. |
+| Teaching format | In person (at home) or Online, as selected by the Learner. |
+
+No contact field or contact action appears in either the board card or the public details. The mockup uses fictional records, including a multi-subject Grade 6 request priced per session and an adult English request priced per hour with flexible availability.
+
+**Alternative flows:** Cancel confirmation without change; show an empty applications list with a route to the Class Board; reject duplicate applications or a request no longer accepting applicants; show recoverable loading/failure feedback. A Tutor may withdraw an eligible pending application after confirmation; the target implementation must enforce eligibility and update the candidate queue.
+
+**Postconditions:** One logical Pending application exists, or the original state remains. Applying does not publish a class, collect a deposit, arrange a trial, perform payment or assign a class.
+
+**Special requirements:** Production authorization, duplicate-safe persistence, record-change handling and withdrawal delivery are PA4 implementation requirements. The mockup's account and records are fixtures, not evidence of backend permissions.
+
+## 3. Screen Flow & Scoped Prototype
+
+The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. This specification uses English prose and screen names; the product mockup and its screenshots retain Vietnamese UI labels in accordance with the shared presentation contract. Its collapsible Scenario Menu has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
+
+The shared shell remains complete: logo/home destination, Public/Learner/Tutor/Admin navigation, Learner/Tutor mode control, the far-right Account menu, and compact mobile navigation follow the shared UI/UX contract. Only the four owned feature areas have business content in this file. Other entries retain their route and display a clearly named integration handoff, ready to be replaced by the owning member’s prototype when composed. A handoff can return to the previous owned screen without implementing that other module. Mode switching changes only the sample display context on the same fixture account; signing out clears private fixture state and shows the shared Guest shell. No real account, authentication or cross-module business operation is performed.
+
+```mermaid
+flowchart TD
+    Search["Tutor Search: filters and results"] --> Profile["Public tutor details and existing reviews"]
+    Profile --> Search
+    Profile --> New["New tuition request"]
+    Requests["My Tuition Requests"] --> New
+    New --> Schedule["Fixed schedule or flexible availability"]
+    Schedule --> Review["Review details and tuition basis"]
+    Review -->|Explicit publish| Requests
+    Requests --> Queue["Candidate applications and reserve"]
+    Queue --> Profile
+    Queue -->|Confirm candidate only| Selected["Selected; not officially Assigned"]
+    Board["Class Board"] --> Details["Public class details"]
+    Details -->|Confirm application| Applications["My Applications: recorded application status"]
+    Applications --> Details
+```
+
+## 4. Desktop & Mobile UI Evidence
+
+The screenshots below are local mockup illustrations for PA3. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/prototypes/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Images from older, wider-scope versions may remain as history but are not referenced as current scope evidence here.
+
+### 4.1. Tutor Search
+
+Search includes independent grade levels, school/area filters, sorting and pagination. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
+
+**Desktop - search and filters**
+
+![Desktop tutor search](../images/prototypes/tuition_request_search/search_filter_tutors.png)
+
+**Mobile - filtered adult English results**
+
+![Mobile tutor search for working adults](../images/prototypes/tuition_request_search/search_mobile.png)
+
+**Public tutor details**
+
+![Public tutor profile and existing reviews](../images/prototypes/tuition_request_search/tutor_profile_modal.png)
+
+### 4.2. My Tuition Requests
+
+The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. Monthly estimates retain the chosen hourly/per-session unit.
+
+**Desktop - owned request list**
+
+![My requests desktop](../images/prototypes/tuition_request_search/request_published.png)
+
+**Mobile - owned request list**
+
+![My requests mobile](../images/prototypes/tuition_request_search/my_requests_mobile.png)
+
+**Desktop - request information**
+
+![Request information desktop](../images/prototypes/tuition_request_search/request_information.png)
+
+**Mobile - request information**
+
+![Request information mobile](../images/prototypes/tuition_request_search/request_information_mobile.png)
+
+**Desktop - desired schedule**
+
+![Fixed weekly schedule desktop](../images/prototypes/tuition_request_search/post_tuition_request_schedule.png)
+
+**Mobile - desired schedule**
+
+![Fixed weekly schedule mobile](../images/prototypes/tuition_request_search/schedule_mobile.png)
+
+**Desktop - full review before publishing**
+
+![Review request desktop](../images/prototypes/tuition_request_search/request_review.png)
+
+**Mobile - full review before publishing**
+
+![Review request mobile](../images/prototypes/tuition_request_search/request_review_mobile.png)
+
+**Desktop - candidate queue and externally supplied trial status**
+
+![Candidate queue desktop](../images/prototypes/tuition_request_search/candidate_applications_queue.png)
+
+**Mobile - candidate queue**
+
+![Candidate queue mobile](../images/prototypes/tuition_request_search/candidate_queue_mobile.png)
+
+### 4.3. Class Board
+
+The board and public details show subjects, grade, public street/district/area, the selected tuition unit, sessions and duration, fixed/flexible time preferences, student information, tutor requirements, learning goals and teaching format. They lead to a confirmation to apply. No payment, trial scheduling or class assignment controls appear.
+
+**Desktop**
+
+![Class board desktop](../images/prototypes/tuition_request_search/tutor_mode_class_board.png)
+
+**Mobile**
+
+![Class board mobile](../images/prototypes/tuition_request_search/class_board_mobile.png)
+
+**Desktop - multi-subject class details, priced per session**
+
+![In-person class details desktop](../images/prototypes/tuition_request_search/class_details_desktop.png)
+
+**Mobile - adult English, hourly tuition and flexible availability**
+
+![Online class details mobile](../images/prototypes/tuition_request_search/class_details_mobile.png)
+
+### 4.4. My Applications
+
+The list shows a submitted application's recorded status and links back to its class. A Selected application additionally shows Schedule Reporting and Payment beside View Class. These are disabled integration placeholders in this mockup, with an explanation that the next screens are not yet connected. Their click behavior, schedule/payment forms, eligibility rules and resulting outcomes are supplied by the owning prototypes, not implemented here. A Waiting application does not show these entries. Selection never records payment or assignment. Use tutor-applied, tutor-selected and tutor-assigned to inspect the three separate statuses: Waiting (yellow), Selected (green), and Class Taken by Another Tutor (red). Never combine Waiting and Selected in one badge. The class-taken case is a read-only external-result fixture. Its class details show the same recruitment-closed status. The integration note below the controls is independent of the application status. Empty and duplicate-application cases remain within this feature.
+
+**Desktop**
+
+![My applications desktop](../images/prototypes/tuition_request_search/tutor_applications.png)
+
+**Mobile**
+
+![My applications mobile](../images/prototypes/tuition_request_search/applications_mobile.png)
+
+**Selected application - integration entries, desktop and mobile**
+
+![Selected application desktop](../images/prototypes/tuition_request_search/applications_selected_desktop.png)
+
+![Selected application mobile](../images/prototypes/tuition_request_search/applications_selected_mobile.png)
+
+**Class taken by another Tutor - red status, desktop and mobile**
+
+![Class taken by another Tutor desktop](../images/prototypes/tuition_request_search/applications_assigned_desktop.png)
+
+![Class taken by another Tutor mobile](../images/prototypes/tuition_request_search/applications_assigned_mobile.png)
+
+## 5. PA3 Review Checklist
+
+* Review all named cases for the four feature areas; inspect normal, empty, validation, failure and uncertain-result states. Check the complete shared shell separately: consistent menus, sample role/account controls, mobile navigation and clearly marked cross-module handoffs.
+* Check that Grades 1–12, University and Other are distinct in both search and request creation, with relevant public fixture data.
+* Compare board cards and details with the submitted public fields; verify per-hour/per-session units, all selected subjects, fixed/flexible duration, and the absence of private addresses and contact details.
+* Check four-week tuition calculations and that available windows are not purchased lessons.
+* Confirm that candidate selection is distinct from official assignment, and application submission is distinct from both.
+* Inspect the embedded desktop/mobile illustrations and verify no horizontal page overflow at the tested widths.
+* Treat all authorization, durable storage, API, database, notification and integration acceptance criteria as PA4 work, not completed PA3 implementation.

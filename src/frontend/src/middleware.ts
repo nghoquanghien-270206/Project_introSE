@@ -1,133 +1,73 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeReturnPath } from "@/lib/authReturn";
 
 export async function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  let response = NextResponse.next({ request });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let authenticated = false;
+  let admin = false;
 
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://dummy.supabase.co";
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "dummy-anon-key";
-  const isSupabaseConfigured = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
-
-  let user: any = null;
-  let isSupabaseAdmin = false;
-
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
+  if (url && key) {
+    const supabase = createServerClient(url, key, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll(values: { name: string; value: string; options?: CookieOptions }[]) {
+          values.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
       },
-      setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({
-          request,
-        });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
-        );
-      },
-    },
-  });
-
-  // Refresh token on edge if configured
-  if (isSupabaseConfigured) {
+    });
     try {
       const { data } = await supabase.auth.getUser();
-      user = data.user;
-      if (user) {
-        if (user.app_metadata?.is_admin || user.user_metadata?.is_admin) {
-          isSupabaseAdmin = true;
-        } else {
-          const { data: prof } = await supabase
-            .from("profiles")
-            .select("is_admin")
-            .eq("id", user.id)
-            .single();
-          if (prof?.is_admin) {
-            isSupabaseAdmin = true;
-          }
-        }
+      authenticated = Boolean(data.user);
+      if (data.user) {
+        const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", data.user.id).single();
+        admin = profile?.is_admin === true;
       }
-    } catch {
-      // Offline fallback
-    }
-  }
-
-  // Cookie and session simulation check
-  const authUserCookie = request.cookies.get("tb_auth_user")?.value;
-  const isAdminCookie = request.cookies.get("tb_is_admin")?.value;
-  const simUserCookie = request.cookies.get("tb_simulated_user")?.value;
-
-  let isSimulatedUser = false;
-  let isSimulatedAdmin = false;
-
-  if (simUserCookie) {
+    } catch { /* Fail closed; private pages withhold their content. */ }
+  } else {
+    // Local demo only: never trust these cookies with a configured Supabase project.
     try {
-      const decoded = decodeURIComponent(simUserCookie);
-      const parsed = JSON.parse(decoded);
-      if (parsed && parsed.id && parsed.email) {
-        isSimulatedUser = true;
-        if (parsed.is_admin === true) {
-          isSimulatedAdmin = true;
-        }
-      }
-    } catch {
-      // Ignore json parse error
-    }
+      const profile = JSON.parse(decodeURIComponent(request.cookies.get("tb_simulated_user")?.value || "null"));
+      authenticated = Boolean(profile?.id && profile?.email);
+      admin = authenticated && profile.is_admin === true;
+    } catch { /* Ignore invalid demo state. */ }
   }
 
-  const isAuthenticated = Boolean(user || authUserCookie === "true" || isSimulatedUser);
-  const isAdmin = Boolean(isSupabaseAdmin || isAdminCookie === "true" || isSimulatedAdmin);
+  const pathname = request.nextUrl.pathname;
 
-  // Guard 1: /account and /account/* requires authentication
-  if (pathname.startsWith("/account")) {
-    if (!isAuthenticated) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/sign-in";
-      redirectUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
-      return NextResponse.redirect(redirectUrl);
-    }
+  // 1. Chặn khách chưa đăng nhập truy cập /account/* -> redirect 307 về /sign-in?next=...
+  if (!authenticated && (pathname === "/account" || pathname.startsWith("/account/"))) {
+    const nextParam = encodeURIComponent(pathname + request.nextUrl.search);
+    const destination = new URL(`/sign-in?next=${nextParam}`, request.url);
+    const redirect = NextResponse.redirect(destination);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
   }
 
-  // Guard 2: /admin and /admin/* requires authentication AND is_admin == true
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    if (!isAuthenticated || !isAdmin) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = "/";
-      redirectUrl.search = "";
-      return NextResponse.redirect(redirectUrl);
-    }
+  // 2. Chặn người dùng không có quyền admin truy cập /admin/* -> redirect 307 về /.
+  if ((!authenticated || !admin) && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+    const destination = new URL("/", request.url);
+    const redirect = NextResponse.redirect(destination);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
   }
 
-  // Guard 3: /sign-in and /register redirects already authenticated users
-  if (pathname === "/sign-in" || pathname === "/register") {
-    if (isAuthenticated) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = isAdmin ? "/admin" : "/";
-      redirectUrl.search = "";
-      return NextResponse.redirect(redirectUrl);
-    }
+  // 3. Giữ nguyên redirect khi user đã đăng nhập vào /sign-in hoặc /register
+  if (authenticated && ["/sign-in", "/register"].includes(pathname)) {
+    const next = request.nextUrl.searchParams.get("next");
+    const destination = new URL(next ? safeReturnPath(next) : admin ? "/admin" : "/", request.url);
+    const redirect = NextResponse.redirect(destination);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
   }
 
   return response;
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - Static images and assets (svg, png, jpg, etc.)
-     */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ttf|woff2?|txt)$).*)"],
 };

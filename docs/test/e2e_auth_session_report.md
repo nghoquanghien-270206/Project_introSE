@@ -1,4 +1,6 @@
 # BÁO CÁO NGHIỆM THU KIỂM THỬ TOÀN TRÌNH (E2E) AUTH & SESSION MANAGEMENT
+
+> **Đính chính phạm vi (20/11/2026):** Script `src/frontend/scripts/test-e2e-auth.mjs` kiểm tra mô hình mô phỏng trong JavaScript; nó không mở trình duyệt, gọi FastAPI/Supabase hay kiểm chứng RLS và refresh token thật. Các kết quả 8/8 dưới đây chỉ là kết quả mô phỏng, không chứng minh các tích hợp đó đã đạt. Xem [báo cáo kiểm tra UI bằng trình duyệt thực tế](auth_ui_alignment_report.md) để biết bằng chứng mới và giới hạn kiểm chứng.
 ## Dự án: TutorBridge · Feature: 001-authentication (QH-05 Scope)
 
 - **Ngày thực hiện**: 17/11/2026

@@ -8,6 +8,8 @@
 
 ## Summary
 
+The 20 November shared UI alignment follows the official [UI/UX contract](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). Migrate the existing Auth header and reusable dialogs, incorporate the Public Landing Portal (Trang chủ) with balanced dual-action Hero and 4 Trust Commitments, keep a single navigation configuration, load the bundled Bridge Sans faces, and validate local authentication return targets. Regenerate the prototype evidence after the corresponding Use Cases are aligned. Browser verification covers guest and authenticated headers, restricted Tutor actions, dialog focus, account editing, landing page hero interaction, and the declared responsive breakpoints.
+
 This plan establishes the core **data and identity foundation (QH-03)** for the TutorBridge platform using Supabase Auth (PostgreSQL/GoTrue), Python FastAPI, and Next.js 15:
 - **Supabase PostgreSQL & Auth**: Owns credentials, user identities, email verification (Email OTP), and password recovery. A database trigger (`on_auth_user_created`) immediately provisions a single profile row in `public.profiles` for every new `auth.users` record, defaulting to `Learner Mode`. Existing development accounts are backfilled idempotently.
 - **Access Control & Defense-in-Depth**: Row-Level Security (RLS) ensures users can only access their own profile row. Column-level grants restrict authenticated users to modifying only personal attributes (`display_name`, `contact_phone`, `avatar_url`) and authorized `active_role`. Regular users cannot modify authorization flags (`is_parent`, `is_tutor`, `is_admin`). Public tutor discovery queries the secure projection view `public_tutor_identities`.
@@ -198,10 +200,10 @@ src/
 +-----------------------------------------------------------------------------------+
 |  * Next.js 15 Client Auth Screens (/register, /sign-in, /verify, /forgot-password) |
 |  * Mode Switch Header Toggle Component (Learner Mode <-> Tutor Mode)              |
-|  * Admin Portal & Header Switcher (/admin, [Trang chủ | Quản trị Admin])          |
+|  * Downstream Modules Integration: Tutor Verification, Requests & Admin Console    |
 |  * Account Settings Management Screen (Display Name, Contact Phone, Avatar Upload) |
 |  * Browser Session Lifecycle (@supabase/ssr cookie handler, token refresh loop)    |
-|  * Next.js Route Guards / SSR Middleware protecting /account/* and /admin/*       |
+|  * Next.js Route Guards / SSR Middleware protecting /account/*                     |
 +-----------------------------------------------------------------------------------+
 ```
 
@@ -209,14 +211,13 @@ src/
 
 ### Protected Routes & SSR Middleware Contract (QH-05 Bridge)
 
-To enforce Principle II (Role-Based Access Control) and prevent unauthorized client access, Next.js 15 SSR Middleware (`src/frontend/src/middleware.ts`) enforces the following route guard matrix:
+Next.js middleware refreshes and validates the Supabase session and handles authenticated visitors to Auth pages. `PrivateArea` withholds client page contents and supplies the shared sign-in prompt. Backend authorization and database RLS remain independent enforcement boundaries; client presentation is not a replacement for them. Simulation cookies are accepted only in the isolated unconfigured local demo.
 
-| Route Pattern | Required Authorization | Middleware Action on Unauthorized |
+| Route Pattern | Required Authorization | Presentation / Navigation |
 | :--- | :--- | :--- |
-| `/account/*` | Authenticated session (any verified user) | Redirect to `/sign-in?next={path}` |
-| `/admin`, `/admin/*` | Authenticated session + `is_admin = true` | Redirect to `/` (Forbidden / Unauthorized access) |
-| `/tutor/*` | Authenticated session + `is_tutor = true` | Redirect to `/` with tutor application prompt |
-| `/sign-in`, `/register` | Guest only (unauthenticated) | Redirect to `/admin` if `is_admin = true`, otherwise `/` |
+| `/account/settings` | Authenticated session and loaded profile | Withhold contents and open the sign-in-required dialog with a safe return destination; closing a direct-route prompt returns home |
+| Future private Tutor routes | Authenticated session + approved Tutor permission | Owning module must supply its guard and server authorization; the navigation label does not implement the route |
+| `/sign-in`, `/register` | Guest | Authenticated users open a validated local `next`, or `/` otherwise; Auth destinations are rejected as `next` |
 
 ---
 
