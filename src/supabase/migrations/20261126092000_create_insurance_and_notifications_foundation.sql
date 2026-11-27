@@ -226,6 +226,20 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_engagement_tutor_id uuid;
 begin
+  if tg_op = 'UPDATE' and old.status = 'completed' and (
+    new.status is distinct from old.status
+    or new.engagement_id is distinct from old.engagement_id
+    or new.deposit_ledger_id is distinct from old.deposit_ledger_id
+    or new.approved_amount_vnd is distinct from old.approved_amount_vnd
+    or new.payout_account_id is distinct from old.payout_account_id
+    or new.transfer_reference is distinct from old.transfer_reference
+    or new.proof_storage_path is distinct from old.proof_storage_path
+    or new.processed_by is distinct from old.processed_by
+    or new.completed_at is distinct from old.completed_at
+  ) then
+    raise exception 'Completed deposit refund is immutable and cannot be reverted';
+  end if;
+
   select ce.tutor_id
     into v_engagement_tutor_id
   from public.class_engagements ce
@@ -397,6 +411,14 @@ create unique index arbitration_decisions_one_payout_approval_per_ticket
 create function public.guard_arbitration_decision_admin() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op = 'UPDATE' and (
+    new.outcome is distinct from old.outcome
+    or new.ticket_id is distinct from old.ticket_id
+    or new.decided_by is distinct from old.decided_by
+  ) then
+    raise exception 'Arbitration decision outcome and identity are immutable after creation';
+  end if;
+
   if not exists (
     select 1 from public.profiles p where p.id = new.decided_by and p.is_admin = true
   ) then
@@ -448,6 +470,19 @@ declare
   v_ticket_id uuid;
   v_engagement_id uuid;
 begin
+  if tg_op = 'UPDATE' and old.status = 'completed' and (
+    new.status is distinct from old.status
+    or new.decision_id is distinct from old.decision_id
+    or new.kind is distinct from old.kind
+    or new.amount_vnd is distinct from old.amount_vnd
+    or new.transfer_reference is distinct from old.transfer_reference
+    or new.proof_storage_path is distinct from old.proof_storage_path
+    or new.processed_by is distinct from old.processed_by
+    or new.completed_at is distinct from old.completed_at
+  ) then
+    raise exception 'Completed payout is immutable and cannot be reverted';
+  end if;
+
   select ad.outcome, ad.ticket_id, st.engagement_id
     into v_outcome, v_ticket_id, v_engagement_id
   from public.arbitration_decisions ad
@@ -617,8 +652,8 @@ select
   tr.subject,
   tr.learning_mode,
   tr.schedule_type,
-  tr.sessions_per_week,
-  tr.session_minutes,
+  ce.sessions_per_week,
+  ce.session_duration_minutes as session_minutes,
   ce.status as engagement_status,
   ce.payment_plan,
   ce.commission_rate,
@@ -631,7 +666,8 @@ select
   sr.first_trial_start_at,
   sr.first_trial_end_at,
   sr.reported_at as schedule_reported_at,
-  coalesce(av.request_availability_slots, '[]'::jsonb) as request_availability_slots
+  coalesce(av.request_availability_slots, '[]'::jsonb) as request_availability_slots,
+  tr.grade
 from public.class_engagements ce
 join public.tuition_requests tr
   on tr.id = ce.tuition_request_id
@@ -666,7 +702,11 @@ left join lateral (
   from public.availability_slots s
   where s.request_id = tr.id
 ) av on true
-where ca.tutor_id = (select auth.uid());
+where ca.tutor_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles tp_self
+    where tp_self.id = (select auth.uid()) and tp_self.is_tutor = true
+  );
 
 revoke all on public.tutor_schedule_overview from public, anon, authenticated;
 grant select on public.tutor_schedule_overview to authenticated;
