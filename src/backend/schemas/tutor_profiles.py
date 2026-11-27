@@ -1,0 +1,587 @@
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+MAX_CREDENTIAL_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+
+ApplicantGroup = Literal["student", "professional"]
+GenderOption = Literal["male", "female", "other", "prefer_not_to_say"]
+TeachingFormat = Literal["online", "in_person"]
+GradeLevel = Literal[
+    "grade_1",
+    "grade_2",
+    "grade_3",
+    "grade_4",
+    "grade_5",
+    "grade_6",
+    "grade_7",
+    "grade_8",
+    "grade_9",
+    "grade_10",
+    "grade_11",
+    "grade_12",
+    "university",
+    "other",
+]
+CredentialCategory = Literal[
+    "cccd_front",
+    "cccd_back",
+    "student_card",
+    "enrollment_cert",
+    "transcript",
+    "academic_material",
+    "degree_cert",
+    "employment_proof",
+    "experience_proof",
+    "new_subject_proof",
+]
+ReviewStatus = Literal["pending", "approved", "rejected"]
+RevisionKind = Literal["profile_update", "credential_update", "combined"]
+MimeType = Literal["application/pdf", "image/png", "image/jpeg"]
+MonitoringFilter = Literal["monitoring", "ended"]
+
+
+def api_error(
+    status_code: int,
+    code: str,
+    message: str,
+    field_errors: dict[str, str] | None = None,
+) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail={
+            "code": code,
+            "message": message,
+            "field_errors": field_errors or {},
+        },
+    )
+
+
+def _clean_string_list(values: list[str]) -> list[str]:
+    seen: list[str] = []
+    for raw in values:
+        item = raw.strip()
+        if item and item not in seen:
+            seen.append(item)
+    return seen
+
+
+def _validate_formats_and_areas(
+    teaching_formats: list[TeachingFormat],
+    teaching_areas: list[str],
+) -> tuple[list[TeachingFormat], list[str]]:
+    formats: list[TeachingFormat] = []
+    for fmt in teaching_formats:
+        if fmt not in formats:
+            formats.append(fmt)
+    if not formats:
+        raise ValueError("Vui lòng chọn ít nhất một hình thức giảng dạy.")
+
+    areas = _clean_string_list(teaching_areas)
+    if "in_person" in formats:
+        if not areas:
+            raise ValueError("Vui lòng chọn ít nhất một khu vực khi giảng dạy trực tiếp.")
+        return formats, areas
+
+    # Online-only profiles always clear effective teaching_areas (draft stays in draft_teaching_areas)
+    return formats, []
+
+
+class StagedCredentialInput(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    category: CredentialCategory
+    target_subjects: list[str] = Field(default_factory=list)
+    file_name: Annotated[str, Field(min_length=1, max_length=255)]
+    mime_type: MimeType
+    file_size_bytes: Annotated[int, Field(ge=1, le=MAX_CREDENTIAL_SIZE_BYTES)]
+    checksum_sha256: str | None = None
+    storage_provider: Literal["supabase", "cloudflare_r2"] = "supabase"
+    storage_bucket: str = "tutor-credentials"
+    storage_path: Annotated[str, Field(min_length=3, max_length=1024)]
+    upload_operation_id: UUID | None = None
+
+    @field_validator("target_subjects")
+    @classmethod
+    def clean_target_subjects(cls, value: list[str]) -> list[str]:
+        return _clean_string_list(value)
+
+    @field_validator("storage_path")
+    @classmethod
+    def validate_storage_path(cls, value: str) -> str:
+        cleaned = value.strip()
+        if cleaned.lower().startswith(("http://", "https://")) or ".." in cleaned:
+            raise ValueError("Đường dẫn tệp minh chứng không hợp lệ.")
+        return cleaned
+
+
+class CredentialMetadata(StagedCredentialInput):
+    id: UUID
+    is_active: bool = True
+    created_at: datetime
+
+
+class SignedUrlResponse(BaseModel):
+    signed_url: str
+    expires_in_seconds: int
+    file_name: str
+    mime_type: str
+
+
+class DeactivateCredentialResponse(BaseModel):
+    credential_id: UUID
+    is_active: bool
+
+
+class SubmitApplicationRequest(BaseModel):
+    client_submission_id: UUID
+    declared_full_name: Annotated[str, Field(min_length=2, max_length=120)]
+    application_phone: Annotated[str, Field(min_length=8, max_length=32)]
+    application_email: Annotated[str, Field(min_length=5, max_length=254)]
+    gender: GenderOption | None = None
+    applicant_group: ApplicantGroup
+    institution: Annotated[str, Field(min_length=2, max_length=200)]
+    academic_details: Annotated[str, Field(min_length=2, max_length=1500)]
+    proposed_subjects: list[str] = Field(min_length=1)
+    proposed_grade_levels: list[GradeLevel] = Field(min_length=1)
+    proposed_hourly_rate_vnd: Annotated[int, Field(gt=0, le=50_000_000)]
+    teaching_formats: list[TeachingFormat] = Field(min_length=1)
+    teaching_areas: list[str] = Field(default_factory=list)
+    bio: Annotated[str, Field(min_length=10, max_length=3000)]
+    teaching_methods: Annotated[str, Field(min_length=10, max_length=3000)]
+    strengths: Annotated[str, Field(max_length=2000)] = ""
+    has_experience: bool = False
+    experience_workplace: Annotated[str | None, Field(max_length=200)] = None
+    experience_period: Annotated[str | None, Field(max_length=120)] = None
+    experience_summary: Annotated[str | None, Field(max_length=2000)] = None
+    credentials: list[StagedCredentialInput] = Field(min_length=3)
+
+    @field_validator("declared_full_name", "application_phone", "application_email", "institution", "academic_details", "bio", "teaching_methods")
+    @classmethod
+    def strip_required_strings(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Trường thông tin này không được để trống.")
+        return cleaned
+
+    @field_validator("application_email")
+    @classmethod
+    def validate_email_shape(cls, value: str) -> str:
+        if "@" not in value or "." not in value.split("@")[-1]:
+            raise ValueError("Email liên hệ không đúng định dạng.")
+        return value
+
+    @field_validator("strengths")
+    @classmethod
+    def strip_strengths(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("proposed_subjects")
+    @classmethod
+    def validate_subjects(cls, value: list[str]) -> list[str]:
+        cleaned = _clean_string_list(value)
+        if not cleaned:
+            raise ValueError("Vui lòng chọn ít nhất một môn giảng dạy.")
+        return cleaned
+
+    @field_validator("proposed_grade_levels")
+    @classmethod
+    def deduplicate_grades(cls, value: list[GradeLevel]) -> list[GradeLevel]:
+        seen: list[GradeLevel] = []
+        for g in value:
+            if g not in seen:
+                seen.append(g)
+        if not seen:
+            raise ValueError("Vui lòng chọn ít nhất một khối lớp.")
+        return seen
+
+    @model_validator(mode="after")
+    def validate_cross_fields(self) -> "SubmitApplicationRequest":
+        self.teaching_formats, self.teaching_areas = _validate_formats_and_areas(
+            self.teaching_formats, self.teaching_areas
+        )
+        if self.applicant_group == "professional" and self.has_experience:
+            if not (self.experience_workplace or "").strip():
+                raise ValueError("Vui lòng nhập nơi giảng dạy khi kê khai kinh nghiệm.")
+            if not (self.experience_period or "").strip():
+                raise ValueError("Vui lòng nhập thời gian giảng dạy khi kê khai kinh nghiệm.")
+        if not self.has_experience:
+            self.experience_workplace = None
+            self.experience_period = None
+            self.experience_summary = None
+        return self
+
+
+class SubmitApplicationResponse(BaseModel):
+    application_id: UUID
+    application_code: str
+    status: ReviewStatus
+    review_version: int
+
+
+class ApplicationRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    application_code: str
+    account_id: UUID
+    client_submission_id: UUID | None = None
+    declared_full_name: str
+    application_phone: str
+    application_email: str
+    gender: GenderOption | None = None
+    applicant_group: ApplicantGroup
+    institution: str
+    academic_details: str
+    proposed_subjects: list[str]
+    proposed_grade_levels: list[GradeLevel]
+    proposed_hourly_rate_vnd: int
+    teaching_formats: list[TeachingFormat]
+    teaching_areas: list[str]
+    bio: str
+    teaching_methods: str
+    strengths: str = ""
+    has_experience: bool = False
+    experience_workplace: str | None = None
+    experience_period: str | None = None
+    experience_summary: str | None = None
+    status: ReviewStatus
+    review_version: int
+    decision_operation_id: UUID | None = None
+    reviewer_id: UUID | None = None
+    reviewed_at: datetime | None = None
+    rejection_feedback: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    credentials: list[CredentialMetadata] = Field(default_factory=list)
+
+
+class RevisionRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    tutor_profile_id: UUID
+    account_id: UUID
+    revision_kind: RevisionKind
+    review_version: int
+    last_operation_id: UUID | None = None
+    proposed_applicant_group: ApplicantGroup | None = None
+    proposed_declared_full_name: str | None = None
+    proposed_gender: GenderOption | None = None
+    proposed_institution: str | None = None
+    proposed_academic_details: str | None = None
+    proposed_subjects: list[str]
+    proposed_grade_levels: list[GradeLevel]
+    proposed_bio: str
+    proposed_teaching_methods: str
+    proposed_strengths: str = ""
+    proposed_has_experience: bool = False
+    proposed_experience_workplace: str | None = None
+    proposed_experience_period: str | None = None
+    proposed_experience_summary: str | None = None
+    submitted_rate_snapshot_vnd: int | None = None
+    status: ReviewStatus
+    decision_operation_id: UUID | None = None
+    reviewer_id: UUID | None = None
+    reviewed_at: datetime | None = None
+    rejection_feedback: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    credentials: list[CredentialMetadata] = Field(default_factory=list)
+
+
+class TutorProfileRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    account_id: UUID
+    verification_status: Literal["verified", "suspended"]
+    current_application_id: UUID | None = None
+    verified_at: datetime | None = None
+    verified_by: UUID | None = None
+    is_public: bool = True
+    hourly_rate_vnd: int
+    teaching_formats: list[TeachingFormat]
+    teaching_areas: list[str]
+    draft_teaching_areas: list[str] = Field(default_factory=list)
+    last_immediate_save_op_id: UUID | None = None
+    approved_applicant_group: ApplicantGroup
+    approved_institution: str
+    approved_academic_details: str
+    approved_subjects: list[str]
+    approved_grade_levels: list[GradeLevel]
+    approved_bio: str
+    approved_teaching_methods: str
+    approved_strengths: str = ""
+    approved_has_experience: bool = False
+    approved_experience_workplace: str | None = None
+    approved_experience_period: str | None = None
+    approved_experience_summary: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class VerificationStatusResponse(BaseModel):
+    has_application: bool
+    is_verified_tutor: bool
+    current_verification: ApplicationRecord | None = None
+    tutor_profile: TutorProfileRecord | None = None
+    update_revision: RevisionRecord | None = None
+
+
+class OperationStatusResponse(BaseModel):
+    operation_id: UUID
+    state: Literal["recorded", "not_found"]
+    resource_type: Literal["application", "profile", "revision", "credential"] | None = None
+    resource_id: UUID | None = None
+    status: str | None = None
+    review_version: int | None = None
+    summary: str | None = None
+
+
+class ImmediateProfileChanges(BaseModel):
+    is_public: bool | None = None
+    hourly_rate_vnd: Annotated[int | None, Field(gt=0, le=50_000_000)] = None
+    teaching_formats: list[TeachingFormat] | None = None
+    teaching_areas: list[str] | None = None
+    draft_teaching_areas: list[str] | None = None
+
+    @field_validator("teaching_areas", "draft_teaching_areas")
+    @classmethod
+    def clean_areas(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return _clean_string_list(value)
+
+
+class ReviewedProfileChanges(BaseModel):
+    revision_kind: RevisionKind = "profile_update"
+    proposed_applicant_group: ApplicantGroup | None = None
+    proposed_declared_full_name: Annotated[str | None, Field(min_length=2, max_length=120)] = None
+    proposed_gender: GenderOption | None = None
+    proposed_institution: Annotated[str | None, Field(min_length=2, max_length=200)] = None
+    proposed_academic_details: Annotated[str | None, Field(min_length=2, max_length=1500)] = None
+    proposed_subjects: list[str] | None = None
+    proposed_grade_levels: list[GradeLevel] | None = None
+    proposed_bio: Annotated[str | None, Field(min_length=10, max_length=3000)] = None
+    proposed_teaching_methods: Annotated[str | None, Field(min_length=10, max_length=3000)] = None
+    proposed_strengths: Annotated[str | None, Field(max_length=2000)] = None
+    proposed_has_experience: bool | None = None
+    proposed_experience_workplace: Annotated[str | None, Field(max_length=200)] = None
+    proposed_experience_period: Annotated[str | None, Field(max_length=120)] = None
+    proposed_experience_summary: Annotated[str | None, Field(max_length=2000)] = None
+
+    @field_validator("proposed_subjects")
+    @classmethod
+    def clean_subjects(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned = _clean_string_list(value)
+        if not cleaned:
+            raise ValueError("Vui lòng chọn ít nhất một môn giảng dạy.")
+        return cleaned
+
+    @field_validator("proposed_grade_levels")
+    @classmethod
+    def clean_grades(cls, value: list[GradeLevel] | None) -> list[GradeLevel] | None:
+        if value is None:
+            return None
+        seen: list[GradeLevel] = []
+        for g in value:
+            if g not in seen:
+                seen.append(g)
+        if not seen:
+            raise ValueError("Vui lòng chọn ít nhất một khối lớp.")
+        return seen
+
+
+class ProfileSaveRequest(BaseModel):
+    operation_id: UUID
+    immediate_changes: ImmediateProfileChanges | None = None
+    reviewed_changes: ReviewedProfileChanges | None = None
+    new_credentials: list[StagedCredentialInput] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def require_at_least_one_change(self) -> "ProfileSaveRequest":
+        has_immediate = (
+            self.immediate_changes is not None
+            and bool(self.immediate_changes.model_dump(exclude_none=True))
+        )
+        has_reviewed = (
+            self.reviewed_changes is not None
+            and bool(self.reviewed_changes.model_dump(exclude_none=True, exclude={"revision_kind"}))
+        )
+        if not has_immediate and not has_reviewed and not self.new_credentials:
+            raise ValueError("Chưa có thay đổi nào để lưu.")
+        return self
+
+
+class MyTutorProfileResponse(BaseModel):
+    display_name: str
+    avatar_url: str
+    profile: TutorProfileRecord
+    pending_revision: RevisionRecord | None = None
+    latest_rejected_revision: RevisionRecord | None = None
+
+
+class ProfileSaveResponse(BaseModel):
+    profile_id: UUID
+    immediate_applied: bool
+    revision_id: UUID | None = None
+    review_version: int | None = None
+    idempotent_replay: bool = False
+    message: str
+
+
+class SupplementCredentialsRequest(BaseModel):
+    upload_operation_id: UUID
+    credentials: list[StagedCredentialInput] = Field(min_length=1)
+
+
+class SupplementCredentialsResponse(BaseModel):
+    revision_id: UUID
+    review_version: int
+    added_count: int
+    idempotent_replay: bool = False
+
+
+class PublicTutorSummary(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    profile_id: UUID
+    account_id: UUID
+    display_name: str
+    avatar_url: str = ""
+    approved_applicant_group: ApplicantGroup
+    approved_institution: str
+    approved_academic_details: str
+    hourly_rate_vnd: int
+    teaching_formats: list[TeachingFormat]
+    teaching_areas: list[str]
+    approved_subjects: list[str]
+    approved_grade_levels: list[GradeLevel]
+    approved_bio: str
+    approved_teaching_methods: str
+    approved_strengths: str = ""
+    approved_has_experience: bool = False
+    approved_experience_workplace: str | None = None
+    approved_experience_period: str | None = None
+    approved_experience_summary: str | None = None
+    verified_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class PublicTutorListResponse(BaseModel):
+    items: list[PublicTutorSummary]
+    total: int
+
+
+class AdminApproveRequest(BaseModel):
+    review_version: Annotated[int, Field(ge=1)]
+    decision_operation_id: UUID
+
+
+class AdminRejectRequest(BaseModel):
+    review_version: Annotated[int, Field(ge=1)]
+    decision_operation_id: UUID
+    rejection_feedback: Annotated[str, Field(min_length=1, max_length=2000)]
+
+    @field_validator("rejection_feedback")
+    @classmethod
+    def require_non_blank_feedback(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Vui lòng nhập phản hồi cho gia sư trước khi từ chối.")
+        return cleaned
+
+
+class AdminQueueResponse(BaseModel):
+    initial_applications: list[ApplicationRecord]
+    profile_revisions: list[RevisionRecord]
+
+
+class AdminRevisionDetailResponse(BaseModel):
+    revision: RevisionRecord
+    approved_profile: TutorProfileRecord
+    account_display_name: str = ""
+    changed_fields: list[str] = Field(default_factory=list)
+
+
+class AdminDecisionResponse(BaseModel):
+    resource_id: UUID
+    status: ReviewStatus
+    profile_id: UUID | None = None
+    message: str
+
+
+class ScheduleOverlapWarning(BaseModel):
+    start_time: str
+    end_time: str
+    conflicting_class_title: str
+
+
+class ScheduleLessonEntry(BaseModel):
+    entry_id: str
+    engagement_id: UUID
+    date: date
+    start_time: str
+    end_time: str
+    class_title: str
+    subject: str
+    grade: str
+    learner_display_name: str
+    learning_mode: TeachingFormat
+    schedule_type: str
+    payment_plan: str | None = None
+    commission_rate: float | None = None
+    monitoring_start_date: date | None = None
+    monitoring_end_date: date | None = None
+    monitoring_status: MonitoringFilter
+    lesson_type: Literal["trial", "official", "unknown"]
+    status: Literal["recorded", "cancelled"]
+    overlap_warnings: list[ScheduleOverlapWarning] = Field(default_factory=list)
+
+
+class AvailabilitySlotItem(BaseModel):
+    day_of_week: str
+    start_time: str
+    end_time: str
+
+
+class UnresolvedClassItem(BaseModel):
+    engagement_id: UUID
+    class_title: str
+    subject: str
+    grade: str
+    learner_display_name: str
+    request_availability_slots: list[AvailabilitySlotItem] = Field(default_factory=list)
+
+
+class ScheduleSlotSegment(BaseModel):
+    start_time: str
+    end_time: str
+    kind: Literal["free", "conflict"]
+    conflicting_classes: list[str] = Field(default_factory=list)
+
+
+class AvailabilityOverlayEntry(BaseModel):
+    engagement_id: UUID
+    date: date
+    start_time: str
+    end_time: str
+    segments: list[ScheduleSlotSegment] = Field(default_factory=list)
+
+
+class TutorScheduleResponse(BaseModel):
+    timezone: str = "Asia/Ho_Chi_Minh"
+    week_start: date
+    week_end: date
+    monitoring_filter: MonitoringFilter
+    lessons: list[ScheduleLessonEntry] = Field(default_factory=list)
+    unresolved_classes: list[UnresolvedClassItem] = Field(default_factory=list)
+    availability_overlays: list[AvailabilityOverlayEntry] = Field(default_factory=list)

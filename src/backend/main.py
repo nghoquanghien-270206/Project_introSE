@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.auth import router as auth_router
+from routers.tutor_profiles import router as tutor_profiles_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -69,3 +70,4 @@ app.add_middleware(
 
 # Feature Routers
 app.include_router(auth_router)
+app.include_router(tutor_profiles_router)

@@ -1,0 +1,198 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { listPublicTutors } from "@/lib/tutors/api";
+import {
+  APPLICANT_GROUP_LABELS,
+  COMMON_SUBJECT_OPTIONS,
+  GRADE_LEVEL_LABELS,
+  TEACHING_FORMAT_LABELS,
+  formatCurrencyVnd,
+  type PublicTutorSummary,
+} from "@/lib/tutors/types";
+import { AvatarImage } from "@/components/ui/AvatarImage";
+import { MapPin, Search, ShieldCheck } from "lucide-react";
+import { TutorSkeleton } from "./StatusBadge";
+import "./tutor-motion.css";
+
+export function PublicTutorDirectory() {
+  const [items, setItems] = useState<PublicTutorSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+  const [subject, setSubject] = useState("");
+  const [format, setFormat] = useState("");
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await listPublicTutors({
+        q: q.trim() || undefined,
+        subject: subject || undefined,
+        teaching_format: format || undefined,
+      });
+      setItems(res.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chưa tải được danh sách gia sư.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, format]);
+
+  return (
+    <div className="space-y-6 tutor-view-fade">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+            Danh sách gia sư đã xác minh
+          </h1>
+          <p className="text-[14px] text-[var(--muted)] mt-1">
+            Toàn bộ gia sư hiển thị đều đã được kiểm tra giấy tờ định danh và học vấn.
+          </p>
+        </div>
+        <Link href="/tutors/register" className="shared-button tutor-btn-press">
+          Trở thành gia sư
+        </Link>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load();
+        }}
+        className="grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:grid-cols-12"
+      >
+        <div className="sm:col-span-5 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3">
+          <Search size={18} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo tên, trường học hoặc môn dạy…"
+            className="w-full min-h-[44px] bg-transparent text-[16px] outline-none"
+          />
+        </div>
+
+        <select
+          aria-label="Lọc theo môn học"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          className="sm:col-span-3 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
+        >
+          <option value="">Tất cả môn học</option>
+          {COMMON_SUBJECT_OPTIONS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Lọc theo hình thức dạy"
+          value={format}
+          onChange={(e) => setFormat(e.target.value)}
+          className="sm:col-span-2 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
+        >
+          <option value="">Mọi hình thức</option>
+          <option value="online">Online</option>
+          <option value="in_person">Trực tiếp</option>
+        </select>
+
+        <button type="submit" className="sm:col-span-2 shared-button tutor-btn-press">
+          Tìm kiếm
+        </button>
+      </form>
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Đang tải danh sách gia sư">
+          <TutorSkeleton className="h-64 w-full" />
+          <TutorSkeleton className="h-64 w-full" />
+          <TutorSkeleton className="h-64 w-full" />
+        </div>
+      ) : error ? (
+        <div role="alert" className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3">
+          <p className="text-[16px] text-[var(--error)]">{error}</p>
+          <button type="button" onClick={() => void load()} className="shared-button tutor-btn-press">
+            Thử lại
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-[16px] text-[var(--muted)]">
+          Chưa tìm thấy gia sư phù hợp với bộ lọc hiện tại.
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((tutor) => (
+            <article
+              key={tutor.profile_id}
+              className="tutor-card-interactive flex flex-col justify-between gap-4 rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-5 shadow-sm"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center font-bold text-[var(--accent)]">
+                    <AvatarImage
+                      src={tutor.avatar_url}
+                      alt=""
+                      fallback={(tutor.display_name || "GS").slice(0, 2).toUpperCase()}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-[18px] font-bold text-[var(--ink)]">
+                      {tutor.display_name}
+                    </h2>
+                    <p className="truncate text-[12px] text-[var(--muted)]">
+                      {tutor.approved_institution}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold text-[var(--success)]">
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+                </div>
+
+                <p className="text-[14px] font-bold text-[var(--ink)]">
+                  {tutor.approved_subjects.join(" · ")}
+                </p>
+                <p className="text-[12px] text-[var(--muted)]">
+                  {tutor.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                </p>
+
+                <p className="line-clamp-3 text-[14px] text-[var(--muted)]">{tutor.approved_bio}</p>
+
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--muted)]">
+                  <span>{tutor.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(" · ")}</span>
+                  {tutor.teaching_areas.length > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={13} aria-hidden="true" />
+                      {tutor.teaching_areas.join(", ")}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+                <span className="text-[16px] font-bold text-[var(--accent)]">
+                  {formatCurrencyVnd(tutor.hourly_rate_vnd)}
+                </span>
+                <Link
+                  href={`/tutors/${tutor.profile_id}`}
+                  className="shared-button secondary tutor-btn-press"
+                >
+                  Xem hồ sơ
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
