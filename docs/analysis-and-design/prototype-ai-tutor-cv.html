@@ -15,6 +15,15 @@
     .cv-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
     .cv-feedback{margin-top:14px}.cv-empty{min-height:202px;margin-top:16px;padding:16px;border:1px dashed var(--line);border-radius:var(--radius-control);background:var(--soft);color:var(--muted)}
     .cv-review{min-height:180px!important}.cv-badge{margin-top:4px}
+    .cv-profile-preview{margin-top:24px;max-width:780px}.cv-profile-preview .field{margin-top:16px}.cv-profile-preview textarea{min-height:150px}
+    .cv-template-section{margin-top:24px}.cv-theme-choices{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.cv-theme-choices button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--soft)}
+    .resume-page{--resume-accent:#444;--resume-contrast:#fff;display:grid;grid-template-columns:34% 66%;grid-template-areas:"side head" "side body";max-width:860px;min-height:570px;margin:auto;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow-panel);overflow:hidden}
+    .resume-head{grid-area:head;padding:34px 36px 18px;background:#f7f4ef}.resume-head h3{font-size:26px;line-height:1.2}.resume-head p{margin-top:8px;color:#445}
+    .resume-side{grid-area:side;padding:28px 24px;background:var(--resume-accent);color:var(--resume-contrast)}.resume-avatar{width:88px;height:88px;margin-bottom:24px;border:3px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700}.resume-side h4,.resume-body h4{margin:20px 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:6px}.resume-side p,.resume-body p{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+    .resume-body{grid-area:body;padding:16px 36px 32px}.resume-body h4{color:var(--resume-accent)}.resume-body p{white-space:pre-wrap}
+    .resume-page.theme-blue{--resume-accent:#1747a5;grid-template-columns:45% 55%;grid-template-areas:"side head" "side body"}.resume-page.theme-blue .resume-side{background:#f8f8f6;color:#162a50;padding-top:34px}.resume-page.theme-blue .resume-side h4{color:#1747a5}.resume-page.theme-blue .resume-head{background:var(--resume-accent);color:#fff}.resume-page.theme-blue .resume-head p{color:#fff}.resume-page.theme-blue .resume-body{background:var(--resume-accent);color:#fff}.resume-page.theme-blue .resume-body h4{color:#fff}.resume-page.theme-blue .resume-avatar{width:112px;height:112px;color:#1747a5}
+    .resume-page.theme-burgundy{--resume-accent:#780d18;--resume-contrast:#fff;grid-template-columns:34% 66%;grid-template-areas:"head head" "side body"}.resume-page.theme-burgundy .resume-head{background:var(--resume-accent);color:#fff}.resume-page.theme-burgundy .resume-head p{color:#fff}.resume-page.theme-burgundy .resume-side{background:#f8f5f2;color:#27354f}.resume-page.theme-burgundy .resume-side h4{color:var(--resume-accent)}
+    @media(max-width:700px){.resume-page,.resume-page.theme-blue,.resume-page.theme-burgundy{grid-template-columns:1fr;grid-template-areas:"head" "side" "body"}.resume-head,.resume-side,.resume-body{padding:24px}.resume-page{min-height:0}}
     .account summary{list-style:none}.account[open] summary{background:var(--soft)}.account .dropdown{display:grid;gap:8px}.account .account-full{display:grid;gap:4px}
     @media(max-width:1023px){.cv-grid{grid-template-columns:1fr}.cv-panel{max-width:720px}.header-inner{min-height:64px}}
     @media(max-width:767px){.cv-hero{padding:24px}.cv-actions{display:grid}.cv-actions .button{width:100%}}
@@ -43,11 +52,13 @@
       </section>
       <section class="panel cv-panel" aria-labelledby="draft-title"><h2 id="draft-title">Bản giới thiệu gợi ý</h2><p class="secondary">Hãy đọc và sửa lại để mọi thông tin đều đúng với bạn.</p><span class="badge cv-badge" id="draft-badge">Chưa có bản nháp</span>
         <div id="empty" class="cv-empty">Bản nháp sẽ xuất hiện ở đây sau khi bạn chọn “Tạo bản nháp”.</div>
-        <div class="field" id="edit-label" hidden><label for="draft">Chỉnh sửa bản giới thiệu</label><textarea class="cv-review" id="draft" maxlength="1600"></textarea></div>
+        <div class="field" id="edit-label" hidden><label for="draft">Chỉnh sửa bản giới thiệu</label><textarea class="cv-review" id="draft" maxlength="1000"></textarea></div>
         <div class="cv-feedback" id="draft-status" role="status" aria-live="polite"></div>
         <div class="cv-actions"><button class="button primary" id="apply" type="button" disabled>Dùng bản này</button><button class="button" id="discard" type="button" disabled>Bỏ bản nháp</button></div>
       </section>
     </div>
+    <section class="panel cv-profile-preview" aria-labelledby="profile-title"><h2 id="profile-title">Giới thiệu trong hồ sơ</h2><p class="secondary">Bản nháp chỉ được đưa vào hồ sơ khi bạn chọn “Dùng bản này”. Bạn vẫn có thể sửa trước khi lưu.</p><div class="field"><label for="profile-introduction">Phần giới thiệu của bạn</label><textarea id="profile-introduction" maxlength="1000" placeholder="Nội dung giới thiệu sẽ xuất hiện ở đây…"></textarea></div><div class="cv-feedback" id="profile-status" role="status" aria-live="polite"></div><div class="cv-actions"><button class="button primary" id="save-profile" type="button">Lưu hồ sơ</button></div></section>
+    <section class="panel cv-template-section" aria-labelledby="template-title"><h2 id="template-title">Xem trước CV gia sư</h2><p class="secondary">Chọn bố cục bạn thích. Nội dung lấy từ thông tin bạn đã nhập và bản giới thiệu bạn chọn; phần liên hệ chỉ thực hiện qua TutorBridge.</p><div class="cv-theme-choices" role="group" aria-label="Chọn bố cục CV"><button class="button" type="button" data-theme="charcoal" aria-pressed="true">Than chì</button><button class="button" type="button" data-theme="blue" aria-pressed="false">Xanh dương</button><button class="button" type="button" data-theme="burgundy" aria-pressed="false">Đỏ trầm</button></div><div class="resume-page theme-charcoal" id="resume-page"><header class="resume-head"><h3>Nguyễn Minh Anh</h3><p>Gia sư · <span id="preview-subject-heading">Toán lớp 6–9</span></p></header><aside class="resume-side"><div class="resume-avatar" aria-hidden="true">MA</div><h4>Chuyên môn</h4><p id="preview-major">Sư phạm Toán</p><h4>Môn và khối lớp</h4><p id="preview-subjects">Toán lớp 6–9</p><h4>Liên hệ</h4><p>Trao đổi qua TutorBridge</p></aside><div class="resume-body"><h4>Giới thiệu bản thân</h4><p id="preview-introduction">Bản giới thiệu bạn chọn sẽ xuất hiện ở đây.</p><h4>Phương pháp và kinh nghiệm</h4><p id="preview-notes">Ghi chú bạn cung cấp sẽ xuất hiện ở đây.</p></div></div></section>
   </main>
   <footer class="footer"><div class="container footer-inner"><strong>TutorBridge</strong><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
   <script>
@@ -102,6 +113,10 @@
         $('notes').focus();
         return;
       }
+      if (/(?:\+84|0)(?:[\s.-]?\d){9,10}|\b\d{12}\b|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/.test(source())) {
+        message($('input-status'), 'Hãy xóa số điện thoại, email hoặc số CCCD trước khi tạo bản nháp.', 'error');
+        return;
+      }
       setNotesError('');
       if (edited && !confirm('Tạo lại sẽ thay bản nháp bạn đang sửa. Tiếp tục?')) return;
 
@@ -119,7 +134,12 @@
       }
       const major = $('major').value.trim();
       const subjects = $('subjects').value.trim();
-      $('draft').value = `Tôi có chuyên môn ${major || 'trong lĩnh vực giảng dạy'} và mong muốn đồng hành cùng học sinh học ${subjects || 'các môn phù hợp'}. ${notes} Tôi ưu tiên trao đổi rõ mục tiêu học tập và điều chỉnh cách hướng dẫn theo tiến độ của từng học sinh.`;
+      const generated = `Tôi có chuyên môn ${major || 'trong lĩnh vực giảng dạy'} và mong muốn đồng hành cùng học sinh học ${subjects || 'các môn phù hợp'}. ${notes} Tôi ưu tiên trao đổi rõ mục tiêu học tập và điều chỉnh cách hướng dẫn theo tiến độ của từng học sinh.`;
+      if (generated.length > 1000) {
+        message($('input-status'), 'Bản nháp vượt 1.000 ký tự. Hãy rút ngắn ghi chú rồi tạo lại.', 'error');
+        return;
+      }
+      $('draft').value = generated;
       $('empty').hidden = true;
       $('edit-label').hidden = false;
       $('draft-badge').textContent = 'Bản nháp của bạn';
@@ -151,11 +171,39 @@
 
     $('apply').addEventListener('click', () => {
       if (!$('draft').value.trim()) return;
+      $('profile-introduction').value = $('draft').value.trim();
+      updateCvPreview();
       $('draft-badge').textContent = 'Đã chọn bản này';
       $('apply').disabled = true;
       $('apply').textContent = 'Đã chọn';
-      message($('draft-status'), 'Đã chọn bản giới thiệu. Hãy lưu hồ sơ để hoàn tất.', 'success');
+      message($('draft-status'), 'Đã đưa bản giới thiệu vào trường hồ sơ bên dưới.', 'success');
+      message($('profile-status'), 'Bản giới thiệu đã được điền. Hãy kiểm tra và lưu hồ sơ.', 'info');
+      $('profile-introduction').focus();
     });
+
+    $('save-profile').addEventListener('click', () => {
+      if (!$('profile-introduction').value.trim()) {
+        message($('profile-status'), 'Hãy nhập phần giới thiệu trước khi lưu.', 'error');
+        $('profile-introduction').focus();
+        return;
+      }
+      message($('profile-status'), 'Đã lưu phần giới thiệu trong bản mô phỏng.', 'success');
+    });
+
+    function updateCvPreview() {
+      $('preview-major').textContent = $('major').value.trim() || 'Chưa cung cấp';
+      $('preview-subjects').textContent = $('subjects').value.trim() || 'Chưa cung cấp';
+      $('preview-subject-heading').textContent = $('subjects').value.trim() || 'Chưa cung cấp';
+      $('preview-introduction').textContent = $('profile-introduction').value.trim() || 'Bản giới thiệu bạn chọn sẽ xuất hiện ở đây.';
+      $('preview-notes').textContent = $('notes').value.trim() || 'Ghi chú bạn cung cấp sẽ xuất hiện ở đây.';
+    }
+    $('profile-introduction').addEventListener('input', updateCvPreview);
+    fields.forEach(id => $(id).addEventListener('input', updateCvPreview));
+    document.querySelectorAll('[data-theme]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-theme]').forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+      $('resume-page').className = 'resume-page theme-' + button.dataset.theme;
+    }));
+    updateCvPreview();
 
     $('discard').addEventListener('click', () => {
       if (edited && !confirm('Bỏ bản nháp đã chỉnh sửa?')) return;
