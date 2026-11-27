@@ -142,8 +142,8 @@ All categorical columns use `text` + `CHECK` constraints (standardized across al
 | :--- | :--- | :---: |
 | Authentication & Shared Core | Nguyễn Hồ Quang Hiển | Confirmed (Author) |
 | Tuition Requests & Applications | Ức Nguyễn Anh Võ | Approved (PR #63) |
-| Tutor Profile, Verification & Schedule | Nguyễn Trần Trọng Nhân | Re-review Requested (D8 Fixed) |
-| Managing, 30-Day Insurance & X5 Email | Nguyễn Thúy Hiền | Approved for Merge after D8 Fix |
+| Tutor Profile, Verification & Schedule | Nguyễn Trần Trọng Nhân | Approved (PR #63) |
+| Managing, 30-Day Insurance & X5 Email | Nguyễn Thúy Hiền | Approved (PR #63) |
 
 ---
 
@@ -151,7 +151,7 @@ All categorical columns use `text` + `CHECK` constraints (standardized across al
 
 ### 7.1. Local Full-Chain PostgreSQL Replay Verification (PGlite)
 
-All 5 migrations were replayed sequentially on a clean PostgreSQL instance (PGlite) on **26/11/2026**, verifying schema creation, constraints, triggers, RPCs, views, and storage buckets:
+All 6 baseline migrations were replayed sequentially on a clean PostgreSQL instance (PGlite) through **27/11/2026**, verifying schema creation, constraints, triggers, RPCs, views, and storage buckets:
 
 ```text
 [PASS] Applied migration: 20261116090000_create_account_profiles.sql
