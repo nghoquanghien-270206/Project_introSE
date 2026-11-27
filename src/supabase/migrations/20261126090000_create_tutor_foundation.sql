@@ -48,7 +48,8 @@ create table public.tutor_applications (
     applicant_group <> 'professional'
     or not has_experience
     or (coalesce(trim(experience_workplace), '') <> '' and coalesce(trim(experience_period), '') <> '')
-  )
+  ),
+  constraint tutor_applications_id_account_unique unique (id, account_id)
 );
 
 create unique index tutor_applications_one_pending_per_account
@@ -74,7 +75,7 @@ create table public.tutor_profiles (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null unique references public.profiles(id) on delete restrict,
   verification_status text not null default 'verified' check (verification_status in ('verified', 'suspended')),
-  current_application_id uuid references public.tutor_applications(id) on delete restrict,
+  current_application_id uuid,
   verified_at timestamptz,
   verified_by uuid references public.profiles(id) on delete restrict,
   is_public boolean not null default true,
@@ -103,7 +104,11 @@ create table public.tutor_profiles (
   approved_experience_summary text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint tutor_profiles_id_account_unique unique (id, account_id)
+  constraint tutor_profiles_id_account_unique unique (id, account_id),
+  constraint tutor_profiles_current_application_account_fk
+    foreign key (current_application_id, account_id)
+    references public.tutor_applications(id, account_id)
+    on delete restrict
 );
 
 create index tutor_profiles_approved_subjects_gin on public.tutor_profiles using gin (approved_subjects);
@@ -156,6 +161,15 @@ create table public.tutor_profile_revisions (
   rejection_feedback text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint tutor_profile_revisions_id_account_unique unique (id, account_id),
+  constraint tutor_profile_revisions_professional_experience_check check (
+    coalesce(proposed_applicant_group, '') <> 'professional'
+    or not proposed_has_experience
+    or (
+      coalesce(trim(proposed_experience_workplace), '') <> ''
+      and coalesce(trim(proposed_experience_period), '') <> ''
+    )
+  ),
   constraint tutor_profile_revisions_profile_account_fk
     foreign key (tutor_profile_id, account_id)
     references public.tutor_profiles(id, account_id)
@@ -184,8 +198,8 @@ create index tutor_profile_revisions_admin_pending_queue
 create table public.tutor_credentials (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.profiles(id) on delete cascade,
-  application_id uuid references public.tutor_applications(id) on delete cascade,
-  revision_id uuid references public.tutor_profile_revisions(id) on delete cascade,
+  application_id uuid,
+  revision_id uuid,
   category text not null check (
     category in (
       'cccd_front', 'cccd_back', 'student_card', 'enrollment_cert',
@@ -206,6 +220,19 @@ create table public.tutor_credentials (
   created_at timestamptz not null default now(),
   constraint tutor_credentials_parent_xor check (
     (application_id is not null) <> (revision_id is not null)
+  ),
+  constraint tutor_credentials_application_account_fk
+    foreign key (application_id, account_id)
+    references public.tutor_applications(id, account_id)
+    on delete cascade,
+  constraint tutor_credentials_revision_account_fk
+    foreign key (revision_id, account_id)
+    references public.tutor_profile_revisions(id, account_id)
+    on delete cascade,
+  constraint tutor_credentials_storage_path_namespace check (
+    coalesce(trim(storage_bucket), '') <> ''
+    and storage_path like account_id::text || '/%'
+    and storage_path !~* '^https?://'
   )
 );
 
@@ -215,9 +242,9 @@ create table public.tutor_credentials (
 create table public.tutor_ai_cv_generations (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references public.profiles(id) on delete cascade,
-  tutor_profile_id uuid references public.tutor_profiles(id) on delete set null,
-  application_id uuid references public.tutor_applications(id) on delete set null,
-  revision_id uuid references public.tutor_profile_revisions(id) on delete set null,
+  tutor_profile_id uuid,
+  application_id uuid,
+  revision_id uuid,
   source_context text not null check (source_context in ('onboarding', 'profile_edit')),
   raw_notes text not null check (char_length(raw_notes) between 10 and 5000),
   input_context jsonb not null default '{}'::jsonb,
@@ -231,7 +258,19 @@ create table public.tutor_ai_cv_generations (
   token_usage jsonb,
   applied_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint tutor_ai_cv_profile_account_fk
+    foreign key (tutor_profile_id, account_id)
+    references public.tutor_profiles(id, account_id)
+    on delete set null (tutor_profile_id),
+  constraint tutor_ai_cv_application_account_fk
+    foreign key (application_id, account_id)
+    references public.tutor_applications(id, account_id)
+    on delete set null (application_id),
+  constraint tutor_ai_cv_revision_account_fk
+    foreign key (revision_id, account_id)
+    references public.tutor_profile_revisions(id, account_id)
+    on delete set null (revision_id)
 );
 
 create index tutor_ai_cv_generations_account_recent_idx
@@ -259,6 +298,39 @@ create table public.tutor_payout_accounts (
 create unique index tutor_payout_accounts_one_default_per_account
   on public.tutor_payout_accounts (account_id)
   where is_default = true;
+
+create function public.guard_tutor_payout_account_update() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+declare
+  v_bank_changed boolean := (
+    new.bank_code is distinct from old.bank_code
+    or new.bank_name is distinct from old.bank_name
+    or new.account_number_last4 is distinct from old.account_number_last4
+    or new.account_number_ref is distinct from old.account_number_ref
+    or new.account_holder_name is distinct from old.account_holder_name
+  );
+begin
+  if new.account_id is distinct from old.account_id then
+    raise exception 'Payout account ownership cannot be transferred';
+  end if;
+
+  if old.verification_status = 'verified' and v_bank_changed then
+    raise exception 'Verified payout account bank details are immutable; add a new payout account for re-verification';
+  end if;
+
+  if current_user = 'authenticated' and old.verification_status = 'rejected' and v_bank_changed then
+    new.verification_status := 'pending';
+  end if;
+
+  new.updated_at := now();
+  return new;
+end $$;
+
+revoke all on function public.guard_tutor_payout_account_update() from public, anon, authenticated;
+
+create trigger trg_tutor_payout_account_update
+  before update on public.tutor_payout_accounts
+  for each row execute function public.guard_tutor_payout_account_update();
 
 -- ============================================================================
 -- 7. Security-Barrier View: public.public_tutors (Landing, Search & AI Chatbot)
@@ -400,6 +472,10 @@ begin
     current_application_id = excluded.current_application_id,
     verified_at = excluded.verified_at,
     verified_by = excluded.verified_by,
+    is_public = true,
+    hourly_rate_vnd = excluded.hourly_rate_vnd,
+    teaching_formats = excluded.teaching_formats,
+    teaching_areas = excluded.teaching_areas,
     approved_applicant_group = excluded.approved_applicant_group,
     approved_institution = excluded.approved_institution,
     approved_academic_details = excluded.approved_academic_details,
@@ -475,6 +551,14 @@ grant insert (
   proposed_grade_levels, proposed_bio, proposed_teaching_methods,
   proposed_strengths, proposed_has_experience, proposed_experience_workplace,
   proposed_experience_period, proposed_experience_summary, submitted_rate_snapshot_vnd
+), update (
+  revision_kind, review_version, last_operation_id,
+  proposed_applicant_group, proposed_declared_full_name, proposed_gender,
+  proposed_institution, proposed_academic_details, proposed_subjects,
+  proposed_grade_levels, proposed_bio, proposed_teaching_methods,
+  proposed_strengths, proposed_has_experience, proposed_experience_workplace,
+  proposed_experience_period, proposed_experience_summary, submitted_rate_snapshot_vnd,
+  updated_at
 ) on public.tutor_profile_revisions to authenticated;
 
 grant insert (
@@ -486,6 +570,9 @@ grant insert (
 grant insert (
   account_id, tutor_profile_id, application_id, revision_id,
   source_context, raw_notes, input_context, model_name, prompt_version
+), update (
+  generated_output, status, error_code, error_message,
+  latency_ms, token_usage, applied_at, updated_at
 ) on public.tutor_ai_cv_generations to authenticated;
 
 grant insert (
@@ -522,8 +609,8 @@ create policy tutor_profiles_owner_or_admin_select on public.tutor_profiles
 
 create policy tutor_profiles_owner_update on public.tutor_profiles
   for update to authenticated
-  using (account_id = (select auth.uid()))
-  with check (account_id = (select auth.uid()));
+  using (account_id = (select auth.uid()) and verification_status = 'verified')
+  with check (account_id = (select auth.uid()) and verification_status = 'verified');
 
 create policy tutor_revisions_owner_or_admin_select on public.tutor_profile_revisions
   for select to authenticated using (
@@ -533,6 +620,11 @@ create policy tutor_revisions_owner_or_admin_select on public.tutor_profile_revi
 
 create policy tutor_revisions_owner_insert on public.tutor_profile_revisions
   for insert to authenticated with check (account_id = (select auth.uid()) and status = 'pending');
+
+create policy tutor_revisions_owner_update_pending on public.tutor_profile_revisions
+  for update to authenticated
+  using (account_id = (select auth.uid()) and status = 'pending')
+  with check (account_id = (select auth.uid()) and status = 'pending');
 
 create policy tutor_credentials_owner_or_admin_select on public.tutor_credentials
   for select to authenticated using (
@@ -548,6 +640,11 @@ create policy tutor_ai_cv_owner_select on public.tutor_ai_cv_generations
 
 create policy tutor_ai_cv_owner_insert on public.tutor_ai_cv_generations
   for insert to authenticated with check (account_id = (select auth.uid()));
+
+create policy tutor_ai_cv_owner_update on public.tutor_ai_cv_generations
+  for update to authenticated
+  using (account_id = (select auth.uid()))
+  with check (account_id = (select auth.uid()));
 
 create policy tutor_payout_accounts_owner_or_admin_select on public.tutor_payout_accounts
   for select to authenticated using (
