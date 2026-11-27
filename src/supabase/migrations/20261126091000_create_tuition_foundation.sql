@@ -104,7 +104,7 @@ create unique index applications_one_active_candidate
 create table public.tuition_request_events (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.tuition_requests(id),
-  application_id uuid references public.class_applications(id),
+  application_id uuid,
   event_type text not null check (
     event_type in (
       'candidate_selected',
@@ -116,7 +116,10 @@ create table public.tuition_request_events (
   ),
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  delivered_at timestamptz
+  delivered_at timestamptz,
+  constraint tuition_request_events_application_same_request
+    foreign key (application_id, request_id)
+    references public.class_applications(id, request_id)
 );
 
 -- ============================================================================
