@@ -2,6 +2,40 @@ from decimal import Decimal, ROUND_HALF_UP
 import httpx
 from fastapi import HTTPException
 
+# Match the X1 RPC contract exactly; never expose arbitrary provider messages.
+RPC_ERRORS = {
+    **dict.fromkeys(
+        (
+            "Learner owner required",
+            "Verified tutor required",
+            "Learner session required",
+            "Tutor approval required",
+        ),
+        403,
+    ),
+    "Application unavailable": 404,
+    **dict.fromkeys(
+        (
+            "Closure reason required",
+            "Request details and schedule required",
+            "Publication key required",
+            "In-person learning requires public street/district and private address",
+            "At least one valid schedule range is required",
+            "Schedule ranges must not overlap",
+            "Fixed frequency must match scheduled lessons",
+            "Flexible schedule requires session duration",
+            "Flexible windows cannot fit intended lessons",
+        ),
+        422,
+    ),
+}
+SAFE_ERRORS = {
+    403: "Operation not permitted.",
+    404: "Record unavailable.",
+    422: "Invalid request data.",
+    409: "Record changed or operation no longer eligible. Refresh before retrying.",
+}
+
 
 async def provider(client, method, path, *, token=None, **kwargs):
     headers = dict(kwargs.pop("headers", {}))
@@ -22,11 +56,11 @@ async def provider(client, method, path, *, token=None, **kwargs):
                 raise HTTPException(403, "Operation not permitted.")
             if code == "23505":
                 raise HTTPException(409, "Record already exists.")
-            if code in ("P0001", "23503", "23514"):
-                raise HTTPException(
-                    409,
-                    "Record changed or operation no longer eligible. Refresh before retrying.",
-                )
+            if code == "P0001":
+                status = RPC_ERRORS.get(error_body.get("message"), 409)
+                raise HTTPException(status, SAFE_ERRORS[status])
+            if code in ("23503", "23514"):
+                raise HTTPException(409, SAFE_ERRORS[409])
             if res.status_code in (400, 422):
                 raise HTTPException(422, "Invalid request data.")
             raise HTTPException(
@@ -46,7 +80,11 @@ def request_record(row):
     if row["price_unit"] == "session":
         units = Decimal(row["sessions_per_week"])
     elif row["schedule_type"] == "flexible":
-        units = Decimal(row["sessions_per_week"] * row["session_minutes"]) / 60
+        units = (
+            Decimal(row["sessions_per_week"] * row["session_minutes"]) / 60
+            if row.get("session_minutes") is not None
+            else None
+        )
     else:
 
         def minutes(t):
@@ -63,10 +101,14 @@ def request_record(row):
     return {
         **row,
         "slots": slots,
-        "monthly_estimate": (Decimal(str(row["budget"])) * units * 4).quantize(
-            Decimal(".01"), rounding=ROUND_HALF_UP
+        "monthly_estimate": (
+            (Decimal(str(row["budget"])) * units * 4).quantize(
+                Decimal(".01"), rounding=ROUND_HALF_UP
+            )
+            if units is not None
+            else None
         ),
     }
 
 
-PUBLIC_COLUMNS = "id,title,subject,additional_subjects,grade,budget,price_unit,learning_mode,public_street,district,public_area,student_information,tutor_requirements,student_notes,schedule_type,sessions_per_week,session_minutes,status,availability_slots(id,request_id,day_of_week,start_time,end_time)"
+PUBLIC_COLUMNS = "id,title,subject,additional_subjects,grade,budget,price_unit,learning_mode,public_street,district,public_area,student_information,tutor_requirements,student_notes,schedule_type,sessions_per_week,session_minutes,status,created_at,availability_slots(id,request_id,day_of_week,start_time,end_time)"

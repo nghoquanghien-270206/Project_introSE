@@ -9,7 +9,7 @@ from services.tuition import provider
 
 router = APIRouter(tags=["Tutor Search"])
 # Approved public view only. No phone, drafts, credentials or invented ratings.
-COLUMNS = "profile_id,account_id,display_name,avatar_url,approved_institution,approved_academic_details,hourly_rate_vnd,teaching_formats,teaching_areas,approved_subjects,approved_grade_levels,approved_bio,approved_teaching_methods,approved_strengths,approved_has_experience,approved_experience_workplace,approved_experience_period,approved_experience_summary,verified_at"
+COLUMNS = "profile_id,account_id,display_name,avatar_url,approved_applicant_group,approved_institution,approved_academic_details,hourly_rate_vnd,teaching_formats,teaching_areas,approved_subjects,approved_grade_levels,approved_bio,approved_teaching_methods,approved_strengths,approved_has_experience,approved_experience_workplace,approved_experience_period,approved_experience_summary,verified_at"
 
 
 class TutorCard(BaseModel):
@@ -19,7 +19,8 @@ class TutorCard(BaseModel):
     avatar_url: str
     hourly_rate: Decimal | None
     university: str | None
-    academic_details: dict | list | str | None
+    academic_details: str
+    applicant_group: Literal["student", "professional"]
     subjects: list[str]
     grade_levels: list[str]
     districts: list[str]
@@ -32,6 +33,9 @@ class TutorCard(BaseModel):
     strengths: str | None = None
     has_experience: bool | None = None
     experience_summary: str | None = None
+    experience_workplace: str | None = None
+    experience_period: str | None = None
+    verified_at: str | None = None
 
 
 class SearchResult(BaseModel):
@@ -50,6 +54,7 @@ def card(row):
         hourly_rate=row["hourly_rate_vnd"],
         university=row["approved_institution"],
         academic_details=row["approved_academic_details"],
+        applicant_group=row["approved_applicant_group"],
         subjects=row["approved_subjects"],
         grade_levels=row["approved_grade_levels"],
         districts=row["teaching_areas"],
@@ -59,10 +64,13 @@ def card(row):
         strengths=row.get("approved_strengths"),
         has_experience=row.get("approved_has_experience"),
         experience_summary=row.get("approved_experience_summary"),
+        experience_workplace=row.get("approved_experience_workplace"),
+        experience_period=row.get("approved_experience_period"),
+        verified_at=row.get("verified_at"),
     )
 
 
-@router.get("/api/tutors/search", response_model=SearchResult)
+@router.get("/api/tutor-search", response_model=SearchResult)
 async def search(
     request: Request,
     response: Response,
@@ -85,6 +93,15 @@ async def search(
         )
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(422, "Invalid price range.")
+    q, subject, district, university = [
+        v.strip() if v else None for v in (q, subject, district, university)
+    ]
+    q = q.replace("*", "").replace("%", "").replace("_", "").strip() if q else None
+    university = (
+        university.replace("*", "").replace("%", "").replace("_", "").strip()
+        if university
+        else None
+    )
     response.headers["Cache-Control"] = "public, max-age=60"
     params = [
         ("select", COLUMNS),
@@ -114,7 +131,7 @@ async def search(
         if value:
             params.append((field, "cs.{" + json.dumps(value, ensure_ascii=False) + "}"))
     if university:
-        params.append(("approved_institution", "eq." + university))
+        params.append(("approved_institution", "ilike." + university))
     if min_price is not None:
         params.append(("hourly_rate_vnd", "gte." + str(min_price)))
     if max_price is not None:
@@ -137,7 +154,7 @@ async def search(
     )
 
 
-@router.get("/api/tutors/{tutor_id}", response_model=TutorCard)
+@router.get("/api/tutor-search/{tutor_id}", response_model=TutorCard)
 async def detail(tutor_id: UUID, request: Request, response: Response):
     response.headers["Cache-Control"] = "public, max-age=60"
     data, _ = await provider(

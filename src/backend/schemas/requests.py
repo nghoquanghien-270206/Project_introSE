@@ -1,6 +1,6 @@
 import re
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -25,6 +25,17 @@ Grade = Literal[
 ]
 Mode = Literal["in_person", "online"]
 Unit = Literal["hour", "session"]
+
+
+def contains_contact(value: str) -> bool:
+    # Recognizable Vietnamese mobile/landline or explicit international numbers.
+    # Bare eight-digit tuition amounts are not treated as phone numbers.
+    return bool(
+        re.search(
+            r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|(?<!\w)(?:\+\d(?:[\s().-]*\d){7,14}|0[35789](?:[\s().-]*\d){8}|02(?:[\s().-]*\d){9})(?![\w\d])",
+            value,
+        )
+    )
 
 
 class Input(BaseModel):
@@ -55,14 +66,16 @@ class TuitionRequestCreate(Input):
     publication_key: UUID
     title: str = Field(min_length=5, max_length=200)
     subject: str = Field(min_length=2, max_length=100)
-    additional_subjects: list[str] = Field(default_factory=list)
+    additional_subjects: list[Annotated[str, Field(min_length=2, max_length=100)]] = (
+        Field(default_factory=list, max_length=20)
+    )
     grade: Grade
     budget: Decimal = Field(gt=0, max_digits=12, decimal_places=2, allow_inf_nan=False)
     price_unit: Unit
     learning_mode: Mode
-    public_street: str = ""
-    district: str = ""
-    public_area: str = ""
+    public_street: str = Field(default="", max_length=1000)
+    district: str = Field(default="", max_length=1000)
+    public_area: str = Field(default="", max_length=1000)
     full_address: str = Field(default="", max_length=1000)
     student_information: str = Field(default="", max_length=1000)
     tutor_requirements: str = Field(default="", max_length=1000)
@@ -74,6 +87,20 @@ class TuitionRequestCreate(Input):
 
     @model_validator(mode="after")
     def valid(self):
+        private_address = self.full_address
+        subjects = [
+            self.subject.casefold(),
+            *(s.casefold() for s in self.additional_subjects),
+        ]
+        if len(set(subjects)) != len(subjects):
+            raise ValueError(
+                "Subjects must be distinct, including the primary subject."
+            )
+        if self.learning_mode == "online":
+            self.full_address = ""
+            self.public_street = ""
+            self.district = ""
+            self.public_area = ""
         if self.learning_mode == "in_person" and not all(
             (self.public_street, self.district, self.full_address)
         ):
@@ -93,11 +120,8 @@ class TuitionRequestCreate(Input):
         ]
         for value in public_values:
             if (
-                self.full_address and self.full_address.casefold() in value.casefold()
-            ) or re.search(
-                r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|(?<!\w)\+?\d(?:[\s().-]*\d){7,14}(?!\w)",
-                value,
-            ):
+                private_address and private_address.casefold() in value.casefold()
+            ) or contains_contact(value):
                 raise ValueError(
                     "Keep private address, email and phone out of public fields."
                 )
@@ -111,6 +135,9 @@ class TuitionRequestCreate(Input):
                     raise ValueError("Overlapping windows.")
         if self.schedule_type == "fixed" and len(self.slots) != self.sessions_per_week:
             raise ValueError("Fixed frequency must match lessons.")
+        if self.schedule_type == "fixed":
+            # Fixed lessons have independent durations; X1 derives each from its slot.
+            self.session_minutes = None
         if self.schedule_type == "flexible" and (
             not self.session_minutes
             or sum(s.minutes // self.session_minutes for s in self.slots)
@@ -147,8 +174,9 @@ class TuitionRequestResponse(BaseModel):
     sessions_per_week: int
     session_minutes: int | None = None
     status: Literal["available", "in_trial", "assigned", "cancelled"]
+    created_at: str
     slots: list[AvailabilitySlotResponse]
-    monthly_estimate: Decimal
+    monthly_estimate: Decimal | None
 
 
 class OwnedRequest(TuitionRequestResponse):
@@ -165,12 +193,22 @@ class ClassApplicationCreate(Input):
     proposed_rate_unit: Unit = "hour"
     note: str = Field(default="", max_length=1000)
 
+    @model_validator(mode="after")
+    def no_contact(self):
+        if contains_contact(self.note):
+            raise ValueError("Keep email and phone out of application notes.")
+        return self
+
 
 class ClassApplicationResponse(BaseModel):
     id: UUID
     request_id: UUID
     tutor_id: UUID
     tutor_name: str | None = None
+    tutor_avatar_url: str | None = None
+    tutor_profile_id: UUID | None = None
+    tutor_qualification: str | None = None
+    tutor_hourly_rate: Decimal | None = None
     proposed_rate: Decimal | None = None
     proposed_rate_unit: Unit
     note: str = ""

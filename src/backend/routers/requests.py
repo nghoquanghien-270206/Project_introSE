@@ -1,3 +1,4 @@
+import json
 from typing import Annotated
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -124,7 +125,24 @@ async def my_requests(
     result = await rows(
         request, "/rest/v1/tuition_requests", token=context.access_token, params=params
     )
-    return [await owned_detail(request, context, r) for r in result]
+    if not result:
+        return []
+    private = await rows(
+        request,
+        "/rest/v1/tuition_request_private_details",
+        token=context.access_token,
+        params={
+            "request_id": "in.(" + ",".join(str(UUID(r["id"])) for r in result) + ")",
+            "select": "request_id,full_address",
+        },
+    )
+    addresses = {p["request_id"]: p["full_address"] for p in private}
+    return [
+        OwnedRequest.model_validate(
+            {**request_record(r), "full_address": addresses.get(r["id"], "")}
+        )
+        for r in result
+    ]
 
 
 @router.get("/api/my/tuition-requests/{request_id}", response_model=OwnedRequest)
@@ -158,12 +176,14 @@ async def board(
         "offset": str(offset),
     }
     for key, value in [
-        ("subject", subject),
         ("grade", grade),
         ("learning_mode", learning_mode),
     ]:
         if value:
             params[key] = f"eq.{value}"
+    if subject and subject.strip():
+        value = json.dumps(subject.strip(), ensure_ascii=False)
+        params["or"] = f"(subject.eq.{value},additional_subjects.cs.{{{value}}})"
     return [
         request_record(r)
         for r in await rows(request, "/rest/v1/tuition_requests", params=params)
@@ -284,7 +304,34 @@ async def queue(
         else []
     )
     names = {n["id"]: n["display_name"] for n in names}
-    return [{**r, "tutor_name": names.get(r["tutor_id"])} for r in result]
+    profiles = (
+        await rows(
+            request,
+            "/rest/v1/public_tutors",
+            params={
+                "select": "account_id,profile_id,avatar_url,approved_academic_details,hourly_rate_vnd",
+                "account_id": "in.("
+                + ",".join(str(UUID(r["tutor_id"])) for r in result)
+                + ")",
+            },
+        )
+        if result
+        else []
+    )
+    profiles = {p["account_id"]: p for p in profiles}
+    return [
+        {
+            **r,
+            "tutor_name": names.get(r["tutor_id"]),
+            "tutor_avatar_url": profiles.get(r["tutor_id"], {}).get("avatar_url"),
+            "tutor_profile_id": profiles.get(r["tutor_id"], {}).get("profile_id"),
+            "tutor_qualification": profiles.get(r["tutor_id"], {}).get(
+                "approved_academic_details"
+            ),
+            "tutor_hourly_rate": profiles.get(r["tutor_id"], {}).get("hourly_rate_vnd"),
+        }
+        for r in result
+    ]
 
 
 @router.get("/api/my/applications", response_model=list[ClassApplicationResponse])
