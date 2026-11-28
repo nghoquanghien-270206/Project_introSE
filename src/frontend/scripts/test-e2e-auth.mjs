@@ -19,8 +19,18 @@ const registerSchema = z
   });
 
 const accountSettingsSchema = z.object({
-  display_name: z.string().min(2, "Tên hiển thị tối thiểu 2 ký tự").max(50, "Tên hiển thị tối đa 50 ký tự"),
-  contact_phone: z.string().regex(/^(0|\+84)[0-9]{9,10}$/, "Số điện thoại không hợp lệ"),
+  display_name: z
+    .string()
+    .trim()
+    .min(1, "Nhập tên hiển thị.")
+    .max(100, "Tên hiển thị tối đa 100 ký tự."),
+  contact_phone: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || /^\+?\d{8,15}$/.test(val.replace(/\s+/g, "")),
+      "Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +."
+    ),
   avatar_url: z.string().optional(),
 });
 
@@ -297,6 +307,124 @@ async function runTests() {
   console.log("================================================================================\n");
 
   if (passedCount !== 8) {
+    process.exit(1);
+  }
+
+  const runLive = process.argv.includes("--live") || process.env.E2E_LIVE === "1";
+  if (!runLive) {
+    console.log(
+      'Tip: Chạy "node scripts/test-e2e-auth.mjs --live" khi Next.js đang chạy ở http://localhost:3000 để kiểm chứng middleware & route thực tế.'
+    );
+    return;
+  }
+
+  await runLiveHttpTests();
+}
+
+async function runLiveHttpTests() {
+  const baseUrl = (process.env.E2E_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  console.log("================================================================================");
+  console.log(`BẮT ĐẦU KIỂM THỬ HTTP LIVE MIDDLEWARE & ROUTES (${baseUrl})`);
+  console.log("================================================================================\n");
+
+  let livePassed = 0;
+
+  function recordLive(id, name, passed, detail) {
+    if (passed) livePassed++;
+    console.log(`[${passed ? "PASS" : "FAIL"}] ${id}: ${name}`);
+    if (detail) console.log(`       Chi tiết: ${detail}`);
+  }
+
+  // LIVE-01: Guest -> /account/settings
+  try {
+    const res = await fetch(`${baseUrl}/account/settings`, { redirect: "manual" });
+    const location = res.headers.get("location") || "";
+    const ok = res.status === 307 && location.includes("/sign-in?next=%2Faccount%2Fsettings");
+    recordLive(
+      "LIVE-01",
+      "Guest -> /account/settings bị redirect sang /sign-in kèm next",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-01", "Guest -> /account/settings", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-02: Guest -> /admin
+  try {
+    const res = await fetch(`${baseUrl}/admin`, { redirect: "manual" });
+    const location = res.headers.get("location") || "";
+    const resolvedPath = location ? new URL(location, baseUrl).pathname : "";
+    const ok = res.status === 307 && resolvedPath === "/";
+    recordLive(
+      "LIVE-02",
+      "Guest -> /admin bị redirect về /",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-02", "Guest -> /admin", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-03: OAuth Callback lỗi/thiếu code
+  try {
+    const res = await fetch(`${baseUrl}/auth/callback?next=%2Faccount%2Fsettings`, {
+      redirect: "manual",
+    });
+    const location = res.headers.get("location") || "";
+    const ok =
+      res.status === 307 &&
+      location.includes("/sign-in") &&
+      location.includes("error=oauth_failed") &&
+      location.includes("next=%2Faccount%2Fsettings");
+    recordLive(
+      "LIVE-03",
+      "OAuth Callback thiếu code redirect về /sign-in?error=oauth_failed kèm next",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-03", "OAuth Callback thiếu code", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-04: Reset password expired
+  try {
+    const res = await fetch(`${baseUrl}/reset-password?expired=true`, { redirect: "manual" });
+    const body = await res.text();
+    const ok = res.status === 200 && body.length > 0;
+    recordLive(
+      "LIVE-04",
+      "Reset password expired trả về HTTP 200 kèm nội dung",
+      ok,
+      `status=${res.status}, bodyLength=${body.length}`
+    );
+  } catch (err) {
+    recordLive("LIVE-04", "Reset password expired", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  // LIVE-05: Recovery callback với code không hợp lệ
+  try {
+    const res = await fetch(`${baseUrl}/auth/callback?type=recovery&code=invalid-recovery-code`, {
+      redirect: "manual",
+    });
+    const location = res.headers.get("location") || "";
+    const ok = res.status === 307 && location.includes("/reset-password?expired=true");
+    recordLive(
+      "LIVE-05",
+      "Recovery callback code không hợp lệ redirect về /reset-password?expired=true",
+      ok,
+      `status=${res.status}, location=${location || "(empty)"}`
+    );
+  } catch (err) {
+    recordLive("LIVE-05", "Recovery callback code không hợp lệ", false, `Không kết nối được tới ${baseUrl}: ${err.message}`);
+  }
+
+  console.log("\n================================================================================");
+  console.log(`KẾT QUẢ LIVE HTTP: ${livePassed}/5 KIỂM THỬ ĐẠT`);
+  console.log("================================================================================\n");
+
+  if (livePassed !== 5) {
+    console.error(`Live HTTP verification failed (${livePassed}/5 passed) against ${baseUrl}.`);
     process.exit(1);
   }
 }
