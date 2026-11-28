@@ -1,26 +1,29 @@
-# Tasks: Bookings & 30-Day Insurance (Thúy Hiền)
+# Tasks: Bookings and 30-Day Insurance
 
-**Feature**: `004-bookings-insurance`  
-**Status**: Completed  
+**Feature:** `004-bookings-insurance`
+**Status:** In progress
 
----
+## Backend
 
-## Phase 1: Backend Implementation (FastAPI)
+- [x] Implement pure 30-day coverage and VND rounding rules.
+- [x] Define Pydantic request and response schemas.
+- [x] Replace in-memory claims and schedule reports with User-JWT PostgREST calls.
+- [x] Enforce Tutor Mode and participant/Admin ownership on protected endpoints.
+- [x] Add an atomic claim-submission RPC migration.
+- [ ] Verify the RPC and RLS against a clean Supabase database with real users.
+- [ ] Complete payment session creation and webhook reconciliation in the shared payment workflow.
 
-- [x] **[BE-001]** Xây dựng pure rules & utility tính toán bảo hiểm 30 ngày (`insurance.py`): kiểm tra thời hạn bảo hiểm, làm tròn tiền VND đến hàng nghìn.
-- [x] **[BE-002]** Xây dựng Pydantic Schemas cho Schedule Reports và Insurance (`schemas/insurance.py`, `schemas/schedule_report.py`).
-- [x] **[BE-003]** Xây dựng router Báo lịch học (`routers/schedule_report.py`) cho UC-17a (POST & GET schedule reports).
-- [x] **[BE-004]** Mở rộng router Bảo hiểm (`routers/insurance.py`) hỗ trợ tính estimate, nộp claim (`/api/insurance/claims`), và tra cứu claim.
-- [x] **[BE-005]** Đăng ký router mới vào `src/backend/main.py`.
-- [x] **[BE-006]** Viết unit tests kiểm thử logic báo lịch và tính bảo hiểm (`tests/test_insurance.py`, `tests/test_schedule_report.py`).
+## Frontend
 
-## Phase 2: Frontend Implementation (Next.js 15)
+- [x] Connect `/bookings`, `/transactions`, and the schedule-report page to authenticated API calls.
+- [x] Remove sample learner contact and financial figures from live pages.
+- [x] Add Admin transaction and dispute read views.
+- [ ] Complete Admin decision, payout and evidence upload flows in the interface.
+- [ ] Verify all role-specific screens with real Auth sessions.
 
-- [x] **[FE-001]** Xây dựng trang Báo lịch học cho Gia sư (`src/frontend/src/app/tutor/schedule-report/page.tsx`) theo prototype UC-17a.
-- [x] **[FE-002]** Xây dựng trang Quản lý Giao dịch & Bảo hiểm 30 ngày (`src/frontend/src/app/tutor/insurance/page.tsx`) tích hợp xem chi tiết phí, hạn bảo hiểm, máy tính ước tính hoàn phí và form nộp claim.
-- [x] **[FE-003]** Tích hợp điều hướng và liên kết trong menu/header gia sư.
+## Verification
 
-## Phase 3: Verification & Quality Gates
-
-- [x] **[QA-001]** Chạy kiểm thử Backend với `pytest`/`unittest` (7/7 tests PASS).
-- [x] **[QA-002]** Kiểm tra build Frontend với `tsc --noEmit` (100% type-safe, 0 errors).
+- [x] Run pure insurance and schedule validation tests (7 passing).
+- [ ] Run the complete backend suite and add endpoint-level ownership tests.
+- [ ] Run a successful frontend production build.
+- [ ] Complete manual end-to-end payment, claim, and payout testing.

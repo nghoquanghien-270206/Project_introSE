@@ -12,6 +12,7 @@ class ScheduleReportRequest(BaseModel):
     engagement_id: UUID
     report_kind: ReportKind
     weekly_weekdays: list[Weekday] = Field(default_factory=list)
+    weekly_slots: list[dict[str, str]] | None = None
     first_trial_start_at: datetime | None = None
     first_trial_end_at: datetime | None = None
 
@@ -36,6 +37,7 @@ class ScheduleReportResponse(BaseModel):
     reported_by: UUID
     report_kind: ReportKind
     weekly_weekdays: list[str]
+    weekly_slots: list[dict[str, str]] | None = None
     first_trial_start_at: datetime | None = None
     first_trial_end_at: datetime | None = None
     reported_at: datetime

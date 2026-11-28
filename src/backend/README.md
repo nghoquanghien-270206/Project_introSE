@@ -19,9 +19,9 @@ python -m uvicorn main:app --reload
 
 ## Integration for Tutor Profile, Tuition Requests and Booking
 
-## Insurance backend scaffold
+## Managing and insurance endpoints
 
-`POST /api/insurance/estimate` is an authenticated, read-only estimate for verified Tutors. It accepts the official start date, stop and submission timestamps, settled fee, commission rate, taught-session count and agreed tuition per session. The result includes the exclusive coverage end, a review-eligibility indication and an estimated refund rounded to the nearest 1,000 VND. It **does not** read a verified payment from the database, create a claim/ticket, approve a refund or move money. The client-supplied figures cannot be used as authoritative evidence; connect ownership, fee snapshot and payment verification after X1 migration. Do not expose a claim-submission endpoint until those checks and duplicate protection are in place.
+`POST /api/insurance/estimate` is a read-only calculator for verified Tutors; its client-supplied numbers are never used as evidence. `POST /api/insurance/claims` reads the engagement and reconciled fee under the caller's JWT, validates coverage, and calls `submit_insurance_claim` to create a ticket and claim atomically. Apply the X1, X2, and claim-RPC migrations in order before enabling this endpoint. Admin decisions and manual payout records use the Admin JWT and database policies; the API never transfers money by itself.
 
 Run the rule tests from `src/backend` with `python -m unittest tests.test_insurance -v`.
 
