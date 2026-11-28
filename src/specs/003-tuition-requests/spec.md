@@ -1,17 +1,17 @@
 # PA4 Tuition Request & Tutor Search Frontend — PR27
 
-Author / Editor: Ức Nguyễn Anh Võ. Updated 27/11/2026.
+Author / Editor: Ức Nguyễn Anh Võ. Updated 28/11/2026.
 
 ## Contract and ownership
 
-Targets backend PR32 (`64052d6`) and the final reviewed X1 schema (PR63). Backend and X1 must be available for real persistence. This branch changes frontend only and does not apply SQL, merge PR32/PR63, deliver email, verify payment or create trial bookings.
+Targets backend PR32 after the 28/11 frontend review and the final merged X1 schema (PR63). Backend and X1 must be available for real persistence. This branch changes frontend only and does not apply SQL, merge PR32/PR63, deliver email, verify payment or create trial bookings.
 
-Shared Header, AuthProvider, Dialog and SignInRequired are reused. Main navigation now leads to /tutors, /requests (Learner requests), /classes (public board), /applications (Tutor history). The landing's legacy action return paths hand off to these screens instead of completing local mock request/booking/application flows. Landing sample display content remains owned by the Landing module.
+Shared Header, AuthProvider, Dialog and SignInRequired are reused. Main navigation now leads to /tutors, /requests (Learner requests), /classes (public board), /applications (Tutor history). HOME-01 is restored from main and remains owned by its author, preserving the guest modal and tutor/class action context. PR27 does not replace its handlers.
 
 ## Implemented screen/API map
 
-- /tutors: GET /api/tutors/search; keyword/name, subject, 14 level codes, district, school, hourly price bounds, name/price order and ten results/page. Filters and page are URL parameters; public Tutor details preserve return context. No fabricated ratings/reviews or unsupported gender/rating sort controls.
-- /tutors/{account_id}: GET /api/tutors/{id}; approved public curriculum only, no phone/email or credentials. Link to request creation, not a trial booking wizard.
+- /tutors: GET /api/tutor-search; keyword/name, subject, 14 level codes, district, school, hourly price bounds, name/price order and ten results/page. Filters and page are URL parameters; public Tutor details preserve return context. No fabricated ratings/reviews or unsupported gender/rating sort controls.
+- /tutors/{profile_id}: GET /api/tutor-search/profiles/{profile_id}; approved public curriculum only, no phone/email or credentials. Link to request creation, not a trial booking wizard.
 - /requests: GET /api/my/tuition-requests, Learner Mode only; paged list and creation entry.
 - /requests/new (and /requests/create alias): explicit review/confirm, POST /api/tuition-requests. Positive hour/session price, exact levels, additional subjects, separate public location/private full address, custom fixed or flexible windows and four-week estimate.
 - /requests/{id}: GET owner details including private address; GET paged applications queue; select Pending with PATCH /api/class-applications/{id}/status {status:selected}; close recruitment with POST /api/tuition-requests/{id}/close. Confirmation dialogs explain selection is not assignment and closure is not financial cancellation.

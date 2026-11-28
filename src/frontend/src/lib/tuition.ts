@@ -19,7 +19,7 @@ export type Tuition = {
   tutor_requirements: string;
   student_notes: string;
   schedule_type: "fixed" | "flexible";
-  sessions_per_week: number;
+  sessions_per_week: number | null;
   session_minutes: number | null;
   slots: Slot[];
   status: string;
@@ -33,6 +33,13 @@ export type Application = {
   request_id: string;
   tutor_id: string;
   tutor_name?: string;
+  request_title?: string;
+  request_subject?: string;
+  request_grade?: string;
+  tutor_avatar_url?: string;
+  tutor_profile_id?: string;
+  tutor_qualification?: string;
+  tutor_hourly_rate?: string;
   proposed_rate?: string;
   proposed_rate_unit: string;
   note: string;
@@ -41,6 +48,12 @@ export type Application = {
 };
 export type Tutor = {
   id: string;
+  profile_id: string;
+  avatar_url?: string;
+  applicant_group?: "student" | "professional";
+  experience_workplace?: string;
+  experience_period?: string;
+  verified_at?: string;
   display_name: string;
   university: string;
   academic_details: string;
@@ -95,9 +108,12 @@ export const levelName = (v: string) =>
       ? "Đại học"
       : "Khác · Người đi làm / Học bổ sung";
 export const money = (v: string | number | null) =>
-  v === null ? "Chưa xác định" : new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
-    Number(v),
-  );
+  v === null
+    ? "Chưa xác định"
+    : new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
+      }).format(Number(v));
 export const statusName = (v: string) =>
   ({
     available: "Đang tuyển",
@@ -143,9 +159,9 @@ export function minutes(slot: Slot) {
 export function estimate(d: Draft) {
   const units =
     d.price_unit === "session"
-      ? d.sessions_per_week
+      ? d.sessions_per_week || 0
       : d.schedule_type === "flexible"
-        ? (d.sessions_per_week * (d.session_minutes || 0)) / 60
+        ? ((d.sessions_per_week || 0) * (d.session_minutes || 0)) / 60
         : d.slots.reduce((n, s) => n + minutes(s) / 60, 0);
   return Number(d.budget) * units * 4;
 }
@@ -184,6 +200,7 @@ export function validateDraft(d: Draft): Record<string, string> {
   if (
     d.schedule_type === "flexible" &&
     (!d.session_minutes ||
+      !d.sessions_per_week ||
       d.sessions_per_week < 1 ||
       d.sessions_per_week > 7 ||
       d.slots.reduce(
@@ -194,6 +211,29 @@ export function validateDraft(d: Draft): Record<string, string> {
     e.slots = "Khung rảnh chưa đủ số buổi/thời lượng dự định.";
   if (d.schedule_type === "fixed" && (d.slots.length < 1 || d.slots.length > 7))
     e.slots = "Lịch cố định cần từ 1 đến 7 buổi.";
+  if (d.slots.length > 100) e.slots = "Tối đa 100 khung rảnh.";
+  if (d.subject.length > 100) e.subject = "Môn chính tối đa 100 ký tự.";
+  const subjects = [
+    d.subject.trim().toLowerCase(),
+    ...d.additional_subjects.map((s) => s.trim().toLowerCase()),
+  ];
+  if (
+    d.additional_subjects.length > 20 ||
+    d.additional_subjects.some((s) => s.trim().length < 2 || s.length > 100) ||
+    new Set(subjects).size !== subjects.length
+  )
+    e.additional_subjects =
+      "Tối đa 20 môn bổ sung, mỗi môn 2–100 ký tự, không trùng môn chính hoặc nhau.";
+  for (const key of [
+    "public_street",
+    "district",
+    "public_area",
+    "full_address",
+    "student_information",
+    "tutor_requirements",
+    "student_notes",
+  ] as const)
+    if (d[key].length > 1000) e[key] = "Tối đa 1.000 ký tự.";
   const values = [
     d.title,
     d.subject,
@@ -210,12 +250,22 @@ export function validateDraft(d: Draft): Record<string, string> {
       (v) =>
         (d.full_address &&
           v.toLowerCase().includes(d.full_address.toLowerCase())) ||
-        /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d(?:[\s().-]*\d){7,14}\b/i.test(v),
+        containsContact(v),
     )
   )
     e.student_notes =
       "Không đưa địa chỉ đầy đủ, email hoặc số điện thoại vào trường công khai.";
   return e;
+}
+export function containsContact(value: string) {
+  return /[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|(?<!\w)(?:\+\d(?:[\s().-]*\d){7,14}|0[35789](?:[\s().-]*\d){8}|02(?:[\s().-]*\d){9})(?![\w\d])/.test(
+    value,
+  );
+}
+export function unknownOutcome(error: unknown) {
+  return (
+    !(error instanceof ApiError) || error.status >= 500 || error.status === 408
+  );
 }
 export class ApiError extends Error {
   status: number;

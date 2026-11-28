@@ -288,11 +288,41 @@ function HomeContent() {
   useEffect(() => {
     if (isLoading || !signedIn || !profile) return;
     const action = query.get("action");
-    if (action === "post-class") router.replace("/requests/new");
-    else if (action === "book-trial") router.replace("/tutors");
-    else if (action === "apply-class") router.replace("/classes");
-    else if (action === "tutor-onboard") {setShowTutorOnboardModal(true); clearActionParams();}
-  }, [isLoading, signedIn, profile, query, router, clearActionParams]);
+    if (!action) return;
+
+    if (action === "post-class") {
+      setShowPostClassModal(true);
+      clearActionParams();
+    } else if (action === "tutor-onboard") {
+      setShowTutorOnboardModal(true);
+      clearActionParams();
+    } else if (action === "book-trial") {
+      const tutorId = query.get("tutorId");
+      const found = tutors.find((t) => t.id === tutorId);
+      if (found) {
+        setBookingTutor(found);
+        setBookingSlot(found.slots[0] || "");
+      }
+      clearActionParams();
+    } else if (action === "apply-class") {
+      setActiveTab("classes");
+      const classId = query.get("classId");
+      const found = classes.find((c) => c.id === classId);
+      if (!found) {
+        setPendingApplyClass(null);
+        clearActionParams();
+      } else if (isTutorMode) {
+        setPendingApplyClass(null);
+        setApplyingClass(found);
+        clearActionParams();
+      } else {
+        setPendingApplyClass(found);
+      }
+    } else {
+      clearActionParams();
+    }
+  }, [isLoading, signedIn, profile, query, isTutorMode, tutors, classes, clearActionParams]);
+
   // Currency formatter
   const formatMoney = (val: number) =>
     new Intl.NumberFormat("vi-VN").format(val) + " đ";
@@ -319,8 +349,6 @@ function HomeContent() {
     destination: string = "/",
     callback?: () => void
   ) => {
-    const mapped = destination.includes("post-class") ? "/requests/new" : destination.includes("book-trial") ? "/tutors" : destination.includes("apply-class") ? "/classes" : null;
-    if (mapped) { router.push(mapped); return; }
     if (!signedIn) {
       setAuthModalAction(actionName);
       setAuthModalDestination(destination);
@@ -413,7 +441,7 @@ function HomeContent() {
                 handleActionClick(
                   "đăng yêu cầu học",
                   "/?action=post-class",
-                  () => router.push("/requests/new")
+                  () => setShowPostClassModal(true)
                 )
               }
               className="px-6 py-2.5 rounded-full bg-[#214aa5] text-white font-bold text-sm sm:text-base hover:bg-[#16387d] transition-colors shadow-sm inline-flex items-center gap-2"
@@ -729,7 +757,7 @@ function HomeContent() {
                           }
                           className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
                         >
-                          Xem gia sư
+                          Đặt học thử
                         </button>
                       </div>
                     </article>
@@ -832,7 +860,7 @@ function HomeContent() {
                           <button
                             type="button"
                             disabled={c.status === "applied"}
-                            onClick={() => router.push("/classes")}
+                            onClick={() => setApplyingClass(c)}
                             className="px-4 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                           >
                             {c.status === "applied" ? "Đã ứng tuyển" : "Ứng tuyển nhận lớp"}

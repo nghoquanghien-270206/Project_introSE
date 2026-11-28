@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { ApiError, api } from "@/lib/tuition";
+import { ApiError, api, statusName } from "@/lib/tuition";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 export function useTuitionApi() {
   const { profile } = useAuth();
@@ -86,7 +87,10 @@ export function Guard({
   mode: "learner" | "tutor";
   children: React.ReactNode;
 }) {
-  const { profile, isLoading } = useAuth();
+  const { profile, isLoading, switchMode } = useAuth();
+  const router = useRouter();
+  const [switching, setSwitching] = useState(false);
+  const [modeError, setModeError] = useState("");
   if (isLoading) return <p role="status">Đang kiểm tra phiên đăng nhập…</p>;
   if (!profile)
     return (
@@ -97,7 +101,7 @@ export function Guard({
             ? "/"
             : window.location.pathname + window.location.search
         }
-        onClose={() => window.location.assign("/classes")}
+        onClose={() => router.replace("/classes")}
       />
     );
   if (profile.active_role !== mode || (mode === "tutor" && !profile.is_tutor))
@@ -109,6 +113,34 @@ export function Guard({
             ? "Chuyển sang Người học trên thanh tài khoản để quản lý yêu cầu."
             : "Cần hồ sơ được duyệt và chuyển sang Gia sư để quản lý ứng tuyển."}
         </p>
+        {mode === "tutor" && !profile.is_tutor ? (
+          <Link href="/verification-status" className="shared-button">
+            Xem trạng thái xác minh
+          </Link>
+        ) : (
+          <button
+            className="shared-button"
+            disabled={switching}
+            onClick={async () => {
+              setSwitching(true);
+              setModeError("");
+              try {
+                const result = await switchMode(mode);
+                if (!result.success)
+                  setModeError(result.error || "Chưa đổi được chế độ.");
+              } catch {
+                setModeError("Chưa đổi được chế độ. Vui lòng thử lại.");
+              } finally {
+                setSwitching(false);
+              }
+            }}
+          >
+            {switching
+              ? "Đang chuyển…"
+              : `Chuyển sang ${mode === "learner" ? "Người học" : "Gia sư"}`}
+          </button>
+        )}
+        {modeError && <p role="alert">{modeError}</p>}
         <Link href="/classes" className="shared-button secondary">
           Về bảng tin lớp
         </Link>
@@ -121,11 +153,15 @@ export function State({
   error,
   empty,
   retry,
+  emptyTitle,
+  emptyAction,
 }: {
   loading: boolean;
   error: string;
   empty: boolean;
   retry: () => void;
+  emptyTitle?: string;
+  emptyAction?: React.ReactNode;
 }) {
   if (loading)
     return (
@@ -135,7 +171,10 @@ export function State({
     );
   if (error)
     return (
-      <div role="alert" className="p-5 border rounded-xl space-y-3">
+      <div
+        role="alert"
+        className="p-5 border rounded-[var(--radius-card)] space-y-3"
+      >
         <p>{error}</p>
         {error.toLowerCase().includes("đăng nhập") && (
           <Link
@@ -151,7 +190,12 @@ export function State({
       </div>
     );
   if (empty)
-    return <p className="p-5 border rounded-xl">Chưa có dữ liệu phù hợp.</p>;
+    return (
+      <section className="tuition-card p-5 space-y-3">
+        <p>{emptyTitle || "Không tìm thấy mục này."}</p>
+        {emptyAction}
+      </section>
+    );
   return null;
 }
 export function Pager({
@@ -183,5 +227,20 @@ export function Pager({
         Trang sau
       </button>
     </div>
+  );
+}
+export function StatusBadge({ status }: { status: string }) {
+  const tone =
+    status === "pending"
+      ? "warning"
+      : ["selected", "trial_scheduled", "assigned"].includes(status)
+        ? "success"
+        : status === "closed_unselected"
+          ? "error"
+          : "neutral";
+  return (
+    <span className={`tuition-badge ${tone}`}>
+      {status === "pending" ? "Chờ xét duyệt" : statusName(status)}
+    </span>
   );
 }

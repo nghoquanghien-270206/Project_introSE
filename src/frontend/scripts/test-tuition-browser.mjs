@@ -36,6 +36,11 @@ const row = {
 };
 const tutor = {
   id: tutorId,
+  profile_id: "44444444-4444-4444-8444-444444444444",
+  applicant_group: "professional",
+  experience_workplace: "Real School",
+  experience_period: "2025–2026",
+  verified_at: "2026-11-28T00:00:00Z",
   display_name: "Verified Tutor",
   university: "Real University",
   academic_details: "Approved qualification",
@@ -80,6 +85,17 @@ try {
     });
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(base + "/");
+  await page.getByRole("button", {name:"Đăng yêu cầu học", exact:true}).click();
+  await page.getByRole("dialog").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/");
+  await page.getByRole("button", {name:"Quay lại", exact:true}).click();
+  await page.getByRole("button", {name:"Đặt học thử", exact:true}).first().click();
+  const homeNext = await page.getByRole("dialog").getByRole("link", {name:"Đăng nhập",exact:true}).getAttribute("href");
+  assert.ok(decodeURIComponent(homeNext).includes("tutorId=tutor-1"));
+  await page.getByRole("button", {name:"Quay lại",exact:true}).click();
+  console.log("PASS HOME guest actions keep page and preserve tutor return context"); passed++;
   await page.goto(base + "/classes");
   await page.getByRole("heading", { name: row.title }).waitFor();
   assert.ok(
@@ -104,7 +120,10 @@ try {
     .getByRole("link", { name: /Xem hồ sơ|Xem gia sư/ })
     .first()
     .click();
+  await page.waitForURL(url => url.pathname === `/tutors/${tutor.profile_id}`);
   await page.getByRole("heading", { name: tutor.display_name }).waitFor();
+  assert.ok(page.url().includes(tutor.profile_id));
+  await page.getByText("Real School", {exact:true}).waitFor();
   const back = page.getByRole("link", { name: /Quay lại|Trở lại/ }).first();
   assert.ok((await back.getAttribute("href")).includes("subject=English"));
   console.log("PASS tutor details preserve search context");
@@ -126,7 +145,8 @@ try {
   passed++;
   state = "empty";
   await page.goto(base + "/classes");
-  await page.getByText("Chưa có dữ liệu phù hợp.").waitFor();
+  await page.getByText("Không có lớp phù hợp với bộ lọc hiện tại.").waitFor();
+  await page.getByRole("link", {name:"Xóa bộ lọc để tìm lại"}).waitFor();
   console.log("PASS empty response is explicit");
   passed++;
   state = "error";
@@ -136,6 +156,15 @@ try {
   console.log("PASS backend failure shows retry, no fake empty success");
   passed++;
   state = "data";
+  await page.setViewportSize({ width:1440, height:1000 });
+  await page.goto(base + "/classes?subject=English&grade=other&learning_mode=online");
+  await page.getByRole("heading", {name:row.title}).waitFor();
+  assert.equal(await page.getByRole("link", {name:"Bảng tin lớp",exact:true}).getAttribute("aria-current"), "page");
+  await page.getByRole("button", {name:"Trực tuyến · Xóa",exact:true}).click();
+  await page.waitForURL(url => !url.searchParams.has("learning_mode"));
+  assert.equal(new URL(page.url()).searchParams.get("grade"), "other");
+  console.log("PASS board URL filters remove independently and keep navigation active"); passed++;
+  await page.setViewportSize({ width:390, height:844 });
   await context.addInitScript(() =>
     localStorage.setItem(
       "tb_simulated_user",
@@ -168,6 +197,31 @@ try {
     });
   console.log("PASS one-day sub100k form reaches review without submitting");
   passed++;
+  await page.getByRole("button", {name:"Quay lại sửa",exact:true}).click();
+  const title = page.locator("#field-title");
+  await title.fill("abc"); await title.blur();
+  await page.locator("#error-title").waitFor();
+  await page.locator("#field-subject").fill("x"); await page.locator("#field-subject").blur();
+  await page.locator("#error-subject").waitFor();
+  await title.fill("Adult English lessons");
+  assert.equal(await page.locator("#error-title").count(), 0);
+  assert.equal(await page.locator("#error-subject").count(), 1);
+  await page.locator("#field-subject").fill("English");
+  await page.getByLabel("Hình thức").selectOption("in_person");
+  for (const [id,value] of Object.entries({public_street:"Example street",district:"District 5",full_address:"PRIVATE-101"})) await page.locator(`#field-${id}`).fill(value);
+  await page.getByLabel("Hình thức").selectOption("online");
+  await page.waitForFunction(() => {const saved = JSON.parse(sessionStorage.getItem("tb_tuition_draft_11111111-1111-4111-8111-111111111111") || "null");return saved && ["full_address","district","public_street","public_area"].every(k => saved.draft[k] === "");});
+  console.log("PASS field blur errors remain independent and online transition clears private address"); passed++;
+  await page.getByLabel("Môn bổ sung, cách nhau bằng dấu phẩy").fill("Math, Science");
+  await page.reload();
+  await page.getByLabel("Môn bổ sung, cách nhau bằng dấu phẩy").waitFor();
+  assert.equal(await page.getByLabel("Môn bổ sung, cách nhau bằng dấu phẩy").inputValue(), "Math, Science");
+  await page.getByLabel("Thời gian mong muốn").selectOption("flexible");
+  for (let i=0;i<7;i++) await page.getByRole("button",{name:"Thêm khoảng",exact:true}).click();
+  assert.equal(await page.getByRole("button", {name:"Xóa khoảng",exact:true}).count(),8);
+  await page.locator("#field-session_minutes").fill("60"); await page.locator("#field-session_minutes").fill("");
+  assert.equal(await page.locator("#field-session_minutes").inputValue(), "");
+  console.log("PASS controlled subjects restore with draft and flexible schedule permits eight windows"); passed++;
   console.log(
     `PASS ${passed} browser fixture checks; no live database changes.`,
   );

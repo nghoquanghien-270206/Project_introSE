@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateDraft, estimate, api, ApiError, money } from "../src/lib/tuition.ts";
+import {
+  validateDraft,
+  estimate,
+  api,
+  ApiError,
+  money,
+  containsContact,
+  unknownOutcome,
+} from "../src/lib/tuition.ts";
+import { isNavigationActive } from "../src/components/navigation/navigation.ts";
 
 test("missing historical estimate is unknown rather than zero tuition", () => {
   assert.equal(money(null), "Chưa xác định");
@@ -26,6 +35,78 @@ const base = () => ({
   sessions_per_week: 1,
   session_minutes: null,
   slots: [{ day_of_week: "monday", start_time: "18:00", end_time: "19:30" }],
+});
+test("contact validation matches backend and preserves monetary input", () => {
+  for (const v of ["0901234567", "+84 901 234 567", "person@example.test"])
+    assert.equal(containsContact(v), true);
+  assert.equal(containsContact("Học phí 10000000"), false);
+});
+test("definitive 4xx does not lock actions; unknown network and 5xx does", () => {
+  for (const status of [400, 401, 403, 404, 409, 422])
+    assert.equal(unknownOutcome(new ApiError(status, "test")), false);
+  for (const status of [500, 502, 503, 504, 408])
+    assert.equal(unknownOutcome(new ApiError(status, "test")), true);
+  assert.equal(unknownOutcome(new TypeError("network")), true);
+});
+test("active navigation handles filters, nested paths and admin sections", () => {
+  assert.equal(isNavigationActive("/tutors", "/tutors", "subject=Math"), true);
+  assert.equal(isNavigationActive("/classes", "/classes/abc", ""), true);
+  assert.equal(isNavigationActive("/requests", "/requests/new", ""), true);
+  assert.equal(isNavigationActive("/", "/classes", ""), false);
+  assert.equal(isNavigationActive("/requests", "/requests-else", ""), false);
+  assert.equal(
+    isNavigationActive(
+      "/admin?view=verification",
+      "/admin",
+      "view=transactions",
+    ),
+    false,
+  );
+  assert.equal(
+    isNavigationActive(
+      "/admin?view=verification",
+      "/admin",
+      "view=verification",
+    ),
+    true,
+  );
+});
+test("subject bounds and duplicate validation follow backend", () => {
+  for (const subjects of [
+    ["English"],
+    [" Math ", "math"],
+    ["a"],
+    ["x".repeat(101)],
+    Array.from({ length: 21 }, (_, i) => `Subject ${i}`),
+  ])
+    assert.ok(
+      validateDraft({ ...base(), additional_subjects: subjects })
+        .additional_subjects,
+    );
+});
+test("flexible windows can exceed seven and empty duration stays invalid", () => {
+  const slots = Array.from({ length: 8 }, (_, i) => ({
+    day_of_week: "monday",
+    start_time: `${String(i * 2).padStart(2, "0")}:00`,
+    end_time: `${String(i * 2 + 1).padStart(2, "0")}:00`,
+  }));
+  assert.deepEqual(
+    validateDraft({
+      ...base(),
+      schedule_type: "flexible",
+      slots,
+      session_minutes: 60,
+    }),
+    {},
+  );
+  assert.ok(
+    validateDraft({
+      ...base(),
+      schedule_type: "flexible",
+      slots,
+      session_minutes: null,
+    }).slots,
+  );
 });
 test("one day and positive sub100k accepted", () =>
   assert.deepEqual(validateDraft(base()), {}));

@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Dialog } from "@/components/ui/Dialog";
 import { AvatarImage } from "@/components/ui/AvatarImage";
-import { areaNavigation } from "./navigation";
+import { isNavigationActive, areaNavigation } from "./navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 
 function HeaderContent() {
@@ -93,8 +93,7 @@ function HeaderContent() {
 
   const navigation = () => <nav aria-label="Điều hướng chính" className="area-navigation">
     {items.map(item => {
-      const current = item.href.split("#")[0];
-      const active = current === pathname + search;
+      const active = isNavigationActive(item.href, pathname, query);
       return <Link key={item.label} href={item.href} aria-current={active ? "page" : undefined} onClick={() => {
         closeMenus();
       }}>{item.label}</Link>;

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AvatarImage } from "@/components/ui/AvatarImage";
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tutor, levels, levelName, money } from "@/lib/tuition";
@@ -41,8 +42,8 @@ function Search() {
           ["subject", "Môn học"],
           ["district", "Quận/khu vực"],
           ["university", "Trường / Cơ sở đào tạo"],
-          ["min_price", "Học phí giờ từ (đ)"],
-          ["max_price", "Học phí giờ đến (đ)"],
+          ["min_price", "Học phí giờ từ (₫)"],
+          ["max_price", "Học phí giờ đến (₫)"],
         ].map(([k, label]) => (
           <label key={k}>
             {label}
@@ -102,6 +103,12 @@ function Search() {
       <State
         loading={resource.loading}
         error={resource.error}
+        emptyTitle="Không tìm thấy gia sư phù hợp."
+        emptyAction={
+          <Link href="/tutors" className="shared-button secondary">
+            Xóa bộ lọc để tìm lại
+          </Link>
+        }
         empty={resource.data?.total === 0}
         retry={resource.reload}
       />
@@ -112,8 +119,15 @@ function Search() {
             {resource.data.items.map((t) => (
               <article
                 key={t.id}
-                className="border border-t-4 border-t-[#214aa5] p-5 rounded-xl space-y-3"
+                className="border border-t-4 border-t-[var(--accent)] p-5 rounded-[var(--radius-card)] space-y-3"
               >
+                <div className="w-16 h-16 overflow-hidden rounded-[var(--radius-pill)]">
+                  <AvatarImage
+                    src={t.avatar_url}
+                    alt=""
+                    fallback={t.display_name.slice(0, 2)}
+                  />
+                </div>
                 <h2 className="text-xl font-bold">{t.display_name}</h2>
                 <p>Hồ sơ đã xác minh</p>
                 <p>{t.university}</p>
@@ -127,7 +141,7 @@ function Search() {
                 </p>
                 <Link
                   className="shared-button secondary"
-                  href={`/tutors/${t.id}?return=${encodeURIComponent("/tutors" + (search ? "?" + search : ""))}`}
+                  href={`/tutors/${t.profile_id}?return=${encodeURIComponent("/tutors" + (search ? "?" + search : ""))}`}
                 >
                   Xem hồ sơ
                 </Link>
@@ -173,7 +187,7 @@ function Details({ id }: { id: string }) {
     /^\/requests\/[a-f0-9-]+$/i.test(back)
       ? back
       : "/tutors";
-  const resource = useResource<Tutor>(`/api/tutor-search/${id}`);
+  const resource = useResource<Tutor>(`/api/tutor-search/profiles/${id}`);
   const t = resource.data;
   return (
     <section className="py-8 max-w-[900px] mx-auto space-y-5">
@@ -188,9 +202,27 @@ function Details({ id }: { id: string }) {
       />
       {t && (
         <>
+          <div className="w-24 h-24 overflow-hidden rounded-[var(--radius-pill)]">
+            <AvatarImage
+              src={t.avatar_url}
+              alt=""
+              fallback={t.display_name.slice(0, 2)}
+            />
+          </div>
           <h1 className="text-2xl md:text-3xl font-bold">{t.display_name}</h1>
           <p>Hồ sơ đã xác minh · {t.university}</p>
+          <p>
+            {t.applicant_group === "professional"
+              ? "Gia sư chuyên nghiệp"
+              : "Gia sư sinh viên"}
+          </p>
           <p>{t.academic_details}</p>
+          {t.verified_at && (
+            <p>
+              Ngày xác minh:{" "}
+              {new Date(t.verified_at).toLocaleDateString("vi-VN")}
+            </p>
+          )}
           <p>{money(t.hourly_rate)}/giờ</p>
           <p>Môn dạy: {t.subjects.join(", ")}</p>
           <p>Cấp lớp: {t.grade_levels.map(levelName).join(", ")}</p>
@@ -208,6 +240,8 @@ function Details({ id }: { id: string }) {
             ["Phương pháp giảng dạy", t.teaching_methods],
             ["Thế mạnh", t.strengths],
             ["Kinh nghiệm", t.experience_summary],
+            ["Nơi công tác", t.experience_workplace],
+            ["Thời gian kinh nghiệm", t.experience_period],
           ].map(([label, value]) => (
             <section key={label}>
               <h2 className="text-xl font-bold">{label}</h2>

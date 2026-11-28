@@ -42,6 +42,7 @@ function Form() {
   const router = useRouter();
   const call = useTuitionApi();
   const [d, setD] = useState<Draft>(blank);
+  const [additionalText, setAdditionalText] = useState("");
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<
     "edit" | "review" | "saving" | "unknown" | "checking"
@@ -64,7 +65,16 @@ function Form() {
         unknown = Boolean(saved.unknown);
       }
     } catch {}
+    if (initial.learning_mode === "online")
+      initial = {
+        ...initial,
+        full_address: "",
+        public_street: "",
+        district: "",
+        public_area: "",
+      };
     setD(initial);
+    setAdditionalText(initial.additional_subjects.join(", "));
     setPhase(unknown ? "unknown" : "edit");
     setReady(true);
   }, [storageKey]);
@@ -85,8 +95,29 @@ function Form() {
     }
   }, [d, phase, ready, storageKey]);
   const change = <K extends keyof Draft>(key: K, value: Draft[K]) => {
-    setD((prev) => ({ ...prev, [key]: value }));
-    setErrors({});
+    const next = { ...d, [key]: value };
+    if (key === "learning_mode" && value === "online")
+      Object.assign(next, {
+        full_address: "",
+        public_street: "",
+        district: "",
+        public_area: "",
+      });
+    setD(next);
+    setErrors((old) => {
+      const all = validateDraft({
+        ...next,
+        sessions_per_week:
+          next.schedule_type === "fixed"
+            ? next.slots.length
+            : next.sessions_per_week,
+      });
+      return Object.fromEntries(
+        Object.keys(old)
+          .filter((k) => all[k])
+          .map((k) => [k, all[k]]),
+      );
+    });
   };
   const normalized = {
     ...d,
@@ -94,17 +125,35 @@ function Form() {
       d.schedule_type === "fixed" ? d.slots.length : d.sessions_per_week,
     session_minutes: d.schedule_type === "fixed" ? null : d.session_minutes,
   };
-  useEffect(() => {
-    if (Object.keys(errors).length)
-      document.getElementById("form-errors")?.focus();
-  }, [errors]);
+  const blur = (event: React.FocusEvent<HTMLFieldSetElement>) => {
+    const key =
+      event.target.id.replace("field-", "") ||
+      (event.target.closest("#field-slots") ? "slots" : "");
+    if (!key) return;
+    const found = validateDraft(normalized);
+    setErrors((old) => {
+      const next = { ...old };
+      if (found[key]) next[key] = found[key];
+      else delete next[key];
+      return next;
+    });
+  };
+  const fieldError = (key: string) =>
+    errors[key] ? (
+      <span id={`error-${key}`} className="tuition-field-error" role="status">
+        {errors[key]}
+      </span>
+    ) : null;
   const review = () => {
     const found = validateDraft(normalized);
     setErrors(found);
     if (!Object.keys(found).length) {
       setPhase("review");
       setNotice("");
-    } else document.getElementById("form-errors")?.focus();
+    } else
+      requestAnimationFrame(() =>
+        document.getElementById("form-errors")?.focus(),
+      );
   };
   const saved = (row: Tuition) => {
     sessionStorage.removeItem(storageKey);
@@ -163,7 +212,7 @@ function Form() {
         tab này cho tài khoản hiện tại.
       </p>
       {notice && (
-        <p role="status" className="border p-4 rounded-xl">
+        <p role="status" className="border p-4 rounded-[var(--radius-card)]">
           {notice}
         </p>
       )}
@@ -172,7 +221,7 @@ function Form() {
           id="form-errors"
           tabIndex={-1}
           role="alert"
-          className="border border-red-700 p-4 rounded-xl"
+          className="border border-[var(--error-line)] p-4 rounded-[var(--radius-card)]"
         >
           <p className="font-bold">Kiểm tra các mục sau:</p>
           <ul>
@@ -187,7 +236,7 @@ function Form() {
         </div>
       )}
       {["unknown", "checking"].includes(phase) && (
-        <div className="space-y-3 border p-4 rounded-xl">
+        <div className="space-y-3 border p-4 rounded-[var(--radius-card)]">
           <p>
             Chưa xác định kết quả đăng. Đừng tạo yêu cầu mới cho cùng nội dung.
           </p>
@@ -257,6 +306,12 @@ function Form() {
             >
               Quay lại sửa
             </button>
+            <button
+              className="shared-button secondary"
+              onClick={() => setDiscard(true)}
+            >
+              Hủy
+            </button>
             <button className="shared-button" onClick={submit}>
               Xác nhận đăng
             </button>
@@ -269,7 +324,11 @@ function Form() {
             review();
           }}
         >
-          <fieldset disabled={phase !== "edit"} className="space-y-5">
+          <fieldset
+            onBlur={blur}
+            disabled={phase !== "edit"}
+            className="space-y-5"
+          >
             {[
               ["title", "Tiêu đề"],
               ["subject", "Môn chính"],
@@ -279,28 +338,34 @@ function Form() {
                 <input
                   required
                   id={`field-${k}`}
+                  aria-invalid={Boolean(errors[k])}
+                  aria-describedby={errors[k] ? `error-${k}` : undefined}
                   maxLength={k === "title" ? 200 : 100}
                   value={d[k as "title" | "subject"]}
                   onChange={(e) =>
                     change(k as "title" | "subject", e.target.value)
                   }
                 />
+                {fieldError(k)}
               </label>
             ))}
             <label className="block">
               Môn bổ sung, cách nhau bằng dấu phẩy
               <input
-                defaultValue={d.additional_subjects.join(", ")}
-                onChange={(e) =>
+                id="field-additional_subjects"
+                value={additionalText}
+                onChange={(e) => {
+                  setAdditionalText(e.target.value);
                   change(
                     "additional_subjects",
                     e.target.value
                       .split(",")
                       .map((s) => s.trim())
                       .filter(Boolean),
-                  )
-                }
+                  );
+                }}
               />
+              {fieldError("additional_subjects")}
             </label>
             <label className="block">
               Cấp lớp
@@ -315,6 +380,7 @@ function Form() {
                   </option>
                 ))}
               </select>
+              {fieldError("grade")}
             </label>
             <div className="grid sm:grid-cols-2 gap-4">
               <label>
@@ -322,12 +388,15 @@ function Form() {
                 <input
                   required
                   id="field-budget"
+                  aria-invalid={Boolean(errors.budget)}
+                  aria-describedby={errors.budget ? "error-budget" : undefined}
                   type="number"
                   min="0.01"
                   step="0.01"
                   value={d.budget}
                   onChange={(e) => change("budget", e.target.value)}
                 />
+                {fieldError("budget")}
               </label>
               <label>
                 Đơn vị
@@ -337,8 +406,8 @@ function Form() {
                     change("price_unit", e.target.value as Draft["price_unit"])
                   }
                 >
-                  <option value="hour">VND/giờ</option>
-                  <option value="session">VND/buổi</option>
+                  <option value="hour">₫/giờ</option>
+                  <option value="session">₫/buổi</option>
                 </select>
               </label>
             </div>
@@ -372,12 +441,15 @@ function Form() {
                     {label}
                     <input
                       id={`field-${k}`}
+                      aria-invalid={Boolean(errors[k])}
+                      aria-describedby={errors[k] ? `error-${k}` : undefined}
                       required={k !== "public_area"}
                       value={d[k as "full_address"]}
                       onChange={(e) =>
                         change(k as "full_address", e.target.value)
                       }
                     />
+                    {fieldError(k)}
                   </label>
                 ))}
               </div>
@@ -406,9 +478,13 @@ function Form() {
                     type="number"
                     min={1}
                     max={7}
-                    value={d.sessions_per_week}
+                    id="field-sessions_per_week"
+                    value={d.sessions_per_week ?? ""}
                     onChange={(e) =>
-                      change("sessions_per_week", Number(e.target.value))
+                      change(
+                        "sessions_per_week",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
                     }
                   />
                 </label>
@@ -419,14 +495,20 @@ function Form() {
                     type="number"
                     min={1}
                     max={1440}
-                    value={d.session_minutes || ""}
+                    id="field-session_minutes"
+                    value={d.session_minutes ?? ""}
                     onChange={(e) =>
-                      change("session_minutes", Number(e.target.value))
+                      change(
+                        "session_minutes",
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
                     }
                   />
                 </label>
               </div>
             )}
+            {fieldError("sessions_per_week")}
+            {fieldError("session_minutes")}
             <div id="field-slots" className="space-y-3">
               <p>
                 {d.schedule_type === "fixed"
@@ -436,7 +518,7 @@ function Form() {
               {d.slots.map((s, i) => (
                 <div
                   key={i}
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-2 border p-3 rounded-xl"
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-2 border p-3 rounded-[var(--radius-card)]"
                 >
                   <label>
                     Ngày
@@ -477,7 +559,7 @@ function Form() {
                     </label>
                   ))}
                   <button
-                    className="shared-button secondary self-end"
+                    className="shared-button destructive self-end"
                     type="button"
                     onClick={() =>
                       change(
@@ -490,10 +572,13 @@ function Form() {
                   </button>
                 </div>
               ))}
+              {fieldError("slots")}
               <button
                 className="shared-button secondary"
                 type="button"
-                disabled={d.slots.length >= 7}
+                disabled={
+                  d.slots.length >= (d.schedule_type === "fixed" ? 7 : 100)
+                }
                 onClick={() =>
                   change("slots", [
                     ...d.slots,
@@ -521,32 +606,44 @@ function Form() {
                 {label}
                 <textarea
                   id={`field-${k}`}
+                  aria-invalid={Boolean(errors[k])}
+                  aria-describedby={errors[k] ? `error-${k}` : undefined}
                   maxLength={1000}
                   value={d[k as "student_notes"]}
                   onChange={(e) => change(k as "student_notes", e.target.value)}
                 />
+                {fieldError(k)}
               </label>
             ))}
             <p>
               Không ghi địa chỉ đầy đủ hoặc thông tin liên hệ trong các trường
               công khai.
             </p>
-            <button className="shared-button" type="submit">
-              Xem lại yêu cầu
-            </button>
+            <div className="flex flex-wrap justify-between gap-3">
+              <button
+                type="button"
+                className="shared-button ghost"
+                onClick={() => setDiscard(true)}
+              >
+                Quay lại
+              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="shared-button secondary"
+                  onClick={() => setDiscard(true)}
+                >
+                  Hủy
+                </button>
+                <button className="shared-button" type="submit">
+                  Xem lại yêu cầu
+                </button>
+              </div>
+            </div>
           </fieldset>
         </form>
       )}
       {phase === "saving" && <p role="status">Đang ghi nhận yêu cầu…</p>}
-      <button
-        className="shared-button ghost"
-        disabled={
-          phase === "saving" || phase === "checking" || phase === "unknown"
-        }
-        onClick={() => setDiscard(true)}
-      >
-        Hủy và bỏ bản nháp
-      </button>
       {discard && (
         <Dialog title="Bỏ bản nháp?" onClose={() => setDiscard(false)}>
           <p>Nội dung chưa đăng trong tab này sẽ bị xóa.</p>
@@ -558,7 +655,7 @@ function Form() {
               Tiếp tục sửa
             </button>
             <button
-              className="shared-button"
+              className="shared-button destructive"
               onClick={() => {
                 sessionStorage.removeItem(storageKey);
                 router.push("/requests");

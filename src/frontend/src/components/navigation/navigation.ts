@@ -2,6 +2,23 @@ export interface NavigationItem {
   label: string;
   href: string;
 }
+export function isNavigationActive(
+  href: string,
+  pathname: string,
+  search: string,
+) {
+  const [path, query] = href.split("?");
+  if (
+    path === "/"
+      ? pathname !== "/"
+      : pathname !== path && !pathname.startsWith(path + "/")
+  )
+    return false;
+  const current = new URLSearchParams(search);
+  return [...new URLSearchParams(query).entries()].every(
+    ([key, value]) => current.get(key) === value,
+  );
+}
 export const areaNavigation: Record<
   "guest" | "learner" | "tutor" | "admin",
   NavigationItem[]

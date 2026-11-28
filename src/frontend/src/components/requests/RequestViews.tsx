@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AvatarImage } from "@/components/ui/AvatarImage";
 import { useAuth } from "@/context/AuthContext";
 import { Dialog } from "@/components/ui/Dialog";
 import { SignInRequired } from "@/components/auth/SignInRequired";
@@ -12,8 +14,17 @@ import {
   money,
   levelName,
   statusName,
+  levels,
+  containsContact,
+  unknownOutcome,
 } from "@/lib/tuition";
-import { Guard, State, useResource, useTuitionApi } from "./shared";
+import {
+  Guard,
+  State,
+  StatusBadge,
+  useResource,
+  useTuitionApi,
+} from "./shared";
 
 export function RequestPanel({ row }: { row: Tuition }) {
   return (
@@ -68,11 +79,26 @@ export function RequestPanel({ row }: { row: Tuition }) {
   );
 }
 function List({ owned = false }: { owned?: boolean }) {
-  const [page, setPage] = useState(0);
-  const [subject, setSubject] = useState("");
-  const [filter, setFilter] = useState("");
+  const query = useSearchParams();
+  const router = useRouter();
+  const [ownPage, setOwnPage] = useState(0);
+  const page = owned
+    ? ownPage
+    : Math.max(0, Number(query.get("page") || 1) - 1 || 0);
+  const setPage = (value: number | ((n: number) => number)) => {
+    const n = typeof value === "function" ? value(page) : value;
+    if (owned) setOwnPage(n);
+    else {
+      const p = new URLSearchParams(query.toString());
+      p.set("page", String(n + 1));
+      router.push(`/classes?${p}`);
+    }
+  };
+  const filters = new URLSearchParams();
+  for (const key of ["subject", "grade", "learning_mode"])
+    if (query.get(key)) filters.set(key, query.get(key)!);
   const { data, error, loading, reload } = useResource<Tuition[]>(
-    `${owned ? "/api/my/tuition-requests" : "/api/tuition-requests"}?limit=20&offset=${page * 20}${filter ? "&subject=" + encodeURIComponent(filter) : ""}`,
+    `${owned ? "/api/my/tuition-requests" : "/api/tuition-requests"}?limit=20&offset=${page * 20}${owned ? "" : "&" + filters.toString()}`,
     owned,
   );
   return (
@@ -89,37 +115,94 @@ function List({ owned = false }: { owned?: boolean }) {
       </div>
       {!owned && (
         <form
+          key={query.toString()}
           className="tuition-filters flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            setPage(0);
-            setFilter(subject);
+            const p = new URLSearchParams();
+            for (const [key, value] of new FormData(e.currentTarget))
+              if (String(value).trim()) p.set(key, String(value).trim());
+            router.push(`/classes?${p}`);
           }}
         >
           <label>
             Môn học
-            <input
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-            />
+            <input name="subject" defaultValue={query.get("subject") || ""} />
+          </label>
+          <label>
+            Cấp lớp
+            <select name="grade" defaultValue={query.get("grade") || ""}>
+              <option value="">Tất cả cấp lớp</option>
+              {levels.map((v) => (
+                <option key={v} value={v}>
+                  {levelName(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Hình thức
+            <select
+              name="learning_mode"
+              defaultValue={query.get("learning_mode") || ""}
+            >
+              <option value="">Tất cả hình thức</option>
+              <option value="online">Trực tuyến</option>
+              <option value="in_person">Trực tiếp</option>
+            </select>
           </label>
           <button className="shared-button">Lọc</button>
           <button
             type="button"
             className="shared-button secondary"
             onClick={() => {
-              setSubject("");
-              setFilter("");
-              setPage(0);
+              router.push("/classes");
             }}
           >
             Xóa bộ lọc
           </button>
         </form>
       )}
+      {!owned && (
+        <div className="flex flex-wrap gap-2" aria-label="Bộ lọc đang áp dụng">
+          {[...filters.entries()].map(([key, value]) => (
+            <button
+              key={key}
+              className="shared-button secondary"
+              onClick={() => {
+                const p = new URLSearchParams(filters);
+                p.delete(key);
+                router.push(`/classes?${p}`);
+              }}
+            >
+              {key === "grade"
+                ? levelName(value)
+                : key === "learning_mode"
+                  ? value === "online"
+                    ? "Trực tuyến"
+                    : "Trực tiếp"
+                  : value}{" "}
+              · Xóa
+            </button>
+          ))}
+        </div>
+      )}
       <State
         loading={loading}
         error={error}
+        emptyTitle={
+          owned
+            ? "Bạn chưa đăng yêu cầu học nào."
+            : "Không có lớp phù hợp với bộ lọc hiện tại."
+        }
+        emptyAction={
+          <Link
+            className="shared-button secondary"
+            href={owned ? "/requests/new" : "/classes"}
+          >
+            {owned ? "Đăng yêu cầu học" : "Xóa bộ lọc để tìm lại"}
+          </Link>
+        }
         empty={data?.length === 0}
         retry={reload}
       />
@@ -127,7 +210,7 @@ function List({ owned = false }: { owned?: boolean }) {
         {data?.map((row) => (
           <article
             key={row.id}
-            className="border border-t-4 border-t-[#214aa5] rounded-xl p-5 space-y-4"
+            className="border border-t-4 border-t-[var(--accent)] rounded-[var(--radius-card)] p-5 space-y-4"
           >
             <h2 className="text-xl font-bold">
               <Link href={`${owned ? "/requests" : "/classes"}/${row.id}`}>
@@ -167,12 +250,18 @@ function List({ owned = false }: { owned?: boolean }) {
 export function MyRequests() {
   return (
     <Guard mode="learner">
-      <List owned />
+      <Suspense fallback={<p role="status">Đang tải yêu cầu…</p>}>
+        <List owned />
+      </Suspense>
     </Guard>
   );
 }
 export function ClassBoard() {
-  return <List />;
+  return (
+    <Suspense fallback={<p role="status">Đang tải bộ lọc…</p>}>
+      <List />
+    </Suspense>
+  );
 }
 function Detail({
   id,
@@ -198,16 +287,41 @@ function Detail({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [reason, setReason] = useState("");
+  const [rate, setRate] = useState("");
+  const [rateUnit, setRateUnit] = useState("hour");
+  const [note, setNote] = useState("");
+  const [inputError, setInputError] = useState("");
   const [applied, setApplied] = useState(false);
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const perform = async () => {
     if (!action) return;
+    if (
+      action === "apply" &&
+      ((rate && (!Number.isFinite(Number(rate)) || Number(rate) <= 0)) ||
+        containsContact(note))
+    ) {
+      setInputError(
+        "Nhập học phí lớn hơn 0 và không ghi email/số điện thoại trong ghi chú.",
+      );
+      return;
+    }
+    setInputError("");
     setBusy(true);
     setNotice("");
     try {
       await call(
         `/api/tuition-requests/${id}/${action}`,
-        { method: "POST", body: action === "close" ? { reason } : {} },
+        {
+          method: "POST",
+          body:
+            action === "close"
+              ? { reason }
+              : {
+                  proposed_rate: rate || null,
+                  proposed_rate_unit: rateUnit,
+                  note,
+                },
+        },
         true,
       );
       if (action === "apply") {
@@ -220,7 +334,7 @@ function Detail({
       setAction(null);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Thao tác chưa hoàn tất.");
-      setOutcomeUnknown(true);
+      setOutcomeUnknown(unknownOutcome(e));
       setAction(null);
       resource.reload();
     } finally {
@@ -250,13 +364,16 @@ function Detail({
           </h1>
           <RequestPanel row={resource.data} />
           {owned && (
-            <div className="border rounded-xl p-4">
+            <div className="border rounded-[var(--radius-card)] p-4">
               <h2 className="font-bold">Địa chỉ riêng</h2>
               <p>{resource.data.full_address || "Không áp dụng"}</p>
             </div>
           )}
           {notice && (
-            <p role="status" className="p-4 border rounded-xl">
+            <p
+              role="status"
+              className="p-4 border rounded-[var(--radius-card)]"
+            >
               {notice}
             </p>
           )}
@@ -274,7 +391,7 @@ function Detail({
           {owned ? (
             <>
               <button
-                className="shared-button secondary"
+                className="shared-button destructive"
                 disabled={
                   busy || resource.data.status !== "available" || outcomeUnknown
                 }
@@ -326,7 +443,7 @@ function Detail({
                         ? e.message
                         : "Chưa kiểm tra được đơn đã gửi.",
                     );
-                    setOutcomeUnknown(true);
+                    setOutcomeUnknown(unknownOutcome(e));
                   } finally {
                     setBusy(false);
                   }
@@ -367,6 +484,43 @@ function Detail({
                   ? "Gửi một đơn ứng tuyển đang chờ. Thao tác này chưa phân lớp, không đặt lịch học thử và không thanh toán."
                   : "Xác nhận đóng yêu cầu đang tuyển, chưa cam kết với ứng viên."}
               </p>
+              {action === "apply" && (
+                <div className="tuition-form space-y-3 mt-4">
+                  <label>
+                    Học phí đề xuất (tùy chọn)
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={rate}
+                      onChange={(e) => setRate(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Đơn vị
+                    <select
+                      value={rateUnit}
+                      onChange={(e) => setRateUnit(e.target.value)}
+                    >
+                      <option value="hour">₫/giờ</option>
+                      <option value="session">₫/buổi</option>
+                    </select>
+                  </label>
+                  <label>
+                    Ghi chú ứng tuyển (không ghi thông tin liên hệ)
+                    <textarea
+                      maxLength={1000}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </label>
+                  {inputError && (
+                    <p role="alert" className="tuition-field-error">
+                      {inputError}
+                    </p>
+                  )}
+                </div>
+              )}
               {action === "close" && (
                 <label className="tuition-form block mt-4">
                   Lý do đóng tuyển
@@ -386,7 +540,7 @@ function Detail({
                   Quay lại
                 </button>
                 <button
-                  className="shared-button"
+                  className={action === "close" ? "shared-button destructive" : "shared-button"}
                   disabled={busy || (action === "close" && !reason.trim())}
                   onClick={perform}
                 >
@@ -427,6 +581,7 @@ function Queue({ id, onChange }: { id: string; onChange: () => void }) {
   const [selected, setSelected] = useState<Application | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const active = resource.data?.some((a) =>
     ["selected", "trial_scheduled", "assigned"].includes(a.status),
   );
@@ -436,23 +591,53 @@ function Queue({ id, onChange }: { id: string; onChange: () => void }) {
       <State
         loading={resource.loading}
         error={resource.error}
+        emptyTitle="Chưa có gia sư ứng tuyển yêu cầu này."
+        emptyAction={
+          <Link href="/requests" className="shared-button secondary">
+            Quản lý yêu cầu học
+          </Link>
+        }
         empty={resource.data?.length === 0}
         retry={resource.reload}
       />
       {error && <p role="alert">{error}</p>}
+      {success && <p role="status">{success}</p>}
       {resource.data?.map((a) => (
-        <article className="border rounded-xl p-4 space-y-2" key={a.id}>
+        <article
+          className="border rounded-[var(--radius-card)] p-4 space-y-2"
+          key={a.id}
+        >
           <Link
             className="underline font-bold"
-            href={`/tutors/${a.tutor_id}?return=${encodeURIComponent(`/requests/${id}`)}`}
+            href={
+              a.tutor_profile_id
+                ? `/tutors/${a.tutor_profile_id}?return=${encodeURIComponent(`/requests/${id}`)}`
+                : "/tutors"
+            }
           >
             {a.tutor_name || "Xem hồ sơ gia sư"}
           </Link>
-          <p>{statusName(a.status)}</p>
+          <StatusBadge status={a.status} />
           <p>
             {a.proposed_rate
               ? `${money(a.proposed_rate)}/${a.proposed_rate_unit === "hour" ? "giờ" : "buổi"}`
               : "Không đề xuất học phí riêng"}
+          </p>
+          <div className="w-12 h-12 overflow-hidden rounded-[var(--radius-pill)]">
+            <AvatarImage
+              src={a.tutor_avatar_url}
+              alt=""
+              fallback={(a.tutor_name || "GS").slice(0, 2)}
+            />
+          </div>
+          <p>
+            {a.tutor_qualification ||
+              "Hồ sơ công khai hiện không có thông tin học vấn."}
+          </p>
+          <p>
+            {a.tutor_hourly_rate
+              ? `${money(a.tutor_hourly_rate)}/giờ`
+              : "Chưa công bố học phí giờ"}
           </p>
           <p>{a.note || "Không có ghi chú"}</p>
           <button
@@ -505,13 +690,16 @@ function Queue({ id, onChange }: { id: string; onChange: () => void }) {
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
+                setError("");
+                setSuccess("");
                 try {
                   await call(
                     `/api/class-applications/${selected.id}/status`,
                     { method: "PATCH", body: { status: "selected" } },
                     true,
                   );
-                  setError("Đã ghi nhận ứng viên được chọn.");
+                  setError("");
+                  setSuccess("Đã ghi nhận ứng viên được chọn.");
                 } catch (e) {
                   setError(
                     e instanceof Error
@@ -553,14 +741,29 @@ function Applications() {
       <State
         loading={resource.loading}
         error={resource.error}
+        emptyTitle="Bạn chưa ứng tuyển lớp học nào."
+        emptyAction={
+          <Link href="/classes" className="shared-button secondary">
+            Tìm lớp đang tuyển
+          </Link>
+        }
         empty={resource.data?.length === 0}
         retry={resource.reload}
       />
       {notice && <p role="status">{notice}</p>}
       {resource.data?.map((a) => (
-        <article key={a.id} className="border rounded-xl p-5 space-y-3">
-          <h2 className="font-bold break-all">Yêu cầu {a.request_id}</h2>
-          <p>{statusName(a.status)}</p>
+        <article
+          key={a.id}
+          className="border rounded-[var(--radius-card)] p-5 space-y-3"
+        >
+          <h2 className="font-bold">
+            {a.request_title || "Lớp học đã ứng tuyển"}
+          </h2>
+          <p>
+            {a.request_subject || "Xem chi tiết lớp"}
+            {a.request_grade ? ` · ${levelName(a.request_grade)}` : ""}
+          </p>
+          <StatusBadge status={a.status} />
           <p>{a.note}</p>
           <div className="flex flex-wrap gap-3">
             <Link
@@ -571,7 +774,7 @@ function Applications() {
             </Link>
             {a.status === "pending" && (
               <button
-                className="shared-button secondary"
+                className="shared-button destructive"
                 disabled={busy}
                 onClick={() => setItem(a)}
               >
@@ -625,10 +828,11 @@ function Applications() {
               Quay lại
             </button>
             <button
-              className="shared-button"
+              className="shared-button destructive"
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
+                setNotice("");
                 try {
                   await call(
                     `/api/class-applications/${item.id}/status`,
