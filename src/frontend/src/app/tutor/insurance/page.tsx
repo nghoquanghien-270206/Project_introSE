@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { PrivateArea } from "@/components/auth/PrivateArea";
+import { TutorModeGuard } from "@/components/auth/TutorModeGuard";
 import {
   ArrowRight,
   CalendarDays,
@@ -35,6 +37,18 @@ const classSummary = {
 const formatVND = (val: number) => new Intl.NumberFormat("vi-VN").format(val) + " ₫";
 
 export default function TutorInsurancePage() {
+  return (
+    <Suspense fallback={null}>
+      <PrivateArea action="quản lý giao dịch và bảo hiểm lớp học" next="/tutor/insurance">
+        <TutorModeGuard featureLabel="Quản lý giao dịch & bảo hiểm">
+          <TutorInsuranceContent />
+        </TutorModeGuard>
+      </PrivateArea>
+    </Suspense>
+  );
+}
+
+function TutorInsuranceContent() {
   const [activeTab, setActiveTab] = useState<TabView>("overview");
 
   // Ước tính phí hoàn lại

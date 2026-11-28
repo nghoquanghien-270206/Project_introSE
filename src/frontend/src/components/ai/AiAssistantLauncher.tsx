@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Bot, FileEdit, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bot, Sparkles, X } from "lucide-react";
 
 export function AiAssistantLauncher() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  if (pathname === "/ai-assistant" || pathname === "/tutor/ai-cv") {
+  if (pathname === "/ai-assistant") {
     return null;
   }
 
@@ -18,7 +18,7 @@ export function AiAssistantLauncher() {
       {open && (
         <div
           role="dialog"
-          aria-label="Trợ lý AI TutorBridge"
+          aria-label="Trợ lý tìm gia sư nhanh"
           className="w-80 rounded-2xl border border-gold-line bg-surface p-5 shadow-xl sm:w-96"
         >
           <div className="flex items-start justify-between gap-2">
@@ -27,8 +27,8 @@ export function AiAssistantLauncher() {
                 <Bot size={18} />
               </span>
               <div>
-                <h3 className="text-sm font-extrabold text-ink">Trợ lý AI TutorBridge</h3>
-                <p className="text-xs text-muted">Chọn công cụ hỗ trợ bạn cần</p>
+                <h3 className="text-sm font-extrabold text-ink">Trợ lý tìm gia sư</h3>
+                <p className="text-xs text-muted">Gợi ý hồ sơ phù hợp chỉ trong vài giây</p>
               </div>
             </div>
             <button
@@ -41,26 +41,18 @@ export function AiAssistantLauncher() {
             </button>
           </div>
 
-          <div className="mt-4 flex flex-col gap-2.5">
+          <p className="mt-3 text-sm leading-6 text-muted">
+            Bạn chỉ cần mô tả môn học, lớp và khu vực mong muốn (ví dụ:{" "}
+            <em>&ldquo;Tìm gia sư Toán lớp 9 ở Quận 5&rdquo;</em>).
+          </p>
+
+          <div className="mt-4">
             <Link
               href="/ai-assistant"
               onClick={() => setOpen(false)}
-              className="inline-flex w-full items-center justify-between rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
             >
-              <span className="inline-flex items-center gap-2">
-                <Sparkles size={15} /> Trợ lý tìm gia sư
-              </span>
-              <ArrowRight size={15} />
-            </Link>
-            <Link
-              href="/tutor/ai-cv"
-              onClick={() => setOpen(false)}
-              className="inline-flex w-full items-center justify-between rounded-xl border border-gold-line bg-warm px-4 py-2.5 text-sm font-bold text-ink hover:bg-soft"
-            >
-              <span className="inline-flex items-center gap-2">
-                <FileEdit size={15} className="text-accent" /> Viết giới thiệu gia sư (AI CV)
-              </span>
-              <ArrowRight size={15} />
+              Bắt đầu trò chuyện <ArrowRight size={15} />
             </Link>
           </div>
         </div>
@@ -69,12 +61,12 @@ export function AiAssistantLauncher() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Mở trợ lý AI"
+        aria-label="Mở trợ lý tìm gia sư"
         aria-expanded={open}
         className="group inline-flex items-center gap-2 rounded-full border border-gold-line bg-accent px-4 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-105 hover:bg-accent-hover"
       >
         <Sparkles size={18} />
-        <span>Trợ lý AI</span>
+        <span>Hỏi trợ lý tìm gia sư</span>
       </button>
     </div>
   );

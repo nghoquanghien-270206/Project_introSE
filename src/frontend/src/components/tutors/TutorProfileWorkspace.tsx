@@ -29,7 +29,7 @@ import {
   type MyTutorProfileResponse,
   type TeachingFormat,
 } from "@/lib/tutors/types";
-import { Calendar, Edit3, ExternalLink, FilePlus2, RotateCcw } from "lucide-react";
+import { Calendar, Edit3, ExternalLink, FilePlus2, RotateCcw, Sparkles } from "lucide-react";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
 import { CredentialUploader, type UploadedFileItem } from "./CredentialUploader";
 import { StatusBadge, TutorSkeleton } from "./StatusBadge";
@@ -455,10 +455,16 @@ export function TutorProfileWorkspace() {
             Xem lịch dạy
           </Link>
           {!editing && mode === "tutor" && (
-            <button type="button" onClick={openEditor} className="shared-button tutor-btn-press">
-              <Edit3 size={16} aria-hidden="true" />
-              Chỉnh sửa hồ sơ
-            </button>
+            <>
+              <Link href="/tutor/ai-cv" className="shared-button secondary tutor-btn-press">
+                <Sparkles size={16} aria-hidden="true" />
+                Tạo ảnh CV bằng AI
+              </Link>
+              <button type="button" onClick={openEditor} className="shared-button tutor-btn-press">
+                <Edit3 size={16} aria-hidden="true" />
+                Chỉnh sửa hồ sơ
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -1,11 +1,11 @@
-"""Authenticated insurance endpoints for 30-day class insurance (UC-18, UC-19, UC-21)."""
+"""Authenticated insurance endpoints connected to Supabase 30-day insurance tables (UC-18, UC-19, UC-21)."""
 
-from datetime import datetime, timezone
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+import httpx
+from fastapi import APIRouter, HTTPException, Request, Response
 
-from dependencies.auth import CurrentAccount
+from dependencies.auth import Authenticated, CurrentAccount
 from insurance import coverage_end, estimate_refund
 from schemas.insurance import (
     ClaimCreateRequest,
@@ -16,9 +16,6 @@ from schemas.insurance import (
 )
 
 router = APIRouter(prefix="/api/insurance", tags=["Insurance"])
-
-# In-memory mock store for claims if remote database is not connected in tests
-_in_memory_claims: dict[UUID, dict] = {}
 
 
 @router.post("/estimate", response_model=EstimateResponse)
@@ -42,63 +39,141 @@ async def insurance_estimate(
 
 @router.post("/claims", response_model=ClaimResponse)
 async def submit_insurance_claim(
-    payload: ClaimCreateRequest, user: CurrentAccount, response: Response
+    payload: ClaimCreateRequest,
+    request: Request,
+    auth: Authenticated,
+    response: Response,
 ) -> ClaimResponse:
-    """Submit an insurance claim for an early-stopped class under 30-day insurance coverage."""
+    """Create support ticket and prepare insurance claim review using verified engagement snapshot."""
     response.headers["Cache-Control"] = "private, no-store"
-    if not user.is_tutor:
-        raise HTTPException(403, "Chỉ gia sư nhận lớp mới có quyền nộp yêu cầu bảo hiểm.")
+    if not auth.user.is_tutor:
+        raise HTTPException(403, "Chỉ gia sư nhận lớp mới có quyền gửi yêu cầu hỗ trợ bảo hiểm.")
 
-    now = datetime.now(timezone.utc)
-    claim_id = uuid4()
-    ticket_id = uuid4()
+    client: httpx.AsyncClient = request.app.state.supabase
+    headers = {"Authorization": f"Bearer {auth.access_token}"}
 
-    # Lưu bản ghi claim (trong thực tế sẽ lưu vào Supabase insurance_claims và support_tickets)
-    claim_record = {
-        "id": claim_id,
-        "engagement_id": payload.engagement_id,
-        "ticket_id": ticket_id,
-        "claimant_id": user.id,
-        "reason": payload.reason,
-        "official_start_date": payload.stopped_at.date(),
-        "coverage_end_at": coverage_end(payload.stopped_at.date()),
-        "sessions_taught": payload.sessions_taught,
-        "fee_paid_vnd": 700000,
-        "calculated_refund_vnd": 525000,
-        "status": "submitted",
-        "created_at": now,
-    }
-    _in_memory_claims[payload.engagement_id] = claim_record
+    # 1. Verify engagement ownership & fee snapshot in public.class_engagements
+    eng_res = await client.get(
+        "/rest/v1/class_engagements",
+        headers=headers,
+        params={"id": f"eq.{payload.engagement_id}", "select": "*", "limit": "1"},
+    )
+    if not eng_res.is_success:
+        raise HTTPException(503, "Không thể kiểm tra thông tin lớp học lúc này.")
+    eng_rows = eng_res.json()
+    if not isinstance(eng_rows, list) or not eng_rows:
+        raise HTTPException(404, "Không tìm thấy thỏa thuận lớp học hợp lệ.")
 
-    return ClaimResponse(**claim_record)
+    engagement = eng_rows[0]
+    official_start = engagement.get("official_start_date") or payload.stopped_at.date().isoformat()
+
+    # 2. Open support ticket in public.support_tickets
+    ticket_res = await client.post(
+        "/rest/v1/support_tickets",
+        headers={**headers, "Prefer": "return=representation"},
+        json={
+            "engagement_id": str(payload.engagement_id),
+            "opened_by": str(auth.user.id),
+            "category": "insurance",
+            "description": payload.reason,
+        },
+    )
+    if not ticket_res.is_success:
+        raise HTTPException(400, f"Không thể tạo phiếu hỗ trợ bảo hiểm: {ticket_res.text}")
+    ticket = ticket_res.json()[0]
+
+    # 3. Query existing claim if provisioned by DB workflow
+    claim_res = await client.get(
+        "/rest/v1/insurance_claims",
+        headers=headers,
+        params={"ticket_id": f"eq.{ticket['id']}", "limit": "1"},
+    )
+    if claim_res.is_success and claim_res.json():
+        row = claim_res.json()[0]
+        return ClaimResponse(**row)
+
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    start_date_obj = date.fromisoformat(str(official_start))
+    fee_due = int(engagement.get("fee_due_vnd") or 0)
+    commission = Decimal(str(engagement.get("commission_rate") or "0.35"))
+    tuition_session = int(engagement.get("tuition_amount_vnd") or 0)
+    estimate = estimate_refund(
+        official_start_date=start_date_obj,
+        stopped_at=payload.stopped_at,
+        submitted_at=datetime.now(timezone.utc),
+        fee_paid_vnd=fee_due,
+        commission_rate=commission,
+        sessions_taught=payload.sessions_taught,
+        tuition_per_session_vnd=tuition_session,
+    )
+
+    return ClaimResponse(
+        id=UUID(ticket["id"]),
+        engagement_id=payload.engagement_id,
+        ticket_id=UUID(ticket["id"]),
+        claimant_id=auth.user.id,
+        reason=payload.reason,
+        official_start_date=start_date_obj,
+        coverage_end_at=coverage_end(start_date_obj),
+        sessions_taught=payload.sessions_taught,
+        fee_paid_vnd=fee_due,
+        calculated_refund_vnd=estimate.estimated_refund_vnd or 0,
+        status="submitted",
+        created_at=ticket["created_at"],
+    )
 
 
 @router.get("/claims/{engagement_id}", response_model=ClaimResponse)
 async def get_claim_by_engagement(
-    engagement_id: UUID, user: CurrentAccount
+    engagement_id: UUID, request: Request, auth: Authenticated
 ) -> ClaimResponse:
-    """Get active claim for an engagement."""
-    if not user.is_tutor and not user.is_admin:
+    """Get active insurance claim from public.insurance_claims."""
+    if not auth.user.is_tutor and not auth.user.is_admin:
         raise HTTPException(403, "Không có quyền truy cập yêu cầu bảo hiểm.")
 
-    if engagement_id not in _in_memory_claims:
+    client: httpx.AsyncClient = request.app.state.supabase
+    res = await client.get(
+        "/rest/v1/insurance_claims",
+        headers={"Authorization": f"Bearer {auth.access_token}"},
+        params={"engagement_id": f"eq.{engagement_id}", "order": "created_at.desc", "limit": "1"},
+    )
+    if not res.is_success:
+        raise HTTPException(503, "Không thể truy xuất dữ liệu bảo hiểm.")
+    rows = res.json()
+    if not isinstance(rows, list) or not rows:
         raise HTTPException(404, "Không tìm thấy yêu cầu bảo hiểm cho lớp này.")
 
-    return ClaimResponse(**_in_memory_claims[engagement_id])
+    return ClaimResponse(**rows[0])
 
 
 @router.get("/engagements/{engagement_id}/released-contact", response_model=ReleasedContactResponse)
 async def get_released_contact(
-    engagement_id: UUID, user: CurrentAccount
+    engagement_id: UUID, request: Request, auth: Authenticated
 ) -> ReleasedContactResponse:
-    """Get released learner contact details after commission fee is verified."""
-    if not user.is_tutor:
+    """Call public.get_released_engagement_contact RPC to retrieve learner contact only after fee release."""
+    if not auth.user.is_tutor and not auth.user.is_admin:
         raise HTTPException(403, "Chỉ gia sư của lớp mới được xem liên hệ học viên.")
 
+    client: httpx.AsyncClient = request.app.state.supabase
+    res = await client.post(
+        "/rest/v1/rpc/get_released_engagement_contact",
+        headers={"Authorization": f"Bearer {auth.access_token}"},
+        json={"p_engagement_id": str(engagement_id)},
+    )
+    if not res.is_success:
+        raise HTTPException(403, "Thông tin liên hệ chưa được mở khóa hoặc không đủ quyền truy cập.")
+
+    rows = res.json()
+    if not isinstance(rows, list) or not rows:
+        raise HTTPException(404, "Liên hệ chưa được giải phóng cho lớp này.")
+
+    row = rows[0]
     return ReleasedContactResponse(
-        engagement_id=engagement_id,
-        learner_name="Trần Thị Mai (Phụ huynh)",
-        contact_phone="0912345678",
-        teaching_address="123 Nguyễn Văn Cừ, Phường 4, Quận 5, TP.HCM",
-        released_at=datetime.now(timezone.utc),
+        engagement_id=UUID(row["engagement_id"]),
+        learner_name=row["learner_display_name"],
+        contact_phone=row["learner_contact_phone"],
+        teaching_address=row.get("full_address"),
+        released_at=row["contact_released_at"],
     )

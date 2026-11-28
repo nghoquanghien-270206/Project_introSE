@@ -1,4 +1,6 @@
+from datetime import datetime
 from typing import Literal
+from uuid import UUID
 from pydantic import BaseModel, Field
 
 
@@ -23,13 +25,31 @@ class TutorSearchChatResponse(BaseModel):
     tutors: list[TutorMatchCard]
 
 
-class TutorBioDraftRequest(BaseModel):
-    major: str = Field(default="", max_length=120, description="Ngành học hoặc chuyên môn")
-    subjects: str = Field(default="", max_length=120, description="Môn và khối lớp muốn dạy")
-    notes: str = Field(min_length=20, max_length=1200, description="Ghi chú kinh nghiệm, phương pháp, điểm mạnh")
+class TutorCvCardData(BaseModel):
+    full_name: str
+    initials: str
+    avatar_url: str = ""
+    headline: str
+    applicant_group_label: str
+    institution: str
+    academic_details: str
+    subjects: list[str]
+    grade_levels_display: list[str]
+    teaching_formats_display: list[str]
+    teaching_areas: list[str]
+    hourly_rate_vnd: int
+    hourly_rate_display: str
+    bio_summary: str
+    teaching_methods: str
+    strengths: str
+    experience_summary: str
+    verified_badge: str
+    source_context: Literal["onboarding", "profile_edit"]
 
 
-class TutorBioDraftResponse(BaseModel):
-    status: Literal["ready", "rejected"]
-    draft_text: str
+class TutorCvImageResponse(BaseModel):
+    generation_id: UUID | None = None
+    status: Literal["ready"] = "ready"
+    cv_card: TutorCvCardData
+    generated_at: datetime
     notice: str

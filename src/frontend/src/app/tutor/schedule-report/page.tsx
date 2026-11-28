@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { PrivateArea } from "@/components/auth/PrivateArea";
+import { TutorModeGuard } from "@/components/auth/TutorModeGuard";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 
 type PaymentPlan = "prepaid" | "postpaid";
@@ -32,6 +34,18 @@ const dayLabels: Record<number, string> = {
 };
 
 export default function ScheduleReportPage() {
+  return (
+    <Suspense fallback={null}>
+      <PrivateArea action="thông báo lịch học" next="/tutor/schedule-report">
+        <TutorModeGuard featureLabel="Thông báo lịch học">
+          <ScheduleReportContent />
+        </TutorModeGuard>
+      </PrivateArea>
+    </Suspense>
+  );
+}
+
+function ScheduleReportContent() {
   const [classData] = useState<ClassContext>({
     id: "LH-0142",
     title: "Toán lớp 9 · Quận 5",

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trợ lý tìm gia sư · TutorBridge</title>
+  <link rel="stylesheet" href="shared-ui/shared.css">
+  <style>
+    .chat-crumb{margin-bottom:16px;font-size:14px}
+    .chat-hero{padding:28px;border:1px solid var(--gold-line);border-radius:var(--radius-dialog);background:var(--warm)}
+    .chat-hero h1{margin:8px 0 10px}.chat-hero p{max-width:760px}
+    .chat-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:24px;margin-top:24px;align-items:start}
+    .chat-panel{display:grid;gap:16px}.chat-log{min-height:260px;display:grid;align-content:start;gap:12px}
+    .chat-bubble{max-width:90%;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--soft)}
+    .chat-bubble.user{margin-left:auto;background:var(--surface)}.chat-bubble strong{display:block;margin-bottom:4px;font-size:14px}
+    .chat-suggestions{display:flex;flex-wrap:wrap;gap:8px}.chat-suggestions button{white-space:normal;text-align:left}
+    .chat-composer{display:grid;gap:12px}.chat-composer textarea{min-height:104px}
+    .chat-actions{display:flex;gap:12px;flex-wrap:wrap}.chat-actions>.button{flex:0 0 auto}
+    .chat-results{display:grid;gap:16px}.chat-criteria{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+    .chat-criteria li{padding:6px 12px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--soft);font-size:14px}
+    .tutor-result{padding:16px;border:1px solid var(--line);border-radius:var(--radius-card);display:grid;gap:10px}
+    .tutor-result .between{align-items:flex-start}.tutor-result p{font-size:14px}.result-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .chat-status:empty{display:none}.chat-status{margin-top:4px}
+    @media(max-width:1023px){.chat-layout{grid-template-columns:1fr}.header-inner{min-height:64px}}
+    @media(max-width:767px){.chat-hero{padding:24px}.chat-bubble{max-width:100%}.chat-actions{display:grid}.chat-actions>.button{width:100%}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="header"><div class="container header-inner">
+    <a class="brand" href="prototype-shared-ui-ux.html?view=home&amp;role=learner" aria-label="TutorBridge, về trang chủ"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>TutorBridge</a>
+    <nav class="desktop-nav" aria-label="Điều hướng người học"><a class="nav-link" aria-current="page" href="prototype-ai-tutor-search-chatbot.html">Tìm gia sư</a><a class="nav-link" href="prototype_tuition_request_search.html">Yêu cầu học của tôi</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner&amp;nav=L%E1%BB%8Bch%20h%E1%BB%8Dc">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner&amp;nav=Tin%20nh%E1%BA%AFn">Tin nhắn</a></nav>
+    <div class="identity"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" aria-pressed="true">Người học</button><button type="button" id="tutor-mode" aria-pressed="false">Gia sư</button></div><details class="account"><summary class="button ghost account-trigger"><span class="avatar" aria-hidden="true">MA</span><span class="account-name">Tài khoản</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="dropdown"><div class="account-full"><strong>Nguyễn Minh Anh</strong><span class="secondary">Chế độ Người học</span></div><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=learner">Thông tin tài khoản</a></div></details></div>
+    <button class="icon-button menu-trigger" id="mobile-trigger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div><div class="container mobile-menu" id="mobile-menu" hidden><nav aria-label="Điều hướng người học trên thiết bị nhỏ"><a class="nav-link" aria-current="page" href="prototype-ai-tutor-search-chatbot.html">Tìm gia sư</a><a class="nav-link" href="prototype_tuition_request_search.html">Yêu cầu học của tôi</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner">Tin nhắn</a></nav><div class="identity-mobile"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" aria-pressed="true">Người học</button><button type="button" id="mobile-tutor-mode" aria-pressed="false">Gia sư</button></div><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=learner">Tài khoản</a></div></div></header>
+  <main class="container main" id="main" tabindex="-1">
+    <div class="chat-crumb">Tìm gia sư / Trợ lý tìm gia sư</div>
+    <section class="chat-hero"><div class="eyebrow">Tìm gia sư dễ hơn</div><h1>Hỏi trợ lý tìm gia sư</h1><p>Cho biết môn học, lớp, khu vực và thời gian bạn muốn học. Bạn có thể xem lại điều kiện tìm kiếm và chọn hồ sơ phù hợp.</p></section>
+    <div class="chat-layout">
+      <section class="panel chat-panel" aria-labelledby="conversation-title"><h2 id="conversation-title">Trò chuyện</h2><div class="chat-log" id="chat-log" role="log" aria-live="polite"><div class="chat-bubble"><strong>Trợ lý</strong><p>Chào bạn! Bạn đang tìm gia sư cho môn và lớp nào?</p></div></div>
+        <div><p class="secondary" style="margin-bottom:8px">Bạn có thể thử:</p><div class="chat-suggestions"><button class="button" type="button" data-prompt="Tìm gia sư Toán lớp 9 ở Quận 5, học trực tiếp buổi tối">Toán lớp 9, Quận 5</button><button class="button" type="button" data-prompt="Tìm gia sư tiếng Anh lớp 6 dạy trực tuyến">Tiếng Anh lớp 6, trực tuyến</button></div></div>
+        <form class="chat-composer" id="search-form" novalidate><div class="field"><label for="message">Bạn muốn tìm gia sư như thế nào?</label><textarea id="message" maxlength="500" aria-describedby="message-help message-error" placeholder="Ví dụ: Gia sư Toán lớp 9 ở Quận 5, học buổi tối"></textarea><p class="secondary" id="message-help">Không nhập số điện thoại hoặc thông tin riêng tư.</p><p class="error-text" id="message-error" hidden></p></div><div class="chat-actions"><button class="button primary" id="send" type="submit">Tìm gia sư</button><a class="button" href="prototype_tuition_request_search.html">Dùng bộ lọc</a></div></form>
+        <div class="chat-status" id="chat-status" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel chat-results" aria-labelledby="results-title"><div class="between"><h2 id="results-title">Gia sư phù hợp</h2><span class="badge" id="result-count">Chưa tìm kiếm</span></div><div id="results-empty" class="secondary">Sau khi bạn mô tả nhu cầu, gia sư phù hợp sẽ xuất hiện ở đây.</div><div id="results-content" hidden><div><h3>Điều kiện đang tìm</h3><ul class="chat-criteria" id="criteria"></ul></div><div class="chat-results" id="result-list"></div></div></section>
+    </div>
+  </main>
+  <footer class="footer"><div class="container footer-inner"><strong>TutorBridge</strong><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
+  <script>
+    const $ = id => document.getElementById(id);
+    const sampleTutors = [
+      {name:'Nguyễn Minh Khôi', subject:'Toán lớp 6–9', area:'Quận 5 · Học trực tiếp', price:'180.000 ₫/giờ', description:'Có kinh nghiệm củng cố kiến thức nền và luyện giải bài tập theo từng chủ đề.'},
+      {name:'Trần Ngọc Hà', subject:'Toán lớp 8–10', area:'Quận 5 · Học trực tiếp', price:'200.000 ₫/giờ', description:'Ưu tiên giải thích rõ từng bước và theo dõi tiến bộ sau mỗi buổi học.'}
+    ];
+    const englishTutors = [{name:'Lê Gia Bảo', subject:'Tiếng Anh lớp 6–9', area:'Học trực tuyến', price:'170.000 ₫/giờ', description:'Luyện giao tiếp và củng cố ngữ pháp qua bài tập phù hợp từng học sinh.'}];
+    let requestNumber = 0;
+    const initialCase = new URLSearchParams(location.search).get('case');
+    function status(text, kind){$('chat-status').replaceChildren();if(!text)return;const box=document.createElement('div');box.className='alert '+kind;box.textContent=text;if(kind==='error')box.setAttribute('role','alert');$('chat-status').append(box)}
+    function appendMessage(who, text, user=false){const box=document.createElement('div');box.className='chat-bubble'+(user?' user':'');const title=document.createElement('strong');title.textContent=who;const p=document.createElement('p');p.textContent=text;box.append(title,p);$('chat-log').append(box)}
+    function setResults(criteria, tutors){$('criteria').replaceChildren();$('result-list').replaceChildren();criteria.forEach(value=>{const item=document.createElement('li');item.textContent=value;$('criteria').append(item)});tutors.forEach(tutor=>{const card=document.createElement('article');card.className='tutor-result';const title=document.createElement('h3');title.textContent=tutor.name;const detail=document.createElement('p');detail.textContent=tutor.subject+' · '+tutor.area;const price=document.createElement('strong');price.textContent=tutor.price;const desc=document.createElement('p');desc.textContent=tutor.description;const link=document.createElement('a');link.className='button';link.href='prototype-tutor-profile-academic-verification-and-schedule.html';link.textContent='Xem hồ sơ';card.append(title,detail,price,desc,link);$('result-list').append(card)});$('result-count').textContent=tutors.length+' gia sư';$('results-empty').hidden=true;$('results-content').hidden=false}
+    $('search-form').addEventListener('submit',async event=>{event.preventDefault();const query=$('message').value.trim();if(query.length<8){$('message-error').textContent='Hãy mô tả ít nhất 8 ký tự để tìm gia sư.';$('message-error').hidden=false;$('message').setAttribute('aria-invalid','true');$('message').focus();return}$('message-error').hidden=true;$('message').removeAttribute('aria-invalid');const current=++requestNumber;$('send').disabled=true;$('send').textContent='Đang tìm…';status('Đang tìm gia sư phù hợp…','info');appendMessage('Bạn',query,true);await new Promise(resolve=>setTimeout(resolve,450));if(current!==requestNumber)return;$('send').disabled=false;$('send').textContent='Tìm gia sư';if(initialCase==='error'){status('Chưa tìm được lúc này. Bạn có thể thử lại hoặc dùng bộ lọc.','error');appendMessage('Trợ lý','Mình chưa tìm được kết quả lúc này. Yêu cầu của bạn vẫn được giữ lại.');return}const lower=query.toLowerCase();const isEnglish=lower.includes('tiếng anh');const isMath=lower.includes('toán');const criteria=isEnglish?['Tiếng Anh','Lớp 6','Trực tuyến']:(isMath?['Toán','Lớp 9','Quận 5','Học trực tiếp']:['Cần làm rõ yêu cầu']);const tutors=initialCase==='no-results'||lower.includes('không có')?[]:(isEnglish?englishTutors:(isMath?sampleTutors:[]));setResults(criteria,tutors);appendMessage('Trợ lý',tutors.length?'Mình tìm thấy '+tutors.length+' gia sư phù hợp. Bạn có thể xem hồ sơ và điều chỉnh yêu cầu.':(!isEnglish&&!isMath?'Bạn cho mình biết thêm môn học và khối lớp để tìm chính xác hơn nhé.':'Chưa có gia sư phù hợp với các điều kiện này. Bạn có thể sửa yêu cầu hoặc dùng bộ lọc.'));status(tutors.length?'Đã cập nhật kết quả tìm kiếm.':'Chưa có kết quả phù hợp.','info')});
+    $('message').addEventListener('input',()=>{$('message-error').hidden=true;$('message').removeAttribute('aria-invalid')});
+    document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{$('message').value=button.dataset.prompt;$('message').focus()}));
+    const trigger=$('mobile-trigger');trigger.addEventListener('click',()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));trigger.setAttribute('aria-label',open?'Mở menu':'Đóng menu');$('mobile-menu').hidden=open});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('mobile-menu').hidden){$('mobile-menu').hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}});
+    for(const id of ['tutor-mode','mobile-tutor-mode'])$(id).addEventListener('click',()=>{location.href='prototype-shared-ui-ux.html?view=home&role=tutor'});
+    function fitHeader(){const header=document.querySelector('.header');header.classList.remove('compact');if(innerWidth<1024)return;const row=document.querySelector('.header-inner');const nav=document.querySelector('.desktop-nav');const identity=document.querySelector('.identity');const brand=document.querySelector('.brand');const navWidth=[...nav.children].reduce((w,link)=>w+link.getBoundingClientRect().width,0)+Math.max(0,nav.children.length-1)*4;if(brand.getBoundingClientRect().width+navWidth+identity.getBoundingClientRect().width+32>row.clientWidth-48)header.classList.add('compact')}
+    window.addEventListener('resize',fitHeader);document.fonts.ready.then(fitHeader);fitHeader();
+    if(['results','no-results','error'].includes(initialCase)){$('message').value=initialCase==='no-results'?'Tìm gia sư môn học không có ở Quận 5':'Tìm gia sư Toán lớp 9 ở Quận 5, học trực tiếp buổi tối';$('search-form').requestSubmit()}
+  </script>
+</body>
+</html>

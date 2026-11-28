@@ -15,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="vi">
       <body className="min-h-screen flex flex-col bg-paper text-ink">
         <AuthProvider>
           <Header />

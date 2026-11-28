@@ -1,26 +1,29 @@
-# Tasks: Bookings & 30-Day Insurance (Thúy Hiền)
+# Tasks: Bookings, 30-Day Insurance & AI Tools (Thúy Hiền)
 
 **Feature**: `004-bookings-insurance`  
-**Status**: Completed  
+**Status**: Ready for Peer Review  
 
 ---
 
-## Phase 1: Backend Implementation (FastAPI)
+## Phase 1: Database & Backend Integration (FastAPI + Supabase)
 
-- [x] **[BE-001]** Xây dựng pure rules & utility tính toán bảo hiểm 30 ngày (`insurance.py`): kiểm tra thời hạn bảo hiểm, làm tròn tiền VND đến hàng nghìn.
-- [x] **[BE-002]** Xây dựng Pydantic Schemas cho Schedule Reports và Insurance (`schemas/insurance.py`, `schemas/schedule_report.py`).
-- [x] **[BE-003]** Xây dựng router Báo lịch học (`routers/schedule_report.py`) cho UC-17a (POST & GET schedule reports).
-- [x] **[BE-004]** Mở rộng router Bảo hiểm (`routers/insurance.py`) hỗ trợ tính estimate, nộp claim (`/api/insurance/claims`), và tra cứu claim.
-- [x] **[BE-005]** Đăng ký router mới vào `src/backend/main.py`.
-- [x] **[BE-006]** Viết unit tests kiểm thử logic báo lịch và tính bảo hiểm (`tests/test_insurance.py`, `tests/test_schedule_report.py`).
+- [x] **[BE-001]** Pure rules bảo hiểm 30 ngày (`insurance.py`) và unit tests (`test_insurance.py`).
+- [x] **[BE-002]** Kết nối `routers/schedule_report.py` với Supabase PostgREST (`public.schedule_reports`).
+- [x] **[BE-003]** Kết nối `routers/insurance.py` với Supabase PostgREST (`class_engagements`, `support_tickets`, `insurance_claims`, RPC `get_released_engagement_contact`).
+- [x] **[BE-004]** Kết nối `routers/ai_assistant.py` với `public.public_tutors` (UC-24) và `public.tutor_profiles` / `public.tutor_applications` + `public.tutor_ai_cv_generations` (UC-25 tạo ảnh CV không cần nhập tay).
 
-## Phase 2: Frontend Implementation (Next.js 15)
+## Phase 2: Specs, Prototypes & Screenshots
 
-- [x] **[FE-001]** Xây dựng trang Báo lịch học cho Gia sư (`src/frontend/src/app/tutor/schedule-report/page.tsx`) theo prototype UC-17a.
-- [x] **[FE-002]** Xây dựng trang Quản lý Giao dịch & Bảo hiểm 30 ngày (`src/frontend/src/app/tutor/insurance/page.tsx`) tích hợp xem chi tiết phí, hạn bảo hiểm, máy tính ước tính hoàn phí và form nộp claim.
-- [x] **[FE-003]** Tích hợp điều hướng và liên kết trong menu/header gia sư.
+- [x] **[DOC-001]** Cập nhật đặc tả `docs/analysis-and-design/ai_tutor_cv_specifications.md` (UC-25 lấy dữ liệu từ module Nhân, xuất ảnh CV, chỉ hiển thị ở giao diện Gia sư).
+- [x] **[DOC-002]** Cập nhật `docs/analysis-and-design/prototype-ai-tutor-cv.html` và chụp lại toàn bộ ảnh trong `docs/images/ai-tutor-cv/`.
 
-## Phase 3: Verification & Quality Gates
+## Phase 3: Frontend Integration (Next.js 15)
 
-- [x] **[QA-001]** Chạy kiểm thử Backend với `pytest`/`unittest` (7/7 tests PASS).
-- [x] **[QA-002]** Kiểm tra build Frontend với `tsc --noEmit` (100% type-safe, 0 errors).
+- [x] **[FE-001]** Gỡ link AI CV khỏi `AiAssistantLauncher.tsx` (chỉ giữ Trợ lý tìm gia sư cho Người học/Khách).
+- [x] **[FE-002]** Gắn nút **Tạo ảnh CV bằng AI** vào `TutorProfileWorkspace.tsx` (`/tutor/profile`), chỉ hiển thị khi `mode === "tutor"`.
+- [x] **[FE-003]** Cập nhật `/tutor/ai-cv/page.tsx`: Chặn/ẩn ở chế độ Người học; ở chế độ Gia sư tự động lấy dữ liệu hồ sơ từ API của Nhân, sinh ảnh CV trực quan trên Canvas và cho tải xuống file PNG.
+
+## Phase 4: Verification
+
+- [x] **[QA-001]** Chạy unit test Backend (`test_insurance.py`, `test_schedule_report.py`, `test_ai_assistant.py` -> 11/11 PASS).
+- [x] **[QA-002]** Kiểm tra `npx tsc --noEmit` Frontend và mở trực tiếp các trang trên `http://localhost:3000` để người dùng review trước khi push `main`.
