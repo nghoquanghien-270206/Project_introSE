@@ -10,6 +10,8 @@
 - [x] Replace in-memory claims and schedule reports with User-JWT PostgREST calls.
 - [x] Enforce Tutor Mode and participant/Admin ownership on protected endpoints.
 - [x] Add an atomic claim-submission RPC migration.
+- [x] Add an atomic Admin decision RPC that resolves the ticket and updates claim status.
+- [x] Validate manual settlement proof and separate payout/deposit status enums.
 - [ ] Verify the RPC and RLS against a clean Supabase database with real users.
 - [ ] Complete payment session creation and webhook reconciliation in the shared payment workflow.
 
@@ -23,7 +25,7 @@
 
 ## Verification
 
-- [x] Run pure insurance and schedule validation tests (7 passing).
+- [x] Run pure insurance and schedule validation tests (8 passing).
 - [ ] Run the complete backend suite and add endpoint-level ownership tests.
 - [ ] Run a successful frontend production build.
 - [ ] Complete manual end-to-end payment, claim, and payout testing.

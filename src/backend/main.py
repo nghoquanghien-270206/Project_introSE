@@ -62,6 +62,15 @@ def parse_allowed_origins(raw: str | None) -> list[str]:
 
 
 app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)
+
+@app.middleware("http")
+async def no_store_private_api(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/api/engagements", "/api/insurance", "/api/schedule-reports",
+                                    "/api/support-tickets", "/api/admin")):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=parse_allowed_origins(os.getenv("FRONTEND_ORIGIN")),

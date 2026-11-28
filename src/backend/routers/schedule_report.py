@@ -58,6 +58,9 @@ async def create_schedule_report(payload: ScheduleReportRequest, request: Reques
             raise HTTPException(422, "Cần báo giờ học thử đầu tiên.")
         if payload.first_trial_start_at.tzinfo is None or payload.first_trial_end_at.tzinfo is None:
             raise HTTPException(422, "Giờ học phải kèm múi giờ.")
+        duration = (payload.first_trial_end_at - payload.first_trial_start_at).total_seconds() / 60
+        if duration != int(engagement["session_duration_minutes"]):
+            raise HTTPException(422, "Thời lượng buổi đầu không khớp thời lượng lớp đã thống nhất.")
         trial_day = WEEKDAYS[payload.first_trial_start_at.astimezone(VIETNAM).weekday()]
         if payload.weekly_weekdays and trial_day not in payload.weekly_weekdays:
             raise HTTPException(422, "Ngày học thử không nằm trong lịch đã chọn.")

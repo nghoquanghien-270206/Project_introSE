@@ -46,6 +46,15 @@ class InsuranceRulesTest(unittest.TestCase):
         data["sessions_taught"] = 100
         self.assertEqual(estimate_refund(**data).estimated_refund_vnd, 0)
 
+    def test_cancelled_before_first_lesson_can_estimate_full_paid_fee(self):
+        data = self.inputs()
+        data["sessions_taught"] = 0
+        data["stopped_at"] = datetime.fromisoformat("2026-11-17T08:00:00+07:00")
+        data["submitted_at"] = datetime.fromisoformat("2026-11-17T09:00:00+07:00")
+        result = estimate_refund(**data)
+        self.assertTrue(result.eligible_for_review)
+        self.assertEqual(result.estimated_refund_vnd, 700_000)
+
 
 if __name__ == "__main__":
     unittest.main()
