@@ -345,18 +345,24 @@ async def my_applications(
 ):
     require_mode(context, "tutor")
     response.headers["Cache-Control"] = "private, no-store"
-    return await rows(
+    result = await rows(
         request,
         "/rest/v1/class_applications",
         token=context.access_token,
         params={
             "tutor_id": f"eq.{context.user.id}",
+            "select": "*,tuition_requests(title,subject,grade)",
             **({"request_id": f"eq.{request_id}"} if request_id else {}),
             "order": "applied_at.desc,id.asc",
             "limit": str(limit),
             "offset": str(offset),
         },
     )
+    return [{**row,
+             "request_title": (row.get("tuition_requests") or {}).get("title"),
+             "request_subject": (row.get("tuition_requests") or {}).get("subject"),
+             "request_grade": (row.get("tuition_requests") or {}).get("grade")}
+            for row in result]
 
 
 @router.patch(

@@ -205,6 +205,9 @@ class ClassApplicationResponse(BaseModel):
     request_id: UUID
     tutor_id: UUID
     tutor_name: str | None = None
+    request_title: str | None = None
+    request_subject: str | None = None
+    request_grade: str | None = None
     tutor_avatar_url: str | None = None
     tutor_profile_id: UUID | None = None
     tutor_qualification: str | None = None

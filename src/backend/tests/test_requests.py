@@ -462,6 +462,24 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.json()["experience_period"], "2025-2026")
         self.assertEqual(self.calls[-1].url.params["account_id"], "eq." + T)
 
+    async def test_public_profile_id_lookup_is_distinct_from_account_id(self):
+        r = await self.local.get("/api/tutor-search/profiles/" + A)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.calls[-1].url.params["profile_id"], "eq." + A)
+        self.assertNotIn("account_id", self.calls[-1].url.params)
+        self.assertEqual(r.json()["profile_id"], A)
+        self.assertEqual(r.json()["id"], T)
+
+    async def test_application_history_embeds_request_metadata(self):
+        self.tutor()
+        self.application["tuition_requests"] = {"title": "English lessons", "subject": "English", "grade": "other"}
+        r = await self.local.get("/api/my/applications")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()[0]["request_subject"], "English")
+        self.assertEqual(r.json()[0]["request_grade"], "other")
+        self.assertEqual(r.json()[0]["request_title"], "English lessons")
+        self.assertEqual(self.calls[-1].url.params["select"], "*,tuition_requests(title,subject,grade)")
+
     async def test_rpc_errors_are_safe_and_classified(self):
         for message, status in (
             ("Learner owner required", 403),

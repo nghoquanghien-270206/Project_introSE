@@ -66,6 +66,8 @@ Tutor discovery owned by PR32 uses `/api/tutor-search` and `/api/tutor-search/{a
 
 ### Publication payload and retry
 
+Frontend review follow-up (28/11): `/tutors/{id}` frontend URLs use `profile_id`, matching PR68. `GET /api/tutor-search/profiles/{profile_id}` resolves that public ID through `public_tutors`; the existing account lookup remains separate. My Applications embeds only request title/subject/grade under the same user JWT and RLS, exposing `request_title`, `request_subject`, and `request_grade` without per-row queries or private addresses.
+
 ```json
 {
   "publication_key": "55555555-5555-4555-8555-555555555555",

@@ -154,17 +154,26 @@ async def search(
     )
 
 
-@router.get("/api/tutor-search/{tutor_id}", response_model=TutorCard)
-async def detail(tutor_id: UUID, request: Request, response: Response):
+async def read_detail(tutor_id, request, response, column):
     response.headers["Cache-Control"] = "public, max-age=60"
     data, _ = await provider(
         request.app.state.supabase,
         "GET",
         "/rest/v1/public_tutors",
-        params={"account_id": f"eq.{tutor_id}", "select": COLUMNS, "limit": "1"},
+        params={column: f"eq.{tutor_id}", "select": COLUMNS, "limit": "1"},
     )
     if not isinstance(data, list):
         raise HTTPException(503, "Invalid tutor response.")
     if not data:
         raise HTTPException(404, "Public verified tutor unavailable.")
     return card(data[0])
+
+
+@router.get("/api/tutor-search/{tutor_id}", response_model=TutorCard)
+async def detail(tutor_id: UUID, request: Request, response: Response):
+    return await read_detail(tutor_id, request, response, "account_id")
+
+
+@router.get("/api/tutor-search/profiles/{profile_id}", response_model=TutorCard)
+async def profile_detail(profile_id: UUID, request: Request, response: Response):
+    return await read_detail(profile_id, request, response, "profile_id")
