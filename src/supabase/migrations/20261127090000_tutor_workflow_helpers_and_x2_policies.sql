@@ -52,7 +52,18 @@ create policy "Tutors delete own pending credentials"
     bucket_id = 'tutor-credentials'
     and name like (select auth.uid())::text || '/%'
     and (
-      name like (select auth.uid())::text || '/staging/%'
+      (
+        (
+          name like (select auth.uid())::text || '/staging/%'
+          or name like (select auth.uid())::text || '/resubmit/%'
+        )
+        and not exists (
+          select 1
+          from public.tutor_credentials tc
+          where tc.storage_bucket = 'tutor-credentials'
+            and tc.storage_path = name
+        )
+      )
       or exists (
         select 1
         from public.tutor_credentials tc
@@ -98,6 +109,7 @@ security invoker
 set search_path = ''
 as $$
 declare
+  c_credential_bucket constant text := 'tutor-credentials';
   v_uid uuid := auth.uid();
   v_client_sub_id uuid;
   v_existing_id uuid;
@@ -232,7 +244,7 @@ begin
       (v_item->>'file_size_bytes')::integer,
       nullif(trim(coalesce(v_item->>'checksum_sha256', '')), ''),
       coalesce(nullif(trim(coalesce(v_item->>'storage_provider', '')), ''), 'supabase'),
-      coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), 'tutor-credentials'),
+      coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), c_credential_bucket),
       v_item->>'storage_path',
       nullif(trim(coalesce(v_item->>'upload_operation_id', '')), '')::uuid
     );
@@ -259,6 +271,7 @@ security invoker
 set search_path = ''
 as $$
 declare
+  c_credential_bucket constant text := 'tutor-credentials';
   v_uid uuid := auth.uid();
   v_profile public.tutor_profiles;
   v_pending public.tutor_profile_revisions;
@@ -293,6 +306,8 @@ begin
     raise exception 'Authentication required';
   end if;
 
+  -- Lock ordering: acquire tutor_profiles FOR UPDATE before tutor_profile_revisions
+  -- to prevent deadlocks with concurrent Admin revision approval/rejection RPCs.
   select * into v_profile
   from public.tutor_profiles
   where account_id = v_uid
@@ -310,7 +325,7 @@ begin
   for update;
   v_has_pending := found;
 
-  -- Idempotency check across immediate and revision operation references
+  -- Branch 0 (Idempotency replay): return recorded outcome if p_operation_id already committed.
   if p_operation_id is not null and (
     v_profile.last_immediate_save_op_id = p_operation_id
     or (v_has_pending and v_pending.last_operation_id = p_operation_id)
@@ -452,14 +467,18 @@ begin
       else v_profile.approved_experience_summary
     end;
 
+    -- Coalesce omitted fields: incoming p_revision -> existing pending revision -> approved baseline
+    -- so partial single-field edits never overwrite unchanged proposals or violate NOT NULL.
     v_rev_kind := coalesce(
       nullif(trim(coalesce(p_revision->>'revision_kind', '')), ''),
       case when v_has_pending then v_pending.revision_kind else 'profile_update' end
     );
+    -- Promote to 'combined' whenever a profile edit and credential supplement merge on one pending revision.
     if v_has_pending and v_pending.revision_kind <> v_rev_kind then
       v_rev_kind := 'combined';
     end if;
 
+    -- Branch 2a: update existing pending revision in-place; Branch 2b: insert first pending revision.
     if v_has_pending then
       update public.tutor_profile_revisions
       set
@@ -561,14 +580,14 @@ begin
           (v_item->>'file_size_bytes')::integer,
           nullif(trim(coalesce(v_item->>'checksum_sha256', '')), ''),
           coalesce(nullif(trim(coalesce(v_item->>'storage_provider', '')), ''), 'supabase'),
-          coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), 'tutor-credentials'),
+          coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), c_credential_bucket),
           v_item->>'storage_path',
           coalesce(nullif(trim(coalesce(v_item->>'upload_operation_id', '')), '')::uuid, p_operation_id)
         );
       end loop;
     end if;
   elsif v_has_pending then
-    -- Immediate-only save: preserve existing pending revision untouched
+    -- Branch 3 (Immediate-only save): preserve existing pending revision untouched and return its metadata.
     v_revision_id := v_pending.id;
     v_review_version := v_pending.review_version;
   end if;
@@ -599,6 +618,7 @@ security invoker
 set search_path = ''
 as $$
 declare
+  c_credential_bucket constant text := 'tutor-credentials';
   v_uid uuid := auth.uid();
   v_rev public.tutor_profile_revisions;
   v_item jsonb;
@@ -673,7 +693,7 @@ begin
       (v_item->>'file_size_bytes')::integer,
       nullif(trim(coalesce(v_item->>'checksum_sha256', '')), ''),
       coalesce(nullif(trim(coalesce(v_item->>'storage_provider', '')), ''), 'supabase'),
-      coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), 'tutor-credentials'),
+      coalesce(nullif(trim(coalesce(v_item->>'storage_bucket', '')), ''), c_credential_bucket),
       v_item->>'storage_path',
       p_upload_operation_id
     );

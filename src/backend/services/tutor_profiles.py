@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -32,16 +34,26 @@ from schemas.tutor_profiles import (
     VerificationStatusResponse,
     api_error,
 )
-from services.tutor_credentials import copy_credential_object
+from services.tutor_credentials import (
+    auth_headers,
+    copy_credential_object,
+    delete_storage_objects_best_effort,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def _auth_headers(context: AuthContext, extra: dict[str, str] | None = None) -> dict[str, str]:
-    headers = {"Authorization": f"Bearer {context.access_token}"}
-    if extra:
-        headers.update(extra)
-    return headers
+def _parse_content_range_total(headers: httpx.Headers, fallback: int) -> int:
+    raw = headers.get("content-range") or headers.get("Content-Range") or ""
+    if "/" not in raw:
+        return fallback
+    total_part = raw.rsplit("/", 1)[-1].strip()
+    if total_part == "*":
+        return fallback
+    try:
+        return int(total_part)
+    except ValueError:
+        return fallback
 
 
 def require_admin(context: AuthContext) -> None:
@@ -126,7 +138,7 @@ async def _fetch_credentials_for_parent(
     if active_only:
         params["is_active"] = "eq.true"
 
-    res = await client.get("/rest/v1/tutor_credentials", headers=_auth_headers(context), params=params)
+    res = await client.get("/rest/v1/tutor_credentials", headers=auth_headers(context), params=params)
     if not res.is_success:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách tệp minh chứng.")
     rows = res.json()
@@ -160,17 +172,30 @@ async def submit_tutor_application(
         context.user.id,
     )
 
+    copied_paths: list[str] = []
     try:
-        # Check idempotency first
-        idem_res = await client.get(
-            "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
-            params={
-                "account_id": f"eq.{context.user.id}",
-                "client_submission_id": f"eq.{payload.client_submission_id}",
-                "select": "id,application_code,status,review_version",
-                "limit": "1",
-            },
+        # Check idempotency and pending application state in parallel
+        idem_res, pending_res = await asyncio.gather(
+            client.get(
+                "/rest/v1/tutor_applications",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "client_submission_id": f"eq.{payload.client_submission_id}",
+                    "select": "id,application_code,status,review_version",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_applications",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "status": "eq.pending",
+                    "select": "id,application_code",
+                    "limit": "1",
+                },
+            ),
         )
         if idem_res.is_success and idem_res.json():
             existing = idem_res.json()[0]
@@ -181,17 +206,6 @@ async def submit_tutor_application(
                 review_version=existing["review_version"],
             )
 
-        # Reject duplicate pending application
-        pending_res = await client.get(
-            "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
-            params={
-                "account_id": f"eq.{context.user.id}",
-                "status": "eq.pending",
-                "select": "id,application_code",
-                "limit": "1",
-            },
-        )
         if pending_res.is_success and pending_res.json():
             raise api_error(
                 409,
@@ -203,7 +217,7 @@ async def submit_tutor_application(
         existing_paths: set[str] = set()
         cred_check = await client.get(
             "/rest/v1/tutor_credentials",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={
                 "account_id": f"eq.{context.user.id}",
                 "select": "storage_path",
@@ -216,13 +230,19 @@ async def submit_tutor_application(
         for cred in payload.credentials:
             cred_dict = cred.model_dump(mode="json")
             if cred.storage_path in existing_paths:
-                cred_dict["storage_path"] = await copy_credential_object(
-                    client,
-                    context,
-                    cred.storage_path,
-                    cred.category,
-                    payload.client_submission_id,
-                )
+                try:
+                    copied_path = await copy_credential_object(
+                        client,
+                        context,
+                        cred.storage_path,
+                        cred.category,
+                        payload.client_submission_id,
+                    )
+                except Exception:
+                    await delete_storage_objects_best_effort(client, context, copied_paths)
+                    raise
+                copied_paths.append(copied_path)
+                cred_dict["storage_path"] = copied_path
                 cred_dict["upload_operation_id"] = str(payload.client_submission_id)
             prepared_creds.append(cred_dict)
 
@@ -253,13 +273,17 @@ async def submit_tutor_application(
 
         rpc_res = await client.post(
             "/rest/v1/rpc/submit_tutor_application",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={"p_payload": app_payload, "p_credentials": prepared_creds},
         )
     except httpx.RequestError as exc:
+        # Do NOT delete copied_paths on uncertain network errors; the RPC may have committed.
         raise api_error(503, "SERVICE_UNAVAILABLE", "Chưa xác định được kết quả gửi hồ sơ.") from exc
 
     if not rpc_res.is_success:
+        # Clean up copied objects only when the RPC definitely failed with a client/constraint 4xx.
+        if rpc_res.status_code in (400, 403, 404, 409, 422):
+            await delete_storage_objects_best_effort(client, context, copied_paths)
         err_text = _extract_pg_error_text(rpc_res)
         if "one_pending_per_account" in err_text or "duplicate" in err_text:
             raise api_error(
@@ -274,7 +298,7 @@ async def submit_tutor_application(
     app_id = rpc_res.json()
     fetch_res = await client.get(
         "/rest/v1/tutor_applications",
-        headers=_auth_headers(context),
+        headers=auth_headers(context),
         params={
             "id": f"eq.{app_id}",
             "select": "id,application_code,status,review_version",
@@ -306,31 +330,33 @@ async def get_verification_status(
     context: AuthContext,
 ) -> VerificationStatusResponse:
     try:
-        app_res = await client.get(
-            "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
-            params={
-                "account_id": f"eq.{context.user.id}",
-                "order": "created_at.desc",
-                "limit": "1",
-            },
-        )
-        profile_res = await client.get(
-            "/rest/v1/tutor_profiles",
-            headers=_auth_headers(context),
-            params={
-                "account_id": f"eq.{context.user.id}",
-                "limit": "1",
-            },
-        )
-        rev_res = await client.get(
-            "/rest/v1/tutor_profile_revisions",
-            headers=_auth_headers(context),
-            params={
-                "account_id": f"eq.{context.user.id}",
-                "order": "created_at.desc",
-                "limit": "1",
-            },
+        app_res, profile_res, rev_res = await asyncio.gather(
+            client.get(
+                "/rest/v1/tutor_applications",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "order": "created_at.desc",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_profiles",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_profile_revisions",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "order": "created_at.desc",
+                    "limit": "1",
+                },
+            ),
         )
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải trạng thái xác minh. Vui lòng thử lại.") from exc
@@ -342,23 +368,39 @@ async def get_verification_status(
     profiles = profile_res.json()
     revs = rev_res.json()
 
-    current_app: ApplicationRecord | None = None
-    if apps:
-        app_row = apps[0]
+    app_row = apps[0] if apps else None
+    rev_row = revs[0] if revs else None
+
+    if app_row and rev_row:
+        app_creds, rev_creds = await asyncio.gather(
+            _fetch_credentials_for_parent(
+                client, context, application_id=UUID(str(app_row["id"])), active_only=True
+            ),
+            _fetch_credentials_for_parent(
+                client, context, revision_id=UUID(str(rev_row["id"])), active_only=True
+            ),
+        )
+    elif app_row:
         app_creds = await _fetch_credentials_for_parent(
             client, context, application_id=UUID(str(app_row["id"])), active_only=True
         )
-        current_app = ApplicationRecord.model_validate({**app_row, "credentials": app_creds})
-
-    tutor_profile = TutorProfileRecord.model_validate(profiles[0]) if profiles else None
-
-    update_rev: RevisionRecord | None = None
-    if revs:
-        rev_row = revs[0]
+        rev_creds = []
+    elif rev_row:
+        app_creds = []
         rev_creds = await _fetch_credentials_for_parent(
             client, context, revision_id=UUID(str(rev_row["id"])), active_only=True
         )
-        update_rev = RevisionRecord.model_validate({**rev_row, "credentials": rev_creds})
+    else:
+        app_creds = []
+        rev_creds = []
+
+    current_app: ApplicationRecord | None = (
+        ApplicationRecord.model_validate({**app_row, "credentials": app_creds}) if app_row else None
+    )
+    tutor_profile = TutorProfileRecord.model_validate(profiles[0]) if profiles else None
+    update_rev: RevisionRecord | None = (
+        RevisionRecord.model_validate({**rev_row, "credentials": rev_creds}) if rev_row else None
+    )
 
     return VerificationStatusResponse(
         has_application=current_app is not None,
@@ -379,97 +421,103 @@ async def reconcile_operation_status(
 ) -> OperationStatusResponse:
     op_str = str(operation_id)
     try:
-        # 1. Check tutor_applications (client_submission_id or decision_operation_id)
-        app_res = await client.get(
-            "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
-            params={
-                "or": f"(client_submission_id.eq.{op_str},decision_operation_id.eq.{op_str})",
-                "select": "id,status,review_version,application_code",
-                "limit": "1",
-            },
+        app_res, rev_res, prof_res, cred_res = await asyncio.gather(
+            client.get(
+                "/rest/v1/tutor_applications",
+                headers=auth_headers(context),
+                params={
+                    "or": f"(client_submission_id.eq.{op_str},decision_operation_id.eq.{op_str})",
+                    "select": "id,status,review_version,application_code",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_profile_revisions",
+                headers=auth_headers(context),
+                params={
+                    "or": f"(last_operation_id.eq.{op_str},decision_operation_id.eq.{op_str})",
+                    "select": "id,status,review_version",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_profiles",
+                headers=auth_headers(context),
+                params={
+                    "last_immediate_save_op_id": f"eq.{op_str}",
+                    "select": "id,verification_status",
+                    "limit": "1",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_credentials",
+                headers=auth_headers(context),
+                params={
+                    "upload_operation_id": f"eq.{op_str}",
+                    "select": "id,category,file_name",
+                    "limit": "1",
+                },
+            ),
         )
-        if app_res.is_success and app_res.json():
-            row = app_res.json()[0]
-            return OperationStatusResponse(
-                operation_id=operation_id,
-                state="recorded",
-                resource_type="application",
-                resource_id=row["id"],
-                status=row["status"],
-                review_version=row["review_version"],
-                summary=f"Hồ sơ {row['application_code']} đã được ghi nhận.",
-            )
-
-        # 2. Check tutor_profile_revisions (last_operation_id or decision_operation_id)
-        rev_res = await client.get(
-            "/rest/v1/tutor_profile_revisions",
-            headers=_auth_headers(context),
-            params={
-                "or": f"(last_operation_id.eq.{op_str},decision_operation_id.eq.{op_str})",
-                "select": "id,status,review_version",
-                "limit": "1",
-            },
-        )
-        if rev_res.is_success and rev_res.json():
-            row = rev_res.json()[0]
-            return OperationStatusResponse(
-                operation_id=operation_id,
-                state="recorded",
-                resource_type="revision",
-                resource_id=row["id"],
-                status=row["status"],
-                review_version=row["review_version"],
-                summary="Bản cập nhật hồ sơ đã được ghi nhận.",
-            )
-
-        # 3. Check tutor_profiles (last_immediate_save_op_id)
-        prof_res = await client.get(
-            "/rest/v1/tutor_profiles",
-            headers=_auth_headers(context),
-            params={
-                "last_immediate_save_op_id": f"eq.{op_str}",
-                "select": "id,verification_status",
-                "limit": "1",
-            },
-        )
-        if prof_res.is_success and prof_res.json():
-            row = prof_res.json()[0]
-            return OperationStatusResponse(
-                operation_id=operation_id,
-                state="recorded",
-                resource_type="profile",
-                resource_id=row["id"],
-                status=row["verification_status"],
-                summary="Cập nhật tức thì trên hồ sơ đã được áp dụng.",
-            )
-
-        # 4. Check tutor_credentials (upload_operation_id)
-        cred_res = await client.get(
-            "/rest/v1/tutor_credentials",
-            headers=_auth_headers(context),
-            params={
-                "upload_operation_id": f"eq.{op_str}",
-                "select": "id,category,file_name",
-                "limit": "1",
-            },
-        )
-        if cred_res.is_success and cred_res.json():
-            row = cred_res.json()[0]
-            return OperationStatusResponse(
-                operation_id=operation_id,
-                state="recorded",
-                resource_type="credential",
-                resource_id=row["id"],
-                status="active",
-                summary=f"Minh chứng {row['file_name']} đã được bổ sung.",
-            )
     except httpx.RequestError as exc:
         raise api_error(
             503,
             "RECONCILIATION_UNAVAILABLE",
             "Chưa thể kiểm tra trạng thái thao tác lúc này. Vui lòng thử lại.",
         ) from exc
+
+    if app_res.is_success and app_res.json():
+        row = app_res.json()[0]
+        return OperationStatusResponse(
+            operation_id=operation_id,
+            state="recorded",
+            resource_type="application",
+            resource_id=row["id"],
+            status=row["status"],
+            review_version=row["review_version"],
+            summary=f"Hồ sơ {row['application_code']} đã được ghi nhận.",
+        )
+
+    if rev_res.is_success and rev_res.json():
+        row = rev_res.json()[0]
+        return OperationStatusResponse(
+            operation_id=operation_id,
+            state="recorded",
+            resource_type="revision",
+            resource_id=row["id"],
+            status=row["status"],
+            review_version=row["review_version"],
+            summary="Bản cập nhật hồ sơ đã được ghi nhận.",
+        )
+
+    if prof_res.is_success and prof_res.json():
+        row = prof_res.json()[0]
+        return OperationStatusResponse(
+            operation_id=operation_id,
+            state="recorded",
+            resource_type="profile",
+            resource_id=row["id"],
+            status=row["verification_status"],
+            summary="Cập nhật tức thì trên hồ sơ đã được áp dụng.",
+        )
+
+    if cred_res.is_success and cred_res.json():
+        row = cred_res.json()[0]
+        return OperationStatusResponse(
+            operation_id=operation_id,
+            state="recorded",
+            resource_type="credential",
+            resource_id=row["id"],
+            status="active",
+            summary=f"Minh chứng {row['file_name']} đã được bổ sung.",
+        )
+
+    if not all(res.is_success for res in (app_res, rev_res, prof_res, cred_res)):
+        raise api_error(
+            503,
+            "RECONCILIATION_UNAVAILABLE",
+            "Chưa thể kiểm tra trạng thái thao tác lúc này. Vui lòng thử lại.",
+        )
 
     return OperationStatusResponse(
         operation_id=operation_id,
@@ -486,34 +534,64 @@ async def get_admin_queue(
     context: AuthContext,
     status_filter: str = "pending",
     kind_filter: str = "all",
+    limit: int = 50,
+    offset: int = 0,
 ) -> AdminQueueResponse:
     require_admin(context)
 
     initial_apps: list[ApplicationRecord] = []
     profile_revs: list[RevisionRecord] = []
+    initial_total = 0
+    revision_total = 0
+    count_headers = auth_headers(context, {"Prefer": "count=exact"})
+
+    def _queue_params() -> dict[str, str]:
+        q_params: dict[str, str] = {
+            "order": "created_at.asc",
+            "limit": str(limit),
+            "offset": str(offset),
+        }
+        if status_filter != "all":
+            q_params["status"] = f"eq.{status_filter}"
+        return q_params
 
     try:
-        if kind_filter in ("all", "initial"):
-            params: dict[str, str] = {"order": "created_at.asc"}
-            if status_filter != "all":
-                params["status"] = f"eq.{status_filter}"
-            res = await client.get("/rest/v1/tutor_applications", headers=_auth_headers(context), params=params)
+        if kind_filter == "all":
+            app_res, rev_res = await asyncio.gather(
+                client.get("/rest/v1/tutor_applications", headers=count_headers, params=_queue_params()),
+                client.get("/rest/v1/tutor_profile_revisions", headers=count_headers, params=_queue_params()),
+            )
+            if not app_res.is_success:
+                raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách hồ sơ đăng ký.")
+            if not rev_res.is_success:
+                raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách yêu cầu cập nhật.")
+            initial_apps = [ApplicationRecord.model_validate(r) for r in app_res.json()]
+            profile_revs = [RevisionRecord.model_validate(r) for r in rev_res.json()]
+            initial_total = _parse_content_range_total(app_res.headers, len(initial_apps))
+            revision_total = _parse_content_range_total(rev_res.headers, len(profile_revs))
+        elif kind_filter == "initial":
+            res = await client.get("/rest/v1/tutor_applications", headers=count_headers, params=_queue_params())
             if not res.is_success:
                 raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách hồ sơ đăng ký.")
             initial_apps = [ApplicationRecord.model_validate(r) for r in res.json()]
-
-        if kind_filter in ("all", "revision"):
-            params = {"order": "created_at.asc"}
-            if status_filter != "all":
-                params["status"] = f"eq.{status_filter}"
-            res = await client.get("/rest/v1/tutor_profile_revisions", headers=_auth_headers(context), params=params)
+            initial_total = _parse_content_range_total(res.headers, len(initial_apps))
+        elif kind_filter == "revision":
+            res = await client.get("/rest/v1/tutor_profile_revisions", headers=count_headers, params=_queue_params())
             if not res.is_success:
                 raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách yêu cầu cập nhật.")
             profile_revs = [RevisionRecord.model_validate(r) for r in res.json()]
+            revision_total = _parse_content_range_total(res.headers, len(profile_revs))
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải hàng đợi xét duyệt.") from exc
 
-    return AdminQueueResponse(initial_applications=initial_apps, profile_revisions=profile_revs)
+    return AdminQueueResponse(
+        initial_applications=initial_apps,
+        profile_revisions=profile_revs,
+        initial_total=initial_total,
+        revision_total=revision_total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 async def get_admin_application_detail(
@@ -525,7 +603,7 @@ async def get_admin_application_detail(
     try:
         res = await client.get(
             "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={"id": f"eq.{application_id}", "limit": "1"},
         )
     except httpx.RequestError as exc:
@@ -550,7 +628,7 @@ async def get_admin_revision_detail(
     try:
         rev_res = await client.get(
             "/rest/v1/tutor_profile_revisions",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={"id": f"eq.{revision_id}", "limit": "1"},
         )
         if not rev_res.is_success:
@@ -560,27 +638,29 @@ async def get_admin_revision_detail(
             raise api_error(404, "REVISION_NOT_FOUND", "Không tìm thấy yêu cầu cập nhật.")
         rev_row = rev_rows[0]
 
-        prof_res = await client.get(
-            "/rest/v1/tutor_profiles",
-            headers=_auth_headers(context),
-            params={"id": f"eq.{rev_row['tutor_profile_id']}", "limit": "1"},
+        prof_res, name_res, creds = await asyncio.gather(
+            client.get(
+                "/rest/v1/tutor_profiles",
+                headers=auth_headers(context),
+                params={"id": f"eq.{rev_row['tutor_profile_id']}", "limit": "1"},
+            ),
+            client.get(
+                "/rest/v1/public_tutor_identities",
+                headers=auth_headers(context),
+                params={"id": f"eq.{rev_row['account_id']}", "select": "display_name", "limit": "1"},
+            ),
+            _fetch_credentials_for_parent(client, context, revision_id=revision_id, active_only=True),
         )
         if not prof_res.is_success or not prof_res.json():
             raise api_error(404, "PROFILE_NOT_FOUND", "Không tìm thấy hồ sơ gia sư gốc.")
         prof = TutorProfileRecord.model_validate(prof_res.json()[0])
 
         acc_display_name = ""
-        name_res = await client.get(
-            "/rest/v1/public_tutor_identities",
-            headers=_auth_headers(context),
-            params={"id": f"eq.{prof.account_id}", "select": "display_name", "limit": "1"},
-        )
         if name_res.is_success and name_res.json():
             acc_display_name = str(name_res.json()[0].get("display_name") or "")
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải chi tiết bản cập nhật.") from exc
 
-    creds = await _fetch_credentials_for_parent(client, context, revision_id=revision_id, active_only=True)
     rev = RevisionRecord.model_validate({**rev_row, "credentials": creds})
 
     changed: list[str] = []
@@ -654,7 +734,7 @@ async def approve_application(
     try:
         res = await client.post(
             "/rest/v1/rpc/approve_tutor_application",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_application_id": str(application_id),
                 "p_review_version": payload.review_version,
@@ -686,7 +766,7 @@ async def reject_application(
     try:
         res = await client.post(
             "/rest/v1/rpc/reject_tutor_application",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_application_id": str(application_id),
                 "p_review_version": payload.review_version,
@@ -717,7 +797,7 @@ async def approve_revision(
     try:
         res = await client.post(
             "/rest/v1/rpc/approve_tutor_profile_revision",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_revision_id": str(revision_id),
                 "p_review_version": payload.review_version,
@@ -749,7 +829,7 @@ async def reject_revision(
     try:
         res = await client.post(
             "/rest/v1/rpc/reject_tutor_profile_revision",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_revision_id": str(revision_id),
                 "p_review_version": payload.review_version,
@@ -782,17 +862,46 @@ async def list_public_tutors(
     teaching_area: str | None = None,
     max_rate_vnd: int | None = None,
     q: str | None = None,
+    limit: int = 20,
+    offset: int = 0,
 ) -> PublicTutorListResponse:
-    params: dict[str, str] = {"order": "verified_at.desc.nullslast"}
+    params: dict[str, str] = {
+        "order": "verified_at.desc.nullslast",
+        "limit": str(limit),
+        "offset": str(offset),
+    }
     if max_rate_vnd is not None and max_rate_vnd > 0:
         params["hourly_rate_vnd"] = f"lte.{max_rate_vnd}"
     if teaching_format:
         params["teaching_formats"] = f"cs.{{{teaching_format}}}"
     if grade_level:
         params["approved_grade_levels"] = f"cs.{{{grade_level}}}"
+    if subject and subject.strip():
+        params["approved_subjects"] = f"cs.{{{json.dumps(subject.strip(), ensure_ascii=False)}}}"
+    if teaching_area and teaching_area.strip():
+        params["teaching_areas"] = f"cs.{{{json.dumps(teaching_area.strip(), ensure_ascii=False)}}}"
+    if q and q.strip():
+        clean_q = (
+            q.strip()
+            .replace("*", "")
+            .replace("%", "")
+            .replace("_", "")
+            .replace(",", " ")
+            .replace("(", " ")
+            .replace(")", " ")
+            .strip()
+        )
+        if clean_q:
+            params["or"] = (
+                f"(display_name.ilike.*{clean_q}*,approved_institution.ilike.*{clean_q}*,approved_bio.ilike.*{clean_q}*)"
+            )
 
     try:
-        res = await client.get("/rest/v1/public_tutors", params=params)
+        res = await client.get(
+            "/rest/v1/public_tutors",
+            headers={"Prefer": "count=exact"},
+            params=params,
+        )
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách gia sư lúc này.") from exc
 
@@ -800,26 +909,8 @@ async def list_public_tutors(
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách gia sư lúc này.")
 
     items = [PublicTutorSummary.model_validate(row) for row in res.json()]
-
-    # Case-insensitive filtering for Vietnamese text arrays (subject, teaching_area, keyword)
-    if subject and subject.strip():
-        needle = subject.strip().lower()
-        items = [t for t in items if any(needle in s.lower() for s in t.approved_subjects)]
-    if teaching_area and teaching_area.strip():
-        needle = teaching_area.strip().lower()
-        items = [t for t in items if any(needle in a.lower() for a in t.teaching_areas)]
-    if q and q.strip():
-        needle = q.strip().lower()
-        items = [
-            t
-            for t in items
-            if needle in t.display_name.lower()
-            or needle in t.approved_institution.lower()
-            or needle in t.approved_bio.lower()
-            or any(needle in s.lower() for s in t.approved_subjects)
-        ]
-
-    return PublicTutorListResponse(items=items, total=len(items))
+    total = _parse_content_range_total(res.headers, len(items))
+    return PublicTutorListResponse(items=items, total=total, limit=limit, offset=offset)
 
 
 async def get_public_tutor_detail(
@@ -850,7 +941,7 @@ async def get_my_tutor_profile(
     try:
         prof_res = await client.get(
             "/rest/v1/tutor_profiles",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={"account_id": f"eq.{context.user.id}", "limit": "1"},
         )
         if not prof_res.is_success:
@@ -862,7 +953,7 @@ async def get_my_tutor_profile(
 
         rev_res = await client.get(
             "/rest/v1/tutor_profile_revisions",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={
                 "tutor_profile_id": f"eq.{profile.id}",
                 "order": "created_at.desc",
@@ -875,19 +966,38 @@ async def get_my_tutor_profile(
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải hồ sơ gia sư.") from exc
 
-    pending_rev: RevisionRecord | None = None
-    rejected_rev: RevisionRecord | None = None
-    for row in rev_rows:
-        if row["status"] == "pending" and pending_rev is None:
-            creds = await _fetch_credentials_for_parent(
-                client, context, revision_id=UUID(str(row["id"])), active_only=True
-            )
-            pending_rev = RevisionRecord.model_validate({**row, "credentials": creds})
-        elif row["status"] == "rejected" and rejected_rev is None:
-            creds = await _fetch_credentials_for_parent(
-                client, context, revision_id=UUID(str(row["id"])), active_only=True
-            )
-            rejected_rev = RevisionRecord.model_validate({**row, "credentials": creds})
+    pending_row = next((r for r in rev_rows if r["status"] == "pending"), None)
+    rejected_row = next((r for r in rev_rows if r["status"] == "rejected"), None)
+
+    if pending_row and rejected_row:
+        pending_creds, rejected_creds = await asyncio.gather(
+            _fetch_credentials_for_parent(
+                client, context, revision_id=UUID(str(pending_row["id"])), active_only=True
+            ),
+            _fetch_credentials_for_parent(
+                client, context, revision_id=UUID(str(rejected_row["id"])), active_only=True
+            ),
+        )
+    elif pending_row:
+        pending_creds = await _fetch_credentials_for_parent(
+            client, context, revision_id=UUID(str(pending_row["id"])), active_only=True
+        )
+        rejected_creds = []
+    elif rejected_row:
+        pending_creds = []
+        rejected_creds = await _fetch_credentials_for_parent(
+            client, context, revision_id=UUID(str(rejected_row["id"])), active_only=True
+        )
+    else:
+        pending_creds = []
+        rejected_creds = []
+
+    pending_rev = (
+        RevisionRecord.model_validate({**pending_row, "credentials": pending_creds}) if pending_row else None
+    )
+    rejected_rev = (
+        RevisionRecord.model_validate({**rejected_row, "credentials": rejected_creds}) if rejected_row else None
+    )
 
     return MyTutorProfileResponse(
         display_name=context.user.display_name,
@@ -978,7 +1088,7 @@ async def save_my_tutor_profile(
     try:
         rpc_res = await client.post(
             "/rest/v1/rpc/save_tutor_profile_changes",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_operation_id": str(payload.operation_id),
                 "p_immediate": immediate_dict,
@@ -1040,7 +1150,7 @@ async def supplement_current_revision_credentials(
     try:
         rpc_res = await client.post(
             "/rest/v1/rpc/supplement_tutor_revision_credentials",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "p_revision_id": str(current_state.pending_revision.id),
                 "p_upload_operation_id": str(payload.upload_operation_id),

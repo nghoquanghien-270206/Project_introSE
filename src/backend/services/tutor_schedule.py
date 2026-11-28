@@ -19,6 +19,7 @@ from schemas.tutor_profiles import (
     UnresolvedClassItem,
     api_error,
 )
+from services.tutor_credentials import auth_headers
 from services.tutor_profiles import require_tutor_mode
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -342,7 +343,7 @@ async def get_my_tutor_schedule(
     try:
         res = await client.get(
             "/rest/v1/tutor_schedule_overview",
-            headers={"Authorization": f"Bearer {context.access_token}"},
+            headers=auth_headers(context),
         )
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải lịch dạy lúc này. Vui lòng thử lại.") from exc

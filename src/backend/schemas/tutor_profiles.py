@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MAX_CREDENTIAL_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_CREDENTIALS_PER_SUBMISSION = 15
 
 ApplicantGroup = Literal["student", "professional"]
 GenderOption = Literal["male", "female", "other", "prefer_not_to_say"]
@@ -159,7 +160,7 @@ class SubmitApplicationRequest(BaseModel):
     experience_workplace: Annotated[str | None, Field(max_length=200)] = None
     experience_period: Annotated[str | None, Field(max_length=120)] = None
     experience_summary: Annotated[str | None, Field(max_length=2000)] = None
-    credentials: list[StagedCredentialInput] = Field(min_length=3)
+    credentials: list[StagedCredentialInput] = Field(min_length=3, max_length=MAX_CREDENTIALS_PER_SUBMISSION)
 
     @field_validator("declared_full_name", "application_phone", "application_email", "institution", "academic_details", "bio", "teaching_methods")
     @classmethod
@@ -404,7 +405,7 @@ class ProfileSaveRequest(BaseModel):
     operation_id: UUID
     immediate_changes: ImmediateProfileChanges | None = None
     reviewed_changes: ReviewedProfileChanges | None = None
-    new_credentials: list[StagedCredentialInput] = Field(default_factory=list)
+    new_credentials: list[StagedCredentialInput] = Field(default_factory=list, max_length=MAX_CREDENTIALS_PER_SUBMISSION)
 
     @model_validator(mode="after")
     def require_at_least_one_change(self) -> "ProfileSaveRequest":
@@ -440,7 +441,7 @@ class ProfileSaveResponse(BaseModel):
 
 class SupplementCredentialsRequest(BaseModel):
     upload_operation_id: UUID
-    credentials: list[StagedCredentialInput] = Field(min_length=1)
+    credentials: list[StagedCredentialInput] = Field(min_length=1, max_length=MAX_CREDENTIALS_PER_SUBMISSION)
 
 
 class SupplementCredentialsResponse(BaseModel):
@@ -479,6 +480,8 @@ class PublicTutorSummary(BaseModel):
 class PublicTutorListResponse(BaseModel):
     items: list[PublicTutorSummary]
     total: int
+    limit: int = 20
+    offset: int = 0
 
 
 class AdminApproveRequest(BaseModel):
@@ -503,6 +506,10 @@ class AdminRejectRequest(BaseModel):
 class AdminQueueResponse(BaseModel):
     initial_applications: list[ApplicationRecord]
     profile_revisions: list[RevisionRecord]
+    initial_total: int = 0
+    revision_total: int = 0
+    limit: int = 50
+    offset: int = 0
 
 
 class AdminRevisionDetailResponse(BaseModel):

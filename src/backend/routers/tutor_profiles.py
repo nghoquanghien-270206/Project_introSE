@@ -9,6 +9,7 @@ from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 
 from dependencies.auth import Authenticated
 from schemas.tutor_profiles import (
+    MAX_CREDENTIAL_SIZE_BYTES,
     AdminApproveRequest,
     AdminDecisionResponse,
     AdminQueueResponse,
@@ -60,6 +61,8 @@ async def list_public_tutors(
     teaching_area: str | None = Query(default=None),
     max_rate_vnd: int | None = Query(default=None, ge=1),
     q: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=50),
+    offset: int = Query(default=0, ge=0),
 ) -> PublicTutorListResponse:
     _public_cache(response)
     client: httpx.AsyncClient = request.app.state.supabase
@@ -71,6 +74,8 @@ async def list_public_tutors(
         teaching_area=teaching_area,
         max_rate_vnd=max_rate_vnd,
         q=q,
+        limit=limit,
+        offset=offset,
     )
 
 
@@ -88,6 +93,19 @@ async def upload_credential(
     file: UploadFile = File(...),
 ) -> StagedCredentialInput:
     _no_store(response)
+    tutor_credentials.check_upload_rate_limit(context.user.id)
+    try:
+        content = await file.read(MAX_CREDENTIAL_SIZE_BYTES + 1)
+    finally:
+        await file.close()
+    if len(content) > MAX_CREDENTIAL_SIZE_BYTES:
+        raise api_error(
+            413,
+            "FILE_TOO_LARGE",
+            "Dung lượng tệp vượt quá giới hạn tối đa 10 MB.",
+            {"file": "Mỗi tệp minh chứng tối đa 10 MB."},
+        )
+
     parsed_subjects: list[str] = []
     if target_subjects:
         try:
@@ -97,7 +115,6 @@ async def upload_credential(
         except ValueError as exc:
             raise api_error(422, "INVALID_TARGET_SUBJECTS", "Danh sách môn học bổ sung không hợp lệ.") from exc
 
-    content = await file.read()
     client: httpx.AsyncClient = request.app.state.supabase
     return await tutor_credentials.upload_credential_file(
         client,
@@ -241,10 +258,19 @@ async def read_admin_queue(
     context: Authenticated,
     status: str = Query(default="pending", pattern="^(pending|approved|rejected|all)$"),
     kind: str = Query(default="all", pattern="^(all|initial|revision)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> AdminQueueResponse:
     _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await tutor_profiles.get_admin_queue(client, context, status_filter=status, kind_filter=kind)
+    return await tutor_profiles.get_admin_queue(
+        client,
+        context,
+        status_filter=status,
+        kind_filter=kind,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/admin/applications/{application_id}", response_model=ApplicationRecord)

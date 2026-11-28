@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
+import time
+from collections import deque
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -21,8 +24,31 @@ from schemas.tutor_profiles import (
 
 BUCKET_NAME = "tutor-credentials"
 SIGNED_URL_TTL_SECONDS = 120
+UPLOAD_RATE_LIMIT_MAX_REQUESTS = 20
+UPLOAD_RATE_LIMIT_WINDOW_SECONDS = 300
 
 _SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]+")
+# In-memory sliding-window limiter per process; multi-instance deployments should use Redis/API gateway.
+_upload_timestamps: dict[UUID, deque[float]] = {}
+
+
+def check_upload_rate_limit(user_id: UUID) -> None:
+    now = time.monotonic()
+    cutoff = now - UPLOAD_RATE_LIMIT_WINDOW_SECONDS
+    bucket = _upload_timestamps.setdefault(user_id, deque())
+    while bucket and bucket[0] < cutoff:
+        bucket.popleft()
+    if len(bucket) >= UPLOAD_RATE_LIMIT_MAX_REQUESTS:
+        raise api_error(
+            429,
+            "UPLOAD_RATE_LIMITED",
+            "Bạn đã tải lên quá nhiều tệp trong thời gian ngắn. Vui lòng thử lại sau ít phút.",
+        )
+    bucket.append(now)
+
+
+def reset_upload_rate_limits() -> None:
+    _upload_timestamps.clear()
 
 
 def sniff_and_validate_file(
@@ -95,7 +121,7 @@ def compute_sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _auth_headers(context: AuthContext, extra: dict[str, str] | None = None) -> dict[str, str]:
+def auth_headers(context: AuthContext, extra: dict[str, str] | None = None) -> dict[str, str]:
     headers = {"Authorization": f"Bearer {context.access_token}"}
     if extra:
         headers.update(extra)
@@ -124,7 +150,7 @@ async def upload_credential_file(
     try:
         res = await client.post(
             f"/storage/v1/object/{BUCKET_NAME}/{_encode_object_path(storage_path)}",
-            headers=_auth_headers(
+            headers=auth_headers(
                 context,
                 {
                     "Content-Type": detected_mime,
@@ -185,7 +211,7 @@ async def copy_credential_object(
     try:
         res = await client.post(
             "/storage/v1/object/copy",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={
                 "bucketId": BUCKET_NAME,
                 "sourceKey": source_path,
@@ -216,7 +242,7 @@ async def create_signed_credential_url(
     try:
         meta_res = await client.get(
             "/rest/v1/tutor_credentials",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={
                 "id": f"eq.{credential_id}",
                 "select": "id,account_id,file_name,mime_type,storage_bucket,storage_path,is_active",
@@ -244,7 +270,7 @@ async def create_signed_credential_url(
     try:
         sign_res = await client.post(
             f"/storage/v1/object/sign/{bucket}/{_encode_object_path(storage_path)}",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             json={"expiresIn": SIGNED_URL_TTL_SECONDS},
         )
     except httpx.RequestError as exc:
@@ -284,7 +310,7 @@ async def deactivate_pending_credential(
     try:
         meta_res = await client.get(
             "/rest/v1/tutor_credentials",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={
                 "id": f"eq.{credential_id}",
                 "select": "id,account_id,application_id,revision_id,storage_bucket,storage_path,is_active",
@@ -313,7 +339,7 @@ async def deactivate_pending_credential(
     if row.get("application_id"):
         parent_res = await client.get(
             "/rest/v1/tutor_applications",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={"id": f"eq.{row['application_id']}", "select": "status", "limit": "1"},
         )
         if parent_res.is_success and parent_res.json():
@@ -321,7 +347,7 @@ async def deactivate_pending_credential(
     elif row.get("revision_id"):
         parent_res = await client.get(
             "/rest/v1/tutor_profile_revisions",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
             params={"id": f"eq.{row['revision_id']}", "select": "status", "limit": "1"},
         )
         if parent_res.is_success and parent_res.json():
@@ -336,7 +362,7 @@ async def deactivate_pending_credential(
 
     patch_res = await client.patch(
         "/rest/v1/tutor_credentials",
-        headers=_auth_headers(context, {"Prefer": "return=representation"}),
+        headers=auth_headers(context, {"Prefer": "return=representation"}),
         params={"id": f"eq.{credential_id}"},
         json={"is_active": False},
     )
@@ -351,9 +377,28 @@ async def deactivate_pending_credential(
     try:
         await client.delete(
             f"/storage/v1/object/{bucket}/{_encode_object_path(storage_path)}",
-            headers=_auth_headers(context),
+            headers=auth_headers(context),
         )
     except httpx.RequestError:
         pass
 
     return DeactivateCredentialResponse(credential_id=credential_id, is_active=False)
+
+
+async def delete_storage_objects_best_effort(
+    client: httpx.AsyncClient,
+    context: AuthContext,
+    storage_paths: list[str],
+    bucket: str = BUCKET_NAME,
+) -> None:
+    """Best-effort cleanup for orphaned copied/staged objects after a confirmed failed submission."""
+    if not storage_paths:
+        return
+
+    async def _delete_one(path: str) -> None:
+        await client.delete(
+            f"/storage/v1/object/{bucket}/{_encode_object_path(path)}",
+            headers=auth_headers(context),
+        )
+
+    await asyncio.gather(*(_delete_one(p) for p in storage_paths), return_exceptions=True)

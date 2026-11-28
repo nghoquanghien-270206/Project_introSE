@@ -36,12 +36,15 @@ import { StatusBadge, TutorSkeleton } from "./StatusBadge";
 import { UncertainOutcomeBanner } from "./UncertainOutcomeBanner";
 import "./tutor-motion.css";
 
+const QUEUE_PAGE_SIZE = 50;
+
 export function AdminVerificationPortal() {
   const { user, profile } = useAuth();
   const adminId = profile?.id || user?.id || "";
 
   const [statusFilter, setStatusFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [kindFilter, setKindFilter] = useState<"all" | "initial" | "revision">("all");
+  const [page, setPage] = useState(0);
   const [queue, setQueue] = useState<AdminQueueResponse | null>(null);
   const [loadingQueue, setLoadingQueue] = useState(true);
   const [queueError, setQueueError] = useState("");
@@ -73,7 +76,22 @@ export function AdminVerificationPortal() {
     setLoadingQueue(true);
     setQueueError("");
     try {
-      const res = await getAdminQueue({ status: statusFilter, kind: kindFilter });
+      const res = await getAdminQueue({
+        status: statusFilter,
+        kind: kindFilter,
+        limit: QUEUE_PAGE_SIZE,
+        offset: page * QUEUE_PAGE_SIZE,
+      });
+      const currentPageCount =
+        (kindFilter === "revision" ? 0 : res.initial_applications.length) +
+        (kindFilter === "initial" ? 0 : res.profile_revisions.length);
+      const totalAvailableCount =
+        (kindFilter === "revision" ? 0 : res.initial_total ?? res.initial_applications.length) +
+        (kindFilter === "initial" ? 0 : res.revision_total ?? res.profile_revisions.length);
+      if (page > 0 && currentPageCount === 0 && totalAvailableCount > 0) {
+        setPage((p) => Math.max(0, p - 1));
+        return;
+      }
       setQueue(res);
     } catch (err) {
       setQueueError(err instanceof Error ? err.message : "Chưa tải được hàng đợi xét duyệt.");
@@ -85,7 +103,7 @@ export function AdminVerificationPortal() {
   useEffect(() => {
     void loadQueue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, kindFilter]);
+  }, [statusFilter, kindFilter, page]);
 
   useEffect(() => {
     if (!adminId) return;
@@ -295,7 +313,10 @@ export function AdminVerificationPortal() {
           <select
             aria-label="Lọc theo trạng thái"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+            onChange={(e) => {
+              setPage(0);
+              setStatusFilter(e.target.value as typeof statusFilter);
+            }}
             className="min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
           >
             <option value="pending">Chờ xét duyệt</option>
@@ -307,7 +328,10 @@ export function AdminVerificationPortal() {
           <select
             aria-label="Lọc theo loại hồ sơ"
             value={kindFilter}
-            onChange={(e) => setKindFilter(e.target.value as typeof kindFilter)}
+            onChange={(e) => {
+              setPage(0);
+              setKindFilter(e.target.value as typeof kindFilter);
+            }}
             className="min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
           >
             <option value="all">Tất cả loại hồ sơ</option>
@@ -360,11 +384,22 @@ export function AdminVerificationPortal() {
           </button>
         </div>
       ) : totalPendingCount === 0 ? (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center space-y-2">
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center space-y-3">
           <p className="text-[20px] font-bold text-[var(--ink)]">Không có hồ sơ chờ duyệt</p>
           <p className="text-[14px] text-[var(--muted)]">
-            Thay đổi bộ lọc trạng thái hoặc loại hồ sơ để xem các hồ sơ đã xử lý trước đó.
+            {page > 0
+              ? "Trang hiện tại không còn hồ sơ nào. Bạn có thể quay về trang trước."
+              : "Thay đổi bộ lọc trạng thái hoặc loại hồ sơ để xem các hồ sơ đã xử lý trước đó."}
           </p>
+          {page > 0 && (
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="shared-button secondary tutor-btn-press"
+            >
+              Trang trước
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
@@ -373,7 +408,7 @@ export function AdminVerificationPortal() {
             {(kindFilter === "all" || kindFilter === "initial") && (
               <section className="space-y-2.5">
                 <h2 className="text-[16px] font-bold text-[var(--ink)]">
-                  Hồ sơ đăng ký mới ({queue?.initial_applications.length || 0})
+                  Hồ sơ đăng ký mới ({queue?.initial_total ?? queue?.initial_applications.length ?? 0})
                 </h2>
                 {queue?.initial_applications.map((item) => {
                   const isSel = selected?.kind === "application" && selected.id === item.id;
@@ -415,7 +450,7 @@ export function AdminVerificationPortal() {
             {(kindFilter === "all" || kindFilter === "revision") && (
               <section className="space-y-2.5">
                 <h2 className="text-[16px] font-bold text-[var(--ink)]">
-                  Yêu cầu cập nhật hồ sơ ({queue?.profile_revisions.length || 0})
+                  Yêu cầu cập nhật hồ sơ ({queue?.revision_total ?? queue?.profile_revisions.length ?? 0})
                 </h2>
                 {queue?.profile_revisions.map((rev) => {
                   const isSel = selected?.kind === "revision" && selected.id === rev.id;
@@ -452,6 +487,47 @@ export function AdminVerificationPortal() {
                   );
                 })}
               </section>
+            )}
+
+            {(page > 0 ||
+              (page + 1) * QUEUE_PAGE_SIZE <
+                Math.max(
+                  kindFilter === "revision"
+                    ? 0
+                    : queue?.initial_total ?? queue?.initial_applications.length ?? 0,
+                  kindFilter === "initial"
+                    ? 0
+                    : queue?.revision_total ?? queue?.profile_revisions.length ?? 0
+                )) && (
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="shared-button secondary tutor-btn-press"
+                >
+                  Trang trước
+                </button>
+                <span className="text-[14px] text-[var(--muted)]">Trang {page + 1}</span>
+                <button
+                  type="button"
+                  disabled={
+                    (page + 1) * QUEUE_PAGE_SIZE >=
+                    Math.max(
+                      kindFilter === "revision"
+                        ? 0
+                        : queue?.initial_total ?? queue?.initial_applications.length ?? 0,
+                      kindFilter === "initial"
+                        ? 0
+                        : queue?.revision_total ?? queue?.profile_revisions.length ?? 0
+                    )
+                  }
+                  onClick={() => setPage((p) => p + 1)}
+                  className="shared-button secondary tutor-btn-press"
+                >
+                  Trang sau
+                </button>
+              </div>
             )}
           </div>
 

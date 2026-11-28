@@ -69,24 +69,47 @@ async function requestJson<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...rest,
-      headers,
-      cache: "no-store",
-    });
-  } catch {
-    throw new TutorApiError(
-      isMutation
-        ? "Chưa xác định được kết quả gửi do mất kết nối."
-        : "Không thể kết nối máy chủ. Vui lòng thử lại.",
-      {
-        status: 0,
-        code: "NETWORK_UNCERTAIN",
-        isUncertain: isMutation,
+  const method = (rest.method || "GET").toUpperCase();
+  const canRetryRead = method === "GET" && !isMutation;
+  const maxAttempts = canRetryRead ? 2 : 1;
+
+  let response: Response | null = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetch(`${getApiBaseUrl()}${path}`, {
+        ...rest,
+        headers,
+        cache: "no-store",
+      });
+      if (canRetryRead && attempt < maxAttempts && [502, 503, 504].includes(response.status)) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        continue;
       }
-    );
+      break;
+    } catch {
+      if (canRetryRead && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        continue;
+      }
+      throw new TutorApiError(
+        isMutation
+          ? "Chưa xác định được kết quả gửi do mất kết nối."
+          : "Không thể kết nối máy chủ. Vui lòng thử lại.",
+        {
+          status: 0,
+          code: "NETWORK_UNCERTAIN",
+          isUncertain: isMutation,
+        }
+      );
+    }
+  }
+
+  if (!response) {
+    throw new TutorApiError("Không thể kết nối máy chủ. Vui lòng thử lại.", {
+      status: 0,
+      code: "NETWORK_UNCERTAIN",
+      isUncertain: isMutation,
+    });
   }
 
   let parsed: unknown = null;
@@ -124,7 +147,9 @@ export async function listPublicTutors(params?: {
   teaching_area?: string;
   max_rate_vnd?: number;
   q?: string;
-}): Promise<{ items: PublicTutorSummary[]; total: number }> {
+  limit?: number;
+  offset?: number;
+}): Promise<{ items: PublicTutorSummary[]; total: number; limit: number; offset: number }> {
   const sp = new URLSearchParams();
   if (params?.subject) sp.set("subject", params.subject);
   if (params?.grade_level) sp.set("grade_level", params.grade_level);
@@ -132,8 +157,10 @@ export async function listPublicTutors(params?: {
   if (params?.teaching_area) sp.set("teaching_area", params.teaching_area);
   if (params?.max_rate_vnd) sp.set("max_rate_vnd", String(params.max_rate_vnd));
   if (params?.q) sp.set("q", params.q);
+  if (params?.limit !== undefined) sp.set("limit", String(params.limit));
+  if (params?.offset !== undefined) sp.set("offset", String(params.offset));
   const qs = sp.toString();
-  return requestJson<{ items: PublicTutorSummary[]; total: number }>(
+  return requestJson<{ items: PublicTutorSummary[]; total: number; limit: number; offset: number }>(
     `/api/tutors${qs ? `?${qs}` : ""}`,
     { method: "GET", requireAuth: false }
   );
@@ -267,10 +294,14 @@ export async function getMyTutorSchedule(params?: {
 export async function getAdminQueue(params?: {
   status?: string;
   kind?: string;
+  limit?: number;
+  offset?: number;
 }): Promise<AdminQueueResponse> {
   const sp = new URLSearchParams();
   if (params?.status) sp.set("status", params.status);
   if (params?.kind) sp.set("kind", params.kind);
+  if (params?.limit !== undefined) sp.set("limit", String(params.limit));
+  if (params?.offset !== undefined) sp.set("offset", String(params.offset));
   const qs = sp.toString();
   return requestJson<AdminQueueResponse>(`/api/tutors/admin/queue${qs ? `?${qs}` : ""}`, {
     method: "GET",

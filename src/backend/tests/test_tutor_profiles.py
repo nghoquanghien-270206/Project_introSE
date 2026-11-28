@@ -12,6 +12,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from main import app  # noqa: E402
+from services.tutor_credentials import reset_upload_rate_limits  # noqa: E402
 
 OWNER_ID = UUID("11111111-1234-4123-8123-111111111111")
 OTHER_ID = UUID("22222222-1234-4123-8123-222222222222")
@@ -26,6 +27,7 @@ NOW_ISO = "2026-11-27T10:00:00Z"
 
 class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        reset_upload_rate_limits()
         self.user_state = {
             "owner": {
                 "id": str(OWNER_ID),
@@ -66,6 +68,10 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.revisions: list[dict] = []
         self.credentials: list[dict] = []
         self.rpc_calls: list[tuple[str, dict]] = []
+        self.requests: list[httpx.Request] = []
+        self.submit_rpc_override: httpx.Response | None = None
+        self.fail_paths: dict[str, int] = {}
+        self.deleted_paths: list[str] = []
 
         self.provider = httpx.AsyncClient(
             base_url="https://supabase.example.test",
@@ -90,6 +96,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         return None
 
     def supabase(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
         path = request.url.path
 
         # Public view (no auth required)
@@ -125,7 +132,12 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             if pid and pid.startswith("eq."):
                 target = pid[3:]
                 public_rows = [r for r in public_rows if r["profile_id"] == target]
-            return httpx.Response(200, json=public_rows)
+            total = len(public_rows)
+            offset = int(request.url.params.get("offset", "0"))
+            limit = int(request.url.params.get("limit", "20"))
+            paged = public_rows[offset : offset + limit]
+            headers = {"content-range": f"0-{max(len(paged) - 1, 0)}/{total}"} if total else {"content-range": "*/0"}
+            return httpx.Response(200, headers=headers, json=paged)
 
         caller = self._caller_from_auth(request)
         if caller is None:
@@ -147,11 +159,20 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/public_tutor_identities":
             return httpx.Response(200, json=[{"id": str(OWNER_ID), "display_name": "Nguyen Van A"}])
 
+        if path == "/storage/v1/object/copy":
+            body = json.loads(request.content)
+            return httpx.Response(200, json={"Key": body["destinationKey"]})
+
         if path.startswith("/storage/v1/object/tutor-credentials/"):
+            if request.method == "DELETE":
+                self.deleted_paths.append(path.split("/storage/v1/object/tutor-credentials/", 1)[1])
             return httpx.Response(200, json={"Key": path.split("/storage/v1/object/", 1)[1]})
 
         if path.startswith("/storage/v1/object/sign/"):
             return httpx.Response(200, json={"signedURL": "/object/sign/tutor-credentials/sample?token=abc"})
+
+        if path in self.fail_paths:
+            return httpx.Response(self.fail_paths[path], json={"message": "injected failure"})
 
         if path == "/rest/v1/tutor_applications":
             rows = list(self.applications)
@@ -174,7 +195,12 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                     if (r.get("client_submission_id") and r["client_submission_id"] in or_val)
                     or (r.get("decision_operation_id") and r["decision_operation_id"] in or_val)
                 ]
-            return httpx.Response(200, json=rows)
+            total = len(rows)
+            offset = int(request.url.params.get("offset", "0"))
+            limit = int(request.url.params.get("limit", "100"))
+            paged = rows[offset : offset + limit]
+            headers = {"content-range": f"0-{max(len(paged) - 1, 0)}/{total}"} if total else {"content-range": "*/0"}
+            return httpx.Response(200, headers=headers, json=paged)
 
         if path == "/rest/v1/tutor_profiles":
             rows = list(self.profiles)
@@ -189,6 +215,9 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             rows = list(self.revisions)
             if not caller["is_admin"]:
                 rows = [r for r in rows if r["account_id"] == caller["id"]]
+            if request.url.params.get("status", "").startswith("eq."):
+                st = request.url.params["status"][3:]
+                rows = [r for r in rows if r["status"] == st]
             if request.url.params.get("id", "").startswith("eq."):
                 rid = request.url.params["id"][3:]
                 rows = [r for r in rows if r["id"] == rid]
@@ -200,9 +229,24 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                     if (r.get("last_operation_id") and r["last_operation_id"] in or_val)
                     or (r.get("decision_operation_id") and r["decision_operation_id"] in or_val)
                 ]
-            return httpx.Response(200, json=rows)
+            total = len(rows)
+            offset = int(request.url.params.get("offset", "0"))
+            limit = int(request.url.params.get("limit", "100"))
+            paged = rows[offset : offset + limit]
+            headers = {"content-range": f"0-{max(len(paged) - 1, 0)}/{total}"} if total else {"content-range": "*/0"}
+            return httpx.Response(200, headers=headers, json=paged)
 
         if path == "/rest/v1/tutor_credentials":
+            if request.method == "PATCH":
+                cid = request.url.params.get("id", "")
+                target_id = cid[3:] if cid.startswith("eq.") else ""
+                patch_body = json.loads(request.content)
+                updated = []
+                for row in self.credentials:
+                    if row["id"] == target_id and (caller["is_admin"] or row["account_id"] == caller["id"]):
+                        row.update(patch_body)
+                        updated.append(row)
+                return httpx.Response(200, json=updated)
             rows = list(self.credentials)
             if not caller["is_admin"]:
                 rows = [r for r in rows if r["account_id"] == caller["id"]]
@@ -217,6 +261,8 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/rpc/submit_tutor_application":
             body = json.loads(request.content)
             self.rpc_calls.append(("submit_tutor_application", body))
+            if self.submit_rpc_override is not None:
+                return self.submit_rpc_override
             p = body["p_payload"]
             app_row = {
                 "id": str(APP_ID),
@@ -263,6 +309,20 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             if target["review_version"] != body["p_review_version"]:
                 return httpx.Response(409, json={"message": "Application review_version conflict"})
             target["status"] = "approved"
+            return httpx.Response(200, json=str(PROFILE_ID))
+
+        if path in (
+            "/rest/v1/rpc/approve_tutor_profile_revision",
+            "/rest/v1/rpc/reject_tutor_profile_revision",
+        ):
+            body = json.loads(request.content)
+            self.rpc_calls.append((path.rsplit("/", 1)[-1], body))
+            target = next((r for r in self.revisions if r["id"] == body["p_revision_id"]), None)
+            if not target:
+                return httpx.Response(404, json={"message": "Tutor profile revision not found"})
+            if target["review_version"] != body["p_review_version"]:
+                return httpx.Response(409, json={"message": "Revision review_version conflict"})
+            target["status"] = "approved" if path.endswith("/approve_tutor_profile_revision") else "rejected"
             return httpx.Response(200, json=str(PROFILE_ID))
 
         if path == "/rest/v1/rpc/save_tutor_profile_changes":
@@ -573,3 +633,331 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(missing.status_code, 200)
         self.assertEqual(missing.json()["state"], "not_found")
+
+    async def test_credential_upload_rate_limit_enforced(self):
+        for _ in range(20):
+            res = await self.local.post(
+                "/api/tutors/credentials/upload",
+                headers={"Authorization": "Bearer owner"},
+                data={"category": "cccd_front", "upload_operation_id": str(uuid4())},
+                files={"file": ("cccd.pdf", b"%PDF-1.4 sample", "application/pdf")},
+            )
+            self.assertEqual(res.status_code, 201)
+
+        blocked = await self.local.post(
+            "/api/tutors/credentials/upload",
+            headers={"Authorization": "Bearer owner"},
+            data={"category": "cccd_front", "upload_operation_id": str(uuid4())},
+            files={"file": ("cccd.pdf", b"%PDF-1.4 sample", "application/pdf")},
+        )
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["detail"]["code"], "UPLOAD_RATE_LIMITED")
+
+    async def test_list_public_tutors_pushes_filters_and_pagination_to_postgrest(self):
+        self._seed_verified_profile(tutor_mode=True)
+        res = await self.local.get(
+            "/api/tutors",
+            params={
+                "subject": " Toán ",
+                "teaching_area": " Quận 1 ",
+                "q": " KHTN%_ ",
+                "limit": 5,
+                "offset": 10,
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["limit"], 5)
+        self.assertEqual(body["offset"], 10)
+        self.assertEqual(body["total"], 1)
+
+        pg_req = [r for r in self.requests if r.url.path == "/rest/v1/public_tutors"][-1]
+        self.assertEqual(pg_req.headers.get("prefer"), "count=exact")
+        self.assertEqual(pg_req.url.params["limit"], "5")
+        self.assertEqual(pg_req.url.params["offset"], "10")
+        self.assertEqual(pg_req.url.params["approved_subjects"], 'cs.{"Toán"}')
+        self.assertEqual(pg_req.url.params["teaching_areas"], 'cs.{"Quận 1"}')
+        self.assertIn("display_name.ilike.*KHTN*", pg_req.url.params["or"])
+
+    async def test_admin_queue_pagination_and_parallel_fetch(self):
+        self.applications.append(
+            {
+                "id": str(APP_ID),
+                "application_code": "APP-20261127-PAGE01",
+                "account_id": str(OWNER_ID),
+                "declared_full_name": "Nguyen Van A",
+                "application_phone": "0901234567",
+                "application_email": "a@example.test",
+                "gender": None,
+                "applicant_group": "student",
+                "institution": "ĐH KHTN",
+                "academic_details": "Sinh viên",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_12"],
+                "proposed_hourly_rate_vnd": 200000,
+                "teaching_formats": ["online"],
+                "teaching_areas": [],
+                "bio": "Giới thiệu chi tiết bản thân.",
+                "teaching_methods": "Phương pháp giảng dạy chi tiết.",
+                "strengths": "",
+                "has_experience": False,
+                "status": "pending",
+                "review_version": 1,
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        res = await self.local.get(
+            "/api/tutors/admin/queue",
+            headers={"Authorization": "Bearer admin"},
+            params={"status": "pending", "kind": "all", "limit": 25, "offset": 0},
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = res.json()
+        self.assertEqual(data["initial_total"], 1)
+        self.assertEqual(data["revision_total"], 0)
+        self.assertEqual(data["limit"], 25)
+        self.assertEqual(data["offset"], 0)
+
+        queue_reqs = [
+            r
+            for r in self.requests
+            if r.url.path in ("/rest/v1/tutor_applications", "/rest/v1/tutor_profile_revisions")
+        ]
+        self.assertEqual(len(queue_reqs), 2)
+        for req in queue_reqs:
+            self.assertEqual(req.url.params["limit"], "25")
+            self.assertEqual(req.url.params["offset"], "0")
+            self.assertEqual(req.headers.get("prefer"), "count=exact")
+
+    async def test_concurrent_submission_race_cleans_up_copied_objects_only_on_definitive_error(self):
+        existing_path = f"{OWNER_ID}/staging/old/cccd_front/a.pdf"
+        self.credentials.append(
+            {
+                "id": str(CRED_ID),
+                "account_id": str(OWNER_ID),
+                "file_name": "a.pdf",
+                "mime_type": "application/pdf",
+                "storage_bucket": "tutor-credentials",
+                "storage_path": existing_path,
+                "is_active": True,
+            }
+        )
+        app_payload = {
+            "client_submission_id": str(uuid4()),
+            "declared_full_name": "Nguyen Tran Trong Nhan",
+            "application_phone": "0901234567",
+            "application_email": "nhan@example.test",
+            "gender": None,
+            "applicant_group": "student",
+            "institution": "ĐH KHTN",
+            "academic_details": "Sinh viên năm 3",
+            "proposed_subjects": ["Toán"],
+            "proposed_grade_levels": ["grade_12"],
+            "proposed_hourly_rate_vnd": 200000,
+            "teaching_formats": ["online"],
+            "teaching_areas": [],
+            "bio": "Giới thiệu bản thân tối thiểu 10 ký tự.",
+            "teaching_methods": "Phương pháp giảng dạy tối thiểu 10 ký tự.",
+            "strengths": "",
+            "has_experience": False,
+            "credentials": [
+                {
+                    "category": "cccd_front",
+                    "file_name": "a.pdf",
+                    "mime_type": "application/pdf",
+                    "file_size_bytes": 100,
+                    "storage_path": existing_path,
+                },
+                {
+                    "category": "cccd_back",
+                    "file_name": "b.pdf",
+                    "mime_type": "application/pdf",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/staging/new/cccd_back/b.pdf",
+                },
+                {
+                    "category": "student_card",
+                    "file_name": "s.pdf",
+                    "mime_type": "application/pdf",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/staging/new/student_card/c.pdf",
+                },
+                {
+                    "category": "transcript",
+                    "file_name": "t.pdf",
+                    "mime_type": "application/pdf",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/staging/new/transcript/d.pdf",
+                },
+            ],
+        }
+
+        # Definitive 409 constraint race -> copied object is cleaned up best-effort
+        self.submit_rpc_override = httpx.Response(
+            409, json={"message": "duplicate key value violates unique constraint tutor_applications_one_pending_per_account"}
+        )
+        race_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=app_payload,
+        )
+        self.assertEqual(race_res.status_code, 409)
+        self.assertEqual(len(self.deleted_paths), 1)
+        self.assertTrue(self.deleted_paths[0].startswith(f"{OWNER_ID}/resubmit/"))
+
+        # Uncertain 503 failure -> copied object is NOT deleted in case RPC committed
+        self.deleted_paths.clear()
+        self.submit_rpc_override = httpx.Response(503, json={"message": "upstream timeout"})
+        app_payload["client_submission_id"] = str(uuid4())
+        uncertain_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=app_payload,
+        )
+        self.assertEqual(uncertain_res.status_code, 503)
+        self.assertEqual(self.deleted_paths, [])
+
+    async def test_admin_revision_stale_review_version_returns_409(self):
+        self.revisions.append(
+            {
+                "id": str(REV_ID),
+                "tutor_profile_id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "revision_kind": "profile_update",
+                "review_version": 3,
+                "proposed_subjects": ["Toán", "Vật lý"],
+                "proposed_grade_levels": ["grade_12"],
+                "proposed_bio": "Giới thiệu chi tiết bản thân.",
+                "proposed_teaching_methods": "Phương pháp giảng dạy chi tiết.",
+                "proposed_strengths": "",
+                "proposed_has_experience": False,
+                "status": "pending",
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        stale_app = await self.local.post(
+            f"/api/tutors/admin/revisions/{REV_ID}/approve",
+            headers={"Authorization": "Bearer admin"},
+            json={"review_version": 2, "decision_operation_id": str(uuid4())},
+        )
+        self.assertEqual(stale_app.status_code, 409)
+        self.assertEqual(stale_app.json()["detail"]["code"], "REVIEW_VERSION_CONFLICT")
+
+        stale_rej = await self.local.post(
+            f"/api/tutors/admin/revisions/{REV_ID}/reject",
+            headers={"Authorization": "Bearer admin"},
+            json={
+                "review_version": 2,
+                "decision_operation_id": str(uuid4()),
+                "rejection_feedback": "Cần cập nhật lại môn dạy.",
+            },
+        )
+        self.assertEqual(stale_rej.status_code, 409)
+        self.assertEqual(stale_rej.json()["detail"]["code"], "REVIEW_VERSION_CONFLICT")
+
+    async def test_verification_status_and_operation_reconciliation_parallel(self):
+        self._seed_verified_profile(tutor_mode=True)
+        op_id = str(uuid4())
+        self.applications.append(
+            {
+                "id": str(APP_ID),
+                "application_code": "APP-20261127-PAR01",
+                "account_id": str(OWNER_ID),
+                "client_submission_id": op_id,
+                "declared_full_name": "Nguyen Van A",
+                "application_phone": "0901234567",
+                "application_email": "a@example.test",
+                "gender": None,
+                "applicant_group": "student",
+                "institution": "ĐH KHTN",
+                "academic_details": "Sinh viên",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_12"],
+                "proposed_hourly_rate_vnd": 200000,
+                "teaching_formats": ["online"],
+                "teaching_areas": [],
+                "bio": "Giới thiệu chi tiết bản thân.",
+                "teaching_methods": "Phương pháp giảng dạy chi tiết.",
+                "strengths": "",
+                "has_experience": False,
+                "status": "approved",
+                "review_version": 1,
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        status_res = await self.local.get(
+            "/api/tutors/verification-status",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(status_res.status_code, 200, status_res.text)
+        self.assertTrue(status_res.json()["has_application"])
+        self.assertTrue(status_res.json()["is_verified_tutor"])
+
+        rec_res = await self.local.get(
+            f"/api/tutors/operations/{op_id}",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(rec_res.status_code, 200, rec_res.text)
+        self.assertEqual(rec_res.json()["state"], "recorded")
+        self.assertEqual(rec_res.json()["resource_type"], "application")
+
+    async def test_deactivate_pending_credential_succeeds_and_blocks_non_pending(self):
+        pending_app_id = str(APP_ID)
+        approved_app_id = str(uuid4())
+        pending_cred_id = str(CRED_ID)
+        approved_cred_id = str(uuid4())
+        self.applications.extend(
+            [
+                {"id": pending_app_id, "account_id": str(OWNER_ID), "status": "pending"},
+                {"id": approved_app_id, "account_id": str(OWNER_ID), "status": "approved"},
+            ]
+        )
+        self.credentials.extend(
+            [
+                {
+                    "id": pending_cred_id,
+                    "account_id": str(OWNER_ID),
+                    "application_id": pending_app_id,
+                    "revision_id": None,
+                    "storage_bucket": "tutor-credentials",
+                    "storage_path": f"{OWNER_ID}/staging/student_id/pending.jpg",
+                    "is_active": True,
+                },
+                {
+                    "id": approved_cred_id,
+                    "account_id": str(OWNER_ID),
+                    "application_id": approved_app_id,
+                    "revision_id": None,
+                    "storage_bucket": "tutor-credentials",
+                    "storage_path": f"{OWNER_ID}/staging/student_id/approved.jpg",
+                    "is_active": True,
+                },
+            ]
+        )
+
+        ok_res = await self.local.patch(
+            f"/api/tutors/credentials/{pending_cred_id}/deactivate",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(ok_res.status_code, 200, ok_res.text)
+        self.assertFalse(ok_res.json()["is_active"])
+        self.assertIn(f"{OWNER_ID}/staging/student_id/pending.jpg", self.deleted_paths)
+
+        denied_res = await self.local.patch(
+            f"/api/tutors/credentials/{approved_cred_id}/deactivate",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(denied_res.status_code, 403, denied_res.text)
+        self.assertEqual(denied_res.json()["detail"]["code"], "CREDENTIAL_IMMUTABLE")
+
+    async def test_reconcile_operation_status_returns_503_on_partial_http_failure(self):
+        self.fail_paths["/rest/v1/tutor_profile_revisions"] = 500
+        res = await self.local.get(
+            f"/api/tutors/operations/{uuid4()}",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(res.status_code, 503, res.text)
+        self.assertEqual(res.json()["detail"]["code"], "RECONCILIATION_UNAVAILABLE")

@@ -99,6 +99,10 @@ export const COMMON_SUBJECT_OPTIONS = [
   "IELTS",
 ];
 
+/**
+ * MVP teaching area presets scoped to Ho Chi Minh City districts.
+ * The backend accepts arbitrary area strings, while the current MVP UI selects from these presets.
+ */
 export const COMMON_TEACHING_AREAS = [
   "Quận 1",
   "Quận 3",
@@ -145,6 +149,10 @@ export function formatDateTimeVn(iso: string | null | undefined): string {
   }).format(date);
 }
 
+/**
+ * Format an ISO timestamp or YYYY-MM-DD date string in Vietnam timezone (UTC+7 / Asia/Ho_Chi_Minh).
+ * Date-only inputs append `+07:00` intentionally to avoid off-by-one-day shifts in other browser timezones.
+ */
 export function formatDateVn(iso: string | null | undefined): string {
   if (!iso) return "Chưa có";
   const date = new Date(iso.length === 10 ? `${iso}T00:00:00+07:00` : iso);
@@ -321,6 +329,10 @@ export interface PublicTutorSummary {
 export interface AdminQueueResponse {
   initial_applications: ApplicationRecord[];
   profile_revisions: RevisionRecord[];
+  initial_total?: number;
+  revision_total?: number;
+  limit?: number;
+  offset?: number;
 }
 
 export interface AdminRevisionDetailResponse {
