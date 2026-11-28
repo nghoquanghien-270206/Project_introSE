@@ -1,12 +1,12 @@
-# Tuition / Tutor Search frontend integration — PR27
+# Tuition / Tutor Search — combined frontend and backend PR27
 
 Author: Ức Nguyễn Anh Võ. Updated 28/11/2026.
 
-Requires the PR32 backend contract updated after the 28/11 frontend review and final X1 schema merged through PR63. Search uses `/api/tutor-search`; public frontend URLs `/tutors/{profile_id}` resolve through `/api/tutor-search/profiles/{profile_id}`. Account IDs remain distinct from profile IDs. My Applications receives request title/subject/grade from the same scoped backend call. Historical incomplete estimates display as unknown. Set `NEXT_PUBLIC_API_BASE_URL` to FastAPI and configure the existing Supabase public Auth variables. FastAPI must allow this frontend origin. No service key is used by this frontend.
+PR27 now contains this frontend and the complete PR32 backend through `1a6f97c`. Review and update both tiers here; PR32 is superseded by PR27. Run `src/frontend` and `src/backend` from this same checkout, against the final X1 schema merged through PR63. Search uses `/api/tutor-search`; public frontend URLs `/tutors/{profile_id}` resolve through `/api/tutor-search/profiles/{profile_id}`. Account IDs remain distinct from profile IDs. My Applications receives request title/subject/grade from the same scoped backend call. Historical incomplete estimates display as unknown. Set `NEXT_PUBLIC_API_BASE_URL` to FastAPI and configure the existing Supabase public Auth variables. FastAPI must allow this frontend origin. No service key is used by this frontend.
 
-Integration ownership: UC-12/UC-13 discovery/detail screens are maintained here in PR27. PR68 also adds the same two Next.js page paths: the integration reviewer must retain one implementation rather than replace these screens with a second directory/detail implementation. Both now use profile IDs. This PR does not edit Nhân's PR68 branch or claim that this cross-PR merge decision has already been agreed. HOME-01 is restored exactly from main; its owner retains its protected modal and return contexts.
+Integration ownership confirmed by Nhân's approval on `cf4b45e`: UC-12/UC-13 discovery/detail screens remain in PR27. PR68 yields `/tutors` and `/tutors/[id]` and retains its onboarding, schedule, profile, verification and Admin screens. Both use profile IDs. Coordinate the actual file merge with PR68; this branch does not edit that branch. HOME-01 is restored exactly from main; its owner retains its protected modal and return contexts.
 
-`@playwright/test` is an existing devDependency in this PR, with its lockfile committed; it runs local fixture checks and is not a runtime application dependency. The shared package/lockfile addition remains part of peer review.
+`@playwright/test` is an existing devDependency in this PR, with its lockfile committed; it runs local fixture checks and is not a runtime application dependency. Nhân accepted this devDependency and lockfile in the approval on `cf4b45e`.
 
 Application badges use semantic pending/success/closed colors and recorded status text. X1 can set `closed_unselected` when the Learner simply closes recruitment, so that status is not presented as proof that a different Tutor was assigned.
 

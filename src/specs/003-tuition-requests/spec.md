@@ -1,10 +1,10 @@
-# PA4 Tuition Request & Tutor Search Frontend — PR27
+# PA4 Tuition Request & Tutor Search — combined frontend and backend PR27
 
 Author / Editor: Ức Nguyễn Anh Võ. Updated 28/11/2026.
 
 ## Contract and ownership
 
-Targets backend PR32 after the 28/11 frontend review and the final merged X1 schema (PR63). Backend and X1 must be available for real persistence. This branch changes frontend only and does not apply SQL, merge PR32/PR63, deliver email, verify payment or create trial bookings.
+PR27 contains the frontend and all backend work from PR32 through `1a6f97c`, targeting the final merged X1 schema (PR63). Review/update both tiers in PR27; PR32 is superseded. Run both services from this checkout. A configured X1 database is required for real persistence. Consolidation does not deploy SQL, deliver email, verify payment or create trial bookings.
 
 Shared Header, AuthProvider, Dialog and SignInRequired are reused. Main navigation now leads to /tutors, /requests (Learner requests), /classes (public board), /applications (Tutor history). HOME-01 is restored from main and remains owned by its author, preserving the guest modal and tutor/class action context. PR27 does not replace its handlers.
 
