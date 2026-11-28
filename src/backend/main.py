@@ -1,6 +1,7 @@
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from dotenv import load_dotenv
@@ -25,10 +26,44 @@ async def lifespan(app: FastAPI):
         yield
 
 
+DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000"
+
+
+def parse_allowed_origins(raw: str | None) -> list[str]:
+    if not raw or not raw.strip():
+        return [DEFAULT_FRONTEND_ORIGIN]
+
+    origins: list[str] = []
+    for item in raw.split(","):
+        candidate = item.strip()
+        if not candidate:
+            continue
+        if "*" in candidate:
+            raise ValueError("Wildcard '*' is not allowed in FRONTEND_ORIGIN when allow_credentials=True.")
+
+        normalized = candidate.rstrip("/")
+        parsed = urlsplit(normalized)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.netloc
+            or parsed.username
+            or parsed.password
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                f"Invalid FRONTEND_ORIGIN entry {candidate!r}. Expected scheme://host[:port] without path or query."
+            )
+        origins.append(f"{parsed.scheme}://{parsed.netloc}")
+
+    return list(dict.fromkeys(origins)) or [DEFAULT_FRONTEND_ORIGIN]
+
+
 app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")],
+    allow_origins=parse_allowed_origins(os.getenv("FRONTEND_ORIGIN")),
     allow_credentials=True,
     allow_methods=["GET", "PATCH", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],

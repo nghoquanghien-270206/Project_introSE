@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { safeReturnPath } from "@/lib/authReturn";
+import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 
 export interface UserProfile {
   id: string;
@@ -81,6 +82,10 @@ const DEFAULT_DEMO_PROFILE: UserProfile = {
   active_role: "learner",
 };
 
+function getApiBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -97,8 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (accountId.current !== sessionUser.id) { sessionGeneration.current++; accountId.current = sessionUser.id; }
     const generation = sessionGeneration.current;
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-      const response = await fetch(`${apiBase}/api/auth/me`, {
+      const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -445,31 +449,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!profile) return { success: false, error: "Chưa đăng nhập." };
     const generation = sessionGeneration.current;
 
-    let finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
+    const finalAvatarUrl = data.avatar_url ?? profile.avatar_url;
 
-    if (isSupabaseConfigured && finalAvatarUrl?.startsWith("data:")) {
-      const blob = dataUrlToBlob(finalAvatarUrl);
-      const filePath = `${profile.id}/avatar_${Date.now()}.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(filePath, blob, {
-          contentType: "image/jpeg",
-          upsert: true,
-        });
-
-      if (uploadError) {
-        console.error("Supabase storage upload error:", uploadError);
-        return { success: false, error: uploadError.message || "Chưa tải lên được ảnh đại diện." };
-      }
-
-      const { data: publicUrlData } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(filePath);
-
-      finalAvatarUrl = publicUrlData.publicUrl;
-    }
-
-    const updated: UserProfile = {
+    let updated: UserProfile = {
       ...profile,
       display_name: data.display_name,
       contact_phone: data.contact_phone,
@@ -477,22 +459,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          display_name: data.display_name,
-          contact_phone: data.contact_phone,
-          avatar_url: finalAvatarUrl,
-        })
-        .eq("id", profile.id);
+      const result = await executeProfileUpdate({
+        profile,
+        data,
+        expectedGeneration: generation,
+        getGeneration: () => sessionGeneration.current,
+        getSession: async () => {
+          const { data: { session } } = await supabase.auth.getSession();
+          return session;
+        },
+        apiBaseUrl: getApiBaseUrl(),
+        fetchImpl: fetch,
+        uploadAvatar: async (profileId, dataUrl) => {
+          try {
+            const blob = dataUrlToBlob(dataUrl);
+            const filePath = `${profileId}/avatar_${Date.now()}.jpg`;
+            const { error: uploadError } = await supabase.storage
+              .from("avatars")
+              .upload(filePath, blob, {
+                contentType: "image/jpeg",
+                upsert: true,
+              });
 
-      if (error) {
-        console.error("Supabase update profile error:", error);
-        return { success: false, error: error.message || "Chưa lưu được thông tin. Bạn có thể thử lại." };
+            if (uploadError) {
+              return { error: uploadError };
+            }
+
+            const { data: publicUrlData } = supabase.storage
+              .from("avatars")
+              .getPublicUrl(filePath);
+
+            return {
+              filePath,
+              publicUrl: publicUrlData.publicUrl,
+              error: null,
+            };
+          } catch (err) {
+            return { error: err };
+          }
+        },
+        removeAvatar: async (filePath) => {
+          const { error } = await supabase.storage.from("avatars").remove([filePath]);
+          return { error };
+        },
+        onError: (message, err) => {
+          console.error(message, err);
+        },
+      });
+
+      if (!result.success) {
+        if (
+          result.syncedProfile &&
+          generation === sessionGeneration.current &&
+          result.syncedProfile.id === profile.id
+        ) {
+          if (typeof window !== "undefined") {
+            try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
+          }
+          setProfile(result.syncedProfile);
+          syncCookies(result.syncedProfile);
+        }
+        return { success: false, error: result.error };
       }
+
+      updated = result.profile;
     }
 
-    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
+    if (generation !== sessionGeneration.current) {
+      return { success: false, error: "Phiên đăng nhập đã thay đổi." };
+    }
     if (typeof window !== "undefined") {
       try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
     }
@@ -512,20 +547,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
     }
 
-    const updated = { ...profile, active_role: newMode };
+    let updated: UserProfile = { ...profile, active_role: newMode };
 
     if (isSupabaseConfigured) {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ active_role: newMode })
-        .eq("id", profile.id);
+      const result = await executeRoleSwitch({
+        profile,
+        newMode,
+        expectedGeneration: generation,
+        getGeneration: () => sessionGeneration.current,
+        getSession: async () => {
+          const { data: { session } } = await supabase.auth.getSession();
+          return session;
+        },
+        apiBaseUrl: getApiBaseUrl(),
+        fetchImpl: fetch,
+        onForbiddenRefresh: () => {
+          void refreshProfile();
+        },
+        onError: (message, err) => {
+          console.error(message, err);
+        },
+      });
 
-      if (error) {
-        return { success: false, error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên." };
+      if (!result.success) {
+        return {
+          success: false,
+          restricted: result.restricted,
+          error: result.error,
+        };
       }
+
+      updated = result.profile;
     }
 
-    if (generation !== sessionGeneration.current) return { success:false, error:"Phiên đăng nhập đã thay đổi." };
+    if (generation !== sessionGeneration.current) {
+      return { success: false, error: "Phiên đăng nhập đã thay đổi." };
+    }
     setProfile(updated);
     syncCookies(updated);
     if (typeof window !== "undefined") {
