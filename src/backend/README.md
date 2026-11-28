@@ -19,6 +19,12 @@ python -m uvicorn main:app --reload
 
 ## Integration for Tutor Profile, Tuition Requests and Booking
 
+## Insurance backend scaffold
+
+`POST /api/insurance/estimate` is an authenticated, read-only estimate for verified Tutors. It accepts the official start date, stop and submission timestamps, settled fee, commission rate, taught-session count and agreed tuition per session. The result includes the exclusive coverage end, a review-eligibility indication and an estimated refund rounded to the nearest 1,000 VND. It **does not** read a verified payment from the database, create a claim/ticket, approve a refund or move money. The client-supplied figures cannot be used as authoritative evidence; connect ownership, fee snapshot and payment verification after X1 migration. Do not expose a claim-submission endpoint until those checks and duplicate protection are in place.
+
+Run the rule tests from `src/backend` with `python -m unittest tests.test_insurance -v`.
+
 Frontend modules use `GET /api/auth/me` with the Supabase access token in the `Authorization: Bearer <access_token>` header. It returns `id`, account details, eligibility flags and `active_role`. Treat 401 as a missing, invalid or unverified session, 409 as a missing profile and 503 as a provider outage. Keep tokens out of local logs. A frontend hook can wrap this endpoint after the shared session client is available.
 
 In FastAPI, use the shared dependency in a protected endpoint:

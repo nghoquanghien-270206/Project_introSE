@@ -8,6 +8,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.auth import router as auth_router
+from routers.insurance import router as insurance_router
+from routers.schedule_report import router as schedule_report_router
+from routers.ai_assistant import router as ai_assistant_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -34,3 +37,6 @@ app.add_middleware(
 
 # Feature Routers
 app.include_router(auth_router)
+app.include_router(insurance_router)
+app.include_router(schedule_report_router)
+app.include_router(ai_assistant_router)
