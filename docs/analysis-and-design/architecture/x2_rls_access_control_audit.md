@@ -187,14 +187,17 @@ All 12 database and storage findings discovered during the X1 PR #63 review and 
 
 1. Open **Supabase Dashboard -> SQL Editor** on project `tutorbridge-pa3-dev` (where Migrations 1 through 6 from **X1** are already applied).
 2. Paste and run [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql).
-   - *Note:* Supabase SQL Editor displays its standard yellow confirmation prompt because the migration includes idempotent `DROP POLICY IF EXISTS` / `DROP TRIGGER IF EXISTS` statements before recreating hardened policies. Confirm execution to apply Migration 7.
-3. Verify zero errors and confirm `storage.buckets` (`avatars`) now reports `file_size_limit = 2097152` and `allowed_mime_types = {image/png,image/jpeg}`.
+   - *Note:* Supabase SQL Editor displays its standard yellow confirmation prompt because the migration includes idempotent `DROP POLICY IF EXISTS`, `DROP TRIGGER IF EXISTS`, and `DROP FUNCTION IF EXISTS` statements before recreating hardened policies and triggers. Confirm execution to apply Migration 7.
+3. Verify zero errors and confirm `storage.buckets` (`avatars`) reports `file_size_limit = 2097152` and `allowed_mime_types = {image/png,image/jpeg}`, alongside triggers `trg_tutor_credentials_guard_and_bump_parent` and `trg_tutor_profiles_sync_suspension`.
+4. **Post-Merge Integration Smoke-Test (Supabase Dev):** Because PGlite is single-session, perform live multi-session verification on `tutorbridge-pa3-dev` during module integration:
+   - Live User-JWT Tuition & Insurance RLS checks (per Anh Võ's PR #67 note).
+   - Live two-connection concurrency test between `tutor_credentials` `INSERT`/`UPDATE (is_active)` and Admin `approve`/`reject` RPCs (per Trọng Nhân's PR #67 note and Section 4.3 item 4).
 
 ### 6.2. Cross-Subsystem Review Sign-Off
 
 | Member | Subsystem | Scope Reviewed | Status |
 | :--- | :--- | :--- | :---: |
 | **Nguyễn Hồ Quang Hiển** | Auth, Storage, DevOps & Shared X2 Audit | Migration 7, `rls_x2_audit.test.mjs`, FastAPI/Middleware fixes, Audit Report | **Author / Tested (28/11/2026)** |
-| **Nguyễn Trần Trọng Nhân** | Tutor Profile, Verification, Schedule & AI CV | `X2-DB-01`..`X2-DB-04`, `X2-DB-11` (`review_tutor_payout_account`), `tutor_schedule_overview` | Pending PR Review |
-| **Ức Nguyễn Anh Võ** | Tuition Requests & Class Applications | `X2-DB-07` (`needs_spec_review` + split `slots_admin_read`), `X2-DB-10` Admin reads | Pending PR Review |
-| **Nguyễn Thúy Hiền** | Managing, 30-Day Insurance & X5 Email | `X2-DB-05`, `X2-DB-06`, `X2-DB-08`, `X2-DB-09`, `X2-DB-11` Admin arbitration/settlement | Pending PR Review |
+| **Nguyễn Trần Trọng Nhân** | Tutor Profile, Verification, Schedule & AI CV | `X2-DB-01`..`X2-DB-04`, `X2-DB-11` (`review_tutor_payout_account`), `tutor_schedule_overview` | **Approved** *(PR #67 @ `b7ff106`, 28/11/2026)* |
+| **Ức Nguyễn Anh Võ** | Tuition Requests & Class Applications | `X2-DB-07` (`needs_spec_review` + split `slots_admin_read`), `X2-DB-10` Admin reads | **Approved** *(PR #67 @ `317cc0d`, 28/11/2026)* |
+| **Nguyễn Thúy Hiền** | Managing, 30-Day Insurance & X5 Email | `X2-DB-05`, `X2-DB-06`, `X2-DB-08`, `X2-DB-09`, `X2-DB-11` Admin arbitration/settlement | **Approved** *(PR #67 @ `317cc0d`, 28/11/2026)* |
