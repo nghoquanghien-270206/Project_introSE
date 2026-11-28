@@ -22,8 +22,8 @@ export async function middleware(request: NextRequest) {
     });
     try {
       const { data } = await supabase.auth.getUser();
-      authenticated = Boolean(data.user);
-      if (data.user) {
+      authenticated = Boolean(data.user && data.user.email_confirmed_at);
+      if (authenticated && data.user) {
         const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", data.user.id).single();
         admin = profile?.is_admin === true;
       }
