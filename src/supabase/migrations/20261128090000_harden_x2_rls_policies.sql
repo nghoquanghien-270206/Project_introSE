@@ -568,14 +568,22 @@ create policy schedule_reports_selected_tutor_insert on public.schedule_reports
     )
   );
 
--- Narrow Tutor-side brokerage fee, deposit & payout tables strictly to Tutor + Admin (never Learner)
+-- Narrow Tutor-side brokerage fee, deposit & payout tables strictly to verified Tutor in Tutor Mode + Admin
 drop policy if exists obligations_participant_or_admin_select on public.payment_obligations;
 drop policy if exists obligations_tutor_or_admin_select on public.payment_obligations;
 create policy obligations_tutor_or_admin_select on public.payment_obligations
   for select to authenticated using (
-    exists (
-      select 1 from public.class_engagements ce
-      where ce.id = engagement_id and ce.tutor_id = (select auth.uid())
+    (
+      exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid())
+          and p.is_tutor = true
+          and p.active_role = 'tutor'
+      )
+      and exists (
+        select 1 from public.class_engagements ce
+        where ce.id = engagement_id and ce.tutor_id = (select auth.uid())
+      )
     )
     or public.is_current_user_admin()
   );
@@ -584,11 +592,19 @@ drop policy if exists sessions_participant_or_admin_select on public.payment_ses
 drop policy if exists sessions_tutor_or_admin_select on public.payment_sessions;
 create policy sessions_tutor_or_admin_select on public.payment_sessions
   for select to authenticated using (
-    exists (
-      select 1
-      from public.payment_obligations po
-      join public.class_engagements ce on ce.id = po.engagement_id
-      where po.id = obligation_id and ce.tutor_id = (select auth.uid())
+    (
+      exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid())
+          and p.is_tutor = true
+          and p.active_role = 'tutor'
+      )
+      and exists (
+        select 1
+        from public.payment_obligations po
+        join public.class_engagements ce on ce.id = po.engagement_id
+        where po.id = obligation_id and ce.tutor_id = (select auth.uid())
+      )
     )
     or public.is_current_user_admin()
   );
@@ -597,11 +613,19 @@ drop policy if exists ledger_participant_or_admin_select on public.payment_ledge
 drop policy if exists ledger_tutor_or_admin_select on public.payment_ledger;
 create policy ledger_tutor_or_admin_select on public.payment_ledger
   for select to authenticated using (
-    exists (
-      select 1
-      from public.payment_obligations po
-      join public.class_engagements ce on ce.id = po.engagement_id
-      where po.id = obligation_id and ce.tutor_id = (select auth.uid())
+    (
+      exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid())
+          and p.is_tutor = true
+          and p.active_role = 'tutor'
+      )
+      and exists (
+        select 1
+        from public.payment_obligations po
+        join public.class_engagements ce on ce.id = po.engagement_id
+        where po.id = obligation_id and ce.tutor_id = (select auth.uid())
+      )
     )
     or public.is_current_user_admin()
   );
@@ -610,9 +634,17 @@ drop policy if exists deposit_refunds_participant_or_admin_select on public.depo
 drop policy if exists deposit_refunds_tutor_or_admin_select on public.deposit_refunds;
 create policy deposit_refunds_tutor_or_admin_select on public.deposit_refunds
   for select to authenticated using (
-    exists (
-      select 1 from public.class_engagements ce
-      where ce.id = engagement_id and ce.tutor_id = (select auth.uid())
+    (
+      exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid())
+          and p.is_tutor = true
+          and p.active_role = 'tutor'
+      )
+      and exists (
+        select 1 from public.class_engagements ce
+        where ce.id = engagement_id and ce.tutor_id = (select auth.uid())
+      )
     )
     or public.is_current_user_admin()
   );
@@ -621,12 +653,20 @@ drop policy if exists payouts_participant_or_admin_select on public.payouts;
 drop policy if exists payouts_tutor_or_admin_select on public.payouts;
 create policy payouts_tutor_or_admin_select on public.payouts
   for select to authenticated using (
-    exists (
-      select 1
-      from public.arbitration_decisions ad
-      join public.support_tickets st on st.id = ad.ticket_id
-      join public.class_engagements ce on ce.id = st.engagement_id
-      where ad.id = decision_id and ce.tutor_id = (select auth.uid())
+    (
+      exists (
+        select 1 from public.profiles p
+        where p.id = (select auth.uid())
+          and p.is_tutor = true
+          and p.active_role = 'tutor'
+      )
+      and exists (
+        select 1
+        from public.arbitration_decisions ad
+        join public.support_tickets st on st.id = ad.ticket_id
+        join public.class_engagements ce on ce.id = st.engagement_id
+        where ad.id = decision_id and ce.tutor_id = (select auth.uid())
+      )
     )
     or public.is_current_user_admin()
   );

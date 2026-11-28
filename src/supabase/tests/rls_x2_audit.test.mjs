@@ -841,15 +841,48 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     );
     state.payoutId = payRes.rows[0].id;
 
-    // Payouts visible to Tutor & Admin, HIDDEN from Learner
-    const learnerPayouts = await asRole(db, "authenticated", ACTORS.learner, () =>
-      db.query("select id from public.payouts"),
+    // Payouts + all 4 brokerage/deposit tables: visible in Tutor Mode & to Admin; HIDDEN from Learner and from same Tutor in Learner Mode
+    const financialTables = [
+      "payment_obligations",
+      "payment_sessions",
+      "payment_ledger",
+      "deposit_refunds",
+      "payouts",
+    ];
+    for (const tbl of financialTables) {
+      const learnerRows = await asRole(db, "authenticated", ACTORS.learner, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(learnerRows.rows.length, 0, `Learner should see 0 rows in ${tbl}`);
+
+      const tutorModeRows = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(tutorModeRows.rows.length, 1, `Verified tutor in tutor mode should see 1 row in ${tbl}`);
+
+      const adminRows = await asRole(db, "authenticated", ACTORS.admin, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(adminRows.rows.length, 1, `Admin should see 1 row in ${tbl}`);
+    }
+
+    // Same tutor account switches active_role -> 'learner': MUST see 0 rows across all 5 financial tables
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutor]),
     );
-    assert.equal(learnerPayouts.rows.length, 0);
-    const tutorPayouts = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select id from public.payouts"),
+    for (const tbl of financialTables) {
+      const tutorInLearnerMode = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(
+        tutorInLearnerMode.rows.length,
+        0,
+        `Same tutor switched to learner mode must see 0 rows in ${tbl}`,
+      );
+    }
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]),
     );
-    assert.equal(tutorPayouts.rows.length, 1);
 
     // Admin marks ticket resolved -> Tutor & Learner DENIED attaching late evidence!
     await asRole(db, "authenticated", ACTORS.admin, () =>
@@ -885,6 +918,29 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
       db.query("select full_address from public.get_released_engagement_contact($1)", [state.engagementId]),
     );
     assert.equal(adminContact.rows.length, 1);
+
+    // Same tutor account after suspension (auto-syncs is_tutor = false, active_role = 'learner'):
+    // MUST see 0 rows across all 5 financial tables, while Admin still sees all rows!
+    await asRole(db, "service_role", null, () =>
+      db.query("update public.tutor_profiles set verification_status = 'suspended' where account_id = $1", [
+        ACTORS.tutor,
+      ]),
+    );
+    for (const tbl of financialTables) {
+      const suspendedTutorRows = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(
+        suspendedTutorRows.rows.length,
+        0,
+        `Same tutor after suspension must see 0 rows in ${tbl}`,
+      );
+
+      const adminStillReads = await asRole(db, "authenticated", ACTORS.admin, () =>
+        db.query(`select id from public.${tbl}`),
+      );
+      assert.equal(adminStillReads.rows.length, 1, `Admin must still see 1 row in ${tbl} after tutor suspension`);
+    }
   });
 
   await t.test("6. Service-role-only internal tables (email_notifications & tuition_request_events)", async () => {
