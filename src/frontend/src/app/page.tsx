@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -211,8 +211,9 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 }
 
 function HomeContent() {
+  const router = useRouter();
   const query = useSearchParams();
-  const { user, profile, mode } = useAuth();
+  const { user, profile, mode, isLoading } = useAuth();
   const signedIn = Boolean(user || profile);
   const isTutorMode = mode === "tutor";
 
@@ -232,6 +233,7 @@ function HomeContent() {
   // Modals state
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalAction, setAuthModalAction] = useState<string>("");
+  const [authModalDestination, setAuthModalDestination] = useState<string>("/");
 
   // Tutor Onboarding Modal state
   const [showTutorOnboardModal, setShowTutorOnboardModal] = useState<boolean>(false);
@@ -265,13 +267,61 @@ function HomeContent() {
   const [newClassBio, setNewClassBio] = useState("");
 
   const [applyingClass, setApplyingClass] = useState<ClassItem | null>(null);
+  const [pendingApplyClass, setPendingApplyClass] = useState<ClassItem | null>(null);
   const [applySuccess, setApplySuccess] = useState<boolean>(false);
+
+  const clearActionParams = useCallback(() => {
+    const nextParams = new URLSearchParams(query.toString());
+    nextParams.delete("action");
+    nextParams.delete("tutorId");
+    nextParams.delete("classId");
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `/?${nextQuery}` : "/", { scroll: false });
+  }, [query, router]);
 
   useEffect(() => {
     const view = query.get("view");
     if (view === "tutors" || view === "classes") setActiveTab(view);
     else setActiveTab(isTutorMode ? "classes" : "tutors");
   }, [query, isTutorMode]);
+
+  useEffect(() => {
+    if (isLoading || !signedIn || !profile) return;
+    const action = query.get("action");
+    if (!action) return;
+
+    if (action === "post-class") {
+      setShowPostClassModal(true);
+      clearActionParams();
+    } else if (action === "tutor-onboard") {
+      setShowTutorOnboardModal(true);
+      clearActionParams();
+    } else if (action === "book-trial") {
+      const tutorId = query.get("tutorId");
+      const found = tutors.find((t) => t.id === tutorId);
+      if (found) {
+        setBookingTutor(found);
+        setBookingSlot(found.slots[0] || "");
+      }
+      clearActionParams();
+    } else if (action === "apply-class") {
+      setActiveTab("classes");
+      const classId = query.get("classId");
+      const found = classes.find((c) => c.id === classId);
+      if (!found) {
+        setPendingApplyClass(null);
+        clearActionParams();
+      } else if (isTutorMode) {
+        setPendingApplyClass(null);
+        setApplyingClass(found);
+        clearActionParams();
+      } else {
+        setPendingApplyClass(found);
+      }
+    } else {
+      clearActionParams();
+    }
+  }, [isLoading, signedIn, profile, query, isTutorMode, tutors, classes, clearActionParams]);
 
   // Currency formatter
   const formatMoney = (val: number) =>
@@ -294,9 +344,14 @@ function HomeContent() {
     return true;
   });
 
-  const handleActionClick = (actionName: string, callback?: () => void) => {
+  const handleActionClick = (
+    actionName: string,
+    destination: string = "/",
+    callback?: () => void
+  ) => {
     if (!signedIn) {
       setAuthModalAction(actionName);
+      setAuthModalDestination(destination);
       setShowAuthModal(true);
     } else if (callback) {
       callback();
@@ -383,8 +438,10 @@ function HomeContent() {
             <button
               type="button"
               onClick={() =>
-                handleActionClick("đăng yêu cầu học", () =>
-                  setShowPostClassModal(true)
+                handleActionClick(
+                  "đăng yêu cầu học",
+                  "/?action=post-class",
+                  () => setShowPostClassModal(true)
                 )
               }
               className="px-6 py-2.5 rounded-full bg-[#214aa5] text-white font-bold text-sm sm:text-base hover:bg-[#16387d] transition-colors shadow-sm inline-flex items-center gap-2"
@@ -395,8 +452,10 @@ function HomeContent() {
             <button
               type="button"
               onClick={() =>
-                handleActionClick("đăng ký làm gia sư", () =>
-                  setShowTutorOnboardModal(true)
+                handleActionClick(
+                  "đăng ký làm gia sư",
+                  "/?action=tutor-onboard",
+                  () => setShowTutorOnboardModal(true)
                 )
               }
               className="px-6 py-2.5 rounded-full border border-[#d5bf87] bg-white text-ink font-bold text-sm sm:text-base hover:bg-[#f3eae0] transition-colors inline-flex items-center gap-2"
@@ -687,10 +746,14 @@ function HomeContent() {
                         <button
                           type="button"
                           onClick={() =>
-                            handleActionClick("đặt lịch học thử", () => {
-                              setBookingTutor(t);
-                              setBookingSlot(t.slots[0]);
-                            })
+                            handleActionClick(
+                              "đặt lịch học thử",
+                              `/?action=book-trial&tutorId=${encodeURIComponent(t.id)}`,
+                              () => {
+                                setBookingTutor(t);
+                                setBookingSlot(t.slots[0]);
+                              }
+                            )
                           }
                           className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
                         >
@@ -705,6 +768,26 @@ function HomeContent() {
           </div>
         ) : (
           <div>
+            {pendingApplyClass && !isTutorMode && (
+              <div
+                role="status"
+                className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#d5bf87] bg-[#fbf4e8] px-4 py-3 text-xs text-ink"
+              >
+                <p className="leading-relaxed">
+                  Bạn đang chọn ứng tuyển lớp <strong>{pendingApplyClass.name}</strong>. Hãy chuyển sang chế độ Gia sư ở thanh điều hướng phía trên để mở biểu mẫu ứng tuyển.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingApplyClass(null);
+                    clearActionParams();
+                  }}
+                  className="self-start sm:self-auto shrink-0 px-3 py-1.5 rounded-lg border border-[#d5bf87] bg-white text-ink font-bold text-xs hover:bg-[#f3eae0] transition-colors"
+                >
+                  Hủy
+                </button>
+              </div>
+            )}
             {filteredClasses.length === 0 ? (
               <div className="bg-white rounded-2xl p-10 text-center border border-[#ded6ca] space-y-3">
                 <p className="text-sm font-semibold text-ink">
@@ -786,9 +869,13 @@ function HomeContent() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleActionClick("ứng tuyển nhận lớp", () => {
-                                alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
-                              })
+                              handleActionClick(
+                                "ứng tuyển nhận lớp",
+                                `/?view=classes&action=apply-class&classId=${encodeURIComponent(c.id)}#market`,
+                                () => {
+                                  alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
+                                }
+                              )
                             }
                             className="px-3.5 py-1.5 rounded-lg border border-[#ded6ca] text-ink font-semibold text-xs hover:bg-[#f3eae0] transition-colors"
                           >
@@ -807,7 +894,13 @@ function HomeContent() {
 
       {/* --- MODALS & DIALOGS --- */}
 
-      {showAuthModal && <SignInRequired action={authModalAction.toLocaleLowerCase('vi')} next={window.location.pathname + window.location.search + window.location.hash} onClose={() => setShowAuthModal(false)} />}
+      {showAuthModal && (
+        <SignInRequired
+          action={authModalAction.toLocaleLowerCase("vi")}
+          next={authModalDestination}
+          onClose={() => setShowAuthModal(false)}
+        />
+      )}
 
       {/* 2. Đặt lịch học thử Modal (Learner Mode) */}
       {bookingTutor && (

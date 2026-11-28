@@ -8,6 +8,7 @@ export async function middleware(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let authenticated = false;
   let admin = false;
+
   if (url && key) {
     const supabase = createServerClient(url, key, {
       cookies: {
@@ -21,8 +22,8 @@ export async function middleware(request: NextRequest) {
     });
     try {
       const { data } = await supabase.auth.getUser();
-      authenticated = Boolean(data.user);
-      if (data.user) {
+      authenticated = Boolean(data.user && data.user.email_confirmed_at);
+      if (authenticated && data.user) {
         const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", data.user.id).single();
         admin = profile?.is_admin === true;
       }
@@ -35,15 +36,35 @@ export async function middleware(request: NextRequest) {
       admin = authenticated && profile.is_admin === true;
     } catch { /* Ignore invalid demo state. */ }
   }
-  if (authenticated && ["/sign-in", "/register"].includes(request.nextUrl.pathname)) {
+
+  const pathname = request.nextUrl.pathname;
+
+  // 1. Chặn khách chưa đăng nhập truy cập /account/* -> redirect 307 về /sign-in?next=...
+  if (!authenticated && (pathname === "/account" || pathname.startsWith("/account/"))) {
+    const nextParam = encodeURIComponent(pathname + request.nextUrl.search);
+    const destination = new URL(`/sign-in?next=${nextParam}`, request.url);
+    const redirect = NextResponse.redirect(destination);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
+  // 2. Chặn người dùng không có quyền admin truy cập /admin/* -> redirect 307 về /.
+  if ((!authenticated || !admin) && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+    const destination = new URL("/", request.url);
+    const redirect = NextResponse.redirect(destination);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
+  // 3. Giữ nguyên redirect khi user đã đăng nhập vào /sign-in hoặc /register
+  if (authenticated && ["/sign-in", "/register"].includes(pathname)) {
     const next = request.nextUrl.searchParams.get("next");
     const destination = new URL(next ? safeReturnPath(next) : admin ? "/admin" : "/", request.url);
     const redirect = NextResponse.redirect(destination);
-    response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
-  // PrivateArea renders the shared sign-in prompt without exposing private content.
-  // API/RLS authorization remains independent of this navigation middleware.
+
   return response;
 }
 
