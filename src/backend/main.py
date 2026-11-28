@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.auth import router as auth_router
+from routers.tutor_profiles import router as tutor_profiles_router
 from routers.insurance import router as insurance_router
 from routers.schedule_report import router as schedule_report_router
 from routers.ai_assistant import router as ai_assistant_router
@@ -72,6 +73,7 @@ app.add_middleware(
 
 # Feature Routers
 app.include_router(auth_router)
+app.include_router(tutor_profiles_router)
 app.include_router(insurance_router)
 app.include_router(schedule_report_router)
 app.include_router(ai_assistant_router)
