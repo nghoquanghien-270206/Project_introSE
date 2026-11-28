@@ -2,7 +2,7 @@
 
 Author: Ức Nguyễn Anh Võ. Updated 27/11/2026.
 
-Requires the reviewed PR32 backend contract (`64052d6`) and final X1 schema from PR63. Set `NEXT_PUBLIC_API_BASE_URL` to FastAPI and configure the existing Supabase public Auth variables. FastAPI must allow this frontend origin. No service key is used by this frontend.
+Requires the PR32 backend contract updated after the 28/11 review and final X1 schema merged through PR63. Search uses `/api/tutor-search` and `/api/tutor-search/{account_id}`; PR68 owns `/api/tutors/{profile_id}`. Historical incomplete estimates display as unknown. Set `NEXT_PUBLIC_API_BASE_URL` to FastAPI and configure the existing Supabase public Auth variables. FastAPI must allow this frontend origin. No service key is used by this frontend.
 
 See [feature contract](../specs/003-tuition-requests/spec.md) for routes, retry rules, privacy boundaries and pending integrations. This change does not deploy or modify the shared database.
 

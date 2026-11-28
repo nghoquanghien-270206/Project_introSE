@@ -14,7 +14,7 @@ function Search() {
     total: number;
     page: number;
     limit: number;
-  }>(`/api/tutors/search?${search}`);
+  }>(`/api/tutor-search?${search}`);
   const move = (page: number) => {
     const p = new URLSearchParams(search);
     p.set("page", String(page));
@@ -173,7 +173,7 @@ function Details({ id }: { id: string }) {
     /^\/requests\/[a-f0-9-]+$/i.test(back)
       ? back
       : "/tutors";
-  const resource = useResource<Tutor>(`/api/tutors/${id}`);
+  const resource = useResource<Tutor>(`/api/tutor-search/${id}`);
   const t = resource.data;
   return (
     <section className="py-8 max-w-[900px] mx-auto space-y-5">

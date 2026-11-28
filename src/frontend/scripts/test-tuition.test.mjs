@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateDraft, estimate, api, ApiError } from "../src/lib/tuition.ts";
+import { validateDraft, estimate, api, ApiError, money } from "../src/lib/tuition.ts";
+
+test("missing historical estimate is unknown rather than zero tuition", () => {
+  assert.equal(money(null), "Chưa xác định");
+  assert.notEqual(money(0), "Chưa xác định");
+});
 const base = () => ({
   publication_key: "55555555-5555-4555-8555-555555555555",
   title: "English for adults",

@@ -23,7 +23,7 @@ export type Tuition = {
   session_minutes: number | null;
   slots: Slot[];
   status: string;
-  monthly_estimate: string | number;
+  monthly_estimate: string | number | null;
   full_address?: string;
   publication_key?: string;
   closure_reason?: string;
@@ -94,8 +94,8 @@ export const levelName = (v: string) =>
     : v === "university"
       ? "Đại học"
       : "Khác · Người đi làm / Học bổ sung";
-export const money = (v: string | number) =>
-  new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
+export const money = (v: string | number | null) =>
+  v === null ? "Chưa xác định" : new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     Number(v),
   );
 export const statusName = (v: string) =>

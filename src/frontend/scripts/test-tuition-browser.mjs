@@ -64,9 +64,9 @@ try {
     if (req.method() === "POST") posts++;
     assert.equal(req.headers().authorization, undefined);
     const path = new URL(req.url()).pathname;
-    let data = path.includes("/tutors/search")
+    let data = path === "/api/tutor-search"
       ? { items: [tutor], total: 1, page: 1, limit: 10 }
-      : path.includes("/tutors/")
+      : path.startsWith("/api/tutor-search/")
         ? tutor
         : path.endsWith(id)
           ? row
