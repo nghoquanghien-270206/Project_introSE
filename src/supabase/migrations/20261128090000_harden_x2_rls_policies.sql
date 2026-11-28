@@ -24,7 +24,7 @@ $$;
 revoke all on function public.is_current_user_admin() from public, anon, authenticated;
 grant execute on function public.is_current_user_admin() to authenticated, service_role;
 
-create or replace function public.is_credential_storage_path_finalized(
+create or replace function public.is_credential_storage_path_referenced(
   p_bucket text,
   p_path text
 ) returns boolean
@@ -36,19 +36,13 @@ as $$
   select exists (
     select 1
     from public.tutor_credentials tc
-    left join public.tutor_applications ta on ta.id = tc.application_id
-    left join public.tutor_profile_revisions trv on trv.id = tc.revision_id
     where tc.storage_bucket = p_bucket
       and tc.storage_path = p_path
-      and (
-        (ta.id is not null and ta.status <> 'pending')
-        or (trv.id is not null and trv.status <> 'pending')
-      )
   )
 $$;
 
-revoke all on function public.is_credential_storage_path_finalized(text, text) from public, anon, authenticated;
-grant execute on function public.is_credential_storage_path_finalized(text, text) to authenticated, service_role;
+revoke all on function public.is_credential_storage_path_referenced(text, text) from public, anon, authenticated;
+grant execute on function public.is_credential_storage_path_referenced(text, text) to authenticated, service_role;
 
 create or replace function public.is_insurance_storage_path_referenced(
   p_path text
@@ -190,37 +184,105 @@ create policy tutor_credentials_owner_update_pending on public.tutor_credentials
     )
   );
 
-create or replace function public.bump_revision_version_on_credential_change() returns trigger
+-- Serialize credential INSERT/UPDATE against concurrent Admin approve/reject RPCs by locking
+-- the parent application or revision row FOR UPDATE BEFORE statement completion, rejecting any
+-- finalized parent (raising exception -> rollback), and atomically bumping review_version.
+drop trigger if exists trg_tutor_credentials_bump_revision_version on public.tutor_credentials;
+drop function if exists public.bump_revision_version_on_credential_change();
+
+create or replace function public.guard_and_bump_parent_on_credential_change() returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_parent_status text;
+  v_profile_status text;
 begin
-  if new.revision_id is not null
-     and (tg_op = 'INSERT' or new.is_active is distinct from old.is_active) then
-    update public.tutor_profile_revisions
-    set updated_at = now()
-    where id = new.revision_id
-      and status = 'pending';
+  if tg_op = 'UPDATE' then
+    if new.application_id is distinct from old.application_id
+       or new.revision_id is distinct from old.revision_id
+       or new.account_id is distinct from old.account_id then
+      raise exception 'Cannot reassign tutor credential parent or account';
+    end if;
   end if;
-  return null;
+
+  if new.revision_id is not null then
+    select trv.status, tp.verification_status
+      into v_parent_status, v_profile_status
+    from public.tutor_profile_revisions trv
+    join public.tutor_profiles tp on tp.id = trv.tutor_profile_id
+    where trv.id = new.revision_id
+      and trv.account_id = new.account_id
+    for update of trv;
+
+    if not found or v_parent_status is distinct from 'pending' then
+      raise exception 'Cannot modify credentials for a finalized or missing tutor profile revision';
+    end if;
+
+    if v_profile_status is distinct from 'verified' then
+      raise exception 'Cannot modify revision credentials for a suspended or unverified tutor profile';
+    end if;
+
+    if tg_op = 'INSERT' or new.is_active is distinct from old.is_active then
+      update public.tutor_profile_revisions
+      set updated_at = now()
+      where id = new.revision_id
+        and status = 'pending';
+
+      if not found then
+        raise exception 'Cannot modify credentials for a finalized tutor profile revision';
+      end if;
+    end if;
+  elsif new.application_id is not null then
+    select ta.status
+      into v_parent_status
+    from public.tutor_applications ta
+    where ta.id = new.application_id
+      and ta.account_id = new.account_id
+    for update;
+
+    if not found or v_parent_status is distinct from 'pending' then
+      raise exception 'Cannot modify credentials for a finalized or missing tutor application';
+    end if;
+
+    if tg_op = 'INSERT' or new.is_active is distinct from old.is_active then
+      update public.tutor_applications
+      set review_version = review_version + 1,
+          updated_at = now()
+      where id = new.application_id
+        and status = 'pending';
+
+      if not found then
+        raise exception 'Cannot modify credentials for a finalized tutor application';
+      end if;
+    end if;
+  end if;
+
+  return new;
 end $$;
 
-revoke all on function public.bump_revision_version_on_credential_change() from public, anon, authenticated;
+revoke all on function public.guard_and_bump_parent_on_credential_change() from public, anon, authenticated;
 
-drop trigger if exists trg_tutor_credentials_bump_revision_version on public.tutor_credentials;
-create trigger trg_tutor_credentials_bump_revision_version
-  after insert or update of is_active on public.tutor_credentials
-  for each row execute function public.bump_revision_version_on_credential_change();
+drop trigger if exists trg_tutor_credentials_guard_and_bump_parent on public.tutor_credentials;
+create trigger trg_tutor_credentials_guard_and_bump_parent
+  before insert or update on public.tutor_credentials
+  for each row execute function public.guard_and_bump_parent_on_credential_change();
 
+-- Safe Storage DELETE on tutor-credentials: only allow deleting unreferenced (orphan) uploads.
+-- Referenced credentials (pending or finalized) cannot be deleted directly from Storage and
+-- must go through controlled metadata deactivation (UPDATE is_active = false -> review_version bump).
 drop policy if exists "Tutors delete unfinalized own credentials" on storage.objects;
-create policy "Tutors delete unfinalized own credentials"
+drop policy if exists "Tutors delete unreferenced own credentials" on storage.objects;
+drop function if exists public.is_credential_storage_path_finalized(text, text);
+
+create policy "Tutors delete unreferenced own credentials"
 on storage.objects for delete
 to authenticated
 using (
   bucket_id = 'tutor-credentials'
   and name like (select auth.uid())::text || '/%'
-  and not public.is_credential_storage_path_finalized('tutor-credentials', name)
+  and not public.is_credential_storage_path_referenced('tutor-credentials', name)
 );
 
 -- ============================================================================
@@ -353,6 +415,17 @@ drop trigger if exists trg_tutor_profiles_sync_suspension on public.tutor_profil
 create trigger trg_tutor_profiles_sync_suspension
   after insert or update of verification_status on public.tutor_profiles
   for each row execute function public.sync_tutor_suspension_to_profile();
+
+-- Backfill any tutors already marked 'suspended' prior to Migration 7 so profiles.is_tutor
+-- and active_role immediately converge with tutor_profiles.verification_status.
+update public.profiles p
+set
+  is_tutor = false,
+  active_role = 'learner'
+from public.tutor_profiles tp
+where tp.account_id = p.id
+  and tp.verification_status = 'suspended'
+  and (p.is_tutor = true or p.active_role <> 'learner');
 
 -- Harden approve_tutor_profile_revision() to block approving revisions for suspended tutor profiles
 create or replace function public.approve_tutor_profile_revision(
@@ -824,3 +897,82 @@ using (
   and name like (select auth.uid())::text || '/%'
   and not public.is_insurance_storage_path_referenced(name)
 );
+
+-- Harden UC-11 tutor_schedule_overview: enforce verified Tutor Mode (is_tutor = true,
+-- active_role = 'tutor', tutor_profiles.verification_status = 'verified') per UC-11 spec.
+create or replace view public.tutor_schedule_overview
+with (security_invoker = false, security_barrier = true) as
+select
+  ce.id as engagement_id,
+  ce.tuition_request_id,
+  ce.selected_application_id,
+  ce.tutor_id,
+  ce.learner_id,
+  lp.display_name as learner_display_name,
+  tr.title as class_title,
+  tr.subject,
+  tr.learning_mode,
+  tr.schedule_type,
+  ce.sessions_per_week,
+  ce.session_duration_minutes as session_minutes,
+  ce.status as engagement_status,
+  ce.payment_plan,
+  ce.commission_rate,
+  ce.official_start_date,
+  ce.contact_released_at,
+  sr.id as schedule_report_id,
+  sr.report_kind,
+  sr.weekly_weekdays,
+  sr.weekly_slots,
+  sr.first_trial_start_at,
+  sr.first_trial_end_at,
+  sr.reported_at as schedule_reported_at,
+  coalesce(av.request_availability_slots, '[]'::jsonb) as request_availability_slots,
+  tr.grade
+from public.class_engagements ce
+join public.tuition_requests tr
+  on tr.id = ce.tuition_request_id
+ and tr.user_id = ce.learner_id
+join public.class_applications ca
+  on ca.id = ce.selected_application_id
+ and ca.request_id = ce.tuition_request_id
+ and ca.tutor_id = ce.tutor_id
+join public.profiles lp on lp.id = tr.user_id
+left join lateral (
+  select r.*
+  from public.schedule_reports r
+  where r.engagement_id = ce.id and r.status = 'submitted'
+  order by r.reported_at desc, r.created_at desc, r.id desc
+  limit 1
+) sr on true
+left join lateral (
+  select jsonb_agg(
+    jsonb_build_object(
+      'day_of_week', s.day_of_week,
+      'start_time', to_char(s.start_time, 'HH24:MI'),
+      'end_time', to_char(s.end_time, 'HH24:MI')
+    )
+    order by
+      array_position(
+        array['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+        s.day_of_week
+      ),
+      s.start_time,
+      s.end_time
+  ) as request_availability_slots
+  from public.availability_slots s
+  where s.request_id = tr.id
+) av on true
+where ca.tutor_id = (select auth.uid())
+  and exists (
+    select 1
+    from public.profiles tp_self
+    join public.tutor_profiles tp on tp.account_id = tp_self.id
+    where tp_self.id = (select auth.uid())
+      and tp_self.is_tutor = true
+      and tp_self.active_role = 'tutor'
+      and tp.verification_status = 'verified'
+  );
+
+revoke all on public.tutor_schedule_overview from public, anon, authenticated;
+grant select on public.tutor_schedule_overview to authenticated;

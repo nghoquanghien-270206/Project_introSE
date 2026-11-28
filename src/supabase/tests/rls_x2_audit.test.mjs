@@ -67,7 +67,7 @@ async function expectDenied(db, role, userId, sql, params = [], pattern = /permi
   );
 }
 
-async function bootstrapDatabase() {
+async function bootstrapDatabase(migrationFiles = MIGRATION_FILES) {
   const db = new PGlite();
 
   await db.exec(`
@@ -113,7 +113,7 @@ async function bootstrapDatabase() {
     grant select on storage.buckets to anon, authenticated, service_role;
   `);
 
-  for (const file of MIGRATION_FILES) {
+  for (const file of migrationFiles) {
     const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
     await db.exec(sql);
   }
@@ -270,21 +270,43 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         [ACTORS.tutor, state.tutorAppId, finalizedPath],
       );
       state.appCredId = cred.rows[0].id;
+
+      // Prove parent application row was locked & version-bumped in the SAME uncommitted transaction
+      const txLock = await db.query(
+        "select (pg_current_xact_id()::text) as xid, xmax::text as row_xmax, review_version from public.tutor_applications where id = $1",
+        [state.tutorAppId],
+      );
+      assert.equal(txLock.rows[0].row_xmax, txLock.rows[0].xid);
+      assert.equal(txLock.rows[0].review_version, 2);
     });
 
-    // While pending, owner can toggle is_active and delete unfinalized object
+    // While pending: owner can toggle is_active (bumping review_version 2 -> 3 -> 4),
+    // CAN delete unreferenced orphan draft, and is DENIED deleting referenced storage object directly!
     await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query("update public.tutor_credentials set is_active = false where id = $1", [state.appCredId]),
     );
     await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query("update public.tutor_credentials set is_active = true where id = $1", [state.appCredId]),
     );
+    const appVerAfterToggle = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select review_version from public.tutor_applications where id = $1", [state.tutorAppId]),
+    );
+    assert.equal(appVerAfterToggle.rows[0].review_version, 4);
+
     const delDraft = await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query("delete from storage.objects where bucket_id = 'tutor-credentials' and name = $1 returning id", [
         draftPath,
       ]),
     );
     assert.equal(delDraft.rows.length, 1);
+
+    // Even while application is STILL pending, directly deleting a referenced credential file is DENIED
+    const delPendingReferenced = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("delete from storage.objects where bucket_id = 'tutor-credentials' and name = $1 returning id", [
+        finalizedPath,
+      ]),
+    );
+    assert.equal(delPendingReferenced.rows.length, 0);
 
     // Other user cannot see tutor application or credentials or storage object
     const otherApps = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
@@ -301,19 +323,28 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
       db,
       "authenticated",
       ACTORS.tutor,
-      "select public.approve_tutor_application($1, 1, gen_random_uuid())",
+      "select public.approve_tutor_application($1, 4, gen_random_uuid())",
       [state.tutorAppId],
       /Admin privileges required/i,
     );
 
-    // Admin (User JWT) views credentials and approves tutor application atomically
+    // Admin (User JWT) views credentials; stale review_version=1 MUST fail with conflict!
     const adminObjs = await asRole(db, "authenticated", ACTORS.admin, () =>
       db.query("select id from storage.objects where bucket_id = 'tutor-credentials'"),
     );
     assert.equal(adminObjs.rows.length, 1);
 
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.admin,
+      "select public.approve_tutor_application($1, 1, gen_random_uuid())",
+      [state.tutorAppId],
+      /Application review_version conflict/i,
+    );
+
     const profRes = await asRole(db, "authenticated", ACTORS.admin, () =>
-      db.query("select public.approve_tutor_application($1, 1, gen_random_uuid()) as id", [state.tutorAppId]),
+      db.query("select public.approve_tutor_application($1, 4, gen_random_uuid()) as id", [state.tutorAppId]),
     );
     state.tutorProfileId = profRes.rows[0].id;
 
@@ -333,6 +364,89 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
       ) values ($1, $2, 'transcript', 'late.pdf', 'application/pdf', 2048, $3)`,
       [ACTORS.tutor, state.tutorAppId, `${ACTORS.tutor}/late.pdf`],
+    );
+
+    // Simulate post-RLS race arrival (service_role bypasses RLS): BEFORE trigger MUST reject & roll back
+    // both INSERT and UPDATE(is_active) against an already-approved application!
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.tutor_credentials (
+        account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'transcript', 'race_after_approve.pdf', 'application/pdf', 2048, $3)`,
+      [ACTORS.tutor, state.tutorAppId, `${ACTORS.tutor}/race_after_approve.pdf`],
+      /Cannot modify credentials for a finalized/i,
+    );
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      "update public.tutor_credentials set is_active = false where id = $1",
+      [state.appCredId],
+      /Cannot modify credentials for a finalized/i,
+    );
+    const approvedCredCount = await db.query(
+      "select count(*)::int as c, bool_and(is_active) as all_active from public.tutor_credentials where application_id = $1",
+      [state.tutorAppId],
+    );
+    assert.equal(approvedCredCount.rows[0].c, 1);
+    assert.equal(approvedCredCount.rows[0].all_active, true);
+
+    // Rejected application race guard: applicant submits, credential bumps version, stale reject conflicts,
+    // final reject succeeds, and post-RLS trigger rejects late INSERT / UPDATE(is_active)!
+    const rejAppRes = await asRole(db, "authenticated", ACTORS.applicant, () =>
+      db.query(
+        `insert into public.tutor_applications (
+          application_code, account_id, declared_full_name, application_phone, application_email,
+          applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+          proposed_hourly_rate_vnd, teaching_formats, teaching_areas, bio, teaching_methods
+        ) values (
+          'APP-X2-REJ-001', $1, 'Applicant Reject Test', '0906665555', 'applicant@tutorbridge.test',
+          'student', 'HCMUS', 'Year 1', array['Toan'], array['grade_10'],
+          150000, array['online'], array[]::text[], 'Bio', 'Methods'
+        ) returning id`,
+        [ACTORS.applicant],
+      ),
+    );
+    const rejAppCred = await asRole(db, "authenticated", ACTORS.applicant, () =>
+      db.query(
+        `insert into public.tutor_credentials (
+          account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
+        ) values ($1, $2, 'cccd_front', 'app_cccd.png', 'image/png', 1024, $3) returning id`,
+        [ACTORS.applicant, rejAppRes.rows[0].id, `${ACTORS.applicant}/app_cccd.png`],
+      ),
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.admin,
+      "select public.reject_tutor_application($1, 1, 'Stale reject', gen_random_uuid())",
+      [rejAppRes.rows[0].id],
+      /Application review_version conflict/i,
+    );
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.reject_tutor_application($1, 2, 'Unclear student ID', gen_random_uuid())", [
+        rejAppRes.rows[0].id,
+      ]),
+    );
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.tutor_credentials (
+        account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'transcript', 'race_after_reject.pdf', 'application/pdf', 1024, $3)`,
+      [ACTORS.applicant, rejAppRes.rows[0].id, `${ACTORS.applicant}/race_after_reject.pdf`],
+      /Cannot modify credentials for a finalized/i,
+    );
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      "update public.tutor_credentials set is_active = false where id = $1",
+      [rejAppCred.rows[0].id],
+      /Cannot modify credentials for a finalized/i,
     );
 
     // AFTER approval: owner DENIED toggling is_active on finalized credential
@@ -423,29 +537,150 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     );
     assert.equal(bump1.rows[0].review_version, 2);
 
-    // Attaching new_subject_proof credential to pending revision auto-bumps review_version 2 -> 3
-    const revCredRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query(
+    // Upload both an orphan draft and a referenced credential for the pending revision
+    const revRefPath = `${ACTORS.tutor}/phys.pdf`;
+    const revOrphanPath = `${ACTORS.tutor}/phys_orphan.pdf`;
+    let revCredId;
+    await asRole(db, "authenticated", ACTORS.tutor, async () => {
+      await db.query("insert into storage.objects (bucket_id, name) values ('tutor-credentials', $1)", [revRefPath]);
+      await db.query("insert into storage.objects (bucket_id, name) values ('tutor-credentials', $1)", [revOrphanPath]);
+
+      // Attaching new_subject_proof credential locks parent revision FOR UPDATE & bumps review_version 2 -> 3
+      const revCredRes = await db.query(
         `insert into public.tutor_credentials (
           account_id, revision_id, category, target_subjects, file_name, mime_type, file_size_bytes, storage_path
         ) values ($1, $2, 'new_subject_proof', array['Vat ly'], 'phys.pdf', 'application/pdf', 4096, $3)
         returning id`,
-        [ACTORS.tutor, state.revisionId, `${ACTORS.tutor}/phys.pdf`],
+        [ACTORS.tutor, state.revisionId, revRefPath],
+      );
+      revCredId = revCredRes.rows[0].id;
+
+      const revTxLock = await db.query(
+        "select (pg_current_xact_id()::text) as xid, xmax::text as row_xmax, review_version from public.tutor_profile_revisions where id = $1",
+        [state.revisionId],
+      );
+      assert.equal(revTxLock.rows[0].row_xmax, revTxLock.rows[0].xid);
+      assert.equal(revTxLock.rows[0].review_version, 3);
+    });
+
+    // Storage DELETE while revision is PENDING: orphan upload ALLOWED, referenced credential DENIED!
+    const delRevOrphan = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("delete from storage.objects where bucket_id = 'tutor-credentials' and name = $1 returning id", [
+        revOrphanPath,
+      ]),
+    );
+    assert.equal(delRevOrphan.rows.length, 1);
+
+    const delPendingRevRef = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("delete from storage.objects where bucket_id = 'tutor-credentials' and name = $1 returning id", [
+        revRefPath,
+      ]),
+    );
+    assert.equal(delPendingRevRef.rows.length, 0);
+
+    // Controlled deactivation (UPDATE is_active = false) locks parent revision & bumps review_version 3 -> 4
+    await asRole(db, "authenticated", ACTORS.tutor, async () => {
+      await db.query("update public.tutor_credentials set is_active = false where id = $1", [revCredId]);
+      const toggleTxLock = await db.query(
+        "select (pg_current_xact_id()::text) as xid, xmax::text as row_xmax, review_version from public.tutor_profile_revisions where id = $1",
+        [state.revisionId],
+      );
+      assert.equal(toggleTxLock.rows[0].row_xmax, toggleTxLock.rows[0].xid);
+      assert.equal(toggleTxLock.rows[0].review_version, 4);
+    });
+
+    // Even after is_active = false, referenced credential file remains protected in Storage for audit trail
+    const delInactiveRevRef = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("delete from storage.objects where bucket_id = 'tutor-credentials' and name = $1 returning id", [
+        revRefPath,
+      ]),
+    );
+    assert.equal(delInactiveRevRef.rows.length, 0);
+
+    // Admin approve/reject with stale review_version = 2 MUST conflict after credential insert/toggle!
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.admin,
+      "select public.approve_tutor_profile_revision($1, 2, gen_random_uuid())",
+      [state.revisionId],
+      /Revision review_version conflict/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.admin,
+      "select public.reject_tutor_profile_revision($1, 2, 'Stale version', gen_random_uuid())",
+      [state.revisionId],
+      /Revision review_version conflict/i,
+    );
+
+    // Admin rejects revision at version 4 -> post-RLS race arrival (service_role) MUST be rejected & rolled back!
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.reject_tutor_profile_revision($1, 4, 'Missing active subject proof', gen_random_uuid())", [
+        state.revisionId,
+      ]),
+    );
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.tutor_credentials (
+        account_id, revision_id, category, target_subjects, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'new_subject_proof', array['Vat ly'], 'race_rej.pdf', 'application/pdf', 2048, $3)`,
+      [ACTORS.tutor, state.revisionId, `${ACTORS.tutor}/race_rej.pdf`],
+      /Cannot modify credentials for a finalized/i,
+    );
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      "update public.tutor_credentials set is_active = true where id = $1",
+      [revCredId],
+      /Cannot modify credentials for a finalized/i,
+    );
+
+    // Create a second revision, attach credential, Admin approves at current version -> post-RLS race rejected!
+    const rev2Res = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query(
+        `insert into public.tutor_profile_revisions (
+          tutor_profile_id, account_id, revision_kind, proposed_subjects, proposed_grade_levels,
+          proposed_bio, proposed_teaching_methods
+        ) values ($1, $2, 'combined', array['Toan','Vat ly'], array['grade_12'], 'Bio v3', 'Method v3')
+        returning id`,
+        [state.tutorProfileId, ACTORS.tutor],
       ),
     );
-    const revVerAfterInsert = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select review_version from public.tutor_profile_revisions where id = $1", [state.revisionId]),
+    const rev2Cred = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query(
+        `insert into public.tutor_credentials (
+          account_id, revision_id, category, target_subjects, file_name, mime_type, file_size_bytes, storage_path
+        ) values ($1, $2, 'new_subject_proof', array['Vat ly'], 'phys_v2.pdf', 'application/pdf', 2048, $3)
+        returning id`,
+        [ACTORS.tutor, rev2Res.rows[0].id, `${ACTORS.tutor}/phys_v2.pdf`],
+      ),
     );
-    assert.equal(revVerAfterInsert.rows[0].review_version, 3);
-
-    // Toggling is_active on pending revision credential auto-bumps review_version 3 -> 4
-    await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("update public.tutor_credentials set is_active = false where id = $1", [revCredRes.rows[0].id]),
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.approve_tutor_profile_revision($1, 2, gen_random_uuid())", [rev2Res.rows[0].id]),
     );
-    const revVerAfterToggle = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select review_version from public.tutor_profile_revisions where id = $1", [state.revisionId]),
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.tutor_credentials (
+        account_id, revision_id, category, target_subjects, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'new_subject_proof', array['Vat ly'], 'race_app.pdf', 'application/pdf', 2048, $3)`,
+      [ACTORS.tutor, rev2Res.rows[0].id, `${ACTORS.tutor}/race_app.pdf`],
+      /Cannot modify credentials for a finalized/i,
     );
-    assert.equal(revVerAfterToggle.rows[0].review_version, 4);
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      "update public.tutor_credentials set is_active = false where id = $1",
+      [rev2Cred.rows[0].id],
+      /Cannot modify credentials for a finalized/i,
+    );
 
     // Payout account creation by tutor + Admin verification via review_tutor_payout_account RPC
     const paRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
@@ -734,12 +969,29 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
       ),
     );
 
-    // UC-11 view tutor_schedule_overview: tutor sees 1, learner sees 0, anon denied
+    // UC-11 view tutor_schedule_overview: verified Tutor Mode sees 1; SAME tutor in Learner Mode sees 0;
+    // separate Learner sees 0; anon denied!
     const tutorSched = await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query("select engagement_id, grade from public.tutor_schedule_overview"),
     );
     assert.equal(tutorSched.rows.length, 1);
     assert.equal(tutorSched.rows[0].grade, "grade_12");
+
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutor]),
+    );
+    const sameTutorLearnerModeSched = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select engagement_id from public.tutor_schedule_overview"),
+    );
+    assert.equal(
+      sameTutorLearnerModeSched.rows.length,
+      0,
+      "Same verified tutor switched to learner mode must see 0 rows in tutor_schedule_overview",
+    );
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]),
+    );
+
     const learnerSched = await asRole(db, "authenticated", ACTORS.learner, () =>
       db.query("select engagement_id from public.tutor_schedule_overview"),
     );
@@ -920,12 +1172,16 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     assert.equal(adminContact.rows.length, 1);
 
     // Same tutor account after suspension (auto-syncs is_tutor = false, active_role = 'learner'):
-    // MUST see 0 rows across all 5 financial tables, while Admin still sees all rows!
+    // MUST see 0 rows across all 5 financial tables AND tutor_schedule_overview, while Admin still sees all financial rows!
     await asRole(db, "service_role", null, () =>
       db.query("update public.tutor_profiles set verification_status = 'suspended' where account_id = $1", [
         ACTORS.tutor,
       ]),
     );
+    const suspendedTutorSched = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select engagement_id from public.tutor_schedule_overview"),
+    );
+    assert.equal(suspendedTutorSched.rows.length, 0, "Same tutor after suspension must see 0 rows in tutor_schedule_overview");
     for (const tbl of financialTables) {
       const suspendedTutorRows = await asRole(db, "authenticated", ACTORS.tutor, () =>
         db.query(`select id from public.${tbl}`),
@@ -962,5 +1218,88 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         [evt.rows[0].id, ACTORS.tutor],
       );
     });
+  });
+
+  await t.test("7. Pre-Migration-7 suspended tutor backfill & Migration 7 idempotency", async () => {
+    const preDb = await bootstrapDatabase(MIGRATION_FILES.slice(0, 6));
+    try {
+      // Create & approve a tutor under Migrations 1..6 (before Migration 7 trigger exists)
+      const preApp = await asRole(preDb, "authenticated", ACTORS.suspendedTutor, () =>
+        preDb.query(
+          `insert into public.tutor_applications (
+            application_code, account_id, declared_full_name, application_phone, application_email,
+            applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+            proposed_hourly_rate_vnd, teaching_formats, teaching_areas, bio, teaching_methods
+          ) values (
+            'APP-PRE-M7-001', $1, 'Pre M7 Suspended', '0905554444', 'suspended@tutorbridge.test',
+            'student', 'HCMUS', 'Year 3', array['Toan'], array['grade_11'],
+            180000, array['online'], array[]::text[], 'Bio', 'Methods'
+          ) returning id`,
+          [ACTORS.suspendedTutor],
+        ),
+      );
+      const preProf = await asRole(preDb, "authenticated", ACTORS.admin, () =>
+        preDb.query("select public.approve_tutor_application($1, 1, gen_random_uuid()) as id", [preApp.rows[0].id]),
+      );
+      await asRole(preDb, "authenticated", ACTORS.suspendedTutor, () =>
+        preDb.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.suspendedTutor]),
+      );
+
+      // Suspend tutor BEFORE Migration 7 -> reproduces drifted state (verification_status='suspended' while is_tutor=true)
+      await asRole(preDb, "service_role", null, () =>
+        preDb.query("update public.tutor_profiles set verification_status = 'suspended' where id = $1", [
+          preProf.rows[0].id,
+        ]),
+      );
+      const drifted = await preDb.query(
+        `select p.is_tutor, p.active_role, tp.verification_status
+         from public.profiles p
+         join public.tutor_profiles tp on tp.account_id = p.id
+         where p.id = $1`,
+        [ACTORS.suspendedTutor],
+      );
+      assert.equal(drifted.rows[0].verification_status, "suspended");
+      assert.equal(drifted.rows[0].is_tutor, true);
+      assert.equal(drifted.rows[0].active_role, "tutor");
+
+      // Apply Migration 7 (and replay a second time to verify idempotency)
+      const m7Sql = fs.readFileSync(path.join(migrationsDir, MIGRATION_FILES[6]), "utf8");
+      await preDb.exec(m7Sql);
+      await preDb.exec(m7Sql);
+
+      // Backfill MUST have synced profiles.is_tutor = false and active_role = 'learner'
+      const fixed = await preDb.query(
+        `select p.is_tutor, p.active_role, tp.verification_status
+         from public.profiles p
+         join public.tutor_profiles tp on tp.account_id = p.id
+         where p.id = $1`,
+        [ACTORS.suspendedTutor],
+      );
+      assert.equal(fixed.rows[0].verification_status, "suspended");
+      assert.equal(fixed.rows[0].is_tutor, false);
+      assert.equal(fixed.rows[0].active_role, "learner");
+
+      // Backfilled suspended tutor cannot switch back to tutor mode or update tutor_profiles
+      await expectDenied(
+        preDb,
+        "authenticated",
+        ACTORS.suspendedTutor,
+        "update public.profiles set active_role = 'tutor' where id = $1",
+        [ACTORS.suspendedTutor],
+        /profiles_authorized_role|violates check constraint|row-level security/i,
+      );
+      const updSuspended = await asRole(preDb, "authenticated", ACTORS.suspendedTutor, () =>
+        preDb.query("update public.tutor_profiles set hourly_rate_vnd = 999000 where id = $1 returning id", [
+          preProf.rows[0].id,
+        ]),
+      );
+      assert.equal(updSuspended.rows.length, 0);
+      const schedSuspended = await asRole(preDb, "authenticated", ACTORS.suspendedTutor, () =>
+        preDb.query("select engagement_id from public.tutor_schedule_overview"),
+      );
+      assert.equal(schedSuspended.rows.length, 0);
+    } finally {
+      await preDb.close();
+    }
   });
 });
