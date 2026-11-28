@@ -44,8 +44,9 @@ flowchart LR
 
     Browser -- "HTTPS: signUp, verifyOtp, signIn, resetPassword" --> SupaAuth
     Browser -- "HTTPS: signInWithOAuth (google)" --> SupaAuth
-    SupaAuth -- "OAuth 2.0 PKCE Consent" --> GoogleOAuth
-    GoogleOAuth -- "Redirect with PKCE code" --> NextServer
+    SupaAuth -- "OAuth 2.0 Consent Redirect" --> GoogleOAuth
+    GoogleOAuth -- "OAuth callback (/auth/v1/callback)" --> SupaAuth
+    SupaAuth -- "Redirect to /auth/callback with PKCE code" --> NextServer
     NextServer -- "exchangeCodeForSession(code) & getUser()" --> SupaAuth
     NextServer -- "Read profiles.is_admin (SSR Guard)" --> SupaDB
 
@@ -69,7 +70,7 @@ flowchart LR
   * Validates Bearer JWT access tokens and confirmed email status (`email_confirmed_at`) on every protected FastAPI endpoint, paired with client-side session-switch (`A -> B`) and generation guards in `accountMutation.ts`.
 * **Data Flow:**
   1. **Browser -> Supabase Auth:** `AuthContext.tsx` invokes `signUp`, `resend`, `verifyOtp`, `signInWithPassword`, `signInWithOAuth`, `resetPasswordForEmail`, `updateUser`, and `signOut` via `@supabase/supabase-js` and `@supabase/ssr`.
-  2. **Next.js `/auth/callback` -> Supabase Auth:** OAuth and recovery callbacks pass `?code=...` to `src/frontend/src/app/auth/callback/route.ts`, which calls `supabase.auth.exchangeCodeForSession(code)` server-side and writes HttpOnly/SameSite session cookies before redirecting.
+  2. **Next.js `/auth/callback` -> Supabase Auth:** OAuth and recovery callbacks pass `?code=...` to `src/frontend/src/app/auth/callback/route.ts`, which calls `supabase.auth.exchangeCodeForSession(code)` server-side and writes Supabase session cookies using the `@supabase/ssr` (`0.5.2`) default options verbatim (`path=/`, `sameSite=lax`, `httpOnly=false` so the browser client and SSR middleware share session state) before redirecting.
   3. **Next.js Middleware -> Supabase Auth:** Every matched request constructs `createServerClient` from cookies and calls `supabase.auth.getUser()` (failing closed on error).
   4. **FastAPI -> Supabase Auth:** `dependencies/auth.py` (`get_auth_context`) calls `GET {SUPABASE_URL}/auth/v1/user` over a shared `httpx.AsyncClient` with `apikey` + user `Authorization: Bearer <token>` and validates `ProviderUser`.
 * **Configuration & Code Locations:**
@@ -131,7 +132,7 @@ flowchart LR
 ### 3.4. Google OAuth 2.0 (via Supabase Auth Provider)
 * **Status:** Active in Code *(requires enabling Google Provider & Client ID/Secret in Supabase Project Dashboard; falls back to local demo mock only when Supabase env vars are empty)*.
 * **Purpose:** One-click Google authentication and automatic population of `display_name` and `avatar_url` on initial profile creation.
-* **Data Flow:** `GoogleButton` -> `supabase.auth.signInWithOAuth({ provider: "google", redirectTo: "{origin}/auth/callback?next=..." })` -> Google Consent -> `/auth/callback?code=...` -> `exchangeCodeForSession(code)` -> DB trigger `provision_account_profile()` extracts `full_name`/`picture`.
+* **Data Flow:** `GoogleButton` -> `supabase.auth.signInWithOAuth({ provider: "google", redirectTo: "{origin}/auth/callback?next=..." })` -> Supabase Auth redirects to Google Consent -> Google calls back to Supabase Auth (`/auth/v1/callback`, where initial sign-in fires DB trigger `provision_account_profile()` to extract `full_name`/`picture`) -> Supabase Auth redirects to Next.js `/auth/callback?code=...` -> `exchangeCodeForSession(code)` writes `@supabase/ssr` session cookies (`path=/`, `sameSite=lax`, `httpOnly=false`) and redirects to `next`.
 * **Configuration & Code Locations:** `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/supabase/migrations/20261123180000_fix_account_profiles_and_storage.sql`. Secrets remain exclusively in **Supabase Dashboard -> Authentication -> Providers -> Google**.
 
 ---
