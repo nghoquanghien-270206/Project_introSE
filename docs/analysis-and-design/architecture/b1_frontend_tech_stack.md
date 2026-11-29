@@ -173,10 +173,23 @@ For this B1 task, package/configuration/imports, route files and documentation l
 | --- | --- | --- |
 | Developer machine, Next.js server | Local run configuration exists; default frontend origin is `http://localhost:3000`. Other test ports are possible. | npm scripts; backend [.env.example](../../../src/backend/.env.example). The example URL is not a public deployment URL or proof that a process is currently running. |
 | Public staging / production frontend | **Deployment not evidenced in the inspected scope.** No verified public frontend URL or deployment record was found. | No tracked Vercel/Cloudflare/Netlify/Railway deployment configuration or frontend CD workflow was found. This absence alone does not rule out deployment configured solely in a provider dashboard. |
-| Hosting vendor | **Not verified for the frontend.** | [B3](b3_cloud_and_third_party_services.md) records historical hosting candidates; those proposals do not establish the actual B1 deployment target. |
+| Hosting vendor | **Planned direction: Vercel for the Next.js frontend, with Railway being considered for the FastAPI backend. Actual deployment not verified.** | Team coordination update supplied on 29/11/2026; [B3](b3_cloud_and_third_party_services.md) records Vercel/Railway candidates. The final backend host and live URLs remain subject to deployment confirmation. |
 | Supabase | Auth, data and Storage integration is present in code; **it is not evidence of frontend hosting**. | Supabase clients, middleware and API communication above. |
 
-The current app includes a server callback and middleware, and `next.config.mjs` does not configure static export. Deployment must account for the Next.js server behavior rather than assuming the app is a static HTML prototype. This document does not select a new provider.
+The current app includes a server callback and middleware, and `next.config.mjs` does not configure static export. Deployment must account for the Next.js server behavior rather than assuming the app is a static HTML prototype.
+
+### PA4 Coordination Update - 29/11/2026
+
+The following items record the team's current direction separately from the inspected runtime baseline:
+
+| Topic | Current direction | Evidence and synchronization needed |
+| --- | --- | --- |
+| Hosting | Move from the earlier Cloudflare Pages frontend proposal toward **Vercel for Next.js** and **Railway as the proposed FastAPI host**. B3 also retains Vercel as a backend candidate until the deployment choice is finalized. | This is a team planning update, not a completed deployment. Confirm the actual frontend/backend hosts, URLs and deployed commits in D1/D2/X6, then update the relevant architecture-diagram labels and this inventory. |
+| Incoming bank transfers | **SePay is the preferred candidate for transaction notifications/reconciliation.** | Provider selection and a successful live webhook flow have not been verified by B1. The local `src/backend/services/payment_provider.py` implementation contains a SePay mode; `src/backend/.env.example` defaults to `PAYMENT_PROVIDER_MODE=sandbox`. These local files are outside this documentation branch. |
+| QR display and browser integration | Keep the existing VietQR terminology for transfer QR images where it matches the implementation. The browser uses the application's FastAPI APIs for payment state; SePay webhooks/credentials belong to the backend. | SePay reconciliation and VietQR QR generation describe different responsibilities. Do not rename every VietQR reference to SePay or add SePay credentials/SDK calls to frontend code. Refunds remain manual Admin-confirmed transfers. |
+| B3 delivery and final synchronization | **29/11/2026 is the B3 task deadline for the progress inventory.** The service inventory is updated again as integrations/deployment become available before final submission. | B3 records a 28/11 source baseline and a planned final synchronization on 05/12. A task deadline, an audit baseline date, and deployment completion are separate milestones; none proves a service is live. The B3 owner updates its service statuses/evidence. |
+
+This direction is also recorded in the [PA4 architecture updates in Changes.md](../../Changes.md#4-section-c-pa4-architecture-and-integration-updates). The Cloudflare hosting proposal and optional Cloudflare R2 storage entry are separate decisions; a hosting change does not automatically change the Storage provider.
 
 When deployment is available, record its exact public URL, provider/project, deployed commit, date/environment, successful build/deployment evidence, API origin and Auth callback/redirect configuration. Record setting names rather than secrets. Update B1 together with B3, the deployment diagram and staging smoke-test evidence.
 

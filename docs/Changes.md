@@ -1,14 +1,15 @@
-# Changes Log: PA2 to PA3 Revision
+# Changes Log: PA3 Revisions and PA4 Updates
 > **Author:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ
 
 ---
 
 # 1. Overview
-This document records all revisions, refinements, and structural expansions made in **Project Assignment 3 (PA3)** compared to the previous submission baseline in **Project Assignment 2 (PA2)** for the **TutorBridge** project.
+This working document retains the revisions, refinements, and structural expansions made in **Project Assignment 3 (PA3)** compared to **Project Assignment 2 (PA2)** for **TutorBridge**, and records subsequent **PA4** updates in a separate section.
 
-In strict adherence to the PA3 course instructions (*"Use a single Changes.md file per PA submission, with separate sections for each revised document"*), this document is organized into two primary sections:
+The historical PA3 entries follow the course instruction (*"Use a single Changes.md file per PA submission, with separate sections for each revised document"*). The working log contains:
 - **Section A: Project Plan Changes** (`project_plan.md` - 2nd Submission)
 - **Section B: Vision Document Changes** (`vision_document.md` - 2nd Submission)
+- **Section C: PA4 Architecture and Integration Updates** (current planning direction and documentation changes; deployment evidence is tracked separately)
 
 ---
 
@@ -136,3 +137,19 @@ This section describes all specific modifications to the [Vision Document](requi
   - Update the product overview, positioning, user needs, comparison table, and matching workflow to reflect the same fee, reporting, payment, and assignment requirements.
   - State the Vision requirements directly in business terms; omit references to downstream design documents and their identifiers.
 - **Reason:** Make the coverage boundary precise and keep the Vision self-contained as the source of product requirements.
+
+---
+
+# 4. Section C: PA4 Architecture and Integration Updates
+
+> **Author:** Nguyễn Thúy Hiền | **Reviewers:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
+
+**Recorded:** 29/11/2026. These entries distinguish the team's current planning direction from verified source and deployment evidence. Sections A and B retain the historical PA3 requirement changes; this section does not retrospectively revise the archived PA3 submission.
+
+| No. | Topic / previous direction | PA4 update and status | Documents and follow-up |
+| --- | --- | --- | --- |
+| **PA4-ARCH-01** | The earlier hosting proposal named Cloudflare Pages for the frontend. | The team is moving toward **Vercel for the Next.js frontend**, with **Railway as the proposed FastAPI backend host**. B3 also records Vercel as a backend candidate. The final topology and public deployment remain **unverified**; this entry is not a completed migration or deployment record. | [B1 frontend inventory](analysis-and-design/architecture/b1_frontend_tech_stack.md) now distinguishes the proposed hosts from current local/source evidence. Coordinate the relevant diagram labels with Võ and confirm actual hosts, URLs, deployed commits and environment settings in D1/D2/X6. |
+| **PA4-INT-01** | The payment specification refers to VietQR transfers/QR sessions, without a finalized bank-reconciliation provider. | **SePay is the preferred candidate for incoming-transfer notifications and reconciliation.** VietQR can remain the QR-generation/display mechanism. Provider selection/live integration is not asserted as complete; outgoing refunds remain manual Admin-confirmed transfers. | B1 records the browser/backend boundary. The local Insurance implementation has a SePay mode and a sandbox example configuration, but that implementation is not part of the B1 documentation branch. The Insurance/B3 owners must synchronize provider status after code integration and successful webhook verification. |
+| **PA4-DOC-01** | Architecture inventories may be mistaken for final deployment status while features are still being implemented. | B3's **29/11/2026 deadline** concerns its progress inventory. Its dated source baseline and planned final synchronization are distinct from a task completion timestamp or a live-service deployment. | [B3](analysis-and-design/architecture/b3_cloud_and_third_party_services.md) records a 28/11 baseline and planned 05/12 final synchronization. Its owner will update the evidence as work completes before submission. B1 follows the same distinction between implemented, local and deployment-unverified information. |
+
+Changing the proposed hosting provider does not automatically select Cloudflare R2 or replace Supabase Storage. Hosted frontend/backend services, bank reconciliation, transfer QR generation, and object storage must retain their separate labels and responsibilities in architecture documents.
