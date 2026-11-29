@@ -13,8 +13,6 @@
 
 ## 1. System Overview & Context Boundary
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
-
 **TutorBridge** is a web-based tutoring marketplace and class-management platform connecting Parents/Students (**Learners**) with verified **Tutors**, overseen by **Platform Administrators**. Rather than forcing automated calendar booking for trial sessions, TutorBridge verifies tutor academic credentials, matches learners and tutors through structured tuition requests and candidate queues, enforces brokerage fee and 30-day insurance workflows, and keeps private personal details isolated until authorized release.
 
 At **C4 Level 1 (System Context)**, TutorBridge is modeled as a single logical software system (encompassing its Next.js web application and FastAPI backend APIs) surrounded by four human user roles and external cloud/third-party systems.
@@ -22,8 +20,6 @@ At **C4 Level 1 (System Context)**, TutorBridge is modeled as a single logical s
 ---
 
 ## 2. C4 Level 1 — System Context Diagram
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ```mermaid
 flowchart TB
@@ -76,8 +72,6 @@ flowchart TB
 
 ## 3. Written Explanation of Actors
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
-
 | Actor | Role & Privilege Boundary | Core Interactions with TutorBridge |
 | :--- | :--- | :--- |
 | **Visitor / Guest** | Unauthenticated user (`anon` role). Cannot read private details, submit requests, or apply to classes. | Browses landing page (`/`), verified public tutor directory (`/tutors`, `/tutors/[id]`), and public class board (`/classes`, `/classes/[id]`); registers via Email + 6-digit OTP or signs in via Email/Password or Google OAuth 2.0. |
@@ -88,8 +82,6 @@ flowchart TB
 ---
 
 ## 4. Written Explanation of External Systems & Dependencies
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ### 4.1. Active External Dependencies (Live on `origin/main` `a0b6d2d`)
 
@@ -119,8 +111,6 @@ flowchart TB
 ---
 
 ## 5. Traceability to PA4 Architecture Documents
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - **Tech Stack Inventory:** `B1` (Frontend) & `B2` (Backend/Database) — expand the technology choices inside the `TutorBridge System` boundary.
 - **Cloud & Service Audit:** [b3_cloud_and_third_party_services.md](b3_cloud_and_third_party_services.md) — provides the detailed environment variables, SDKs, and runtime verification status for every external box in Section 2.
