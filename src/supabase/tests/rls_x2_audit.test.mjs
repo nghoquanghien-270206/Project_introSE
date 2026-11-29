@@ -30,6 +30,7 @@ const MIGRATION_FILES = [
   "20261126091000_create_tuition_foundation.sql",
   "20261126092000_create_insurance_and_notifications_foundation.sql",
   "20261128090000_harden_x2_rls_policies.sql",
+  "20261129090000_increase_avatar_bucket_limit_10mb.sql",
 ];
 
 const ACTORS = {
@@ -150,12 +151,12 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
   const state = {};
 
   await t.test("1. Auth profiles & avatars bucket server-side limits + RLS", async () => {
-    // Verify avatars bucket tightened to 2MB PNG/JPEG
+    // Verify avatars bucket tightened to 10MB PNG/JPEG
     const bucket = await db.query(
       "select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'",
     );
     assert.equal(bucket.rows[0].public, true);
-    assert.equal(Number(bucket.rows[0].file_size_limit), 2097152);
+    assert.equal(Number(bucket.rows[0].file_size_limit), 10485760);
     assert.deepEqual(bucket.rows[0].allowed_mime_types, ["image/png", "image/jpeg"]);
 
     // Anon cannot read profiles

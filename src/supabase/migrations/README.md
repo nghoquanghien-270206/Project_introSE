@@ -4,7 +4,7 @@ Use `YYYYMMDDHHMMSS_description.sql` with a unique UTC timestamp and a short low
 
 Migrations run strictly in ascending timestamp order. A migration that references a table must come after the migration that creates it.
 
-## Shared Migration Order (X1 & X2 Baseline - 7 Migrations)
+## Shared Migration Order (X1 & X2 Baseline - 8 Migrations)
 
 1. `20261116090000_create_account_profiles.sql` - Auth core (`public.profiles`, `provision_account_profile`, `public.public_tutor_identities`).
 2. `20261123180000_fix_account_profiles_and_storage.sql` - Auth profile fixes, OAuth metadata trigger sync, and public `avatars` bucket.
@@ -13,5 +13,6 @@ Migrations run strictly in ascending timestamp order. A migration that reference
 5. `20261126091000_create_tuition_foundation.sql` - Tuition requests, private addresses, Learner availability slots, class applications (with `UNIQUE(id, request_id)` and `UNIQUE(id, request_id, tutor_id)`), outbox events, deferred schedule validation triggers, and lifecycle RPCs.
 6. `20261126092000_create_insurance_and_notifications_foundation.sql` - Managing & 30-day insurance tables (11 tables with `ON DELETE RESTRICT`, composite FKs, immutable decisions/completed payouts, and anti-double-payout guards), shared `email_notifications` (`X5`), private `insurance-evidence` bucket, `get_released_engagement_contact` RPC, and `public.tutor_schedule_overview` (`UC-11`) view.
 7. `20261128090000_harden_x2_rls_policies.sql` - X2 RLS & access-control hardening across all 24 tables, 3 buckets, and Admin User-JWT paths (pending-parent credential guards, Dual-Role `active_role = 'tutor'` isolation, suspension sync, Tutor-only brokerage/refund visibility, active-ticket evidence lock, cancelled-engagement contact cutoff, and server-side `avatars` size/MIME limits).
+8. `20261129090000_increase_avatar_bucket_limit_10mb.sql` - Raises `avatars` bucket server-side `file_size_limit` from 2 MB to 10 MB while keeping `image/png` and `image/jpeg` MIME enforcement.
 
 For the full ERD, cross-module enum contract, conflict resolution decisions, and replay verification log, see [X1 Shared Database Schema](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md) and [X2 RLS & Access Control Audit](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md).

@@ -158,8 +158,14 @@ class CurrentAccountTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res_401.status_code, 401)
 
     def test_parse_allowed_origins_supports_multiple_comma_separated_origins(self):
-        self.assertEqual(parse_allowed_origins(None), ["http://localhost:3000"])
-        self.assertEqual(parse_allowed_origins("   "), ["http://localhost:3000"])
+        self.assertEqual(
+            parse_allowed_origins(None),
+            ["http://localhost:3000", "http://127.0.0.1:3000"],
+        )
+        self.assertEqual(
+            parse_allowed_origins("   "),
+            ["http://localhost:3000", "http://127.0.0.1:3000"],
+        )
         self.assertEqual(
             parse_allowed_origins(
                 "http://localhost:3000/, https://staging.tutorbridge.app/ , http://localhost:3000 , "
