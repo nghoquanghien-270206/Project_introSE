@@ -54,8 +54,8 @@ function AccountSettingsContent() {
       setServerError("Vui lòng chọn tệp ảnh hợp lệ (PNG hoặc JPEG).");
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setServerError("Kích thước tệp quá lớn (tối đa 2 MB).");
+    if (file.size > 10 * 1024 * 1024) {
+      setServerError("Kích thước tệp quá lớn (tối đa 10 MB).");
       return;
     }
 
@@ -292,7 +292,7 @@ function AccountSettingsContent() {
                     )}
                   </div>
                   <p className="text-sm text-muted leading-relaxed">
-                    Hỗ trợ ảnh PNG hoặc JPEG tối đa 2 MB. Kéo ảnh hoặc dùng thanh trượt để điều chỉnh vùng cắt trước khi lưu.
+                    Hỗ trợ ảnh PNG hoặc JPEG tối đa 10 MB. Kéo ảnh hoặc dùng thanh trượt để điều chỉnh vùng cắt trước khi lưu.
                   </p>
                 </div>
               </div>
