@@ -129,9 +129,9 @@ Read-only security-barrier view filtered internally by `ca.tutor_id = auth.uid()
 
 ---
 
-## 3. Single Consolidated Additive Migration (`20261129090000_tutor_workflow_helpers_gender_and_guard.sql`)
+## 3. Single Consolidated Additive Migration (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`)
 
-File: `src/supabase/migrations/20261129090000_tutor_workflow_helpers_gender_and_guard.sql` (strictly additive #8 migration running after the 7 merged X1+X2 migrations on `main`; zero edits to X1 or X2 files):
+File: `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (strictly additive #9 migration running after the 8 merged baseline migrations on `main`; zero edits to X1, X2, or M8 files):
 
 1. **X2-Aligned Pending Credential Deactivation & Unreferenced Storage Delete**:
    - `GRANT UPDATE (is_active) ON public.tutor_credentials TO authenticated;` with `tutor_credentials_owner_deactivate_pending` policy.

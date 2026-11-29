@@ -36,10 +36,11 @@ const BASE_MIGRATIONS = [
   "20261126090000_create_tutor_foundation.sql",
   "20261126091000_create_tuition_foundation.sql",
   "20261126092000_create_insurance_and_notifications_foundation.sql",
+  "20261128090000_harden_x2_rls_policies.sql",
+  "20261129090000_increase_avatar_bucket_limit_10mb.sql",
 ];
 
-const OPTIONAL_X2_MIGRATION = "20261128090000_harden_x2_rls_policies.sql";
-const TUTOR_CONSOLIDATED_MIGRATION = "20261129090000_tutor_workflow_helpers_gender_and_guard.sql";
+const TUTOR_CONSOLIDATED_MIGRATION = "20261129100000_tutor_workflow_helpers_gender_and_guard.sql";
 
 const ACTORS = {
   admin: "00000000-0000-4000-8000-000000000001",
@@ -111,11 +112,8 @@ async function bootstrapDatabase({ includeMetadataCol = true, extraMigrationSql 
     await db.exec(fs.readFileSync(path.join(migrationsDir, file), "utf8"));
   }
 
-  const x2Path = path.join(migrationsDir, OPTIONAL_X2_MIGRATION);
   if (extraMigrationSql) {
     await db.exec(extraMigrationSql);
-  } else if (fs.existsSync(x2Path)) {
-    await db.exec(fs.readFileSync(x2Path, "utf8"));
   }
 
   await db.exec(fs.readFileSync(path.join(migrationsDir, TUTOR_CONSOLIDATED_MIGRATION), "utf8"));
@@ -305,9 +303,14 @@ test("direct INSERT, save_tutor_profile_changes, and supplement_tutor_revision_c
     );
     assert.equal(delOrphan.rows.length, 1);
 
-    // Admin approves initial application -> approved_gender synced to public.public_tutors
+    // Admin approves initial application (review_version bumped 1 -> 2 by X2 credential trigger) -> approved_gender synced to public.public_tutors
+    const appVersionRes = await db.query(`select review_version from public.tutor_applications where id = $1`, [appId]);
+    assert.equal(appVersionRes.rows[0].review_version, 2);
     const approveRes = await asRole(db, "authenticated", ACTORS.admin, () =>
-      db.query(`select public.approve_tutor_application($1::uuid, 1, null) as profile_id`, [appId]),
+      db.query(`select public.approve_tutor_application($1::uuid, $2::integer, null) as profile_id`, [
+        appId,
+        appVersionRes.rows[0].review_version,
+      ]),
     );
     const profileId = approveRes.rows[0].profile_id;
 

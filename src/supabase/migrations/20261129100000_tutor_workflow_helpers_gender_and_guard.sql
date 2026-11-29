@@ -1,7 +1,7 @@
 -- ============================================================================
--- Feature 002-tutor-profiles Single Consolidated Additive Migration (#8)
--- Execution order: Runs strictly AFTER the 7 merged X1 + X2 baseline migrations
--- on main (20261116090000..20261128090000). Zero changes to X1 or X2 files.
+-- Feature 002-tutor-profiles Single Consolidated Additive Migration (#9)
+-- Execution order: Runs strictly AFTER the 8 merged X1 + X2 baseline migrations
+-- on main (20261116090000..20261129090000). Zero changes to merged migrations.
 --
 -- Includes:
 --   1. X2-aligned pending credential deactivation & unreferenced Storage DELETE
