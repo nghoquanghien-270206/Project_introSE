@@ -294,6 +294,18 @@ async def submit_tutor_application(
                 "ALREADY_PENDING",
                 "Bạn đang có hồ sơ chờ xét duyệt. Vui lòng kiểm tra trạng thái xác minh.",
             )
+        if "storage object not found" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_NOT_FOUND",
+                "Tệp minh chứng không tồn tại trong kho lưu trữ. Vui lòng tải lại tệp.",
+            )
+        if "size mismatch" in err_text or "mime_type mismatch" in err_text or "storage provider" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_METADATA_MISMATCH",
+                "Thông tin tệp minh chứng không khớp với dữ liệu trong kho lưu trữ.",
+            )
         if rpc_res.status_code in (400, 422):
             raise api_error(422, "VALIDATION_ERROR", "Thông tin hồ sơ chưa hợp lệ. Vui lòng kiểm tra lại.")
         raise api_error(503, "SUBMISSION_FAILED", "Chưa thể lưu hồ sơ đăng ký. Vui lòng thử lại.")
@@ -864,6 +876,7 @@ async def list_public_tutors(
     teaching_format: str | None = None,
     teaching_area: str | None = None,
     max_rate_vnd: int | None = None,
+    gender: str | None = None,
     q: str | None = None,
     limit: int = 20,
     offset: int = 0,
@@ -875,6 +888,8 @@ async def list_public_tutors(
     }
     if max_rate_vnd is not None and max_rate_vnd > 0:
         params["hourly_rate_vnd"] = f"lte.{max_rate_vnd}"
+    if gender:
+        params["approved_gender"] = f"eq.{gender}"
     if teaching_format:
         params["teaching_formats"] = f"cs.{{{teaching_format}}}"
     if grade_level:
@@ -1099,6 +1114,18 @@ async def save_my_tutor_profile(
 
     if not rpc_res.is_success:
         err_text = _extract_pg_error_text(rpc_res)
+        if "storage object not found" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_NOT_FOUND",
+                "Tệp minh chứng không tồn tại trong kho lưu trữ. Vui lòng tải lại tệp.",
+            )
+        if "size mismatch" in err_text or "mime_type mismatch" in err_text or "storage provider" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_METADATA_MISMATCH",
+                "Thông tin tệp minh chứng không khớp với dữ liệu trong kho lưu trữ.",
+            )
         if rpc_res.status_code in (400, 422) or "check" in err_text:
             raise api_error(422, "VALIDATION_ERROR", "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại.")
         raise api_error(503, "SAVE_FAILED", "Chưa thể lưu thay đổi hồ sơ. Vui lòng thử lại.")
@@ -1154,6 +1181,21 @@ async def supplement_current_revision_credentials(
         raise api_error(503, "SERVICE_UNAVAILABLE", "Chưa xác định được kết quả bổ sung minh chứng.") from exc
 
     if not rpc_res.is_success:
+        err_text = _extract_pg_error_text(rpc_res)
+        if "storage object not found" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_NOT_FOUND",
+                "Tệp minh chứng không tồn tại trong kho lưu trữ. Vui lòng tải lại tệp.",
+            )
+        if "size mismatch" in err_text or "mime_type mismatch" in err_text or "storage provider" in err_text:
+            raise api_error(
+                422,
+                "CREDENTIAL_METADATA_MISMATCH",
+                "Thông tin tệp minh chứng không khớp với dữ liệu trong kho lưu trữ.",
+            )
+        if rpc_res.status_code in (400, 422):
+            raise api_error(422, "VALIDATION_ERROR", "Tệp minh chứng bổ sung chưa hợp lệ.")
         raise api_error(503, "SUPPLEMENT_FAILED", "Chưa thể bổ sung minh chứng cho bản chờ duyệt.")
 
     result = rpc_res.json()

@@ -686,6 +686,15 @@ export function AdminVerificationPortal() {
                         </td>
                       </tr>
                       <tr>
+                        <td className="p-3 font-bold">Giới tính</td>
+                        <td className="p-3">{formatGenderLabel(revDetail.approved_profile.approved_gender)}</td>
+                        <td className="p-3">
+                          {revDetail.revision.proposed_gender
+                            ? formatGenderLabel(revDetail.revision.proposed_gender)
+                            : "Giữ nguyên"}
+                        </td>
+                      </tr>
+                      <tr>
                         <td className="p-3 font-bold">Môn dạy</td>
                         <td className="p-3">{revDetail.approved_profile.approved_subjects.join(", ")}</td>
                         <td className="p-3 font-bold text-[var(--accent)]">

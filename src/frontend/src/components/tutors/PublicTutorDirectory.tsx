@@ -10,6 +10,7 @@ import {
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
   formatCurrencyVnd,
+  formatGenderLabel,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
 import { AvatarImage } from "@/components/ui/AvatarImage";
@@ -27,6 +28,7 @@ export function PublicTutorDirectory() {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [subject, setSubject] = useState("");
+  const [gender, setGender] = useState<"" | "male" | "female" | "other">("");
   const [format, setFormat] = useState("");
   const requestCtrlRef = useRef(createLatestRequestController());
 
@@ -39,6 +41,7 @@ export function PublicTutorDirectory() {
         {
           q: q.trim() || undefined,
           subject: subject || undefined,
+          gender: gender || undefined,
           teaching_format: format || undefined,
           limit: PUBLIC_TUTORS_PAGE_SIZE,
           offset: targetPage * PUBLIC_TUTORS_PAGE_SIZE,
@@ -61,7 +64,7 @@ export function PublicTutorDirectory() {
   useEffect(() => {
     void load(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject, format, page]);
+  }, [subject, gender, format, page]);
 
   useEffect(() => {
     const ctrl = requestCtrlRef.current;
@@ -97,7 +100,7 @@ export function PublicTutorDirectory() {
         }}
         className="grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:grid-cols-12"
       >
-        <div className="sm:col-span-5 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3">
+        <div className="sm:col-span-4 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3">
           <Search size={18} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -115,7 +118,7 @@ export function PublicTutorDirectory() {
             setPage(0);
             setSubject(e.target.value);
           }}
-          className="sm:col-span-3 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
+          className="sm:col-span-2 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
         >
           <option value="">Tất cả môn học</option>
           {COMMON_SUBJECT_OPTIONS.map((s) => (
@@ -123,6 +126,21 @@ export function PublicTutorDirectory() {
               {s}
             </option>
           ))}
+        </select>
+
+        <select
+          aria-label="Lọc theo giới tính"
+          value={gender}
+          onChange={(e) => {
+            setPage(0);
+            setGender(e.target.value as "" | "male" | "female" | "other");
+          }}
+          className="sm:col-span-2 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
+        >
+          <option value="">Tất cả giới tính</option>
+          <option value="male">Nam</option>
+          <option value="female">Nữ</option>
+          <option value="other">Khác</option>
         </select>
 
         <select
@@ -200,6 +218,9 @@ export function PublicTutorDirectory() {
                   <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold text-[var(--success)]">
                     <ShieldCheck size={15} aria-hidden="true" />
                     <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+                    <span className="text-[var(--muted)] font-normal">
+                      · Giới tính: {formatGenderLabel(tutor.approved_gender)}
+                    </span>
                   </div>
 
                   <p className="text-[14px] font-bold text-[var(--ink)]">

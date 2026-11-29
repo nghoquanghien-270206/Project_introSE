@@ -41,9 +41,13 @@ test("validateStep4Credentials enforces group categories and conditional profess
   assert.ok(proWithExp.experience_proof);
 });
 
-test("formatGenderLabel returns Chưa cung cấp when empty", () => {
+test("formatGenderLabel formats all gender options and falls back to Chưa cung cấp", () => {
   assert.equal(formatGenderLabel(null), "Chưa cung cấp");
+  assert.equal(formatGenderLabel(undefined), "Chưa cung cấp");
+  assert.equal(formatGenderLabel("male"), "Nam");
   assert.equal(formatGenderLabel("female"), "Nữ");
+  assert.equal(formatGenderLabel("other"), "Khác");
+  assert.equal(formatGenderLabel("prefer_not_to_say"), "Không muốn chia sẻ");
 });
 
 test("clearAllTutorRecoveryState purges only tutor recovery keys", () => {

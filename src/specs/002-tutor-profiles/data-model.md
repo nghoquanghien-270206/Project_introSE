@@ -68,11 +68,11 @@ rejected --(UC-07 resubmit)--> [new row inserted as pending; old rejected row re
 | :--- | :--- | :--- |
 | Identity & Status | `id`, `account_id` (UNIQUE), `verification_status` (`'verified' \| 'suspended'`), `current_application_id`, `verified_at`, `verified_by` | Controlled exclusively by Admin approval RPCs |
 | **Immediate Fields (UC-10)** | `is_public`, `hourly_rate_vnd`, `teaching_formats`, `teaching_areas`, `draft_teaching_areas`, `last_immediate_save_op_id` | Owner (`verified`) can update directly; published immediately on valid save, even during mixed saves; **preserved** when Admin approves a profile revision |
-| **Approved Reviewed Fields (UC-10)** | `approved_applicant_group`, `approved_institution`, `approved_academic_details`, `approved_subjects`, `approved_grade_levels`, `approved_bio`, `approved_teaching_methods`, `approved_strengths`, `approved_has_experience`, `approved_experience_workplace`, `approved_experience_period`, `approved_experience_summary` | Updated **only** by `approve_tutor_application` or `approve_tutor_profile_revision` RPCs; never directly writable by `authenticated` |
+| **Approved Reviewed Fields (UC-10)** | `approved_applicant_group`, `approved_gender`, `approved_institution`, `approved_academic_details`, `approved_subjects`, `approved_grade_levels`, `approved_bio`, `approved_teaching_methods`, `approved_strengths`, `approved_has_experience`, `approved_experience_workplace`, `approved_experience_period`, `approved_experience_summary` | Updated **only** by `approve_tutor_application` or `approve_tutor_profile_revision` RPCs; never directly writable by `authenticated` |
 
 **Invariants**:
 - `tutor_profiles_formats_areas_check`: `teaching_formats` non-empty; `'in_person'` requires non-empty `teaching_areas`; `'online'`-only requires `teaching_areas = '{}'`. Inactive areas persist in `draft_teaching_areas`.
-- `public.public_tutors` security-barrier view joins `tutor_profiles` with `public.public_tutor_identities` (`display_name`, `avatar_url`) filtered by `is_public = true AND verification_status = 'verified'`. Zero private identity or credential columns are exposed.
+- `public.public_tutors` security-barrier view joins `tutor_profiles` with `public.public_tutor_identities` (`display_name`, `avatar_url`) filtered by `is_public = true AND verification_status = 'verified'`, exposing `approved_gender` alongside approved teaching fields with zero CCCD name, application phone/email, or credential columns.
 
 ---
 
@@ -129,15 +129,23 @@ Read-only security-barrier view filtered internally by `ca.tutor_id = auth.uid()
 
 ---
 
-## 3. Minimal Additive Migration Specification (X2 Policies + ACID Helpers)
+## 3. Single Consolidated Additive Migration (`20261129090000_tutor_workflow_helpers_gender_and_guard.sql`)
 
-File: `src/supabase/migrations/20261127090000_tutor_workflow_helpers_and_x2_policies.sql` (strictly additive; zero changes to X1 files):
+File: `src/supabase/migrations/20261129090000_tutor_workflow_helpers_gender_and_guard.sql` (strictly additive #8 migration running after the 7 merged X1+X2 migrations on `main`; zero edits to X1 or X2 files):
 
-1. **X2 Pending Credential Policies**:
-   - `GRANT UPDATE (is_active) ON public.tutor_credentials TO authenticated;`
-   - RLS policy `tutor_credentials_owner_deactivate_pending` (`FOR UPDATE TO authenticated`): `USING` owner + active + parent application/revision is `pending`; `WITH CHECK` owner + `is_active = false`.
-   - Storage policy `"Tutors delete own pending credentials"` (`FOR DELETE TO authenticated` on `storage.objects`): restricted strictly to `bucket_id = 'tutor-credentials'` AND `name LIKE (SELECT auth.uid())::text || '/%'` AND (`name LIKE (SELECT auth.uid())::text || '/staging/%'` OR a matching `public.tutor_credentials` row owned by `auth.uid()` is inactive (`is_active = false`) or linked to a `pending` parent application/revision) — preserving immutable audit files for approved/rejected records.
-2. **ACID `SECURITY INVOKER` Helper Functions** (granted to `authenticated`):
+1. **X2-Aligned Pending Credential Deactivation & Unreferenced Storage Delete**:
+   - `GRANT UPDATE (is_active) ON public.tutor_credentials TO authenticated;` with `tutor_credentials_owner_deactivate_pending` policy.
+   - `public.is_tutor_credential_path_referenced(p_bucket, p_path)` (`SECURITY DEFINER`) + `"Tutors delete unreferenced own credentials"` Storage `DELETE` policy: allows deleting ONLY unreferenced orphan objects under `{uid}/%` (preserving referenced files for X2 audit).
+2. **DB-Level Storage Existence & Metadata Guard (`BEFORE INSERT ON public.tutor_credentials`)**:
+   - `public.verify_tutor_credential_storage_object()` (`SECURITY DEFINER`, `set search_path = ''`, revoked from `public/anon/authenticated`) attached via `trg_tutor_credentials_verify_storage_object`:
+     - Enforces `storage_provider = 'supabase'` and `storage_bucket = 'tutor-credentials'`.
+     - Requires a matching row in `storage.objects(bucket_id, name)` and verifies `metadata.size` & `metadata.mimetype` whenever present on Supabase Storage.
+     - Atomically rolls back direct `INSERT` as well as `submit_tutor_application`, `save_tutor_profile_changes`, and `supplement_tutor_revision_credentials` on violation.
+3. **Public Approved Gender & Non-Overwriting Sync Triggers**:
+   - `ALTER TABLE public.tutor_profiles ADD COLUMN IF NOT EXISTS approved_gender text CHECK (...)` + partial index `tutor_profiles_public_gender_idx` + idempotent backfill from `tutor_applications.gender`.
+   - `CREATE OR REPLACE VIEW public.public_tutors` (`security_invoker = false, security_barrier = true`, `GRANT SELECT TO anon, authenticated`) exposing `tp.approved_gender`.
+   - Sync triggers `trg_tutor_profiles_sync_gender_from_app` (`BEFORE INSERT OR UPDATE OF current_application_id`) and `trg_tutor_profile_revision_sync_approved_gender` (`AFTER UPDATE OF status`) publish `gender` / `proposed_gender` into `approved_gender` without redefining X1/X2 Admin RPCs (preserving X2's `suspended`-tutor guard untouched).
+4. **ACID `SECURITY INVOKER` Helper Functions** (granted to `authenticated`):
    - `public.submit_tutor_application(p_payload jsonb, p_credentials jsonb) returns uuid`: validates idempotency by `client_submission_id`, inserts `tutor_applications` + all `tutor_credentials` rows atomically.
-   - `public.save_tutor_profile_changes(p_immediate jsonb, p_revision jsonb, p_credentials jsonb) returns jsonb`: executes immediate-only, reviewed-only, or mixed save in one transaction; preserves existing pending revision when `p_revision is null`; **coalesces any omitted `proposed_*` field from existing pending revision → `tutor_profiles.approved_*`** (preventing `NOT NULL` errors on `proposed_bio`/`proposed_teaching_methods` during single-field reviewed edits while retaining unchanged proposals); bumps `review_version` via existing trigger when updating a pending revision.
+   - `public.save_tutor_profile_changes(p_operation_id uuid, p_immediate jsonb, p_revision jsonb, p_credentials jsonb) returns jsonb`: executes immediate-only, reviewed-only, or mixed save in one transaction; preserves existing pending revision when `p_revision is null`; coalesces omitted `proposed_*` fields from pending revision → `tutor_profiles.approved_*` (including `approved_gender`); bumps `review_version` via existing trigger.
    - `public.supplement_tutor_revision_credentials(p_revision_id uuid, p_upload_operation_id uuid, p_credentials jsonb) returns jsonb`: idempotently inserts active `tutor_credentials` rows onto a `pending` revision and touches `tutor_profile_revisions.updated_at` so `review_version` increments atomically.

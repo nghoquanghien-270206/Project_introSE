@@ -20,11 +20,14 @@ import {
   APPLICANT_GROUP_LABELS,
   COMMON_SUBJECT_OPTIONS,
   COMMON_TEACHING_AREAS,
+  GENDER_LABELS,
   GRADE_LEVEL_LABELS,
   GRADE_LEVEL_OPTIONS,
   TEACHING_FORMAT_LABELS,
   formatCurrencyVnd,
+  formatGenderLabel,
   type ApplicantGroup,
+  type GenderOption,
   type GradeLevel,
   type MyTutorProfileResponse,
   type TeachingFormat,
@@ -44,6 +47,7 @@ interface ProfileEditorState {
   teaching_areas: string[];
   draft_teaching_areas: string[];
   proposed_applicant_group: ApplicantGroup;
+  proposed_gender: GenderOption | "";
   proposed_institution: string;
   proposed_academic_details: string;
   proposed_subjects: string[];
@@ -138,6 +142,7 @@ export function TutorProfileWorkspace() {
       teaching_areas: p.teaching_areas,
       draft_teaching_areas: p.draft_teaching_areas.length > 0 ? p.draft_teaching_areas : p.teaching_areas,
       proposed_applicant_group: rev?.proposed_applicant_group || p.approved_applicant_group,
+      proposed_gender: (rev?.proposed_gender ?? p.approved_gender ?? "") as GenderOption | "",
       proposed_institution: rev?.proposed_institution || p.approved_institution,
       proposed_academic_details: rev?.proposed_academic_details || p.approved_academic_details,
       proposed_subjects: rev ? rev.proposed_subjects : p.approved_subjects,
@@ -266,12 +271,14 @@ export function TutorProfileWorkspace() {
       : prof.approved_teaching_methods;
     const baselineStrengths = pendingRev ? pendingRev.proposed_strengths : prof.approved_strengths;
     const baselineGroup = pendingRev?.proposed_applicant_group || prof.approved_applicant_group;
+    const baselineGender = (pendingRev?.proposed_gender ?? prof.approved_gender ?? "") as GenderOption | "";
     const baselineInst = pendingRev?.proposed_institution || prof.approved_institution;
     const baselineAcad = pendingRev?.proposed_academic_details || prof.approved_academic_details;
     const baselineExp = pendingRev ? pendingRev.proposed_has_experience : prof.approved_has_experience;
 
     const reviewedChanged =
       editor.proposed_applicant_group !== baselineGroup ||
+      editor.proposed_gender !== baselineGender ||
       editor.proposed_institution.trim() !== baselineInst ||
       editor.proposed_academic_details.trim() !== baselineAcad ||
       JSON.stringify(editor.proposed_subjects) !== JSON.stringify(baselineSubjects) ||
@@ -315,6 +322,7 @@ export function TutorProfileWorkspace() {
             ? {
                 revision_kind: newFiles.length > 0 && reviewedChanged ? "combined" : newFiles.length > 0 ? "credential_update" : "profile_update",
                 proposed_applicant_group: editor.proposed_applicant_group,
+                proposed_gender: editor.proposed_gender || null,
                 proposed_institution: editor.proposed_institution.trim(),
                 proposed_academic_details: editor.proposed_academic_details.trim(),
                 proposed_subjects: editor.proposed_subjects,
@@ -540,6 +548,7 @@ export function TutorProfileWorkspace() {
 
             <div className="grid gap-3 sm:grid-cols-2 text-[14px]">
               <p><strong>Trạng thái hiển thị:</strong> {prof.is_public ? "Đang công khai" : "Đang tạm ẩn"}</p>
+              <p><strong>Giới tính:</strong> {formatGenderLabel(prof.approved_gender)}</p>
               <p><strong>Hình thức:</strong> {prof.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}</p>
               <p>
                 <strong>Khu vực dạy:</strong>{" "}
@@ -744,6 +753,30 @@ export function TutorProfileWorkspace() {
             <h2 className="text-[18px] font-bold text-[var(--ink)]">
               Thông tin chuyên môn cần quản trị viên xét duyệt
             </h2>
+
+            <div className="space-y-1.5">
+              <label htmlFor="profile_proposed_gender" className="block text-[14px] font-bold">
+                Giới tính công khai
+              </label>
+              <select
+                id="profile_proposed_gender"
+                value={editor.proposed_gender}
+                onChange={(e) => {
+                  setDirty(true);
+                  setEditor({ ...editor, proposed_gender: e.target.value as GenderOption | "" });
+                }}
+                className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
+              >
+                {!prof.approved_gender && !pendingRev?.proposed_gender && (
+                  <option value="">Chưa cung cấp</option>
+                )}
+                {(Object.keys(GENDER_LABELS) as GenderOption[]).map((key) => (
+                  <option key={key} value={key}>
+                    {GENDER_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="space-y-2">
               <span className="block text-[14px] font-bold">Môn nhận dạy</span>

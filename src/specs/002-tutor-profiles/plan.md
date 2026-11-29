@@ -12,7 +12,8 @@ Feature `002-tutor-profiles` delivers the complete end-to-end implementation of 
 
 Technical approach established in Phase 0 ([research.md](research.md)) and Phase 1 ([data-model.md](data-model.md), [contracts/tutor-api.yaml](contracts/tutor-api.yaml)):
 1. **Zero-Service-Role Defense-in-Depth**: FastAPI reuses `Authenticated`/`CurrentAccount` (`src/backend/dependencies/auth.py`) and forwards the caller's Supabase JWT to PostgREST, Storage, and the 4 merged `SECURITY DEFINER` Admin RPCs without introducing a service-role key.
-2. **One Minimal Additive Migration (No X1 Edits)**: Adds only the two documented X2 pending-credential owner policies (`UPDATE(is_active)` on `tutor_credentials` when parent is `pending` + owner `DELETE` on `tutor-credentials` bucket) and three `SECURITY INVOKER` ACID RPCs (`submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials`) guaranteeing atomic UC-07 submission, atomic UC-10 mixed-save, and atomic revision `review_version` increments on evidence supplementation.
+2. **Single Consolidated Additive Migration (No X1/X2 Edits)**:
+   - `20261129090000_tutor_workflow_helpers_gender_and_guard.sql` (runs strictly after the 7 merged X1+X2 migrations on `main`): aligns pending-credential deactivation & unreferenced-only Storage `DELETE` with X2; adds a `SECURITY DEFINER` `BEFORE INSERT` trigger (`verify_tutor_credential_storage_object`) enforcing real `storage.objects` existence and metadata (`size`/`mimetype`) across all RPC and direct `INSERT` paths; adds `tutor_profiles.approved_gender`, backfill, `public.public_tutors` projection, and gender sync triggers (preserving X2's `suspended`-tutor guard untouched); and defines the three `SECURITY INVOKER` ACID RPCs (`submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials`).
 3. **Dedicated Backend Module**: Isolates Tutor validation, magic-byte file checking, uncertain-outcome operation reconciliation, and deterministic `Asia/Ho_Chi_Minh` minute-level schedule interval splitting inside `routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, and `services/tutor_schedule.py`, using exclusively `GET`/`POST`/`PATCH` verbs (preserving existing `main.py` CORS rules) with only a 2-line router mount in `src/backend/main.py`.
 4. **Shared-Shell-Safe Frontend Architecture**: Builds all core Tutor pages under `src/frontend/src/app/tutors/` and components under `src/frontend/src/components/tutors/`, while wiring existing shared Header links directly via thin wrappers at `/tutor/profile`, `/verification-status`, and `/admin` (`?view=verification`) without editing `Header.tsx`, `navigation.ts`, `layout.tsx`, `AuthContext.tsx`, `middleware.ts`, or another module's `/bookings` folder.
 
@@ -40,7 +41,7 @@ Technical approach established in Phase 0 ([research.md](research.md)) and Phase
 - Strict Vietnamese user-facing UI adhering to `shared-ui-ux-guidelines.md` (Bridge Sans 400/700, 1,200 px max container, 720 px form max width, ≥ 4.5:1 contrast, ≥ 44 × 44 px mobile touch targets, zero UC IDs or mock copy).
 - Zero modifications to Auth/shared shell files (`Header.tsx`, `navigation.ts`, `layout.tsx`, `AuthContext.tsx`, `middleware.ts`, `PrivateArea.tsx`, `routers/auth.py`) or merged X1 SQL files.
 
-**Scale/Scope**: 7 use cases (`UC-07`, `UC-07.1`, `UC-08`, `UC-09`, `UC-09.1`, `UC-10`, `UC-11`), 19 REST endpoints, 1 additive SQL migration, 4 core Tutor routes + 3 thin shared-Header wrapper routes.
+**Scale/Scope**: 7 use cases (`UC-07`, `UC-07.1`, `UC-08`, `UC-09`, `UC-09.1`, `UC-10`, `UC-11`), 19 REST endpoints, 1 consolidated additive SQL migration (zero X1/X2 edits), 4 core Tutor routes + 3 thin shared-Header wrapper routes.
 
 ---
 
@@ -52,7 +53,7 @@ Technical approach established in Phase 0 ([research.md](research.md)) and Phase
 | :--- | :--- | :--- | :---: |
 | **I. Decoupled Multi-Tier Architecture (NON-NEGOTIABLE)** | Next.js presentation only; FastAPI owns validation & orchestration; Supabase enforces relational integrity & RLS; no direct client DB mutations or service-role keys. | Frontend communicates strictly with FastAPI `/api/tutors/*` endpoints using session Bearer token (no direct Supabase table writes). Backend forwards caller JWT under RLS and invokes PostgreSQL RPCs for ACID writes. | **PASS** |
 | **II. Role-Based Access Control & Dual-Role Isolation** | 3 verified actor roles; dual-role switching strictly isolated; unverified applicants isolated from marketplace & Tutor Mode. | `UC-07`/`UC-08` allow any signed-in owner without requiring Tutor Mode. `UC-10` mutations & `UC-11` schedule require `is_tutor = true AND active_role = 'tutor'`. `UC-09`/`UC-09.1` require `is_admin = true` (re-checked inside `SECURITY DEFINER` RPCs). Public discovery reads strictly from `public.public_tutors`. | **PASS** |
-| **III. Credential, PII & Secrets Protection (NON-NEGOTIABLE)** | Private verification bucket accessible only to owner & Admin via short-lived signed URLs; zero secrets in Git; contact/CCCD PII withheld publicly. | `tutor-credentials` bucket (`public = false`) served only through 120 s signed URLs after owner/Admin check. CCCD identity, optional gender, phone/email, and pending revisions never appear in `public_tutors` or public endpoints. Zero service-role key added. | **PASS** |
+| **III. Credential, PII & Secrets Protection (NON-NEGOTIABLE)** | Private verification bucket accessible only to owner & Admin via short-lived signed URLs; zero secrets in Git; contact/CCCD PII withheld publicly. | `tutor-credentials` bucket (`public = false`) served only through 120 s signed URLs after owner/Admin check. CCCD identity, phone/email, private credentials, and pending/rejected revisions never appear in `public_tutors` or public endpoints; only Administrator-approved optional gender (`approved_gender`) is exposed publicly and filterable on `/api/tutors`. Zero service-role key added. | **PASS** |
 | **IV. Financial Consistency & 30-Day Insurance** | Preserve stored commission plans & 30-day monitoring windows without reinterpreting historical commitments. | `UC-11` renders stored `payment_plan`, `commission_rate`, and class-specific `official_start_date` + 30-day monitoring window read-only from `tutor_schedule_overview` without recalculating or hardcoding rates by today's date. | **PASS** |
 | **V. Deterministic Booking & Schedule Consistency** | Deterministic schedule visibility; no race conditions or unauthorized mutations. | `UC-11` is strictly read-only with deterministic UTC+7 minute-level overlap splitting; booking/reporting mutations remain strictly outside this feature (`UC-14`/`UC-17`). | **PASS** |
 | **VI. Bounded AI Assistance** | AI strictly bounded to verified backend features. | `AI-02` is explicitly out of scope for `002-tutor-profiles`; no LLM calls or AI endpoints introduced. | **PASS** |
@@ -86,8 +87,10 @@ src/specs/002-tutor-profiles/
 ```text
 src/
 ├── supabase/
-│   └── migrations/
-│       └── 20261127090000_tutor_workflow_helpers_and_x2_policies.sql   # Additive X2 policies + 3 SECURITY INVOKER ACID RPCs
+│   ├── migrations/
+│   │   └── 20261129090000_tutor_workflow_helpers_gender_and_guard.sql  # Single consolidated additive migration (X2-aligned policies, DB storage guard, approved_gender & 3 ACID RPCs)
+│   └── tests/
+│       └── tutor_credential_storage_guard.test.mjs                     # PGlite DB-level regression suite under authenticated role
 ├── backend/
 │   ├── main.py                                   # Minimal 2-line router mount for tutor_profiles_router
 │   ├── requirements.txt                          # Add python-multipart (for credential uploads)
@@ -124,9 +127,9 @@ src/
         │       ├── TutorRegistrationWizard.tsx   # UC-07 / UC-07.1 exact 5-step onboarding & resubmission wizard
         │       ├── VerificationStatusView.tsx    # UC-08 separated Xác minh hiện tại & Yêu cầu cập nhật + receipt
         │       ├── AdminVerificationPortal.tsx   # UC-09 / UC-09.1 queue, diff review, approve & reject-with-feedback
-        │       ├── TutorProfileWorkspace.tsx     # UC-10 view/edit mixed-save, continue-pending & subject evidence
-        │       ├── PublicTutorDirectory.tsx      # UC-10 public verified tutor search & cards
-        │       ├── PublicTutorDetail.tsx         # UC-10 public verified tutor detail (zero PII)
+        │       ├── TutorProfileWorkspace.tsx     # UC-10 view/edit mixed-save, continue-pending, reviewed gender & subject evidence
+        │       ├── PublicTutorDirectory.tsx      # UC-10 public verified tutor search (with gender filter) & cards
+        │       ├── PublicTutorDetail.tsx         # UC-10 public verified tutor detail (approved fields incl. gender, zero PII)
         │       └── TutorScheduleCalendar.tsx     # UC-11 read-only Week/List calendar + availability overlay
         └── app/
             ├── tutors/

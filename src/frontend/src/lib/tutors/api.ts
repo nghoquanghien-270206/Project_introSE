@@ -157,6 +157,7 @@ export async function listPublicTutors(
     teaching_format?: string;
     teaching_area?: string;
     max_rate_vnd?: number;
+    gender?: "male" | "female" | "other";
     q?: string;
     limit?: number;
     offset?: number;
@@ -169,6 +170,7 @@ export async function listPublicTutors(
   if (params?.teaching_format) sp.set("teaching_format", params.teaching_format);
   if (params?.teaching_area) sp.set("teaching_area", params.teaching_area);
   if (params?.max_rate_vnd) sp.set("max_rate_vnd", String(params.max_rate_vnd));
+  if (params?.gender) sp.set("gender", params.gender);
   if (params?.q) sp.set("q", params.q);
   if (params?.limit !== undefined) sp.set("limit", String(params.limit));
   if (params?.offset !== undefined) sp.set("offset", String(params.offset));

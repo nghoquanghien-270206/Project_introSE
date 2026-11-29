@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from typing import Literal
 from uuid import UUID
 
 import httpx
@@ -60,6 +61,7 @@ async def list_public_tutors(
     teaching_format: str | None = Query(default=None),
     teaching_area: str | None = Query(default=None),
     max_rate_vnd: int | None = Query(default=None, ge=1),
+    gender: Literal["male", "female", "other"] | None = Query(default=None),
     q: str | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
@@ -73,6 +75,7 @@ async def list_public_tutors(
         teaching_format=teaching_format,
         teaching_area=teaching_area,
         max_rate_vnd=max_rate_vnd,
+        gender=gender,
         q=q,
         limit=limit,
         offset=offset,

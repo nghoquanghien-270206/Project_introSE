@@ -312,6 +312,7 @@ class TutorProfileRecord(BaseModel):
     draft_teaching_areas: list[str] = Field(default_factory=list)
     last_immediate_save_op_id: UUID | None = None
     approved_applicant_group: ApplicantGroup
+    approved_gender: GenderOption | None = None
     approved_institution: str
     approved_academic_details: str
     approved_subjects: list[str]
@@ -459,6 +460,7 @@ class PublicTutorSummary(BaseModel):
     display_name: str
     avatar_url: str = ""
     approved_applicant_group: ApplicantGroup
+    approved_gender: GenderOption | None = None
     approved_institution: str
     approved_academic_details: str
     hourly_rate_vnd: int

@@ -8,6 +8,7 @@ import {
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
   formatCurrencyVnd,
+  formatGenderLabel,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
 import { AvatarImage } from "@/components/ui/AvatarImage";
@@ -89,9 +90,14 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
-          <div className="flex items-center gap-2 text-[14px] font-bold text-[var(--success)]">
-            <ShieldCheck size={18} aria-hidden="true" />
-            <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+          <div className="flex flex-wrap items-center gap-3 text-[14px]">
+            <span className="inline-flex items-center gap-2 font-bold text-[var(--success)]">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+            </span>
+            <span className="text-[var(--muted)]">
+              · Giới tính: <strong className="text-[var(--ink)]">{formatGenderLabel(tutor.approved_gender)}</strong>
+            </span>
           </div>
           <span className="text-[20px] font-bold text-[var(--accent)]">
             {formatCurrencyVnd(tutor.hourly_rate_vnd)}

@@ -371,17 +371,8 @@ async def deactivate_pending_credential(
     if not patch_res.is_success:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Chưa thể cập nhật trạng thái tệp minh chứng.")
 
-    # Best-effort object cleanup under tightened X2 Storage DELETE policy
-    bucket = row.get("storage_bucket") or BUCKET_NAME
-    storage_path = str(row["storage_path"])
-    try:
-        await client.delete(
-            f"/storage/v1/object/{bucket}/{_encode_object_path(storage_path)}",
-            headers=auth_headers(context),
-        )
-    except httpx.RequestError:
-        pass
-
+    # Per X2 audit policy, referenced Storage objects remain immutable and are not deleted;
+    # metadata soft-deactivation (is_active = false) hides them from active review while preserving audit trail.
     return DeactivateCredentialResponse(credential_id=credential_id, is_active=False)
 
 

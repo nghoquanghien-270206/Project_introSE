@@ -110,6 +110,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                     "display_name": "Nguyen Van A",
                     "avatar_url": "",
                     "approved_applicant_group": p["approved_applicant_group"],
+                    "approved_gender": p.get("approved_gender"),
                     "approved_institution": p["approved_institution"],
                     "approved_academic_details": p["approved_academic_details"],
                     "hourly_rate_vnd": p["hourly_rate_vnd"],
@@ -409,6 +410,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "draft_teaching_areas": ["Quận 1"],
                 "last_immediate_save_op_id": None,
                 "approved_applicant_group": "student",
+                "approved_gender": "male",
                 "approved_institution": "ĐH Khoa học Tự nhiên",
                 "approved_academic_details": "Sinh viên năm 3 CNTT",
                 "approved_subjects": ["Toán"],
@@ -589,10 +591,11 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(saved.json()["immediate_applied"])
         self.assertIsNotNone(saved.json()["revision_id"])
 
-        # Public discovery exposes zero private CCCD / gender / phone / email
+        # Public discovery exposes approved_gender while keeping CCCD / phone / email / private gender absent
         pub = await self.local.get(f"/api/tutors/{PROFILE_ID}")
         self.assertEqual(pub.status_code, 200)
         body = pub.json()
+        self.assertEqual(body["approved_gender"], "male")
         self.assertNotIn("declared_full_name", body)
         self.assertNotIn("application_phone", body)
         self.assertNotIn("gender", body)
@@ -673,6 +676,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             params={
                 "subject": " Toán ",
                 "teaching_area": " Quận 1 ",
+                "gender": "male",
                 "q": " KHTN%_ ",
                 "limit": 5,
                 "offset": 10,
@@ -690,7 +694,11 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(pg_req.url.params["offset"], "10")
         self.assertEqual(pg_req.url.params["approved_subjects"], 'cs.{"Toán"}')
         self.assertEqual(pg_req.url.params["teaching_areas"], 'cs.{"Quận 1"}')
+        self.assertEqual(pg_req.url.params["approved_gender"], "eq.male")
         self.assertIn("display_name.ilike.*KHTN*", pg_req.url.params["or"])
+
+        bad_gender = await self.local.get("/api/tutors", params={"gender": "prefer_not_to_say"})
+        self.assertEqual(bad_gender.status_code, 422)
 
     async def test_admin_queue_pagination_and_parallel_fetch(self):
         self.applications.append(
@@ -933,7 +941,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(ok_res.status_code, 200, ok_res.text)
         self.assertFalse(ok_res.json()["is_active"])
-        self.assertIn(f"{OWNER_ID}/staging/student_id/pending.jpg", self.deleted_paths)
+        self.assertEqual(self.deleted_paths, [])
 
         denied_res = await self.local.patch(
             f"/api/tutors/credentials/{approved_cred_id}/deactivate",

@@ -231,6 +231,7 @@ export interface TutorProfileRecord {
   teaching_areas: string[];
   draft_teaching_areas: string[];
   approved_applicant_group: ApplicantGroup;
+  approved_gender?: GenderOption | null;
   approved_institution: string;
   approved_academic_details: string;
   approved_subjects: string[];
@@ -308,6 +309,7 @@ export interface PublicTutorSummary {
   display_name: string;
   avatar_url: string;
   approved_applicant_group: ApplicantGroup;
+  approved_gender?: GenderOption | null;
   approved_institution: string;
   approved_academic_details: string;
   hourly_rate_vnd: number;
