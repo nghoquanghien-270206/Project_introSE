@@ -25,12 +25,12 @@ async def lifespan(app: FastAPI):
         yield
 
 
-DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000"
+DEFAULT_FRONTEND_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
 def parse_allowed_origins(raw: str | None) -> list[str]:
     if not raw or not raw.strip():
-        return [DEFAULT_FRONTEND_ORIGIN]
+        return list(DEFAULT_FRONTEND_ORIGINS)
 
     origins: list[str] = []
     for item in raw.split(","):
@@ -56,7 +56,7 @@ def parse_allowed_origins(raw: str | None) -> list[str]:
             )
         origins.append(f"{parsed.scheme}://{parsed.netloc}")
 
-    return list(dict.fromkeys(origins)) or [DEFAULT_FRONTEND_ORIGIN]
+    return list(dict.fromkeys(origins)) or list(DEFAULT_FRONTEND_ORIGINS)
 
 
 app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)
