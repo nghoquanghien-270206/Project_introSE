@@ -4,7 +4,6 @@
 **Status:** Design proposal, 2026-11-28. Existing entities below are source facts; proposed additions need reviewed additive migrations. This document is not SQL implementation. See [API contract](contracts/api.md).
 
 ## Existing authoritative entities
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Entity | Keys, relationships and relevant fields | Visibility / invariants |
 | --- | --- | --- |
@@ -18,7 +17,6 @@
 Amounts use Decimal in backend/database and decimal strings on the wire. Fixed hourly tuition = budget * sum(range minutes)/60 * 4; session tuition = budget * intended sessions/week * 4. Flexible hourly tuition = budget * intended sessions/week * intended minutes/60 * 4; spare window capacity never increases tuition. Incomplete legacy hourly duration -> unavailable/null estimate. Preserve original unit/basis beside the estimate.
 
 ## Proposed private draft entity
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 `tuition_request_drafts`:
 
@@ -45,14 +43,12 @@ Save/confirmed discard/publication acquire the same row lock and use revision co
 Publication wrapper locks the draft, validates expected revision, and calls existing atomic publication using its immutable key. In the same transaction it sets published state/request FK. A committed publication retry returns the original owner request even if the client has subsequently edited local input; it must not claim those edits were published. Discard locks/checks revision and tombstones editing rows; published drafts cannot be discarded as if unpublished. No silent retention expiry is introduced. Historical deletion/anonymization policy remains a separate approved change.
 
 ## Proposed public source contracts
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - Tutor owner supplies an approved public gender snapshot through its approval process. Proposed vocabulary matches existing private schema values `male`, `female`, `other`, `prefer_not_to_say`, plus null; only approved publication makes any value public. Search offers male/female/other and no-filter; undisclosed/null does not match a specific gender filter. Do not backfill from a private field without approval.
 - UC-23 owner supplies verified review eligibility/moderation and source persistence. Read projection keyed by profile UUID: aggregate `rating` (nullable), `review_count` (integer), and public reviews with review UUID, display label, score, approved text and date. No account contact, learner address or learning evidence exposed. Only eligible published reviews enter aggregate/search ordering. Empty source means no reviews, not manufactured ratings.
 - Search joins these sources before filters, order, count and pagination. Proposed view/index changes are additive and reviewed with owners. Until sources are supplied, the affected feature is incomplete; no fake successful contract response is permitted.
 
 ## Derived read models and transitions
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Selection-context read: request state, active application UUID and `can_select`/reason, computed for the entire request. It is advisory freshness metadata; the write RPC remains the race authority.
 

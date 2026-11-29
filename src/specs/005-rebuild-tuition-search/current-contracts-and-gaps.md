@@ -6,7 +6,6 @@
 This is a static source inventory supporting Specify, not a technical plan or implementation completion report. User-facing requirements and success criteria remain in `spec.md`. Endpoint information is included separately because Anh Võ explicitly requested API coverage. No endpoint, implementation source, schema, private environment file or shared rule was changed in this phase.
 
 ## Sources and baseline
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Source | Use in this specification |
 | --- | --- |
@@ -24,7 +23,6 @@ This is a static source inventory supporting Specify, not a technical plan or im
 The checkout is `codex/tuition-speckit-rebuild`, based on combined PR27 `5641466`, with main `a0b6d2d` (including PR67 X2) merged as local baseline `4993cd2`. The unfinished `ui-polish` worktree is not part of this baseline. No fresh automated tests, live database checks or prototype screenshot evidence are claimed by this Specify run.
 
 ## Observed API and identity contract
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 The following operations already exist in source. Public reads use explicit public views/projections. Protected requests use the authenticated user's bearer identity and database authorization, not a privileged service key. Direct access must meet the same rules as the screen.
 
@@ -50,7 +48,6 @@ Current error contract: 401 for missing/invalid/unverified authentication; 403 f
 `TuitionRequestResponse` includes `created_at`, ranges, original unit and nullable `monthly_estimate`. The nullable estimate supports incomplete legacy flexible hourly records. `TutorCard.academic_details` is text, consistent with X1; rating/review count are currently null. The `public_tutors` projection does not expose an approved public gender source. Public account identity in a Tutor card is different from the Learner owner identity excluded from a public tuition record.
 
 ## Persistence, visibility and event boundaries
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - `tuition_requests`, `tuition_request_private_details`, `availability_slots` and `class_applications` are existing source entities. X1 publication uses one logical transaction and owner-scoped key, including schedule/private details; lifecycle functions and constraints remain authoritative.
 - Current frontend drafts live in account-scoped `sessionStorage`; there is no authenticated durable draft endpoint/table. Recovering after a reload in the same tab is not cross-browser draft persistence.
@@ -60,7 +57,6 @@ Current error contract: 401 for missing/invalid/unverified authentication; 403 f
 - Selection/closure/assignment event records are not proof of delivered email. Financial, trial, schedule-report, contact-release and authorized-reopening operations remain owned integrations.
 
 ## Capability gaps to carry into Plan
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Gap | Observed baseline | Required target / decision evidence before implementation |
 | --- | --- | --- |
@@ -86,8 +82,6 @@ The inventory above is the inspected4993cd2 baseline. Local implementation now a
 G01 search/profile composition now has responsive fixtures; review-list integration remains incomplete. G03 now has exact six-band server filtering over existing hourly prices, stable profile UUID ties and controlled boundary/count/intersection tests, plus real public search200. G02 still lacks approved gender/reputation sources; [the source proposal](contracts/public-discovery-source.md) is explicitly awaiting owner review. G04 durable drafts and the other owning integration/live-acceptance gaps remain open. See [US1](evidence/us1.md) and [US2](evidence/us2.md); no shared migration or live write was executed.
 
 ## Items to settle before Plan
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 1. **D1 - Resolved scope decision:** Anh Võ confirmed on 2026-11-28: allow learning from one day per week. Both fixed and flexible regular-learning preferences accept an otherwise valid one-day schedule and reject an empty schedule; two windows on one day still count as one day. The constitution's older two-day wording remains a documented reconciliation follow-up, not an unanswered product question. Its Governance section requires team discussion, majority approval and version/date/impact updates for a formal amendment; none is asserted as completed here.
 2. **Full requirement baseline:** gender/rating/default-rating order and durable authenticated drafts remain requirements from the supplied use cases. Any PA4 deferral must be an explicit scope decision recorded with its approver and affected acceptance criteria, not a hidden assumption based on missing code. No such deferral is made here.

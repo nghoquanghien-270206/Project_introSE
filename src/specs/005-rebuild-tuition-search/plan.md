@@ -6,14 +6,12 @@
 **Input:** UC-12 through UC-16, seven journeys, FR-001 through FR-040 plus FR-031a. This is Phase 0/1 design, not implementation or a completed-work claim. Setup resolved the feature alias `005-rebuild-tuition-search`; the actual Git branch remains the branch above, baseline `4993cd2`.
 
 ## Summary
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Recompose the Tuition pages around the approved prototype while retaining the existing FastAPI, authenticated Supabase access, atomic publication and candidate lifecycle. Add durable account-owned drafts, exact monthly comparison filters, whole-request queue metadata and evidence-based application outcomes. Extend discovery only through approved public Tutor/review projections. Regular learning starts at one day/week; the Tutor and Learner arrange trial dates privately, with no trial-slot UI or trial scheduling mutation.
 
 Design details: [research](research.md), [data model](data-model.md), [API contracts](contracts/api.md), [UI and integration contracts](contracts/ui-and-integrations.md), [validation guide](quickstart.md).
 
 ## Technical Context
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Language/Version:** TypeScript and React 19 / Next.js 15; Python 3.11+ is the planned development runtime (record actual interpreter version in validation evidence, not inferred from requirements).
 
@@ -34,7 +32,6 @@ Design details: [research](research.md), [data model](data-model.md), [API contr
 **Scale/Scope:** Seven actor journeys, three form steps, public discovery/detail/board, owner requests/queue, Tutor applications/history. No trial booking, chat implementation, payment settlement, verification or review creation.
 
 ## Constitution Check
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Pre-research gate evaluated against constitution 1.0.0; post-design re-evaluation is recorded below. Explicit user decisions govern this feature; deviations are justified rather than silently reported compliant.
 
@@ -53,7 +50,6 @@ Pre-research gate evaluated against constitution 1.0.0; post-design re-evaluatio
 **Gate result:** Design may proceed with this explicit justified deviation. New shared schema/public projections must receive owner review before their implementation is accepted; integrations are not declared complete while those contracts or evidence are missing.
 
 ## Project Structure
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ### Documentation (this feature)
 
@@ -91,7 +87,6 @@ supabase/migrations/
 **Structure Decision:** Retain the combined frontend/backend feature structure. Extract reusable feature cards, panels, status feedback and schedule summaries under `components/requests/` as needed; keep route files thin and reuse root layout. Add schema/routes/service modules for drafts only where separation improves ownership. Apply additive reviewed migrations; never rewrite applied X1/X2 files. Do not transplant the unfinished `ui-polish` worktree wholesale.
 
 ## Delivery Sequence and Requirement Coverage
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 These are implementation boundaries for the later Tasks stage, not executable task records.
 
@@ -108,7 +103,6 @@ These are implementation boundaries for the later Tasks stage, not executable ta
 Carry G01-G10 from the inventory: G01->B; G02/G03->A/C; G04->A/D; G05/G06->E/F; G07/G08->F; G09->B/G; G10->the documented exception and team reconciliation. Missing external capabilities never become fabricated successful states or silent scope deferrals.
 
 ## Complexity Tracking
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Deviation / addition | Why needed | Simpler alternative rejected because |
 | --- | --- | --- |

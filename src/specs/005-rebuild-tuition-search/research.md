@@ -4,7 +4,6 @@
 **Date:** 2026-11-28. Evidence is the checked-out source at `4993cd2`, [source inventory](current-contracts-and-gaps.md) and confirmed scope in [spec.md](spec.md). Research used local code/schema inspection, including a separate read-only contract research agent. No live database or external service behavior was assumed verified.
 
 ## R1 - Retain tiers and existing transactions
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Preserve FastAPI orchestration and caller JWT/RLS; preserve X1 `publish_tuition_request`, candidate selection, withdrawal and closure transactions. Add a transactional draft publication wrapper, not multiple client writes.
 
@@ -13,7 +12,6 @@
 **Alternatives:** Rebuild persistence from scratch or write directly from React; rejected for lost invariants and tier/privacy violations.
 
 ## R2 - Durable draft and uncertain outcome
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Proposed owner-only JSON draft envelope with revision, stable client draft UUID, save mutation UUID, stable publication UUID and published-request association. Compare-and-swap updates and publication lock the same draft. A transaction calls existing publication then marks the draft published. Preserve the original response/payload on publication replay. Published rows are recovery references, not resumable forms.
 
@@ -22,7 +20,6 @@
 **Alternatives:** localStorage still fails cross-device ownership; unversioned saves overwrite newer edits; separately publishing then deleting drafts permits duplicate recovery.
 
 ## R3 - Public discovery sources
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Propose an owner-reviewed approved public gender field and a versioned public reputation/review read contract keyed by Tutor profile UUID. The Tutor/review owners control publication eligibility and verified-learning evidence. Missing rating is null, not zero; no records means an honest empty review section. No credential image or private account-field fallback.
 
@@ -31,7 +28,6 @@
 **Alternatives:** read private application gender, sort fictional ratings or silently remove features; rejected by FR-008/009/012/024. Proposal and review of owning source precede implementation of that dependency.
 
 ## R4 - Budget and stable discovery
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Add categorical `budget_tier` on the backend; compare Decimal `hourly_rate * 8` to exact monthly bounds. Keep existing min/max hourly parameters for compatibility; combine explicit filters by intersection. Default to real rating descending, nulls last, profile UUID as stable final tie. Price orders also put null last. Institution retains current case-insensitive exact matching; do not introduce wildcard keyword semantics without a requirement.
 
@@ -40,7 +36,6 @@
 **Alternatives:** convert each tier into rounded integer hourly limits or filter the returned page; rejected for boundary and total-count errors.
 
 ## R5 - Whole-request eligibility and external outcomes
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Keep the existing candidate-list response for compatibility and add an owner-scoped selection-context read; enrich application summaries with authoritative parent recruitment status and outcome category. Render closed-unselected as assigned elsewhere only when parent assignment evidence supports it. No application action creates trial, payment or assignment.
 
@@ -49,7 +44,6 @@
 **Alternatives:** infer from displayed candidates or enum alone; rejected for false eligibility/outcomes. Contact/payment/reporting remain module-owned authorized destinations, not invented routes.
 
 ## R6 - Prototype and feedback
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Use actual prototype function compositions (`search`, `profile`, `requestForm`, `scheduleMarkup`, `queue`, `applications`) and shared CSS tokens/Bridge Sans. Keep existing root Header/main/footer and navigation configuration. Split the form into learning details, official schedule, then review/publication, preserving safe fields between steps.
 
@@ -58,7 +52,6 @@
 **Alternatives:** embed the prototype as an iframe or only restyle borders; rejected because that preserves demo logic or misses structural anchors.
 
 ## R7 - Confirmed scope and governance
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** One to seven distinct weekdays, no Learner trial availability, no in-app trial date picker. Trial itself and existing financial/contact policies remain. Explicit user direction justifies the constitution II/V deviation; shared-document alignment is a team follow-up, not a fabricated amendment.
 
@@ -67,7 +60,6 @@
 **Alternatives:** remove all official schedule fields or implement old trial-booking flow; both contradict the user's clarification.
 
 ## R8 - Verification and integration readiness
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Keep fixture tests for deterministic states, add real isolated PostgREST/RLS and two-browser/concurrency evidence before claiming completion. UI fixture screenshots are labeled as such. Shared schema/review contracts, actual notification delivery and reporting/payment destinations have review/evidence gates.
 
@@ -76,7 +68,6 @@
 **Alternatives:** reuse past checked tasks as rebuild evidence; rejected by FR-040. No unresolved technical choice is left disguised as a working integration; proposed interfaces and required owners are recorded in the contracts.
 
 ## R9 - Legacy selection event amounts
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Decision:** Treat existing `select_tuition_candidate` event `tuition_amount = r.budget` as original hour/session price; never as monthly tuition. Resolve monthly basis from the authoritative schedule and plan/amount/deadline through the financial owner. Version additive payload changes with the notification owner.
 

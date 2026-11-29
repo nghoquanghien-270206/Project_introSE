@@ -8,7 +8,6 @@
 **Review Ownership**: The Specify agent performed the initial source/quality check; peer review remains pending. A checked item means requirements quality was inspected, not that a feature was implemented or tests passed.
 
 ## Content Quality
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - [x] CHK001 No implementation design (languages, frameworks, endpoint recipes) in the business specification. The user-requested factual API inventory is isolated in the context document; no plan or implementation is generated.
 - [x] CHK002 Focused on user value and business needs: seven actor journeys identify why the behavior matters and its independent test.
@@ -16,7 +15,6 @@
 - [x] CHK004 All mandatory template sections completed in order: User Scenarios & Testing, Requirements, Success Criteria, Assumptions.
 
 ## Requirement Completeness
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - [x] CHK005 No unresolved clarification markers remain. D1 is resolved: Anh Võ confirmed a one-day minimum for regular-learning preferences on 2026-11-28.
 - [x] CHK006 Requirements are testable and unambiguous. FR-018 accepts otherwise valid one-day fixed/flexible schedules, rejects empty schedules and preserves capacity checks.
@@ -28,7 +26,6 @@
 - [x] CHK012 Dependencies and assumptions are identified, including the full-scope gaps G01-G10. Missing baseline capabilities have not silently narrowed the target.
 
 ## Feature Readiness
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - [x] CHK013 All functional requirements have unambiguous acceptance criteria. US4 scenario 4 now specifies one-day, empty and same-day multiple-window outcomes.
 - [x] CHK014 Scenarios cover search/profile, request/draft, fixed/flexible scheduling, public board/application, owner queue and private Tutor history.
@@ -36,7 +33,6 @@
 - [x] CHK016 No implementation prescription leaks into the specification; it does not select new storage designs, endpoint additions, schema migrations or a coding sequence.
 
 ## Coverage Review
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Acceptance scope | Requirement coverage | Outcome coverage |
 | --- | --- | --- |
@@ -49,7 +45,6 @@
 | US7 - My Applications and withdrawal | FR-024-028, FR-031-034, FR-036-040 | SC-001/004/008 |
 
 ## Notes
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - Scope clarification, 2026-11-28: retain official fixed/flexible learning preferences; remove trial availability and in-app trial booking. The Tutor and Learner arrange the trial date privately. D1 is also resolved by Anh Võ: one distinct weekday is sufficient; no trial pricing/contact policy or messaging implementation is introduced.
 - Validation after clarification: **16 of 16 quality criteria satisfied.** There are 41 functional requirements, including FR-031a, and no unresolved requirement markers. This is a specification quality check, not peer approval or implementation evidence.

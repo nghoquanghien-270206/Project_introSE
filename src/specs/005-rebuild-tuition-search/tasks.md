@@ -10,14 +10,12 @@
 **Organization:** All seven stories have P1 priority. US4 precedes US3 because regular schedule validation/tuition feeds publication. No implementation task is completed merely by generating this document. Every checkbox starts unchecked; no package installation, migration application, real writes, deployment or push occurs during Tasks generation.
 
 ## Format: `[ID] [P?] [Story] Description`
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's request (2026-11-29). Keep these66 tasks for internal traceability; work through integrated review/persistence/live acceptance/delivery milestones without requiring a new "continue" after small task batches. Milestone status never substitutes for task evidence or removes an unmet requirement.
 
 `[P]` denotes independent files within the stated phase after its prerequisites, not permission to run dependent mutations concurrently. Story labels map exactly to the specification. Source paths below are relative to the repository's `src/`; `specs/005-rebuild-tuition-search/` is also under `src/`. New filenames are planned targets, not claims that files already exist. Reserve final additive migration timestamps against the latest migration list before implementation; do not edit applied X1/X2 migrations.
 
 ## Phase 1: Setup
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Purpose:** Establish a reproducible local baseline and evidence locations without disturbing the user's preview worktrees.
 
@@ -26,7 +24,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [X] T003 [P] Map each prototype composition and shared-token requirement to the current route/component in `specs/005-rebuild-tuition-search/evidence/layout-map.md`, including all three form steps and the no-trial-slot exception; reference the prototype instead of importing its demo data.
 
 ## Phase 2: Foundational Boundaries
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Purpose:** Shared protection, presentation and test infrastructure used by every story. Reuse working infrastructure; do not rebuild Auth or introduce a second shell.
 
@@ -39,7 +36,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 **Checkpoint:** T004-T008 pass their relevant baseline checks. External source approval is tracked per affected story, not treated as supplied by the shared foundation.
 
 ## Phase 3: US1 - Find a Suitable Verified Tutor (P1, Discovery MVP)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Prototype search composition backed by correct server-side discovery and approved public sources.
 
@@ -62,7 +58,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 **Checkpoint:** US1 is an MVP only after T011-T016 have real source evidence. Visual fixtures can be demonstrated earlier but are not a completed discovery feature.
 
 ## Phase 4: US2 - Inspect a Public Tutor Profile (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Public profile layout and verified reviews with consistent profile identity and no credential leakage.
 
@@ -81,7 +76,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T022 [US2] Record real public-source reads and denied hidden-profile/credential cases in `specs/005-rebuild-tuition-search/evidence/us2.md`, distinguishing fixture screenshots from live review evidence.
 
 ## Phase 5: US4 - Official Fixed/Flexible Schedules and Tuition (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Reusable official schedule editing and authoritative tuition rules before finalizing publication. No trial availability or appointment is collected.
 
@@ -100,7 +94,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T028 [US4] Verify client/API/actual persistence parity for the schedule matrix and record results in `specs/005-rebuild-tuition-search/evidence/us4.md`; regular schedule insertion must not create a trial, calendar event, contact release or assignment.
 
 ## Phase 6: US3 - Prepare, Recover and Publish a Request (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Three-step form and private durable drafts with atomic publication and safe unknown-result recovery. Uses US4's completed schedule component/rules.
 
@@ -123,7 +116,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T038 [US3] Run isolated real-RLS two-browser draft recovery and simultaneous save/publish/discard/lost-response tests in `backend/tests/integration/test_tuition_draft_persistence.py` and `frontend/scripts/test-tuition-draft-live.mjs`; record row counts, both participant views and original payload evidence in `specs/005-rebuild-tuition-search/evidence/us3.md`.
 
 ## Phase 7: US5 - Browse Classes and Apply Once (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Complete public board/detail composition and confirmed Tutor applications with real persistence.
 
@@ -143,7 +135,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T045 [US5] Run actual caller-RLS duplicate/concurrent/lost-response application cases and record confirmed row count, public privacy and Tutor reload in `backend/tests/integration/test_tuition_applications.py` and `specs/005-rebuild-tuition-search/evidence/us5.md`.
 
 ## Phase 8: US6 - Select One Candidate and Retain Reserves (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Prototype candidate rows and whole-request selection eligibility, with truthful external outcome/event boundaries.
 
@@ -163,7 +154,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T052 [US6] Run actual competing-selection/closure/reserve tests in `backend/tests/integration/test_tuition_selection.py` and record committed winner, reserve outcomes and owning notification delivery evidence separately in `specs/005-rebuild-tuition-search/evidence/us6.md`; no simulated external outcome counts as a real owning workflow run.
 
 ## Phase 9: US7 - Track and Withdraw My Applications (P1)
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Goal:** Useful private application history, accurate parent outcomes, eligible withdrawal and honest reporting/payment entries.
 
@@ -182,7 +172,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T058 [US7] Verify real own/other-Tutor history, withdrawal persistence and available owning handoffs in `frontend/scripts/test-tuition-history-live.mjs`; record fixture versus live/external-dependent results in `specs/005-rebuild-tuition-search/evidence/us7.md`.
 
 ## Phase 10: Polish and Cross-Cutting Evidence
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 **Purpose:** Close integration, visual, privacy and performance gaps across all seven stories; do not replace missing delivery evidence with checked mock tests.
 
@@ -196,7 +185,6 @@ Delivery reporting now follows [milestones.md](milestones.md) at Anh Võ's reque
 - [ ] T066 Update implementation/run documentation in `backend/README.md`, `frontend/README.md` and `specs/005-rebuild-tuition-search/quickstart.md` to the actual shipped routes/scripts/migrations; record peer-review/merge and remaining delivery status in `specs/005-rebuild-tuition-search/evidence/acceptance.md` without marking deployment, merge or Notion completion unless observed and authorized.
 
 ## Dependencies and Execution Order
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Setup T001-T003 -> foundation T004-T008 -> story work. Tests marked[P] can run as independent authoring work within a story after its prerequisites. Implementation changes/tests sharing files must serialize, including `tuition.ts`, `RequestViews.tsx`, `TutorViews.tsx`, `routers/requests.py` and migrations touching shared projections. Test authoring can precede owning-source delivery, but live acceptance cannot.
 
@@ -221,7 +209,6 @@ US2 consumes US1's approved public sources/identity contract. US3 consumes US4; 
 Owner gates: T012/T013/T019 depend on T011 source agreement and actual supplied public sources; T032-T034 depend on T031 shared draft review; T051 depends on T050 event agreement. T057 can implement honest disabled entries immediately after its story prerequisites; enabled/live acceptance waits for real routes. These gates do not block unrelated schedule/layout work. No task authorizes messaging teammates, applying shared live migrations or merging a PR during generation.
 
 ## Parallel Examples by Story
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Story | Independent work after prerequisites | Integration boundary |
 | --- | --- | --- |
@@ -236,14 +223,12 @@ Owner gates: T012/T013/T019 depend on T011 source agreement and actual supplied 
 This describes future execution options; it does not dispatch parallel agents now.
 
 ## Implementation Strategy
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Suggested first demonstrable increment: foundation + US1 discovery, with approved real sources and its independent acceptance. If external review/reputation source is not ready, advance US4 schedule and US3 draft work while keeping discovery completion open; do not relabel a partial UI as the full MVP. Then add US2, board/application, owner selection and private history in the dependency order above. Validate each story at its checkpoint and preserve working prior stories; finish with integrated evidence across all seven.
 
 Use small reviewable frontend/backend slices together under the combined feature branch; do not merge/rewrite the old backend PR or unfinished UI worktree as a shortcut. Generate a separate analysis/review before implementation if cross-document inconsistencies emerge. No scope reduction or new API behavior should be inferred from a missing owner source.
 
 ## Coverage and Completion Rules
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Scope | Tasks | Acceptance |
 | --- | --- | --- |

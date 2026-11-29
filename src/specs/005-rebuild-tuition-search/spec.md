@@ -14,7 +14,6 @@
 This document describes target behavior, not completion. It retains the full approved feature scope even where the current system lacks support. The prior `003-tuition-requests` artifacts remain historical implementation evidence. The factual endpoint inventory and capability gaps are isolated in [current-contracts-and-gaps.md](current-contracts-and-gaps.md); they do not prescribe an implementation plan.
 
 ## User Scenarios & Testing *(mandatory)*
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ### User Story 1 - Find a suitable verified Tutor (Priority: P1)
 
@@ -142,7 +141,6 @@ As a verified Tutor in Tutor Mode, I can read my application history, inspect it
 - Unsupported source data, a delivery outage or an unavailable owning route must not be disguised with prototype fixtures or a success state.
 
 ## Requirements *(mandatory)*
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ### Functional Requirements
 
@@ -217,7 +215,6 @@ As a verified Tutor in Tutor Mode, I can read my application history, inspect it
 - **Notification Handoff**: the event, recipient context and delivery state for selection/closure/assignment communications; it is distinct from a delivered email.
 
 ## Success Criteria *(mandatory)*
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ### Measurable Outcomes
 
@@ -231,7 +228,6 @@ As a verified Tutor in Tutor Mode, I can read my application history, inspect it
 - **SC-008**: Waiting, Selected, Withdrawn, closed recruitment, trial and externally verified assignment outcomes remain distinguishable. No acceptance path records payment, contact release or Assigned solely through application/selection.
 
 ## Assumptions
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 - The scope remains Anh Võ's four feature areas. Restoring visual composition does not authorize changing HOME, authentication, Tutor verification, calendar, review submission or financial workflows owned by other members.
 - Confirmed by Anh Võ on 2026-11-28: retain fixed/flexible schedules for official lessons and remove Learner trial-availability collection. Trial dates are arranged privately by the Tutor and Learner. This is not a decision to remove regular schedule input, abolish trials, add messaging, expose contact details or change fees. Any legacy trial-booking reference in a prototype or prior specification is not a target interaction for this rebuild.

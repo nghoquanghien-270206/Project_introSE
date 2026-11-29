@@ -4,7 +4,6 @@
 **Date:** 2026-11-28. This guide describes future validation after implementation. Planning does not install packages, run migrations, write test records, start servers or claim test completion. Proposed draft/search endpoints will not work on the current baseline.
 
 ## Prerequisites and configuration
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Use the feature checkout with Node compatible with the locked Next.js15 dependency, npm and Python3.11+. Record `node --version`, `npm --version`, `python --version`, source commit and migration versions in evidence. A test Supabase project must contain reviewed X1/X2 plus the new approved migrations and owning public profile/review sources. Do not apply proposed migrations to the shared project during Plan.
 
@@ -40,7 +39,6 @@ npm run dev -- --port 3000
 Open `http://localhost:3000` and backend docs `http://localhost:8000/docs`. Keep both servers running. Rendering and a public200 empty list only establish startup/read connectivity, not end-to-end readiness. If port3000 is occupied, choose another local port and update backend allowed origin and test base URL together; preserve other user preview servers.
 
 ## Existing automated checks
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 From `src/backend`:
 
@@ -66,7 +64,6 @@ npm run test:tuition:browser
 The existing script uses installed Microsoft Edge by default and mocked API/Auth responses. Missing browser setup must be reported; do not treat skipped tests as passes. The screenshot directory is fixture evidence and must be ignored by Git unless deliberately curated/redacted. New draft/reputation/live integration scenarios require implementation-stage tests; no nonexistent command is presented as available here.
 
 ## Integrated acceptance sequence
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 | Run | Procedure / required observed result | Coverage |
 | --- | --- | --- |
@@ -84,6 +81,5 @@ Real concurrency tests use controlled simultaneous requests and inspect authorit
 Performance acceptance uses 1,000 approved profiles, documented machine/network/data sizes, measured95th percentile for search<=2s and usable pages<=3s, and a separate100-concurrent-user basic-operation run. Add a bounded reproducible load runner during implementation; no current performance result is claimed. Keep load/concurrency isolated from the group's shared development data.
 
 ## Evidence and completion
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 Maintain a matrix per US/FR/SC with source commit, schema/source versions, fixture/live marker, input, expected/observed result, screenshot/trace reference, failures and owning dependency. No secrets, real contacts or credential images. Capture layout against the prototype and real persisted outcomes separately. Review required public-source/draft migrations and owning handoffs before claiming full feature readiness; merge/peer approval/Notion completion are separate delivery steps, not performed by this guide.
