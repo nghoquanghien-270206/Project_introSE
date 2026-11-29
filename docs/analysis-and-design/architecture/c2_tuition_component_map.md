@@ -1,6 +1,6 @@
 # C2 - Component Map: Tuition Request & Tutor Search
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Task ID:** `C2` (Part C - C4 Level 3 Component Input for Tuition Domain)  
 > **Date:** 29/11/2026  
