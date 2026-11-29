@@ -430,10 +430,6 @@ function HomeContent() {
             <span className="text-[#214aa5]">Vững từng bước.</span>
           </h1>
 
-          <p className="text-[#5c441f] text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
-            Tìm gia sư đã xác thực bằng thẻ sinh viên, xem học phí trước và chọn một buổi học thử hoàn toàn miễn phí.
-          </p>
-
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
