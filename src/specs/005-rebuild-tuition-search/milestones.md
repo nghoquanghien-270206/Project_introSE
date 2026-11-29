@@ -1,0 +1,33 @@
+# Delivery milestones
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** pending | **Editor:** Ức Nguyễn Anh Võ
+
+Updated2026-11-29 at Anh Võ's request to work in larger increments. These milestones organize the existing66 tasks; they do not remove requirements or turn fixture evidence into live acceptance. The21 checked tasks remain an internal tracking detail, not a percentage estimate. Tasks differ in size and several unchecked tasks already have partial implementation.
+
+| Milestone | Reviewable outcome | Completion gate | Current state |
+| --- | --- | --- | --- |
+| M1 — Integrated review build | Search/profile -> three-step request with official schedule -> board/apply -> owner queue/select/reserves -> history/withdrawal, with consistent prototype composition and feedback | Audit all current API-backed routes; close actionable UI/authorization/recovery defects; pass a reproducible fixture journey and relevant backend/client checks/build; provide a single run guide, screenshots and explicit gap list. Saved server drafts/reviews/disabled handoffs remain visibly unavailable, not declared delivered. | Local review checkpoint complete2026-11-29:8/8 gate checks,78 backend/42 client units,38 fixture images, production build and live public-read smoke passed. See M1-review-guide.md. Peer approval and full feature acceptance remain pending. |
+| M2 — Complete persistence and owning integrations | Durable private drafts/recovery/publication, approved gender/reputation source, verified reviews and agreed external handoffs/events | Resolve T011/T031/T050 owner contracts; implement reviewed schema/API/UI integration; verify replay/revision/ownership and source semantics. Prepare reviewable local proposals and unaffected work while owner-dependent implementation waits. | Incomplete; existing contract proposals and validation are partial. |
+| M3 — Real environment acceptance | Observed persistence, privacy/RLS, contention and cross-browser recovery with approved test actors/data | Execute real caller/RLS scenarios and performance acceptance; record actual rows/outcomes and separate notification provider/delivery evidence. Test setup/account count must be agreed by the group. No permission for shared-dev writes is inferred from fixtures. | Not run for authenticated mutations. Public reads only have live evidence. |
+| M4 — Review and delivery | Consistent spec/code/run documentation, complete evidence and a reviewable PR | Reconcile remaining FR/SC gaps, documentation and governance proposals; run required final checks; prepare changes for review. Push/merge/deployment and team approval must be separately observed and authorized. | Not complete. |
+
+## Working cadence
+
+SQL handoff checkpoint2026-11-29: after user-applied grant/slot-policy changes, direct-anon8/8, API12/12 and browser public/Guest smoke passed. Anonymous metadata exposure and public-board regression are resolved for the observed checks. M2 and full authenticated M3 remain incomplete. User intends to continue with Antigravity; use this same tuition-speckit/src worktree, preserving uncommitted files and ignored local configuration.
+
+M3 update2026-11-29: at Anh Võ's request, advanced to independent read-only environment checks while M2 stays incomplete.12/12 real API checks,2 new guard unit tests and real browser smoke passed; see M3-readiness.md. Authenticated RLS/write/concurrency/load acceptance remains not run, and no test-account count has been agreed.
+
+Further M3 checks found a real anonymous direct-REST privacy gap:7/8 probes passed,1 failed on tuition_requests.user_id/publication_key. See evidence/m3-direct-anonymous-access.md and the unapplied grant-hardening candidate. M3 remains incomplete until the finding and remaining real acceptance gates are resolved.
+
+M2 update2026-11-29: Anh Võ identified approved schema PR63. Its merge is already an ancestor of this branch; it contains the X1 baseline but no durable Tuition draft table/RPC. Concrete candidate table/RLS and transaction/acceptance packages are in contracts/draft-schema-review.sql/.md, with evidence in evidence/pr63-draft-reconciliation.md. Seven input-schema tests pass; SQL runtime/owner review and production integration remain pending. This is preparation, not M2 completion.
+
+M2/M4 handoff increment2026-11-29:
+- Hardened explicit `class_applications` column projections (`PUBLIC_APPLICATION_COLUMNS`, no `*` wildcards) in `backend/routers/requests.py` and expanded backend contract coverage to 105 passing unit/mock tests (`test_tuition_boundaries.py`, `test_tutor_search.py`, `test_tutor_profiles.py`, `test_tuition_board.py`, `test_tuition_queue.py`, `test_tuition_history.py`).
+- Completed candidate PL/pgSQL RPCs (`save_tuition_draft`, `discard_tuition_draft`, `publish_tuition_draft`) in `contracts/draft-schema-review.sql` (unapplied review candidate), authored `contracts/notification-handoff.md` (T050) and `evidence/governance-alignment.md` (T065, proposal only).
+- Audited nested active navigation and completed `frontend/scripts/test-tuition-layout-browser.mjs` (T059/T060) verifying 390/768/1024/1440px + 200% text enlargement, >=44px targets, >=14px status text, Bridge Sans font loading, nested active nav and Escape focus restoration, alongside 42 passing client unit tests and 8/8 M1 browser fixture checks.
+- M2 owner-dependent items (T011/T012/T013/T019 gender & verified reviews, T031/T032/T034-T037 durable draft approval & production wiring, T051 event enrichment & reporting/payment owning routes) and M3 authenticated live RLS/write/concurrency/load acceptance remain open and honestly unmerged/unapplied.
+
+Continue autonomous work within the approved scope through each milestone's completion gate. Do not stop after every few checkboxes to ask Anh Võ to say "continue". Share concise progress while working, and provide a substantive checkpoint when a whole milestone is reviewable or a dependency requires a concrete team decision. Report completed functionality, observed evidence and unresolved dependencies together.
+
+For M1, prioritize missing behavior/security/error coverage and the integrated run package over repeated styling tweaks or repeated broad tests without a new concern. Existing scripts/evidence may be extended instead of duplicating them merely to satisfy planned filenames. Preserve task traceability and only check a task when its full requirements have evidence.
+
+M1 is a review checkpoint, not a reduction of M2/M3 requirements or a claim that the complete PA4 feature has shipped. Missing owning sources, durable drafts, real security/performance tests, notification delivery and enabled handoffs remain required and visible in tasks.md/current-contracts-and-gaps.md.

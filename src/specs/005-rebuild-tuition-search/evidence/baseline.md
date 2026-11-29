@@ -1,0 +1,14 @@
+# Implementation Baseline and First Increment
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+
+Recorded 2026-11-28 in `codex/tuition-speckit-rebuild`, source base4993cd2 plus local uncommitted changes. Node26.13.0/npm11.20.0; backend tests use the already installed preview-backend virtualenv (Python3.13 per observed runtime trace). No existing preview environment or server was changed. Feature frontend dependencies installed with npm ci against its existing lockfile; actual resolved Next.js15.5.29. No new dependency was added.
+
+Before implementation: existing20 client tests passed; existing backend suite passed. Build baseline before edits was not captured. Initial new tests reproduced two client failures (fractional flexible duration/frequency, stale fixed-session frequency) and two backend cache-policy failures. Backend one-day/no-trial-field schedule validation already passed, so no speculative database/schema rewrite was made.
+
+After the first increment:57 backend tests and24 client tests passed; Next production build passed type validation/static generation. A sandbox-only build initially failed with EPERM creating .next directories; the authorized build outside that filesystem limitation passed. Eleven browser fixture checks passed on the separate local3109 server. Fixture screenshots cover fixed official schedule at390/768/1024/1440 and incomplete flexible schedule. The390px capture was visually inspected; other widths passed overflow assertions but are not claimed as a complete manual visual audit or200% zoom check.
+
+New tests are `backend/tests/test_tuition_boundaries.py`, `backend/tests/test_tuition_schedules.py`, `frontend/scripts/test-tuition-schedule.test.mjs`; existing browser script was updated for the schedule component and screenshots. All API/browser observations here use mocks. No database migrations were applied, no live account writes or email/payment handoffs were executed, and no commit/push/merge occurred.
+
+Open delivery work includes the three-step form and durable draft API/schema, full discovery source contracts, queue context/outcomes/integration links and their real RLS/concurrency tests. This increment must not be described as the completed66-task rebuild.
+
+Final verification after the schedule error-clear adjustment:57 backend tests,24 client tests and TypeScript checking passed. A verification attempt ran build and dev concurrently and corrupted the temporary Next build output; the dedicated3109 dev process was stopped, only this worktree's verified `.next` directory was removed, and the clean sequential production build passed. All11 browser fixture checks then passed again against `next start` on3109. Original preview servers were untouched. The live-test helper's opt-in/project-match guards were exercised with in-memory fake configuration only, with no network access.
