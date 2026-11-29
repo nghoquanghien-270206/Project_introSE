@@ -1,6 +1,6 @@
 # B4 - C4 Model Level 1: System Context Diagram & Explanation
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Task ID:** `B4` (Part B - Software Architecture: System Context Diagram)  
 > **Date:** 29/11/2026  
