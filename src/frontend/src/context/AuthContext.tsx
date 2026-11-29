@@ -469,7 +469,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return session;
         },
         apiBaseUrl: getApiBaseUrl(),
-        fetchImpl: fetch,
+        fetchImpl: (...args) => fetch(...args),
         uploadAvatar: async (profileId, dataUrl) => {
           try {
             const blob = dataUrlToBlob(dataUrl);
@@ -560,7 +560,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return session;
         },
         apiBaseUrl: getApiBaseUrl(),
-        fetchImpl: fetch,
+        fetchImpl: (...args) => fetch(...args),
         fallbackUpdateRole: async (profileId, targetMode) => {
           const { data, error } = await supabase
             .from("profiles")

@@ -149,7 +149,8 @@ async function trySyncProfileAfterUncertainOutcome(
   }
 
   try {
-    const meResponse = await params.fetchImpl(`${params.apiBaseUrl}/api/auth/me`, {
+    const fetchFn = params.fetchImpl;
+    const meResponse = await fetchFn(`${params.apiBaseUrl}/api/auth/me`, {
       headers: {
         Authorization: `Bearer ${sessionCheck.accessToken}`,
       },
@@ -273,7 +274,8 @@ export async function executeProfileUpdate(
   }
 
   try {
-    const response = await params.fetchImpl(`${params.apiBaseUrl}/api/account/profile`, {
+    const fetchFn = params.fetchImpl;
+    const response = await fetchFn(`${params.apiBaseUrl}/api/account/profile`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${activeToken}`,
@@ -414,7 +416,8 @@ export async function executeRoleSwitch(
   }
 
   try {
-    const response = await params.fetchImpl(`${params.apiBaseUrl}/api/account/role`, {
+    const fetchFn = params.fetchImpl;
+    const response = await fetchFn(`${params.apiBaseUrl}/api/account/role`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${sessionCheck.accessToken}`,
