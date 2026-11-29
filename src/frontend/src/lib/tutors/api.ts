@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { isAbortError } from "./requestRace";
 import type {
   AdminQueueResponse,
   AdminRevisionDetailResponse,
@@ -83,12 +84,21 @@ async function requestJson<T>(
       });
       if (canRetryRead && attempt < maxAttempts && [502, 503, 504].includes(response.status)) {
         await new Promise((resolve) => setTimeout(resolve, 300));
+        if (rest.signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
         continue;
       }
       break;
-    } catch {
+    } catch (err) {
+      if (rest.signal?.aborted || isAbortError(err)) {
+        throw err;
+      }
       if (canRetryRead && attempt < maxAttempts) {
         await new Promise((resolve) => setTimeout(resolve, 300));
+        if (rest.signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
         continue;
       }
       throw new TutorApiError(
@@ -140,16 +150,19 @@ async function requestJson<T>(
   return parsed as T;
 }
 
-export async function listPublicTutors(params?: {
-  subject?: string;
-  grade_level?: string;
-  teaching_format?: string;
-  teaching_area?: string;
-  max_rate_vnd?: number;
-  q?: string;
-  limit?: number;
-  offset?: number;
-}): Promise<{ items: PublicTutorSummary[]; total: number; limit: number; offset: number }> {
+export async function listPublicTutors(
+  params?: {
+    subject?: string;
+    grade_level?: string;
+    teaching_format?: string;
+    teaching_area?: string;
+    max_rate_vnd?: number;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  },
+  options?: { signal?: AbortSignal }
+): Promise<{ items: PublicTutorSummary[]; total: number; limit: number; offset: number }> {
   const sp = new URLSearchParams();
   if (params?.subject) sp.set("subject", params.subject);
   if (params?.grade_level) sp.set("grade_level", params.grade_level);
@@ -162,7 +175,7 @@ export async function listPublicTutors(params?: {
   const qs = sp.toString();
   return requestJson<{ items: PublicTutorSummary[]; total: number; limit: number; offset: number }>(
     `/api/tutors${qs ? `?${qs}` : ""}`,
-    { method: "GET", requireAuth: false }
+    { method: "GET", requireAuth: false, signal: options?.signal }
   );
 }
 

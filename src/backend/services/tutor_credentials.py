@@ -402,3 +402,99 @@ async def delete_storage_objects_best_effort(
         )
 
     await asyncio.gather(*(_delete_one(p) for p in storage_paths), return_exceptions=True)
+
+
+async def verify_staged_credential_object(
+    client: httpx.AsyncClient,
+    context: AuthContext,
+    cred: StagedCredentialInput,
+) -> dict[str, Any]:
+    """Verify an uploaded credential object exists in Storage and matches its declared size, MIME, magic bytes, and checksum."""
+    owner_prefix = f"{context.user.id}/"
+    if not cred.storage_path.startswith(owner_prefix):
+        raise api_error(403, "CREDENTIAL_FORBIDDEN", "Tệp minh chứng không thuộc tài khoản của bạn.")
+    if cred.storage_bucket != BUCKET_NAME:
+        raise api_error(
+            422,
+            "INVALID_CREDENTIAL_METADATA",
+            "Kho lưu trữ tệp minh chứng không hợp lệ.",
+            {"credentials": "Kho lưu trữ tệp minh chứng không hợp lệ."},
+        )
+
+    object_url = f"/storage/v1/object/{BUCKET_NAME}/{_encode_object_path(cred.storage_path)}"
+    chunks = bytearray()
+    try:
+        async with client.stream("GET", object_url, headers=auth_headers(context)) as res:
+            if res.status_code in (400, 404):
+                raise api_error(
+                    422,
+                    "CREDENTIAL_NOT_FOUND",
+                    "Tệp minh chứng không tồn tại trong kho lưu trữ. Vui lòng tải lại tệp.",
+                    {"credentials": "Tệp minh chứng không tồn tại trong kho lưu trữ."},
+                )
+            if res.status_code in (401, 403):
+                raise api_error(403, "CREDENTIAL_FORBIDDEN", "Bạn không có quyền sử dụng tệp minh chứng này.")
+            if not res.is_success:
+                raise api_error(
+                    503,
+                    "STORAGE_UNAVAILABLE",
+                    "Không thể xác minh tệp minh chứng trong kho lưu trữ. Vui lòng thử lại.",
+                )
+
+            async for chunk in res.aiter_bytes():
+                chunks.extend(chunk)
+                if len(chunks) > MAX_CREDENTIAL_SIZE_BYTES:
+                    raise api_error(
+                        413,
+                        "FILE_TOO_LARGE",
+                        "Dung lượng tệp vượt quá giới hạn tối đa 10 MB.",
+                        {"credentials": "Mỗi tệp minh chứng tối đa 10 MB."},
+                    )
+    except httpx.RequestError as exc:
+        raise api_error(
+            503,
+            "STORAGE_UNAVAILABLE",
+            "Không thể kết nối kho lưu trữ để xác minh minh chứng. Vui lòng thử lại.",
+        ) from exc
+
+    content = bytes(chunks)
+    detected_mime, _ = sniff_and_validate_file(content, cred.file_name, cred.mime_type)
+    actual_size = len(content)
+    actual_checksum = compute_sha256(content)
+
+    if actual_size != cred.file_size_bytes:
+        raise api_error(
+            422,
+            "CREDENTIAL_METADATA_MISMATCH",
+            "Kích thước tệp minh chứng không khớp với dữ liệu thực tế trong kho lưu trữ.",
+            {"credentials": "Kích thước tệp minh chứng không khớp với tệp đã tải lên."},
+        )
+
+    if cred.checksum_sha256 is not None and cred.checksum_sha256.strip().lower() != actual_checksum.lower():
+        raise api_error(
+            422,
+            "CREDENTIAL_METADATA_MISMATCH",
+            "Mã kiểm tra (checksum) tệp minh chứng không khớp với dữ liệu thực tế trong kho lưu trữ.",
+            {"credentials": "Checksum tệp minh chứng không khớp với tệp đã tải lên."},
+        )
+
+    verified = cred.model_dump(mode="json")
+    verified["mime_type"] = detected_mime
+    verified["file_size_bytes"] = actual_size
+    verified["checksum_sha256"] = actual_checksum
+    verified["storage_bucket"] = BUCKET_NAME
+    verified["storage_provider"] = "supabase"
+    return verified
+
+
+async def verify_staged_credentials(
+    client: httpx.AsyncClient,
+    context: AuthContext,
+    credentials: list[StagedCredentialInput],
+) -> list[dict[str, Any]]:
+    """Verify all staged credential objects exist in Storage and match declared metadata before DB persistence."""
+    if not credentials:
+        return []
+    return list(
+        await asyncio.gather(*(verify_staged_credential_object(client, context, cred) for cred in credentials))
+    )

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { listPublicTutors } from "@/lib/tutors/api";
+import { createLatestRequestController, isAbortError } from "@/lib/tutors/requestRace";
 import {
   APPLICANT_GROUP_LABELS,
   COMMON_SUBJECT_OPTIONS,
@@ -27,24 +28,33 @@ export function PublicTutorDirectory() {
   const [q, setQ] = useState("");
   const [subject, setSubject] = useState("");
   const [format, setFormat] = useState("");
+  const requestCtrlRef = useRef(createLatestRequestController());
 
   const load = async (targetPage = page) => {
+    const { requestId, signal } = requestCtrlRef.current.begin();
     setLoading(true);
     setError("");
     try {
-      const res = await listPublicTutors({
-        q: q.trim() || undefined,
-        subject: subject || undefined,
-        teaching_format: format || undefined,
-        limit: PUBLIC_TUTORS_PAGE_SIZE,
-        offset: targetPage * PUBLIC_TUTORS_PAGE_SIZE,
-      });
+      const res = await listPublicTutors(
+        {
+          q: q.trim() || undefined,
+          subject: subject || undefined,
+          teaching_format: format || undefined,
+          limit: PUBLIC_TUTORS_PAGE_SIZE,
+          offset: targetPage * PUBLIC_TUTORS_PAGE_SIZE,
+        },
+        { signal }
+      );
+      if (!requestCtrlRef.current.isCurrent(requestId)) return;
       setItems(res.items);
       setTotal(res.total);
     } catch (err) {
+      if (isAbortError(err) || !requestCtrlRef.current.isCurrent(requestId)) return;
       setError(err instanceof Error ? err.message : "Chưa tải được danh sách gia sư.");
     } finally {
-      setLoading(false);
+      if (requestCtrlRef.current.isCurrent(requestId)) {
+        setLoading(false);
+      }
     }
   };
 
@@ -52,6 +62,11 @@ export function PublicTutorDirectory() {
     void load(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subject, format, page]);
+
+  useEffect(() => {
+    const ctrl = requestCtrlRef.current;
+    return () => ctrl.abort();
+  }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / PUBLIC_TUTORS_PAGE_SIZE));
 

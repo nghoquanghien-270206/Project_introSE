@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import unittest
@@ -72,6 +73,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.submit_rpc_override: httpx.Response | None = None
         self.fail_paths: dict[str, int] = {}
         self.deleted_paths: list[str] = []
+        self.storage_objects: dict[str, bytes] = {}
 
         self.provider = httpx.AsyncClient(
             base_url="https://supabase.example.test",
@@ -161,11 +163,25 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
 
         if path == "/storage/v1/object/copy":
             body = json.loads(request.content)
-            return httpx.Response(200, json={"Key": body["destinationKey"]})
+            src_key = body["sourceKey"]
+            dst_key = body["destinationKey"]
+            if src_key not in self.storage_objects:
+                return httpx.Response(404, json={"statusCode": "404", "error": "not_found"})
+            self.storage_objects[dst_key] = self.storage_objects[src_key]
+            return httpx.Response(200, json={"Key": dst_key})
 
         if path.startswith("/storage/v1/object/tutor-credentials/"):
+            obj_key = path.split("/storage/v1/object/tutor-credentials/", 1)[1]
+            if request.method == "POST":
+                self.storage_objects[obj_key] = bytes(request.content)
+                return httpx.Response(200, json={"Key": f"tutor-credentials/{obj_key}"})
+            if request.method == "GET":
+                if obj_key not in self.storage_objects:
+                    return httpx.Response(404, json={"statusCode": "404", "error": "not_found"})
+                return httpx.Response(200, content=self.storage_objects[obj_key])
             if request.method == "DELETE":
-                self.deleted_paths.append(path.split("/storage/v1/object/tutor-credentials/", 1)[1])
+                self.deleted_paths.append(obj_key)
+                self.storage_objects.pop(obj_key, None)
             return httpx.Response(200, json={"Key": path.split("/storage/v1/object/", 1)[1]})
 
         if path.startswith("/storage/v1/object/sign/"):
@@ -354,6 +370,27 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
 
         return httpx.Response(404, json={"message": f"Unhandled mock path {path}"})
 
+    def _seed_staged_credential(
+        self,
+        category: str,
+        *,
+        path: str | None = None,
+        file_name: str | None = None,
+        content: bytes = b"%PDF-1.4 valid credential payload",
+        mime_type: str = "application/pdf",
+    ) -> dict:
+        fname = file_name or f"{category}.pdf"
+        obj_path = path or f"{OWNER_ID}/staging/{uuid4()}/{category}/{fname}"
+        self.storage_objects[obj_path] = content
+        return {
+            "category": category,
+            "file_name": fname,
+            "mime_type": mime_type,
+            "file_size_bytes": len(content),
+            "checksum_sha256": hashlib.sha256(content).hexdigest(),
+            "storage_path": obj_path,
+        }
+
     def _seed_verified_profile(self, *, tutor_mode: bool = True) -> None:
         self.user_state["owner"]["is_tutor"] = True
         self.user_state["owner"]["active_role"] = "tutor" if tutor_mode else "learner"
@@ -435,27 +472,9 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             "strengths": "",
             "has_experience": False,
             "credentials": [
-                {
-                    "category": "cccd_front",
-                    "file_name": "f.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/1/cccd_front/a.pdf",
-                },
-                {
-                    "category": "cccd_back",
-                    "file_name": "b.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/1/cccd_back/b.pdf",
-                },
-                {
-                    "category": "student_card",
-                    "file_name": "s.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/1/student_card/c.pdf",
-                },
+                self._seed_staged_credential("cccd_front", path=f"{OWNER_ID}/staging/1/cccd_front/a.pdf", file_name="f.pdf"),
+                self._seed_staged_credential("cccd_back", path=f"{OWNER_ID}/staging/1/cccd_back/b.pdf", file_name="b.pdf"),
+                self._seed_staged_credential("student_card", path=f"{OWNER_ID}/staging/1/student_card/c.pdf", file_name="s.pdf"),
                 # Missing transcript/academic_material!
             ],
         }
@@ -468,13 +487,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
 
         # Add transcript -> succeeds & clears teaching_areas for online-only
         base_payload["credentials"].append(
-            {
-                "category": "transcript",
-                "file_name": "t.pdf",
-                "mime_type": "application/pdf",
-                "file_size_bytes": 100,
-                "storage_path": f"{OWNER_ID}/staging/1/transcript/d.pdf",
-            }
+            self._seed_staged_credential("transcript", path=f"{OWNER_ID}/staging/1/transcript/d.pdf", file_name="t.pdf")
         )
         ok_res = await self.local.post(
             "/api/tutors/applications",
@@ -762,34 +775,10 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             "strengths": "",
             "has_experience": False,
             "credentials": [
-                {
-                    "category": "cccd_front",
-                    "file_name": "a.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": existing_path,
-                },
-                {
-                    "category": "cccd_back",
-                    "file_name": "b.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/new/cccd_back/b.pdf",
-                },
-                {
-                    "category": "student_card",
-                    "file_name": "s.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/new/student_card/c.pdf",
-                },
-                {
-                    "category": "transcript",
-                    "file_name": "t.pdf",
-                    "mime_type": "application/pdf",
-                    "file_size_bytes": 100,
-                    "storage_path": f"{OWNER_ID}/staging/new/transcript/d.pdf",
-                },
+                self._seed_staged_credential("cccd_front", path=existing_path, file_name="a.pdf"),
+                self._seed_staged_credential("cccd_back", path=f"{OWNER_ID}/staging/new/cccd_back/b.pdf", file_name="b.pdf"),
+                self._seed_staged_credential("student_card", path=f"{OWNER_ID}/staging/new/student_card/c.pdf", file_name="s.pdf"),
+                self._seed_staged_credential("transcript", path=f"{OWNER_ID}/staging/new/transcript/d.pdf", file_name="t.pdf"),
             ],
         }
 
@@ -961,3 +950,143 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(res.status_code, 503, res.text)
         self.assertEqual(res.json()["detail"]["code"], "RECONCILIATION_UNAVAILABLE")
+
+    async def test_submit_application_rejects_missing_or_tampered_storage_credentials(self):
+        def make_payload(creds: list[dict]) -> dict:
+            return {
+                "client_submission_id": str(uuid4()),
+                "declared_full_name": "Nguyen Tran Trong Nhan",
+                "application_phone": "0901234567",
+                "application_email": "nhan@example.test",
+                "gender": None,
+                "applicant_group": "student",
+                "institution": "ĐH KHTN",
+                "academic_details": "Sinh viên năm 3",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_12"],
+                "proposed_hourly_rate_vnd": 200000,
+                "teaching_formats": ["online"],
+                "teaching_areas": [],
+                "bio": "Giới thiệu bản thân tối thiểu 10 ký tự.",
+                "teaching_methods": "Phương pháp giảng dạy tối thiểu 10 ký tự.",
+                "strengths": "",
+                "has_experience": False,
+                "credentials": creds,
+            }
+
+        valid_base = [
+            self._seed_staged_credential("cccd_front"),
+            self._seed_staged_credential("cccd_back"),
+            self._seed_staged_credential("student_card"),
+        ]
+
+        # 1. Missing object in Storage -> 422 CREDENTIAL_NOT_FOUND
+        missing_cred = {
+            "category": "transcript",
+            "file_name": "ghost.pdf",
+            "mime_type": "application/pdf",
+            "file_size_bytes": 1234,
+            "checksum_sha256": "0" * 64,
+            "storage_path": f"{OWNER_ID}/staging/{uuid4()}/transcript/ghost.pdf",
+        }
+        missing_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=make_payload([*valid_base, missing_cred]),
+        )
+        self.assertEqual(missing_res.status_code, 422, missing_res.text)
+        self.assertEqual(missing_res.json()["detail"]["code"], "CREDENTIAL_NOT_FOUND")
+        self.assertEqual(self.rpc_calls, [])
+
+        # 2. Tampered file_size_bytes -> 422 CREDENTIAL_METADATA_MISMATCH
+        real_transcript = self._seed_staged_credential("transcript")
+        bad_size = {**real_transcript, "file_size_bytes": real_transcript["file_size_bytes"] + 50}
+        size_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=make_payload([*valid_base, bad_size]),
+        )
+        self.assertEqual(size_res.status_code, 422, size_res.text)
+        self.assertEqual(size_res.json()["detail"]["code"], "CREDENTIAL_METADATA_MISMATCH")
+        self.assertEqual(self.rpc_calls, [])
+
+        # 3. Tampered checksum_sha256 -> 422 CREDENTIAL_METADATA_MISMATCH
+        bad_checksum = {**real_transcript, "checksum_sha256": "f" * 64}
+        checksum_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=make_payload([*valid_base, bad_checksum]),
+        )
+        self.assertEqual(checksum_res.status_code, 422, checksum_res.text)
+        self.assertEqual(checksum_res.json()["detail"]["code"], "CREDENTIAL_METADATA_MISMATCH")
+        self.assertEqual(self.rpc_calls, [])
+
+        # 4. Corrupted magic bytes / mismatched MIME in Storage -> 415
+        bad_magic = self._seed_staged_credential(
+            "transcript",
+            content=b"NOT_A_REAL_PDF_OR_IMAGE",
+            mime_type="application/pdf",
+        )
+        magic_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=make_payload([*valid_base, bad_magic]),
+        )
+        self.assertEqual(magic_res.status_code, 415, magic_res.text)
+        self.assertEqual(self.rpc_calls, [])
+
+    async def test_save_profile_and_supplement_reject_missing_or_tampered_credentials(self):
+        self._seed_verified_profile(tutor_mode=True)
+        self.revisions.append(
+            {
+                "id": str(REV_ID),
+                "tutor_profile_id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "revision_kind": "profile_update",
+                "review_version": 2,
+                "proposed_subjects": ["Toán", "Vật lý"],
+                "proposed_grade_levels": ["grade_12"],
+                "proposed_bio": "Giới thiệu chi tiết bản thân.",
+                "proposed_teaching_methods": "Phương pháp giảng dạy chi tiết.",
+                "proposed_strengths": "",
+                "proposed_has_experience": False,
+                "status": "pending",
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+
+        # UC-10 save_my_tutor_profile rejects nonexistent Storage object
+        missing_save = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "new_credentials": [
+                    {
+                        "category": "new_subject_proof",
+                        "file_name": "ghost.pdf",
+                        "mime_type": "application/pdf",
+                        "file_size_bytes": 512,
+                        "storage_path": f"{OWNER_ID}/staging/{uuid4()}/new_subject_proof/ghost.pdf",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(missing_save.status_code, 422, missing_save.text)
+        self.assertEqual(missing_save.json()["detail"]["code"], "CREDENTIAL_NOT_FOUND")
+        self.assertEqual(self.rpc_calls, [])
+
+        # UC-10 supplement_current_revision_credentials rejects tampered checksum
+        real_proof = self._seed_staged_credential("new_subject_proof")
+        bad_supp = await self.local.post(
+            "/api/tutors/me/revisions/current/credentials",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "upload_operation_id": str(uuid4()),
+                "credentials": [{**real_proof, "checksum_sha256": "a" * 64}],
+            },
+        )
+        self.assertEqual(bad_supp.status_code, 422, bad_supp.text)
+        self.assertEqual(bad_supp.json()["detail"]["code"], "CREDENTIAL_METADATA_MISMATCH")
+        self.assertEqual(self.rpc_calls, [])

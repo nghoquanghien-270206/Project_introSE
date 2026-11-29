@@ -38,6 +38,7 @@ from services.tutor_credentials import (
     auth_headers,
     copy_credential_object,
     delete_storage_objects_best_effort,
+    verify_staged_credentials,
 )
 
 logger = logging.getLogger(__name__)
@@ -213,6 +214,9 @@ async def submit_tutor_application(
                 "Bạn đang có hồ sơ chờ xét duyệt. Vui lòng theo dõi tại trang Trạng thái xác minh.",
             )
 
+        # Verify every credential actually exists in Storage and matches size, magic bytes, MIME, and checksum
+        verified_creds = await verify_staged_credentials(client, context, payload.credentials)
+
         # Check which storage paths already exist in tutor_credentials (rejected resubmission reuse)
         existing_paths: set[str] = set()
         cred_check = await client.get(
@@ -227,15 +231,14 @@ async def submit_tutor_application(
             existing_paths = {str(r["storage_path"]) for r in cred_check.json()}
 
         prepared_creds: list[dict[str, Any]] = []
-        for cred in payload.credentials:
-            cred_dict = cred.model_dump(mode="json")
-            if cred.storage_path in existing_paths:
+        for cred_dict in verified_creds:
+            if cred_dict["storage_path"] in existing_paths:
                 try:
                     copied_path = await copy_credential_object(
                         client,
                         context,
-                        cred.storage_path,
-                        cred.category,
+                        cred_dict["storage_path"],
+                        cred_dict["category"],
                         payload.client_submission_id,
                     )
                 except Exception:
@@ -1074,13 +1077,8 @@ async def save_my_tutor_profile(
                     )
             reviewed_dict = rev_data
 
-    # Validate any newly attached credentials belong to caller
-    owner_prefix = f"{context.user.id}/"
-    prepared_creds: list[dict[str, Any]] = []
-    for cred in payload.new_credentials:
-        if not cred.storage_path.startswith(owner_prefix):
-            raise api_error(403, "CREDENTIAL_FORBIDDEN", "Tệp minh chứng không thuộc tài khoản của bạn.")
-        prepared_creds.append(cred.model_dump(mode="json"))
+    # Verify any newly attached credentials exist in Storage and match declared metadata
+    prepared_creds = await verify_staged_credentials(client, context, payload.new_credentials)
 
     if prepared_creds and reviewed_dict is None:
         reviewed_dict = {"revision_kind": "credential_update"}
@@ -1140,12 +1138,7 @@ async def supplement_current_revision_credentials(
             "Hiện không có bản cập nhật nào đang chờ duyệt để bổ sung minh chứng.",
         )
 
-    owner_prefix = f"{context.user.id}/"
-    prepared_creds: list[dict[str, Any]] = []
-    for cred in payload.credentials:
-        if not cred.storage_path.startswith(owner_prefix):
-            raise api_error(403, "CREDENTIAL_FORBIDDEN", "Tệp minh chứng không thuộc tài khoản của bạn.")
-        prepared_creds.append(cred.model_dump(mode="json"))
+    prepared_creds = await verify_staged_credentials(client, context, payload.credentials)
 
     try:
         rpc_res = await client.post(
