@@ -14,8 +14,6 @@
 
 ## 1. Tuition Domain Boundary & Container Context
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
-
 At C4 Level 2, the Tuition Request & Tutor Search domain spans three containers:
 
 1. **Web Frontend Container (`Next.js 15` App Router):** Serves public discovery routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`) and authenticated Learner/Tutor workspace routes (`/requests`, `/requests/new`, `/requests/create`, `/requests/[id]`, `/applications`, `/applications/[id]`), communicating with FastAPI over `HTTP/HTTPS` JSON (`fetch` with `cache: "no-store"` and optional Supabase `Bearer` JWT).
@@ -25,8 +23,6 @@ At C4 Level 2, the Tuition Request & Tutor Search domain spans three containers:
 ---
 
 ## 2. Frontend Container — Tuition Component Diagram (C4 Level 3)
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 ```mermaid
 flowchart TB
@@ -125,8 +121,6 @@ flowchart TB
 
 ## 3. Backend Container — Tuition Component Diagram (C4 Level 3)
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
-
 ```mermaid
 flowchart TB
     subgraph Caller["Frontend / HTTP Client"]
@@ -192,8 +186,6 @@ flowchart TB
 
 ## 4. Database Objects & Cross-Domain Integration Map
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
-
 | Database Object | Type | Ownership & Access Path | Purpose in Tuition Module |
 | :--- | :---: | :--- | :--- |
 | `public.public_tutors`, `public.public_tutor_identities` | Security-Barrier Views | Owned by Tutor / Auth (`X1`), read via `GET /rest/v1/*` | Exposes approved public tutor discovery cards, profile details, and candidate display names/avatars without leaking credentials or private contacts. |
@@ -205,8 +197,6 @@ flowchart TB
 ---
 
 ## 5. Known Gaps & Upcoming PA4 Sync Items
-
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
 
 To keep this architecture map strictly consistent with the running codebase (`PA4` grading rule):
 
