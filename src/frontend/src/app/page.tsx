@@ -426,8 +426,8 @@ function HomeContent() {
             id="hero-title"
             className="text-3xl sm:text-5xl lg:text-[56px] font-extrabold text-ink leading-[1.08] tracking-tight my-2"
           >
-            Đúng gia sư.<br />
-            <span className="text-[#214aa5]">Vững từng bước.</span>
+            Đúng gia sư<br />
+            <span className="text-[#214aa5]">Vững từng bước</span>
           </h1>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -555,31 +555,6 @@ function HomeContent() {
         </div>
       </section>
 
-      {/* 2. Thanh Cam kết 4 tiêu chí (Trust Bar) */}
-      <section
-        className="border-y border-[#d5bf87] py-3.5 px-4"
-        aria-label="Cam kết chất lượng"
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-3 gap-x-4 text-xs sm:text-sm text-muted font-medium">
-          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
-            <BadgeCheck className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span className="whitespace-nowrap">Thẻ sinh viên đối chiếu</span>
-          </div>
-          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span className="whitespace-nowrap">Bảo hiểm lớp học 30 ngày</span>
-          </div>
-          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
-            <Users className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span className="whitespace-nowrap">1 tài khoản, linh hoạt 2 vai trò</span>
-          </div>
-          <div className="inline-flex items-center justify-start sm:justify-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#214aa5] shrink-0" />
-            <span className="whitespace-nowrap">Kết nối minh bạch trực tiếp</span>
-          </div>
-        </div>
-      </section>
-
       {/* 3. Sàn xem trước lớp học & gia sư mẫu (Marketplace Preview) */}
       <section id="market" className="space-y-6 pt-2" aria-labelledby="section-title">
         {/* Editorial Section Header */}
@@ -594,11 +569,11 @@ function HomeContent() {
             >
               {activeTab === "tutors" ? "Gia sư nổi bật" : "Bảng tin lớp học đang mở"}
             </h2>
-            <p className="text-xs sm:text-sm text-muted mt-1">
-              {activeTab === "tutors"
-                ? "Chọn môn học, khu vực và mức học phí để thu hẹp kết quả gia sư sinh viên giỏi."
-                : "Danh sách các lớp học cần gia sư kèm cặp, xem mức thù lao và lịch học trước khi nhận lớp."}
-            </p>
+            {activeTab !== "tutors" && (
+              <p className="text-xs sm:text-sm text-muted mt-1">
+                Danh sách các lớp học cần gia sư kèm cặp, xem mức thù lao và lịch học trước khi nhận lớp.
+              </p>
+            )}
           </div>
 
           {/* Tab Selector & Quick Action */}
@@ -706,15 +681,16 @@ function HomeContent() {
                         </div>
 
                         {/* Chips / Metadata */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="px-2 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-ink">
+                        <div className="flex flex-nowrap items-center gap-1 text-[11px] overflow-hidden">
+                          <span className="px-1.5 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-ink whitespace-nowrap truncate">
                             {t.subject} · {t.grade}
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-muted flex items-center gap-1">
-                            <MapPin className="w-3 h-3" /> {t.district}
+                          <span className="px-1.5 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-muted inline-flex items-center gap-1 whitespace-nowrap truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{t.district}</span>
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px] flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> GPA {t.gpa}
+                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                            <CheckCircle2 className="w-3 h-3 shrink-0" /> GPA {t.gpa}
                           </span>
                         </div>
 
