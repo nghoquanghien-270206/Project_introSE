@@ -9,9 +9,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.auth import router as auth_router
-from routers.insurance import router as insurance_router
-from routers.schedule_report import router as schedule_report_router
-from routers.managing import router as managing_router
+from routers.bookings import router as bookings_router
+from routers.transactions import router as transactions_router
+from routers.payments import router as payments_router
+from routers.support import router as support_router
+from routers.admin_disputes import router as admin_disputes_router
+from routers.internal_jobs import router as internal_jobs_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -27,12 +30,12 @@ async def lifespan(app: FastAPI):
         yield
 
 
-DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000"
+DEFAULT_FRONTEND_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
 def parse_allowed_origins(raw: str | None) -> list[str]:
     if not raw or not raw.strip():
-        return [DEFAULT_FRONTEND_ORIGIN]
+        return list(DEFAULT_FRONTEND_ORIGINS)
 
     origins: list[str] = []
     for item in raw.split(","):
@@ -58,19 +61,10 @@ def parse_allowed_origins(raw: str | None) -> list[str]:
             )
         origins.append(f"{parsed.scheme}://{parsed.netloc}")
 
-    return list(dict.fromkeys(origins)) or [DEFAULT_FRONTEND_ORIGIN]
+    return list(dict.fromkeys(origins)) or list(DEFAULT_FRONTEND_ORIGINS)
 
 
 app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)
-
-@app.middleware("http")
-async def no_store_private_api(request, call_next):
-    response = await call_next(request)
-    if request.url.path.startswith(("/api/engagements", "/api/insurance", "/api/schedule-reports",
-                                    "/api/support-tickets", "/api/admin")):
-        response.headers["Cache-Control"] = "private, no-store"
-    return response
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=parse_allowed_origins(os.getenv("FRONTEND_ORIGIN")),
@@ -81,6 +75,9 @@ app.add_middleware(
 
 # Feature Routers
 app.include_router(auth_router)
-app.include_router(insurance_router)
-app.include_router(schedule_report_router)
-app.include_router(managing_router)
+app.include_router(bookings_router)
+app.include_router(transactions_router)
+app.include_router(payments_router)
+app.include_router(support_router)
+app.include_router(admin_disputes_router)
+app.include_router(internal_jobs_router)

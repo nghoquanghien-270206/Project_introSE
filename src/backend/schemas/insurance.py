@@ -1,54 +1,199 @@
+"""Pydantic v2 contracts aligned with specs/004-bookings-insurance/contracts/openapi.json."""
+
+from __future__ import annotations
+
 from datetime import date, datetime
-from decimal import Decimal
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+WeekdayCode = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
-class EstimateRequest(BaseModel):
-    official_start_date: date
-    stopped_at: datetime
-    submitted_at: datetime
-    fee_paid_vnd: int = Field(ge=0, description="Phí môi giới thực trả (VND)")
-    commission_rate: Decimal = Field(ge=0, le=1, description="Tỷ lệ hoa hồng (0.30 hoặc 0.35)")
-    sessions_taught: int = Field(ge=0, description="Số buổi thực tế đã dạy")
-    tuition_per_session_vnd: int = Field(ge=0, description="Học phí mỗi buổi (VND)")
+class ScheduleReportCreate(BaseModel):
+    operation_id: UUID
+    weekly_weekdays: list[WeekdayCode] | None = None
+    first_trial_start_at: datetime | None = None
+    first_trial_end_at: datetime | None = None
+
+    @field_validator("weekly_weekdays")
+    @classmethod
+    def check_unique_weekdays(cls, value: list[WeekdayCode] | None) -> list[WeekdayCode] | None:
+        if value is not None and len(set(value)) != len(value):
+            raise ValueError("Các thứ trong tuần không được trùng nhau.")
+        return value
+
+    @model_validator(mode="after")
+    def check_trial_range(self) -> "ScheduleReportCreate":
+        if (self.first_trial_start_at is None) != (self.first_trial_end_at is None):
+            raise ValueError("Cần nhập đầy đủ giờ bắt đầu và kết thúc buổi học đầu tiên.")
+        if self.first_trial_start_at and self.first_trial_end_at:
+            if self.first_trial_start_at.tzinfo is None or self.first_trial_end_at.tzinfo is None:
+                raise ValueError("Thời gian buổi học đầu tiên phải kèm múi giờ.")
+            if self.first_trial_end_at <= self.first_trial_start_at:
+                raise ValueError("Giờ kết thúc phải sau giờ bắt đầu.")
+        return self
 
 
-class EstimateResponse(BaseModel):
-    coverage_end_exclusive_at: datetime
-    eligible_for_review: bool
-    reason: str | None = None
-    estimated_refund_vnd: int | None = None
-    status: Literal["estimate_only"] = "estimate_only"
+class ReopenRecruitmentRequest(BaseModel):
+    operation_id: UUID
+    learner_consent: bool
 
 
-class ClaimCreateRequest(BaseModel):
-    engagement_id: UUID
-    reason: str = Field(min_length=10, max_length=1000)
+class PlanCommitRequest(BaseModel):
+    operation_id: UUID
+    payment_plan: Literal["prepaid", "postpaid"]
+    expected_monthly_vnd: int = Field(gt=0)
+    expected_fee_vnd: int = Field(ge=0)
+
+
+class ContinuePostpaidRequest(BaseModel):
+    operation_id: UUID
+
+
+class OpenQrRequest(BaseModel):
+    operation_id: UUID
+    obligation_kind: Literal["prepaid_fee", "postpaid_deposit", "postpaid_fee"]
+
+
+class InsuranceEstimateQuery(BaseModel):
+    claim_kind: Literal["in_coverage", "pre_start"]
+    declared_start_date: date | None = None
+    stop_date: date | None = None
     sessions_taught: int = Field(ge=0)
-    stopped_at: datetime
-    evidence_notes: str | None = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def check_dates(self) -> "InsuranceEstimateQuery":
+        if self.claim_kind == "pre_start":
+            if self.sessions_taught != 0:
+                raise ValueError("Hủy trước buổi đầu bắt buộc số buổi đã dạy bằng 0.")
+            if self.declared_start_date is not None:
+                raise ValueError("Hủy trước buổi đầu không có ngày bắt đầu chính thức.")
+        return self
 
 
-class ClaimResponse(BaseModel):
-    id: UUID
+class InsuranceClaimSubmit(BaseModel):
+    operation_id: UUID
+    claim_kind: Literal["in_coverage", "pre_start"]
+    reason: str = Field(min_length=1, max_length=2000)
+    declared_start_date: date | None = None
+    stop_date: date | None = None
+    sessions_taught: int = Field(ge=0)
+    evidence_paths: list[str] = Field(default_factory=list)
+
+    @field_validator("reason")
+    @classmethod
+    def check_reason(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Vui lòng nhập lý do.")
+        return trimmed
+
+    @model_validator(mode="after")
+    def check_pre_start_rules(self) -> "InsuranceClaimSubmit":
+        if self.claim_kind == "pre_start":
+            if self.sessions_taught != 0 or self.declared_start_date is not None:
+                raise ValueError("Yêu cầu hủy trước buổi đầu phải có 0 buổi dạy và không điền ngày bắt đầu.")
+        elif self.stop_date is None:
+            raise ValueError("Vui lòng nhập ngày dừng lớp thực tế.")
+        return self
+
+
+class SupportTicketCreate(BaseModel):
+    operation_id: UUID
     engagement_id: UUID
-    ticket_id: UUID
-    claimant_id: UUID
-    reason: str
-    official_start_date: date
-    coverage_end_at: datetime
-    sessions_taught: int
-    fee_paid_vnd: int
-    calculated_refund_vnd: int
-    status: Literal["submitted", "under_review", "approved", "rejected", "closed"]
-    created_at: datetime
+    category: Literal["deposit", "trial_dispute", "payment", "general"]
+    description: str = Field(min_length=1, max_length=2000)
+    evidence_paths: list[str] = Field(default_factory=list)
+
+    @field_validator("description")
+    @classmethod
+    def check_description(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Vui lòng nhập nội dung chi tiết.")
+        return trimmed
 
 
-class ReleasedContactResponse(BaseModel):
-    engagement_id: UUID
-    learner_name: str
-    contact_phone: str
-    teaching_address: str | None = None
-    released_at: datetime
+class SupportTicketSupplementRequest(BaseModel):
+    operation_id: UUID
+    description: str | None = Field(default=None, max_length=2000)
+    evidence_paths: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_non_empty_supplement(self) -> "SupportTicketSupplementRequest":
+        if not (self.description and self.description.strip()) and not self.evidence_paths:
+            raise ValueError("Vui lòng bổ sung thông tin hoặc tệp minh chứng.")
+        return self
+
+
+class ArbitrationDecisionRequest(BaseModel):
+    operation_id: UUID
+    action: Literal[
+        "request_clarification",
+        "approve_insurance_refund",
+        "approve_deposit_refund",
+        "reverse_deposit_forfeiture",
+        "reject",
+        "no_payout",
+        "accept_late_reinstatement",
+        "approve_unapplied_payment_refund",
+    ]
+    participant_reason: str = Field(min_length=1, max_length=2000)
+    internal_note: str | None = Field(default=None, max_length=2000)
+    admin_contact_record: str | None = Field(default=None, max_length=2000)
+    verified_start_date: date | None = None
+    verified_sessions_taught: int | None = Field(default=None, ge=0)
+    approved_refund_vnd: int | None = Field(default=None, ge=0)
+    learner_reopen_consent: bool = False
+    learner_reinstatement_consent: bool = False
+
+    @field_validator("participant_reason")
+    @classmethod
+    def check_participant_reason(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Vui lòng nhập lý do gửi người tham gia.")
+        return trimmed
+
+
+class DepositRefundReviewRequest(BaseModel):
+    operation_id: UUID
+    action: Literal["approve", "reject", "reverse_forfeiture"]
+    participant_reason: str = Field(min_length=1, max_length=2000)
+    internal_note: str | None = Field(default=None, max_length=2000)
+
+
+class PaymentExceptionResolveRequest(BaseModel):
+    operation_id: UUID
+    disposition: Literal[
+        "reinstate_with_learner_consent",
+        "refund_unapplied_transfer",
+        "apply_or_close_no_refund",
+    ]
+    participant_reason: str = Field(min_length=1, max_length=2000)
+    internal_note: str | None = Field(default=None, max_length=2000)
+    approved_refund_vnd: int = Field(default=0, ge=0)
+    learner_consent: bool = False
+
+
+class ManualPayoutCompleteRequest(BaseModel):
+    operation_id: UUID
+    transfer_reference: str = Field(min_length=3, max_length=120)
+    proof_storage_path: str = Field(min_length=5)
+
+    @field_validator("transfer_reference", "proof_storage_path")
+    @classmethod
+    def check_trimmed(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Trường này không được để trống.")
+        return trimmed
+
+    @field_validator("proof_storage_path")
+    @classmethod
+    def check_storage_path_not_url(cls, value: str) -> str:
+        if value.lower().startswith(("http://", "https://")):
+            raise ValueError("Đường dẫn chứng từ phải là khóa lưu trữ nội bộ.")
+        return value

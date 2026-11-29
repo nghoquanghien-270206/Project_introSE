@@ -521,3 +521,116 @@ test("executeRoleSwitch only triggers 403 refresh when generation still matches"
   assert.equal(res.restricted, true);
   assert.equal(refreshCount, 0);
 });
+
+
+test("executeRoleSwitch falls back to Supabase RLS update only when backend is unreachable", async () => {
+  const tutorProfile = { ...ACCOUNT_A, is_tutor: true, active_role: "learner" };
+  let fallbackCalls = 0;
+
+  const okResult = await executeRoleSwitch({
+    profile: tutorProfile,
+    newMode: "tutor",
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({
+      access_token: "token-a",
+      user: { id: tutorProfile.id },
+    }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+    fallbackUpdateRole: async (profileId, newMode) => {
+      fallbackCalls += 1;
+      return {
+        profile: { ...tutorProfile, id: profileId, active_role: newMode },
+        error: null,
+      };
+    },
+    onError: () => {},
+  });
+
+  assert.equal(okResult.success, true);
+  assert.equal(okResult.profile.active_role, "tutor");
+  assert.equal(fallbackCalls, 1);
+
+  // HTTP 403 from backend must NOT trigger fallback
+  let forbiddenFallbackCalls = 0;
+  let refreshed = 0;
+  const forbiddenResult = await executeRoleSwitch({
+    profile: tutorProfile,
+    newMode: "tutor",
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({
+      access_token: "token-a",
+      user: { id: tutorProfile.id },
+    }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: async () => new Response("{}", { status: 403 }),
+    fallbackUpdateRole: async () => {
+      forbiddenFallbackCalls += 1;
+      return { profile: tutorProfile, error: null };
+    },
+    onForbiddenRefresh: () => {
+      refreshed += 1;
+    },
+    onError: () => {},
+  });
+
+  assert.equal(forbiddenResult.success, false);
+  assert.equal(forbiddenResult.restricted, true);
+  assert.equal(forbiddenFallbackCalls, 0);
+  assert.equal(refreshed, 1);
+});
+
+
+test("executeRoleSwitch and executeProfileUpdate invoke fetch without binding receiver to params (no Illegal invocation)", async () => {
+  const tutorProfile = { ...ACCOUNT_A, is_tutor: true, active_role: "learner" };
+
+  function strictBrowserFetch(url, init) {
+    if (this !== undefined && this !== globalThis) {
+      throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+    }
+    if (String(url).endsWith("/api/account/role")) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ ...tutorProfile, active_role: "tutor" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }
+    return Promise.resolve(
+      new Response(JSON.stringify({ ...tutorProfile, display_name: "Updated" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  }
+
+  const roleRes = await executeRoleSwitch({
+    profile: tutorProfile,
+    newMode: "tutor",
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({ access_token: "token-a", user: { id: tutorProfile.id } }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: strictBrowserFetch,
+  });
+  assert.equal(roleRes.success, true);
+  assert.equal(roleRes.profile.active_role, "tutor");
+
+  const profileRes = await executeProfileUpdate({
+    profile: tutorProfile,
+    data: { display_name: "Updated", contact_phone: "0901111111" },
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({ access_token: "token-a", user: { id: tutorProfile.id } }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: strictBrowserFetch,
+    uploadAvatar: async () => ({ error: new Error("not used") }),
+    removeAvatar: async () => ({ error: null }),
+  });
+  assert.equal(profileRes.success, true);
+  assert.equal(profileRes.profile.display_name, "Updated");
+});

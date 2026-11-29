@@ -21,11 +21,9 @@ python -m uvicorn main:app --reload
 
 ## Managing and insurance endpoints
 
-`POST /api/insurance/estimate` is a read-only calculator for verified Tutors; its client-supplied numbers are never used as evidence. `POST /api/insurance/claims` reads the engagement and reconciled fee under the caller's JWT, validates coverage, and calls `submit_insurance_claim` to create a ticket and claim atomically. Apply the X1, X2, and claim-RPC migrations in order before enabling this endpoint. Admin decisions and manual payout records use the Admin JWT and database policies; the API never transfers money by itself.
+The current User-JWT routes are `/api/transactions`, `/api/bookings`, `/api/support`, `/api/payments` and `/api/admin`; internal worker routes require the configured cron secret. `POST /api/transactions/{engagement_id}/insurance/claim` derives financial snapshots from the owned engagement and settled ledger; Admin decisions and manual payout completion are separate actions. Follow `../specs/004-bookings-insurance/quickstart.md` for migration order and verification. No live provider receipt is simulated as a completed payment.
 
-Run the rule tests from `src/backend` with `python -m unittest tests.test_insurance -v`.
-
-Frontend modules use `GET /api/auth/me` with the Supabase access token in the `Authorization: Bearer <access_token>` header. It returns `id`, account details, eligibility flags and `active_role`. Treat 401 as a missing, invalid or unverified session, 409 as a missing profile and 503 as a provider outage. Keep tokens out of local logs. A frontend hook can wrap this endpoint after the shared session client is available.
+Run from `src/`: `python -m unittest discover -s backend/tests -t backend -v`.
 
 In FastAPI, use the shared dependency in a protected endpoint:
 
