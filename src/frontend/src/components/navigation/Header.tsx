@@ -72,7 +72,10 @@ function HeaderContent() {
     setError("");
     try {
       const result = await switchMode(target);
-      if (!result.success) setError(result.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
+      if (!result.success) {
+        if (result.restricted) setRestricted(true);
+        else setError(result.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
+      }
     } catch { setError("Chưa chuyển được chế độ. Vui lòng thử lại."); }
     finally { setBusy(false); }
   };

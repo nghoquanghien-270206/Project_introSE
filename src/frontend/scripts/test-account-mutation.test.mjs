@@ -521,3 +521,65 @@ test("executeRoleSwitch only triggers 403 refresh when generation still matches"
   assert.equal(res.restricted, true);
   assert.equal(refreshCount, 0);
 });
+
+
+test("executeRoleSwitch falls back to Supabase RLS update only when backend is unreachable", async () => {
+  const tutorProfile = { ...ACCOUNT_A, is_tutor: true, active_role: "learner" };
+  let fallbackCalls = 0;
+
+  const okResult = await executeRoleSwitch({
+    profile: tutorProfile,
+    newMode: "tutor",
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({
+      access_token: "token-a",
+      user: { id: tutorProfile.id },
+    }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+    fallbackUpdateRole: async (profileId, newMode) => {
+      fallbackCalls += 1;
+      return {
+        profile: { ...tutorProfile, id: profileId, active_role: newMode },
+        error: null,
+      };
+    },
+    onError: () => {},
+  });
+
+  assert.equal(okResult.success, true);
+  assert.equal(okResult.profile.active_role, "tutor");
+  assert.equal(fallbackCalls, 1);
+
+  // HTTP 403 from backend must NOT trigger fallback
+  let forbiddenFallbackCalls = 0;
+  let refreshed = 0;
+  const forbiddenResult = await executeRoleSwitch({
+    profile: tutorProfile,
+    newMode: "tutor",
+    expectedGeneration: 1,
+    getGeneration: () => 1,
+    getSession: async () => ({
+      access_token: "token-a",
+      user: { id: tutorProfile.id },
+    }),
+    apiBaseUrl: "http://localhost:8000",
+    fetchImpl: async () => new Response("{}", { status: 403 }),
+    fallbackUpdateRole: async () => {
+      forbiddenFallbackCalls += 1;
+      return { profile: tutorProfile, error: null };
+    },
+    onForbiddenRefresh: () => {
+      refreshed += 1;
+    },
+    onError: () => {},
+  });
+
+  assert.equal(forbiddenResult.success, false);
+  assert.equal(forbiddenResult.restricted, true);
+  assert.equal(forbiddenFallbackCalls, 0);
+  assert.equal(refreshed, 1);
+});

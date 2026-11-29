@@ -561,6 +561,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         apiBaseUrl: getApiBaseUrl(),
         fetchImpl: fetch,
+        fallbackUpdateRole: async (profileId, targetMode) => {
+          const { data, error } = await supabase
+            .from("profiles")
+            .update({ active_role: targetMode })
+            .eq("id", profileId)
+            .select("id,display_name,contact_phone,avatar_url,is_parent,is_tutor,is_admin,active_role")
+            .single();
+          if (error || !data) {
+            return { error: error || { message: "Update failed" } };
+          }
+          return {
+            profile: {
+              id: data.id,
+              email: profile.email,
+              display_name: data.display_name || profile.display_name,
+              contact_phone: data.contact_phone || "",
+              avatar_url: data.avatar_url || "",
+              is_parent: data.is_parent ?? true,
+              is_tutor: data.is_tutor ?? false,
+              is_admin: data.is_admin ?? false,
+              active_role: data.active_role || targetMode,
+            },
+            error: null,
+          };
+        },
         onForbiddenRefresh: () => {
           void refreshProfile();
         },
