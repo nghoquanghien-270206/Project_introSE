@@ -1,5 +1,5 @@
 # US1 — Public Tutor Search Increment
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded 2026-11-29 on `codex/tuition-speckit-rebuild`, baseline `4993cd2` plus uncommitted work. This completes T010/T015, not the full discovery story.
 

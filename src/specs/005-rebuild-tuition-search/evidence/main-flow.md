@@ -1,5 +1,5 @@
 # Main Tuition Flow: Implementation and Verification
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded2026-11-28 on `codex/tuition-speckit-rebuild`, baseline4993cd2 plus local changes. This separates implemented code, controlled fixtures and actual live observations. No peer approval, commit/push/merge or complete66-task delivery is asserted.
 

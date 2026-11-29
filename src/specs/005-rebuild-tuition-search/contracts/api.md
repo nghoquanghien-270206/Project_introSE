@@ -1,5 +1,5 @@
 # Tuition API Design Contract
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Date:** 2026-11-28. **Status:** proposed extensions over the [observed API inventory](../current-contracts-and-gaps.md). This is not a claim that new operations exist. Shared schema/source additions require owner review.
 

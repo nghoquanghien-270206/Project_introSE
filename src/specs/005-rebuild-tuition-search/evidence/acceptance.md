@@ -1,5 +1,5 @@
 # Acceptance Evidence Index
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Updated2026-11-29, baseline4993cd2 + uncommitted implementation. Labels: **unit/mock** verifies code behavior; **fixture** verifies rendered controlled states; **live** requires actual isolated auth/RLS/persistence. Never substitute one for another. Record actual commit and migration versions at final acceptance; no final deployment version exists yet.
 

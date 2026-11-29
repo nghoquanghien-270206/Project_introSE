@@ -1,5 +1,5 @@
 # US3: Three-Step Form and Draft Validation Increment
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded2026-11-28, baseline4993cd2 plus uncommitted changes. This increment implements local three-step presentation and backend draft input validation. It does not implement durable draft storage/routes, CAS or database transactions.
 

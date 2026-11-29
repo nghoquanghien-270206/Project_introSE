@@ -1,5 +1,5 @@
 # Transport and stale-response follow-up
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 2026-11-29, baseline4993cd2 plus uncommitted work; partial T006 evidence.
 

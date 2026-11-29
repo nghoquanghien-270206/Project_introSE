@@ -1,5 +1,5 @@
 # UI and Integration Contract
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Date:** 2026-11-28. Design derives from the [feature spec](../spec.md), [prototype](../../../../docs/analysis-and-design/prototype_tuition_request_search.html) and [shared guidelines](../../../../docs/analysis-and-design/shared-ui-ux-guidelines.md).
 

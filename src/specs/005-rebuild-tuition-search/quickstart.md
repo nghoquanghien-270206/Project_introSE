@@ -1,5 +1,5 @@
 # Quickstart and Acceptance Validation
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Date:** 2026-11-28. This guide describes future validation after implementation. Planning does not install packages, run migrations, write test records, start servers or claim test completion. Proposed draft/search endpoints will not work on the current baseline.
 

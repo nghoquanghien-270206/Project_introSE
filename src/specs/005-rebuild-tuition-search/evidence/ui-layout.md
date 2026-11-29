@@ -1,5 +1,5 @@
 # Tuition Board, Details, Queue and History Layout
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded 2026-11-29 on `codex/tuition-speckit-rebuild`, baseline `4993cd2` plus uncommitted work. This increment implements T042/T049 and refines the history composition from T056. It does not complete all 66 tasks or authenticated live acceptance.
 

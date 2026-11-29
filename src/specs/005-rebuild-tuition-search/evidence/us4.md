@@ -1,5 +1,5 @@
 # US4 First-Increment Evidence
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Date2026-11-28. Four backend schedule tests pass: one weekday/two nonoverlapping lessons; fractional flexible values and duration>1440 rejected; trial fields and empty schedule rejected; touching ranges allowed, overlaps/overnight rejected. Existing backend tests additionally cover precision, flexible capacity and Decimal estimates. No backend schema change was needed for these confirmed rules.
 

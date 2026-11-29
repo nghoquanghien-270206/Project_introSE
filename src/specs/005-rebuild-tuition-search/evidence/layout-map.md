@@ -1,5 +1,5 @@
 # Prototype Composition and Capture Map
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Source: docs/analysis-and-design/prototype_tuition_request_search.html and shared-ui-ux-guidelines.md. Updated2026-11-29. Common shell/Bridge Sans/tokens belong to root layout; current feature CSS consumes existing tokens and never defines another main/Header/footer.
 

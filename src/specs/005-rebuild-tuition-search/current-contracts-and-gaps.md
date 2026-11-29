@@ -1,5 +1,5 @@
 # Requirement Context: Current Contracts & Capability Gaps
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Inspected:** 2026-11-28. **Feature:** [Rebuild Tuition Request & Tutor Search](spec.md).
 

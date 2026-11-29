@@ -1,5 +1,5 @@
 # Data Model: Tuition Rebuild
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Status:** Design proposal, 2026-11-28. Existing entities below are source facts; proposed additions need reviewed additive migrations. This document is not SQL implementation. See [API contract](contracts/api.md).
 

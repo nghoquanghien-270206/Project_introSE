@@ -1,5 +1,5 @@
 # Tasks: Rebuild Tuition Request & Tutor Search
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Date:** 2026-11-28 | **Branch:** `codex/tuition-speckit-rebuild`
 

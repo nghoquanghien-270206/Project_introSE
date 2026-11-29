@@ -1,5 +1,5 @@
 # Research: Tuition Rebuild Design Decisions
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Date:** 2026-11-28. Evidence is the checked-out source at `4993cd2`, [source inventory](current-contracts-and-gaps.md) and confirmed scope in [spec.md](spec.md). Research used local code/schema inspection, including a separate read-only contract research agent. No live database or external service behavior was assumed verified.
 

@@ -1,5 +1,5 @@
 # Implementation Baseline and First Increment
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded 2026-11-28 in `codex/tuition-speckit-rebuild`, source base4993cd2 plus local uncommitted changes. Node26.13.0/npm11.20.0; backend tests use the already installed preview-backend virtualenv (Python3.13 per observed runtime trace). No existing preview environment or server was changed. Feature frontend dependencies installed with npm ci against its existing lockfile; actual resolved Next.js15.5.29. No new dependency was added.
 

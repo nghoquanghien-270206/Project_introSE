@@ -1,5 +1,5 @@
 # Feature Specification: Rebuild Tuition Request & Tutor Search
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Feature Branch**: `codex/tuition-speckit-rebuild`
 

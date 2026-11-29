@@ -1,5 +1,5 @@
 # US2 — Public Tutor Profile Increment
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân (pending) | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded 2026-11-29, baseline `4993cd2` plus local changes. T018/T021 are complete; T020 remains partial because no approved verified-review adapter/list is supplied.
 
