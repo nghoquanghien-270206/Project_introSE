@@ -57,7 +57,7 @@ flowchart TD
 ```
 
 Navigation destinations outside the specimen pages demonstrate appropriately named empty states only. They do not implement messages, payments, class matching or scheduling.
-## Coverage of the 12 guideline sections
+## Coverage of the 13 guideline sections
 
 Images are linked inline in [`../shared-ui-ux-guidelines.md`](../shared-ui-ux-guidelines.md). Filenames below are in `docs/images/shared-ui-ux/`.
 
@@ -65,16 +65,17 @@ Images are linked inline in [`../shared-ui-ux-guidelines.md`](../shared-ui-ux-gu
 |---|---|---|
 | 1. Typography | Regular/Bold, responsive type, Vietnamese glyphs and prices | 10 |
 | 2. Header position | Guest far-right sign-in; signed-in mode and account replacement | 01, 03 |
-| 3. Header states | Session loading, applicant/Tutor/Admin; separate account destinations and correct active links | 02, 04–06, 31–32 |
+| 3. Header states | Session loading, applicant/Tutor (`Lịch dạy`)/Admin; separate account destinations and correct active links | 02, 04–06, 31–32 |
 | 4. Layout ownership | One outer header/main/footer; breadcrumb, detail columns, consistent container | 13; also 06 and 09 |
-| 5. Design tokens | Color swatches, named token values, spacing and surfaces | 11 |
+| 5. Design tokens | Color swatches, named token values, spacing, motion tokens and surfaces | 11 |
 | 6. Components | Action variants, focus, disabled/loading, field errors, badges and alerts | 12 |
 | 7. Responsive | Guest/member compact menus, tablet filters and cards | 07–09 |
 | 8. Overlay layers | Full-screen backdrop, separate dialog content scroll and reachable actions | 17; also 14–15 |
 | 9. Sign-in-required modal | Dialog first, sign-in/create/return choices, preserved return context | 14–16 |
 | 10. Forms and feedback | Validation, full review/preview, mobile step labels and failure without false success | 18–20, 30 |
 | 11. Vietnamese copy/states | Loading/empty/retry/pending; recorded rejection and generic status variants | 21–24, 28–29 |
-| 12. Shared ownership/review | This coverage map, replayable checks and migration register below | Documentation and check report; no artificial customer screen |
+| 12. Micro-animations and reduced motion | Shared motion CSS tokens (`--motion-fast/base/slow`, `--ease-standard`), GPU-only transitions and `prefers-reduced-motion: reduce` override in `shared.css` | Verified in browser checks; static PNGs capture reduced-motion state |
+| 13. Shared ownership/review | This coverage map, replayable checks and migration register below | Documentation and check report; no artificial customer screen |
 
 The full PNG screenshots and `manifest.json` are in [`../../images/shared-ui-ux/`](../../images/shared-ui-ux/). Modal screenshots use the viewport; screenshot 29 crops the generic status component; other screenshots capture the page. Desktop is 1,440 × 1,000 CSS px, mobile width is 390 px, tablet width is 768 px. File heights vary with content.
 
