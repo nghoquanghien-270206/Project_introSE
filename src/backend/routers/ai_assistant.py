@@ -145,7 +145,7 @@ async def generate_tutor_cv_image_data(
             headers=headers,
             params={
                 "account_id": f"eq.{user.id}",
-                "select": "id,account_id,applicant_group,institution,academic_details,proposed_subjects,proposed_grade_levels,proposed_hourly_rate_vnd,teaching_formats,teaching_areas,bio,teaching_methods,strengths,has_experience,experience_workplace,experience_period,experience_summary,status",
+                "select": "id,account_id,applicant_group,institution,academic_details,proposed_subjects,proposed_grade_levels,teaching_formats,teaching_areas,bio,teaching_methods,strengths,has_experience,experience_workplace,experience_period,experience_summary,status",
                 "order": "created_at.desc",
                 "limit": "1",
             },
@@ -183,7 +183,6 @@ async def generate_tutor_cv_image_data(
         "input_context": {
             "subjects": cv_card.subjects,
             "grade_levels": cv_card.grade_levels_display,
-            "hourly_rate_vnd": cv_card.hourly_rate_vnd,
         },
         "generated_output": cv_card.model_dump(),
         "model_name": "tutorbridge-cv-formatter",

@@ -85,10 +85,6 @@ def _strip_pii(text: str) -> str:
     return cleaned.strip()
 
 
-def _format_vnd(amount: int) -> str:
-    return f"{amount:,}".replace(",", ".") + " ₫ / giờ"
-
-
 def extract_search_criteria(message: str) -> tuple[list[str], list[TutorMatchCard]]:
     lower = message.lower()
     criteria: list[str] = []
@@ -174,10 +170,6 @@ def build_tutor_cv_card(
     teaching_formats_display = [FORMAT_LABELS.get(str(f), str(f)) for f in raw_formats]
     teaching_areas = [str(a).strip() for a in (record.get("teaching_areas") or []) if str(a).strip()]
 
-    rate_vnd = int(
-        record.get("hourly_rate_vnd" if is_profile else "proposed_hourly_rate_vnd") or 200000
-    )
-
     bio = _strip_pii(str(record.get("approved_bio" if is_profile else "bio") or ""))
     methods = _strip_pii(
         str(record.get("approved_teaching_methods" if is_profile else "teaching_methods") or "")
@@ -229,8 +221,6 @@ def build_tutor_cv_card(
         grade_levels_display=grade_levels_display or ["Phổ thông"],
         teaching_formats_display=teaching_formats_display or ["Linh hoạt"],
         teaching_areas=teaching_areas,
-        hourly_rate_vnd=rate_vnd,
-        hourly_rate_display=_format_vnd(rate_vnd),
         bio_summary=bio or f"Gia sư chuyên môn {institution}. Đồng hành cùng học sinh nắm vững kiến thức trọng tâm.",
         teaching_methods=methods or "Hướng dẫn dễ hiểu, hệ thống hóa kiến thức nền và luyện bài tập theo năng lực.",
         strengths=strengths,

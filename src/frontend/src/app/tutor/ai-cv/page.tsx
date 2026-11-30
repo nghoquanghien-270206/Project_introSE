@@ -9,7 +9,6 @@ import {
   APPLICANT_GROUP_LABELS,
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
 } from "@/lib/tutors/types";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, Trash2, UserCheck, Wand2 } from "lucide-react";
@@ -25,7 +24,6 @@ interface SyncedTutorCvData {
   grade_levels_display: string[];
   teaching_formats_display: string[];
   teaching_areas: string[];
-  hourly_rate_display: string;
   bio_summary: string;
   teaching_methods: string;
   strengths: string;
@@ -44,7 +42,6 @@ const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
   grade_levels_display: ["Lớp 6", "Lớp 7", "Lớp 8", "Lớp 9"],
   teaching_formats_display: ["Dạy trực tiếp", "Học trực tuyến (Online)"],
   teaching_areas: ["Quận 5", "Quận 10"],
-  hourly_rate_display: "200.000 ₫ / giờ",
   bio_summary:
     "Thích giải thích bằng ví dụ gần gũi, hệ thống hóa kiến thức nền và theo sát tiến độ từng buổi học.",
   teaching_methods: "Kiểm tra lỗ hổng kiến thức, luyện tập theo chuyên đề từ cơ bản đến nâng cao.",
@@ -106,7 +103,7 @@ function renderCvImageToDataUrl(cv: SyncedTutorCvData): string {
   ctx.textAlign = "center";
   ctx.fillText(cv.initials, 124, 160);
 
-  // Họ tên & học phí
+  // Họ tên
   ctx.textAlign = "left";
   ctx.fillStyle = "#ffffff";
   ctx.font = 'bold 36px "Bridge Sans", "DejaVu Sans", sans-serif';
@@ -118,7 +115,6 @@ function renderCvImageToDataUrl(cv: SyncedTutorCvData): string {
 
   ctx.fillStyle = "#ffe5a3";
   ctx.font = 'bold 24px "Bridge Sans", "DejaVu Sans", sans-serif';
-  ctx.fillText(`Học phí đề xuất: ${cv.hourly_rate_display}`, 206, 208);
 
   // Các phần nội dung đồng bộ từ Hồ sơ gia sư
   let y = 310;
@@ -247,7 +243,6 @@ function TutorAiCvContent() {
         grade_levels_display: p.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g] || g),
         teaching_formats_display: p.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f] || f),
         teaching_areas: p.teaching_areas,
-        hourly_rate_display: `${formatCurrencyVnd(p.hourly_rate_vnd)} / giờ`,
         bio_summary: p.approved_bio,
         teaching_methods: p.approved_teaching_methods,
         strengths: p.approved_strengths,
@@ -276,7 +271,6 @@ function TutorAiCvContent() {
             grade_levels_display: app.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g] || g),
             teaching_formats_display: app.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f] || f),
             teaching_areas: app.teaching_areas,
-            hourly_rate_display: `${formatCurrencyVnd(app.proposed_hourly_rate_vnd)} / giờ`,
             bio_summary: app.bio,
             teaching_methods: app.teaching_methods,
             strengths: app.strengths,
@@ -503,11 +497,10 @@ function TutorAiCvContent() {
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Hình thức &amp; Học phí</dt>
+                    <dt className="text-xs font-bold text-muted">Hình thức &amp; Khu vực giảng dạy</dt>
                     <dd className="mt-0.5 text-ink">
                       {syncedProfile.teaching_formats_display.join(", ")}
-                      {syncedProfile.teaching_areas.length > 0 && ` (${syncedProfile.teaching_areas.join(", ")})`} ·{" "}
-                      <strong className="text-accent">{syncedProfile.hourly_rate_display}</strong>
+                      {syncedProfile.teaching_areas.length > 0 && ` (${syncedProfile.teaching_areas.join(", ")})`}
                     </dd>
                   </div>
 

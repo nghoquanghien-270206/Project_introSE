@@ -37,8 +37,6 @@ class TutorCvCardData(BaseModel):
     grade_levels_display: list[str]
     teaching_formats_display: list[str]
     teaching_areas: list[str]
-    hourly_rate_vnd: int
-    hourly_rate_display: str
     bio_summary: str
     teaching_methods: str
     strengths: str

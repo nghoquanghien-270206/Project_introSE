@@ -54,10 +54,21 @@ class AiAssistantSearchAndCvTest(unittest.TestCase):
         )
         self.assertEqual(cv.full_name, "Nguyễn Minh Anh")
         self.assertEqual(cv.initials, "MA")
-        self.assertEqual(cv.hourly_rate_display, "200.000 ₫ / giờ")
+        self.assertNotIn("hourly_rate_vnd", cv.model_dump())
+        self.assertNotIn("hourly_rate_display", cv.model_dump())
         self.assertIn("Lớp 8", cv.grade_levels_display)
         self.assertNotIn("0912345678", cv.bio_summary)
         self.assertNotIn("tutor@example.com", cv.bio_summary)
+
+    def test_cv_ignores_legacy_rates_and_never_invents_a_default(self):
+        for source, field in [("profile_edit", "hourly_rate_vnd"), ("onboarding", "proposed_hourly_rate_vnd")]:
+            without_rate = build_tutor_cv_card(display_name="Tutor", avatar_url="", record={}, source_context=source)
+            with_rate = build_tutor_cv_card(display_name="Tutor", avatar_url="", record={field: "obsolete-value"}, source_context=source)
+            self.assertEqual(without_rate, with_rate)
+            payload = without_rate.model_dump_json()
+            self.assertNotIn("hourly_rate", payload)
+            self.assertNotIn("200.000", payload)
+            self.assertNotIn("200000", payload)
 
 
 if __name__ == "__main__":
