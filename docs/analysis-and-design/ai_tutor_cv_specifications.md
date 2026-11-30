@@ -8,6 +8,18 @@
 
 ## UC-25 / AI-02 — Generate AI Tutor Profile Bio / CV
 
+**PR #76 alignment — 30 November 2026:** The generated tutor bio/CV and all optional visual CV layouts must not include the Tutor's desired hourly tuition. This revision preserves the existing editable-draft and explicit-apply workflow; it does not introduce automatic publication, PNG export, or a new generation endpoint.
+
+### Desired hourly tuition exclusion
+
+- Desired hourly tuition is not a CV input or output field. Do not request, display, infer, or supply a default hourly price in source summaries, AI prompts, generated drafts, or visual CV layouts.
+- Ignore legacy `hourly_rate_vnd`, `proposed_hourly_rate_vnd`, and `hourly_rate_display` properties if an older Tutor integration supplies them. Missing properties must not prevent generation.
+- Exclude these properties from newly recorded CV generation audit input/output. Existing historical records do not need to be deleted as part of this change.
+- The Tutor module owns its database/API migration. This CV requirement does not drop shared database columns or change class pricing, brokerage fees, or Insurance calculations.
+
+**Acceptance checks:** Generate a draft and each of the three visual CV layouts with no hourly tuition in the source. Repeat with legacy rate properties present and verify they have no effect. Confirm that the source summary, generated draft/layouts, CV API payload and new audit context/output omit desired-hourly-tuition fields and amounts. Missing tuition must never produce a fabricated fallback such as VND 200,000 per hour. Existing edit/apply, ownership and privacy safeguards still apply.
+
+
 ### Goal and scope
 
 A Tutor Applicant or verified Tutor provides rough notes about education, subjects, experience, and teaching approach. AI drafts an **editable text bio** for review before the user applies it to UC-07 or UC-10. The draft is not proof of qualifications and never becomes a public profile automatically. UC-25 does not create a PDF, approve an application, or directly update the database.
