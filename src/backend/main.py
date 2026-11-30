@@ -8,7 +8,10 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from routers.applications import router as applications_router
 from routers.auth import router as auth_router
+from routers.classes import router as classes_router
+from routers.tuition_requests import router as tuition_requests_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -63,9 +66,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=parse_allowed_origins(os.getenv("FRONTEND_ORIGIN")),
     allow_credentials=True,
-    allow_methods=["GET", "PATCH", "POST", "OPTIONS"],
+    allow_methods=["GET", "PATCH", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 # Feature Routers
 app.include_router(auth_router)
+app.include_router(tuition_requests_router)
+app.include_router(classes_router)
+app.include_router(applications_router)

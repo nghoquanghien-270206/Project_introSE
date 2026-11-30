@@ -1,0 +1,1141 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { PrivateArea } from "@/components/auth/PrivateArea";
+import { Dialog } from "@/components/ui/Dialog";
+import { useAuth } from "@/context/AuthContext";
+import {
+  publishTuitionRequest,
+  reconcileRequestByPublicationKey,
+  TuitionApiError,
+  TuitionOutcomeUnknownError,
+} from "@/lib/tuition/api";
+import {
+  DAY_LABEL_BY_VALUE,
+  DAY_OPTIONS,
+  DISTRICT_OPTIONS,
+  GRADE_LABEL_BY_VALUE,
+  GRADE_OPTIONS,
+  normalizeAreaName,
+  SUBJECT_OPTIONS,
+  type DayOfWeek,
+  type GradeLevel,
+  type LearningMode,
+} from "@/lib/tuition/constants";
+import {
+  addMinutesToHhmm,
+  computeFourWeekEstimateFromDraft,
+  computeSlotDurationMinutes,
+  createInitialWizardDraft,
+  extractSelectedSlots,
+  formatDurationMinutes,
+  formatVnd,
+  FOUR_WEEK_ESTIMATE_DISCLAIMER,
+  parseAdditionalSubjects,
+  validateStep1,
+  validateStep2,
+  type RequestWizardDraft,
+} from "@/lib/tuition/formatters";
+
+const STEP_LABELS = ["Thông tin lớp học", "Lịch học mong muốn", "Kiểm tra & đăng"] as const;
+
+function createUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function WizardBody() {
+  const router = useRouter();
+  const { profile, mode, switchMode } = useAuth();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [draft, setDraft] = useState<RequestWizardDraft>(createInitialWizardDraft);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [roleSwitchError, setRoleSwitchError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [outcomeUnknownKey, setOutcomeUnknownKey] = useState<string | null>(null);
+  const [outcomeMessage, setOutcomeMessage] = useState("");
+  const [checkingOutcome, setCheckingOutcome] = useState(false);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+  const [pendingLeaveHref, setPendingLeaveHref] = useState<string>("/requests");
+
+  const publicationKeyRef = useRef<string>(createUuid());
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+  const prevProfileIdRef = useRef<string | undefined>(profile?.id);
+
+  // Clear ephemeral in-memory draft if account changes or signs out.
+  useEffect(() => {
+    if (prevProfileIdRef.current !== profile?.id) {
+      prevProfileIdRef.current = profile?.id;
+      setDraft(createInitialWizardDraft());
+      setErrors({});
+      setStep(1);
+      setSubmitError("");
+      setOutcomeUnknownKey(null);
+      publicationKeyRef.current = createUuid();
+    }
+  }, [profile?.id]);
+
+  const isDirty = useMemo(() => {
+    const initial = createInitialWizardDraft();
+    return JSON.stringify(draft) !== JSON.stringify(initial);
+  }, [draft]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty]);
+
+  const estimateSummary = useMemo(() => computeFourWeekEstimateFromDraft(draft), [draft]);
+  const selectedSlots = useMemo(() => extractSelectedSlots(draft), [draft]);
+
+  if (mode !== "learner") {
+    return (
+      <section className="mx-auto max-w-[720px] py-8">
+        <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
+          <h1 className="text-2xl font-bold text-ink">Chuyển sang chế độ Người học</h1>
+          <p className="text-sm text-muted leading-relaxed">
+            Bạn đang sử dụng chế độ <strong>Gia sư</strong>. Chỉ tài khoản ở chế độ <strong>Người học</strong> mới có thể đăng yêu cầu học mới.
+          </p>
+          {roleSwitchError && (
+            <div role="alert" className="rounded-xl border border-[#edc6c2] bg-[#fff0ef] p-3 text-sm text-[#8a242b]">
+              {roleSwitchError}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="button"
+              disabled={switchingRole}
+              onClick={async () => {
+                setSwitchingRole(true);
+                setRoleSwitchError("");
+                const result = await switchMode("learner");
+                if (!result.success) {
+                  setRoleSwitchError(result.error || "Không chuyển được sang chế độ Người học.");
+                }
+                setSwitchingRole(false);
+              }}
+              className="shared-button"
+            >
+              {switchingRole ? "Đang chuyển..." : "Chuyển sang Người học"}
+            </button>
+            <Link href="/" className="shared-button secondary">
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const focusSummary = () => {
+    requestAnimationFrame(() => {
+      errorSummaryRef.current?.focus();
+    });
+  };
+
+  const updateField = <K extends keyof RequestWizardDraft>(key: K, value: RequestWizardDraft[K]) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => {
+      if (!prev[key] && !prev.schedule) return prev;
+      const next = { ...prev };
+      delete next[key];
+      if (key === "sessionMinutes" || key === "scheduleType" || key === "sessionsPerWeek") {
+        delete next.schedule;
+      }
+      return next;
+    });
+  };
+
+  const toggleDay = (day: DayOfWeek, checked: boolean) => {
+    const durationNum = Number(draft.sessionMinutes) > 0 ? Number(draft.sessionMinutes) : 90;
+    const defaultStart = draft.scheduleType === "fixed" ? "18:30" : "18:00";
+    const defaultEnd =
+      draft.scheduleType === "fixed"
+        ? addMinutesToHhmm(defaultStart, durationNum) || "20:00"
+        : "21:00";
+
+    setDraft((prev) => {
+      const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
+      const nextMap = { ...prev[targetKey] };
+      if (checked) {
+        nextMap[day] = { start_time: defaultStart, end_time: defaultEnd };
+      } else {
+        delete nextMap[day];
+      }
+      return { ...prev, [targetKey]: nextMap };
+    });
+    setErrors((prev) => {
+      if (!prev.schedule) return prev;
+      const next = { ...prev };
+      delete next.schedule;
+      return next;
+    });
+  };
+
+  const updateSlotTime = (day: DayOfWeek, field: "start_time" | "end_time", value: string) => {
+    setDraft((prev) => {
+      const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
+      const current = prev[targetKey][day] || { start_time: "18:30", end_time: "20:00" };
+      const updated = { ...current, [field]: value };
+      if (prev.scheduleType === "fixed" && field === "start_time") {
+        const dur = Number(prev.sessionMinutes);
+        const autoEnd = dur > 0 ? addMinutesToHhmm(value, dur) : "";
+        if (autoEnd) {
+          updated.end_time = autoEnd;
+        }
+      }
+      return {
+        ...prev,
+        [targetKey]: {
+          ...prev[targetKey],
+          [day]: updated,
+        },
+      };
+    });
+    setErrors((prev) => {
+      if (!prev.schedule) return prev;
+      const next = { ...prev };
+      delete next.schedule;
+      return next;
+    });
+  };
+
+  const handleLeaveAttempt = (href: string) => {
+    if (!isDirty || busy) {
+      router.push(href);
+      return;
+    }
+    setPendingLeaveHref(href);
+    setShowDiscardDialog(true);
+  };
+
+  const handleStepNext = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (step === 1) {
+      const stepErrors = validateStep1(draft);
+      if (Object.keys(stepErrors).length > 0) {
+        setErrors(stepErrors);
+        focusSummary();
+        return;
+      }
+      setErrors({});
+      setStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      const stepErrors = validateStep2(draft);
+      if (Object.keys(stepErrors).length > 0) {
+        setErrors(stepErrors);
+        focusSummary();
+        return;
+      }
+      setErrors({});
+      setStep(3);
+      return;
+    }
+  };
+
+  const handlePublish = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy || outcomeUnknownKey) return;
+
+    const allErrors = { ...validateStep1(draft), ...validateStep2(draft) };
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      focusSummary();
+      return;
+    }
+
+    const durationMinutes = Number(draft.sessionMinutes);
+    const slots = extractSelectedSlots(draft);
+    const sessionsPerWeek =
+      draft.scheduleType === "fixed" ? slots.length : Number(draft.sessionsPerWeek);
+
+    setBusy(true);
+    setSubmitError("");
+    try {
+      const created = await publishTuitionRequest({
+        publication_key: publicationKeyRef.current,
+        title: draft.title.trim(),
+        subject: draft.subject.trim(),
+        additional_subjects: parseAdditionalSubjects(draft.additionalSubjectsText),
+        grade: draft.grade as GradeLevel,
+        learning_mode: draft.learningMode,
+        public_street: draft.learningMode === "in_person" ? draft.publicStreet.trim() : "",
+        district: draft.learningMode === "in_person" ? normalizeAreaName(draft.district) : "",
+        public_area: draft.learningMode === "in_person" ? normalizeAreaName(draft.publicArea) : "",
+        full_address: draft.learningMode === "in_person" ? draft.fullAddress.trim() : "",
+        schedule_type: draft.scheduleType,
+        sessions_per_week: sessionsPerWeek,
+        session_minutes: durationMinutes,
+        budget: Number(draft.budget),
+        price_unit: "session",
+        student_information: draft.studentInformation.trim(),
+        tutor_requirements: draft.tutorRequirements.trim(),
+        student_notes: draft.studentNotes.trim(),
+        schedule_slots: slots,
+      });
+      setDraft(createInitialWizardDraft());
+      publicationKeyRef.current = createUuid();
+      router.push(`/requests?published=${encodeURIComponent(created.id)}`);
+    } catch (error) {
+      if (error instanceof TuitionOutcomeUnknownError) {
+        setOutcomeUnknownKey(error.publicationKey);
+        setOutcomeMessage(error.message);
+      } else if (error instanceof TuitionApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError("Chưa đăng được yêu cầu học. Vui lòng thử lại.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheckOutcome = async () => {
+    if (!outcomeUnknownKey || checkingOutcome) return;
+    setCheckingOutcome(true);
+    setSubmitError("");
+    try {
+      const existing = await reconcileRequestByPublicationKey(outcomeUnknownKey);
+      if (existing) {
+        setDraft(createInitialWizardDraft());
+        publicationKeyRef.current = createUuid();
+        setOutcomeUnknownKey(null);
+        router.push(`/requests?published=${encodeURIComponent(existing.id)}`);
+        return;
+      }
+      // Confirmed absent in backend: unlock retry using the exact same publicationKeyRef.
+      setOutcomeUnknownKey(null);
+      setOutcomeMessage("");
+      setSubmitError("Chưa ghi nhận yêu cầu trên máy chủ. Bạn có thể bấm 'Đăng lên bảng tin' để thử lại.");
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Kết quả vẫn chưa xác định. Vui lòng thử kiểm tra lại sau giây lát.",
+      );
+    } finally {
+      setCheckingOutcome(false);
+    }
+  };
+
+  const errorEntries = Object.entries(errors);
+  const currentSlotsMap = draft.scheduleType === "fixed" ? draft.fixedSlots : draft.flexibleSlots;
+
+  return (
+    <div className="mx-auto max-w-[760px] py-6 sm:py-8 space-y-6">
+      <div>
+        <button
+          type="button"
+          onClick={() => handleLeaveAttempt("/requests")}
+          className="inline-flex items-center gap-2 text-sm font-bold text-accent hover:underline min-h-[44px]"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Yêu cầu học của tôi
+        </button>
+        <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight mt-1">
+          Đăng yêu cầu học
+        </h1>
+        <p className="text-sm text-muted mt-1">
+          Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu học phí theo buổi, thời lượng và lịch học chính thức của bạn.
+        </p>
+      </div>
+
+      {/* Prototype 3-step indicator */}
+      <ol className="grid grid-cols-3 gap-3 list-none p-0 m-0" aria-label="Tiến trình đăng yêu cầu">
+        {STEP_LABELS.map((label, idx) => {
+          const stepNumber = (idx + 1) as 1 | 2 | 3;
+          const isCurrent = step === stepNumber;
+          const isComplete = step > stepNumber;
+          return (
+            <li
+              key={label}
+              aria-current={isCurrent ? "step" : undefined}
+              className={`border-t-4 pt-3 text-xs sm:text-sm ${
+                isCurrent
+                  ? "border-accent text-accent font-bold"
+                  : isComplete
+                    ? "border-[#21573f] text-[#21573f] font-bold"
+                    : "border-line text-muted"
+              }`}
+            >
+              <span
+                className={`inline-grid place-items-center w-7 h-7 rounded-full font-bold mr-1.5 ${
+                  isCurrent
+                    ? "bg-accent text-white"
+                    : isComplete
+                      ? "bg-[#e9f5ed] text-[#21573f]"
+                      : "bg-soft text-muted"
+                }`}
+              >
+                {stepNumber}
+              </span>
+              <span className="block sm:inline mt-1 sm:mt-0">{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      {errorEntries.length > 0 && (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          role="alert"
+          className="rounded-xl border border-[#edc6c2] bg-[#fff0ef] p-4 text-sm text-[#8a242b] focus:outline-none focus:ring-2 focus:ring-accent"
+        >
+          <strong className="block font-bold">Vui lòng kiểm tra thông tin</strong>
+          <ul className="list-disc pl-5 mt-2 space-y-1">
+            {errorEntries.map(([fieldKey, message]) => {
+              const targetId = fieldKey === "schedule" ? "schedule-feedback" : `req-${fieldKey}`;
+              return (
+                <li key={fieldKey}>
+                  <a href={`#${targetId}`} className="underline font-bold">
+                    {message}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {outcomeUnknownKey && (
+        <div role="alert" className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] space-y-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <strong className="block font-bold">Chưa xác định được kết quả gửi</strong>
+              <p className="mt-1">
+                Mã đối chiếu <code>{outcomeUnknownKey}</code>. {outcomeMessage} Hệ thống tạm khóa nút gửi lại để tránh đăng trùng yêu cầu.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={checkingOutcome}
+            onClick={handleCheckOutcome}
+            className="shared-button"
+          >
+            {checkingOutcome ? "Đang kiểm tra trạng thái..." : "Kiểm tra trạng thái"}
+          </button>
+        </div>
+      )}
+
+      {submitError && (
+        <div role="alert" className="rounded-xl border border-[#edc6c2] bg-[#fff0ef] p-4 text-sm text-[#8a242b]">
+          <strong className="block font-bold">Chưa đăng được yêu cầu</strong>
+          <p className="mt-1">{submitError}</p>
+        </div>
+      )}
+
+      <form
+        onSubmit={step === 3 ? handlePublish : handleStepNext}
+        noValidate
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-sm space-y-6"
+      >
+        {step === 1 && (
+          <div className="space-y-5">
+            <h2 className="text-xl font-bold text-ink">Thông tin lớp học</h2>
+
+            <div className="space-y-2">
+              <label htmlFor="req-title" className="block text-sm font-bold text-ink">
+                Tiêu đề yêu cầu học <span className="text-[#8a242b]" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="req-title"
+                type="text"
+                value={draft.title}
+                onChange={(e) => updateField("title", e.target.value)}
+                onBlur={() => setErrors((prev) => ({ ...prev, ...validateStep1(draft) }))}
+                aria-invalid={Boolean(errors.title)}
+                placeholder="Ví dụ: Tìm gia sư Toán lớp 9 ôn thi vào lớp 10"
+                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+              />
+              {errors.title && <p className="text-sm text-[#8a242b]">{errors.title}</p>}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label htmlFor="req-subject" className="block text-sm font-bold text-ink">
+                  Môn học chính <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="req-subject"
+                  list="tuition-subject-options"
+                  value={draft.subject}
+                  onChange={(e) => updateField("subject", e.target.value)}
+                  aria-invalid={Boolean(errors.subject)}
+                  placeholder="Chọn hoặc nhập môn học (ví dụ: Toán)"
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+                <datalist id="tuition-subject-options">
+                  {SUBJECT_OPTIONS.map((subj) => (
+                    <option key={subj} value={subj} />
+                  ))}
+                </datalist>
+                {errors.subject && <p className="text-sm text-[#8a242b]">{errors.subject}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-additionalSubjects" className="block text-sm font-bold text-ink">
+                  Môn học bổ sung (nếu có)
+                </label>
+                <input
+                  id="req-additionalSubjects"
+                  type="text"
+                  value={draft.additionalSubjectsText}
+                  onChange={(e) => updateField("additionalSubjectsText", e.target.value)}
+                  placeholder="Ví dụ: Ngữ văn, Tiếng Anh"
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+                <p className="text-xs text-muted">Phân cách các môn cùng yêu cầu bằng dấu phẩy.</p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-grade" className="block text-sm font-bold text-ink">
+                  Trình độ / Lớp <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                </label>
+                <select
+                  id="req-grade"
+                  value={draft.grade}
+                  onChange={(e) => updateField("grade", e.target.value as GradeLevel | "")}
+                  aria-invalid={Boolean(errors.grade)}
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                >
+                  <option value="">Chọn trình độ</option>
+                  {GRADE_OPTIONS.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+                {errors.grade && <p className="text-sm text-[#8a242b]">{errors.grade}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-learningMode" className="block text-sm font-bold text-ink">
+                  Hình thức học <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                </label>
+                <select
+                  id="req-learningMode"
+                  value={draft.learningMode}
+                  onChange={(e) => updateField("learningMode", e.target.value as LearningMode)}
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                >
+                  <option value="in_person">Tại nhà</option>
+                  <option value="online">Online</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-budget" className="block text-sm font-bold text-ink">
+                  Học phí/buổi (₫/buổi) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="req-budget"
+                  type="number"
+                  min={1}
+                  step={1000}
+                  value={draft.budget}
+                  onChange={(e) => updateField("budget", e.target.value)}
+                  aria-invalid={Boolean(errors.budget)}
+                  placeholder="Ví dụ: 200000"
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+                <p className="text-xs text-muted">
+                  Đơn vị cố định cho yêu cầu mới là theo buổi (₫/buổi); không áp mức sàn 100.000 ₫.
+                </p>
+                {errors.budget && <p className="text-sm text-[#8a242b]">{errors.budget}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-sessionMinutes" className="block text-sm font-bold text-ink">
+                  Thời lượng/buổi (phút) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="req-sessionMinutes"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  step={5}
+                  value={draft.sessionMinutes}
+                  onChange={(e) => updateField("sessionMinutes", e.target.value)}
+                  aria-invalid={Boolean(errors.sessionMinutes)}
+                  placeholder="Ví dụ: 90"
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+                <p className="text-xs text-muted">
+                  Mọi buổi trong cùng yêu cầu dùng chung một thời lượng/buổi này.
+                </p>
+                {errors.sessionMinutes && (
+                  <p className="text-sm text-[#8a242b]">{errors.sessionMinutes}</p>
+                )}
+              </div>
+            </div>
+
+            {draft.grade === "other" && (
+              <div className="rounded-xl border border-line bg-soft p-3 text-sm text-muted">
+                Dành cho người đi làm hoặc nhu cầu học thêm (ví dụ: Tiếng Anh giao tiếp, chứng chỉ hoặc kỹ năng công việc). Mô tả rõ mục tiêu bên dưới.
+              </div>
+            )}
+
+            {draft.learningMode === "in_person" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line">
+                <div className="space-y-2">
+                  <label htmlFor="req-publicStreet" className="block text-sm font-bold text-ink">
+                    Tên đường (công khai) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="req-publicStreet"
+                    type="text"
+                    value={draft.publicStreet}
+                    onChange={(e) => updateField("publicStreet", e.target.value)}
+                    aria-invalid={Boolean(errors.publicStreet)}
+                    placeholder="Ví dụ: Đường Nguyễn Văn Cừ"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                  />
+                  <p className="text-xs text-muted">
+                    Chỉ nhập tên đường; không ghi số nhà, căn hộ hay thông tin liên hệ.
+                  </p>
+                  {errors.publicStreet && (
+                    <p className="text-sm text-[#8a242b]">{errors.publicStreet}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="req-district" className="block text-sm font-bold text-ink">
+                    Quận / Huyện (công khai) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="req-district"
+                    list="tuition-district-options"
+                    value={draft.district}
+                    onChange={(e) => updateField("district", e.target.value)}
+                    aria-invalid={Boolean(errors.district)}
+                    placeholder="Chọn hoặc nhập Quận / Huyện"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                  />
+                  <datalist id="tuition-district-options">
+                    {DISTRICT_OPTIONS.map((dist) => (
+                      <option key={dist} value={dist} />
+                    ))}
+                  </datalist>
+                  {errors.district && <p className="text-sm text-[#8a242b]">{errors.district}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="req-publicArea" className="block text-sm font-bold text-ink">
+                    Khu vực (công khai, tùy chọn)
+                  </label>
+                  <input
+                    id="req-publicArea"
+                    type="text"
+                    value={draft.publicArea}
+                    onChange={(e) => updateField("publicArea", e.target.value)}
+                    placeholder="Ví dụ: Thủ Đức hoặc khu vực chung"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="req-fullAddress" className="block text-sm font-bold text-ink">
+                    Địa chỉ học riêng tư <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="req-fullAddress"
+                    type="text"
+                    value={draft.fullAddress}
+                    onChange={(e) => updateField("fullAddress", e.target.value)}
+                    aria-invalid={Boolean(errors.fullAddress)}
+                    placeholder="Số nhà, hẻm, tên tòa nhà..."
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                  />
+                  <p className="text-xs text-muted">
+                    Giữ riêng tư tuyệt đối; không hiển thị trên bảng tin công khai hay đơn chưa duyệt mở liên hệ.
+                  </p>
+                  {errors.fullAddress && (
+                    <p className="text-sm text-[#8a242b]">{errors.fullAddress}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4 pt-2 border-t border-line">
+              <div className="space-y-2">
+                <label htmlFor="req-studentInformation" className="block text-sm font-bold text-ink">
+                  Thông tin người học (công khai)
+                </label>
+                <textarea
+                  id="req-studentInformation"
+                  rows={2}
+                  maxLength={1000}
+                  value={draft.studentInformation}
+                  onChange={(e) => updateField("studentInformation", e.target.value)}
+                  placeholder="Ví dụ: Học sinh lớp 9, lực học khá. Không ghi họ tên đầy đủ hoặc số điện thoại."
+                  className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-tutorRequirements" className="block text-sm font-bold text-ink">
+                  Yêu cầu gia sư (công khai)
+                </label>
+                <textarea
+                  id="req-tutorRequirements"
+                  rows={2}
+                  maxLength={1000}
+                  value={draft.tutorRequirements}
+                  onChange={(e) => updateField("tutorRequirements", e.target.value)}
+                  placeholder="Ví dụ: Kinh nghiệm luyện thi, tác phong sư phạm vững."
+                  className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="req-studentNotes" className="block text-sm font-bold text-ink">
+                  Mục tiêu học tập (công khai)
+                </label>
+                <textarea
+                  id="req-studentNotes"
+                  rows={2}
+                  maxLength={1000}
+                  value={draft.studentNotes}
+                  onChange={(e) => updateField("studentNotes", e.target.value)}
+                  placeholder="Ví dụ: Nắm chắc chuyên đề hình học và làm đề thi thử."
+                  className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-5">
+            <h2 className="text-xl font-bold text-ink">Lịch học chính thức</h2>
+
+            <div className="inline-flex rounded-full border border-line bg-soft p-1" role="group" aria-label="Loại lịch học">
+              <button
+                type="button"
+                aria-pressed={draft.scheduleType === "fixed"}
+                onClick={() => updateField("scheduleType", "fixed")}
+                className={`min-h-[44px] px-4 rounded-full text-sm font-bold transition-colors ${
+                  draft.scheduleType === "fixed"
+                    ? "bg-surface text-accent shadow-sm"
+                    : "text-muted"
+                }`}
+              >
+                Lịch cố định
+              </button>
+              <button
+                type="button"
+                aria-pressed={draft.scheduleType === "flexible"}
+                onClick={() => updateField("scheduleType", "flexible")}
+                className={`min-h-[44px] px-4 rounded-full text-sm font-bold transition-colors ${
+                  draft.scheduleType === "flexible"
+                    ? "bg-surface text-accent shadow-sm"
+                    : "text-muted"
+                }`}
+              >
+                Giờ rảnh linh hoạt
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-line bg-paper p-4">
+              <div>
+                <p className="text-xs font-bold text-muted uppercase tracking-wider">Học phí/buổi</p>
+                <p className="text-base font-bold text-accent mt-1">
+                  {Number(draft.budget) > 0 ? `${formatVnd(Number(draft.budget))}/buổi` : "Chưa nhập"}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="req-sessionMinutes-step2" className="block text-xs font-bold text-muted uppercase tracking-wider">
+                  Thời lượng/buổi đồng nhất (phút)
+                </label>
+                <input
+                  id="req-sessionMinutes-step2"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  step={5}
+                  value={draft.sessionMinutes}
+                  onChange={(e) => updateField("sessionMinutes", e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-sm font-bold"
+                />
+              </div>
+            </div>
+
+            {draft.scheduleType === "fixed" ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted">
+                  Chọn từ <strong>1 đến 7 ngày/tuần</strong> cho lịch học chính thức. Thứ và giờ bắt đầu mỗi ngày có thể khác nhau, nhưng mọi buổi đều phải có thời lượng đúng{" "}
+                  <strong>{formatDurationMinutes(Number(draft.sessionMinutes))}</strong>. Không cần nhập lịch rảnh hay đặt lịch học thử ở đây.
+                </p>
+                <div className="space-y-3">
+                  {DAY_OPTIONS.map((day) => {
+                    const slot = currentSlotsMap[day.value];
+                    const checked = Boolean(slot);
+                    const dur = slot ? computeSlotDurationMinutes(slot) : null;
+                    const expectedDur = Number(draft.sessionMinutes);
+                    const durationMismatch =
+                      checked && dur !== null && expectedDur > 0 && dur !== expectedDur;
+
+                    return (
+                      <div
+                        key={day.value}
+                        className="grid grid-cols-1 sm:grid-cols-[120px_1fr_1fr] gap-3 items-end rounded-xl border border-line p-3"
+                      >
+                        <label className="inline-flex items-center gap-2.5 min-h-[44px] font-bold text-sm cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => toggleDay(day.value, e.target.checked)}
+                            className="w-5 h-5 accent-[#214aa5]"
+                          />
+                          {day.label}
+                        </label>
+                        <div>
+                          <label htmlFor={`start-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                            Bắt đầu · {day.label}
+                          </label>
+                          <input
+                            id={`start-${day.value}`}
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="HH:mm"
+                            disabled={!checked}
+                            value={slot?.start_time ?? "18:30"}
+                            onChange={(e) => updateSlotTime(day.value, "start_time", e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor={`end-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                            Kết thúc · {day.label}
+                            {checked && dur !== null && (
+                              <span className={durationMismatch ? "text-[#8a242b] ml-1" : "text-[#21573f] ml-1"}>
+                                ({dur} phút)
+                              </span>
+                            )}
+                          </label>
+                          <input
+                            id={`end-${day.value}`}
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="HH:mm"
+                            disabled={!checked}
+                            value={slot?.end_time ?? addMinutesToHhmm("18:30", expectedDur || 90)}
+                            onChange={(e) => updateSlotTime(day.value, "end_time", e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-muted">
+                  Chọn các khung giờ rảnh trong tuần (tối thiểu 1 ngày) và số buổi học dự kiến mỗi tuần (1–7 buổi/tuần). Các khung giờ rảnh chỉ để xếp lịch phù hợp, không tính toàn bộ thành số buổi phải trả tiền.
+                </p>
+
+                <div className="space-y-2 max-w-[280px]">
+                  <label htmlFor="req-sessionsPerWeek" className="block text-sm font-bold text-ink">
+                    Số buổi học mỗi tuần (1–7) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="req-sessionsPerWeek"
+                    type="number"
+                    min={1}
+                    max={7}
+                    step={1}
+                    value={draft.sessionsPerWeek}
+                    onChange={(e) => updateField("sessionsPerWeek", e.target.value)}
+                    aria-invalid={Boolean(errors.sessionsPerWeek)}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-base"
+                  />
+                  {errors.sessionsPerWeek && (
+                    <p className="text-sm text-[#8a242b]">{errors.sessionsPerWeek}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {DAY_OPTIONS.map((day) => {
+                    const slot = currentSlotsMap[day.value];
+                    const checked = Boolean(slot);
+                    return (
+                      <div key={day.value} className="rounded-xl border border-line p-3 space-y-2">
+                        <label className="inline-flex items-center gap-2.5 min-h-[44px] font-bold text-sm cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => toggleDay(day.value, e.target.checked)}
+                            className="w-5 h-5 accent-[#214aa5]"
+                          />
+                          {day.label}
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label htmlFor={`flex-start-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                              Từ
+                            </label>
+                            <input
+                              id={`flex-start-${day.value}`}
+                              type="text"
+                              inputMode="numeric"
+                              disabled={!checked}
+                              value={slot?.start_time ?? "18:00"}
+                              onChange={(e) => updateSlotTime(day.value, "start_time", e.target.value)}
+                              className="w-full min-h-[44px] px-2.5 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`flex-end-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                              Đến
+                            </label>
+                            <input
+                              id={`flex-end-${day.value}`}
+                              type="text"
+                              inputMode="numeric"
+                              disabled={!checked}
+                              value={slot?.end_time ?? "21:00"}
+                              onChange={(e) => updateSlotTime(day.value, "end_time", e.target.value)}
+                              className="w-full min-h-[44px] px-2.5 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div id="schedule-feedback" tabIndex={-1} className="focus:outline-none">
+              {errors.schedule ? (
+                <div className="rounded-xl border border-[#edc6c2] bg-[#fff0ef] p-3 text-sm text-[#8a242b]">
+                  {errors.schedule}
+                </div>
+              ) : selectedSlots.length > 0 ? (
+                <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-3 text-sm text-[#21573f]">
+                  <strong>Đã chọn {selectedSlots.length} ngày trong tuần:</strong>{" "}
+                  {selectedSlots
+                    .map((s) => `${DAY_LABEL_BY_VALUE[s.day_of_week]} ${s.start_time}–${s.end_time}`)
+                    .join(" · ")}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-3 text-sm text-[#805400]">
+                  Chọn ít nhất 1 ngày học chính thức và giờ học hợp lệ.
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-line bg-soft p-4 text-sm space-y-1">
+              <strong className="text-ink block">
+                {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}
+                {estimateSummary.estimateVnd !== null ? formatVnd(estimateSummary.estimateVnd) : "Chưa đủ thông tin"}
+              </strong>
+              <p className="text-muted">
+                {estimateSummary.estimateVnd !== null
+                  ? `${formatVnd(estimateSummary.budget)}/buổi × ${estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần · ${formatDurationMinutes(estimateSummary.sessionMinutes)}.`
+                  : "Nhập học phí/buổi, thời lượng/buổi và lịch học để tính ước tính 4 tuần."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <h2 className="text-xl font-bold text-ink">Kiểm tra yêu cầu trước khi đăng</h2>
+
+            <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] space-y-1">
+              <strong>
+                {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}
+                {estimateSummary.estimateVnd !== null ? formatVnd(estimateSummary.estimateVnd) : "Chưa tính"}
+              </strong>
+              <p>
+                {formatVnd(estimateSummary.budget)}/buổi · {formatDurationMinutes(estimateSummary.sessionMinutes)} · {estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần.
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-muted">Tiêu đề</dt>
+                <dd className="font-bold text-ink mt-0.5">{draft.title}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Môn học / Trình độ</dt>
+                <dd className="font-bold text-ink mt-0.5">
+                  {[draft.subject, ...parseAdditionalSubjects(draft.additionalSubjectsText)].join(", ")} ·{" "}
+                  {draft.grade ? GRADE_LABEL_BY_VALUE[draft.grade] : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Học phí/buổi & Thời lượng/buổi</dt>
+                <dd className="font-bold text-accent mt-0.5">
+                  {formatVnd(Number(draft.budget))}/buổi · {formatDurationMinutes(Number(draft.sessionMinutes))}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Hình thức & Khu vực công khai</dt>
+                <dd className="font-bold text-ink mt-0.5">
+                  {draft.learningMode === "online"
+                    ? "Online"
+                    : [draft.publicStreet, normalizeAreaName(draft.district), normalizeAreaName(draft.publicArea)]
+                        .filter(Boolean)
+                        .join(", ")}
+                </dd>
+              </div>
+              {draft.learningMode === "in_person" && (
+                <div>
+                  <dt className="text-muted">Địa chỉ học riêng tư (ẩn khỏi bảng tin)</dt>
+                  <dd className="font-bold text-ink mt-0.5">{draft.fullAddress}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-muted">
+                  {draft.scheduleType === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"} ({estimateSummary.sessionsPerWeek} buổi/tuần)
+                </dt>
+                <dd className="font-bold text-ink mt-0.5 whitespace-pre-line">
+                  {selectedSlots
+                    .map((s) => `${DAY_LABEL_BY_VALUE[s.day_of_week]} · ${s.start_time}–${s.end_time}`)
+                    .join("\n")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Thông tin người học (công khai)</dt>
+                <dd className="text-ink mt-0.5 whitespace-pre-wrap">
+                  {draft.studentInformation.trim() || "Chưa cung cấp"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Yêu cầu gia sư (công khai)</dt>
+                <dd className="text-ink mt-0.5 whitespace-pre-wrap">
+                  {draft.tutorRequirements.trim() || "Chưa có yêu cầu bổ sung"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted">Mục tiêu học tập (công khai)</dt>
+                <dd className="text-ink mt-0.5 whitespace-pre-wrap">
+                  {draft.studentNotes.trim() || "Không có ghi chú bổ sung"}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="rounded-xl border border-line bg-soft p-4 text-sm flex items-start gap-2.5 text-ink">
+              <Info className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
+              <p>
+                <strong>Bảo vệ thông tin riêng tư:</strong> Bảng tin công khai chỉ hiển thị tên đường, quận/huyện, khu vực, học phí/buổi, thời lượng/buổi và lịch mong muốn. Số nhà và thông tin liên hệ chỉ mở khóa khi đáp ứng điều kiện thanh toán/liên hệ của hệ thống.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="border-t border-gold-line pt-5 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+          <div>
+            {step > 1 ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setErrors({});
+                  setStep((prev) => (prev === 3 ? 2 : 1));
+                }}
+                className="shared-button secondary w-full sm:w-auto"
+              >
+                Quay lại
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleLeaveAttempt("/requests")}
+                className="shared-button ghost w-full sm:w-auto"
+              >
+                ← Yêu cầu của tôi
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleLeaveAttempt("/requests")}
+              className="shared-button secondary"
+            >
+              Hủy
+            </button>
+            {step < 3 ? (
+              <button type="submit" className="shared-button">
+                Tiếp tục
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={busy || Boolean(outcomeUnknownKey)}
+                aria-busy={busy}
+                className="shared-button"
+              >
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                {busy ? "Đang đăng..." : "Đăng lên bảng tin"}
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+
+      {showDiscardDialog && (
+        <Dialog title="Bỏ thay đổi đang nhập?" onClose={() => setShowDiscardDialog(false)}>
+          <p className="text-sm text-muted mb-5">
+            Bản nháp hiện tại chỉ lưu tạm trong bộ nhớ phiên biểu mẫu. Nếu rời khỏi đây, toàn bộ dữ liệu chưa đăng sẽ bị xóa.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => setShowDiscardDialog(false)}
+              className="shared-button flex-1"
+            >
+              Tiếp tục chỉnh sửa
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowDiscardDialog(false);
+                setDraft(createInitialWizardDraft());
+                router.push(pendingLeaveHref);
+              }}
+              className="shared-button secondary flex-1"
+            >
+              Bỏ thay đổi
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+export function TuitionRequestWizard() {
+  return (
+    <PrivateArea action="đăng yêu cầu học mới" next="/requests/new">
+      <WizardBody />
+    </PrivateArea>
+  );
+}

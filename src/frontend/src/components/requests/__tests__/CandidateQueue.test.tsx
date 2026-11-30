@@ -1,0 +1,223 @@
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+const switchModeMock = vi.fn();
+
+const authState = {
+  user: { id: "learner-1", email: "learner@test.local" },
+  profile: {
+    id: "learner-1",
+    email: "learner@test.local",
+    display_name: "Người học Minh",
+    is_tutor: false,
+    active_role: "learner" as "learner" | "tutor",
+  },
+  mode: "learner" as "learner" | "tutor",
+  isTutor: false,
+  isAdmin: false,
+  isLoading: false,
+  switchMode: switchModeMock,
+};
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/requests/req-1/applications",
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => authState,
+}));
+
+const fetchCandidateQueueMock = vi.fn();
+const selectCandidateMock = vi.fn();
+
+vi.mock("@/lib/tuition/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/tuition/api")>("@/lib/tuition/api");
+  return {
+    ...actual,
+    fetchCandidateQueue: (...args: unknown[]) => fetchCandidateQueueMock(...args),
+    selectCandidate: (...args: unknown[]) => selectCandidateMock(...args),
+  };
+});
+
+import { TuitionApiError } from "@/lib/tuition/api";
+import { CandidateQueueView } from "../CandidateQueueView";
+import type { CandidateQueueResponse } from "@/lib/tuition/constants";
+
+function makeQueue(overrides: Partial<CandidateQueueResponse> = {}): CandidateQueueResponse {
+  return {
+    request_id: "req-1",
+    request_title: "Toán 12 ôn thi THPT",
+    request_subject: "Toán",
+    request_grade: "grade_12",
+    request_learning_mode: "in_person",
+    request_schedule_type: "fixed",
+    request_sessions_per_week: 2,
+    request_session_minutes: 90,
+    request_budget: 250000,
+    request_price_unit: "session",
+    request_four_week_estimate_vnd: 2000000,
+    request_status: "available",
+    request_public_location: "Nguyễn Văn Cừ, Quận 5",
+    request_schedule_slots: [
+      { day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" },
+    ],
+    has_active_selection: false,
+    selected_application_id: null,
+    engagement_id: null,
+    engagement_status: null,
+    released_contact: null,
+    items: [
+      {
+        id: "app-a",
+        request_id: "req-1",
+        tutor_id: "tutor-a",
+        tutor_profile_id: "tp-a",
+        tutor_display_name: "Gia sư Lan",
+        tutor_avatar_url: null,
+        tutor_school: "ĐH Sư Phạm",
+        tutor_subjects: ["Toán"],
+        tutor_areas: ["Quận 5"],
+        tutor_hourly_rate_vnd: 200000,
+        note: "Kinh nghiệm 4 năm",
+        proposed_rate: 250000,
+        proposed_rate_unit: "session",
+        status: "pending",
+        applied_at: "2026-11-30T08:00:00Z",
+        updated_at: "2026-11-30T08:00:00Z",
+        selected_at: null,
+      },
+      {
+        id: "app-b",
+        request_id: "req-1",
+        tutor_id: "tutor-b",
+        tutor_profile_id: "tp-b",
+        tutor_display_name: "Thầy Hưng",
+        tutor_avatar_url: null,
+        tutor_school: "ĐH Bách Khoa",
+        tutor_subjects: ["Toán"],
+        tutor_areas: ["Quận 5"],
+        tutor_hourly_rate_vnd: null,
+        note: "Dự phòng",
+        proposed_rate: null,
+        proposed_rate_unit: "session",
+        status: "pending",
+        applied_at: "2026-11-30T09:00:00Z",
+        updated_at: "2026-11-30T09:00:00Z",
+        selected_at: null,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("T034: CandidateQueueView", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authState.mode = "learner";
+  });
+
+  test("renders selection Dialog warning on reserve/contact/trial, handles 409 stale conflict reload, and displays in_trial/assigned states honestly", async () => {
+    fetchCandidateQueueMock
+      .mockResolvedValueOnce(makeQueue())
+      .mockResolvedValueOnce(
+        makeQueue({
+          has_active_selection: true,
+          selected_application_id: "app-a",
+          items: [
+            {
+              ...makeQueue().items[0],
+              status: "selected",
+            },
+            makeQueue().items[1],
+          ],
+        }),
+      );
+
+    selectCandidateMock.mockRejectedValueOnce(
+      new TuitionApiError(409, "Yêu cầu học này đã có ứng viên được chọn. Đang tải lại hàng đợi."),
+    );
+
+    const user = userEvent.setup();
+    const { container, rerender } = render(<CandidateQueueView requestId="req-1" />);
+    expect(container.querySelectorAll("main").length).toBe(0);
+
+    await waitFor(() => {
+      expect(screen.getByText("Gia sư Lan")).toBeInTheDocument();
+    });
+
+    // Click Chọn gia sư -> inspect modal warning text
+    await user.click(screen.getAllByRole("button", { name: /Chọn gia sư/ })[0]);
+    expect(
+      screen.getByText(/chưa giao lớp, chưa mở khóa liên hệ trả phí và chưa đặt lịch học thử/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/giữ các ứng viên còn lại ở trạng thái/i)).toBeInTheDocument();
+
+    // Confirm triggers 409 stale conflict -> reloads queue cleanly and displays stale banner
+    await user.click(screen.getByRole("button", { name: "Xác nhận chọn gia sư" }));
+    await waitFor(() => {
+      expect(
+        screen.getByText("Yêu cầu học này đã có ứng viên được chọn. Đang tải lại hàng đợi."),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Đã chọn Gia sư Lan/)).toBeInTheDocument();
+    // Reserve candidate remains Đang chờ, with no Chọn gia sư button remaining
+    expect(screen.getByText("Đang chờ")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
+
+    // Read-only in_trial state keeps reserve waiting ('Đang chờ · Dự phòng')
+    fetchCandidateQueueMock.mockResolvedValueOnce(
+      makeQueue({
+        request_status: "in_trial",
+        has_active_selection: true,
+        selected_application_id: "app-a",
+        items: [
+          { ...makeQueue().items[0], status: "trial_scheduled" },
+          { ...makeQueue().items[1], status: "pending" },
+        ],
+      }),
+    );
+    rerender(<CandidateQueueView requestId="req-trial" />);
+    await waitFor(() => {
+      expect(screen.getByText("Đang học thử · Giữ ứng viên dự phòng")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Đang chờ · Dự phòng")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
+
+    // Read-only assigned state shows closed reserve badge and zero payment/contact-bypass actions
+    fetchCandidateQueueMock.mockResolvedValueOnce(
+      makeQueue({
+        request_status: "assigned",
+        has_active_selection: true,
+        selected_application_id: "app-a",
+        items: [
+          { ...makeQueue().items[0], status: "assigned" },
+          { ...makeQueue().items[1], status: "closed_unselected" },
+        ],
+      }),
+    );
+    rerender(<CandidateQueueView requestId="req-2" />);
+    await waitFor(() => {
+      expect(screen.getByText("Đã đóng · Lớp đã giao")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
+  });
+});
