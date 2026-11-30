@@ -1,88 +1,74 @@
-# PA4 — UC-25 / AI-02: Tutor Bio Draft
+# PA4 — UC-25 / AI-02: Tutor CV Image Generation
 
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
-**Implementation owner (PA4):** Nguyễn Nhân. The PA3 [Use-Case Model](use_case_model.md) groups UC-25 under Thúy Hiền; this records document authorship, while the PA4 task assignment determines implementation ownership.
+**Implementation owner:** Nguyễn Thúy Hiền (AI CV). Nguyễn Trần Trọng Nhân owns Tutor profile/onboarding data and the profile entry-point integration.
 
-**Sources:** [Use-Case Model UC-25](use_case_model.md), [Vision §5.1.9](../requirements/vision_document.md), [Tutor Profile and Onboarding Specifications](tutor-profile-academic-verification-and-schedule-specifications.md), and [shared UI/UX standards](shared-ui-ux-guidelines.md). PA3 names UC-25 but does not give its detailed interaction specification.
+**Sources:** [Use-Case Model](use_case_model.md), [Tutor Profile Specifications](tutor-profile-academic-verification-and-schedule-specifications.md), and [Shared UI/UX standards](shared-ui-ux-guidelines.md).
 
-## UC-25 / AI-02 — Generate AI Tutor Profile Bio / CV
-
-**PR #76 alignment — 30 November 2026:** The generated tutor bio/CV and all optional visual CV layouts must not include the Tutor's desired hourly tuition. This revision preserves the existing editable-draft and explicit-apply workflow; it does not introduce automatic publication, PNG export, or a new generation endpoint.
-
-### Desired hourly tuition exclusion
-
-- Desired hourly tuition is not a CV input or output field. Do not request, display, infer, or supply a default hourly price in source summaries, AI prompts, generated drafts, or visual CV layouts.
-- Ignore legacy `hourly_rate_vnd`, `proposed_hourly_rate_vnd`, and `hourly_rate_display` properties if an older Tutor integration supplies them. Missing properties must not prevent generation.
-- Exclude these properties from newly recorded CV generation audit input/output. Existing historical records do not need to be deleted as part of this change.
-- The Tutor module owns its database/API migration. This CV requirement does not drop shared database columns or change class pricing, brokerage fees, or Insurance calculations.
-
-**Acceptance checks:** Generate a draft and each of the three visual CV layouts with no hourly tuition in the source. Repeat with legacy rate properties present and verify they have no effect. Confirm that the source summary, generated draft/layouts, CV API payload and new audit context/output omit desired-hourly-tuition fields and amounts. Missing tuition must never produce a fabricated fallback such as VND 200,000 per hour. Existing edit/apply, ownership and privacy safeguards still apply.
-
+## UC-25 / AI-02 — Generate AI Tutor CV Image from Profile
 
 ### Goal and scope
 
-A Tutor Applicant or verified Tutor provides rough notes about education, subjects, experience, and teaching approach. AI drafts an **editable text bio** for review before the user applies it to UC-07 or UC-10. The draft is not proof of qualifications and never becomes a public profile automatically. UC-25 does not create a PDF, approve an application, or directly update the database.
+A verified Tutor (or Tutor Applicant with an existing application in UC-07/UC-10) generates a clean, shareable **CV Image (PNG)** directly from their existing Tutor Profile data (`tutor_profiles` / `tutor_applications` owned by Nguyễn Nhân's module). The tutor does **NOT** need to manually re-enter their major, subjects, experience, or notes. UC-25 does not verify credentials, publish unapproved changes, or expose private documents (`cccd`, phone, email, student card images).
 
 | Item | Requirement |
 | --- | --- |
-| Primary actor | Signed-in Tutor Applicant or verified Tutor; not Guest. |
-| Supporting systems | Authentication and Gemini, called only by FastAPI. |
-| Preconditions | Valid session, ownership of the application/profile, and source notes of 20–1,200 characters. Admin approval is not required to draft. |
-| Entry | **Hỗ trợ viết giới thiệu bằng AI** in the UC-07 or UC-10 bio field. |
-| Success postconditions | An editable draft of at most 1,000 characters appears. **Dùng bản này** copies it into a separate, unsaved introduction field in the current form; the user must still save or submit the form. No public profile is changed by UC-25 alone. |
-| Failure postconditions | Existing notes, form introduction, and any edited draft remain intact. No profile update, application submission, or publication occurs. |
+| Primary actor | Signed-in Tutor in **Tutor Mode (`active_role = 'tutor'`)**; hidden completely in Guest and Learner interfaces. |
+| Supporting systems | Authentication (`profiles`), Tutor Profile & Application records (`tutor_profiles` / `tutor_applications` via Nhân's module), `tutor_ai_cv_generations` audit table, and FastAPI AI service. |
+| Entry | **Tạo ảnh CV bằng AI** button inside the Tutor Profile workspace (`/tutor/profile`, visible **only** when `mode === 'tutor'`). Never displayed in Learner Mode navigation or the public Learner assistant launcher. |
+| Success | Profile fields are automatically fetched and formatted into an AI-enhanced visual CV card and downloadable PNG image (`Tải ảnh CV (PNG)`). |
+| Failure | Preserve the existing profile state, display clear retry/guidance message, and link back to `/tutor/profile` if profile data is missing. |
+
+### Profile data and tuition exclusion
+
+- UC-25 has no manual data-entry form, free-text prompt, or editable bio draft. Tutor details are loaded automatically; corrections belong to the Tutor profile module.
+- Do not include desired hourly tuition in the synced summary, AI prompt, CV API payload, new audit context/output, or exported PNG. Ignore legacy `hourly_rate_vnd`, `proposed_hourly_rate_vnd`, and `hourly_rate_display` fields; missing values must not block generation or invent a default price.
+- This change does not alter class pricing, brokerage fees, or Insurance calculations and does not delete historical audit records.
 
 ### Main flow
 
-1. Open the writing assistant for the user's own application/profile and prefill available source fields. Never send ID documents, credential images, phone, email, address, or learner data to Gemini.
-2. The user reviews or edits self-declared education, subjects/grades, experience, methods, strengths, and notes. Unstated achievements must not be invented.
-3. On **Tạo bản nháp**, the frontend checks the concrete limits below. FastAPI repeats ownership, length, and private-identifier checks before calling Gemini with a server-held key; it validates the returned text.
-4. Display **Bản nháp do AI hỗ trợ · Hãy kiểm tra thông tin**. The user compares it with the source, edits it, or explicitly regenerates. A late response cannot overwrite an edited draft.
-5. **Dùng bản này** updates only the current UC-07/UC-10 form field locally. Those use cases remain responsible for saving, submission, verification, and publication.
+1. In **Tutor Mode**, the Tutor opens **Hồ sơ gia sư** (`/tutor/profile`) and clicks **Tạo ảnh CV bằng AI** (which routes to `/tutor/ai-cv`). In **Learner Mode**, this button is hidden; opening `/tutor/ai-cv` directly in Learner Mode prompts switching to Tutor Mode without exposing the generate control.
+2. The page automatically loads the Tutor's synced profile summary from Nhân's module (`GET /api/tutors/me/profile` or `GET /api/tutors/verification-status`): display name, avatar, verified status, applicant group, institution & academic details, approved subjects & grade levels, teaching formats & areas, bio, teaching methods, strengths, and teaching experience. Sensitive PII (`application_phone`, `application_email`, CCCD/credential files) is strictly excluded.
+3. The Tutor clicks **Tạo ảnh CV bằng AI**. FastAPI (`POST /api/ai/tutor-cv/generate`) verifies ownership and `active_role = 'tutor'`, reads the Tutor's database record from `tutor_profiles` / `tutor_applications`, formats/polishes the CV summary without inventing unstated achievements, logs the generation in `public.tutor_ai_cv_generations`, and returns the structured CV payload.
+4. The frontend renders the structured CV preview and high-resolution **CV Image (PNG)** on canvas.
+5. The Tutor previews the CV image and clicks **Tải ảnh CV (PNG)** to download the image, or **Tạo lại** to regenerate.
 
-### Alternate flows
+### Alternate flows and safeguards
 
 | Case | Expected behavior |
 | --- | --- |
-| Guest or expired session | Do not call AI; use the shared sign-in flow and protect private drafts. |
-| Notes shorter than 20 or longer than 1,200 characters | Show a field-level error without an API call. |
-| Phone number, email address, or CCCD in source fields | Block and ask the user to remove it before any Gemini call. Do not save the raw private identifier in an AI log. |
-| Out-of-scope or instruction-override request in source notes | Do not follow the instruction; keep the assistant limited to drafting a truthful tutor introduction. |
-| Timeout, quota, or service failure | Keep notes and form; allow retry or manual writing. |
-| Empty, long, malformed, or irrelevant output | Reject it rather than placing it in the profile. |
-| Source notes change after generation | Mark the draft potentially outdated; regenerate only on explicit action. |
-| Close/discard an edited draft | Confirm before discarding; do not change the original bio. |
-| Multiple requests or late responses | Show only the latest valid result without overwriting user edits. |
+| User is in Learner Mode or Guest | Do NOT render the **Tạo ảnh CV bằng AI** button in Learner/Guest navigation or floating launcher. Direct access in Learner Mode shows a role-switch notice instead of the generator. |
+| No Tutor profile or application exists | Show a clear empty state explaining that profile information is needed first, with a link to **Hoàn thiện hồ sơ gia sư** (`/tutor/profile`). |
+| AI service timeout, quota, or error | Preserve the synced profile display; show a non-blocking alert with retry action. |
+| Unverified PII / private credentials | Backend strips/ignores phone, email, and document storage paths so they never enter AI prompts or generated CV images. |
+| Concurrent / stale requests | Only the latest request updates the rendered CV image preview. |
 
 ### Data, API, and acceptance
 
-| Item | Proposed contract |
+| Item | Contract |
 | --- | --- |
-| API | `POST /api/ai/tutor-bio/draft` with the user's access token; returns `draft_text` and status without saving the profile. Nguyễn Nhân/backend owner reviews the route. |
-| Input | Major/specialty: up to 120 characters; subject/grade: up to 120; notes: 20–1,200. Self-declared writing-relevant fields only. Enforce on frontend and backend. |
-| Output | Plain-text introduction of at most **1,000 characters**, matching the current UC-07/UC-10 introduction textarea in the Tutor prototype. Reject an empty, overlong, or malformed result. Never render untrusted HTML or Markdown. |
-| Persistence | UC-25 does not save. UC-07/UC-10 receives text only after **Dùng bản này** and applies existing permissions and review. |
-| Permissions | Owner only. Keep Gemini key on the backend; do not use `service_role` for the user-facing API. |
+| Source data | Read automatically from `public.tutor_profiles` (or latest `public.tutor_applications`) via Trọng Nhân's module; no manual re-entry form. |
+| API | `POST /api/ai/tutor-cv/generate` with the user's Bearer access token (`CurrentAccount` / `Authenticated`). Logs audit row in `public.tutor_ai_cv_generations`. |
+| Output | Structured CV card JSON rendered client-side into a high-resolution downloadable PNG CV image (`canvas.toDataURL('image/png')`). |
+| Visibility & Permissions | Owner only, Tutor Mode only (`active_role = 'tutor'`). Never expose `service_role` in user-facing APIs. |
 
-Acceptance: applicants before approval and verified Tutors can draft their own bio; Guests cannot use the private API; AI receives no private identity/contact documents; the result stays editable and unpublished until the normal form workflow; errors do not erase input. Validate the generated text against the user's source notes before displaying it. The separate form field visibly receives the draft only after **Dùng bản này**.
+Acceptance: no input, textarea, manual notes, or separate apply-to-profile step is presented. No desired hourly tuition appears in the source summary or generated PNG, including when legacy source data contains a rate. Missing rates never default to VND 200,000 per hour. Generating/downloading a CV never modifies the Tutor profile. A verified Tutor in Tutor Mode opens `/tutor/profile`, clicks **Tạo ảnh CV bằng AI**, sees their profile data pre-synced from Nhân's module with zero manual typing, generates a clean downloadable CV image, and sees no AI CV entry point anywhere in Learner Mode.
 
-## Prototype and review evidence
+## Prototypes and review evidence
 
-- [Tutor bio draft prototype](prototype-ai-tutor-cv.html) covers drafting, editing, input validation, timeout, and applying text to the current form.
+- [Tutor CV image generator prototype](prototype-ai-tutor-cv.html) covers UC-25 with profile-synced data (no manual input form), generated visual CV image preview, PNG download state, missing-profile state, Learner-mode visibility guard, and service-error state. Newly captured screenshots in [../images/ai-tutor-cv/](../images/ai-tutor-cv/) cover `initial-desktop.png`, `initial-mobile.png`, `draft-desktop.png`, `draft-mobile.png`, `applied-desktop.png`, `missing-desktop.png`, and `timeout-desktop.png`.
 
-**Initial state:** ![Empty tutor-bio draft area before generation](../images/ai-tutor-cv/initial-desktop.png)
 
-**Generated draft:** ![Editable tutor-bio draft](../images/ai-tutor-cv/draft-desktop.png)
+The screenshots below were recaptured from this branch's updated HTML prototype on 30 November 2026. They demonstrate UI behavior with profile fixtures, not a live Gemini or database connection.
 
-**Input validation:** ![Insufficient source notes](../images/ai-tutor-cv/missing-desktop.png)
+| State | Desktop (1440 px) | Mobile (390 px) |
+| --- | --- | --- |
+| Automatically loaded profile | [Initial](../images/ai-tutor-cv/initial-desktop.png) | [Initial](../images/ai-tutor-cv/initial-mobile.png) |
+| Generated CV image | [Generated](../images/ai-tutor-cv/draft-desktop.png) | [Generated](../images/ai-tutor-cv/draft-mobile.png) |
+| Download feedback | [Downloaded](../images/ai-tutor-cv/applied-desktop.png) | — |
+| Missing profile | [Missing](../images/ai-tutor-cv/missing-desktop.png) | — |
+| Service failure | [Error](../images/ai-tutor-cv/timeout-desktop.png) | — |
+| Learner access guard | [Guard](../images/ai-tutor-cv/learner-desktop.png) | — |
 
-**Service error:** ![Drafting service unavailable while notes remain](../images/ai-tutor-cv/timeout-desktop.png)
-
-**Applied draft:** The prototype's separate introduction field receives the text after **Dùng bản này**; the tutor can edit it before saving the form. ![Draft copied into the tutor introduction field](../images/ai-tutor-cv/applied-form-preview.svg)
-
-**CV layout preview:** The prototype also offers three optional visual layouts inspired by the supplied examples: charcoal sidebar, blue two-column layout, and burgundy header. Only colors and layout are adapted. Each layout uses the tutor's supplied subject, specialization, notes, and chosen introduction; it must not invent degrees, awards, teaching experience, or contact details. This visual preview is separate from the UC-25 text-generation result and does not create a PDF.
-
-![Three sample TutorBridge tutor CV layouts](../images/ai-tutor-cv/cv-layout-options.svg)
-
-The HTML prototype uses local sample data. It does not call Gemini, authenticate users, or prove that the API or persistence works.
+Historical bio-draft SVG assets, including the old apply-to-form preview, are retained only as historical files and are no longer evidence of the current workflow. The current flow generates a downloadable PNG from automatically loaded Tutor data; it never asks the Tutor to rewrite profile information.
