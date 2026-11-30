@@ -30,15 +30,16 @@ These requirements apply to the Tutor Profile and Schedule screens in this docum
 - Match the shared HTML layout and approved Tutor prototype: use the same **Bridge Sans** font asset across body text, headings, navigation, form controls, buttons, status cards and dialogs. Package the font with the application so rendering does not depend on whether it is installed on the user's computer. Avoid unrelated serif headings or competing page-level font families.
 - Load the shared local Regular **400** and Bold **700** assets; do not synthesize 600 or introduce arbitrary weights. Use 16 px body/field values, 14 px labels/actions/status badges/step names and required instructions, 20 px section headings, and 32 px desktop / 24 px compact page titles. Reserve 12 px for nonessential metadata. Use shared typography tokens for font family, size, weight and line height, following the shared UI/UX guidelines. Vietnamese accents and the characters `Đ`, `đ` and `₫` must render correctly at normal and bold weights on desktop and mobile.
 - User-facing titles, labels, instructions, notifications and errors must use clear Vietnamese. Do not display use-case IDs such as `UC-07` or `UC-10`, module labels such as **Phân hệ 2**, API paths, mock-state notes or developer implementation instructions. Keep these identifiers in specifications, code comments and test documentation for traceability.
-- For example, display **Đăng ký làm gia sư** instead of **Đăng ký gia sư (UC-07)**. For a mixed profile update, display **Học phí đã được cập nhật. Thay đổi môn dạy đang chờ xét duyệt.** instead of an explanation beginning **Theo quy tắc UC-10...**
+- For example, display **Đăng ký làm gia sư** instead of **Đăng ký gia sư (UC-07)**. For a mixed profile update, display **Hình thức và khu vực giảng dạy đã được cập nhật. Thay đổi môn dạy đang chờ xét duyệt.** instead of an explanation beginning **Theo quy tắc UC-10...**
 - The HTML prototype and its linked screenshots illustrate Tutor-owned screens and user-facing copy. Authentication is supplied by the shared/Auth layer; real session validation, API authorization and durable storage remain implementation requirements. Reviewer controls may select an authenticated fixture without implementing sign-in, sign-out or account-management screens.
 
 **Shared header, layout and components**
 
 - Reuse one shared Header, outer main container, Footer and overlay host. The container is at most **1,200 px including gutters**; use 24 px gutters at tablet/desktop and 16 px on mobile, with a standard form at most 720 px. Inner layouts may differ without duplicating the outer container.
-- The logo returns home. Guests have **Đăng nhập** at the far right; signed-in Learners/Tutors have the same-account **Người học / Gia sư** switch followed by **Tài khoản**. Applicants can open their application/status without Tutor Mode. Admin has no home/Admin or Learner/Tutor toggle and opens **Tài khoản → Quản trị**. Keep the fixed account label fully visible; the full personal name is available inside the menu.
+- The logo returns home. Guests have **Đăng nhập** at the far right; signed-in Learners/Tutors have the same-account **Người học / Gia sư** switch followed by **Tài khoản**. Schedule navigation adapts to the active mode per [shared guideline section 3](shared-ui-ux-guidelines.md#3-header-states-and-navigation): Learner mode uses **Lịch học**, whereas Tutor mode uses **Lịch dạy** (and secondary Tutor links opening the teaching calendar use **Xem lịch dạy**). Applicants can open their application/status without Tutor Mode. Admin has no home/Admin or Learner/Tutor toggle and opens **Tài khoản → Quản trị**. Keep the fixed account label fully visible; the full personal name is available inside the menu.
 - Account information, teaching profile and verification status are distinct destinations. Match active navigation to its actual destination; opening verification must not highlight Learner requests. Sign-out clears private in-memory drafts, selected files, review/submission state and preview URLs. Late responses from the old session cannot restore them. Persisted records remain server-owned and account-scoped.
 - Use the shared tokens and semantic Button/Input/Select/Textarea/Card/Badge/Alert/Dialog/Toast variants, rather than copying legacy colors, weights or border styles. Buttons retain their size during loading and prevent duplicate activation.
+- Adopt [shared guideline section 5 & section 12](shared-ui-ux-guidelines.md#12-micro-animations-and-reduced-motion) for micro-animations: consume shared motion tokens (`--motion-fast: 150ms`, `--motion-base: 200ms`, `--motion-slow: 280ms`, `--ease-standard: cubic-bezier(0.22, 1, 0.36, 1)`), animate GPU-composited properties only (`transform`, `opacity`, color/border/shadow, skeleton `background-position`), avoid persistent `transform`/`filter` stacking-context traps on `<main>` or overlay ancestors, keep functional transitions `<= 300ms`, and honor `@media (prefers-reduced-motion: reduce)`.
 - Below 1,024 px, move navigation and identity controls into the compact menu. Collapse earlier if desktop labels or enlarged text no longer fit. Enter/Space toggles disclosure controls, Tab/Shift+Tab traverses links, and Escape closes and restores trigger focus. Tabbing outside closes without pulling focus back.
 - Dialogs cover the full viewport, lock background scrolling, keep 16 px clearance, and use the shared 560 px width (720 px only for the approved wide variant). Scroll content without losing access to the title/actions. Move focus inside, trap Tab, support Escape and restore focus on close. Error/rejection feedback remains inline; a short toast is supplementary.
 - Validate edited fields on blur and on submit. A multi-step form preserves values going back and validates before advancing. Final review includes all decision-relevant details and lets the owner preview attachments. Canceling/replacing a file preserves the last valid attachment until a valid replacement is ready.
@@ -104,7 +105,7 @@ Declared full name matching the CCCD, optional gender, application contact infor
 
 **Step 2/5 · Teaching information**
 
-Subjects, grades, teaching formats, teaching areas and desired tuition in ₫/hour. This example selects both online and offline, so the area control is enabled.
+Subjects, grades, teaching formats and teaching areas. This example selects both online and offline, so the area control is enabled. Desired hourly tuition is not collected.
 
 ![Step 2 of 5 — Teaching information, desktop 1440 px](../images/tutor-profile-and-schedule/uc07-step-02-desktop.png)
 
@@ -257,7 +258,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 1. The owner opens **Trạng thái xác minh**. TutorBridge shows a loading state while retrieving the latest application and decision.
 2. For an initial application, TutorBridge displays **Chờ xét duyệt** and identifies the Administrator as the next actor. For an update, it displays separate **Xác minh hiện tại** and **Yêu cầu cập nhật** sections. The first shows the effective approved verification and its audit details; the second shows the revision status, submission/decision time and any feedback.
-3. **Xem hồ sơ đã gửi / Xem hồ sơ cập nhật** opens the recorded version, including declared identity, all teaching fields, the tuition at that submission, experience and categorized evidence with previews. Label the submitted version separately from the current effective public profile. Do not show unsaved editor values as submitted data.
+3. **Xem hồ sơ đã gửi / Xem hồ sơ cập nhật** opens the recorded version, including declared identity, all teaching fields, experience and categorized evidence with previews. Label the submitted version separately from the current effective public profile. Do not show unsaved editor values as submitted data.
 
 **Alternative flows**
 
@@ -393,21 +394,22 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 **Actors** Verified Tutor.
 
-**Description** The Tutor views and updates their teaching profile, including subjects, levels, formats, teaching areas, desired hourly tuition, experience, introduction, teaching methods and strengths. The field-publication table below is authoritative for this use case and its review flow. Account-name and avatar editing are outside UC-10 and are not offered in its prototype screens. The displayed account name comes read-only from Hiển's account module; declared CCCD identity remains private application data.
+**Description** The Tutor views and updates their teaching profile, including subjects, levels, formats, teaching areas, experience, introduction, teaching methods and strengths. Desired hourly tuition is neither collected nor displayed on the Tutor profile. The Tutor profile also provides a pre-wired **Tạo CV bằng AI** entry button serving as the integration slot for the AI CV Generator feature (`UC-25` / `AI-02`) without implementing AI generation inside UC-10. The field-publication table below is authoritative for this use case and its review flow. Account-name and avatar editing are outside UC-10 and are not offered in its prototype screens. The displayed account name comes read-only from Hiển's account module; declared CCCD identity remains private application data.
 
 **Preconditions** The Tutor is signed in, in Tutor Mode, and authorized to edit their own teaching profile.
 
 **Basic flow**
 
-1. The Tutor opens **Hồ sơ gia sư**. TutorBridge displays the saved teaching profile and available actions.
-2. The Tutor selects **Chỉnh sửa hồ sơ**. With no pending update, TutorBridge opens the editor with the effective profile. With a pending update, reviewed fields come from its latest submitted version, while rate, format and area come from the latest effective profile. Explain **Bạn đang chỉnh tiếp bản chờ duyệt**; do not replace submitted proposals with older public values.
+1. The Tutor opens **Hồ sơ gia sư**. TutorBridge displays the saved teaching profile (without desired hourly tuition) and available actions, including **Chỉnh sửa hồ sơ**, **Tạo CV bằng AI** (pre-wired handoff entry for `UC-25` / `AI-02`) and **Xem lịch dạy**.
+2. The Tutor selects **Chỉnh sửa hồ sơ**. With no pending update, TutorBridge opens the editor with the effective profile. With a pending update, reviewed fields come from its latest submitted version, while format and area come from the latest effective profile. Explain **Bạn đang chỉnh tiếp bản chờ duyệt**; do not replace submitted proposals with older public values.
 3. The Tutor updates the editable values and reviews all proposed changes, including introduction, methods and strengths, before selecting **Lưu hồ sơ**. An online-only profile shows **Không áp dụng** for the effective teaching area in this summary while retaining its inactive area choice in the draft. TutorBridge checks ownership and validates the changes, then applies the field-publication table below.
-4. TutorBridge applies valid rate, format and area changes immediately, including when the same save contains fields requiring review. It confirms the pending revision for reviewed fields and keeps their approved values public. The Tutor can supplement evidence for a new subject while that revision is pending; UC-09 approval publishes the reviewed fields.
+4. TutorBridge applies valid format and area changes immediately, including when the same save contains fields requiring review. It confirms the pending revision for reviewed fields and keeps their approved values public. The Tutor can supplement evidence for a new subject while that revision is pending; UC-09 approval publishes the reviewed fields.
 
 **Alternative flows**
 
 - **1a · The profile cannot be loaded.** TutorBridge shows the error and offers **Thử lại**.
 - **1b · Session expires, or the account loses edit permission.** TutorBridge requests sign-in or denies access and stops further protected actions. Only a confirmed authorization rejection means the save made no change. If a save was already sent and its result is unknown, reconcile the saved result after valid access is restored before any explicit retry, following the shared uncertain-outcome rules; reauthentication does not automatically retry.
+- **1c · Tutor opens Tạo CV bằng AI.** Selecting the pre-wired **Tạo CV bằng AI** button on **Hồ sơ gia sư** hands off to the `UC-25` / `AI-02` integration point owned by the AI CV feature. While that feature is not yet connected in the current system, the button remains visible in the shared layout and displays a clear Vietnamese integration-pending dialog without altering the saved profile or calling external AI services.
 - **2a · Account identity is displayed.** Read the account display name from the shared account context. No Tutor form changes that name or the account avatar; do not supply an avatar-change button, upload, cropper or separate account editor in UC-10. Editing the name declared for CCCD verification through UC-07 changes only the application data.
 - **3a · A value is missing, invalid, or restricted.** TutorBridge shows a reason below the affected field and retains valid edits.
 - **3b · Tutor leaves with unsaved edits.** TutorBridge offers **Tiếp tục chỉnh sửa** or **Bỏ thay đổi**. Confirming discard returns to the saved profile.
@@ -426,10 +428,10 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 | Field group | Publication rule |
 |---|---|
-| Desired hourly tuition, teaching format and effective teaching area (`rate`, `formats`, `areas`) | Publish after a valid save, including when the same save contains reviewed fields. Online-only teaching has no effective area; its retained draft choice is inactive. |
+| Teaching format and effective teaching area (`formats`, `areas`) | Publish after a valid save, including when the same save contains reviewed fields. Online-only teaching has no effective area; its retained draft choice is inactive. |
 | Applicant group (through credential update), subjects, grades/levels, teaching experience, introduction, methods and strengths (`subjects`, `levels`, `experience`, `introduction`, `methods`, `strengths`) | Save as a pending revision. The last approved values remain public until Admin approval. This also applies when only introduction, methods or strengths are edited. |
 
-- The final review and Admin comparison include every changed reviewed field. Approval publishes all reviewed fields from the approved revision before clearing it. It must not copy an old snapshot of `rate`, `formats` or `areas` over a later valid immediate-field save. Rejection preserves the approved public values and current verification, with recorded feedback. The same table applies to both a single-field save and a mixed save; no parallel field list may redefine it.
+- The final review and Admin comparison include every changed reviewed field. Approval publishes all reviewed fields from the approved revision before clearing it. It must not copy an old snapshot of `formats` or `areas` over a later valid immediate-field save. Rejection preserves the approved public values and current verification, with recorded feedback. The same table applies to both a single-field save and a mixed save; no parallel field list may redefine it.
 - New-subject evidence can be added to the same pending revision through a private supplement action, using the UC-07.1 file rules (PDF, PNG, JPG/JPEG, maximum 10 MB/file). The supplement updates the revision version and becomes available to Admin under UC-09. Admin reviews the new-subject evidence before approval. Supplements do not publish the new subject or create a second pending revision.
 - Applicant group is published from the latest approved verification only. UC-07 retains a proposed group privately; UC-08 displays its update status separately. UC-09 compares and approves the proposed group and its required evidence. Pending or rejected updates never change the public group. Account identity remains owned by Auth.
 - Evidence supplementation follows the same uncertain-outcome protocol as profile saving: preserve selected files and the operation reference, check the recorded result before retry, and apply a confirmed supplement exactly once. Only confirmed storage advances the visible revision version. Recheck ownership and revision before applying a result; an unresolved result must not show success or permit duplicate upload.
@@ -437,32 +439,44 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 - At most one update is pending per Tutor in this flow. Teaching edits and credential replacement share its latest submitted teaching snapshot and private evidence. Reopening either entry point preserves that snapshot; saving one must not erase changes submitted through the other. The effective public profile, submitted revision and unsaved editor draft are distinct. A successful credential-update submission applies valid immediate fields, while all six reviewed fields remain pending under the same table.
 - Existing valid Verified Tutor eligibility continues during update review. Rejecting an update preserves the approved decision and records feedback. Approval publishes the reviewed revision.
 - A tutor seeking lessons switches the same account to Learner Mode through AUTH-05. Learning actions require Learner Mode. Teaching actions require Tutor Mode and verification.
-- Show hourly rates in Vietnamese đồng, for example `200.000 ₫/giờ`.
+- Desired hourly tuition is omitted from Tutor registration, profile editing, public Tutor cards and profile details; lesson pricing is negotiated/specified via Learner tuition requests (`UC-14`).
+- The **Tạo CV bằng AI** entry button on **Hồ sơ gia sư** uses standard shared button styling and acts as a clean integration boundary (`UC-25` / `AI-02`) so another team member can connect the AI CV generator directly without restructuring UC-10. User-facing copy must not expose use-case IDs (`UC-25`, `AI-02`) or developer notes.
 
 **Mixed-save example for UI and backend**
 
-Tutor A currently teaches **Toán** at **200.000 ₫/giờ**. In one edit, A adds **Vật lý**, changes the rate to **250.000 ₫/giờ**, and selects **Lưu hồ sơ** once.
+Tutor A currently teaches **Toán** with format **Trực tuyến và trực tiếp** in **Quận 5**. In one edit, A adds **Vật lý**, updates teaching areas to **Quận 3, Quận 5**, and selects **Lưu hồ sơ** once.
 
 | Moment | Public view seen by the Learner | Private pending revision |
 |---|---|---|
-| Before saving | Toán · 200.000 ₫/giờ | None |
-| Save succeeds | **Toán · 250.000 ₫/giờ** | Proposed subjects: Toán, Vật lý; awaiting Admin review |
-| A adds evidence during review | **Toán · 250.000 ₫/giờ** | Same revision, now including the new-subject evidence for Admin |
-| Admin approves | **Toán, Vật lý · 250.000 ₫/giờ** | Approved decision and reviewed evidence recorded |
-| Admin rejects instead | **Toán · 250.000 ₫/giờ** | Rejection feedback; current verification remains valid |
+| Before saving | Toán · Trực tuyến và trực tiếp · Quận 5 | None |
+| Save succeeds | **Toán · Trực tuyến và trực tiếp · Quận 3, Quận 5** | Proposed subjects: Toán, Vật lý; awaiting Admin review |
+| A adds evidence during review | **Toán · Trực tuyến và trực tiếp · Quận 3, Quận 5** | Same revision, now including the new-subject evidence for Admin |
+| Admin approves | **Toán, Vật lý · Trực tuyến và trực tiếp · Quận 3, Quận 5** | Approved decision and reviewed evidence recorded |
+| Admin rejects instead | **Toán · Trực tuyến và trực tiếp · Quận 3, Quận 5** | Rejection feedback; current verification remains valid |
 
-The backend saves the immediately effective fields and the review revision in one successful save operation. A failed save changes neither. Approval or rejection must not roll back the new rate or overwrite a later valid rate/format/area change. Public views read effective values; pending subjects and private evidence are visible only to the owner and authorized Admin.
+The backend saves the immediately effective fields (`formats`, `areas`) and the review revision in one successful save operation. A failed save changes neither. Approval or rejection must not roll back or overwrite a later valid format/area change. Public views read effective values; pending subjects and private evidence are visible only to the owner and authorized Admin.
 
-**Continue-editing example:** A has submitted **Toán, Vật lý** with a supporting file while the public subject remains **Toán**. Reopening the editor shows **Toán, Vật lý**. A changes only strengths and saves: the same pending update retains Vật lý and the file. A later changes only tuition to **280.000 ₫/giờ**: the new tuition becomes public without resetting that update. Canceling another unsaved edit preserves all submitted proposals. Admin approval publishes the reviewed subjects and strengths while keeping **280.000 ₫/giờ**.
+**Continue-editing example:** A has submitted **Toán, Vật lý** with a supporting file while the public subject remains **Toán**. Reopening the editor shows **Toán, Vật lý**. A changes only strengths and saves: the same pending update retains Vật lý and the file. A later changes only teaching format to **Trực tuyến**: the updated format (and inactive area) becomes public without resetting that update. Canceling another unsaved edit preserves all submitted proposals. Admin approval publishes the reviewed subjects and strengths while keeping **Trực tuyến**.
 
 **Current prototype walkthrough**
 
-Open `#/profile` and `#/profile/edit` in the Tutor HTML. Check teaching fields, the existing pending version, submitted receipt, validation and uncertain-result recovery. There is no account-name or avatar editing action. These interactions are checked in the browser without taking screenshots in this revision, as requested.
+Open `#/profile` and `#/profile/edit` in the Tutor HTML. Confirm that desired hourly tuition is no longer collected or displayed, that **Tạo CV bằng AI** is pre-wired on **Hồ sơ gia sư** as the `UC-25` / `AI-02` handoff slot, and that there is no account-name or avatar editing action.
+
+![Verified tutor profile without desired hourly tuition and with the pre-wired Tạo CV bằng AI entry button, desktop 1440 px](../images/tutor-profile-and-schedule/uc10-profile-gencv-desktop.png)
+
+<details>
+<summary>Verified tutor profile with Tạo CV bằng AI — mobile 390 px</summary>
+
+![Verified tutor profile without desired hourly tuition and with the pre-wired Tạo CV bằng AI entry button, mobile 390 px](../images/tutor-profile-and-schedule/uc10-profile-gencv-mobile.png)
+
+</details>
+
+![Tutor profile editor step 2 — introduction, experience, methods and strengths without desired hourly tuition, desktop 1440 px](../images/tutor-profile-and-schedule/uc10-edit-profile-no-rate-desktop.png)
 
 <details>
 <summary>Earlier Tutor illustrations — historical, not the current UI contract</summary>
 
-The following images were captured before account/avatar editing was removed from Tutor. They are retained as historical assets only; any avatar-change action visible in them is obsolete. No image was captured, replaced or deleted in this revision. Use the current HTML and the rules above for implementation.
+The following images were captured before account/avatar editing and desired hourly tuition were removed from Tutor and before the **Tạo CV bằng AI** entry button was added. They are retained as historical assets only; any avatar-change action or desired hourly tuition visible in them is obsolete. Use the current HTML, screenshots above and rules above for implementation.
 
 **Prototype screens**
 
@@ -563,7 +577,7 @@ Sau khi Admin phê duyệt, hồ sơ công khai hiển thị cả phương pháp
 
 **Basic flow**
 
-1. Open **Lịch học**. Default to recorded lessons for all classes currently monitored, in Asia/Ho_Chi_Minh (UTC+7). Desktop supports week/list views; compact screens show a chronological list grouped by date.
+1. Open **Lịch dạy** (from the Tutor header navigation or **Xem lịch dạy** on **Hồ sơ gia sư**). Default to recorded lessons for all classes currently monitored, in Asia/Ho_Chi_Minh (UTC+7). Desktop supports week/list views; compact screens show a chronological list grouped by date.
 2. Select a class in **Đối chiếu giờ rảnh** to overlay all its Learner-published windows in the displayed period. Keep other classes' recorded lessons visible. Availability uses a dashed outline and **Giờ rảnh của người học · Chưa thống nhất lịch**; recorded lessons use solid surfaces with class names and actual trial/official labels.
 3. Compare intervals on the same date. For example, an availability window 18:00–21:00 overlapping a recorded lesson 19:00–20:00 remains visible in full; mark only 19:00–20:00 as overlapping and name the conflicting class. Split at every intersection boundary when multiple lessons overlap. Adjacent intervals touching at an endpoint are not conflicts. Canceled lessons do not block time. Availability from another unconfirmed class is not a booked conflict.
 4. If two recorded lessons overlap, retain both and label the intersecting time and class. Warnings are informational: do not reject, assign, reschedule or cancel anything. Lack of overlap is not proof of private Tutor availability.
@@ -588,11 +602,11 @@ Sau khi Admin phê duyệt, hồ sơ công khai hiển thị cả phương pháp
 - Reporting entry/button belongs to Anh Võ's module. UC-11 contains no report button, handoff handler or reporting form. This UI allocation does not transfer the UC-17 business logic or form ownership.
 - Display the stored fee option and rate independently of lesson type. Vision/Model govern eligibility: 01/12/2026–31/01/2027 prepaid 30% or eligible postpaid 35%; new commitments from 01/02/2027 prepaid 35%; valid pilot deposits retain postpaid terms. Do not reinterpret old commitments using today's date or hardcode prepaid as 30%.
 - UC-11 does not start a 24-hour timer or decide payment/reporting deadlines. The source modules own those rules; a non-applicable reporting deadline is not missing calendar data.
-- Preserve shared typography, colors, readable 14 px state labels, keyboard focus and mobile hit areas. Use text and dashed/solid treatment as well as color. Current UC-11 screenshots are included below; they show local prototype fixtures, not production records.
+- Preserve shared typography, colors, micro-animation/reduced-motion rules (`shared-ui-ux-guidelines.md` Section 12), readable 14 px state labels, keyboard focus and mobile hit areas. Use text and dashed/solid treatment as well as color. Current UC-11 screenshots are included below; they show local prototype fixtures, not production records.
 
 **Prototype walkthrough**
 
-Open [the Tutor prototype](prototype-tutor-profile-academic-verification-and-schedule.html), choose **Gia sư đã xác minh** in reviewer controls, then **Lịch học**. Select **Hóa lớp 11** to compare 18:00–21:00 with Toán 19:00–20:00 on the next day. Three days ahead, Toán and Vật lý overlap at 19:30–20:00 and both remain visible. Five days ahead, the canceled Toán record does not block the Hóa window. Switch between list/week, change the selected class or monitoring filter, and read the information inline without opening another screen. Fixtures include prepaid 30%, prepaid 35% and postpaid trial/official sessions. All data is local simulation; this is not a production integration test.
+Open [the Tutor prototype](prototype-tutor-profile-academic-verification-and-schedule.html), choose **Gia sư đã xác minh** in reviewer controls, then **Lịch dạy**. Select **Hóa lớp 11** to compare 18:00–21:00 with Toán 19:00–20:00 on the next day. Three days ahead, Toán and Vật lý overlap at 19:30–20:00 and both remain visible. Five days ahead, the canceled Toán record does not block the Hóa window. Switch between list/week, change the selected class or monitoring filter, and read the information inline without opening another screen. Fixtures include prepaid 30%, prepaid 35% and postpaid trial/official sessions. All data is local simulation; this is not a production integration test.
 
 
 **Prototype screenshots — UC-11**
@@ -661,12 +675,15 @@ Màn Tutor từ chối hiển thị dữ liệu lịch riêng tư. Không minh h
 
 ## Tutor-owned form and profile presentation
 
-- Collect subjects, specific grades, teaching formats, desired tuition (₫/hour), introduction and teaching methods. Strengths are optional. Institution and academic/professional details remain required; do not introduce age/GPA thresholds.
+- Collect subjects, specific grades, teaching formats, teaching areas (when offline is included), introduction and teaching methods. Strengths are optional. Institution and academic/professional details remain required; do not introduce age/GPA thresholds.
+- Do not collect or display desired hourly tuition (`Học phí mong muốn`) in Tutor registration, profile editing, verification receipts, Admin review or public Tutor profiles. Class brokerage fee plans shown read-only in UC-11 remain governed by UC-14 / UC-18.
 - Do not collect a separate teaching-address field or profile headline. An online-only selection disables and dims the teaching-area control, makes it optional and excludes its retained draft value from effective public teaching areas. Selecting offline, including both formats, enables the control and requires an area. Switching back restores the draft selection.
-- Use **Học phí mong muốn** with **₫/giờ**. Tutors can edit these values. Apply the authoritative UC-10 field-publication table to immediate and reviewed changes, including introduction, methods and strengths; production API support remains a separate implementation task.
+- Apply the authoritative UC-10 field-publication table to immediate (`formats`, `areas`) and reviewed (`subjects`, `levels`, `experience`, `introduction`, `methods`, `strengths`) changes; production API/UI synchronization remains a separate implementation task.
+- Provide a pre-wired **Tạo CV bằng AI** entry button on **Hồ sơ gia sư** (`UC-10`) as the integration boundary for `UC-25` / `AI-02`, consistent with how other unintegrated feature entry points are scaffolded in the platform.
+- Use **Lịch dạy** in Tutor Mode header navigation and **Xem lịch dạy** on **Hồ sơ gia sư** (`UC-10`), and apply shared micro-animation tokens and `prefers-reduced-motion: reduce` rules (`shared-ui-ux-guidelines.md` Sections 3, 5, and 12).
 - The final review groups each evidence category with its actual file controls directly underneath; do not duplicate a filename summary and a combined file list. Show names, sizes and image thumbnails where available, with preview and a return to the relevant upload category.
 - Display the account name as read-only shared data, separate from **Họ và tên theo CCCD** in the private application. UC-10 contains no account-name or avatar update controls. All account editing belongs to Hiển.
-- This revision changes only Tutor-owned specifications and HTML simulation. UC-11 screenshot assets are updated alongside this specification. PDF, shared files, teammate modules and production frontend/backend/database are outside this UI illustration update. The public home, Auth/account interfaces, applications, class board, messages, transactions and booking mutations remain with their owners; Tutor retains only its shared shell and required read-only context handoffs. Existing registration illustrations precede the clarified account/CCCD labels; the current HTML governs those labels.
+- This revision changes only Tutor-owned specifications, PA4 change log (`change-tutor-profile-academic-verification-and-schedule-specifications.md`), HTML simulation and affected Tutor screenshots. PDF, shared files, teammate modules and production frontend/backend/database are outside this specification revision. The public home, Auth/account interfaces, AI CV generator (`UC-25`), applications, class board, messages, transactions and booking mutations remain with their owners; Tutor retains only its shared shell and required read-only context/entry handoffs. Existing registration illustrations that precede the clarified account/CCCD labels are superseded where updated screenshots and the current HTML apply.
 
 
 **Updated Tutor form illustrations**
