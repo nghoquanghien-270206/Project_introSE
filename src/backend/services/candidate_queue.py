@@ -267,6 +267,8 @@ async def get_request_candidate_queue(
         request_price_unit=req_row["price_unit"],
         request_four_week_estimate_vnd=estimate,
         request_status=req_row["status"],
+        request_recruitment_paused_at=req_row.get("recruitment_paused_at"),
+        request_recruitment_pause_reason=req_row.get("recruitment_pause_reason") or "",
         request_public_location=_format_public_location(req_row),
         request_schedule_slots=slots,
         has_active_selection=active_selection_app_id is not None,
@@ -294,7 +296,7 @@ async def select_candidate_for_request(
             params={
                 "id": f"eq.{request_id}",
                 "user_id": f"eq.{auth.user.id}",
-                "select": "id,status,needs_spec_review",
+                "select": "id,status,needs_spec_review,recruitment_paused_at,recruitment_pause_reason",
                 "limit": "1",
             },
         )
@@ -319,8 +321,14 @@ async def select_candidate_for_request(
     if not app_resp.is_success:
         raise_for_supabase_error(app_resp, fallback_detail="Không kiểm tra được đơn ứng tuyển.")
 
-    if not req_resp.json():
+    req_rows = req_resp.json()
+    if not req_rows:
         raise HTTPException(404, "Không tìm thấy yêu cầu học thuộc quyền sở hữu của bạn.")
+    if req_rows[0].get("recruitment_paused_at") is not None:
+        raise HTTPException(
+            409,
+            "Yêu cầu học đang tạm dừng tuyển gia sư. Vui lòng mở lại tuyển ở mục Lịch học trước khi chọn ứng viên.",
+        )
     app_rows = app_resp.json()
     if not app_rows:
         raise HTTPException(404, "Không tìm thấy đơn ứng tuyển thuộc yêu cầu học này.")

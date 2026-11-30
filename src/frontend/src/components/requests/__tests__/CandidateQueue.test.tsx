@@ -219,5 +219,25 @@ describe("T034: CandidateQueueView", () => {
       expect(screen.getByText("Đã đóng · Lớp đã giao")).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
+
+    // Paused recruitment banner blocks selection and provides link to /bookings
+    fetchCandidateQueueMock.mockResolvedValueOnce(
+      makeQueue({
+        request_status: "available",
+        request_recruitment_paused_at: "2026-12-01T00:00:00Z",
+        request_recruitment_pause_reason: "Tạm dừng sau tranh chấp trước khi bắt đầu",
+        has_active_selection: false,
+        selected_application_id: null,
+      }),
+    );
+    rerender(<CandidateQueueView requestId="req-paused" />);
+    await waitFor(() => {
+      expect(screen.getByText("Đang tạm dừng tuyển gia sư")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: "Mở lại tuyển gia sư tại Lịch học" })).toHaveAttribute(
+      "href",
+      "/bookings",
+    );
+    expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
   });
 });

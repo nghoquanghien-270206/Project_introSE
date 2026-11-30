@@ -307,6 +307,12 @@ function ApplicationsListBody() {
                   </div>
                 </div>
 
+                {cls.recruitment_paused && (
+                  <p className="text-xs font-medium text-[#805400]">
+                    Lớp học này hiện đang tạm dừng tuyển gia sư.
+                  </p>
+                )}
+
                 {cls.four_week_estimate_vnd !== null && (
                   <p className="text-xs text-muted">
                     {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}

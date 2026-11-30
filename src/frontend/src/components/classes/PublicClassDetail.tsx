@@ -60,6 +60,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError("");
+    setSubmittedApp(null);
+    setViewerState(null);
     try {
       const data = await fetchPublicClassDetail(classId);
       setDetail(data);
@@ -221,7 +223,11 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const signInNextHref = `/sign-in?next=${encodeURIComponent(`/classes/${detail.id}`)}`;
 
   const existingApp = submittedApp || viewerState?.existing_application || null;
-  const effectiveReason = existingApp ? "already_applied" : viewerState?.reason;
+  const effectiveReason = existingApp
+    ? "already_applied"
+    : detail.recruitment_paused && viewerState?.reason === "ok"
+      ? "recruitment_paused"
+      : viewerState?.reason;
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -238,9 +244,11 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${BADGE_CLASSES[statusMeta.tone]}`}
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${
+              detail.recruitment_paused ? BADGE_CLASSES.warning : BADGE_CLASSES[statusMeta.tone]
+            }`}
           >
-            {statusMeta.label}
+            {detail.recruitment_paused ? "Đang tạm dừng tuyển" : statusMeta.label}
           </span>
           <span className="inline-flex items-center rounded-full border border-line bg-soft px-3 py-1 text-xs font-semibold text-ink">
             {detail.schedule_type === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"}
@@ -369,7 +377,13 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             Gia sư đã xác minh ở chế độ <strong>Gia sư</strong> có thể gửi tối đa 1 đơn ứng tuyển cho lớp này. Việc ứng tuyển chưa đồng nghĩa đã giao lớp và chưa phát sinh thanh toán.
           </p>
 
-          {!authLoading && !signedIn && (
+          {!authLoading && !signedIn && detail.recruitment_paused && (
+            <div className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400]">
+              Lớp học hiện đang tạm dừng nhận đơn ứng tuyển mới.
+            </div>
+          )}
+
+          {!authLoading && !signedIn && !detail.recruitment_paused && (
             <div className="space-y-3 rounded-xl border border-line bg-soft p-4">
               <p className="text-sm text-ink">
                 Bạn cần đăng nhập bằng tài khoản Gia sư đã xác minh để gửi đơn ứng tuyển.
@@ -477,6 +491,12 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               <p className="text-xs">
                 Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh (verified)</strong> mới được phép gửi đơn ứng tuyển lớp học.
               </p>
+            </div>
+          )}
+
+          {!authLoading && signedIn && !viewerError && effectiveReason === "recruitment_paused" && (
+            <div className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400]">
+              Lớp học này hiện đang tạm dừng tuyển gia sư nên chưa nhận đơn ứng tuyển mới.
             </div>
           )}
 

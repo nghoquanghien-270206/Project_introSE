@@ -1,9 +1,9 @@
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Query, Request
 
-from dependencies.auth import Authenticated
+from dependencies.auth import Authenticated, VerifiedTutorAccount
 from schemas.classes import (
     ApplyClassPayload,
     ClassApplicationSummary,
@@ -20,10 +20,6 @@ from services.classes import (
 )
 
 router = APIRouter(prefix="/api/classes", tags=["Public Classes & Applications"])
-
-
-def _no_store(response: Response) -> None:
-    response.headers["Cache-Control"] = "private, no-store"
 
 
 @router.get("", response_model=PublicClassListResponse)
@@ -67,10 +63,8 @@ async def get_class_detail(
 async def viewer_state(
     request_id: UUID,
     request: Request,
-    response: Response,
     auth: Authenticated,
 ) -> ClassViewerState:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await get_class_viewer_state(client, auth, request_id)
 
@@ -80,9 +74,7 @@ async def apply_class(
     request_id: UUID,
     payload: ApplyClassPayload,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: VerifiedTutorAccount,
 ) -> ClassApplicationSummary:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await apply_to_class(client, auth, request_id, payload)

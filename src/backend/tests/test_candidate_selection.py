@@ -323,3 +323,21 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(released.status_code, 200)
         self.assertEqual(released.json()["engagement_id"], str(ENGAGEMENT_ID))
         self.assertIsNotNone(released.json()["released_contact"])
+
+        # Paused request blocks candidate selection with 409 Conflict
+        self.applications[0]["status"] = "pending"
+        self.request_row["recruitment_paused_at"] = "2026-12-01T00:00:00Z"
+        self.request_row["recruitment_pause_reason"] = "Pre-start insurance dispute"
+        paused_queue = await self.local.get(
+            f"/api/requests/{REQUEST_ID}/applications",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(paused_queue.status_code, 200)
+        self.assertIsNotNone(paused_queue.json()["request_recruitment_paused_at"])
+
+        paused_sel = await self.local.post(
+            f"/api/requests/{REQUEST_ID}/select",
+            headers={"Authorization": "Bearer verified"},
+            json={"application_id": str(APP_A_ID)},
+        )
+        self.assertEqual(paused_sel.status_code, 409)

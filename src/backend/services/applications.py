@@ -171,6 +171,7 @@ async def list_my_applications(
                 applied_at=row["applied_at"],
                 updated_at=row["updated_at"],
                 selected_at=row.get("selected_at"),
+                closed_by_assignment_id=row.get("closed_by_assignment_id"),
                 can_withdraw=row["status"] == "pending",
                 engagement_id=eng_pair[0] if eng_pair else None,
                 engagement_status=eng_pair[1] if eng_pair else None,
@@ -190,6 +191,7 @@ async def list_my_applications(
                     price_unit=req["price_unit"],
                     four_week_estimate_vnd=estimate,
                     status=req["status"],
+                    recruitment_paused=req.get("recruitment_paused_at") is not None,
                 ),
             )
         )

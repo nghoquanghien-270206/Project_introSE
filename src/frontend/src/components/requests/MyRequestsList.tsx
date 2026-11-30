@@ -245,10 +245,12 @@ function RequestsListBody() {
                   </div>
                   <span
                     className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border w-max ${
-                      BADGE_CLASSES[statusMeta.tone]
+                      item.recruitment_paused_at
+                        ? BADGE_CLASSES.warning
+                        : BADGE_CLASSES[statusMeta.tone]
                     }`}
                   >
-                    {statusMeta.label}
+                    {item.recruitment_paused_at ? "Đang tạm dừng tuyển" : statusMeta.label}
                   </span>
                 </div>
 
@@ -290,6 +292,15 @@ function RequestsListBody() {
                   {item.learning_mode === "in_person" && item.full_address && (
                     <p className="text-muted">
                       <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong> {item.full_address}
+                    </p>
+                  )}
+                  {item.recruitment_paused_at && (
+                    <p className="text-[#805400]">
+                      <strong>Tạm dừng tuyển:</strong>{" "}
+                      {item.recruitment_pause_reason || "Lượt chọn trước đã hủy hoặc có tranh chấp."}{" "}
+                      <Link href="/bookings" className="underline font-semibold">
+                        Mở lại tuyển ở Lịch học
+                      </Link>
                     </p>
                   )}
                   {item.status === "cancelled" && item.closure_reason && (

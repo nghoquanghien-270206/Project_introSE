@@ -1,6 +1,6 @@
 /**
  * Direct PostgreSQL (PGlite) RLS & SQL-Invariant Verification for Tuition M1-M3 (UC-14..UC-16)
- * Replays all 8 ordered migrations from src/supabase/migrations/ without modifying them.
+ * Replays all 9 ordered migrations from src/supabase/migrations/ without modifying them.
  *
  * Covers tasks T008, T018, T026, T032, T038 while explicitly measuring (not patching)
  * unpatched direct-SQL gaps tracked under T009.
@@ -30,6 +30,7 @@ const MIGRATION_FILES = [
   "20261126092000_create_insurance_and_notifications_foundation.sql",
   "20261128090000_harden_x2_rls_policies.sql",
   "20261129090000_increase_avatar_bucket_limit_10mb.sql",
+  "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
 ];
 
 const ACTORS = {
@@ -572,4 +573,79 @@ test("T038 (UC-16): select_tuition_candidate one active candidate, reserve pool,
     return res.rows;
   });
   assert.equal(afterCancelTutor.length, 0);
+
+  // 20261129110000: recruitment_paused_at blocks both applications_insert RLS & select_tuition_candidate RPC
+  const pausedReqId = await asRole(db, "authenticated", ACTORS.learner, async () => {
+    const res = await db.query(
+      `select public.publish_tuition_request($1::uuid, $2::jsonb, $3::jsonb, $4::text) as id`,
+      [
+        "55555555-5555-4555-8555-555555555555",
+        JSON.stringify({
+          title: "Lớp test tạm dừng tuyển",
+          subject: "Vật lý",
+          grade: "grade_11",
+          budget: 230000,
+          price_unit: "session",
+          schedule_type: "fixed",
+          sessions_per_week: 1,
+          session_minutes: 90,
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+        }),
+        JSON.stringify([{ day_of_week: "saturday", start_time: "09:00", end_time: "10:30" }]),
+        "",
+      ],
+    );
+    return res.rows[0].id;
+  });
+
+  const existingAppForPaused = await asRole(db, "authenticated", ACTORS.tutorA, async () => {
+    const res = await db.query(
+      `insert into public.class_applications (request_id, tutor_id, note, proposed_rate, proposed_rate_unit)
+       values ($1, $2, 'Before pause', 230000, 'session') returning id`,
+      [pausedReqId, ACTORS.tutorA],
+    );
+    return res.rows[0].id;
+  });
+
+  await asRole(db, "service_role", null, async () => {
+    await db.query(
+      `update public.tuition_requests
+       set recruitment_paused_at = now(), recruitment_pause_reason = 'Pre-start dispute hold'
+       where id = $1`,
+      [pausedReqId],
+    );
+  });
+
+  // Tutor B cannot apply while paused
+  await assert.rejects(
+    asRole(db, "authenticated", ACTORS.tutorB, async () => {
+      await db.query(
+        `insert into public.class_applications (request_id, tutor_id, note, proposed_rate, proposed_rate_unit)
+         values ($1, $2, 'While paused', 230000, 'session')`,
+        [pausedReqId, ACTORS.tutorB],
+      );
+    }),
+  );
+
+  // Learner cannot select candidate while paused
+  await assert.rejects(
+    asRole(db, "authenticated", ACTORS.learner, async () => {
+      await db.query(`select public.select_tuition_candidate($1::uuid)`, [existingAppForPaused]);
+    }),
+    /Candidate no longer eligible/i,
+  );
+
+  // reopen_tuition_recruitment clears pause and restores select_tuition_candidate
+  await asRole(db, "service_role", null, async () => {
+    await db.query(`select public.reopen_tuition_recruitment($1::uuid)`, [pausedReqId]);
+  });
+
+  await asRole(db, "authenticated", ACTORS.learner, async () => {
+    await db.query(`select public.select_tuition_candidate($1::uuid)`, [existingAppForPaused]);
+  });
+  const reopenedApp = await db.query(`select status from public.class_applications where id = $1`, [existingAppForPaused]);
+  assert.equal(reopenedApp.rows[0].status, "selected");
 });

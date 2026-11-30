@@ -202,6 +202,8 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
                 rows = [r for r in rows if r["id"] == target_id]
             if params.get("needs_spec_review") == "is.false":
                 rows = [r for r in rows if not r["needs_spec_review"]]
+            if params.get("recruitment_paused_at") == "is.null":
+                rows = [r for r in rows if r.get("recruitment_paused_at") is None]
             if "status" in params:
                 st = params["status"]
                 if st.startswith("eq."):
@@ -386,3 +388,25 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(viewer.status_code, 200)
         self.assertEqual(viewer.json()["reason"], "self_owned")
         self.assertFalse(viewer.json()["can_apply"])
+
+        # Paused recruitment hides from board and returns 409 on /apply + recruitment_paused on /viewer-state
+        self.user_id = TUTOR_ID
+        self.requests[0]["recruitment_paused_at"] = "2026-12-01T00:00:00Z"
+        paused_board = await self.local.get("/api/classes")
+        self.assertEqual(paused_board.status_code, 200)
+        self.assertNotIn(str(SESSION_CLASS_ID), [i["id"] for i in paused_board.json()["items"]])
+
+        paused_state = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(paused_state.status_code, 200)
+        self.assertEqual(paused_state.json()["reason"], "recruitment_paused")
+        self.assertFalse(paused_state.json()["can_apply"])
+
+        paused_apply = await self.local.post(
+            f"/api/classes/{SESSION_CLASS_ID}/apply",
+            headers={"Authorization": "Bearer verified"},
+            json={"note": "Thử ứng tuyển khi tạm dừng"},
+        )
+        self.assertEqual(paused_apply.status_code, 409)

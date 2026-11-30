@@ -1,9 +1,9 @@
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request
 
-from dependencies.auth import Authenticated
+from dependencies.auth import LearnerAccount
 from schemas.candidate_queue import (
     CandidateQueueResponse,
     CandidateSelectionPayload,
@@ -31,18 +31,12 @@ from services.tuition_validation import TuitionValidationError
 router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
 
-def _no_store(response: Response) -> None:
-    response.headers["Cache-Control"] = "private, no-store"
-
-
 @router.post("", response_model=OwnedTuitionRequest, status_code=201)
 async def create_tuition_request(
     payload: CreateTuitionRequestPayload,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
 ) -> OwnedTuitionRequest:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     try:
         return await publish_tuition_request(client, auth, payload)
@@ -53,11 +47,9 @@ async def create_tuition_request(
 @router.get("/mine", response_model=OwnedTuitionRequestListResponse)
 async def list_my_tuition_requests(
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
     status: TuitionStatus | None = Query(default=None),
 ) -> OwnedTuitionRequestListResponse:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     items = await list_owned_requests(client, auth, status_filter=status)
     return OwnedTuitionRequestListResponse(items=items)
@@ -67,10 +59,8 @@ async def list_my_tuition_requests(
 async def reconcile_request_by_publication(
     publication_key: UUID,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
 ) -> OwnedTuitionRequest:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await find_request_by_publication_key(client, auth, publication_key)
 
@@ -80,10 +70,8 @@ async def close_tuition_request(
     request_id: UUID,
     payload: CloseRequestPayload,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
 ) -> OwnedTuitionRequest:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await close_owned_request(client, auth, request_id, payload.closure_reason)
 
@@ -92,10 +80,8 @@ async def close_tuition_request(
 async def list_request_applications(
     request_id: UUID,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
 ) -> CandidateQueueResponse:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await get_request_candidate_queue(client, auth, request_id)
 
@@ -105,9 +91,7 @@ async def select_tuition_candidate_route(
     request_id: UUID,
     payload: CandidateSelectionPayload,
     request: Request,
-    response: Response,
-    auth: Authenticated,
+    auth: LearnerAccount,
 ) -> CandidateSelectionResult:
-    _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
     return await select_candidate_for_request(client, auth, request_id, payload.application_id)

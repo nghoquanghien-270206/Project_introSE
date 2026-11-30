@@ -33,6 +33,7 @@ class ApplicationClassContext(BaseModel):
     price_unit: PriceUnit
     four_week_estimate_vnd: float | None = None
     status: TuitionStatus
+    recruitment_paused: bool = False
 
 
 class TutorApplicationItem(ClassApplicationSummary):

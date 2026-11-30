@@ -20,9 +20,9 @@ from services.tuition_validation import (
 
 REQUEST_SELECT = (
     "id,user_id,publication_key,title,subject,additional_subjects,grade,budget,"
-    "price_unit,learning_mode,status,schedule_type,sessions_per_week,session_minutes,"
-    "public_street,district,public_area,student_information,tutor_requirements,"
-    "student_notes,closure_reason,closed_at,created_at"
+    "price_unit,learning_mode,status,recruitment_paused_at,recruitment_pause_reason,"
+    "schedule_type,sessions_per_week,session_minutes,public_street,district,public_area,"
+    "student_information,tutor_requirements,student_notes,closure_reason,closed_at,created_at"
 )
 
 
@@ -117,6 +117,8 @@ async def _hydrate_owned_requests(
                 price_unit=row["price_unit"],
                 four_week_estimate_vnd=estimate,
                 status=row["status"],
+                recruitment_paused_at=row.get("recruitment_paused_at"),
+                recruitment_pause_reason=row.get("recruitment_pause_reason") or "",
                 closure_reason=row.get("closure_reason") or "",
                 closed_at=row.get("closed_at"),
                 created_at=row["created_at"],

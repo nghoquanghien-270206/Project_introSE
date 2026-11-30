@@ -260,5 +260,26 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
       });
     });
     expect(screen.getByText("Đã gửi đơn ứng tuyển")).toBeInTheDocument();
+
+    // 4. Paused recruitment view -> blocks apply button and displays paused notice
+    fetchPublicClassDetailMock.mockResolvedValueOnce({
+      ...classDetail,
+      id: "cls-paused",
+      recruitment_paused: true,
+    });
+    fetchClassViewerStateMock.mockResolvedValueOnce({
+      can_apply: false,
+      reason: "recruitment_paused",
+      message: "Lớp học hiện đang tạm dừng.",
+      existing_application: null,
+    });
+    rerender(<PublicClassDetail classId="cls-paused" />);
+    await waitFor(() => {
+      expect(screen.getByText("Đang tạm dừng tuyển")).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText("Lớp học này hiện đang tạm dừng tuyển gia sư nên chưa nhận đơn ứng tuyển mới."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeNull();
   });
 });

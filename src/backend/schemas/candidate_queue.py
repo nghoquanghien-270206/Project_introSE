@@ -66,6 +66,8 @@ class CandidateQueueResponse(BaseModel):
     request_price_unit: PriceUnit
     request_four_week_estimate_vnd: float | None = None
     request_status: TuitionStatus
+    request_recruitment_paused_at: str | None = None
+    request_recruitment_pause_reason: str = ""
     request_public_location: str
     request_schedule_slots: list[ScheduleSlotPayload]
     has_active_selection: bool

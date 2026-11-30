@@ -200,6 +200,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
 
   const shortCode = `REQ-${queue.request_id.slice(0, 6).toUpperCase()}`;
   const selectedApplicant = queue.items.find((it) => it.id === queue.selected_application_id);
+  const isPaused = Boolean(queue.request_recruitment_paused_at);
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -293,6 +294,20 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
             </p>
           )}
         </div>
+      ) : isPaused ? (
+        <div
+          role="status"
+          className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] space-y-1.5"
+        >
+          <strong className="block">Đang tạm dừng tuyển gia sư</strong>
+          <p>
+            {queue.request_recruitment_pause_reason ||
+              "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu."}
+          </p>
+          <Link href="/bookings" className="inline-block font-semibold underline">
+            Mở lại tuyển gia sư tại Lịch học
+          </Link>
+        </div>
       ) : queue.request_status === "cancelled" ? (
         <div className="rounded-xl border border-line bg-soft p-4 text-sm text-muted">
           Yêu cầu học này đã đóng nên không thể chọn thêm ứng viên.
@@ -328,6 +343,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
           {queue.items.map((applicant) => {
             const badge = getApplicantBadge(applicant, queue.request_status);
             const canSelect =
+              !isPaused &&
               !queue.has_active_selection &&
               queue.request_status === "available" &&
               applicant.status === "pending";

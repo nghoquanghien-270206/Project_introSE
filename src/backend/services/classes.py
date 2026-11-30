@@ -28,7 +28,7 @@ from services.tuition_validation import compute_four_week_estimate, format_hhmm
 PUBLIC_CLASS_SUMMARY_SELECT = (
     "id,title,subject,additional_subjects,grade,learning_mode,public_street,"
     "district,public_area,schedule_type,sessions_per_week,session_minutes,"
-    "budget,price_unit,status,created_at"
+    "budget,price_unit,status,recruitment_paused_at,created_at"
 )
 
 PUBLIC_CLASS_DETAIL_SELECT = (
@@ -38,7 +38,7 @@ PUBLIC_CLASS_DETAIL_SELECT = (
 
 CLASS_APPLICATION_SELECT = (
     "id,request_id,tutor_id,note,proposed_rate,proposed_rate_unit,"
-    "status,applied_at,updated_at,selected_at"
+    "status,applied_at,updated_at,selected_at,closed_by_assignment_id"
 )
 
 
@@ -61,6 +61,7 @@ def _format_application(
         applied_at=row["applied_at"],
         updated_at=row["updated_at"],
         selected_at=row.get("selected_at"),
+        closed_by_assignment_id=row.get("closed_by_assignment_id"),
     )
 
 
@@ -114,6 +115,7 @@ async def list_open_classes(
         "select": PUBLIC_CLASS_SUMMARY_SELECT,
         "status": "eq.available",
         "needs_spec_review": "is.false",
+        "recruitment_paused_at": "is.null",
         "order": "created_at.desc",
     }
     if grade:
@@ -137,6 +139,8 @@ async def list_open_classes(
 
     filtered: list[dict] = []
     for row in resp.json():
+        if row.get("recruitment_paused_at") is not None:
+            continue
         if subject and not _matches_subject(row, subject):
             continue
         if area and not _matches_area(row, area):
@@ -299,6 +303,7 @@ async def get_open_class_detail(
         price_unit=row["price_unit"],
         four_week_estimate_vnd=estimate,
         status=row["status"],
+        recruitment_paused=row.get("recruitment_paused_at") is not None,
         created_at=row["created_at"],
         student_information=row.get("student_information") or "",
         tutor_requirements=row.get("tutor_requirements") or "",
@@ -326,7 +331,7 @@ async def _evaluate_tutor_eligibility(
             headers=headers,
             params={
                 "id": f"eq.{request_id}",
-                "select": "id,user_id,status,needs_spec_review,price_unit",
+                "select": "id,user_id,status,needs_spec_review,recruitment_paused_at,price_unit",
                 "limit": "1",
             },
         )
@@ -453,6 +458,18 @@ async def _evaluate_tutor_eligibility(
             tutor_profile_id=tutor_profile_id,
         )
 
+    if req.get("recruitment_paused_at") is not None:
+        return _EligibilityContext(
+            state=ClassViewerState(
+                can_apply=False,
+                reason="recruitment_paused",
+                message="Lớp học hiện đang tạm dừng nhận đơn ứng tuyển mới.",
+                existing_application=None,
+            ),
+            target_price_unit=target_unit,
+            tutor_profile_id=tutor_profile_id,
+        )
+
     return _EligibilityContext(
         state=ClassViewerState(
             can_apply=True,
@@ -486,7 +503,7 @@ async def apply_to_class(
         raise HTTPException(403, ctx.state.message)
     if reason == "self_owned":
         raise HTTPException(422, ctx.state.message)
-    if reason in ("already_applied", "class_not_available"):
+    if reason in ("already_applied", "recruitment_paused", "class_not_available"):
         raise HTTPException(409, ctx.state.message)
 
     target_unit = ctx.target_price_unit

@@ -387,6 +387,7 @@
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"], "description": "Estimated 4-week total from tuition_monthly_estimate (budget * sessions_per_week * 4 for 'session')." },
           "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused": { "type": "boolean", "default": false, "description": "True when tuition_requests.recruitment_paused_at is non-null (pre-start insurance dispute/reopen hold); blocks new Tutor applications." },
           "created_at": { "type": "string", "format": "date-time" }
         },
         "description": "Public projection strictly omitting user_id, publication_key, full_address, phone, and email."
@@ -412,6 +413,7 @@
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"] },
           "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused": { "type": "boolean", "default": false, "description": "True when tuition_requests.recruitment_paused_at is non-null (pre-start insurance dispute/reopen hold); blocks new Tutor applications." },
           "created_at": { "type": "string", "format": "date-time" },
           "student_information": { "type": "string" },
           "tutor_requirements": { "type": "string" },
@@ -453,6 +455,8 @@
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"] },
           "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused_at": { "type": ["string", "null"], "format": "date-time", "description": "Set by 20261129110000 Insurance pre-start/cancellation until reopened from /bookings." },
+          "recruitment_pause_reason": { "type": "string", "default": "" },
           "closure_reason": { "type": "string" },
           "closed_at": { "type": ["string", "null"], "format": "date-time" },
           "created_at": { "type": "string", "format": "date-time" },
@@ -497,7 +501,8 @@
           "status": { "$ref": "#/components/schemas/ApplicationStatus" },
           "applied_at": { "type": "string", "format": "date-time" },
           "updated_at": { "type": "string", "format": "date-time" },
-          "selected_at": { "type": ["string", "null"], "format": "date-time" }
+          "selected_at": { "type": ["string", "null"], "format": "date-time" },
+          "closed_by_assignment_id": { "type": ["string", "null"], "format": "uuid", "description": "Tracks assignment that closed reserve application for selective restoration (20261129110000)." }
         }
       },
       "CandidateSelectionResult": {

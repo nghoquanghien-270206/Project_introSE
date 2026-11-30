@@ -74,6 +74,8 @@ class OwnedTuitionRequest(BaseModel):
     price_unit: PriceUnit
     four_week_estimate_vnd: float | None = None
     status: TuitionStatus
+    recruitment_paused_at: str | None = None
+    recruitment_pause_reason: str = ""
     closure_reason: str = ""
     closed_at: str | None = None
     created_at: str

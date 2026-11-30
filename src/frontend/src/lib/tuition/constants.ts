@@ -82,6 +82,8 @@ export interface OwnedTuitionRequest {
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
   status: TuitionStatus;
+  recruitment_paused_at?: string | null;
+  recruitment_pause_reason?: string;
   closure_reason: string;
   closed_at: string | null;
   created_at: string;
@@ -199,6 +201,7 @@ export interface PublicClassSummary {
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
   status: TuitionStatus;
+  recruitment_paused?: boolean;
   created_at: string;
 }
 
@@ -235,6 +238,7 @@ export interface ClassApplicationSummary {
   applied_at: string;
   updated_at: string;
   selected_at: string | null;
+  closed_by_assignment_id?: string | null;
 }
 
 export type ViewerEligibilityReason =
@@ -243,6 +247,7 @@ export type ViewerEligibilityReason =
   | "not_verified_tutor"
   | "self_owned"
   | "already_applied"
+  | "recruitment_paused"
   | "class_not_available";
 
 export interface ClassViewerState {
@@ -293,6 +298,7 @@ export interface ApplicationClassContext {
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
   status: TuitionStatus;
+  recruitment_paused?: boolean;
 }
 
 export interface TutorApplicationItem extends ClassApplicationSummary {
@@ -344,6 +350,8 @@ export interface CandidateQueueResponse {
   request_price_unit: PriceUnit;
   request_four_week_estimate_vnd: number | null;
   request_status: TuitionStatus;
+  request_recruitment_paused_at?: string | null;
+  request_recruitment_pause_reason?: string;
   request_public_location: string;
   request_schedule_slots: ScheduleSlot[];
   has_active_selection: boolean;

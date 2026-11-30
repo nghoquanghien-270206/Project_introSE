@@ -35,6 +35,7 @@ class PublicClassSummary(BaseModel):
     price_unit: PriceUnit
     four_week_estimate_vnd: float | None = None
     status: TuitionStatus
+    recruitment_paused: bool = False
     created_at: str
 
 
@@ -79,6 +80,7 @@ class ClassApplicationSummary(BaseModel):
     applied_at: str
     updated_at: str
     selected_at: str | None = None
+    closed_by_assignment_id: UUID | None = None
 
 
 ViewerEligibilityReason = Literal[
@@ -87,6 +89,7 @@ ViewerEligibilityReason = Literal[
     "not_verified_tutor",
     "self_owned",
     "already_applied",
+    "recruitment_paused",
     "class_not_available",
 ]
 

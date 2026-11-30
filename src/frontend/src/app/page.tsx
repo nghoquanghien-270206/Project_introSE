@@ -663,7 +663,7 @@ function HomeContent() {
                         </div>
                       </div>
 
-                      {/* Footer: Rate & Action Button */}
+                      {/* Footer: Rate */}
                       <div className="pt-3 border-t border-[#ded6ca] flex items-center justify-between">
                         <div>
                           <strong className="text-sm font-extrabold text-ink">
@@ -671,20 +671,6 @@ function HomeContent() {
                           </strong>
                           <span className="text-[11px] text-muted"> / buổi</span>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleActionClick(
-                              "đăng yêu cầu học",
-                              "/requests/new",
-                              () => router.push("/requests/new")
-                            )
-                          }
-                          className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
-                        >
-                          Đăng yêu cầu học
-                        </button>
                       </div>
                     </article>
                   );
