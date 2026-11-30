@@ -1,0 +1,441 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TutorBridge Managing & Insurance API",
+    "version": "1.1.0",
+    "description": "Backend REST & webhook contract for UC-17a, UC-18, UC-19, UC-21, UC-22, Admin transaction/exception monitoring, and internal reconciliation/notification jobs."
+  },
+  "servers": [
+    { "url": "http://localhost:8000", "description": "Local FastAPI development server" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+      "WebhookSecret": { "type": "apiKey", "in": "header", "name": "Authorization" },
+      "CronSecret": { "type": "apiKey", "in": "header", "name": "X-Cron-Secret" }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+          "detail": { "type": "string" },
+          "code": { "type": "string" },
+          "existing_id": { "type": "string", "format": "uuid" }
+        }
+      },
+      "ScheduleReportCreate": {
+        "type": "object",
+        "required": ["operation_id"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "weekly_weekdays": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+            }
+          },
+          "first_trial_start_at": { "type": "string", "format": "date-time" },
+          "first_trial_end_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ReopenRecruitmentRequest": {
+        "type": "object",
+        "required": ["operation_id", "learner_consent"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "learner_consent": { "type": "boolean" }
+        }
+      },
+      "PlanCommitRequest": {
+        "type": "object",
+        "required": ["operation_id", "payment_plan", "expected_monthly_vnd", "expected_fee_vnd"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "payment_plan": { "type": "string", "enum": ["prepaid", "postpaid"] },
+          "expected_monthly_vnd": { "type": "integer", "format": "int64" },
+          "expected_fee_vnd": { "type": "integer", "format": "int64" }
+        }
+      },
+      "ContinuePostpaidRequest": {
+        "type": "object",
+        "required": ["operation_id"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" }
+        }
+      },
+      "OpenQrRequest": {
+        "type": "object",
+        "required": ["operation_id", "obligation_kind"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "obligation_kind": { "type": "string", "enum": ["prepaid_fee", "postpaid_deposit", "postpaid_fee"] }
+        }
+      },
+      "InsuranceEstimateQuery": {
+        "type": "object",
+        "required": ["claim_kind", "sessions_taught"],
+        "properties": {
+          "claim_kind": { "type": "string", "enum": ["in_coverage", "pre_start"] },
+          "declared_start_date": { "type": "string", "format": "date" },
+          "stop_date": { "type": "string", "format": "date" },
+          "sessions_taught": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "InsuranceClaimSubmit": {
+        "type": "object",
+        "required": ["operation_id", "claim_kind", "reason", "sessions_taught"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "claim_kind": { "type": "string", "enum": ["in_coverage", "pre_start"] },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "declared_start_date": { "type": "string", "format": "date" },
+          "stop_date": { "type": "string", "format": "date" },
+          "sessions_taught": { "type": "integer", "minimum": 0 },
+          "evidence_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "SupportTicketCreate": {
+        "type": "object",
+        "required": ["operation_id", "engagement_id", "category", "description"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "engagement_id": { "type": "string", "format": "uuid" },
+          "category": { "type": "string", "enum": ["deposit", "trial_dispute", "payment", "general"] },
+          "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "evidence_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "SupportTicketSupplementRequest": {
+        "type": "object",
+        "required": ["operation_id"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "description": { "type": "string", "maxLength": 2000 },
+          "evidence_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "ArbitrationDecisionRequest": {
+        "type": "object",
+        "required": ["operation_id", "action", "participant_reason"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "action": {
+            "type": "string",
+            "description": "Maps to support_tickets status / arbitration_decisions.outcome / payment_exception_dispositions without violating X1/X2 outcome constraints",
+            "enum": [
+              "request_clarification",
+              "approve_insurance_refund",
+              "approve_deposit_refund",
+              "reverse_deposit_forfeiture",
+              "reject",
+              "no_payout",
+              "accept_late_reinstatement",
+              "approve_unapplied_payment_refund"
+            ]
+          },
+          "participant_reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "internal_note": { "type": "string", "maxLength": 2000 },
+          "admin_contact_record": { "type": "string", "maxLength": 2000 },
+          "verified_start_date": { "type": "string", "format": "date" },
+          "verified_sessions_taught": { "type": "integer", "minimum": 0 },
+          "approved_refund_vnd": { "type": "integer", "format": "int64", "minimum": 0 },
+          "learner_reopen_consent": { "type": "boolean" },
+          "learner_reinstatement_consent": { "type": "boolean" }
+        }
+      },
+      "DepositRefundReviewRequest": {
+        "type": "object",
+        "required": ["operation_id", "action", "participant_reason"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "action": { "type": "string", "enum": ["approve", "reject", "reverse_forfeiture"] },
+          "participant_reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "internal_note": { "type": "string", "maxLength": 2000 }
+        }
+      },
+      "PaymentExceptionResolveRequest": {
+        "type": "object",
+        "required": ["operation_id", "disposition", "participant_reason"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "disposition": {
+            "type": "string",
+            "enum": ["reinstate_with_learner_consent", "refund_unapplied_transfer", "apply_or_close_no_refund"]
+          },
+          "participant_reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "internal_note": { "type": "string", "maxLength": 2000 },
+          "approved_refund_vnd": { "type": "integer", "format": "int64", "minimum": 0 },
+          "learner_consent": { "type": "boolean" }
+        }
+      },
+      "ManualPayoutCompleteRequest": {
+        "type": "object",
+        "required": ["operation_id", "transfer_reference", "proof_storage_path"],
+        "properties": {
+          "operation_id": { "type": "string", "format": "uuid" },
+          "transfer_reference": { "type": "string", "minLength": 3, "maxLength": 120 },
+          "proof_storage_path": { "type": "string", "minLength": 5 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/bookings/overview": {
+      "get": {
+        "summary": "UC-17a / UC-11 / UC-21: Role-scoped Lịch học overview (Tutor schedule overview & reporting triggers, or Learner engagements, paused reopen items, and support tickets)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Role-scoped classes, schedule summaries, paused requests, and participant support tickets" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/api/bookings/engagements/{engagement_id}/schedule-report": {
+      "get": {
+        "summary": "UC-17a: Fetch schedule reporting context (plan, mode, availability weekdays, deadline)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Context loaded" }, "401": { "description": "Unauthorized" }, "403": { "description": "Wrong mode or not owner" } }
+      },
+      "post": {
+        "summary": "UC-17a: Submit initial weekly weekdays and/or postpaid first-trial timestamps",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ScheduleReportCreate" } } } },
+        "responses": { "201": { "description": "Schedule report saved" }, "409": { "description": "Already reported or cancelled (17a-A6)" }, "422": { "description": "Validation error" } }
+      }
+    },
+    "/api/bookings/engagements/{engagement_id}/reopen": {
+      "post": {
+        "summary": "UC-16 Handoff: Learner confirms reopening paused recruitment after cancelled/expired engagement",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReopenRecruitmentRequest" } } } },
+        "responses": { "200": { "description": "Recruitment reopened" }, "403": { "description": "Learner owner in Learner Mode required" }, "409": { "description": "Engagement not eligible or missing consent" } }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "summary": "UC-18/19: Paginated Tutor transactions (fee, deposit, refund) with summary totals and filters",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["all", "fee", "deposit", "refund"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1, "minimum": 1 } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "Paginated transactions" }, "403": { "description": "Requires verified Tutor in Tutor Mode" } }
+      }
+    },
+    "/api/transactions/from-application/{application_id}": {
+      "post": {
+        "summary": "UC-18: Initialize or fetch engagement snapshot for a selected class_application",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Engagement ready" }, "403": { "description": "Not selected tutor in Tutor Mode" } }
+      }
+    },
+    "/api/transactions/{engagement_id}": {
+      "get": {
+        "summary": "UC-18: Detailed engagement transaction, fee/deposit obligations, ledger timeline, released contact if eligible, and short-lived proof_signed_url for completed payout/deposit proofs",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Transaction detail" }, "403": { "description": "Access denied" } }
+      }
+    },
+    "/api/transactions/{engagement_id}/plans": {
+      "get": {
+        "summary": "UC-18: Quote eligible plans (pilot vs standard), payout-account readiness, and deadlines",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Quote and plan eligibility" } }
+      },
+      "post": {
+        "summary": "UC-18: Commit prepaid or postpaid plan snapshot (validates quote freshness & verified payout account for postpaid)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlanCommitRequest" } } } },
+        "responses": { "200": { "description": "Plan committed" }, "409": { "description": "Quote changed (18-A12) or unverified payout account (FR-018) or window expired" } }
+      }
+    },
+    "/api/transactions/{engagement_id}/continue": {
+      "post": {
+        "summary": "UC-17b: Confirm postpaid continuation after trial end and create 35% fee obligation",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ContinuePostpaidRequest" } } } },
+        "responses": { "200": { "description": "Postpaid fee obligation ready" }, "409": { "description": "Before trial end or continuation window expired" } }
+      }
+    },
+    "/api/payments/{engagement_id}/sessions": {
+      "post": {
+        "summary": "UC-18: Open or retrieve active 15-minute VietQR session without resetting expiry (re-verifies FR-018 verified payout account before opening postpaid_deposit QR)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpenQrRequest" } } } },
+        "responses": { "200": { "description": "QR session payload and payment_due_at" }, "409": { "description": "Opening deadline expired, unverified payout account (FR-018), or obligation settled" } }
+      }
+    },
+    "/api/payments/sessions/{session_id}/status": {
+      "get": {
+        "summary": "UC-18: Check authoritative payment session & ledger reconciliation status (invokes provider lookup if uncertain)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Session & ledger reconciliation status" } }
+      }
+    },
+    "/api/webhooks/payments/{provider}": {
+      "post": {
+        "summary": "Inbound bank/VietQR/SePay webhook reconciliation (idempotent on provider_transaction_id)",
+        "security": [{ "WebhookSecret": [] }],
+        "responses": { "200": { "description": "Processed or idempotently ignored" }, "401": { "description": "Invalid webhook signature" } }
+      }
+    },
+    "/api/transactions/{engagement_id}/insurance": {
+      "get": {
+        "summary": "UC-19: Get insurance eligibility, settled fee snapshot, start-date context, or existing claim link",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Insurance context" } }
+      }
+    },
+    "/api/transactions/{engagement_id}/insurance/estimate": {
+      "post": {
+        "summary": "UC-19: Compute rounded preliminary refund estimate (Chưa được duyệt)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InsuranceEstimateQuery" } } } },
+        "responses": { "200": { "description": "Rounded preliminary estimate" }, "422": { "description": "Outside 30-day window or invalid inputs" } }
+      }
+    },
+    "/api/transactions/{engagement_id}/insurance/claim": {
+      "post": {
+        "summary": "UC-19 + UC-21: Atomically submit one typed insurance ticket and claim (in_coverage or pre_start 19-A1)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InsuranceClaimSubmit" } } } },
+        "responses": { "201": { "description": "Claim ticket created" }, "409": { "description": "Claim already exists (returns existing_id)" } }
+      }
+    },
+    "/api/support/tickets": {
+      "post": {
+        "summary": "UC-21 / UC-17c: Submit non-insurance typed support/deposit/refusal ticket via submit_support_ticket RPC",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SupportTicketCreate" } } } },
+        "responses": { "201": { "description": "Ticket saved" } }
+      }
+    },
+    "/api/support/tickets/lookup": {
+      "get": {
+        "summary": "UC-21 (21-A3): Reconcile lost-response submission by operation_id before retry",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "name": "operation_id", "in": "query", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Found existing ticket or confirmed absent" } }
+      }
+    },
+    "/api/support/tickets/{ticket_id}": {
+      "get": {
+        "summary": "UC-21: View ticket details, decision reason (public), and authorized signed evidence URLs",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Ticket detail" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/support/tickets/{ticket_id}/supplement": {
+      "post": {
+        "summary": "UC-21 (21-A4): Supplement an open/awaiting_evidence ticket in place with text or additional evidence",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SupportTicketSupplementRequest" } } } },
+        "responses": { "200": { "description": "Ticket supplemented" }, "409": { "description": "Ticket already resolved/closed" } }
+      }
+    },
+    "/api/admin/transactions": {
+      "get": {
+        "summary": "UC-22 Admin Monitor: Paginated view of fee obligations, VietQR sessions, payment ledger settlements, exceptions, and deposit refunds for /admin?view=transactions",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "kind", "in": "query", "schema": { "type": "string", "enum": ["all", "prepaid_fee", "postpaid_deposit", "postpaid_fee", "deposit_refund", "exception"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": { "200": { "description": "Admin transactions page" }, "403": { "description": "Admin required" } }
+      }
+    },
+    "/api/admin/disputes": {
+      "get": {
+        "summary": "UC-22: Unified paginated Admin queue of typed tickets (item_kind=ticket), standalone payment_ledger exceptions (item_kind=payment_exception), and deposit_refunds (item_kind=deposit_refund)",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": { "200": { "description": "Admin queue page" }, "403": { "description": "Admin required" } }
+      }
+    },
+    "/api/admin/disputes/{ticket_id}": {
+      "get": {
+        "summary": "UC-22: Full Admin audit view for a support ticket (snapshots, deadlines, ledger timestamps, evidence signed URLs, payout destination)",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Admin dispute detail" }, "403": { "description": "Admin required" } }
+      }
+    },
+    "/api/admin/disputes/{ticket_id}/decisions": {
+      "post": {
+        "summary": "UC-22: Record immutable arbitration decision, clarification request, or deposit-forfeiture reversal on a support ticket",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArbitrationDecisionRequest" } } } },
+        "responses": { "201": { "description": "Decision recorded" }, "409": { "description": "Concurrent Admin already decided (22-A3) or duplicate deposit refund blocked" } }
+      }
+    },
+    "/api/admin/deposit-refunds/{deposit_refund_id}": {
+      "get": {
+        "summary": "UC-22: Inspect standalone deposit_refunds record, matched deposit ledger, trial/continuation deadlines, and verified payout account",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Deposit refund detail" }, "403": { "description": "Admin required" } }
+      }
+    },
+    "/api/admin/deposit-refunds/{deposit_refund_id}/review": {
+      "post": {
+        "summary": "UC-22: Approve pending deposit return, reject forfeiture, or reverse forfeiture once (22-R2) with cross-path anti-double-refund guard",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DepositRefundReviewRequest" } } } },
+        "responses": { "200": { "description": "Deposit refund status updated" }, "409": { "description": "Concurrent conflict or duplicate deposit return blocked" } }
+      }
+    },
+    "/api/admin/payment-exceptions/{ledger_id}": {
+      "get": {
+        "summary": "UC-22: Inspect standalone payment_ledger exception (18-A6 late, 18-A10 underpaid/overpaid/wrong_reference) and bank vs session timestamps",
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Payment exception detail" }, "403": { "description": "Admin required" } }
+      }
+    },
+    "/api/admin/payment-exceptions/{ledger_id}/resolve": {
+      "post": {
+        "summary": "UC-22 (18-A6 / 18-A10 / 22-A5c,d): Resolve standalone payment exception (Learner-consented late reinstatement or approve unapplied refund without altering original bank timestamps)",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaymentExceptionResolveRequest" } } } },
+        "responses": { "200": { "description": "Payment exception disposition recorded" }, "409": { "description": "Already resolved, missing Learner consent, or conflicting active assignment" } }
+      }
+    },
+    "/api/admin/payouts/{payout_kind}/{payout_id}/complete": {
+      "post": {
+        "summary": "UC-22: Confirm manual outbound bank transfer (payout, deposit_refund, or payment_exception) with transfer_reference & private proof path",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [
+          { "name": "payout_kind", "in": "path", "required": true, "schema": { "type": "string", "enum": ["payout", "deposit_refund", "payment_exception"] } },
+          { "name": "payout_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualPayoutCompleteRequest" } } } },
+        "responses": { "200": { "description": "Manual payout marked completed" }, "409": { "description": "Already completed or duplicate transfer_reference" } }
+      }
+    },
+    "/api/internal/jobs/deadline-sweep": {
+      "post": {
+        "summary": "Scheduled worker: reconcile uncertain sessions and process 15m / 24h / overdue deadlines",
+        "security": [{ "CronSecret": [] }],
+        "responses": { "200": { "description": "Sweep summary" }, "401": { "description": "Invalid cron secret" } }
+      }
+    },
+    "/api/internal/jobs/notifications-dispatch": {
+      "post": {
+        "summary": "Scheduled worker: process pending/failed email_notifications rows (X5)",
+        "security": [{ "CronSecret": [] }],
+        "responses": { "200": { "description": "Dispatch summary" } }
+      }
+    }
+  }
+}
