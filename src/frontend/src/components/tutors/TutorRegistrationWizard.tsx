@@ -25,7 +25,6 @@ import {
   GRADE_LEVEL_LABELS,
   GRADE_LEVEL_OPTIONS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatGenderLabel,
   step1Schema,
   step2Schema,
@@ -69,7 +68,6 @@ interface WizardDraft {
   teaching_formats: TeachingFormat[];
   teaching_areas: string[];
   draft_teaching_areas: string[];
-  proposed_hourly_rate_vnd: string;
   bio: string;
   teaching_methods: string;
   strengths: string;
@@ -93,7 +91,6 @@ const INITIAL_DRAFT: WizardDraft = {
   teaching_formats: ["online"],
   teaching_areas: [],
   draft_teaching_areas: [],
-  proposed_hourly_rate_vnd: "180000",
   bio: "",
   teaching_methods: "",
   strengths: "",
@@ -218,7 +215,6 @@ export function TutorRegistrationWizard() {
           teaching_formats: prev.teaching_formats,
           teaching_areas: prev.teaching_areas,
           draft_teaching_areas: prev.teaching_areas,
-          proposed_hourly_rate_vnd: String(prev.proposed_hourly_rate_vnd),
           bio: prev.bio,
           teaching_methods: prev.teaching_methods,
           strengths: prev.strengths || "",
@@ -342,13 +338,11 @@ export function TutorRegistrationWizard() {
         }
       }
     } else if (targetStep === 2) {
-      const rateNum = Number(draft.proposed_hourly_rate_vnd);
       const res = step2Schema.safeParse({
         proposed_subjects: draft.proposed_subjects,
         proposed_grade_levels: draft.proposed_grade_levels,
         teaching_formats: draft.teaching_formats,
         teaching_areas: draft.teaching_formats.includes("in_person") ? draft.teaching_areas : [],
-        proposed_hourly_rate_vnd: Number.isFinite(rateNum) ? rateNum : 0,
       });
       if (!res.success) {
         for (const issue of res.error.issues) {
@@ -423,7 +417,6 @@ export function TutorRegistrationWizard() {
         academic_details: draft.academic_details.trim(),
         proposed_subjects: draft.proposed_subjects,
         proposed_grade_levels: draft.proposed_grade_levels,
-        proposed_hourly_rate_vnd: Number(draft.proposed_hourly_rate_vnd),
         teaching_formats: draft.teaching_formats,
         teaching_areas: draft.teaching_formats.includes("in_person") ? draft.teaching_areas : [],
         bio: draft.bio.trim(),
@@ -1061,29 +1054,6 @@ export function TutorRegistrationWizard() {
                 </p>
               )}
             </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="proposed_hourly_rate_vnd"
-                className="block text-[14px] font-bold text-[var(--ink)]"
-              >
-                Học phí mong muốn (₫/giờ) <span className="text-[var(--error)]">*</span>
-              </label>
-              <input
-                id="proposed_hourly_rate_vnd"
-                type="number"
-                min={1000}
-                step={1000}
-                value={draft.proposed_hourly_rate_vnd}
-                onChange={(e) => updateDraft("proposed_hourly_rate_vnd", e.target.value)}
-                className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] px-3.5 text-[16px]"
-              />
-              {fieldErrors.proposed_hourly_rate_vnd && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.proposed_hourly_rate_vnd}
-                </p>
-              )}
-            </div>
           </div>
         )}
 
@@ -1487,10 +1457,6 @@ export function TutorRegistrationWizard() {
               <p>
                 <strong>Khu vực dạy:</strong>{" "}
                 {hasInPerson ? draft.teaching_areas.join(", ") : "Không áp dụng (chỉ dạy trực tuyến)"}
-              </p>
-              <p>
-                <strong>Học phí mong muốn:</strong>{" "}
-                {formatCurrencyVnd(Number(draft.proposed_hourly_rate_vnd))}
               </p>
             </div>
 

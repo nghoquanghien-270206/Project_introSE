@@ -1,7 +1,7 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays all 10 committed migrations on a real PostgreSQL engine (PGlite) and executes real
+ * Replays all 11 committed migrations on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
  * and `SET LOCAL ROLE service_role` across all 24 public tables, 3 security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
@@ -33,6 +33,7 @@ const MIGRATION_FILES = [
   "20261129090000_increase_avatar_bucket_limit_10mb.sql",
   "20261129100000_tutor_workflow_helpers_gender_and_guard.sql",
   "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
+  "20261130100000_deprecate_tutor_desired_hourly_rate.sql",
 ];
 
 const ACTORS = {

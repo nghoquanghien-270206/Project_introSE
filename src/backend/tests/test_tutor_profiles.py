@@ -113,7 +113,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                     "approved_gender": p.get("approved_gender"),
                     "approved_institution": p["approved_institution"],
                     "approved_academic_details": p["approved_academic_details"],
-                    "hourly_rate_vnd": p["hourly_rate_vnd"],
                     "teaching_formats": p["teaching_formats"],
                     "teaching_areas": p["teaching_areas"],
                     "approved_subjects": p["approved_subjects"],
@@ -295,7 +294,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "academic_details": p["academic_details"],
                 "proposed_subjects": p["proposed_subjects"],
                 "proposed_grade_levels": p["proposed_grade_levels"],
-                "proposed_hourly_rate_vnd": p["proposed_hourly_rate_vnd"],
                 "teaching_formats": p["teaching_formats"],
                 "teaching_areas": p["teaching_areas"],
                 "bio": p["bio"],
@@ -404,7 +402,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "verified_at": NOW_ISO,
                 "verified_by": str(ADMIN_ID),
                 "is_public": True,
-                "hourly_rate_vnd": 200000,
                 "teaching_formats": ["online"],
                 "teaching_areas": [],
                 "draft_teaching_areas": ["Quận 1"],
@@ -466,7 +463,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             "academic_details": "Sinh viên năm 3",
             "proposed_subjects": ["Toán"],
             "proposed_grade_levels": ["grade_12"],
-            "proposed_hourly_rate_vnd": 200000,
             "teaching_formats": ["online"],
             "teaching_areas": ["Quận 1"],  # Should be cleared for online-only
             "bio": "Giới thiệu bản thân tối thiểu 10 ký tự.",
@@ -523,7 +519,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "academic_details": "Sinh viên",
                 "proposed_subjects": ["Toán"],
                 "proposed_grade_levels": ["grade_12"],
-                "proposed_hourly_rate_vnd": 200000,
                 "teaching_formats": ["online"],
                 "teaching_areas": [],
                 "bio": "Giới thiệu chi tiết bản thân.",
@@ -569,7 +564,10 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         denied = await self.local.post(
             "/api/tutors/me/profile/save",
             headers={"Authorization": "Bearer owner"},
-            json={"operation_id": str(uuid4()), "immediate_changes": {"hourly_rate_vnd": 250000}},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {"teaching_formats": ["online", "in_person"], "teaching_areas": ["Quận 1"]},
+            },
         )
         self.assertEqual(denied.status_code, 403)
 
@@ -580,7 +578,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             headers={"Authorization": "Bearer owner"},
             json={
                 "operation_id": str(uuid4()),
-                "immediate_changes": {"hourly_rate_vnd": 250000},
+                "immediate_changes": {"teaching_formats": ["online", "in_person"], "teaching_areas": ["Quận 1"]},
                 "reviewed_changes": {
                     "revision_kind": "profile_update",
                     "proposed_subjects": ["Toán", "Vật lý"],
@@ -591,7 +589,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(saved.json()["immediate_applied"])
         self.assertIsNotNone(saved.json()["revision_id"])
 
-        # Public discovery exposes approved_gender while keeping CCCD / phone / email / private gender absent
+        # Public discovery exposes approved_gender while keeping CCCD / phone / email / private gender / desired rate absent
         pub = await self.local.get(f"/api/tutors/{PROFILE_ID}")
         self.assertEqual(pub.status_code, 200)
         body = pub.json()
@@ -599,6 +597,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("declared_full_name", body)
         self.assertNotIn("application_phone", body)
         self.assertNotIn("gender", body)
+        self.assertNotIn("hourly_rate_vnd", body)
 
     async def test_cross_owner_credential_signed_url_denied(self):
         self.credentials.append(
@@ -695,6 +694,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(pg_req.url.params["approved_subjects"], 'cs.{"Toán"}')
         self.assertEqual(pg_req.url.params["teaching_areas"], 'cs.{"Quận 1"}')
         self.assertEqual(pg_req.url.params["approved_gender"], "eq.male")
+        self.assertNotIn("hourly_rate_vnd", pg_req.url.params)
         self.assertIn("display_name.ilike.*KHTN*", pg_req.url.params["or"])
 
         bad_gender = await self.local.get("/api/tutors", params={"gender": "prefer_not_to_say"})
@@ -715,7 +715,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "academic_details": "Sinh viên",
                 "proposed_subjects": ["Toán"],
                 "proposed_grade_levels": ["grade_12"],
-                "proposed_hourly_rate_vnd": 200000,
                 "teaching_formats": ["online"],
                 "teaching_areas": [],
                 "bio": "Giới thiệu chi tiết bản thân.",
@@ -775,7 +774,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             "academic_details": "Sinh viên năm 3",
             "proposed_subjects": ["Toán"],
             "proposed_grade_levels": ["grade_12"],
-            "proposed_hourly_rate_vnd": 200000,
             "teaching_formats": ["online"],
             "teaching_areas": [],
             "bio": "Giới thiệu bản thân tối thiểu 10 ký tự.",
@@ -872,7 +870,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "academic_details": "Sinh viên",
                 "proposed_subjects": ["Toán"],
                 "proposed_grade_levels": ["grade_12"],
-                "proposed_hourly_rate_vnd": 200000,
                 "teaching_formats": ["online"],
                 "teaching_areas": [],
                 "bio": "Giới thiệu chi tiết bản thân.",
@@ -972,7 +969,6 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "academic_details": "Sinh viên năm 3",
                 "proposed_subjects": ["Toán"],
                 "proposed_grade_levels": ["grade_12"],
-                "proposed_hourly_rate_vnd": 200000,
                 "teaching_formats": ["online"],
                 "teaching_areas": [],
                 "bio": "Giới thiệu bản thân tối thiểu 10 ký tự.",

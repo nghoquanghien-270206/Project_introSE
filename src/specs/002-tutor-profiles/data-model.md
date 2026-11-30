@@ -36,7 +36,7 @@ Out-of-scope X1 tables (`public.tutor_ai_cv_generations`, `public.tutor_payout_a
 | `academic_details` | `text` NOT NULL | Academic or professional summary (no GPA/age/student-ID threshold) |
 | `proposed_subjects` | `text[]` NOT NULL | Non-empty subject list validated at API layer |
 | `proposed_grade_levels` | `text[]` NOT NULL | Subset of `grade_1..grade_12`, `university`, `other`; non-empty at API layer |
-| `proposed_hourly_rate_vnd` | `bigint` NOT NULL | `> 0` (displayed as `₫/giờ`) |
+| `proposed_hourly_rate_vnd` | `bigint` NULL *(Deprecated in #11)* | Legacy column relaxed via `DROP NOT NULL`; omitted (`NULL`) by API/UI under PA4 PR #76 |
 | `teaching_formats` | `text[]` NOT NULL | Non-empty subset of `['online', 'in_person']` |
 | `teaching_areas` | `text[]` NOT NULL | Non-empty iff `'in_person'` in `teaching_formats`; empty `{}` when `'online'`-only |
 | `bio` | `text` NOT NULL | Personal introduction |
@@ -67,12 +67,12 @@ rejected --(UC-07 resubmit)--> [new row inserted as pending; old rejected row re
 | Field Group | Columns | Publication & Update Authority |
 | :--- | :--- | :--- |
 | Identity & Status | `id`, `account_id` (UNIQUE), `verification_status` (`'verified' \| 'suspended'`), `current_application_id`, `verified_at`, `verified_by` | Controlled exclusively by Admin approval RPCs |
-| **Immediate Fields (UC-10)** | `is_public`, `hourly_rate_vnd`, `teaching_formats`, `teaching_areas`, `draft_teaching_areas`, `last_immediate_save_op_id` | Owner (`verified`) can update directly; published immediately on valid save, even during mixed saves; **preserved** when Admin approves a profile revision |
+| **Immediate Fields (UC-10)** | `is_public`, `teaching_formats`, `teaching_areas`, `draft_teaching_areas`, `last_immediate_save_op_id` | Owner (`verified`) can update directly; published immediately on valid save, even during mixed saves; **preserved** when Admin approves a profile revision (`hourly_rate_vnd` relaxed to `NULL` / omitted by PA4 PR #76) |
 | **Approved Reviewed Fields (UC-10)** | `approved_applicant_group`, `approved_gender`, `approved_institution`, `approved_academic_details`, `approved_subjects`, `approved_grade_levels`, `approved_bio`, `approved_teaching_methods`, `approved_strengths`, `approved_has_experience`, `approved_experience_workplace`, `approved_experience_period`, `approved_experience_summary` | Updated **only** by `approve_tutor_application` or `approve_tutor_profile_revision` RPCs; never directly writable by `authenticated` |
 
 **Invariants**:
 - `tutor_profiles_formats_areas_check`: `teaching_formats` non-empty; `'in_person'` requires non-empty `teaching_areas`; `'online'`-only requires `teaching_areas = '{}'`. Inactive areas persist in `draft_teaching_areas`.
-- `public.public_tutors` security-barrier view joins `tutor_profiles` with `public.public_tutor_identities` (`display_name`, `avatar_url`) filtered by `is_public = true AND verification_status = 'verified'`, exposing `approved_gender` alongside approved teaching fields with zero CCCD name, application phone/email, or credential columns.
+- `public.public_tutors` security-barrier view joins `tutor_profiles` with `public.public_tutor_identities` (`display_name`, `avatar_url`) filtered by `is_public = true AND verification_status = 'verified'`, exposing `approved_gender` alongside approved teaching fields (and `teaching_formats`, `teaching_areas`) with zero `hourly_rate_vnd`, CCCD name, application phone/email, or credential columns.
 
 ---
 
@@ -85,7 +85,7 @@ rejected --(UC-07 resubmit)--> [new row inserted as pending; old rejected row re
 | `review_version` | Auto-incremented by DB trigger `trg_tutor_profile_revision_bump_version` on every `pending -> pending` update; no client `UPDATE(review_version)` grant |
 | `last_operation_id` | Unique `(account_id, last_operation_id)` for UC-10 3c reconciliation |
 | `proposed_*` columns | Proposed values for `applicant_group`, `declared_full_name`, `gender`, `institution`, `academic_details`, `subjects`, `grade_levels`, `bio`, `teaching_methods`, `strengths`, `has_experience`, `experience_workplace`, `experience_period`, `experience_summary` |
-| `submitted_rate_snapshot_vnd` | Read-only snapshot of hourly rate at revision submission time (displayed in UC-08 receipt; **never** overwrites `tutor_profiles.hourly_rate_vnd` on approval) |
+| `submitted_rate_snapshot_vnd` | Deprecated legacy snapshot column (written as `NULL` after Migration #11 under PA4 PR #76) |
 | `status` | `'pending' \| 'approved' \| 'rejected'`; partial unique index enforces ≤ 1 `'pending'` per `tutor_profile_id` |
 | `decision_operation_id`, `reviewer_id`, `reviewed_at`, `rejection_feedback` | Managed exclusively by `approve_tutor_profile_revision` / `reject_tutor_profile_revision` RPCs |
 
@@ -129,9 +129,11 @@ Read-only security-barrier view filtered internally by `ca.tutor_id = auth.uid()
 
 ---
 
-## 3. Single Consolidated Additive Migration (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`)
+## 3. Additive Tutor Migrations (`#9` and `#11`)
 
-File: `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (strictly additive #9 migration running after the 8 merged baseline migrations on `main`; zero edits to X1, X2, or M8 files):
+Files:
+- `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (strictly additive #9 migration running before #10 Insurance; zero edits to X1, X2, or M8 files)
+- `src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql` (#11 PA4 PR #76 alignment running after #10 Insurance: relaxes `NOT NULL` on `proposed_hourly_rate_vnd` & `hourly_rate_vnd`, removes `hourly_rate_vnd` from `public.public_tutors`, and updates `submit_tutor_application` & `save_tutor_profile_changes` RPCs to omit desired hourly tuition)
 
 1. **X2-Aligned Pending Credential Deactivation & Unreferenced Storage Delete**:
    - `GRANT UPDATE (is_active) ON public.tutor_credentials TO authenticated;` with `tutor_credentials_owner_deactivate_pending` policy.

@@ -32,7 +32,7 @@
 ## Notes
 
 - Validation pass 1 (2026-11-27): Reviewed all sections of `spec.md` against the checklist and TutorBridge Constitution v1.0.0.
-  - Verified authoritative UC-10 field-publication split (`rate`, `formats`, `areas` immediate vs applicant group, subjects, grades, experience, introduction, methods, strengths reviewed) matches `tutor-profile-academic-verification-and-schedule-specifications.md` and `tutor-application-policy.md`.
+  - Verified authoritative UC-10 field-publication split (`formats`, `areas` immediate vs applicant group, subjects, grades, experience, introduction, methods, strengths reviewed; desired hourly tuition deprecated per PA4 PR #76) matches `tutor-profile-academic-verification-and-schedule-specifications.md` and `tutor-application-policy.md`.
   - Verified zero framework/database/SQL/API implementation leakage in requirements and success criteria (implementation details deferred to `/speckit-plan`).
   - Verified scope strictly covers `UC-07`, `UC-07.1`, `UC-08`, `UC-09`, `UC-09.1`, `UC-10`, and `UC-11`, explicitly excluding `AI-02`, payout accounts, Auth/Account editing, Tuition marketplace mutations, and UC-17 reporting/booking workflows.
   - Ready for `/speckit-clarify` (optional) or `/speckit-plan`.

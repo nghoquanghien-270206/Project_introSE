@@ -24,7 +24,6 @@ import {
   GRADE_LEVEL_LABELS,
   GRADE_LEVEL_OPTIONS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatGenderLabel,
   type ApplicantGroup,
   type GenderOption,
@@ -32,7 +31,8 @@ import {
   type MyTutorProfileResponse,
   type TeachingFormat,
 } from "@/lib/tutors/types";
-import { Calendar, Edit3, ExternalLink, FilePlus2, RotateCcw } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { Calendar, Edit3, ExternalLink, FilePlus2, RotateCcw, Sparkles } from "lucide-react";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
 import { CredentialUploader, type UploadedFileItem } from "./CredentialUploader";
 import { StatusBadge, TutorSkeleton } from "./StatusBadge";
@@ -42,7 +42,6 @@ import "./tutor-motion.css";
 
 interface ProfileEditorState {
   is_public: boolean;
-  hourly_rate_vnd: string;
   teaching_formats: TeachingFormat[];
   teaching_areas: string[];
   draft_teaching_areas: string[];
@@ -90,6 +89,7 @@ export function TutorProfileWorkspace() {
 
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [aiCvDialogOpen, setAiCvDialogOpen] = useState(false);
   const [supplementing, setSupplementing] = useState(false);
   const [supplementFiles, setSupplementFiles] = useState<UploadedFileItem[]>([]);
 
@@ -137,7 +137,6 @@ export function TutorProfileWorkspace() {
     const rev = data.pending_revision;
     setEditor({
       is_public: p.is_public,
-      hourly_rate_vnd: String(p.hourly_rate_vnd),
       teaching_formats: p.teaching_formats,
       teaching_areas: p.teaching_areas,
       draft_teaching_areas: p.draft_teaching_areas.length > 0 ? p.draft_teaching_areas : p.teaching_areas,
@@ -219,10 +218,6 @@ export function TutorProfileWorkspace() {
   async function executeSave(opId: string) {
     if (!editor || saving) return;
     const errs: Record<string, string> = {};
-    const rateNum = Number(editor.hourly_rate_vnd);
-    if (!Number.isFinite(rateNum) || rateNum <= 0) {
-      errs.hourly_rate_vnd = "Học phí mong muốn phải lớn hơn 0 ₫/giờ.";
-    }
     if (editor.teaching_formats.length === 0) {
       errs.teaching_formats = "Vui lòng chọn ít nhất một hình thức dạy.";
     }
@@ -257,7 +252,6 @@ export function TutorProfileWorkspace() {
 
     const immediateChanged =
       editor.is_public !== prof.is_public ||
-      rateNum !== prof.hourly_rate_vnd ||
       JSON.stringify(editor.teaching_formats) !== JSON.stringify(prof.teaching_formats) ||
       JSON.stringify(
         editor.teaching_formats.includes("in_person") ? editor.teaching_areas : []
@@ -309,7 +303,6 @@ export function TutorProfileWorkspace() {
         immediate_changes: immediateChanged
           ? {
               is_public: editor.is_public,
-              hourly_rate_vnd: rateNum,
               teaching_formats: editor.teaching_formats,
               teaching_areas: editor.teaching_formats.includes("in_person")
                 ? editor.teaching_areas
@@ -462,6 +455,17 @@ export function TutorProfileWorkspace() {
             <Calendar size={16} aria-hidden="true" />
             Xem lịch dạy
           </Link>
+          {mode === "tutor" && (
+            <button
+              type="button"
+              data-feature-slot="ai-tutor-cv"
+              onClick={() => setAiCvDialogOpen(true)}
+              className="shared-button secondary tutor-btn-press"
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              Tạo CV bằng AI
+            </button>
+          )}
           {!editing && mode === "tutor" && (
             <button type="button" onClick={openEditor} className="shared-button tutor-btn-press">
               <Edit3 size={16} aria-hidden="true" />
@@ -534,16 +538,11 @@ export function TutorProfileWorkspace() {
           )}
 
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="text-[12px] font-bold text-[var(--accent)]">
-                  {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]}
-                </span>
-                <h2 className="text-[20px] font-bold text-[var(--ink)]">{prof.approved_institution}</h2>
-              </div>
-              <p className="text-[20px] font-bold text-[var(--accent)]">
-                {formatCurrencyVnd(prof.hourly_rate_vnd)}
-              </p>
+            <div>
+              <span className="text-[12px] font-bold text-[var(--accent)]">
+                {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]}
+              </span>
+              <h2 className="text-[20px] font-bold text-[var(--ink)]">{prof.approved_institution}</h2>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 text-[14px]">
@@ -634,29 +633,6 @@ export function TutorProfileWorkspace() {
               />
               Hiển thị công khai hồ sơ trên danh sách tìm gia sư
             </label>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit_rate" className="block text-[14px] font-bold">
-                Học phí mong muốn (₫/giờ)
-              </label>
-              <input
-                id="edit_rate"
-                type="number"
-                min={1000}
-                step={1000}
-                value={editor.hourly_rate_vnd}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, hourly_rate_vnd: e.target.value });
-                }}
-                className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
-              />
-              {fieldErrors.hourly_rate_vnd && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.hourly_rate_vnd}
-                </p>
-              )}
-            </div>
 
             <div className="space-y-2">
               <span className="block text-[14px] font-bold">Hình thức dạy</span>
@@ -976,6 +952,25 @@ export function TutorProfileWorkspace() {
       ) : null}
 
       <CredentialPreviewDialog target={previewTarget} onClose={() => setPreviewTarget(null)} />
+      {aiCvDialogOpen && (
+        <Dialog title="Tạo CV bằng AI" onClose={() => setAiCvDialogOpen(false)}>
+          <div className="space-y-4">
+            <p className="text-[15px] leading-relaxed text-[var(--muted)]">
+              Tính năng hỗ trợ tạo CV gia sư bằng AI sẽ được kết nối tại đây sau khi hoàn tất tích
+              hợp phân hệ tương ứng. Hồ sơ hiện tại của bạn vẫn được giữ nguyên.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAiCvDialogOpen(false)}
+                className="shared-button tutor-btn-press"
+              >
+                Quay lại hồ sơ
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
       <UnsavedChangesDialog
         open={discardConfirmOpen}
         onContinueEditing={() => setDiscardConfirmOpen(false)}

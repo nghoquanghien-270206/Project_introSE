@@ -106,7 +106,7 @@ export function TutorScheduleCalendar() {
   if (!isTutor || mode !== "tutor") {
     return (
       <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
-        <h1 className="text-[24px] font-bold text-[var(--ink)]">Lịch học gia sư</h1>
+        <h1 className="text-[24px] font-bold text-[var(--ink)]">Lịch dạy</h1>
         <p className="text-[16px] text-[var(--muted)]">
           {!isTutor
             ? "Bạn cần được xác minh làm gia sư để xem lịch giảng dạy."
@@ -128,7 +128,7 @@ export function TutorScheduleCalendar() {
     <div className="space-y-6 tutor-view-fade">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Lịch học</h1>
+          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Lịch dạy</h1>
           <p className="text-[14px] text-[var(--muted)] mt-1">
             Lịch chỉ đọc theo múi giờ Việt Nam (UTC+7) trong giai đoạn theo dõi 30 ngày đầu của từng lớp.
           </p>

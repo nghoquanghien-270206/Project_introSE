@@ -7,7 +7,6 @@ import {
   APPLICANT_GROUP_LABELS,
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatGenderLabel,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
@@ -99,9 +98,6 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
               · Giới tính: <strong className="text-[var(--ink)]">{formatGenderLabel(tutor.approved_gender)}</strong>
             </span>
           </div>
-          <span className="text-[20px] font-bold text-[var(--accent)]">
-            {formatCurrencyVnd(tutor.hourly_rate_vnd)}
-          </span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 text-[14px]">

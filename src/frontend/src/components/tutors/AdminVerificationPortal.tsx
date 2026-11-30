@@ -22,7 +22,6 @@ import {
   CREDENTIAL_CATEGORY_LABELS,
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatDateTimeVn,
   formatGenderLabel,
   type AdminQueueResponse,
@@ -595,7 +594,6 @@ export function AdminVerificationPortal() {
                       ? ` · Khu vực: ${appDetail.teaching_areas.join(", ")}`
                       : ""}
                   </p>
-                  <p><strong>Học phí mong muốn:</strong> {formatCurrencyVnd(appDetail.proposed_hourly_rate_vnd)}</p>
                   <p><strong>Giới thiệu:</strong> {appDetail.bio}</p>
                   <p><strong>Phương pháp:</strong> {appDetail.teaching_methods}</p>
                   {appDetail.strengths && <p><strong>Điểm mạnh:</strong> {appDetail.strengths}</p>}

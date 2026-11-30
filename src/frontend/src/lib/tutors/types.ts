@@ -198,7 +198,6 @@ export interface ApplicationRecord {
   academic_details: string;
   proposed_subjects: string[];
   proposed_grade_levels: GradeLevel[];
-  proposed_hourly_rate_vnd: number;
   teaching_formats: TeachingFormat[];
   teaching_areas: string[];
   bio: string;
@@ -226,7 +225,6 @@ export interface TutorProfileRecord {
   verified_at?: string | null;
   verified_by?: string | null;
   is_public: boolean;
-  hourly_rate_vnd: number;
   teaching_formats: TeachingFormat[];
   teaching_areas: string[];
   draft_teaching_areas: string[];
@@ -267,7 +265,6 @@ export interface RevisionRecord {
   proposed_experience_workplace?: string | null;
   proposed_experience_period?: string | null;
   proposed_experience_summary?: string | null;
-  submitted_rate_snapshot_vnd?: number | null;
   status: ReviewStatus;
   reviewer_id?: string | null;
   reviewed_at?: string | null;
@@ -312,7 +309,6 @@ export interface PublicTutorSummary {
   approved_gender?: GenderOption | null;
   approved_institution: string;
   approved_academic_details: string;
-  hourly_rate_vnd: number;
   teaching_formats: TeachingFormat[];
   teaching_areas: string[];
   approved_subjects: string[];
@@ -428,7 +424,6 @@ export const step2Schema = z
     proposed_grade_levels: z.array(z.string()).min(1, "Vui lòng chọn ít nhất một khối lớp."),
     teaching_formats: z.array(z.enum(["online", "in_person"])).min(1, "Vui lòng chọn ít nhất một hình thức dạy."),
     teaching_areas: z.array(z.string()),
-    proposed_hourly_rate_vnd: z.number().int().positive("Học phí mong muốn phải lớn hơn 0 ₫/giờ."),
   })
   .superRefine((data, ctx) => {
     if (data.teaching_formats.includes("in_person") && data.teaching_areas.length === 0) {

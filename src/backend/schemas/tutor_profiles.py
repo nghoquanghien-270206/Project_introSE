@@ -150,7 +150,6 @@ class SubmitApplicationRequest(BaseModel):
     academic_details: Annotated[str, Field(min_length=2, max_length=1500)]
     proposed_subjects: list[str] = Field(min_length=1)
     proposed_grade_levels: list[GradeLevel] = Field(min_length=1)
-    proposed_hourly_rate_vnd: Annotated[int, Field(gt=0, le=50_000_000)]
     teaching_formats: list[TeachingFormat] = Field(min_length=1)
     teaching_areas: list[str] = Field(default_factory=list)
     bio: Annotated[str, Field(min_length=10, max_length=3000)]
@@ -241,7 +240,6 @@ class ApplicationRecord(BaseModel):
     academic_details: str
     proposed_subjects: list[str]
     proposed_grade_levels: list[GradeLevel]
-    proposed_hourly_rate_vnd: int
     teaching_formats: list[TeachingFormat]
     teaching_areas: list[str]
     bio: str
@@ -285,7 +283,6 @@ class RevisionRecord(BaseModel):
     proposed_experience_workplace: str | None = None
     proposed_experience_period: str | None = None
     proposed_experience_summary: str | None = None
-    submitted_rate_snapshot_vnd: int | None = None
     status: ReviewStatus
     decision_operation_id: UUID | None = None
     reviewer_id: UUID | None = None
@@ -306,7 +303,6 @@ class TutorProfileRecord(BaseModel):
     verified_at: datetime | None = None
     verified_by: UUID | None = None
     is_public: bool = True
-    hourly_rate_vnd: int
     teaching_formats: list[TeachingFormat]
     teaching_areas: list[str]
     draft_teaching_areas: list[str] = Field(default_factory=list)
@@ -348,7 +344,6 @@ class OperationStatusResponse(BaseModel):
 
 class ImmediateProfileChanges(BaseModel):
     is_public: bool | None = None
-    hourly_rate_vnd: Annotated[int | None, Field(gt=0, le=50_000_000)] = None
     teaching_formats: list[TeachingFormat] | None = None
     teaching_areas: list[str] | None = None
     draft_teaching_areas: list[str] | None = None
@@ -463,7 +458,6 @@ class PublicTutorSummary(BaseModel):
     approved_gender: GenderOption | None = None
     approved_institution: str
     approved_academic_details: str
-    hourly_rate_vnd: int
     teaching_formats: list[TeachingFormat]
     teaching_areas: list[str]
     approved_subjects: list[str]

@@ -59,19 +59,19 @@
 }
 
 .tutor-step-enter {
-  animation: tutor-fade-slide-up 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tutor-fade-slide-up var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .tutor-view-fade {
-  animation: tutor-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tutor-fade-in var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .tutor-item-enter {
-  animation: tutor-fade-slide-up 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tutor-fade-slide-up var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .tutor-check-pop {
-  animation: tutor-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tutor-pop-in var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .tutor-pending-dot {
@@ -96,15 +96,15 @@
   width: 100%;
   transform-origin: left center;
   background-color: var(--accent);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--motion-slow, 280ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
 }
 
 .tutor-card-interactive {
   transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease;
+    transform var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--motion-fast, 150ms) ease;
 }
 
 .tutor-card-interactive:hover {
@@ -114,10 +114,10 @@
 
 .tutor-btn-press {
   transition:
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+    transform var(--motion-fast, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--motion-fast, 150ms) ease,
+    border-color var(--motion-fast, 150ms) ease,
+    box-shadow var(--motion-fast, 150ms) ease;
 }
 
 .tutor-btn-press:active:not(:disabled) {
@@ -126,9 +126,9 @@
 
 .tutor-dropzone {
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color var(--motion-fast, 150ms) ease,
+    background-color var(--motion-fast, 150ms) ease,
+    transform var(--motion-fast, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .tutor-dropzone[data-drag-over="true"] {

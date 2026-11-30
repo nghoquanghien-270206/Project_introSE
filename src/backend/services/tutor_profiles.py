@@ -262,7 +262,6 @@ async def submit_tutor_application(
             "academic_details": payload.academic_details,
             "proposed_subjects": payload.proposed_subjects,
             "proposed_grade_levels": payload.proposed_grade_levels,
-            "proposed_hourly_rate_vnd": payload.proposed_hourly_rate_vnd,
             "teaching_formats": payload.teaching_formats,
             "teaching_areas": payload.teaching_areas,
             "bio": payload.bio,
@@ -875,7 +874,6 @@ async def list_public_tutors(
     grade_level: str | None = None,
     teaching_format: str | None = None,
     teaching_area: str | None = None,
-    max_rate_vnd: int | None = None,
     gender: str | None = None,
     q: str | None = None,
     limit: int = 20,
@@ -886,8 +884,6 @@ async def list_public_tutors(
         "limit": str(limit),
         "offset": str(offset),
     }
-    if max_rate_vnd is not None and max_rate_vnd > 0:
-        params["hourly_rate_vnd"] = f"lte.{max_rate_vnd}"
     if gender:
         params["approved_gender"] = f"eq.{gender}"
     if teaching_format:
@@ -1057,7 +1053,6 @@ async def save_my_tutor_profile(
         )
         immediate_dict = {
             "is_public": imm.is_public if imm.is_public is not None else prof.is_public,
-            "hourly_rate_vnd": imm.hourly_rate_vnd if imm.hourly_rate_vnd is not None else prof.hourly_rate_vnd,
             "teaching_formats": next_formats,
             "teaching_areas": effective_areas,
             "draft_teaching_areas": draft_areas,

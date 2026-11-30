@@ -9,7 +9,6 @@ import {
   COMMON_SUBJECT_OPTIONS,
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatGenderLabel,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
@@ -243,10 +242,7 @@ export function PublicTutorDirectory() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
-                  <span className="text-[16px] font-bold text-[var(--accent)]">
-                    {formatCurrencyVnd(tutor.hourly_rate_vnd)}
-                  </span>
+                <div className="flex items-center justify-end gap-3 border-t border-[var(--line)] pt-3">
                   <Link
                     href={`/tutors/${tutor.profile_id}`}
                     className="shared-button secondary tutor-btn-press"

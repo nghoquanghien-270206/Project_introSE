@@ -9,7 +9,6 @@ test("step2Schema allows empty areas for online-only and requires area for in_pe
     proposed_grade_levels: ["grade_9"],
     teaching_formats: ["online"],
     teaching_areas: [],
-    proposed_hourly_rate_vnd: 200000,
   });
   assert.equal(onlineOnly.success, true);
 
@@ -18,7 +17,6 @@ test("step2Schema allows empty areas for online-only and requires area for in_pe
     proposed_grade_levels: ["grade_9"],
     teaching_formats: ["in_person"],
     teaching_areas: [],
-    proposed_hourly_rate_vnd: 200000,
   });
   assert.equal(inPersonMissing.success, false);
 });

@@ -8,7 +8,6 @@ import {
   CREDENTIAL_CATEGORY_LABELS,
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
-  formatCurrencyVnd,
   formatDateTimeVn,
   formatGenderLabel,
   type ApplicationRecord,
@@ -198,7 +197,6 @@ export function VerificationStatusView() {
                   <p><strong>Liên hệ:</strong> {app.application_phone} · {app.application_email}</p>
                   <p><strong>Nhóm ứng viên:</strong> {APPLICANT_GROUP_LABELS[app.applicant_group]}</p>
                   <p><strong>Đơn vị:</strong> {app.institution}</p>
-                  <p><strong>Học phí tại lúc gửi:</strong> {formatCurrencyVnd(app.proposed_hourly_rate_vnd)}</p>
                 </div>
                 <p><strong>Môn dạy:</strong> {app.proposed_subjects.join(", ")}</p>
                 <p>
@@ -309,12 +307,6 @@ export function VerificationStatusView() {
                     <strong>Khối lớp đề xuất:</strong>{" "}
                     {rev.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
                   </p>
-                  {rev.submitted_rate_snapshot_vnd != null && (
-                    <p>
-                      <strong>Học phí tại thời điểm gửi:</strong>{" "}
-                      {formatCurrencyVnd(rev.submitted_rate_snapshot_vnd)}
-                    </p>
-                  )}
                   <p><strong>Giới thiệu đề xuất:</strong> {rev.proposed_bio}</p>
                   <p><strong>Phương pháp đề xuất:</strong> {rev.proposed_teaching_methods}</p>
                   {rev.proposed_strengths && <p><strong>Điểm mạnh đề xuất:</strong> {rev.proposed_strengths}</p>}

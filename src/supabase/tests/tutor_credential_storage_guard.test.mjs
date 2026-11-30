@@ -41,6 +41,10 @@ const BASE_MIGRATIONS = [
 ];
 
 const TUTOR_CONSOLIDATED_MIGRATION = "20261129100000_tutor_workflow_helpers_gender_and_guard.sql";
+const FOLLOWUP_MIGRATIONS = [
+  "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
+  "20261130100000_deprecate_tutor_desired_hourly_rate.sql",
+];
 
 const ACTORS = {
   admin: "00000000-0000-4000-8000-000000000001",
@@ -117,6 +121,9 @@ async function bootstrapDatabase({ includeMetadataCol = true, extraMigrationSql 
   }
 
   await db.exec(fs.readFileSync(path.join(migrationsDir, TUTOR_CONSOLIDATED_MIGRATION), "utf8"));
+  for (const file of FOLLOWUP_MIGRATIONS) {
+    await db.exec(fs.readFileSync(path.join(migrationsDir, file), "utf8"));
+  }
 
   await db.query(
     `insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
@@ -143,7 +150,6 @@ function makeAppPayload(code, gender = "female") {
     academic_details: "Sinh vien nam 3",
     proposed_subjects: ["Toan"],
     proposed_grade_levels: ["grade_12"],
-    proposed_hourly_rate_vnd: 200000,
     teaching_formats: ["online"],
     teaching_areas: [],
     bio: "Gioi thieu chi tiet kinh nghiem giang day.",
@@ -315,20 +321,21 @@ test("direct INSERT, save_tutor_profile_changes, and supplement_tutor_revision_c
     const profileId = approveRes.rows[0].profile_id;
 
     const pubInitial = await asRole(db, "anon", null, () =>
-      db.query(`select profile_id, approved_gender from public.public_tutors where profile_id = $1`, [profileId]),
+      db.query(`select * from public.public_tutors where profile_id = $1`, [profileId]),
     );
     assert.equal(pubInitial.rows.length, 1);
     assert.equal(pubInitial.rows[0].approved_gender, "female");
+    assert.equal(Object.prototype.hasOwnProperty.call(pubInitial.rows[0], "hourly_rate_vnd"), false);
 
     // Switch to tutor mode for UC-10 operations
     await db.query(`update public.profiles set active_role = 'tutor' where id = $1`, [ACTORS.applicant]);
 
-    // Mixed save_tutor_profile_changes with nonexistent credential -> rejected AND immediate rate rolled back
+    // Mixed save_tutor_profile_changes with nonexistent credential -> rejected AND immediate formats/areas rolled back
     await assert.rejects(
       asRole(db, "authenticated", ACTORS.applicant, () =>
         db.query(`select public.save_tutor_profile_changes($1::uuid, $2::jsonb, $3::jsonb, $4::jsonb)`, [
           "22222222-2222-4222-8222-222222222222",
-          JSON.stringify({ hourly_rate_vnd: 350000 }),
+          JSON.stringify({ teaching_formats: ["online", "in_person"], teaching_areas: ["Quan 1"] }),
           JSON.stringify({ revision_kind: "combined", proposed_gender: "other" }),
           JSON.stringify([makeCredential(ACTORS.applicant, "missing-proof.pdf", { category: "new_subject_proof" })]),
         ]),
@@ -337,11 +344,12 @@ test("direct INSERT, save_tutor_profile_changes, and supplement_tutor_revision_c
     );
 
     const afterFailedSave = await db.query(
-      `select hourly_rate_vnd, (select count(*) from public.tutor_profile_revisions) as revs
+      `select teaching_formats, teaching_areas, (select count(*) from public.tutor_profile_revisions) as revs
        from public.tutor_profiles where id = $1`,
       [profileId],
     );
-    assert.equal(Number(afterFailedSave.rows[0].hourly_rate_vnd), 200000);
+    assert.deepEqual(afterFailedSave.rows[0].teaching_formats, ["online"]);
+    assert.deepEqual(afterFailedSave.rows[0].teaching_areas, []);
     assert.equal(Number(afterFailedSave.rows[0].revs), 0);
 
     // Valid revision save updating proposed_gender -> 'other'

@@ -75,9 +75,9 @@ npm run dev
 
 ### Scenario C — UC-10: Two-Tier Mixed Save, Continue-Editing & Public Discovery
 1. Sign in as newly verified Account A, switch to **Gia sư** mode, and open `/tutor/profile` → confirm read-only account name with link to `/account/settings` and zero avatar/name editor.
-2. In one save, change hourly rate (`200.000` → `250.000 ₫/giờ`) AND add a new subject (`Vật lý`) + edit strengths → confirm `/tutors` & `/tutors/[id]` immediately show `250.000 ₫/giờ` while keeping the old subject list; `/verification-status` shows **Xác minh hiện tại: Đã xác minh** separately from **Yêu cầu cập nhật: Đang chờ duyệt**.
-3. Reopen **Chỉnh sửa hồ sơ** → confirm banner **Bạn đang chỉnh tiếp bản chờ duyệt** with `Vật lý` retained; supplement `new_subject_proof` (confirming `review_version` increments); then perform an immediate-only rate save (`280.000 ₫/giờ`) → confirm pending revision & evidence remain intact.
-4. As Admin (Account B), approve the revision → confirm `/tutors/[id]` now displays `Vật lý` and updated strengths while preserving `280.000 ₫/giờ` (never rolled back to `250.000 ₫/giờ`).
+2. In one save, change teaching formats/areas (`Online` → `Online + Trực tiếp`, `Quận 1`) AND add a new subject (`Vật lý`) + edit strengths → confirm `/tutors` & `/tutors/[id]` immediately show `Trực tiếp · Quận 1` (without any desired hourly tuition field) while keeping the old subject list; `/verification-status` shows **Xác minh hiện tại: Đã xác minh** separately from **Yêu cầu cập nhật: Đang chờ duyệt**.
+3. Reopen **Chỉnh sửa hồ sơ** → confirm banner **Bạn đang chỉnh tiếp bản chờ duyệt** with `Vật lý` retained; supplement `new_subject_proof` (confirming `review_version` increments); then perform an immediate-only area save (`Quận 3`) → confirm pending revision & evidence remain intact; verify **Tạo CV bằng AI** opens the integration-pending dialog without altering saved profile data.
+4. As Admin (Account B), approve the revision → confirm `/tutors/[id]` now displays `Vật lý` and updated strengths while preserving `Quận 3` (never rolled back to `Quận 1`).
 
 ### Scenario D — UC-11: Read-Only Tutor Schedule & Minute-Level Overlap Splitting
 1. As verified Account A in **Gia sư** mode, open `/tutors/schedule`.
