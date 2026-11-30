@@ -98,11 +98,13 @@ async def require_verified_tutor_context(context: Authenticated, request: Reques
         )
         if res.status_code == 401:
             raise unauthorized()
-        if res.is_success:
-            rows = res.json()
-            if isinstance(rows, list) and rows and rows[0].get("verification_status") != "verified":
-                raise HTTPException(403, "Hồ sơ gia sư hiện chưa ở trạng thái đã xác minh.")
-    except httpx.RequestError as error:
+        if not res.is_success:
+            raise unavailable()
+        rows = res.json()
+        if (not isinstance(rows, list) or not rows or not isinstance(rows[0], dict)
+                or rows[0].get("verification_status") != "verified"):
+            raise HTTPException(403, "Hồ sơ gia sư hiện chưa ở trạng thái đã xác minh.")
+    except (httpx.RequestError, ValueError) as error:
         raise unavailable() from error
     return context
 

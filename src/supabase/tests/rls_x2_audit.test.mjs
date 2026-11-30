@@ -1,7 +1,7 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays all 7 migrations on a real PostgreSQL engine (PGlite) and executes real
+ * Replays the committed migration chain on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
  * and `SET LOCAL ROLE service_role` across all 24 public tables, 3 security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
@@ -30,11 +30,8 @@ const MIGRATION_FILES = [
   "20261126091000_create_tuition_foundation.sql",
   "20261126092000_create_insurance_and_notifications_foundation.sql",
   "20261128090000_harden_x2_rls_policies.sql",
-  "20261128100000_submit_insurance_claim.sql",
-  "20261128101000_decide_support_ticket.sql",
   "20261129090000_increase_avatar_bucket_limit_10mb.sql",
   "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
-  "20261130100000_retire_legacy_insurance_rpcs.sql",
 ];
 
 const ACTORS = {
@@ -1315,14 +1312,12 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
   });
 
   await t.test("8. Migration 8: pre_start 19-A1, 17a-A6 lock, pause/reopen, payment exceptions & RPC concurrency", async () => {
-    for (const role of ["anon", "authenticated", "service_role"]) {
-      for (const signature of [
-        "public.submit_insurance_claim(uuid,text,smallint,timestamp with time zone)",
-        "public.decide_support_ticket(uuid,text,text)",
-      ]) {
-        const privilege = await db.query("select has_function_privilege($1, $2, 'execute') as allowed", [role, signature]);
-        assert.equal(privilege.rows[0].allowed, false, `Legacy RPC must be retired for ${role}: ${signature}`);
-      }
+    for (const signature of [
+      "public.submit_insurance_claim(uuid,text,smallint,timestamp with time zone)",
+      "public.decide_support_ticket(uuid,text,text)",
+    ]) {
+      const result = await db.query("select to_regprocedure($1) as rpc", [signature]);
+      assert.equal(result.rows[0].rpc, null, `Legacy RPC must not exist: ${signature}`);
     }
     // Restore ACTORS.tutor verified tutor status (Test 5 ended by suspending ACTORS.tutor)
     await asRole(db, "service_role", null, async () => {

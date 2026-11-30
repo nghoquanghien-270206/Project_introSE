@@ -8,7 +8,7 @@ import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import httpx
 from fastapi import HTTPException, Request
@@ -49,6 +49,9 @@ def get_payment_provider_mode() -> str:
 def verify_webhook_signature(provider: str, authorization_header: str | None, raw_body: bytes) -> None:
     mode = get_payment_provider_mode()
     secret = os.getenv("PAYMENT_WEBHOOK_SECRET", "").strip()
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+    if app_env in {"production", "staging"} and secret in {"", "sandbox-webhook-secret"}:
+        raise HTTPException(503, "PAYMENT_WEBHOOK_SECRET must be configured for this environment.")
     if mode == "sandbox" and not secret:
         secret = "sandbox-webhook-secret"
 
@@ -129,7 +132,13 @@ async def generate_vietqr_session(reference: str, amount_vnd: int) -> QrSessionP
     qr_url = (
         f"https://img.vietqr.io/image/{bank_bin}-{account_no}-compact2.png?{query}"
         if mode != "sandbox"
-        else f"/api/payments/sandbox-qr?{query}"
+        else "data:image/svg+xml," + quote(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">'
+            '<rect width="240" height="240" fill="white"/>'
+            '<rect x="12" y="12" width="216" height="216" rx="12" fill="#f3f4f6" stroke="#374151"/>'
+            '<text x="120" y="108" text-anchor="middle" font-family="sans-serif" font-size="22">SANDBOX</text>'
+            '<text x="120" y="142" text-anchor="middle" font-family="sans-serif" font-size="14">No bank transfer</text></svg>'
+        )
     )
     return QrSessionPayload(
         reference=reference,

@@ -14,7 +14,7 @@ function loadTsModule(relPath, customMocks = {}) {
   const fullPath = path.join(FRONTEND_SRC, relPath);
   const source = fs.readFileSync(fullPath, "utf8");
   const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
   }).outputText;
 
   const mod = { exports: {} };
@@ -108,4 +108,67 @@ test("apiClient: session generation invalidates stale requests & network failure
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("AuthContext invalidates real API requests on account switch and sign-out", async () => {
+  const effects = [];
+  let authEvent;
+  const react = {
+    createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
+    createContext: () => ({ Provider: "provider" }),
+    useState: (initial) => [initial, () => {}],
+    useRef: (current) => ({ current }),
+    useCallback: (fn) => fn,
+    useEffect: (fn) => effects.push(fn),
+  };
+  const supabaseMock = { isSupabaseConfigured: true, supabase: { auth: {
+    getSession: async () => ({ data: { session: null } }),
+    onAuthStateChange: (fn) => { authEvent = fn; return { data: { subscription: { unsubscribe() {} } } }; },
+    signOut: async () => ({ error: null }),
+  } } };
+  const api = loadTsModule("lib/apiClient.ts", { "@/lib/supabase": supabaseMock });
+  const auth = loadTsModule("context/AuthContext.tsx", {
+    react: { ...react, default: react }, "@/lib/supabase": supabaseMock, "@/lib/apiClient": api,
+  });
+  const tree = auth.AuthProvider({ children: null });
+  effects.forEach((effect) => effect());
+  await Promise.resolve();
+  const originalFetch = globalThis.fetch;
+  let complete;
+  globalThis.fetch = async (url) => url.includes("/api/auth/me")
+    ? new Response(JSON.stringify({ id: "account", active_role: "tutor" }))
+    : new Promise((resolve) => { complete = resolve; });
+  try {
+    await authEvent("SIGNED_IN", { user: { id: "A" }, access_token: "token-A" });
+    const first = api.apiFetch("/api/transactions", { token: "token-A" });
+    await authEvent("SIGNED_IN", { user: { id: "B" }, access_token: "token-B" });
+    complete(new Response(JSON.stringify({ private: "A" })));
+    await assert.rejects(first, (err) => err.kind === "session_changed");
+    const second = api.apiFetch("/api/transactions", { token: "token-B" });
+    await tree.props.value.signOut();
+    complete(new Response(JSON.stringify({ private: "B" })));
+    await assert.rejects(second, (err) => err.kind === "session_changed");
+    const before = api.getApiSessionGeneration();
+    await authEvent("SIGNED_OUT", null);
+    assert.ok(api.getApiSessionGeneration() > before);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Admin page reserves verification and mounts Insurance only for its views", () => {
+  let view = "verification";
+  let mounts = 0;
+  const react = { createElement: (type, props, ...children) => typeof type === "function"
+    ? type({ ...props, children }) : { type, children } };
+  const page = loadTsModule("app/admin/page.tsx", {
+    react: { ...react, default: react, Suspense: ({ children }) => children },
+    "next/navigation": { useSearchParams: () => new URLSearchParams(view ? { view } : {}) },
+    "@/components/auth/PrivateArea": { PrivateArea: ({ children }) => children },
+    "@/components/admin/disputes/AdminDisputeQueue": { AdminDisputeQueue: () => { mounts++; return "insurance"; } },
+  });
+  page.default();
+  assert.equal(mounts, 0);
+  for (view of ["transactions", "disputes", ""]) page.default();
+  assert.equal(mounts, 3);
+  view = "unknown"; page.default(); assert.equal(mounts, 3);
 });

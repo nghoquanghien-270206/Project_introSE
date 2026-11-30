@@ -16,6 +16,8 @@ router = APIRouter(prefix="/api/internal/jobs", tags=["Internal Workers"])
 
 def verify_cron_secret(x_cron_secret: str | None) -> None:
     expected = os.getenv("CRON_SECRET", "").strip()
+    if os.getenv("APP_ENV", "development").strip().lower() in {"production", "staging"} and expected in {"", "dev-cron-secret"}:
+        raise HTTPException(503, "CRON_SECRET must be configured for this environment.")
     if not expected:
         if os.getenv("APP_ENV", "development").strip().lower() == "production":
             raise HTTPException(503, "CRON_SECRET is not configured.")

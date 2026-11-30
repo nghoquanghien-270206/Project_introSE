@@ -226,9 +226,9 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
           <div className="flex flex-col items-center justify-center rounded-[var(--radius-card)] bg-white p-4 border border-[var(--line)]">
             <div className="text-center space-y-2">
               <p className="text-[14px] font-bold text-[var(--ink)]">Mã chuyển khoản VietQR</p>
-              <div className="mx-auto flex h-44 w-44 items-center justify-center rounded-[var(--radius-control)] border border-dashed border-[var(--line)] bg-[var(--paper)] p-3 text-[13px] font-bold text-[var(--ink)] break-all">
-                {qrData.qr.qr_payload}
-              </div>
+              {/* Provider image can be an external VietQR PNG or an inline sandbox SVG. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qrData.qr.qr_image_url} alt="Mã chuyển khoản của phiên thanh toán" width={240} height={240} className="mx-auto h-60 w-60 max-w-full object-contain" />
               <p className="text-[13px] text-[var(--muted)]">Chuyển đúng số tiền và nội dung để hệ thống tự đối soát.</p>
             </div>
           </div>
