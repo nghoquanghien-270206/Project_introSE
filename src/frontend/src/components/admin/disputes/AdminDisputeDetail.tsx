@@ -1,0 +1,653 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
+import { formatVnDate, formatVnDateTimeIct, formatVnd, previewRoundedThousandVnd } from "@/lib/formatters";
+import {
+  DEPOSIT_STATUS_UI,
+  ENGAGEMENT_STATUS_UI,
+  EXCEPTION_DISPOSITION_UI,
+  getStatusUi,
+  PAYOUT_STATUS_UI,
+  TICKET_STATUS_UI,
+} from "@/lib/insuranceStatus";
+import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { FormField } from "@/components/ui/FormField";
+import { useToast } from "@/components/ui/ToastHost";
+import { ManualPayoutModal } from "@/components/admin/disputes/ManualPayoutModal";
+
+export type AdminCaseKind = "ticket" | "payment_exception" | "deposit_refund";
+
+export function AdminDisputeDetail({
+  caseId,
+  caseKind,
+}: {
+  caseId: string;
+  caseKind: AdminCaseKind;
+}) {
+  const { pushToast } = useToast();
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  // Decision / resolution form state (preserved cleanly on 409 conflict!)
+  const [operationId, setOperationId] = useState<string>(() => createOperationId());
+  const [action, setAction] = useState<string>(
+    caseKind === "deposit_refund"
+      ? "approve"
+      : caseKind === "payment_exception"
+        ? "refund_unapplied_transfer"
+        : "approve_refund",
+  );
+  const [participantReason, setParticipantReason] = useState("");
+  const [internalNote, setInternalNote] = useState("");
+  const [verifiedStartDate, setVerifiedStartDate] = useState("");
+  const [verifiedSessionsTaught, setVerifiedSessionsTaught] = useState("0");
+  const [approvedRefundVnd, setApprovedRefundVnd] = useState("");
+  const [learnerConsent, setLearnerConsent] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [conflictAlert, setConflictAlert] = useState("");
+  const [payoutModal, setPayoutModal] = useState<{
+    payoutKind: "payout" | "deposit_refund" | "payment_exception";
+    payoutId: string;
+    amountVnd: number;
+    destinationLabel?: string;
+  } | null>(null);
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const path =
+        caseKind === "deposit_refund"
+          ? `/api/admin/deposit-refunds/${caseId}`
+          : caseKind === "payment_exception"
+            ? `/api/admin/payment-exceptions/${caseId}`
+            : `/api/admin/disputes/${caseId}`;
+      const res = await apiFetch<any>(path);
+      setData(res);
+
+      // Seed default numeric fields gently only when blank
+      if (caseKind === "ticket" && res.insurance_claim) {
+        setVerifiedStartDate((prev) => prev || res.insurance_claim.claimed_start_date || "");
+        setVerifiedSessionsTaught((prev) =>
+          prev === "0" && res.insurance_claim.claimed_sessions_taught != null
+            ? String(res.insurance_claim.claimed_sessions_taught)
+            : prev,
+        );
+        setApprovedRefundVnd((prev) =>
+          prev || (res.insurance_claim.calculated_refund_vnd != null ? String(res.insurance_claim.calculated_refund_vnd) : ""),
+        );
+      } else if (caseKind === "payment_exception" && res.ledger) {
+        setApprovedRefundVnd((prev) => prev || String(res.ledger.amount_received_vnd ?? 0));
+      }
+    } catch (err) {
+      setLoadError(err instanceof ApiClientError ? err.message : "Không thể tải chi tiết hồ sơ thẩm định.");
+    } finally {
+      setLoading(false);
+    }
+  }, [caseId, caseKind]);
+
+  useEffect(() => {
+    void loadDetail();
+  }, [loadDetail]);
+
+  const handleDecisionSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubmitError("");
+    setConflictAlert("");
+
+    if (participantReason.trim().length < 10) {
+      setSubmitError("Lý do gửi các bên liên quan cần dài ít nhất 10 ký tự để đảm bảo minh bạch.");
+      return;
+    }
+
+    if (
+      (caseKind === "ticket" && action === "reopen_recruitment" && !learnerConsent) ||
+      (caseKind === "payment_exception" && action === "reinstate_with_learner_consent" && !learnerConsent)
+    ) {
+      setSubmitError("Thao tác này bắt buộc xác nhận người học đã đồng ý rõ ràng.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (caseKind === "ticket") {
+        const parsedSessions = Number.parseInt(verifiedSessionsTaught, 10);
+        const parsedRefund = approvedRefundVnd.trim() ? Number.parseInt(approvedRefundVnd, 10) : null;
+        await apiFetch(`/api/admin/disputes/${caseId}/decisions`, {
+          method: "POST",
+          body: {
+            operation_id: operationId,
+            action,
+            participant_reason: participantReason.trim(),
+            internal_note: internalNote.trim() || undefined,
+            verified_start_date:
+              parsedSessions === 0 && !verifiedStartDate.trim() ? null : verifiedStartDate.trim() || null,
+            verified_sessions_taught: Number.isNaN(parsedSessions) ? 0 : Math.max(0, parsedSessions),
+            approved_refund_vnd: parsedRefund !== null && !Number.isNaN(parsedRefund) ? parsedRefund : null,
+            learner_reopen_consent: action === "reopen_recruitment" ? learnerConsent : false,
+          },
+        });
+      } else if (caseKind === "deposit_refund") {
+        await apiFetch(`/api/admin/deposit-refunds/${caseId}/review`, {
+          method: "POST",
+          body: {
+            operation_id: operationId,
+            action,
+            participant_reason: participantReason.trim(),
+            internal_note: internalNote.trim() || undefined,
+          },
+        });
+      } else {
+        const parsedRefund = approvedRefundVnd.trim() ? Number.parseInt(approvedRefundVnd, 10) : null;
+        await apiFetch(`/api/admin/payment-exceptions/${caseId}/resolve`, {
+          method: "POST",
+          body: {
+            operation_id: operationId,
+            disposition: action,
+            participant_reason: participantReason.trim(),
+            internal_note: internalNote.trim() || undefined,
+            approved_refund_vnd:
+              action === "refund_unapplied_transfer" && parsedRefund !== null && !Number.isNaN(parsedRefund)
+                ? parsedRefund
+                : null,
+            learner_consent: action === "reinstate_with_learner_consent" ? learnerConsent : false,
+          },
+        });
+      }
+
+      pushToast("Đã ghi nhận quyết định thẩm định.", "success");
+      setOperationId(createOperationId());
+      await loadDetail();
+    } catch (err) {
+      if (err instanceof ApiClientError && err.kind === "conflict") {
+        setConflictAlert(
+          err.message ||
+            "Hồ sơ vừa được quản trị viên khác cập nhật hoặc đã hoàn tất xử lý. Ghi chú của bạn vẫn được giữ nguyên; hãy tải lại hồ sơ mới nhất trước khi quyết định.",
+        );
+      } else if (err instanceof ApiClientError && err.kind === "outcome_unknown") {
+        setSubmitError(
+          "Không nhận được phản hồi cuối cùng từ máy chủ. Bạn có thể bấm gửi lại với cùng thao tác để kiểm tra an toàn mà không ghi trùng.",
+        );
+      } else {
+        setOperationId(createOperationId());
+        setSubmitError(err instanceof ApiClientError ? err.message : "Không thể lưu quyết định thẩm định.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6" aria-busy="true">
+        <div className="tb-skeleton mb-4 h-10 w-64 rounded-[var(--radius-control)]" />
+        <div className="tb-skeleton h-64 rounded-[var(--radius-card)]" />
+      </section>
+    );
+  }
+
+  if (loadError || !data) {
+    return (
+      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
+        <Alert type="error">{loadError || "Không tìm thấy hồ sơ thẩm định."}</Alert>
+        <div className="mt-4">
+          <Link href="/admin?view=disputes" className="inline-flex min-h-[44px] items-center gap-2 font-bold text-[var(--accent)]">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Quay lại hàng đợi quản trị
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const eng = data.engagement;
+  const engStatus = getStatusUi(ENGAGEMENT_STATUS_UI, eng?.status);
+  const ticket = data.ticket;
+  const dr = data.deposit_refund;
+  const excLedger = data.ledger && !Array.isArray(data.ledger) ? data.ledger : null;
+  const disp = data.disposition;
+  const payout = data.payout;
+
+  const roundedPreview =
+    approvedRefundVnd.trim() && !Number.isNaN(Number.parseInt(approvedRefundVnd, 10))
+      ? previewRoundedThousandVnd(Number.parseInt(approvedRefundVnd, 10))
+      : null;
+
+  return (
+    <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/admin?view=disputes"
+          className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-bold text-[var(--ink)] hover:text-[var(--accent)]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Quay lại hàng đợi thẩm định
+        </Link>
+        <Button type="button" variant="secondary" onClick={() => void loadDetail()}>
+          <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Tải lại hồ sơ
+        </Button>
+      </div>
+
+      {conflictAlert ? (
+        <Alert type="error" className="mb-6">
+          <div className="space-y-2">
+            <p className="font-bold">{conflictAlert}</p>
+            <Button type="button" variant="secondary" onClick={() => void loadDetail()}>
+              Tải lại trạng thái mới nhất (giữ nguyên ghi chú đang soạn)
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        {/* Left column: Case summary, evidence, ledger & history */}
+        <div className="space-y-6">
+          <Card>
+            <div className="flex flex-wrap items-center gap-2">
+              {caseKind === "ticket" && ticket ? (
+                <Badge variant={getStatusUi(TICKET_STATUS_UI, ticket.status).variant}>
+                  {getStatusUi(TICKET_STATUS_UI, ticket.status).label}
+                </Badge>
+              ) : null}
+              {caseKind === "deposit_refund" && dr ? (
+                <Badge variant={getStatusUi(DEPOSIT_STATUS_UI, dr.status).variant}>
+                  {getStatusUi(DEPOSIT_STATUS_UI, dr.status).label}
+                </Badge>
+              ) : null}
+              {caseKind === "payment_exception" && disp ? (
+                <Badge variant={getStatusUi(EXCEPTION_DISPOSITION_UI, disp.disposition).variant}>
+                  {getStatusUi(EXCEPTION_DISPOSITION_UI, disp.disposition).label}
+                </Badge>
+              ) : null}
+              {eng ? <Badge variant={engStatus.variant}>Lớp: {engStatus.label}</Badge> : null}
+            </div>
+
+            <h1 className="mt-3 text-[24px] font-extrabold text-[var(--ink)]">
+              {caseKind === "ticket"
+                ? ticket?.claim_reason || "Hồ sơ yêu cầu hỗ trợ & bảo hiểm"
+                : caseKind === "deposit_refund"
+                  ? "Hồ sơ xét duyệt hoàn cọc 100.000 ₫"
+                  : "Xử lý ngoại lệ giao dịch chuyển khoản"}
+            </h1>
+
+            <dl className="mt-4 grid gap-3 border-t border-[var(--line)] pt-4 text-[14px] sm:grid-cols-2">
+              <div>
+                <dt className="text-[var(--muted)]">Mã hồ sơ</dt>
+                <dd className="font-mono font-bold text-[var(--ink)]">{caseId}</dd>
+              </div>
+              {eng ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Học phí / Phí môi giới áp dụng</dt>
+                  <dd className="font-bold text-[var(--ink)]">
+                    {formatVnd(eng.monthly_tuition_vnd)} · Phí {formatVnd(eng.fee_due_vnd)}
+                  </dd>
+                </div>
+              ) : null}
+              {eng?.official_start_date ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Ngày bắt đầu thực tế đã xác nhận</dt>
+                  <dd className="font-bold text-[var(--ink)]">{formatVnDate(eng.official_start_date)}</dd>
+                </div>
+              ) : (
+                <div>
+                  <dt className="text-[var(--muted)]">Ngày bắt đầu dạy thực tế</dt>
+                  <dd className="text-[var(--muted)]">Chưa ghi nhận ngày bắt đầu chính thức</dd>
+                </div>
+              )}
+              {dr ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Mốc hoàn cọc gốc (bất biến)</dt>
+                  <dd className="font-bold text-[var(--ink)]">{formatVnDateTimeIct(dr.return_due_at)}</dd>
+                </div>
+              ) : null}
+            </dl>
+
+            {ticket ? (
+              <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4">
+                <p className="text-[13px] font-bold text-[var(--muted)]">Nội dung người gửi trình bày</p>
+                <p className="mt-1 whitespace-pre-line text-[14px] text-[var(--ink)]">{ticket.description}</p>
+                {ticket.created_at ? (
+                  <p className="mt-2 text-[12px] text-[var(--muted)]">Gửi lúc {formatVnDateTimeIct(ticket.created_at)}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {excLedger ? (
+              <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--error-line)] bg-[var(--error-bg)] p-4 text-[14px] text-[var(--ink)]">
+                <p className="font-bold text-[var(--error)]">Lý do ngoại lệ: {excLedger.exception_reason || "Cần đối soát"}</p>
+                <p className="mt-1">Số tiền ngân hàng ghi nhận: <strong>{formatVnd(excLedger.amount_received_vnd)}</strong></p>
+                <p className="mt-1">Thời điểm ngân hàng hoàn tất: {formatVnDateTimeIct(excLedger.bank_completed_at)}</p>
+              </div>
+            ) : null}
+          </Card>
+
+          {/* Evidence list for tickets */}
+          {caseKind === "ticket" && Array.isArray(data.evidence) ? (
+            <Card>
+              <h2 className="text-[17px] font-bold text-[var(--ink)]">Tệp minh chứng đính kèm ({data.evidence.length})</h2>
+              <p className="mt-1 text-[13px] text-[var(--muted)]">
+                Liên kết xem riêng tư có hiệu lực tạm thời trong 120 giây để bảo vệ dữ liệu học viên và gia sư.
+              </p>
+              {data.evidence.length === 0 ? (
+                <p className="mt-3 text-[14px] text-[var(--muted)]">Chưa có tệp minh chứng nào.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {data.evidence.map((ev: any) => (
+                    <li
+                      key={ev.id}
+                      className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--line)] px-3 py-2.5 text-[14px]"
+                    >
+                      <span className="truncate text-[var(--ink)]">{ev.file_name || ev.storage_path}</span>
+                      {ev.signed_url ? (
+                        <a
+                          href={ev.signed_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 font-bold text-[var(--accent)] hover:underline"
+                        >
+                          Xem minh chứng
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="text-[13px] text-[var(--muted)]">Chưa tạo được liên kết xem</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          ) : null}
+
+          {/* Payout / Manual Disbursement Box */}
+          {payout ? (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-[var(--ink)]">Lệnh chi hoàn tiền bảo hiểm</h2>
+                <Badge variant={getStatusUi(PAYOUT_STATUS_UI, payout.status).variant}>
+                  {getStatusUi(PAYOUT_STATUS_UI, payout.status).label}
+                </Badge>
+              </div>
+              <p className="mt-2 text-[14px] text-[var(--ink)]">
+                Số tiền chi hoàn: <strong>{formatVnd(payout.amount_vnd)}</strong>
+              </p>
+              {payout.transfer_reference ? (
+                <p className="mt-1 text-[14px] text-[var(--muted)]">
+                  Mã tham chiếu chuyển khoản: <strong className="text-[var(--ink)]">{payout.transfer_reference}</strong>
+                </p>
+              ) : null}
+              {payout.proof_signed_url ? (
+                <a
+                  href={payout.proof_signed_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)] hover:underline"
+                >
+                  Xem chứng từ chuyển hoàn
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : null}
+              {["approved", "processing", "failed"].includes(payout.status) ? (
+                <div className="mt-3">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() =>
+                      setPayoutModal({
+                        payoutKind: "payout",
+                        payoutId: payout.id,
+                        amountVnd: payout.amount_vnd,
+                        destinationLabel: data.verified_payout_accounts?.[0]
+                          ? `${data.verified_payout_accounts[0].bank_name} · ${data.verified_payout_accounts[0].masked_account_number}`
+                          : undefined,
+                      })
+                    }
+                  >
+                    Xác nhận đã chuyển hoàn &amp; tải chứng từ
+                  </Button>
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {caseKind === "deposit_refund" && dr && ["approved", "processing", "failed"].includes(dr.status) ? (
+            <Card>
+              <h2 className="text-[17px] font-bold text-[var(--ink)]">Chuyển khoản hoàn cọc thủ công</h2>
+              <p className="mt-1 text-[14px] text-[var(--muted)]">
+                Số tiền cần hoàn: <strong className="text-[var(--ink)]">{formatVnd(dr.approved_amount_vnd)}</strong> · Tài khoản nhận:{" "}
+                <strong className="text-[var(--ink)]">{dr.payout_destination_ref || "Tài khoản đã xác minh"}</strong>
+              </p>
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() =>
+                    setPayoutModal({
+                      payoutKind: "deposit_refund",
+                      payoutId: dr.id,
+                      amountVnd: dr.approved_amount_vnd,
+                      destinationLabel: dr.payout_destination_ref,
+                    })
+                  }
+                >
+                  Xác nhận đã chuyển hoàn cọc &amp; đính kèm biên lai
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+
+          {caseKind === "payment_exception" && disp && disp.disposition === "refund_unapplied_transfer" && ["approved", "processing", "failed"].includes(disp.status) ? (
+            <Card>
+              <h2 className="text-[17px] font-bold text-[var(--ink)]">Hoàn trả khoản chuyển khoản chưa áp dụng</h2>
+              <p className="mt-1 text-[14px] text-[var(--muted)]">
+                Số tiền hoàn đã duyệt: <strong className="text-[var(--ink)]">{formatVnd(disp.approved_refund_vnd)}</strong>
+              </p>
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() =>
+                    setPayoutModal({
+                      payoutKind: "payment_exception",
+                      payoutId: disp.id,
+                      amountVnd: disp.approved_refund_vnd,
+                    })
+                  }
+                >
+                  Xác nhận đã chuyển hoàn &amp; tải biên lai
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+        </div>
+
+        {/* Right column: Arbitration Decision Form */}
+        <div>
+          <Card>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+              <h2 className="text-[18px] font-bold text-[var(--ink)]">Biên bản quyết định của quản trị viên</h2>
+            </div>
+
+            {submitError ? (
+              <Alert type="error" className="mt-4">
+                <span>{submitError}</span>
+              </Alert>
+            ) : null}
+
+            <form onSubmit={handleDecisionSubmit} className="mt-4 space-y-4">
+              {caseKind === "ticket" ? (
+                <FormField id="decision-action" label="Phương án xử lý" required>
+                  <select
+                    id="decision-action"
+                    value={action}
+                    onChange={(e) => setAction(e.target.value)}
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  >
+                    <option value="approve_refund">Chấp thuận yêu cầu &amp; tạo lệnh hoàn tiền</option>
+                    <option value="reject_claim">Từ chối yêu cầu</option>
+                    <option value="request_evidence">Yêu cầu bổ sung chứng cứ</option>
+                    <option value="reopen_recruitment">Mở lại tuyển (chỉ khi người học đồng ý)</option>
+                  </select>
+                </FormField>
+              ) : null}
+
+              {caseKind === "deposit_refund" ? (
+                <FormField id="deposit-action" label="Quyết định hồ sơ hoàn cọc" required>
+                  <select
+                    id="deposit-action"
+                    value={action}
+                    onChange={(e) => setAction(e.target.value)}
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  >
+                    <option value="approve">Duyệt hoàn cọc 100.000 ₫</option>
+                    <option value="reject">Từ chối hoàn cọc (mất cọc)</option>
+                    <option value="reverse_forfeiture">Khôi phục quyền hoàn cọc (giữ nguyên hạn gốc)</option>
+                  </select>
+                </FormField>
+              ) : null}
+
+              {caseKind === "payment_exception" ? (
+                <FormField id="exception-disposition" label="Hướng xử lý ngoại lệ" required>
+                  <select
+                    id="exception-disposition"
+                    value={action}
+                    onChange={(e) => setAction(e.target.value)}
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  >
+                    <option value="refund_unapplied_transfer">Hoàn trả khoản chuyển chưa áp dụng</option>
+                    <option value="reinstate_with_learner_consent">Phục hồi lớp (cần người học đồng ý)</option>
+                    <option value="apply_or_close_no_refund">Đóng ngoại lệ · Không hoàn tiền</option>
+                  </select>
+                </FormField>
+              ) : null}
+
+              {caseKind === "ticket" && action === "approve_refund" ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField
+                    id="verified-sessions"
+                    label="Số buổi đã dạy thực tế"
+                    hint="Nhập 0 nếu lớp hủy trước buổi đầu."
+                  >
+                    <input
+                      id="verified-sessions"
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={verifiedSessionsTaught}
+                      onChange={(e) => setVerifiedSessionsTaught(e.target.value)}
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                    />
+                  </FormField>
+
+                  <FormField
+                    id="verified-start-date"
+                    label="Ngày bắt đầu thực tế"
+                    hint="Để trống nếu chưa dạy buổi đầu (0 buổi)."
+                  >
+                    <input
+                      id="verified-start-date"
+                      type="date"
+                      value={verifiedStartDate}
+                      onChange={(e) => setVerifiedStartDate(e.target.value)}
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                    />
+                  </FormField>
+                </div>
+              ) : null}
+
+              {((caseKind === "ticket" && action === "approve_refund") ||
+                (caseKind === "payment_exception" && action === "refund_unapplied_transfer")) ? (
+                <FormField
+                  id="approved-refund-vnd"
+                  label="Số tiền duyệt hoàn (VNĐ)"
+                  hint={roundedPreview != null ? `Làm tròn bội 1.000 ₫: ${formatVnd(roundedPreview)}` : undefined}
+                >
+                  <input
+                    id="approved-refund-vnd"
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={approvedRefundVnd}
+                    onChange={(e) => setApprovedRefundVnd(e.target.value)}
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  />
+                </FormField>
+              ) : null}
+
+              {((caseKind === "ticket" && action === "reopen_recruitment") ||
+                (caseKind === "payment_exception" && action === "reinstate_with_learner_consent")) ? (
+                <label className="flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[14px] text-[var(--ink)]">
+                  <input
+                    type="checkbox"
+                    checked={learnerConsent}
+                    onChange={(e) => setLearnerConsent(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>
+                    Tôi xác nhận đã liên hệ và nhận được sự đồng ý rõ ràng từ người học trước khi mở lại tuyển hoặc phục hồi
+                    lớp (ứng viên dự phòng chỉ khôi phục khi được người học xác nhận).
+                  </span>
+                </label>
+              ) : null}
+
+              <FormField
+                id="participant-reason"
+                label="Lý do hiển thị cho gia sư và người học"
+                required
+                hint="Tối thiểu 10 ký tự. Không ghi thông tin nhạy cảm nội bộ tại đây."
+              >
+                <textarea
+                  id="participant-reason"
+                  rows={4}
+                  value={participantReason}
+                  onChange={(e) => setParticipantReason(e.target.value)}
+                  placeholder="Nêu rõ căn cứ xác minh, kết quả đối chiếu và bước tiếp theo cho hai bên..."
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)]"
+                />
+              </FormField>
+
+              <FormField id="internal-note" label="Ghi chú nội bộ (chỉ quản trị viên xem)">
+                <textarea
+                  id="internal-note"
+                  rows={2}
+                  value={internalNote}
+                  onChange={(e) => setInternalNote(e.target.value)}
+                  placeholder="Ghi nhận cuộc gọi hoặc chi tiết kiểm tra chéo (tùy chọn)..."
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)]"
+                />
+              </FormField>
+
+              <Button type="submit" variant="primary" disabled={submitting} className="submit-action w-full">
+                {submitting ? "Đang lưu quyết định..." : "Ban hành quyết định thẩm định"}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </div>
+
+      {payoutModal ? (
+        <ManualPayoutModal
+          payoutKind={payoutModal.payoutKind}
+          payoutId={payoutModal.payoutId}
+          amountVnd={payoutModal.amountVnd}
+          destinationLabel={payoutModal.destinationLabel}
+          onClose={() => setPayoutModal(null)}
+          onCompleted={() => {
+            setPayoutModal(null);
+            void loadDetail();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
