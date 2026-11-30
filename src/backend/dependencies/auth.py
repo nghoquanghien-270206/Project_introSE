@@ -1,9 +1,8 @@
 from dataclasses import dataclass, field
 from typing import Annotated
-from uuid import UUID
 
 import httpx
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 
@@ -30,8 +29,10 @@ def unavailable() -> HTTPException:
 
 async def get_auth_context(
     request: Request,
+    response: Response,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> AuthContext:
+    response.headers["Cache-Control"] = "private, no-store"
     if not credentials or credentials.scheme.lower() != "bearer":
         raise unauthorized()
 
@@ -79,3 +80,49 @@ async def get_current_user(context: Authenticated) -> CurrentUser:
 
 
 CurrentAccount = Annotated[CurrentUser, Depends(get_current_user)]
+
+
+async def require_verified_tutor_context(context: Authenticated, request: Request) -> AuthContext:
+    """Enforce verified Tutor in Tutor Mode (is_tutor=true, active_role='tutor', tutor_profiles.verification_status='verified')."""
+    if not context.user.is_tutor:
+        raise HTTPException(403, "Yêu cầu tài khoản gia sư đã được xác minh.")
+    if context.user.active_role != "tutor":
+        raise HTTPException(403, "Vui lòng chuyển sang chế độ Gia sư để thao tác.")
+
+    client: httpx.AsyncClient = request.app.state.supabase
+    try:
+        res = await client.get(
+            "/rest/v1/tutor_profiles",
+            headers={"Authorization": f"Bearer {context.access_token}"},
+            params={"account_id": f"eq.{context.user.id}", "select": "verification_status", "limit": "1"},
+        )
+        if res.status_code == 401:
+            raise unauthorized()
+        if not res.is_success:
+            raise unavailable()
+        rows = res.json()
+        if (not isinstance(rows, list) or not rows or not isinstance(rows[0], dict)
+                or rows[0].get("verification_status") != "verified"):
+            raise HTTPException(403, "Hồ sơ gia sư hiện chưa ở trạng thái đã xác minh.")
+    except (httpx.RequestError, ValueError) as error:
+        raise unavailable() from error
+    return context
+
+
+async def require_learner_context(context: Authenticated) -> AuthContext:
+    """Enforce active Learner Mode (active_role='learner')."""
+    if context.user.active_role != "learner":
+        raise HTTPException(403, "Vui lòng chuyển sang chế độ Người học để thực hiện.")
+    return context
+
+
+async def require_admin_context(context: Authenticated) -> AuthContext:
+    """Enforce verified Administrator User-JWT privileges (is_admin=true)."""
+    if not context.user.is_admin:
+        raise HTTPException(403, "Chỉ quản trị viên mới có quyền truy cập.")
+    return context
+
+
+VerifiedTutorAccount = Annotated[AuthContext, Depends(require_verified_tutor_context)]
+LearnerAccount = Annotated[AuthContext, Depends(require_learner_context)]
+AdminAccount = Annotated[AuthContext, Depends(require_admin_context)]

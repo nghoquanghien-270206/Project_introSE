@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/context/AuthContext";
 import { Header } from "@/components/navigation/Header";
+import { ToastProvider } from "@/components/ui/ToastHost";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,14 +17,19 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body className="min-h-screen flex flex-col bg-paper text-ink">
+        <a className="skip" href="#main">
+          Chuyển đến nội dung chính
+        </a>
         <AuthProvider>
-          <Header />
-          <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6">
-            {children}
-          </main>
-          <footer className="py-6 border-t border-gold-line text-center text-xs text-muted">
-            © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
-          </footer>
+          <ToastProvider>
+            <Header />
+            <main id="main" tabIndex={-1} className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 focus:outline-none">
+              {children}
+            </main>
+            <footer className="py-6 border-t border-gold-line text-center text-xs text-muted">
+              © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
+            </footer>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

@@ -10,6 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from routers.auth import router as auth_router
 from routers.tutor_profiles import router as tutor_profiles_router
+from routers.bookings import router as bookings_router
+from routers.transactions import router as transactions_router
+from routers.payments import router as payments_router
+from routers.support import router as support_router
+from routers.admin_disputes import router as admin_disputes_router
+from routers.internal_jobs import router as internal_jobs_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -71,3 +77,9 @@ app.add_middleware(
 # Feature Routers
 app.include_router(auth_router)
 app.include_router(tutor_profiles_router)
+app.include_router(bookings_router)
+app.include_router(transactions_router)
+app.include_router(payments_router)
+app.include_router(support_router)
+app.include_router(admin_disputes_router)
+app.include_router(internal_jobs_router)

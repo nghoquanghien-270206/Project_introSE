@@ -19,7 +19,11 @@ python -m uvicorn main:app --reload
 
 ## Integration for Tutor Profile, Tuition Requests and Booking
 
-Frontend modules use `GET /api/auth/me` with the Supabase access token in the `Authorization: Bearer <access_token>` header. It returns `id`, account details, eligibility flags and `active_role`. Treat 401 as a missing, invalid or unverified session, 409 as a missing profile and 503 as a provider outage. Keep tokens out of local logs. A frontend hook can wrap this endpoint after the shared session client is available.
+## Managing and insurance endpoints
+
+The current User-JWT routes are `/api/transactions`, `/api/bookings`, `/api/support`, `/api/payments` and `/api/admin`; internal worker routes require the configured cron secret. `POST /api/transactions/{engagement_id}/insurance/claim` derives financial snapshots from the owned engagement and settled ledger; Admin decisions and manual payout completion are separate actions. Follow `../specs/004-bookings-insurance/quickstart.md` for migration order and verification. No live provider receipt is simulated as a completed payment.
+
+Run from `src/`: `python -m unittest discover -s backend/tests -t backend -v`.
 
 In FastAPI, use the shared dependency in a protected endpoint:
 

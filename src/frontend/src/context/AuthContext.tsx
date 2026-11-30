@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { bumpApiSessionGeneration } from "@/lib/apiClient";
 import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = Boolean(profile?.is_admin);
 
   const fetchProfile = useCallback(async (sessionUser: any, token: string) => {
-    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; accountId.current = sessionUser.id; }
+    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; bumpApiSessionGeneration(); accountId.current = sessionUser.id; }
     const generation = sessionGeneration.current;
     try {
       const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
@@ -240,7 +241,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(session.user);
         await fetchProfile(session.user, session.access_token);
       } else {
-        sessionGeneration.current++;
+        sessionGeneration.current++; bumpApiSessionGeneration();
         accountId.current = null;
         setUser(null);
         setProfile(null);
@@ -640,7 +641,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } finally {
-      sessionGeneration.current++;
+      sessionGeneration.current++; bumpApiSessionGeneration();
       accountId.current = null;
       setUser(null);
       setProfile(null);
