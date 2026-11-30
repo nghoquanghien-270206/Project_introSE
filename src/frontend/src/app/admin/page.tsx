@@ -4,14 +4,20 @@ import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { AdminDisputeQueue } from "@/components/admin/disputes/AdminDisputeQueue";
+import { AdminVerificationPortal } from "@/components/tutors/AdminVerificationPortal";
 
 function AdminContent() {
   const view = useSearchParams().get("view") || "disputes";
-  // Reserved for the Tutor verification module (PR #68). Never mount Insurance here.
-  if (view !== "disputes" && view !== "transactions") {
-    return <section className="form-shell py-8"><h1 className="text-2xl font-bold">Quản trị xác minh gia sư</h1></section>;
+
+  if (view === "disputes" || view === "transactions") {
+    return <AdminDisputeQueue key={view} />;
   }
-  return <AdminDisputeQueue key={view} />;
+
+  return (
+    <main className="mx-auto min-h-[calc(100vh-76px)] max-w-[1200px] px-4 py-8 sm:px-6">
+      <AdminVerificationPortal />
+    </main>
+  );
 }
 
 export default function AdminPage() {

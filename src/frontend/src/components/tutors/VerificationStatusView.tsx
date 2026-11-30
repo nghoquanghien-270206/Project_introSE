@@ -1,0 +1,352 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { getVerificationStatus } from "@/lib/tutors/api";
+import {
+  APPLICANT_GROUP_LABELS,
+  CREDENTIAL_CATEGORY_LABELS,
+  GRADE_LEVEL_LABELS,
+  TEACHING_FORMAT_LABELS,
+  formatDateTimeVn,
+  formatGenderLabel,
+  type ApplicationRecord,
+  type RevisionRecord,
+  type VerificationStatusResponse,
+} from "@/lib/tutors/types";
+import { Eye, FileText, RotateCcw } from "lucide-react";
+import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
+import { StatusBadge, TutorSkeleton } from "./StatusBadge";
+import "./tutor-motion.css";
+
+function mapStatusBadge(status: "pending" | "approved" | "rejected", isRevision = false) {
+  if (status === "approved") {
+    return <StatusBadge tone="approved" label="Đã xác minh" />;
+  }
+  if (status === "rejected") {
+    return (
+      <StatusBadge
+        tone="rejected"
+        label={isRevision ? "Bản cập nhật bị từ chối" : "Bị từ chối"}
+      />
+    );
+  }
+  return <StatusBadge tone="pending" label={isRevision ? "Đang chờ duyệt" : "Chờ xét duyệt"} />;
+}
+
+export function VerificationStatusView() {
+  const [data, setData] = useState<VerificationStatusResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showAppReceipt, setShowAppReceipt] = useState(false);
+  const [showRevReceipt, setShowRevReceipt] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getVerificationStatus();
+      setData(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-[820px] space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
+        <TutorSkeleton className="h-10 w-60" />
+        <TutorSkeleton className="h-44 w-full" />
+        <TutorSkeleton className="h-36 w-full" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div
+        role="alert"
+        className="mx-auto max-w-[720px] rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
+      >
+        <h1 className="text-[24px] font-bold text-[var(--ink)]">Trạng thái xác minh</h1>
+        <p className="text-[16px] text-[var(--error)]">
+          {error || "Không thể tải thông tin xác minh. Vui lòng thử lại."}
+        </p>
+        <button type="button" onClick={() => void load()} className="shared-button tutor-btn-press">
+          <RotateCcw size={16} aria-hidden="true" />
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+
+  const app: ApplicationRecord | null = data.current_verification;
+  const rev: RevisionRecord | null = data.update_revision;
+
+  return (
+    <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
+      <div className="space-y-1">
+        <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+          Trạng thái xác minh
+        </h1>
+        <p className="text-[14px] text-[var(--muted)]">
+          Theo dõi riêng biệt kết quả xác minh hiện tại và tiến độ yêu cầu cập nhật hồ sơ.
+        </p>
+      </div>
+
+      {!data.has_application && !data.is_verified_tutor ? (
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+            <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
+          </div>
+          <p className="text-[16px] text-[var(--muted)]">
+            Bạn chưa gửi hồ sơ đăng ký làm gia sư. Hoàn thành 5 bước thông tin và giấy tờ để được xét duyệt.
+          </p>
+          <Link href="/tutors/register" className="shared-button tutor-btn-press">
+            Đăng ký làm gia sư
+          </Link>
+        </section>
+      ) : (
+        <>
+          {/* Section 1: Xác minh hiện tại */}
+          <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+                {app && (
+                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                    Mã hồ sơ: {app.application_code} · Gửi lúc {formatDateTimeVn(app.created_at)}
+                  </p>
+                )}
+              </div>
+              {data.is_verified_tutor ? (
+                <StatusBadge tone="approved" label="Đã xác minh" />
+              ) : app ? (
+                mapStatusBadge(app.status, false)
+              ) : (
+                <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
+              )}
+            </div>
+
+            {app?.status === "pending" && !data.is_verified_tutor && (
+              <p className="text-[16px] text-[var(--muted)]">
+                Bước tiếp theo: <strong>Quản trị viên</strong> đang đối chiếu CCCD và giấy tờ học vấn/chuyên môn của bạn.
+              </p>
+            )}
+
+            {data.is_verified_tutor && (
+              <p className="text-[16px] text-[var(--muted)]">
+                Tài khoản đã được xác minh gia sư
+                {data.tutor_profile?.verified_at
+                  ? ` vào ${formatDateTimeVn(data.tutor_profile.verified_at)}`
+                  : ""}
+                . Bạn có thể chuyển sang chế độ Gia sư trên thanh điều hướng để quản lý hồ sơ và lịch dạy.
+              </p>
+            )}
+
+            {app?.status === "rejected" && !data.is_verified_tutor && (
+              <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2">
+                <p className="text-[14px] font-bold text-[var(--error)]">
+                  Lý do từ chối {app.reviewed_at ? `(${formatDateTimeVn(app.reviewed_at)})` : ""}
+                </p>
+                <p className="text-[16px] text-[var(--ink)]">
+                  {app.rejection_feedback || "Chưa có phản hồi chi tiết."}
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-3">
+              {app && (
+                <button
+                  type="button"
+                  onClick={() => setShowAppReceipt((v) => !v)}
+                  className="shared-button secondary tutor-btn-press"
+                >
+                  <FileText size={16} aria-hidden="true" />
+                  {showAppReceipt ? "Ẩn hồ sơ đã gửi" : "Xem hồ sơ đã gửi"}
+                </button>
+              )}
+              {app?.status === "rejected" && !data.is_verified_tutor && (
+                <Link href="/tutors/register" className="shared-button tutor-btn-press">
+                  Chỉnh sửa và gửi lại
+                </Link>
+              )}
+              {data.is_verified_tutor && (
+                <Link href="/tutor/profile" className="shared-button tutor-btn-press">
+                  Quản lý hồ sơ gia sư
+                </Link>
+              )}
+            </div>
+
+            {showAppReceipt && app && (
+              <div className="tutor-item-enter rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-3 text-[14px]">
+                <p className="font-bold text-[var(--ink)]">
+                  Bản ghi hồ sơ đã gửi (tách biệt với hồ sơ công khai hiện tại)
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <p><strong>Họ tên CCCD:</strong> {app.declared_full_name}</p>
+                  <p><strong>Giới tính:</strong> {formatGenderLabel(app.gender)}</p>
+                  <p><strong>Liên hệ:</strong> {app.application_phone} · {app.application_email}</p>
+                  <p><strong>Nhóm ứng viên:</strong> {APPLICANT_GROUP_LABELS[app.applicant_group]}</p>
+                  <p><strong>Đơn vị:</strong> {app.institution}</p>
+                </div>
+                <p><strong>Môn dạy:</strong> {app.proposed_subjects.join(", ")}</p>
+                <p>
+                  <strong>Khối lớp:</strong>{" "}
+                  {app.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                </p>
+                <p>
+                  <strong>Hình thức:</strong>{" "}
+                  {app.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}
+                  {app.teaching_areas.length > 0 ? ` · Khu vực: ${app.teaching_areas.join(", ")}` : ""}
+                </p>
+                {app.has_experience && (
+                  <p>
+                    <strong>Kinh nghiệm:</strong> {app.experience_workplace} ({app.experience_period})
+                  </p>
+                )}
+                <div className="space-y-1.5 pt-1">
+                  <p className="font-bold">Tài liệu đính kèm:</p>
+                  {app.credentials.map((cred) => (
+                    <div
+                      key={cred.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                    >
+                      <span className="truncate">
+                        {CREDENTIAL_CATEGORY_LABELS[cred.category]} — {cred.file_name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewTarget({
+                            id: cred.id,
+                            file_name: cred.file_name,
+                            mime_type: cred.mime_type,
+                          })
+                        }
+                        className="shared-button ghost px-2.5 text-[14px]"
+                      >
+                        <Eye size={15} aria-hidden="true" />
+                        Xem
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Section 2: Yêu cầu cập nhật (only when revision exists) */}
+          {rev && (
+            <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-[20px] font-bold text-[var(--ink)]">Yêu cầu cập nhật</h2>
+                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                    Phiên bản #{rev.review_version} · Gửi lúc {formatDateTimeVn(rev.created_at)}
+                  </p>
+                </div>
+                {mapStatusBadge(rev.status, true)}
+              </div>
+
+              {rev.status === "pending" && (
+                <p className="text-[16px] text-[var(--muted)]">
+                  Bản cập nhật đang chờ quản trị viên xét duyệt. Trạng thái <strong>Đã xác minh</strong> và nội dung công khai đã duyệt hiện tại vẫn giữ nguyên hiệu lực.
+                </p>
+              )}
+
+              {rev.status === "rejected" && (
+                <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2">
+                  <p className="text-[14px] font-bold text-[var(--error)]">
+                    Lý do từ chối cập nhật {rev.reviewed_at ? `(${formatDateTimeVn(rev.reviewed_at)})` : ""}
+                  </p>
+                  <p className="text-[16px] text-[var(--ink)]">
+                    {rev.rejection_feedback || "Chưa có phản hồi chi tiết."}
+                  </p>
+                </div>
+              )}
+
+              {rev.status === "approved" && (
+                <p className="text-[16px] text-[var(--muted)]">
+                  Bản cập nhật đã được phê duyệt{rev.reviewed_at ? ` vào ${formatDateTimeVn(rev.reviewed_at)}` : ""} và đã áp dụng lên hồ sơ công khai.
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowRevReceipt((v) => !v)}
+                  className="shared-button secondary tutor-btn-press"
+                >
+                  <FileText size={16} aria-hidden="true" />
+                  {showRevReceipt ? "Ẩn hồ sơ cập nhật" : "Xem hồ sơ cập nhật"}
+                </button>
+                {(rev.status === "pending" || rev.status === "rejected") && (
+                  <Link href="/tutor/profile" className="shared-button tutor-btn-press">
+                    Chỉnh sửa bản cập nhật
+                  </Link>
+                )}
+              </div>
+
+              {showRevReceipt && (
+                <div className="tutor-item-enter rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2 text-[14px]">
+                  <p className="font-bold text-[var(--ink)]">Nội dung bản cập nhật đã ghi nhận</p>
+                  {rev.proposed_applicant_group && (
+                    <p><strong>Nhóm đề xuất:</strong> {APPLICANT_GROUP_LABELS[rev.proposed_applicant_group]}</p>
+                  )}
+                  <p><strong>Môn dạy đề xuất:</strong> {rev.proposed_subjects.join(", ")}</p>
+                  <p>
+                    <strong>Khối lớp đề xuất:</strong>{" "}
+                    {rev.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                  </p>
+                  <p><strong>Giới thiệu đề xuất:</strong> {rev.proposed_bio}</p>
+                  <p><strong>Phương pháp đề xuất:</strong> {rev.proposed_teaching_methods}</p>
+                  {rev.proposed_strengths && <p><strong>Điểm mạnh đề xuất:</strong> {rev.proposed_strengths}</p>}
+                  {rev.credentials.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="font-bold">Minh chứng đính kèm bản cập nhật:</p>
+                      {rev.credentials.map((cred) => (
+                        <div
+                          key={cred.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                        >
+                          <span className="truncate">
+                            {CREDENTIAL_CATEGORY_LABELS[cred.category]} — {cred.file_name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewTarget({
+                                id: cred.id,
+                                file_name: cred.file_name,
+                                mime_type: cred.mime_type,
+                              })
+                            }
+                            className="shared-button ghost px-2.5 text-[14px]"
+                          >
+                            <Eye size={15} aria-hidden="true" />
+                            Xem
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      )}
+
+      <CredentialPreviewDialog target={previewTarget} onClose={() => setPreviewTarget(null)} />
+    </div>
+  );
+}

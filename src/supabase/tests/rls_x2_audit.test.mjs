@@ -1,7 +1,7 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays the committed migration chain on a real PostgreSQL engine (PGlite) and executes real
+ * Replays all 11 committed migrations on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
  * and `SET LOCAL ROLE service_role` across all 24 public tables, 3 security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
@@ -31,7 +31,9 @@ const MIGRATION_FILES = [
   "20261126092000_create_insurance_and_notifications_foundation.sql",
   "20261128090000_harden_x2_rls_policies.sql",
   "20261129090000_increase_avatar_bucket_limit_10mb.sql",
+  "20261129100000_tutor_workflow_helpers_gender_and_guard.sql",
   "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
+  "20261130100000_deprecate_tutor_desired_hourly_rate.sql",
 ];
 
 const ACTORS = {
@@ -108,7 +110,8 @@ async function bootstrapDatabase(migrationFiles = MIGRATION_FILES) {
     create table storage.objects (
       id uuid primary key default gen_random_uuid(),
       bucket_id text references storage.buckets(id),
-      name text not null
+      name text not null,
+      metadata jsonb
     );
     alter table storage.objects enable row level security;
     grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
@@ -411,14 +414,19 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         [ACTORS.applicant],
       ),
     );
-    const rejAppCred = await asRole(db, "authenticated", ACTORS.applicant, () =>
-      db.query(
+    const rejAppCredPath = `${ACTORS.applicant}/app_cccd.png`;
+    const rejAppCred = await asRole(db, "authenticated", ACTORS.applicant, async () => {
+      await db.query(
+        "insert into storage.objects (bucket_id, name, metadata) values ('tutor-credentials', $1, $2::jsonb)",
+        [rejAppCredPath, JSON.stringify({ size: 1024, mimetype: "image/png" })],
+      );
+      return db.query(
         `insert into public.tutor_credentials (
           account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
         ) values ($1, $2, 'cccd_front', 'app_cccd.png', 'image/png', 1024, $3) returning id`,
-        [ACTORS.applicant, rejAppRes.rows[0].id, `${ACTORS.applicant}/app_cccd.png`],
-      ),
-    );
+        [ACTORS.applicant, rejAppRes.rows[0].id, rejAppCredPath],
+      );
+    });
     await expectDenied(
       db,
       "authenticated",
@@ -653,15 +661,20 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         [state.tutorProfileId, ACTORS.tutor],
       ),
     );
-    const rev2Cred = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query(
+    const rev2CredPath = `${ACTORS.tutor}/phys_v2.pdf`;
+    const rev2Cred = await asRole(db, "authenticated", ACTORS.tutor, async () => {
+      await db.query(
+        "insert into storage.objects (bucket_id, name, metadata) values ('tutor-credentials', $1, $2::jsonb)",
+        [rev2CredPath, JSON.stringify({ size: 2048, mimetype: "application/pdf" })],
+      );
+      return db.query(
         `insert into public.tutor_credentials (
           account_id, revision_id, category, target_subjects, file_name, mime_type, file_size_bytes, storage_path
         ) values ($1, $2, 'new_subject_proof', array['Vat ly'], 'phys_v2.pdf', 'application/pdf', 2048, $3)
         returning id`,
-        [ACTORS.tutor, rev2Res.rows[0].id, `${ACTORS.tutor}/phys_v2.pdf`],
-      ),
-    );
+        [ACTORS.tutor, rev2Res.rows[0].id, rev2CredPath],
+      );
+    });
     await asRole(db, "authenticated", ACTORS.admin, () =>
       db.query("select public.approve_tutor_profile_revision($1, 2, gen_random_uuid())", [rev2Res.rows[0].id]),
     );

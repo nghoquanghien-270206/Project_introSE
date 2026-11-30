@@ -4,7 +4,7 @@ Use `YYYYMMDDHHMMSS_description.sql` with a unique UTC timestamp and a short low
 
 Migrations run strictly in ascending timestamp order. A migration that references a table must come after the migration that creates it.
 
-## Shared Migration Order (X1 & X2 Baseline + Insurance - 9 SQL Files in This Branch)
+## Shared Migration Order (X1, X2, Tutor Workflow & Insurance - 11 Migrations)
 
 1. `20261116090000_create_account_profiles.sql` - Auth core (`public.profiles`, `provision_account_profile`, `public.public_tutor_identities`).
 2. `20261123180000_fix_account_profiles_and_storage.sql` - Auth profile fixes, OAuth metadata trigger sync, and public `avatars` bucket.
@@ -14,9 +14,10 @@ Migrations run strictly in ascending timestamp order. A migration that reference
 6. `20261126092000_create_insurance_and_notifications_foundation.sql` - Managing & 30-day insurance tables (11 tables with `ON DELETE RESTRICT`, composite FKs, immutable decisions/completed payouts, and anti-double-payout guards), shared `email_notifications` (`X5`), private `insurance-evidence` bucket, `get_released_engagement_contact` RPC, and `public.tutor_schedule_overview` (`UC-11`) view.
 7. `20261128090000_harden_x2_rls_policies.sql` - X2 RLS & access-control hardening across all 24 tables, 3 buckets, and Admin User-JWT paths (pending-parent credential guards, Dual-Role `active_role = 'tutor'` isolation, suspension sync, Tutor-only brokerage/refund visibility, active-ticket evidence lock, cancelled-engagement contact cutoff, and server-side `avatars` size/MIME limits).
 8. `20261129090000_increase_avatar_bucket_limit_10mb.sql` - Raises `avatars` bucket server-side `file_size_limit` from 2 MB to 10 MB while keeping `image/png` and `image/jpeg` MIME enforcement.
-9. `20261129100000_tutor_workflow_helpers_gender_and_guard.sql` - Integration dependency supplied by PR #68; not included in this branch.
+9. `20261129100000_tutor_workflow_helpers_gender_and_guard.sql` - Tutor workflow ACID RPCs (`submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials`), DB-level `BEFORE INSERT` credential Storage existence/metadata guard (`verify_tutor_credential_storage_object`), X2-aligned unreferenced-only Storage `DELETE` & pending credential soft-deactivation, and public `approved_gender` column/view/sync triggers (preserving X2 Admin RPCs untouched).
 10. `20261129110000_extend_insurance_for_prestart_and_rpcs.sql` - Managing & Insurance PA4 extensions: pre-start `19-A1` claims (`NULL` start/coverage dates, `sessions_taught = 0`), single submitted schedule report lock (`17a-A6`), `payment_exception_dispositions` (`18-A6` / `18-A10`), `recruitment_paused_at` (`FR-013`) & selective `closed_by_assignment_id` reopen (`22-A5`), complete UUID `operation_id` idempotency keys, and atomic `SECURITY DEFINER` RPCs.
+11. `20261130100000_deprecate_tutor_desired_hourly_rate.sql` - PA4 PR #76 Tutor alignment (`expand -> contract` phase): drops `NOT NULL` on `tutor_applications.proposed_hourly_rate_vnd` and `tutor_profiles.hourly_rate_vnd`, removes `hourly_rate_vnd` from `public.public_tutors`, and updates `submit_tutor_application` and `save_tutor_profile_changes` RPCs to omit desired hourly tuition while preserving X1/X2 compatibility.
 
 For the full ERD, cross-module enum contract, conflict resolution decisions, and replay verification log, see [X1 Shared Database Schema](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md) and [X2 RLS & Access Control Audit](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md).
 
-Migration 9 is reserved for the Tutor schema changes in PR #68 and is not yet present in this branch. The Insurance extension is Migration 10 in the coordinated integration order; verify the PR #68 migration timestamp precedes `20261129110000` when integrating. This branch adds only that one Insurance migration; no hosted database was changed.
+Migration 9 (`20261129100000`), Migration 10 (`20261129110000`), and Migration 11 (`20261130100000`) run strictly in ascending timestamp order. No hosted database was changed.
