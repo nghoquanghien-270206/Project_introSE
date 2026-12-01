@@ -53,7 +53,8 @@ flowchart TB
     WebApp -->|"HTTPS / JSON REST<br/>(Bearer User-JWT)"| BackendAPI
     WebApp -->|"HTTPS / GoTrue API<br/>(Anon Key + PKCE Cookies)"| SupaAuth
     WebApp -->|"HTTPS / Storage REST<br/>(User-JWT: avatars & insurance-evidence)"| SupaStorage
-    WebApp -.->|"HTTPS / PostgREST Fallback<br/>(User-JWT + RLS: profiles read/role switch)"| SupaDB
+    WebApp -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin)"| SupaDB
+    WebApp -.->|"HTTPS / PostgREST Fallback<br/>(AuthContext: profile read & role switch)"| SupaDB
 
     %% BackendAPI -> Supabase
     BackendAPI -->|"HTTPS / GoTrue /auth/v1/user<br/>(Verify User-JWT & email_confirmed_at)"| SupaAuth
@@ -62,7 +63,8 @@ flowchart TB
 
     %% External System Connections
     SupaAuth <-->|"HTTPS / OAuth 2.0 PKCE"| GoogleOAuth
-    BackendAPI -->|"HTTPS / REST<br/>(QR generation & transfer lookup)"| PaymentGW
+    WebApp -->|"HTTPS GET<br/>(VietQR image via img.vietqr.io in live mode)"| PaymentGW
+    BackendAPI -->|"HTTPS / REST<br/>(Transfer reconciliation lookup)"| PaymentGW
     PaymentGW -->|"HTTPS Webhook POST<br/>(Apikey / Bearer / HMAC-SHA256)"| BackendAPI
     BackendAPI -->|"HTTPS REST (Resend) or SMTP+STARTTLS<br/>(X5 transactional emails)"| EmailSvc
     Cron -->|"HTTPS POST /api/internal/jobs/*<br/>(X-Cron-Secret header)"| BackendAPI
@@ -87,7 +89,7 @@ flowchart TB
 | External System | Protocol & Direction | Auth / Security Mechanism | Current Runtime State on `main` (`c2f1c8b`) | Code Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | **Google OAuth 2.0** | `Supabase Auth <-> Google` (HTTPS / OAuth 2.0 PKCE) | OAuth Client ID/Secret configured in Supabase Dashboard; PKCE code exchanged server-side at `/auth/callback` | **Active in Code** *(requires Google Provider credentials in Supabase Dashboard)* | [GoogleButton.tsx](../../../src/frontend/src/components/ui/GoogleButton.tsx), [route.ts](../../../src/frontend/src/app/auth/callback/route.ts) |
-| **SePay / VietQR Payment Gateway** | Outbound `Backend -> Gateway` (HTTPS REST QR/lookup) & Inbound `Gateway -> Backend` (`POST /api/payments/webhooks/{provider}`) | `PAYMENT_WEBHOOK_SECRET` via `Apikey` / `Bearer` / `HMAC-SHA256` (`hmac.compare_digest`); default fallback blocked in `staging` & `production` | **Code Ready** *(defaults to `PAYMENT_PROVIDER_MODE=sandbox` in dev; live `sepay`/`vietqr` activated via env vars)* | [payment_provider.py](../../../src/backend/services/payment_provider.py), [payments.py](../../../src/backend/routers/payments.py) |
+| **SePay / VietQR Payment Gateway** | `WebApp/Browser -> img.vietqr.io` (HTTPS GET QR image in live mode); `Backend -> Gateway` (HTTPS REST transfer lookup); `Gateway -> Backend` (`POST /api/payments/webhooks/{provider}`) | `PAYMENT_WEBHOOK_SECRET` via `Apikey` / `Bearer` / `HMAC-SHA256` (`hmac.compare_digest`); default fallback blocked in `staging` & `production` | **Code Ready** *(defaults to `PAYMENT_PROVIDER_MODE=sandbox` in dev; live `sepay`/`vietqr` activated via env vars)* | [payment_provider.py](../../../src/backend/services/payment_provider.py), [payments.py](../../../src/backend/routers/payments.py), [VietQrPaymentView.tsx](../../../src/frontend/src/components/transactions/VietQrPaymentView.tsx) |
 | **Resend / SMTP Email Service** | Outbound `Backend -> Resend` (HTTPS REST) or `Backend -> SMTP` (`SMTP + STARTTLS`) | `RESEND_API_KEY` (Bearer) or `SMTP_USER` / `SMTP_PASSWORD`; deduplicated via `public.email_notifications` | **Code Ready** *(defaults to `EMAIL_PROVIDER=disabled` in dev; activated via env vars)* | [notifications.py](../../../src/backend/services/notifications.py), [.env.example](../../../src/backend/.env.example) |
 | **External Scheduler / Cron** | Inbound `Scheduler -> Backend` (`POST /api/internal/jobs/deadline-sweep`, `POST /api/internal/jobs/notifications-dispatch`) | `X-Cron-Secret` header verified with `hmac.compare_digest`; default fallback blocked in `staging` & `production` | **Code Ready** *(endpoint implemented; external cron trigger configured at staging deployment `D1`)* | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py) |
 
@@ -98,4 +100,4 @@ flowchart TB
 1. **No Direct SQL Connections from Application Containers:** Both Next.js and FastAPI communicate with Supabase strictly over **HTTPS** (GoTrue `/auth/v1/*`, PostgREST `/rest/v1/*`, and Storage `/storage/v1/*`), keeping the architecture stateless and serverless-friendly.
 2. **Default User-JWT + RLS Path:** All ordinary user and Admin CRUD flows forward the caller's Supabase Bearer JWT (`Authorization: Bearer <token>`) to PostgREST so PostgreSQL RLS policies enforce ownership, Dual-Role isolation (`active_role = 'learner' | 'tutor'`), and Admin privileges (`is_admin = true`).
 3. **Strictly Isolated `service_role` Boundary:** `SUPABASE_SERVICE_ROLE_KEY` exists **only** inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) on the Backend API container and is restricted to 4 privileged server-side tasks: inbound payment webhooks, deadline/reconciliation sweeps, X5 email outbox dispatch, and generating short-lived (`120s`) Signed URLs for private `insurance-evidence` objects *after* User-JWT RLS verification.
-4. **Resilient Auth Fallback:** [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx) prefers FastAPI (`/api/auth/me`, `PATCH /api/account/role`) and falls back to direct Supabase PostgREST reads/role updates **only** on network/reachability errors, while PostgreSQL `CHECK` constraints (`profiles_authorized_role`) and RLS enforce the exact same authorization rules.
+4. **Resilient Auth Fallback:** [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx) prefers FastAPI (`/api/auth/me`, `PATCH /api/account/role`) with distinct fallback semantics: `fetchProfile()` falls back to a direct Supabase PostgREST `profiles` read when `/api/auth/me` fails on a network error or returns a non-2xx HTTP status; by contrast, `executeRoleSwitch()` in [accountMutation.ts](../../../src/frontend/src/lib/accountMutation.ts) returns the Backend error directly on non-2xx HTTP responses (`401`/`403`/`5xx`) and falls back to a direct Supabase PostgREST `profiles` update **only** in the `catch` block when the Backend is unreachable (with PostgreSQL `CHECK` constraint `profiles_authorized_role` and RLS enforcing the exact same authorization rules).
