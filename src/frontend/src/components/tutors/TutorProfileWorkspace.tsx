@@ -89,7 +89,6 @@ export function TutorProfileWorkspace() {
 
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
-  const [aiCvDialogOpen, setAiCvDialogOpen] = useState(false);
   const [supplementing, setSupplementing] = useState(false);
   const [supplementFiles, setSupplementFiles] = useState<UploadedFileItem[]>([]);
 
@@ -459,7 +458,7 @@ export function TutorProfileWorkspace() {
             <button
               type="button"
               data-feature-slot="ai-tutor-cv"
-              onClick={() => setAiCvDialogOpen(true)}
+              onClick={() => router.push("/tutor/ai-cv")}
               className="shared-button secondary tutor-btn-press"
             >
               <Sparkles size={16} aria-hidden="true" />
@@ -952,25 +951,6 @@ export function TutorProfileWorkspace() {
       ) : null}
 
       <CredentialPreviewDialog target={previewTarget} onClose={() => setPreviewTarget(null)} />
-      {aiCvDialogOpen && (
-        <Dialog title="Tạo CV bằng AI" onClose={() => setAiCvDialogOpen(false)}>
-          <div className="space-y-4">
-            <p className="text-[15px] leading-relaxed text-[var(--muted)]">
-              Tính năng hỗ trợ tạo CV gia sư bằng AI sẽ được kết nối tại đây sau khi hoàn tất tích
-              hợp phân hệ tương ứng. Hồ sơ hiện tại của bạn vẫn được giữ nguyên.
-            </p>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setAiCvDialogOpen(false)}
-                className="shared-button tutor-btn-press"
-              >
-                Quay lại hồ sơ
-              </button>
-            </div>
-          </div>
-        </Dialog>
-      )}
       <UnsavedChangesDialog
         open={discardConfirmOpen}
         onContinueEditing={() => setDiscardConfirmOpen(false)}

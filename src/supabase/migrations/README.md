@@ -21,3 +21,7 @@ Migrations run strictly in ascending timestamp order. A migration that reference
 For the full ERD, cross-module enum contract, conflict resolution decisions, and replay verification log, see [X1 Shared Database Schema](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md) and [X2 RLS & Access Control Audit](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md).
 
 Migration 9 (`20261129100000`), Migration 10 (`20261129110000`), and Migration 11 (`20261130100000`) run strictly in ascending timestamp order. No hosted database was changed.
+
+## CV generation quota
+
+Apply `20261201090000_limit_tutor_cv_generations.sql` after the existing Tutor/Insurance migrations. It reserves up to three provider attempts per account using an advisory transaction lock and the existing CV audit table. Each attempt receives one unused layout. Failed/time-out attempts consume a slot; no implicit reset is provided. Historical rows without `three-templates-v1` are excluded. This migration has been tested in isolated PGlite and has not been applied to shared Supabase by this implementation.

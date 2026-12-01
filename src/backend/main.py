@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from routers.tutor_cv import router as tutor_cv_router
 from routers.auth import router as auth_router
 from routers.tutor_profiles import router as tutor_profiles_router
 from routers.bookings import router as bookings_router
@@ -83,3 +84,5 @@ app.include_router(payments_router)
 app.include_router(support_router)
 app.include_router(admin_disputes_router)
 app.include_router(internal_jobs_router)
+
+app.include_router(tutor_cv_router)
