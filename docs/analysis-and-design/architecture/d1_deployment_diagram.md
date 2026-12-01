@@ -1,6 +1,6 @@
 # D1 - Deployment Diagram
 
-**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 > **Task ID:** `D1` (PA4 Part D - Deployment Architecture)  
 > **Deployment Date:** 01/12/2026 *(deployed from `main` @ `5db0151` + trigger commit)*  
