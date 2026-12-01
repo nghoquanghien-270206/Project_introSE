@@ -58,7 +58,7 @@ function renderResults(tutors) {
   heading.textContent = 'Trợ lý';
   const summary = document.createElement('p');
   summary.textContent = tutors.length
-    ? `Mình tìm thấy ${tutors.length} gia sư dạy ${context.subject} lớp ${context.grade}:`
+    ? `Mình tìm thấy ${tutors.length} gia sư dạy ${context.subject} lớp ${context.grade} (chỉ lọc theo môn và lớp):`
     : `Chưa tìm thấy gia sư dạy ${context.subject} lớp ${context.grade} trong dữ liệu mẫu. Bạn có thể sửa yêu cầu hoặc dùng bộ lọc thường.`;
   box.append(heading, summary);
   for (const tutor of tutors) {
@@ -182,7 +182,6 @@ async function submitMessage(event) {
 
   const tutors = scenario === 'no-results' ? [] : sampleTutors.filter(tutor => tutor.subject === context.subject && tutor.grades.includes(context.grade));
   renderResults(tutors);
-  if (tutors.length) appendMessage('Trợ lý', 'Kết quả chỉ lọc theo môn và lớp. Nhấn tên để xem hồ sơ công khai. Thời gian học cần trao đổi thêm với gia sư.');
   setStatus(tutors.length ? 'Đã cập nhật kết quả theo môn và lớp.' : 'Chưa có kết quả phù hợp.');
 }
 
@@ -282,6 +281,11 @@ const scenarios = {
   private: 'Tìm gia sư Toán lớp 9, gọi 0901234567'
 };
 const initialCase = new URLSearchParams(location.search).get('case');
+if (initialCase === 'initial') openAssistant();
+if (new URLSearchParams(location.search).get('size') === 'expanded') {
+  $('assistant-widget').style.width = Math.min(innerWidth / 2 - 20, 700) + 'px';
+  $('assistant-widget').style.height = Math.min(innerHeight - 110, 620) + 'px';
+}
 if (scenarios[initialCase]) {
   openAssistant();
   $('message').value = scenarios[initialCase];

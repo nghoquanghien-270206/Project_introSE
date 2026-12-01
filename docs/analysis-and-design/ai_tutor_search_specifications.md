@@ -65,4 +65,54 @@ The prototype uses a short, fixed sample answer from Vision §5.1.5 to demonstra
 
 ## Prototype evidence
 
-Open the [interactive UC-24 prototype](prototype-ai-tutor-search-chatbot.html) to inspect the in-page chat panel, drag its upper-left corner, submit a Tutor search, and select a linked name to open the [sample public Tutor profile](prototype-ai-tutor-public-profile.html). Tutor names and applicant groups are local sample values. Clarification, invalid input, policy question, service error, and reset remain local sample states. No Gemini, authentication, policy catalogue, or database call runs in the prototype. Capture fresh screenshots of this revised interaction before final submission. [Direct messaging mockup](../images/user-messaging/conversation-mockup.png) belongs to the separate user-to-user chat feature.
+Open the [interactive UC-24 prototype](prototype-ai-tutor-search-chatbot.html) to inspect the in-page chat panel, drag its upper-left corner, submit a Tutor search, and select a linked name to open the [sample public Tutor profile](prototype-ai-tutor-public-profile.html). Tutor names and applicant groups are local sample values. The screenshots below capture simulated states from that prototype; no Gemini, authentication, policy catalogue, or database call runs in it. [Direct messaging mockup](../images/user-messaging/conversation-mockup.png) belongs to the separate user-to-user chat feature.
+
+### Launch, conversation, and resizing
+
+Closed launcher on the home page:
+
+![Closed chat launcher](../images/ai-tutor-search/01-launcher-desktop.png)
+
+Initial conversation in the default-sized panel:
+
+![Open chat panel with initial prompt](../images/ai-tutor-search/02-open-initial-desktop.png)
+
+Tutor search results appear as messages containing only linked names and applicant groups:
+
+![Tutor results in the chat transcript](../images/ai-tutor-search/03-results-desktop.png)
+
+The same results remain in the page after enlarging the panel from its upper-left corner:
+
+![Expanded chat panel showing tutor results](../images/ai-tutor-search/04-results-expanded-desktop.png)
+
+### Search and validation alternatives
+
+No verified tutor matches:
+
+![No tutor results](../images/ai-tutor-search/05-no-results-desktop.png)
+
+Missing subject or grade prompts a focused follow-up:
+
+![Clarification request](../images/ai-tutor-search/06-clarification-desktop.png)
+
+Invalid short input is rejected in the panel:
+
+![Invalid input feedback](../images/ai-tutor-search/07-invalid-input-desktop.png)
+
+Private contact information is blocked before submission:
+
+![Private input feedback](../images/ai-tutor-search/10-private-input-desktop.png)
+
+### Policy, failure, and profile navigation
+
+Policy answer with its source shown in the conversation:
+
+![Sourced policy answer](../images/ai-tutor-search/08-policy-answer-desktop.png)
+
+Service error retains the user's request and offers a retry or ordinary filters:
+
+![Service error in the chat panel](../images/ai-tutor-search/09-service-error-desktop.png)
+
+Selecting a Tutor name opens the public profile:
+
+![Sample public Tutor profile](../images/ai-tutor-search/11-public-profile-desktop.png)
