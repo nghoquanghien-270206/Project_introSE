@@ -1,6 +1,6 @@
 /**
  * Direct PostgreSQL (PGlite) RLS & SQL-Invariant Verification for Tuition M1-M3 (UC-14..UC-16)
- * Replays all 9 ordered migrations from src/supabase/migrations/ without modifying them.
+ * Replays all 12 ordered migrations from src/supabase/migrations/ without modifying them.
  *
  * Covers tasks T008, T018, T026, T032, T038 while explicitly measuring (not patching)
  * unpatched direct-SQL gaps tracked under T009.
@@ -30,7 +30,10 @@ const MIGRATION_FILES = [
   "20261126092000_create_insurance_and_notifications_foundation.sql",
   "20261128090000_harden_x2_rls_policies.sql",
   "20261129090000_increase_avatar_bucket_limit_10mb.sql",
+  "20261129100000_tutor_workflow_helpers_gender_and_guard.sql",
   "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
+  "20261130100000_deprecate_tutor_desired_hourly_rate.sql",
+  "20261201090000_limit_tutor_cv_generations.sql",
 ];
 
 const ACTORS = {
@@ -648,4 +651,86 @@ test("T038 (UC-16): select_tuition_candidate one active candidate, reserve pool,
   });
   const reopenedApp = await db.query(`select status from public.class_applications where id = $1`, [existingAppForPaused]);
   assert.equal(reopenedApp.rows[0].status, "selected");
+});
+
+test("T044 (UC-12/UC-13): public.public_tutors exposes verified public profiles & approved_gender while isolating private tutor_applications & credentials", async () => {
+  const db = await bootFreshDb();
+  const appPublicId = "a0000000-0000-4000-8000-000000000001";
+  const appHiddenId = "a0000000-0000-4000-8000-000000000002";
+  const profPublicId = "b0000000-0000-4000-8000-000000000001";
+  const profSuspendedId = "b0000000-0000-4000-8000-000000000002";
+
+  await asRole(db, "service_role", null, async () => {
+    await db.query(
+      `insert into public.tutor_applications (
+         id, application_code, account_id, declared_full_name, application_phone, application_email,
+         gender, applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+         teaching_formats, teaching_areas, bio, teaching_methods, status
+       ) values
+       ($1, 'APP-PUB-01', $3, 'Gia sư A', '0909111222', 'privatea@test.local',
+        'female', 'student', 'ĐH Sư phạm TP.HCM', 'SV năm 4 Toán', array['Toán'], array['grade_12','other'],
+        array['in_person','online'], array['TP. Thủ Đức'], 'Kinh nghiệm 3 năm', 'Luyện đề từng bước', 'approved'),
+       ($2, 'APP-HID-02', $4, 'Gia sư B', '0909333444', 'privateb@test.local',
+        'prefer_not_to_say', 'professional', 'ĐH Bách khoa TP.HCM', 'Thạc sĩ Lý', array['Vật lý'], array['grade_11'],
+        array['online'], array[]::text[], 'Chuyên Vật lý', 'Trực quan sinh động', 'pending')`,
+      [appPublicId, appHiddenId, ACTORS.tutorA, ACTORS.tutorB],
+    );
+
+    await db.query(
+      `insert into public.tutor_profiles (
+         id, account_id, verification_status, current_application_id, is_public,
+         teaching_formats, teaching_areas, approved_applicant_group, approved_gender,
+         approved_institution, approved_academic_details, approved_subjects, approved_grade_levels,
+         approved_bio, approved_teaching_methods
+       ) values
+       ($1, $3, 'verified', $5, true,
+        array['in_person','online'], array['TP. Thủ Đức'], 'student', 'female',
+        'ĐH Sư phạm TP.HCM', 'SV năm 4 Toán', array['Toán'], array['grade_12','other'],
+        'Kinh nghiệm 3 năm', 'Luyện đề từng bước'),
+       ($2, $4, 'suspended', null, true,
+        array['online'], array[]::text[], 'professional', 'prefer_not_to_say',
+        'ĐH Bách khoa TP.HCM', 'Thạc sĩ Lý', array['Vật lý'], array['grade_11'],
+        'Chuyên Vật lý', 'Trực quan sinh động')`,
+      [profPublicId, profSuspendedId, ACTORS.tutorA, ACTORS.tutorB, appPublicId],
+    );
+  });
+
+  // 1. Anon and Learner can read only verified + public tutors from public.public_tutors, including approved_gender, with zero hourly_rate_vnd
+  for (const [roleName, actorId] of [["anon", null], ["authenticated", ACTORS.learner]]) {
+    await asRole(db, roleName, actorId, async () => {
+      const pubRes = await db.query(
+        `select profile_id, display_name, approved_gender, approved_institution, approved_subjects, approved_grade_levels, teaching_areas
+         from public.public_tutors`,
+      );
+      assert.equal(pubRes.rows.length, 1);
+      assert.equal(pubRes.rows[0].profile_id, profPublicId);
+      assert.equal(pubRes.rows[0].approved_gender, "female");
+      assert.deepEqual(pubRes.rows[0].approved_grade_levels, ["grade_12", "other"]);
+
+      // Column hourly_rate_vnd was deprecated and removed from public.public_tutors (20261130100000)
+      const colsRes = await db.query(
+        `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'public_tutors'`,
+      );
+      assert.equal(colsRes.rows.some((r) => r.column_name === "hourly_rate_vnd"), false);
+    });
+  }
+
+  // 2. Anon cannot read private tutor_applications or tutor_credentials; Learner sees 0 foreign rows
+  await assert.rejects(
+    asRole(db, "anon", null, async () => {
+      await db.query(`select application_phone, application_email, gender from public.tutor_applications`);
+    }),
+  );
+  await assert.rejects(
+    asRole(db, "anon", null, async () => {
+      await db.query(`select storage_path from public.tutor_credentials`);
+    }),
+  );
+
+  await asRole(db, "authenticated", ACTORS.learner, async () => {
+    const apps = await db.query(`select id, application_phone, gender from public.tutor_applications`);
+    assert.equal(apps.rows.length, 0);
+    const creds = await db.query(`select id from public.tutor_credentials`);
+    assert.equal(creds.rows.length, 0);
+  });
 });

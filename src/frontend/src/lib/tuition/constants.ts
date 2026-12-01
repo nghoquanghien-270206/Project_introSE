@@ -174,6 +174,30 @@ export function normalizeAreaName(raw: string): string {
   return AREA_ALIASES[cleaned.toLowerCase()] || cleaned;
 }
 
+const SUBJECT_ALIASES: Record<string, string> = {
+  "toán": "Toán",
+  "toán học": "Toán",
+  "ngữ văn": "Ngữ văn",
+  "văn": "Ngữ văn",
+  "tiếng anh": "Tiếng Anh",
+  "anh văn": "Tiếng Anh",
+  "vật lý": "Vật lý",
+  "lý": "Vật lý",
+  "hóa học": "Hóa học",
+  "hóa": "Hóa học",
+  "sinh học": "Sinh học",
+  "tin học": "Tin học",
+  "lịch sử": "Lịch sử",
+  "địa lý": "Địa lý",
+  "ielts": "IELTS",
+};
+
+export function normalizeSubjectName(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return SUBJECT_ALIASES[cleaned.toLowerCase()] || cleaned;
+}
+
 export const TUITION_STATUS_META: Record<
   TuitionStatus,
   { label: string; tone: "success" | "warning" | "neutral" }

@@ -156,6 +156,7 @@ export async function listPublicTutors(
     grade_level?: string;
     teaching_format?: string;
     teaching_area?: string;
+    school?: string;
     gender?: "male" | "female" | "other";
     q?: string;
     limit?: number;
@@ -168,6 +169,7 @@ export async function listPublicTutors(
   if (params?.grade_level) sp.set("grade_level", params.grade_level);
   if (params?.teaching_format) sp.set("teaching_format", params.teaching_format);
   if (params?.teaching_area) sp.set("teaching_area", params.teaching_area);
+  if (params?.school) sp.set("school", params.school);
   if (params?.gender) sp.set("gender", params.gender);
   if (params?.q) sp.set("q", params.q);
   if (params?.limit !== undefined) sp.set("limit", String(params.limit));

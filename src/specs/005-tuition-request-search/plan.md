@@ -1,6 +1,6 @@
 # Implementation Plan: Tuition Request & Tutor Search (`005-tuition-request-search`)
 
-**Branch**: `feat/pa4-tuition-vo-clean` (base `origin/main` `eae10c3`) | **Spec**: [spec.md](./spec.md)  
+**Branch**: `feat/pa4-tuition-vo-clean` (integrated with `origin/main` `77d486e` via `1a9c626`; Draft PR `#84`) | **Spec**: [spec.md](./spec.md)  
 **Supporting Artifacts**: [research.md](./research.md) | [data-model.md](./data-model.md) | [contracts/README.md](./contracts/README.md) | [contracts/tuition-api.json](./contracts/tuition-api.json) | [contracts/frontend-routes-and-ui.md](./contracts/frontend-routes-and-ui.md) | [quickstart.md](./quickstart.md)
 
 ---
@@ -9,10 +9,14 @@
 
 Triển khai luồng web end-to-end cho **Tuition Request & Tutor Search (`UC-12`–`UC-16`)** trên kiến trúc **Next.js 15 → FastAPI (`httpx.AsyncClient` + forwarded user JWT) → Supabase RLS/RPC**, tái sử dụng Auth và Shared UI nền tảng trên `origin/main`, bám sát các quyết định đã Clarify:
 
-- **Đơn vị học phí theo buổi (`Học phí/buổi`) & Q3: A + `F6`**: Mọi Tuition Request mới (`UC-14`) ghi rõ `price_unit = "session"`. Dữ liệu cũ `'hour'` (lớp legacy và `public_tutors.hourly_rate_vnd`) được đọc và hiển thị nguyên trạng (`₫/giờ`), không tự quy đổi, không trộn đơn vị khi lọc/sắp xếp, và không tự động đóng lớp `'hour'` cũ; khi gia sư ứng tuyển kèm giá đề xuất (`UC-15`), `proposed_rate_unit` **bắt buộc khớp đơn vị đã lưu của lớp** (lớp `'hour'` dùng `'hour'`, lớp `'session'` dùng `'session'`).
+- **Đơn vị học phí theo buổi (`Học phí/buổi`) & Q3: A + `F6`**: Mọi Tuition Request mới (`UC-14`) ghi rõ `price_unit = "session"`. Dữ liệu lớp/ứng tuyển `'hour'` legacy được đọc và hiển thị nguyên trạng (`₫/giờ`), không tự quy đổi, không trộn đơn vị khi lọc/sắp xếp, và không tự động đóng lớp `'hour'` cũ; khi gia sư ứng tuyển kèm giá đề xuất (`UC-15`), `proposed_rate_unit` **bắt buộc khớp đơn vị đã lưu của lớp** (lớp `'hour'` dùng `'hour'`, lớp `'session'` dùng `'session'`). *(Lưu ý: `20261130100000_deprecate_tutor_desired_hourly_rate.sql` đã merge lên `origin/main` và gỡ `hourly_rate_vnd` khỏi view `public.public_tutors`, nên không còn đọc/lọc `hourly_rate_vnd` trên `public_tutors`.)*
 - **Thời lượng đồng nhất (`Q1: B`)**: Tất cả buổi chính thức trong cùng một yêu cầu có cùng `session_minutes` (`Thời lượng/buổi`), kể cả khi `Lịch cố định` khác ngày hoặc khác giờ bắt đầu; từ chối lịch cố định có thời lượng giữa các buổi không đều; luôn hiển thị đồng thời `Học phí/buổi` và `Thời lượng/buổi`.
 - **Ước tính 4 tuần & lọc trực tiếp (`Q2: B`)**: `ước tính 4 tuần = Học phí/buổi × sessions_per_week × 4` cho cả `fixed` và `flexible` (không đếm các khoảng rảnh chọn thêm trong `flexible` thành buổi phải trả tiền), gắn nhãn rõ là **ước tính**, và lọc Tutor trực tiếp theo **`Học phí/buổi`** (không giả định `8 buổi/tháng` hoặc mốc `150.000`/`250.000`).
-- **Quyết định phạm vi & luồng khác giữ nguyên**: Lịch chính thức `fixed`/`flexible` từ `1` ngày/tuần; không nhập lịch rảnh học thử và không chọn/xác nhận slot học thử trong hệ thống; nháp form 3 bước chỉ giữ trong bộ nhớ UI (không bảng/RPC nháp server); không làm module `UC-23` reviews hay tạo đánh giá giả; không mở rộng sang `UC-11` (View Calendar); không tự sửa phí, thanh toán hay quyền mở thông tin liên hệ.
+- **Quyết định phạm vi & phân định ranh giới lịch học (giữ nguyên)**:
+  - **Nhập lịch học chính thức trong form đăng yêu cầu (`UC-14`, `/requests/new`)**: do **Anh Võ** phụ trách (`fixed`/`flexible` từ `1` ngày/tuần; không nhập lịch rảnh học thử và không chọn/xác nhận slot học thử trong hệ thống).
+  - **Thông báo lịch học (`UC-17a`) và luồng/form/API báo lịch cho lớp đã nhận**: do **Nguyễn Thúy Hiền** phụ trách. Phân hệ Tuition của Anh Võ **không** tạo lại hoặc chỉnh sửa luồng/form/API báo lịch này; Tuition chỉ (a) hiển thị trạng thái ứng tuyển, (b) cung cấp điểm bàn giao sang module báo lịch của Hiền khi đủ điều kiện theo hợp đồng của module Hiền, và (c) đọc trạng thái bên ngoài để cập nhật giao diện.
+  - **Xem lịch Tutor (`UC-11`, `Lịch dạy` `/tutors/schedule`)**: do **Nguyễn Trần Trọng Nhân** phụ trách (không thuộc phạm vi Tuition).
+  - Nháp form 3 bước chỉ giữ trong bộ nhớ UI (không bảng/RPC nháp server); không làm module `UC-23` reviews hay tạo đánh giá giả; không tự sửa phí, thanh toán hay quyền mở thông tin liên hệ.
 
 ---
 
@@ -20,7 +24,7 @@ Triển khai luồng web end-to-end cho **Tuition Request & Tutor Search (`UC-12
 
 - **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS (`src/frontend/src/`). Reuses `AuthContext`, `lib/supabase.ts`, `authReturn.ts`, `accountMutation.ts`, `middleware.ts`, `Header.tsx`, `navigation.ts`, `layout.tsx`, `globals.css`, `tailwind.config.ts`, `SignInRequired.tsx`, `PrivateArea.tsx`, and `components/ui/Dialog.tsx`.
 - **Backend**: Python FastAPI (`src/backend/`) using `dependencies/auth.py` and `httpx.AsyncClient` forwarding authenticated Bearer JWTs directly to Supabase PostgREST/RPCs with anon/publishable key (no `service_role` in backend runtime).
-- **Database**: Shared Supabase migrations (`20261126090000_create_tutor_foundation.sql`, `20261126091000_create_tuition_foundation.sql`, `20261126092000_create_insurance_and_notifications_foundation.sql`, `20261128090000_harden_x2_rls_policies.sql`). Feature must NOT modify shared DB, run unapproved migrations, or write `tutor_applications` private reads.
+- **Database**: Shared Supabase migrations (`20261116090000` through `20261201090000` — 12 ordered files on `origin/main`, notably `20261126090000`..`20261201090000`). Feature must NOT modify shared DB, run unapproved migrations, or write `tutor_applications` private reads.
 - **Verification**: Split cleanly across Tier 1 (`pytest` + `httpx.MockTransport` / UI unit tests), Tier 2 (isolated PGlite RLS replay), and Tier 3 (live Supabase + browser visual comparison against `prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md`).
 
 ---
@@ -92,46 +96,46 @@ Triển khai luồng web end-to-end cho **Tuition Request & Tutor Search (`UC-12
 
 ---
 
-## Shared UI & Tutor PR Audit (`git fetch origin` 2026-11-30)
+## Shared UI & Tutor PR Audit (`git fetch origin` 2026-12-01, `origin/main` `77d486e` merged via `1a9c626`)
 
-1. **`origin/fix/shared-ui-ux-guidelines` (`771695c`)**: **ĐÃ MERGE** vào `origin/main` (`eae10c3`, PR #71). `Header.tsx`, `navigation.ts`, `layout.tsx`, `globals.css`, `tailwind.config.ts`, `SignInRequired.tsx`, `PrivateArea.tsx`, `Dialog.tsx` đã sẵn sàng tái sử dụng trực tiếp.
-2. **Nhánh docs Shared UI mới — `origin/docs/pa4-shared-ui-tutor-schedule-and-motion`** (**CHƯA MERGE** vào `origin/main`):
-   - Đề xuất đổi nhãn nav của riêng Tutor Mode từ `"Lịch học"` → `"Lịch dạy"` (`navigation.ts` sẽ sync ở PR code riêng) và bổ sung motion tokens `--motion-fast` (`150ms`), `--motion-base` (`200ms`), `--motion-slow` (`280ms`), `--ease-standard` + `@media (prefers-reduced-motion: reduce)` trong `shared-ui-ux-guidelines.md`. Không làm đổi nhãn nav của Learner hay mục `Bảng tin lớp` / `Ứng tuyển của tôi`.
-3. **Tutor PR #68 — `origin/feat/tutor-onboarding-academic-verify-schedule` (`eced9d5`; `origin/pr-68` ở `3ed2d39`)**: **CHƯA MERGE** vào `origin/main`.
-   - **0 thay đổi** ở `Header.tsx`, `navigation.ts`, `globals.css`, `layout.tsx`, `tailwind.config.ts`, hoặc `components/ui/`.
-   - **Các file trùng lặp với `005-tuition-request-search`**:
-     - Backend: `src/backend/main.py` (mount `tutor_profiles_router`), `src/backend/routers/tutor_profiles.py`, `src/backend/schemas/tutor_profiles.py`, `src/backend/services/tutor_profiles.py`.
+1. **Shared UI & Navigation (`PR #71`, `PR #77`, `PR #79`, `PR #82`)**: **ĐÃ MERGE** vào `origin/main` và đã tích hợp vào `feat/pa4-tuition-vo-clean` (`1a9c626`). `Header.tsx`, `navigation.ts` (`Bảng tin lớp` → `/classes`, Tutor Mode `"Lịch dạy"` → `/tutors/schedule`), `layout.tsx`, `globals.css`, `tailwind.config.ts`, `SignInRequired.tsx`, `PrivateArea.tsx`, `Dialog.tsx`, `ToastProvider`, và motion tokens đã sẵn sàng trên nhánh.
+2. **Tutor Onboarding, Verification, Schedule & AI CV (`PR #68` / `20245a0`, `PR #64` / `77d486e`, `PR #81` / `82cef72`, `PR #76`, `PR #82` / `2fc0bf6`)**: **ĐÃ MERGE** vào `origin/main` (`77d486e`) và kế thừa trực tiếp trên `feat/pa4-tuition-vo-clean` (`1a9c626`, Draft PR `#84`) — **không tạo bộ `/tutors` hoặc `/api/tutors` cạnh tranh**:
+   - **Files đã có sẵn từ `main`**:
+     - Backend: `src/backend/main.py` (mount `tutor_profiles_router`, `tutor_cv_router`, `tuition_requests_router`, `classes_router`, `applications_router`, CORS gồm `DELETE`), `src/backend/routers/tutor_profiles.py`, `src/backend/schemas/tutor_profiles.py`, `src/backend/services/tutor_profiles.py`.
      - Frontend: `src/frontend/src/app/tutors/page.tsx`, `src/frontend/src/app/tutors/[id]/page.tsx`, `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, `src/frontend/src/components/tutors/PublicTutorDetail.tsx`, `src/frontend/src/lib/tutors/api.ts`, `src/frontend/src/lib/tutors/types.ts`.
-     - DB Migration: `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (thêm `approved_gender` vào `public.public_tutors`, vẫn chỉ có `hourly_rate_vnd`).
-   - **Các endpoint trùng trên router `/api/tutors`** (`routers/tutor_profiles.py`):
-     - `GET /api/tutors` (`PublicTutorListResponse`)
-     - `GET /api/tutors/{profile_id}` (`PublicTutorSummary`)
-     - *(Cùng nhóm onboarding/schedule/admin của Nhân: `/credentials/upload`, `/credentials/{credential_id}/signed-url`, `/credentials/{credential_id}/deactivate`, `/applications`, `/verification-status`, `/operations/{operation_id}`, `/me/profile`, `/me/profile/save`, `/me/revisions/current/credentials`, `/me/schedule`, `/admin/*` — không chạm tới hoặc mở rộng sang `UC-11`.)*
-   - **Lỗi lồng `<main>` ở PR #68**: `tutors/page.tsx` và `tutors/[id]/page.tsx` của PR #68 đang render `<main>` bên trong root `layout.tsx` (vi phạm `shared-ui-ux-guidelines.md` §4).
-4. **Nhánh docs Tutor mới — `origin/docs/pa4-tutor-spec-remove-rate-gencv` (`F1` đã chốt giữ)**:
-   - Nhánh docs chưa merge của Nhân đề xuất **gỡ bỏ hoàn toàn** `Học phí mong muốn` (`₫/giờ`) khỏi `UC-07`–`UC-10` và hoãn cập nhật `PublicTutorDirectory` / `PublicTutorDetail` / `hourly_rate_vnd`.
-   - **Quyết định của Anh Võ (`F1`)**: **Giữ** yêu cầu lọc/sắp xếp/hiển thị gia sư theo **`Học phí/buổi` kèm `Thời lượng/buổi`** cho `UC-12`/`UC-13`, không bỏ theo nhánh docs chưa merge của Nhân và không đổi nhãn/quy đổi ngầm `hourly_rate_vnd`. Trạng thái hiện tại: **Anh Võ đã chọn giữ; chờ xác nhận hợp đồng liên module** từ Nhân / chủ DB.
-5. **Đề xuất phân công phối hợp PR #68 & các điểm cần Nhân xác nhận *(CHƯA ĐƯỢC NHÂN XÁC NHẬN)***:
-   - **Đề xuất phân công của Anh Võ**: Nhân phụ trách dữ liệu Tutor, onboarding và xét duyệt (`UC-07`–`UC-10`); Anh Võ kế thừa bộ `/tutors` của PR #68 để hoàn thiện tìm kiếm và giao diện theo prototype trên **một** bộ trang/API duy nhất (không tạo hai bộ cạnh tranh).
-   - **File giao nhau với PR #68**: `src/backend/main.py`, `src/backend/routers/tutor_profiles.py` (`GET /api/tutors`, `GET /api/tutors/{profile_id}`), `src/backend/schemas/tutor_profiles.py`, `src/backend/services/tutor_profiles.py`, `src/frontend/src/app/tutors/page.tsx`, `src/frontend/src/app/tutors/[id]/page.tsx`, `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, `src/frontend/src/components/tutors/PublicTutorDetail.tsx`, `src/frontend/src/lib/tutors/api.ts`, `src/frontend/src/lib/tutors/types.ts`, và `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql`.
-   - **3 điểm cần Nhân xác nhận trước khi sửa các file giao nhau**:
-     1. **Giá/buổi & Thời lượng/buổi công khai**: cấu trúc `session_rate_vnd` + `session_minutes` + `rate_unit` trên `tutor_profiles` / `public.public_tutors`, quy tắc hiển thị và xử lý hồ sơ thiếu giá theo buổi.
-     2. **Gender công khai**: thời điểm merge `approved_gender` (`20261129100000`) lên `origin/main` và quy ước xử lý `prefer_not_to_say` / `null`.
-     3. **Quyền chỉnh sửa file PR #68**: đồng thuận cho phép nhánh Tuition kế thừa/chỉnh trực tiếp bộ file `/tutors` và `routers/tutor_profiles.py` (bao gồm sửa lỗi nested `<main>` trên `app/tutors/page.tsx` và `app/tutors/[id]/page.tsx`).
-6. **Giới hạn kiểm chứng remote**: `git fetch origin` đã cập nhật các ref tới `origin/main` (`eae10c3`), `origin/feat/tutor-onboarding-academic-verify-schedule` (`eced9d5`) và hai nhánh `docs/pa4-*` mới; chưa có `gh` CLI nên trạng thái mở/đóng/review chi tiết trên GitHub Web UI (số PR, reviewer approvals mới nhất) chưa kiểm tra được trực tiếp.
+     - DB Migrations mới từ Tutor/Insurance trên `origin/main`:
+       - `20261129100000_tutor_workflow_helpers_gender_and_guard.sql`: **đã thêm `approved_gender` vào `public.public_tutors`**.
+       - `20261129110000_create_insurance_payments_foundation.sql`: Insurance/Payments & `recruitment_paused_at`.
+       - `20261130100000_deprecate_tutor_desired_hourly_rate.sql`: nới `NOT NULL` trên `proposed_hourly_rate_vnd`/`hourly_rate_vnd` và **gỡ cột `hourly_rate_vnd` khỏi view `public.public_tutors`**.
+       - `20261201090000_limit_tutor_cv_generations.sql`: RPC `reserve_tutor_cv_generation` cho AI CV.
+   - **Contract `/api/tutors` hiện có sẵn trên nhánh (`routers/tutor_profiles.py` & `services/tutor_profiles.py`)**:
+     - `GET /api/tutors` (`PublicTutorListResponse`, `limit` mặc định `20`, max `50`) đã hỗ trợ lọc `subject` (`approved_subjects`), `grade_level` (`approved_grade_levels`), `teaching_format` (`teaching_formats`), `teaching_area` (`teaching_areas`), **`gender`** (`approved_gender`, `"male" | "female" | "other"`), và `q` (`ilike` trên `display_name`, `approved_institution`, `approved_bio`).
+     - `GET /api/tutors/{profile_id}` (`PublicTutorSummary`) truy vấn trực tiếp `public.public_tutors`.
+   - **Khoảng chênh lệch còn lại so với prototype/spec `005-tuition-request-search` (không cần sửa DB)**:
+     - `app/tutors/page.tsx` và `app/tutors/[id]/page.tsx` từ `main` vẫn đang bọc thẻ `<main>` lồng bên trong `layout.tsx` (vi phạm `shared-ui-ux-guidelines.md` §4).
+     - `PublicTutorDirectory.tsx` mới có filter `q`, `subject`, `gender`, `format` (thiếu dropdown `grade_level`, `teaching_area`, `school`, chuẩn hóa alias `TP. Thủ Đức`/`Thủ Đức`, `10` thẻ/trang, đồng bộ URL/scroll khi bấm `← Quay lại kết quả`, nhãn `Chưa có đánh giá xác thực`, và CTA `Đăng yêu cầu học` → `/requests/new`).
+     - `PublicTutorDetail.tsx` thiếu giữ filter tìm kiếm trên nút quay lại, ngữ cảnh quay lại `/requests/[id]/applications`, `Chưa có đánh giá xác thực`, và CTA `Đăng yêu cầu học`.
+     - M3B compatibility (`candidate_queue.py`): đã bỏ chọn `hourly_rate_vnd` khi hydrate `public_tutors` vì `20261130100000` đã bỏ cột này khỏi `public.public_tutors`.
+3. **Trạng thái `F1` (`Học phí/buổi` kèm `Thời lượng/buổi`) sau khi `PR #76` + `20261130100000` đã lên `origin/main`**:
+   - Hướng bỏ giá Tutor đã được merge lên `origin/main` (`PR #76` + `20261130100000`, gỡ cả `hourly_rate_vnd` khỏi `public.public_tutors`).
+   - **Quyết định hiện tại của Anh Võ (`F1`)**: Vẫn giữ yêu cầu lọc/sắp xếp/hiển thị **`Học phí/buổi` kèm `Thời lượng/buổi`** ở trạng thái **chờ thống nhất liên module**; **KHÔNG** tự khôi phục giá Tutor, **KHÔNG** đổi nghĩa `hourly_rate_vnd`, và **KHÔNG** tạo giá/đánh giá giả.
+4. **Phạm vi kế thừa & phối hợp**:
+   - Nhánh `feat/pa4-tuition-vo-clean` đã kế thừa toàn bộ `/tutors` & `routers/tutor_profiles.py` từ `origin/main` (`1a9c626`, PR #84). Hoàn thiện M4 bằng contract hiện có (tìm kiếm, các bộ lọc `subject`/`grade_level`/`teaching_format`/`teaching_area`/`gender`/`school`, thẻ và chi tiết theo prototype) có thể thực hiện ngay trên bộ file dùng chung (tôn trọng Gate `T001` khi chốt DoD/merge), trong khi lọc/sắp xếp `session_rate_vnd` + `session_minutes` tiếp tục chờ thống nhất `F1` và migration bổ sung.
 
 ---
 
-## SQL / RPC Formula Audit Across All Migrations (`20261116090000` .. `20261129090000`)
+## SQL / RPC Formula Audit Across All 12 Migrations (`20261116090000` .. `20261201090000`)
 
-Đối chiếu theo đúng thứ tự toàn bộ 8 migration trên `origin/main` (trọng tâm `20261126090000`, `20261126091000`, `20261126092000` và `20261128090000_harden_x2_rls_policies.sql`):
+Đối chiếu theo đúng thứ tự toàn bộ **12 migration** trên `origin/main` (bao gồm `20261126090000`, `20261126091000`, `20261126092000`, `20261128090000_harden_x2_rls_policies.sql`, `20261129100000_tutor_workflow_helpers_gender_and_guard.sql`, `20261129110000_create_insurance_payments_foundation.sql`, `20261130100000_deprecate_tutor_desired_hourly_rate.sql`, `20261201090000_limit_tutor_cv_generations.sql`):
 
-1. **Khớp sẵn & đã được siết ở các migration sau**:
+1. **Khớp sẵn & đã được cập nhật qua các migration mới**:
    - `sessions_per_week between 1 and 7` trong `tuition_requests` & `validate_tuition_schedule(p_request)` (`20261126091000`): hỗ trợ từ **1 ngày/tuần**.
    - `tuition_monthly_estimate(p_request)` (`20261126091000`): nhánh `when r.price_unit = 'session' then r.budget * 4 * r.sessions_per_week` khớp hoàn toàn công thức `Q2: B` cho cả `fixed` và `flexible`.
    - `class_engagements.session_duration_minutes` (`20261126092000`): yêu cầu `NOT NULL (1..1440)`, nên bắt buộc `session_minutes` đồng nhất ở cả `fixed` và `flexible` tránh thiếu dữ liệu khi downstream Insurance/`UC-18` tạo engagement.
-   - **`20261128090000_harden_x2_rls_policies.sql` (đã vá từ migration nền)**: `slots_read` đã bổ sung `(not r.needs_spec_review and r.status in ('available', 'in_trial'))`; `applications_insert` đã thêm `and not needs_spec_review`; `get_released_engagement_contact()` đã chặn rò rỉ PII khi engagement `'cancelled'`; bổ sung admin SELECT policies qua `is_current_user_admin()`.
-2. **Khoảng thiếu còn tồn tại sau cả 8 migrations (chưa được DB bảo đảm)**:
+   - **`20261128090000_harden_x2_rls_policies.sql`**: `slots_read` đã bổ sung `(not r.needs_spec_review and r.status in ('available', 'in_trial'))`; `applications_insert` đã thêm `and not needs_spec_review`; `get_released_engagement_contact()` đã chặn rò rỉ PII khi engagement `'cancelled'`; bổ sung admin SELECT policies qua `is_current_user_admin()`.
+   - **`20261129100000` & `20261130100000` (Tutor public view)**: `public.public_tutors` đã có `approved_gender` nhưng đã bỏ `hourly_rate_vnd`; không làm đổi schema `tuition_requests` hay `class_applications`.
+   - **`20261129110000` (Insurance/Payments)**: bổ sung `recruitment_paused_at` và hạ tầng thanh toán/gắn kết downstream; `class_engagements` giữ contract đọc trạng thái qua `get_released_engagement_contact`.
+2. **Khoảng thiếu còn tồn tại sau cả 12 migrations (chưa được DB bảo đảm)**:
    - **Gap 1 — Uniform Fixed Duration & Direct Table Grants**: `validate_tuition_schedule(p_request)` ở nhánh `fixed` mới kiểm `n = r.sessions_per_week`, **chưa kiểm `(end_time - start_time)` bằng nhau giữa các slot** và **chưa bắt buộc `session_minutes IS NOT NULL`**. Vì `authenticated` vẫn còn quyền `GRANT INSERT/UPDATE` trực tiếp trên `tuition_requests` & `availability_slots` (`20261126091000` chưa bị thu hồi ở `20261128090000`), mọi lệnh ghi trực tiếp qua PostgREST bỏ qua FastAPI vẫn lọt vào DB.
    - **Gap 2 — Default `'hour'` & Unchecked `proposed_rate_unit`**: Cột `price_unit`, `proposed_rate_unit` và hàm `publish_tuition_request` đang `default 'hour'` / `coalesce(..., 'hour')`; trigger `guard_tuition_application` không kiểm tra `proposed_rate_unit` có khớp `tuition_requests.price_unit` hay `'session'`.
    - **Gap 3 — Flexible Window Counting**: `validate_tuition_schedule` nhánh `flexible` dùng `sum(floor(slot_minutes / r.session_minutes)) >= r.sessions_per_week`; FastAPI/UI giữ tương thích RPC nhưng ước tính luôn chỉ tính theo `sessions_per_week`.
@@ -147,9 +151,9 @@ Triển khai luồng web end-to-end cho **Tuition Request & Tutor Search (`UC-12
 |---|---|---|
 | **WP-1: Core Learner Request Flow (`UC-14`)** (`/requests/new`, `POST /api/requests`, `by-publication`, in-memory 3-step draft, uniform `session_minutes`, `>= 1` day/week `fixed`/`flexible`, `price_unit='session'`, Landing cleanup) | **Chờ Gate chung `T001`**. Sau khi `T001` được chốt → triển khai độc lập trên `origin/main` | **Nhóm (`>= 3/4`)**: sửa/đồng bộ Constitution Principles II & V (`T001`) |
 | **WP-2: Open Class Discovery, Apply & Candidate Selection (`UC-15`, `UC-16`)** (`/classes`, `/classes/[id]`, `/requests`, `/requests/[id]/applications`, `/applications`, public/private field separation, match target class `price_unit` on apply per confirmed `F6`) | **Chờ Gate chung `T001`**. Sau khi `T001` được chốt → triển khai độc lập trên `origin/main` | **Nhóm (`T001`)** (Sửa Constitution Principles II & V; `F6` đã được Anh Võ chốt giữ đơn vị ứng tuyển khớp đơn vị lớp) |
-| **WP-3: Tutor Directory Shell & Honest Fallbacks (`UC-12`, `UC-13`)** (`/tutors`, `/tutors/[id]`, `profile_id` vs `account_id`, single `<main>`, `Chưa có đánh giá xác thực`, `₫/giờ` cho `hourly_rate_vnd`) | **Chờ Gate chung `T001`** + xác nhận đề xuất kế thừa PR #68 | **Nhân**: xác nhận đề xuất phân công của Anh Võ cho phép kế thừa/chỉnh sửa chung bộ file PR #68 (`app/tutors/*`, `routers/tutor_profiles.py`), chưa tự sửa trước khi chốt |
-| **WP-4A: Gender Filter & Display (`UC-12`, `UC-13`)** | **Chờ Gate `T001`** + **[BLOCKED]** merge `approved_gender` | **Nhân / DB owner**: xác nhận hợp đồng & merge Migration #9 (`20261129100000`) đưa `approved_gender` lên `public.public_tutors` |
-| **WP-4B: Filter & Sort by `Học phí/buổi` kèm `Thời lượng/buổi` (`UC-12`, `UC-13`)** | **Chờ Gate `T001`** + **[BLOCKED — `F1`: Anh Võ đã chọn giữ]** | **Nhân / DB owner**: xác nhận hợp đồng liên module & migration bổ sung `session_rate_vnd` + `session_minutes` công khai trên `public.public_tutors` (không bỏ theo nhánh docs chưa merge, không quy đổi `hourly_rate_vnd`) |
+| **WP-3: Tutor Directory Shell, Prototype Filters & Honest Fallbacks (`UC-12`, `UC-13`)** (`/tutors`, `/tutors/[id]`, `profile_id` vs `account_id`, single `<main>`, `grade_level`/`teaching_area`/`school`/alias normalization, `10`/page + URL/scroll sync, `Chưa có đánh giá xác thực`, `Đăng yêu cầu học` CTA) | **Code/DB contract đã sẵn trên `origin/main` (`1a9c626`)**; Gate chung `T001` vẫn chi phối DoD/merge | **Kế thừa PR #68 đã merge trên `main`** (chỉnh chung `/tutors` & `routers/tutor_profiles.py`, không tạo bản cạnh tranh; không hiện giá vì `20261130100000` đã bỏ `hourly_rate_vnd`) |
+| **WP-4A: Gender Filter & Display (`UC-12`, `UC-13`)** | **[ĐÃ MỞ KHÓA Ở MỨC DB/API]** (`20261129100000` đã merge lên `main`, `GET /api/tutors` + UI đã nối `approved_gender`); Gate `T001` vẫn chi phối merge | Cần rà nhãn `"Chưa cung cấp"` / `prefer_not_to_say` và bổ sung test unit/RTL/PGlite (`T045`) |
+| **WP-4B: Filter & Sort by `Học phí/buổi` kèm `Thời lượng/buổi` (`UC-12`, `UC-13`)** | **Chờ Gate `T001`** + **[BLOCKED — `F1`: Anh Võ đã chọn giữ]** | **Nhân / DB owner**: `PR #76` + `20261130100000` đã bỏ `hourly_rate_vnd` khỏi `public.public_tutors`; cần thống nhất hợp đồng liên module & migration bổ sung `session_rate_vnd` + `session_minutes` công khai trước khi triển khai |
 
 ### Điều kiện chính xác để bắt đầu `M1` (`UC-14` Đăng & quản lý yêu cầu học)
 
@@ -195,23 +199,23 @@ src/specs/005-tuition-request-search/
    - **Verify**: Tier 1 unit tests (including `422` cross-unit rejection) + Tier 2 PGlite replay for `guard_tuition_application` & `withdraw_tuition_application`.
 3. **M3 — Candidate Review, Selection & Close (`UC-16`)**:
    - Backend `GET /api/requests/mine`, `PATCH /api/requests/{id}/close`, `GET /api/requests/{id}/applications`, `POST /api/requests/{id}/select`.
-   - Frontend `/requests/[id]/applications` confirmation modal (`Dialog.tsx`), keeping reserve `'pending'`, emitting `candidate_selected` event, and displaying released contact / downstream engagement status read-only via `get_released_engagement_contact` (class_engagements creation remains downstream in Insurance/`UC-18`).
+   - Frontend `/requests/[id]/applications` confirmation modal (`Dialog.tsx`), keeping reserve `'pending'`, emitting `candidate_selected` event, and displaying released contact / downstream engagement status read-only via `get_released_engagement_contact` (`UC-17a` Thông báo lịch học & `UC-18` tạo `class_engagements`/thanh toán đều do module của Hiền phụ trách; Tuition chỉ hiển thị trạng thái, bàn giao khi đủ điều kiện và đọc trạng thái ngoài để cập nhật UI).
    - **Verify**: Tier 1 + Tier 2 PGlite cross-user RLS negative tests + verification of `applications_one_active_candidate`, `tuition_request_events` (`candidate_selected`), and read-only `get_released_engagement_contact` isolation; Tier 3 live verification cho `M1–M3` chạy tách biệt khỏi `M4`/PR #68 **chỉ sau khi** nhóm/DB owner thống nhất quy ước tài khoản & dữ liệu test trên Supabase dev chung.
 4. **M4 — Public Tutor Search & Detail Reconciliation (`UC-12`, `UC-13`)**:
-   - Reconcile with PR #68 merge state on `origin/main` (fix nested `<main>`, synchronize subject/area normalization, add `grade`/`school` query params).
-   - Keep `[BLOCKED]` filters (`gender`, `min_session_rate_vnd`/`max_session_rate_vnd`) gated behind external Tutor/Product/DB resolution; show honest `₫/giờ` (or unrated) fallbacks without conversion.
+   - Inherit merged PR #68 on `origin/main` (`1a9c626`): fix nested `<main>`, synchronize subject/area normalization (`TP. Thủ Đức` / `Thủ Đức`), wire `grade_level`/`teaching_area`/`school` & `approved_gender` parity (already exposed by `20261129100000`), URL filter/scroll preservation (`10`/page), `Chưa có đánh giá xác thực`, and `Đăng yêu cầu học` CTA.
+   - Keep `[BLOCKED]` Tutor pricing (`min_session_rate_vnd`/`max_session_rate_vnd`, `Học phí/buổi` + `Thời lượng/buổi`) gated behind cross-module resolution against `PR #76` + `20261130100000`; omit pricing on Tutor cards without fabricating rates or reviews.
    - **Verify**: Tier 1 + Tier 2 + Tier 3 live Supabase check riêng cho `/tutors` & `/tutors/[id]` và đối chiếu giao diện với `prototype_tuition_request_search.html`.
 
 ---
 
 ## Notes Before Entering Implementation (Constitution & External Dependencies)
 
-1. **Governance Alignment (Constitution Gate STILL `FAIL / BLOCKED`)**: Nhóm chưa phê duyệt đồng bộ **Principle II** (`>= 1` day/week) và **Principle V** (bỏ trial slot booking trong hệ thống) trong `constitution.md`; toàn bộ bước viết code bị chặn bởi gate chung `T001` cho tới khi nhóm thống nhất sửa `constitution.md`.
-2. **PR Sync & Anti-Duplication Check**: Đã chạy `git fetch origin` ngày `2026-11-30`; cần phối hợp với Nhân để thống nhất merge/kế thừa PR #68 (`app/tutors/*`, `routers/tutor_profiles.py`) trước khi đụng vào `UC-12`/`UC-13`, tuyệt đối không tạo bộ `/tutors` hoặc `/api/tutors` thứ hai cạnh tranh.
-3. **Cross-Module Confirmation for Tutor `Học phí/buổi` + `Thời lượng/buổi` & `Gender` (`F1` Kept by Anh Võ, Still Blocked Externally)**: Anh Võ đã chốt **giữ** lọc/sắp xếp/hiển thị `Học phí/buổi` kèm `Thời lượng/buổi` trên `UC-12`/`UC-13` (không bỏ theo nhánh docs chưa merge của Nhân và không quy đổi `hourly_rate_vnd`); hiện vẫn **chờ xác nhận hợp đồng liên module** từ Nhân / DB owner cho `session_rate_vnd` + `session_minutes` và `approved_gender` (`20261129100000`) trên `public.public_tutors`.
+1. **Governance Alignment (Constitution Gate STILL `FAIL / BLOCKED`)**: Nhóm chưa phê duyệt đồng bộ **Principle II** (`>= 1` day/week) và **Principle V** (bỏ trial slot booking trong hệ thống) trong `constitution.md`; toàn bộ chốt DoD/merge vào `main` vẫn chịu Gate chung `T001` cho tới khi nhóm thống nhất sửa `constitution.md`.
+2. **PR Sync & Anti-Duplication Check**: Đã merge `origin/main` (`77d486e`, đã bao gồm PR #68, PR #64/#81, PR #69/#78, PR #76, PR #77/#79/#82) vào `feat/pa4-tuition-vo-clean` (`1a9c626`, Draft PR `#84`); toàn bộ cập nhật `UC-12`/`UC-13` chỉnh trực tiếp trên bộ `/tutors` & `routers/tutor_profiles.py` dùng chung, tuyệt đối không tạo bộ cạnh tranh.
+3. **Cross-Module Confirmation for Tutor `Học phí/buổi` + `Thời lượng/buổi` (`F1` Kept by Anh Võ, Still Blocked Externally; `approved_gender` Now Merged)**: `approved_gender` đã có trên `origin/main` (`20261129100000`), trong khi `PR #76` + `20261130100000` đã gỡ `hourly_rate_vnd` khỏi `public.public_tutors`. Anh Võ vẫn giữ yêu cầu lọc/sắp xếp/hiển thị `Học phí/buổi` kèm `Thời lượng/buổi` ở trạng thái chờ thống nhất liên module trước khi thêm migration mới hoặc khôi phục giá.
 4. **Confirmed Legacy `'hour'` Class Application Rule (`F6`)**: Đã chốt: giá đề xuất khi ứng tuyển dùng đúng `price_unit` đã lưu của lớp (lớp `'hour'` dùng `'hour'`, lớp `'session'` dùng `'session'`), không tự quy đổi ngầm và không tự động đóng lớp `'hour'` cũ.
 5. **Shared Dev Supabase Test Protocol (`F5`)**: Không tự ý tạo tài khoản Auth hay ghi dữ liệu test lên Supabase dev chung trong Tier 3 cho tới khi nhóm & DB owner thống nhất tài khoản dùng test, phạm vi cô lập và cơ chế dọn dữ liệu; kết quả Mock (`httpx.MockTransport` / RTL) và PGlite không được tính là kiểm chứng Supabase thật.
-6. **CORS `allow_methods` in `src/backend/main.py`**: Hiện `origin/main` chỉ cấu hình `["GET", "PATCH", "POST", "OPTIONS"]`; cần bổ sung `"DELETE"` (hoặc dùng endpoint `POST` withdraw) khi triển khai `UC-15` rút đơn.
+6. **CORS `allow_methods` in `src/backend/main.py`**: Đã cấu hình gồm `"DELETE"` trên nhánh tích hợp (`1a9c626`), hỗ trợ `DELETE /api/applications/{id}` của `UC-15`.
 
 ## Complexity Tracking
 

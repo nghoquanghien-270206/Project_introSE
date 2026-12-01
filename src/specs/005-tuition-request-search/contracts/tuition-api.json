@@ -3,7 +3,7 @@
   "info": {
     "title": "Tuition Request & Tutor Search API Contract",
     "version": "1.2.0",
-    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16. Enforces Q1:B (uniform session_minutes), Q2:B (4-week session estimate & direct Học phí/buổi filter), Q3:A ('session' on new writes, strict 'hour' preservation on reads), strict DB field/enum parity, and strict public/private PII response separation."
+    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Enforces Q1:B (uniform session_minutes), Q2:B (4-week session estimate & direct Học phí/buổi filter), Q3:A ('session' on new writes, strict 'hour' preservation on reads), strict DB field/enum parity, and strict public/private PII response separation."
   },
   "paths": {
     "/api/tutors": {
@@ -274,7 +274,8 @@
       },
       "ApplicationStatus": {
         "type": "string",
-        "enum": ["pending", "selected", "trial_scheduled", "assigned", "closed_unselected", "withdrawn"]
+        "enum": ["pending", "selected", "trial_scheduled", "assigned", "closed_unselected", "withdrawn"],
+        "description": "Statuses 'trial_scheduled' and 'assigned' are written externally by Hiền's UC-17a / UC-18 workflows and surfaced read-only in Tuition UI/DTOs."
       },
       "DayOfWeek": {
         "type": "string",

@@ -402,13 +402,22 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setProfileModalApplicant(applicant)}
-                    className="shared-button secondary whitespace-nowrap"
-                  >
-                    Xem hồ sơ công khai
-                  </button>
+                  {applicant.tutor_profile_id ? (
+                    <Link
+                      href={`/tutors/${encodeURIComponent(applicant.tutor_profile_id)}?from=applications&requestId=${encodeURIComponent(requestId)}`}
+                      className="shared-button secondary whitespace-nowrap"
+                    >
+                      Xem hồ sơ công khai
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setProfileModalApplicant(applicant)}
+                      className="shared-button secondary whitespace-nowrap"
+                    >
+                      Xem hồ sơ công khai
+                    </button>
+                  )}
                   {canSelect && (
                     <button
                       type="button"
@@ -545,7 +554,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
               </div>
             </dl>
             <p className="text-xs text-muted">
-              Trang hồ sơ chi tiết <code>/tutors/[id]</code> sẽ nối trực tiếp khi mốc M4 (UC-12/13) hoàn tất đồng bộ hợp đồng Tutor. Số điện thoại và thông tin riêng tư chưa được mở khóa tại bước này.
+              Hồ sơ này chưa gắn mã trang công khai riêng trên danh mục gia sư. Số điện thoại và thông tin riêng tư chưa được mở khóa tại bước này.
             </p>
             <div className="flex justify-end pt-1">
               <button

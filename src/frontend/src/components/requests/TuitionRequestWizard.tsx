@@ -406,7 +406,18 @@ function WizardBody() {
               const targetId = fieldKey === "schedule" ? "schedule-feedback" : `req-${fieldKey}`;
               return (
                 <li key={fieldKey}>
-                  <a href={`#${targetId}`} className="underline font-bold">
+                  <a
+                    href={`#${targetId}`}
+                    onClick={(event) => {
+                      const target = document.getElementById(targetId);
+                      if (target) {
+                        event.preventDefault();
+                        target.focus();
+                        target.scrollIntoView({ behavior: "smooth", block: "center" });
+                      }
+                    }}
+                    className="underline font-bold"
+                  >
                     {message}
                   </a>
                 </li>

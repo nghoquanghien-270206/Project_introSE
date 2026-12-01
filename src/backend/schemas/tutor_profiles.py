@@ -476,7 +476,7 @@ class PublicTutorSummary(BaseModel):
 class PublicTutorListResponse(BaseModel):
     items: list[PublicTutorSummary]
     total: int
-    limit: int = 20
+    limit: int = 10
     offset: int = 0
 
 

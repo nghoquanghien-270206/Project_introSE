@@ -177,7 +177,7 @@ async def get_request_candidate_queue(
                     "account_id": id_filter,
                     "select": (
                         "profile_id,account_id,display_name,avatar_url,"
-                        "approved_institution,hourly_rate_vnd,approved_subjects,teaching_areas"
+                        "approved_institution,approved_subjects,teaching_areas"
                     ),
                 },
             )

@@ -164,6 +164,12 @@ describe("T034: CandidateQueueView", () => {
       expect(screen.getByText("Gia sư Lan")).toBeInTheDocument();
     });
 
+    const profileLinks = screen.getAllByRole("link", { name: "Xem hồ sơ công khai" });
+    expect(profileLinks[0]).toHaveAttribute(
+      "href",
+      "/tutors/tp-a?from=applications&requestId=req-1",
+    );
+
     // Click Chọn gia sư -> inspect modal warning text
     await user.click(screen.getAllByRole("button", { name: /Chọn gia sư/ })[0]);
     expect(

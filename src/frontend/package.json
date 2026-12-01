@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test:unit": "node --import ./src/lib/tuition/__tests__/ts-resolve-register.mjs --test ./src/lib/tuition/__tests__/tuitionValidation.test.mts",
     "test:components": "vitest run",
-    "test:e2e": "node ./scripts/verify-tuition-m1-m3.mjs"
+    "test:e2e": "node ./scripts/verify-tuition-m1-m3.mjs",
+    "test:e2e:m4": "node ./scripts/verify-tuition-m4.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

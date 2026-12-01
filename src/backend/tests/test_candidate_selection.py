@@ -166,6 +166,11 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json=self.applications)
 
         if path == "/rest/v1/public_tutors":
+            if "hourly_rate_vnd" in request.url.params.get("select", ""):
+                return httpx.Response(
+                    400,
+                    json={"message": "column public_tutors.hourly_rate_vnd does not exist"},
+                )
             return httpx.Response(
                 200,
                 json=[
@@ -175,7 +180,6 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                         "display_name": "Nguyễn Văn A",
                         "avatar_url": None,
                         "approved_institution": "ĐH Bách Khoa TP.HCM",
-                        "hourly_rate_vnd": 200000,
                         "approved_subjects": ["Toán", "Vật lý"],
                         "teaching_areas": ["Quận 5", "Thủ Đức"],
                     },
@@ -185,7 +189,6 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                         "display_name": "Trần Thị B",
                         "avatar_url": None,
                         "approved_institution": "ĐH Sư Phạm TP.HCM",
-                        "hourly_rate_vnd": None,
                         "approved_subjects": ["Toán"],
                         "teaching_areas": ["Quận 5"],
                     },
@@ -257,7 +260,8 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         first = body["items"][0]
         self.assertEqual(first["tutor_id"], str(TUTOR_A_ID))
         self.assertEqual(first["tutor_profile_id"], str(TUTOR_A_PROFILE_ID))
-        self.assertEqual(first["tutor_hourly_rate_vnd"], 200000)
+        self.assertEqual(first["tutor_school"], "ĐH Bách Khoa TP.HCM")
+        self.assertIsNone(first["tutor_hourly_rate_vnd"])
 
         # Select Tutor A via void RPC -> nullable engagement_id stays None until downstream UC-18
         sel_resp = await self.local.post(
