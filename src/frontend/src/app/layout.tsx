@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/context/AuthContext";
 import { Header } from "@/components/navigation/Header";
+import { TutorSearchAssistantWidget } from "@/components/ai/TutorSearchAssistantWidget";
 import { ToastProvider } from "@/components/ui/ToastHost";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({
             <footer className="py-6 border-t border-gold-line text-center text-xs text-muted">
               © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
             </footer>
+            <TutorSearchAssistantWidget />
           </ToastProvider>
         </AuthProvider>
       </body>

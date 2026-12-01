@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { listPublicTutors } from "@/lib/tutors/api";
 import { createLatestRequestController, isAbortError } from "@/lib/tutors/requestRace";
 import {
   APPLICANT_GROUP_LABELS,
   COMMON_SUBJECT_OPTIONS,
   GRADE_LEVEL_LABELS,
+  GRADE_LEVEL_OPTIONS,
   TEACHING_FORMAT_LABELS,
   formatGenderLabel,
   type PublicTutorSummary,
@@ -20,16 +22,31 @@ import "./tutor-motion.css";
 const PUBLIC_TUTORS_PAGE_SIZE = 20;
 
 export function PublicTutorDirectory() {
+  const searchParams = useSearchParams();
+  const initialSubject = searchParams.get("subject")?.trim() || "";
+  const rawGradeLevel = searchParams.get("grade_level")?.trim() || "";
+  const validGradeLevel = GRADE_LEVEL_OPTIONS.some((opt) => opt.value === rawGradeLevel)
+    ? rawGradeLevel
+    : "";
+
   const [items, setItems] = useState<PublicTutorSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(initialSubject);
+  const [gradeLevel, setGradeLevel] = useState(validGradeLevel);
   const [gender, setGender] = useState<"" | "male" | "female" | "other">("");
   const [format, setFormat] = useState("");
   const requestCtrlRef = useRef(createLatestRequestController());
+
+  const subjectOptions = useMemo(() => {
+    if (!subject || COMMON_SUBJECT_OPTIONS.includes(subject)) {
+      return COMMON_SUBJECT_OPTIONS;
+    }
+    return [subject, ...COMMON_SUBJECT_OPTIONS];
+  }, [subject]);
 
   const load = async (targetPage = page) => {
     const { requestId, signal } = requestCtrlRef.current.begin();
@@ -40,6 +57,7 @@ export function PublicTutorDirectory() {
         {
           q: q.trim() || undefined,
           subject: subject || undefined,
+          grade_level: gradeLevel || undefined,
           gender: gender || undefined,
           teaching_format: format || undefined,
           limit: PUBLIC_TUTORS_PAGE_SIZE,
@@ -63,7 +81,7 @@ export function PublicTutorDirectory() {
   useEffect(() => {
     void load(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject, gender, format, page]);
+  }, [subject, gradeLevel, gender, format, page]);
 
   useEffect(() => {
     const ctrl = requestCtrlRef.current;
@@ -99,7 +117,7 @@ export function PublicTutorDirectory() {
         }}
         className="grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:grid-cols-12"
       >
-        <div className="sm:col-span-4 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3">
+        <div className="sm:col-span-2 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3">
           <Search size={18} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -120,9 +138,26 @@ export function PublicTutorDirectory() {
           className="sm:col-span-2 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
         >
           <option value="">Tất cả môn học</option>
-          {COMMON_SUBJECT_OPTIONS.map((s) => (
+          {subjectOptions.map((s) => (
             <option key={s} value={s}>
               {s}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Lọc theo khối lớp"
+          value={gradeLevel}
+          onChange={(e) => {
+            setPage(0);
+            setGradeLevel(e.target.value);
+          }}
+          className="sm:col-span-2 min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold"
+        >
+          <option value="">Tất cả khối lớp</option>
+          {GRADE_LEVEL_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>

@@ -17,6 +17,7 @@ from routers.payments import router as payments_router
 from routers.support import router as support_router
 from routers.admin_disputes import router as admin_disputes_router
 from routers.internal_jobs import router as internal_jobs_router
+from routers.ai_assistant import router as ai_assistant_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -86,3 +87,4 @@ app.include_router(admin_disputes_router)
 app.include_router(internal_jobs_router)
 
 app.include_router(tutor_cv_router)
+app.include_router(ai_assistant_router)
