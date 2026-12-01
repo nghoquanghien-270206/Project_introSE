@@ -549,6 +549,44 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/ScheduleSlotSegment'
+        reportable_classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportableClassItem'
+
+    ReportableClassItem:
+      type: object
+      required:
+        - engagement_id
+        - class_title
+        - subject
+        - grade
+        - learner_display_name
+        - schedule_type
+        - contact_released_at
+      properties:
+        engagement_id:
+          type: string
+          format: uuid
+        class_title:
+          type: string
+        subject:
+          type: string
+        grade:
+          type: string
+        learner_display_name:
+          type: string
+        payment_plan:
+          type: string
+          nullable: true
+        commission_rate:
+          type: number
+          nullable: true
+        schedule_type:
+          type: string
+        contact_released_at:
+          type: string
+          format: date-time
 
 paths:
   /api/tutors:

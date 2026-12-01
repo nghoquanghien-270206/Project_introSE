@@ -276,3 +276,18 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 - [X] T064 Consolidate PR #68 additive SQL into single post-X2 migration #9 `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (removing `20261127090000_tutor_workflow_helpers_and_x2_policies.sql` and `20261129090000_add_public_tutor_gender.sql`), adding `BEFORE INSERT` DB trigger `verify_tutor_credential_storage_object` (enforcing `storage_provider = 'supabase'`, `storage_bucket = 'tutor-credentials'`, real `storage.objects` existence and `metadata` `size`/`mimetype` match), aligning Storage `DELETE` with X2 unreferenced-only semantics, and syncing `approved_gender` via triggers without overwriting X2 `approve_tutor_profile_revision` per FR-003 / FR-013 / Constitution III.
 - [X] T065 Align `deactivate_pending_credential` (`src/backend/services/tutor_credentials.py`) with X2 audit-trail preservation (no physical delete of referenced Storage objects), map DB Storage guard errors to `422` in `src/backend/services/tutor_profiles.py`, and add PGlite DB-level regression suite `src/supabase/tests/tutor_credential_storage_guard.test.mjs` verifying all direct RPC/`INSERT` paths under `authenticated` role plus X2 compatibility.
 - [X] T066 Re-verify PGlite DB regression suite, `rls_x2_audit.test.mjs` (all 9 migrations), `pytest`, `tsc --noEmit --incremental false`, frontend `node --test`, and `git status --short`.
+
+
+---
+
+## Phase 11: Convergence — Sync UC-10 Profile Layout & UC-11 Báo lịch học Handoff (PR #83)
+
+**Purpose**: Synchronize `002-tutor-profiles` Spec Kit, Backend, and Frontend with merged `PR #83` (`UC-10` without duplicate **Xem lịch dạy** + approved prototype layout, and `UC-11` **Báo lịch học** handoff entry to `/bookings/[engagementId]/schedule-report` using existing `public.tutor_schedule_overview` columns).
+
+- [X] T067 Update `src/specs/002-tutor-profiles/spec.md`, `contracts/tutor-api.yaml`, and `data-model.md` for `UC-10` layout/navigation (`FR-027b`) and `UC-11` `reportable_classes` + **Báo lịch học** handoff (`FR-037`).
+- [X] T068 [P] Add `ReportableClassItem` and `reportable_classes` field on `TutorScheduleResponse` in `src/backend/schemas/tutor_profiles.py`.
+- [X] T069 Compute `reportable_classes` in `project_schedule_rows()` (`src/backend/services/tutor_schedule.py`) enforcing active monitoring, non-cancelled status, `contact_released_at` presence, `schedule_report_id is None`, exclusion of `prepaid + fixed`, and deduplication by `engagement_id`, with unit tests in `src/backend/tests/test_tutor_schedule.py`.
+- [X] T070 [P] Add `ReportableClassItem` and `reportable_classes` to `TutorScheduleResponse` in `src/frontend/src/lib/tutors/types.ts`.
+- [X] T071 Remove duplicate **Xem lịch dạy** link from `src/frontend/src/components/tutors/TutorProfileWorkspace.tsx`, restore the approved `UC-10` two-column read-only profile layout (banner, left identity card with **Tạo CV bằng AI** → `/tutor/ai-cv`, stacked content cards, bottom verification quick links) and three-step profile editor (`Bước 1/3`..`Bước 3/3`) while preserving all mixed-save, recovery, and evidence logic.
+- [X] T072 Add **Lịch dạy** banner with **Báo lịch học** handoff entry button (`data-feature-slot="schedule-report"`) and class-selection `Dialog` linking eligible classes to `/bookings/[engagementId]/schedule-report` in `src/frontend/src/components/tutors/TutorScheduleCalendar.tsx` while keeping calendar entries strictly read-only.
+- [X] T073 Run full backend unittest suite, frontend `tsc --noEmit --incremental false`, frontend `node --test`, and `next build` to verify all checks pass.

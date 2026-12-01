@@ -12,6 +12,7 @@ from schemas.tutor_profiles import (
     AvailabilityOverlayEntry,
     AvailabilitySlotItem,
     MonitoringFilter,
+    ReportableClassItem,
     ScheduleLessonEntry,
     ScheduleOverlapWarning,
     ScheduleSlotSegment,
@@ -138,6 +139,8 @@ def project_schedule_rows(
 
     lessons: list[ScheduleLessonEntry] = []
     unresolved_classes: list[UnresolvedClassItem] = []
+    reportable_classes: list[ReportableClassItem] = []
+    seen_reportable_ids: set[UUID] = set()
 
     for row in rows:
         eng_id = UUID(str(row["engagement_id"]))
@@ -155,6 +158,30 @@ def project_schedule_rows(
 
         is_cancelled = eng_status == "cancelled"
         lesson_status = "cancelled" if is_cancelled else "recorded"
+        contact_released_dt = _parse_dt_vn(row.get("contact_released_at"))
+
+        if (
+            mon_status == "monitoring"
+            and not is_cancelled
+            and contact_released_dt is not None
+            and row.get("schedule_report_id") is None
+            and not (payment_plan == "prepaid" and schedule_type == "fixed")
+            and eng_id not in seen_reportable_ids
+        ):
+            seen_reportable_ids.add(eng_id)
+            reportable_classes.append(
+                ReportableClassItem(
+                    engagement_id=eng_id,
+                    class_title=class_title,
+                    subject=subject,
+                    grade=grade,
+                    learner_display_name=learner_name,
+                    payment_plan=payment_plan,
+                    commission_rate=commission_rate,
+                    schedule_type=schedule_type,
+                    contact_released_at=contact_released_dt,
+                )
+            )
 
         # Unresolved availability: active engagement without a submitted schedule report
         raw_avail = row.get("request_availability_slots") or []
@@ -327,6 +354,7 @@ def project_schedule_rows(
         lessons=lessons,
         unresolved_classes=unresolved_classes,
         availability_overlays=overlays,
+        reportable_classes=reportable_classes,
     )
 
 
