@@ -69,6 +69,29 @@ async function expectDenied(db, role, userId, sql, params = [], pattern = /permi
   );
 }
 
+const PILOT_WINDOW_START_MS = Date.parse("2026-12-01T00:00:00+07:00");
+const PILOT_WINDOW_END_MS = Date.parse("2027-02-01T00:00:00+07:00");
+
+function computeExpectedPrepaidQuote(budgetVnd, sessionsPerWeek, instantIso) {
+  const instantMs = Date.parse(instantIso);
+  const inPilotWindow = instantMs >= PILOT_WINDOW_START_MS && instantMs < PILOT_WINDOW_END_MS;
+  const rate = inPilotWindow ? 0.30 : 0.35;
+  const monthlyVnd = Math.round(budgetVnd * sessionsPerWeek * 4);
+  const feeDueVnd = Math.round((monthlyVnd * rate) / 1000) * 1000;
+  return { inPilotWindow, rate, monthlyVnd, feeDueVnd };
+}
+
+async function withFixedNow(instantIso, fn) {
+  const realDateNow = Date.now;
+  const fixedMs = Date.parse(instantIso);
+  Date.now = () => fixedMs;
+  try {
+    return await fn();
+  } finally {
+    Date.now = realDateNow;
+  }
+}
+
 async function bootstrapDatabase(migrationFiles = MIGRATION_FILES) {
   const db = new PGlite();
 
@@ -1329,259 +1352,345 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
       ]);
     });
 
-    // 8a. Fresh pre_start 19-A1 engagement & claim without fabricating official_start_date
-    let m8Ids = {};
-    await asRole(db, "service_role", null, async () => {
-      const req2 = await db.query(
-        `insert into public.tuition_requests (
-          user_id, title, subject, grade, budget, price_unit, schedule_type,
-          sessions_per_week, session_minutes, learning_mode, public_street, district, public_area
-        ) values (
-          $1, 'Lop Vat Ly 11 pre-start', 'Vat Ly', 'grade_11', 250000, 'session', 'flexible',
-          2, 90, 'online', '', 'Quan 1', 'Quan 1'
-        ) returning id`,
-        [ACTORS.learner],
-      );
-      await db.query(
-        `insert into public.availability_slots (request_id, day_of_week, start_time, end_time)
-         values ($1, 'tuesday', '18:00', '20:00'), ($1, 'friday', '18:00', '20:00')`,
-        [req2.rows[0].id],
-      );
-      const appReserveOld = await db.query(
-        `insert into public.class_applications (request_id, tutor_id, status)
-         values ($1, $2, 'pending') returning id`,
-        [req2.rows[0].id, ACTORS.suspendedTutor],
-      );
-      await db.query("update public.class_applications set status = 'closed_unselected' where id = $1", [
-        appReserveOld.rows[0].id,
-      ]);
-      const appReserveEligible = await db.query(
-        `insert into public.class_applications (request_id, tutor_id, status)
-         values ($1, $2, 'pending') returning id`,
-        [req2.rows[0].id, ACTORS.applicant],
-      );
-      const appSelected = await db.query(
-        `insert into public.class_applications (request_id, tutor_id, status)
-         values ($1, $2, 'pending') returning id`,
-        [req2.rows[0].id, ACTORS.tutor],
-      );
-      await db.query("update public.class_applications set status = 'selected', selected_at = now() where id = $1", [
-        appSelected.rows[0].id,
-      ]);
-      m8Ids = {
-        req2Id: req2.rows[0].id,
-        appReserveOldId: appReserveOld.rows[0].id,
-        appReserveEligibleId: appReserveEligible.rows[0].id,
-        appSelectedId: appSelected.rows[0].id,
-      };
-    });
+    // 8a. Fresh pre_start 19-A1 engagement & claim without fabricating official_start_date.
+    // Freeze clock deterministically outside pilot window so standard 0.35 rate & quote remain invariant across calendar days.
+    const STANDARD_TIMESTAMP_ISO = "2026-11-15T05:00:00Z";
+    const standardQuote = computeExpectedPrepaidQuote(250000, 2, STANDARD_TIMESTAMP_ISO);
+    assert.equal(standardQuote.inPilotWindow, false);
+    assert.equal(standardQuote.monthlyVnd, 2000000);
+    assert.equal(standardQuote.feeDueVnd, 700000);
 
-    // Provision engagement via ensure_engagement_for_application & commit_engagement_plan (verified payout exists)
-    const engRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select public.ensure_engagement_for_application($1) as id", [m8Ids.appSelectedId]),
-    );
-    m8Ids.engId = engRes.rows[0].id;
+    await withFixedNow(STANDARD_TIMESTAMP_ISO, async () => {
+      let m8Ids = {};
+      await asRole(db, "service_role", null, async () => {
+        const req2 = await db.query(
+          `insert into public.tuition_requests (
+            user_id, title, subject, grade, budget, price_unit, schedule_type,
+            sessions_per_week, session_minutes, learning_mode, public_street, district, public_area
+          ) values (
+            $1, 'Lop Vat Ly 11 pre-start', 'Vat Ly', 'grade_11', 250000, 'session', 'flexible',
+            2, 90, 'online', '', 'Quan 1', 'Quan 1'
+          ) returning id`,
+          [ACTORS.learner],
+        );
+        await db.query(
+          `insert into public.availability_slots (request_id, day_of_week, start_time, end_time)
+           values ($1, 'tuesday', '18:00', '20:00'), ($1, 'friday', '18:00', '20:00')`,
+          [req2.rows[0].id],
+        );
+        const appReserveOld = await db.query(
+          `insert into public.class_applications (request_id, tutor_id, status)
+           values ($1, $2, 'pending') returning id`,
+          [req2.rows[0].id, ACTORS.suspendedTutor],
+        );
+        await db.query("update public.class_applications set status = 'closed_unselected' where id = $1", [
+          appReserveOld.rows[0].id,
+        ]);
+        const appReserveEligible = await db.query(
+          `insert into public.class_applications (request_id, tutor_id, status)
+           values ($1, $2, 'pending') returning id`,
+          [req2.rows[0].id, ACTORS.applicant],
+        );
+        const appSelected = await db.query(
+          `insert into public.class_applications (request_id, tutor_id, status)
+           values ($1, $2, 'pending') returning id`,
+          [req2.rows[0].id, ACTORS.tutor],
+        );
+        await db.query("update public.class_applications set status = 'selected', selected_at = now() where id = $1", [
+          appSelected.rows[0].id,
+        ]);
+        m8Ids = {
+          req2Id: req2.rows[0].id,
+          appReserveOldId: appReserveOld.rows[0].id,
+          appReserveEligibleId: appReserveEligible.rows[0].id,
+          appSelectedId: appSelected.rows[0].id,
+        };
+      });
 
-    // Learner mode blocked on commit_engagement_plan
-    await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutor]),
-    );
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.tutor,
-      "select public.commit_engagement_plan($1, gen_random_uuid(), 'prepaid', 2000000, 700000)",
-      [m8Ids.engId],
-      /Tutor Mode required/i,
-    );
-    await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]),
-    );
-
-    const opCommit = "11111111-1111-4111-8111-111111111111";
-    const planOut = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select public.commit_engagement_plan($1, $2, 'prepaid', 2000000, 700000) as res", [
-        m8Ids.engId,
-        opCommit,
-      ]),
-    );
-    const obId = planOut.rows[0].res.obligation_id;
-    // Idempotent retry with same operation_id returns deduplicated: true
-    const planRetry = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select public.commit_engagement_plan($1, $2, 'prepaid', 2000000, 700000) as res", [
-        m8Ids.engId,
-        opCommit,
-      ]),
-    );
-    assert.equal(planRetry.rows[0].res.deduplicated, true);
-
-    // Settle full prepaid fee -> mark assigned -> eligible reserve closed with closed_by_assignment_id
-    await asRole(db, "service_role", null, async () => {
-      const s2 = await db.query(
-        `insert into public.payment_sessions (obligation_id, payment_due_at, reference, amount_vnd, status)
-         values ($1, now() + interval '15 minutes', 'TB-M8-FEE-001', 700000, 'paid') returning id`,
-        [obId],
+      // Provision engagement via ensure_engagement_for_application & commit_engagement_plan (verified payout exists)
+      const engRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("select public.ensure_engagement_for_application($1) as id", [m8Ids.appSelectedId]),
       );
-      await db.query(
-        `insert into public.payment_ledger (obligation_id, session_id, provider_transaction_id, bank_completed_at, reconciled_at, amount_received_vnd, status)
-         values ($1, $2, 'SEPAY-M8-001', now(), now(), 700000, 'matched')`,
-        [obId, s2.rows[0].id],
-      );
-      await db.query("update public.payment_obligations set status = 'paid' where id = $1", [obId]);
-      await db.query("update public.class_engagements set status = 'assigned', assigned_at = now(), contact_released_at = now() where id = $1", [
-        m8Ids.engId,
-      ]);
-      await db.query("update public.class_applications set status = 'assigned' where id = $1", [m8Ids.appSelectedId]);
-    });
+      m8Ids.engId = engRes.rows[0].id;
 
-    // 8b. 17a-A6: first schedule report succeeds on active engagement, duplicate submitted schedule_reports MUST fail
-    await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query(
+      // Verify persisted engagement snapshot matches independent quote calculation
+      const engSnap = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(
+          "select monthly_tuition_vnd, commission_rate, fee_due_vnd from public.class_engagements where id = $1",
+          [m8Ids.engId],
+        ),
+      );
+      assert.equal(Number(engSnap.rows[0].monthly_tuition_vnd), standardQuote.monthlyVnd);
+      assert.equal(Number(engSnap.rows[0].commission_rate), standardQuote.rate);
+      assert.equal(Number(engSnap.rows[0].fee_due_vnd), standardQuote.feeDueVnd);
+
+      // Learner mode blocked on commit_engagement_plan
+      await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutor]),
+      );
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.tutor,
+        "select public.commit_engagement_plan($1, gen_random_uuid(), 'prepaid', $2, $3)",
+        [m8Ids.engId, standardQuote.monthlyVnd, standardQuote.feeDueVnd],
+        /Tutor Mode required/i,
+      );
+      await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]),
+      );
+
+      const opCommit = "11111111-1111-4111-8111-111111111111";
+      const planOut = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("select public.commit_engagement_plan($1, $2, 'prepaid', $3, $4) as res", [
+          m8Ids.engId,
+          opCommit,
+          standardQuote.monthlyVnd,
+          standardQuote.feeDueVnd,
+        ]),
+      );
+      const obId = planOut.rows[0].res.obligation_id;
+      // Idempotent retry with same operation_id returns deduplicated: true
+      const planRetry = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("select public.commit_engagement_plan($1, $2, 'prepaid', $3, $4) as res", [
+          m8Ids.engId,
+          opCommit,
+          standardQuote.monthlyVnd,
+          standardQuote.feeDueVnd,
+        ]),
+      );
+      assert.equal(planRetry.rows[0].res.deduplicated, true);
+
+      // Settle full prepaid fee -> mark assigned -> eligible reserve closed with closed_by_assignment_id
+      await asRole(db, "service_role", null, async () => {
+        const s2 = await db.query(
+          `insert into public.payment_sessions (obligation_id, payment_due_at, reference, amount_vnd, status)
+           values ($1, now() + interval '15 minutes', 'TB-M8-FEE-001', $2, 'paid') returning id`,
+          [obId, standardQuote.feeDueVnd],
+        );
+        await db.query(
+          `insert into public.payment_ledger (obligation_id, session_id, provider_transaction_id, bank_completed_at, reconciled_at, amount_received_vnd, status)
+           values ($1, $2, 'SEPAY-M8-001', now(), now(), $3, 'matched')`,
+          [obId, s2.rows[0].id, standardQuote.feeDueVnd],
+        );
+        await db.query("update public.payment_obligations set status = 'paid' where id = $1", [obId]);
+        await db.query("update public.class_engagements set status = 'assigned', assigned_at = now(), contact_released_at = now() where id = $1", [
+          m8Ids.engId,
+        ]);
+        await db.query("update public.class_applications set status = 'assigned' where id = $1", [m8Ids.appSelectedId]);
+      });
+
+      // 8b. 17a-A6: first schedule report succeeds on active engagement, duplicate submitted schedule_reports MUST fail
+      await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(
+          `insert into public.schedule_reports (engagement_id, reported_by, report_kind, weekly_weekdays, due_at)
+           values ($1, $2, 'weekly_schedule', array['tuesday','friday'], now() + interval '1 day')`,
+          [m8Ids.engId, ACTORS.tutor],
+        ),
+      );
+      const overviewAfterReport = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("select weekly_weekdays, schedule_report_id from public.tutor_schedule_overview where engagement_id = $1", [m8Ids.engId]),
+      );
+      assert.equal(overviewAfterReport.rows.length, 1);
+      assert.ok(overviewAfterReport.rows[0].schedule_report_id);
+      assert.deepEqual(overviewAfterReport.rows[0].weekly_weekdays, ["tuesday", "friday"]);
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.tutor,
         `insert into public.schedule_reports (engagement_id, reported_by, report_kind, weekly_weekdays, due_at)
          values ($1, $2, 'weekly_schedule', array['tuesday','friday'], now() + interval '1 day')`,
         [m8Ids.engId, ACTORS.tutor],
-      ),
-    );
-    const overviewAfterReport = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select weekly_weekdays, schedule_report_id from public.tutor_schedule_overview where engagement_id = $1", [m8Ids.engId]),
-    );
-    assert.equal(overviewAfterReport.rows.length, 1);
-    assert.ok(overviewAfterReport.rows[0].schedule_report_id);
-    assert.deepEqual(overviewAfterReport.rows[0].weekly_weekdays, ["tuesday", "friday"]);
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.tutor,
-      `insert into public.schedule_reports (engagement_id, reported_by, report_kind, weekly_weekdays, due_at)
-       values ($1, $2, 'weekly_schedule', array['tuesday','friday'], now() + interval '1 day')`,
-      [m8Ids.engId, ACTORS.tutor],
-      /schedule_reports_one_submitted_per_engagement|duplicate key/i,
-    );
-
-    // Verify fabricated start date on pre_start claim is rejected
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.tutor,
-      "select public.submit_insurance_claim($1, gen_random_uuid(), 'pre_start', 'Huy truoc buoi 1', '2026-12-01', null, 0::smallint, array[]::text[])",
-      [m8Ids.engId],
-      /must not record official_start_date/i,
-    );
-
-    // Valid pre_start 19-A1 submission succeeds with NULL official_start_date and 100% fee refund
-    const opClaim = "22222222-2222-4222-8222-222222222222";
-    const preStartRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query(
-        "select public.submit_insurance_claim($1, $2, 'pre_start', 'Phu huynh chuyen cho o truoc buoi 1', null, null, 0::smallint, array[]::text[]) as res",
-        [m8Ids.engId, opClaim],
-      ),
-    );
-    assert.equal(preStartRes.rows[0].res.calculated_refund_vnd, 700000);
-    assert.equal(preStartRes.rows[0].res.claim_kind, "pre_start");
-    const m8TicketId = preStartRes.rows[0].res.ticket_id;
-
-    // Duplicate claim on same engagement (even new operation_id) rejected per 19-A4
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.tutor,
-      "select public.submit_insurance_claim($1, gen_random_uuid(), 'pre_start', 'Duplicate', null, null, 0::smallint, array[]::text[])",
-      [m8Ids.engId],
-      /19-A4|already exists/i,
-    );
-
-    // Admin approves pre_start refund WITH Learner reopen consent -> payout created (approved, NOT completed), official_start_date stays NULL, ONLY appReserveEligible restored!
-    const opDec = "33333333-3333-4333-8333-333333333333";
-    const adminDec = await asRole(db, "authenticated", ACTORS.admin, () =>
-      db.query(
-        "select public.record_arbitration_decision($1, $2, 'approve_insurance_refund', 'Xac nhan huy truoc buoi 1', null, 0::smallint, null, true, false) as res",
-        [m8TicketId, opDec],
-      ),
-    );
-    assert.equal(adminDec.rows[0].res.ticket_status, "resolved");
-    assert.equal(adminDec.rows[0].res.engagement_status, "cancelled");
-    const m8PayoutId = adminDec.rows[0].res.payout_id;
-
-    // 22-A3: Concurrent second Admin decision (even reject / no_payout) on resolved ticket MUST fail
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.admin,
-      "select public.record_arbitration_decision($1, gen_random_uuid(), 'reject', 'Late second click', null, null, null, false, false)",
-      [m8TicketId],
-      /22-A3|already resolved/i,
-    );
-
-    const claimCheck = await db.query(
-      "select claim_kind, official_start_date, coverage_end_at, start_date_source from public.insurance_claims where ticket_id = $1",
-      [m8TicketId],
-    );
-    assert.equal(claimCheck.rows[0].official_start_date, null);
-    assert.equal(claimCheck.rows[0].coverage_end_at, null);
-    assert.equal(claimCheck.rows[0].start_date_source, "none");
-
-    // 22-A5 check: appReserveEligible returned to 'pending', while appReserveOld stayed 'closed_unselected'!
-    const appStates = await db.query(
-      "select id, status from public.class_applications where request_id = $1",
-      [m8Ids.req2Id],
-    );
-    const byId = Object.fromEntries(appStates.rows.map((r) => [r.id, r.status]));
-    assert.equal(byId[m8Ids.appReserveEligibleId], "pending");
-    assert.equal(byId[m8Ids.appReserveOldId], "closed_unselected");
-    assert.equal(byId[m8Ids.appSelectedId], "closed_unselected");
-
-    // Manual payout completion requires admin prefix + non-empty reference, then marks completed
-    const opPayoutComplete = "44444444-4444-4444-8444-444444444444";
-    const proofPath = `${ACTORS.admin}/m8-payout-proof.png`;
-    const compRes = await asRole(db, "authenticated", ACTORS.admin, () =>
-      db.query("select public.complete_manual_disbursement('payout', $1, $2, 'FT-M8-999001', $3) as res", [
-        m8PayoutId,
-        opPayoutComplete,
-        proofPath,
-      ]),
-    );
-    assert.equal(compRes.rows[0].res.status, "completed");
-
-    // 8c. Standalone payment_exception_dispositions RLS (X2-DB-05 Tutor Mode vs Learner vs Admin) & recruitment_paused_at gate
-    await asRole(db, "service_role", null, async () => {
-      const exLed = await db.query(
-        `insert into public.payment_ledger (obligation_id, provider_transaction_id, bank_completed_at, reconciled_at, amount_received_vnd, status, exception_reason)
-         values ($1, 'SEPAY-M8-LATE-001', now(), now(), 700000, 'exception', 'late') returning id`,
-        [obId],
+        /schedule_reports_one_submitted_per_engagement|duplicate key/i,
       );
-      m8Ids.exLedgerId = exLed.rows[0].id;
-      await db.query(
-        "update public.tuition_requests set recruitment_paused_at = now(), recruitment_pause_reason = 'selection_expired' where id = $1",
+
+      // Verify fabricated start date on pre_start claim is rejected
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.tutor,
+        "select public.submit_insurance_claim($1, gen_random_uuid(), 'pre_start', 'Huy truoc buoi 1', '2026-12-01', null, 0::smallint, array[]::text[])",
+        [m8Ids.engId],
+        /must not record official_start_date/i,
+      );
+
+      // Valid pre_start 19-A1 submission succeeds with NULL official_start_date and 100% fee refund
+      const opClaim = "22222222-2222-4222-8222-222222222222";
+      const preStartRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query(
+          "select public.submit_insurance_claim($1, $2, 'pre_start', 'Phu huynh chuyen cho o truoc buoi 1', null, null, 0::smallint, array[]::text[]) as res",
+          [m8Ids.engId, opClaim],
+        ),
+      );
+      assert.equal(preStartRes.rows[0].res.calculated_refund_vnd, standardQuote.feeDueVnd);
+      assert.equal(preStartRes.rows[0].res.claim_kind, "pre_start");
+      const m8TicketId = preStartRes.rows[0].res.ticket_id;
+
+      // Duplicate claim on same engagement (even new operation_id) rejected per 19-A4
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.tutor,
+        "select public.submit_insurance_claim($1, gen_random_uuid(), 'pre_start', 'Duplicate', null, null, 0::smallint, array[]::text[])",
+        [m8Ids.engId],
+        /19-A4|already exists/i,
+      );
+
+      // Admin approves pre_start refund WITH Learner reopen consent -> payout created (approved, NOT completed), official_start_date stays NULL, ONLY appReserveEligible restored!
+      const opDec = "33333333-3333-4333-8333-333333333333";
+      const adminDec = await asRole(db, "authenticated", ACTORS.admin, () =>
+        db.query(
+          "select public.record_arbitration_decision($1, $2, 'approve_insurance_refund', 'Xac nhan huy truoc buoi 1', null, 0::smallint, null, true, false) as res",
+          [m8TicketId, opDec],
+        ),
+      );
+      assert.equal(adminDec.rows[0].res.ticket_status, "resolved");
+      assert.equal(adminDec.rows[0].res.engagement_status, "cancelled");
+      const m8PayoutId = adminDec.rows[0].res.payout_id;
+
+      // 22-A3: Concurrent second Admin decision (even reject / no_payout) on resolved ticket MUST fail
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.record_arbitration_decision($1, gen_random_uuid(), 'reject', 'Late second click', null, null, null, false, false)",
+        [m8TicketId],
+        /22-A3|already resolved/i,
+      );
+
+      const claimCheck = await db.query(
+        "select claim_kind, official_start_date, coverage_end_at, start_date_source from public.insurance_claims where ticket_id = $1",
+        [m8TicketId],
+      );
+      assert.equal(claimCheck.rows[0].official_start_date, null);
+      assert.equal(claimCheck.rows[0].coverage_end_at, null);
+      assert.equal(claimCheck.rows[0].start_date_source, "none");
+
+      // 22-A5 check: appReserveEligible returned to 'pending', while appReserveOld stayed 'closed_unselected'!
+      const appStates = await db.query(
+        "select id, status from public.class_applications where request_id = $1",
         [m8Ids.req2Id],
       );
+      const byId = Object.fromEntries(appStates.rows.map((r) => [r.id, r.status]));
+      assert.equal(byId[m8Ids.appReserveEligibleId], "pending");
+      assert.equal(byId[m8Ids.appReserveOldId], "closed_unselected");
+      assert.equal(byId[m8Ids.appSelectedId], "closed_unselected");
+
+      // Manual payout completion requires admin prefix + non-empty reference, then marks completed
+      const opPayoutComplete = "44444444-4444-4444-8444-444444444444";
+      const proofPath = `${ACTORS.admin}/m8-payout-proof.png`;
+      const compRes = await asRole(db, "authenticated", ACTORS.admin, () =>
+        db.query("select public.complete_manual_disbursement('payout', $1, $2, 'FT-M8-999001', $3) as res", [
+          m8PayoutId,
+          opPayoutComplete,
+          proofPath,
+        ]),
+      );
+      assert.equal(compRes.rows[0].res.status, "completed");
+
+      // 8c. Standalone payment_exception_dispositions RLS (X2-DB-05 Tutor Mode vs Learner vs Admin) & recruitment_paused_at gate
+      await asRole(db, "service_role", null, async () => {
+        const exLed = await db.query(
+          `insert into public.payment_ledger (obligation_id, provider_transaction_id, bank_completed_at, reconciled_at, amount_received_vnd, status, exception_reason)
+           values ($1, 'SEPAY-M8-LATE-001', now(), now(), $2, 'exception', 'late') returning id`,
+          [obId, standardQuote.feeDueVnd],
+        );
+        m8Ids.exLedgerId = exLed.rows[0].id;
+        await db.query(
+          "update public.tuition_requests set recruitment_paused_at = now(), recruitment_pause_reason = 'selection_expired' where id = $1",
+          [m8Ids.req2Id],
+        );
+      });
+
+      // While recruitment_paused_at is set, Learner CANNOT select another candidate (FR-013)
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.learner,
+        "select public.select_tuition_candidate($1)",
+        [m8Ids.appReserveEligibleId],
+        /Candidate no longer eligible/i,
+      );
+
+      const dispRes = await asRole(db, "authenticated", ACTORS.admin, () =>
+        db.query(
+          "select public.resolve_payment_exception($1, gen_random_uuid(), 'refund_unapplied_transfer', 'Hoan tien chuyen tre', $2, false, 'Admin verified') as res",
+          [m8Ids.exLedgerId, standardQuote.feeDueVnd],
+        ),
+      );
+      assert.equal(dispRes.rows[0].res.status, "approved");
+
+      // Learner sees 0 rows in payment_exception_dispositions; Tutor in Tutor Mode sees 1 row; Tutor in Learner Mode sees 0 rows
+      const exLearner = await asRole(db, "authenticated", ACTORS.learner, () =>
+        db.query("select id from public.payment_exception_dispositions"),
+      );
+      assert.equal(exLearner.rows.length, 0);
+      const exTutor = await asRole(db, "authenticated", ACTORS.tutor, () =>
+        db.query("select id from public.payment_exception_dispositions"),
+      );
+      assert.equal(exTutor.rows.length, 1);
+
+      // 8d. Deterministic pilot-window boundary & 18-A12 stale quote verification:
+      // Provision a second engagement at fixed pilot timestamp (2026-12-15 ICT -> 0.3000 rate),
+      // verify stale 0.3500 quote is rejected with 18-A12 and refreshed 0.3000 quote commits cleanly.
+      const PILOT_TIMESTAMP_ISO = "2026-12-15T05:00:00Z";
+      const pilotQuote = computeExpectedPrepaidQuote(250000, 2, PILOT_TIMESTAMP_ISO);
+      assert.equal(pilotQuote.inPilotWindow, true);
+      assert.equal(pilotQuote.feeDueVnd, 600000);
+
+      await withFixedNow(PILOT_TIMESTAMP_ISO, async () => {
+        let pilotAppId;
+        await asRole(db, "service_role", null, async () => {
+          const req3 = await db.query(
+            `insert into public.tuition_requests (
+              user_id, title, subject, grade, budget, price_unit, schedule_type,
+              sessions_per_week, session_minutes, learning_mode, public_street, district, public_area
+            ) values (
+              $1, 'Lop Vat Ly 11 pilot check', 'Vat Ly', 'grade_11', 250000, 'session', 'flexible',
+              2, 90, 'online', '', 'Quan 1', 'Quan 1'
+            ) returning id`,
+            [ACTORS.learner],
+          );
+          await db.query(
+            `insert into public.availability_slots (request_id, day_of_week, start_time, end_time)
+             values ($1, 'tuesday', '18:00', '20:00'), ($1, 'friday', '18:00', '20:00')`,
+            [req3.rows[0].id],
+          );
+          const pilotApp = await db.query(
+            `insert into public.class_applications (request_id, tutor_id, status)
+             values ($1, $2, 'pending') returning id`,
+            [req3.rows[0].id, ACTORS.tutor],
+          );
+          await db.query(
+            "update public.class_applications set status = 'selected', selected_at = now() where id = $1",
+            [pilotApp.rows[0].id],
+          );
+          pilotAppId = pilotApp.rows[0].id;
+        });
+
+        const pilotEngRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
+          db.query("select public.ensure_engagement_for_application($1) as id", [pilotAppId]),
+        );
+        const pilotEngId = pilotEngRes.rows[0].id;
+
+        await expectDenied(
+          db,
+          "authenticated",
+          ACTORS.tutor,
+          "select public.commit_engagement_plan($1, gen_random_uuid(), 'prepaid', $2, $3)",
+          [pilotEngId, standardQuote.monthlyVnd, standardQuote.feeDueVnd],
+          /18-A12/,
+        );
+
+        const pilotCommit = await asRole(db, "authenticated", ACTORS.tutor, () =>
+          db.query("select public.commit_engagement_plan($1, gen_random_uuid(), 'prepaid', $2, $3) as res", [
+            pilotEngId,
+            pilotQuote.monthlyVnd,
+            pilotQuote.feeDueVnd,
+          ]),
+        );
+        assert.equal(Number(pilotCommit.rows[0].res.amount_due_vnd), pilotQuote.feeDueVnd);
+      });
     });
-
-    // While recruitment_paused_at is set, Learner CANNOT select another candidate (FR-013)
-    await expectDenied(
-      db,
-      "authenticated",
-      ACTORS.learner,
-      "select public.select_tuition_candidate($1)",
-      [m8Ids.appReserveEligibleId],
-      /Candidate no longer eligible/i,
-    );
-
-    const dispRes = await asRole(db, "authenticated", ACTORS.admin, () =>
-      db.query(
-        "select public.resolve_payment_exception($1, gen_random_uuid(), 'refund_unapplied_transfer', 'Hoan tien chuyen tre', 700000, false, 'Admin verified') as res",
-        [m8Ids.exLedgerId],
-      ),
-    );
-    assert.equal(dispRes.rows[0].res.status, "approved");
-
-    // Learner sees 0 rows in payment_exception_dispositions; Tutor in Tutor Mode sees 1 row; Tutor in Learner Mode sees 0 rows
-    const exLearner = await asRole(db, "authenticated", ACTORS.learner, () =>
-      db.query("select id from public.payment_exception_dispositions"),
-    );
-    assert.equal(exLearner.rows.length, 0);
-    const exTutor = await asRole(db, "authenticated", ACTORS.tutor, () =>
-      db.query("select id from public.payment_exception_dispositions"),
-    );
-    assert.equal(exTutor.rows.length, 1);
   });
 });
