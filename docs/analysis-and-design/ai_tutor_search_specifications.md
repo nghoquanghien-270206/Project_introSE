@@ -13,9 +13,9 @@ A Learner asks for a tutor in natural language or asks a common TutorBridge poli
 | Item | Requirement |
 | --- | --- |
 | Primary actor | Learner. A Guest may only use public tutor discovery and public policy answers; private actions require sign-in. |
-| Entry | **Tìm gia sư** → **Hỏi trợ lý tìm gia sư**, or the floating assistant button on the home page. |
+| Entry | Floating **Trợ lý tìm gia sư** button on the page where the Learner is browsing, including the home page. The conversation stays on that page. |
 | Preconditions | Public verified tutor profiles are available for search. Policy answers require a current, approved policy excerpt with a source and effective date. No account is needed for public questions. |
-| Success postconditions | Search: show normalized **subject and grade only**, plus tutor cards obtained from published, verified database records. Policy: show an answer grounded in an approved excerpt with a source link/version. No profile, booking, payment, or search-history record is changed. |
+| Success postconditions | Search: show normalized **subject and grade only**, then each Tutor's public name and applicant group (**Sinh viên** or **Giáo viên**) inside the chat transcript, obtained from published, verified source records. Selecting a Tutor name opens that Tutor's public profile. Policy: show an answer grounded in an approved excerpt with a source link/version. No profile, booking, payment, or search-history record is changed. |
 | Failure postconditions | Keep the user's text and current subject/grade context for retry or manual filters. Do not show invented tutor cards, unsupported policy terms, or a false availability claim. No private data is sent to Gemini. |
 
 ## Tutor-search flow
@@ -23,9 +23,10 @@ A Learner asks for a tutor in natural language or asks a common TutorBridge poli
 1. The user enters a message of 2–500 trimmed characters, such as “Tìm gia sư Toán lớp 9, học buổi tối.”
 2. The frontend checks the length and common private identifiers; FastAPI repeats those checks before any Gemini call. The backend recognizes search intent and extracts only **subject** and **grade**. It normalizes them to the values supported by UC-12 and the published tutor-profile data.
 3. If either subject or grade is missing, ask one focused follow-up. Keep the normalized value already supplied within the active tab. For example, after “Tìm gia sư Toán”, the reply “lớp 9” produces subject = Toán and grade = lớp 9. Explicitly supplied new values replace the prior value. **Sửa yêu cầu / Bắt đầu lại** clears this temporary context.
-4. Search published, verified tutor profiles by subject and grade. Tutor names, subjects, grades, prices, and profile links must come from database records, never generated model text. Show the two criteria and the result count.
+4. Search published, verified tutor profiles by subject and grade. Tutor names, applicant groups, subjects, grades, and profile links must come from authoritative records, never generated model text. Show the two criteria and result count in an assistant message. Do not display a Tutor price in chat.
 5. Words such as “buổi tối”, district, format, or budget may remain in the conversation as preferences, but **are not search filters in UC-24**. The assistant must say that study time and other preferences need to be checked on the profile or discussed with the tutor; it must not say a result meets them.
 6. **Dùng bộ lọc** hands only normalized subject and grade to the ordinary UC-12 search controls. If that page cannot accept preselected values yet, the prototype shows these two values for manual selection; it must not claim that the handoff applied them.
+7. Present each matching Tutor as a short line in the assistant's message: linked public name and **Sinh viên** or **Giáo viên**. The name alone is the navigation action; selecting it opens that Tutor's public profile. The assistant does not redirect the user simply because results arrived.
 
 The active conversation stores only the current normalized subject and grade in browser memory. It is cleared when the tab closes or the user resets. Search messages and criteria are not persisted as search history in the application database. The proposed API receives only the current sanitized message and this minimal context.
 
@@ -55,22 +56,13 @@ The prototype uses a short, fixed sample answer from Vision §5.1.5 to demonstra
 
 ## UI and proposed API contract
 
-- Use the shared TutorBridge logo, header, font, colors, cards, and accessible focus/feedback behavior. The home-page launcher has an accessible name; opening/closing the compact panel preserves page and keyboard context. This assistant is separate from direct person-to-person messages.
-- Render messages as plain text. Show interpreted subject and grade, the result count, an explicit note that time preferences were **not filtered**, and source details for policy answers.
+- Use the shared TutorBridge logo, header, font, colors, and accessible focus/feedback behavior. The launcher opens a floating chat panel over the current page; sending messages, receiving results, and closing the panel never navigate to a separate AI page. This assistant is separate from direct person-to-person messages.
+- On desktop, the upper-left corner is a visible drag handle. Dragging it up/left enlarges the panel to at most about half the viewport width and the available viewport height; dragging it down/right shrinks it no smaller than the initial readable size (360 × 500 CSS px). Keep the lower-right corner anchored and the transcript scrollable. On narrow screens, fit the panel within the viewport rather than allowing off-screen dragging. The launcher and close control remain usable with keyboard and touch.
+- Render messages as text in one transcript. Search results appear as assistant messages with linked Tutor names and applicant groups; no Tutor prices, separate results column, or large Tutor cards. Show an explicit note that time preferences were **not filtered**, and source details for policy answers in the same transcript.
 - Proposed `POST /api/ai/assistant` request: `message` (2–500 trimmed characters) and optional `context: {subject, grade}`. Validate the same bounds and privacy rules on the backend. Response is an allowlisted `intent` (`tutor_search`, `policy_answer`, `clarify`, `out_of_scope`), validated subject/grade, database tutor records or a sourced policy answer, and status. The backend owner must confirm the final route and schema.
 - The ordinary-filter handoff carries only subject and grade. No study-time, location, budget, or format filter is inferred from UC-24 text.
 - Target normal response time is within 5 seconds when the external service is available (Vision NFR-06); show a clear retry path on failure.
 
 ## Prototype evidence
 
-**Entry on the home page:** ![Floating assistant button on the TutorBridge home page](../images/ai-tutor-search/home-launcher-mockup.png)
-
-**Opened assistant:** ![Assistant panel opened on the home page](../images/ai-tutor-search/home-widget-open-mockup.png)
-
-**Search result:** ![Subject and grade search with tutor results](../images/ai-tutor-search/results-subject-grade.svg)
-
-**No matches:** ![No verified tutor matches](../images/ai-tutor-search/no-results-subject-grade.svg)
-
-**Clarification, invalid input, policy answer, and service error:** ![Four alternative assistant states](../images/ai-tutor-search/alternate-states.svg)
-
-The [interactive UC-24 prototype](prototype-ai-tutor-search-chatbot.html) also demonstrates invalid input, clarification, policy questions, service error, and reset. These are local sample states; no Gemini, authentication, policy catalogue, or database call runs in the prototype. [Direct messaging mockup](../images/user-messaging/conversation-mockup.png) belongs to the separate user-to-user chat feature.
+Open the [interactive UC-24 prototype](prototype-ai-tutor-search-chatbot.html) to inspect the in-page chat panel, drag its upper-left corner, submit a Tutor search, and select a linked name to open the [sample public Tutor profile](prototype-ai-tutor-public-profile.html). Tutor names and applicant groups are local sample values. Clarification, invalid input, policy question, service error, and reset remain local sample states. No Gemini, authentication, policy catalogue, or database call runs in the prototype. Capture fresh screenshots of this revised interaction before final submission. [Direct messaging mockup](../images/user-messaging/conversation-mockup.png) belongs to the separate user-to-user chat feature.

@@ -2,9 +2,9 @@ const $ = id => document.getElementById(id);
 
 // Local sample records illustrate the UI. Production results must come from verified profiles.
 const sampleTutors = [
-  { name: 'Nguyễn Minh Khôi', subject: 'Toán', grades: [6, 7, 8, 9], detail: 'Toán lớp 6–9 · Quận 5', price: '180.000 ₫/giờ', description: 'Củng cố kiến thức nền và luyện bài tập theo từng chủ đề.' },
-  { name: 'Trần Ngọc Hà', subject: 'Toán', grades: [8, 9, 10], detail: 'Toán lớp 8–10 · Quận 5', price: '200.000 ₫/giờ', description: 'Giải thích từng bước và theo dõi tiến bộ sau mỗi buổi.' },
-  { name: 'Lê Gia Bảo', subject: 'Tiếng Anh', grades: [6, 7, 8, 9], detail: 'Tiếng Anh lớp 6–9 · Trực tuyến', price: '170.000 ₫/giờ', description: 'Luyện giao tiếp và củng cố ngữ pháp phù hợp từng học sinh.' }
+  { name: 'Nguyễn Minh Khôi', subject: 'Toán', grades: [6, 7, 8, 9], profileId: 'minh-khoi', group: 'Sinh viên' },
+  { name: 'Trần Ngọc Hà', subject: 'Toán', grades: [8, 9, 10], profileId: 'ngoc-ha', group: 'Giáo viên' },
+  { name: 'Lê Gia Bảo', subject: 'Tiếng Anh', grades: [6, 7, 8, 9], profileId: 'gia-bao', group: 'Sinh viên' }
 ];
 
 let context = { subject: null, grade: null };
@@ -37,67 +37,44 @@ function appendMessage(who, content, user = false) {
   paragraph.textContent = content;
   box.append(title, paragraph);
   $('chat-log').append(box);
+  $('chat-log').scrollTop = $('chat-log').scrollHeight;
 }
 
-function resetPanels() {
-  $('results-content').hidden = true;
-  $('policy-content').hidden = true;
-  $('results-empty').hidden = false;
-  $('results-empty').textContent = 'Sau khi bạn nhập môn và khối lớp, gia sư phù hợp sẽ xuất hiện ở đây.';
-  $('result-count').textContent = 'Chưa tìm kiếm';
-  $('criteria').replaceChildren();
-  $('result-list').replaceChildren();
+function appendSource(label, path) {
+  const box = document.createElement('div');
+  box.className = 'chat-bubble';
+  const link = document.createElement('a');
+  link.href = path;
+  link.textContent = 'Nguồn: ' + label;
+  box.append(link);
+  $('chat-log').append(box);
+  $('chat-log').scrollTop = $('chat-log').scrollHeight;
 }
 
-function displayCriteria() {
-  $('criteria').replaceChildren();
-  for (const value of [context.subject, context.grade && 'Lớp ' + context.grade].filter(Boolean)) {
-    const item = document.createElement('li');
-    item.textContent = value;
-    $('criteria').append(item);
-  }
-}
-
-function renderResults(tutors, query) {
-  $('policy-content').hidden = true;
-  $('results-empty').hidden = true;
-  $('results-content').hidden = false;
-  $('result-count').textContent = tutors.length + ' gia sư';
-  displayCriteria();
-  $('result-list').replaceChildren();
-  $('preference-note').textContent = /buổi|tối|sáng|chiều|quận|huyện|online|trực tuyến|ngân sách/i.test(query)
-    ? 'Chỉ môn và lớp được lọc. Thời gian, khu vực và các mong muốn khác cần xem hồ sơ hoặc trao đổi thêm với gia sư.'
-    : 'Kết quả chỉ dựa trên môn và lớp. Vui lòng trao đổi thêm về thời gian học với gia sư.';
-  $('handoff-note').textContent = 'Nếu mở bộ lọc thường, hãy chọn lại ' + context.subject + ' và lớp ' + context.grade + '. Bản mẫu này chưa tự điền bộ lọc của trang khác.';
-
+function renderResults(tutors) {
+  const box = document.createElement('div');
+  box.className = 'chat-bubble';
+  const heading = document.createElement('strong');
+  heading.textContent = 'Trợ lý';
+  const summary = document.createElement('p');
+  summary.textContent = tutors.length
+    ? `Mình tìm thấy ${tutors.length} gia sư dạy ${context.subject} lớp ${context.grade}:`
+    : `Chưa tìm thấy gia sư dạy ${context.subject} lớp ${context.grade} trong dữ liệu mẫu. Bạn có thể sửa yêu cầu hoặc dùng bộ lọc thường.`;
+  box.append(heading, summary);
   for (const tutor of tutors) {
-    const card = document.createElement('article');
-    card.className = 'tutor-result';
-    const title = document.createElement('h3');
-    title.textContent = tutor.name;
-    const detail = document.createElement('p');
-    detail.textContent = tutor.detail;
-    const price = document.createElement('strong');
-    price.textContent = tutor.price;
-    const description = document.createElement('p');
-    description.textContent = tutor.description;
+    const line = document.createElement('p');
+    line.className = 'tutor-line';
     const link = document.createElement('a');
-    link.className = 'button';
-    link.href = 'prototype-tutor-profile-academic-verification-and-schedule.html';
-    link.textContent = 'Xem hồ sơ';
-    card.append(title, detail, price, description, link);
-    $('result-list').append(card);
+    link.href = `prototype-ai-tutor-public-profile.html?tutor=${encodeURIComponent(tutor.profileId)}`;
+    link.textContent = tutor.name;
+    const group = document.createElement('span');
+    group.className = 'tutor-group';
+    group.textContent = tutor.group;
+    line.append(link, group);
+    box.append(line);
   }
-}
-
-function renderPolicy(answer, sourceLabel, sourcePath) {
-  $('results-empty').hidden = true;
-  $('results-content').hidden = true;
-  $('policy-content').hidden = false;
-  $('result-count').textContent = 'Chính sách';
-  $('policy-answer').textContent = answer;
-  $('policy-source').textContent = sourceLabel;
-  $('policy-source').href = sourcePath;
+  $('chat-log').append(box);
+  $('chat-log').scrollTop = $('chat-log').scrollHeight;
 }
 
 function policyAnswer(query) {
@@ -185,11 +162,10 @@ async function submitMessage(event) {
     const answer = policyAnswer(query);
     if (answer) {
       appendMessage('Trợ lý', answer.text);
-      renderPolicy(answer.text, answer.source, answer.path);
-      setStatus('Đã hiển thị nguồn chính sách.');
+      appendSource(answer.source, answer.path);
+      setStatus('Đã hiển thị nguồn chính sách trong cuộc trò chuyện.');
     } else {
       appendMessage('Trợ lý', 'Mình chưa xác nhận được câu trả lời từ chính sách đã công bố. Bạn hãy xem tài liệu chính sách hoặc liên hệ hỗ trợ.');
-      renderPolicy('Chưa có trích đoạn chính sách đã duyệt cho câu hỏi này. Vui lòng xem tài liệu gốc hoặc liên hệ hỗ trợ.', 'Vision · bản chính sách gốc', '../requirements/vision_document.md');
       setStatus('Chưa đủ nguồn chính sách để trả lời.');
     }
     return;
@@ -200,27 +176,50 @@ async function submitMessage(event) {
   if (!context.subject || !context.grade) {
     const reply = !context.subject ? 'Bạn cần gia sư môn nào?' : 'Bạn cần gia sư ' + context.subject + ' cho lớp mấy?';
     appendMessage('Trợ lý', reply);
-    $('policy-content').hidden = true;
-    $('results-content').hidden = false;
-    $('results-empty').hidden = true;
-    $('result-list').replaceChildren();
-    displayCriteria();
-    $('preference-note').textContent = reply;
-    $('handoff-note').textContent = 'Có thể trả lời ngắn, ví dụ “lớp 9”; trợ lý sẽ giữ môn đã nêu trong tab này.';
-    $('result-count').textContent = 'Cần làm rõ';
     setStatus('Cần thêm môn hoặc lớp để tìm gia sư.');
     return;
   }
 
   const tutors = scenario === 'no-results' ? [] : sampleTutors.filter(tutor => tutor.subject === context.subject && tutor.grades.includes(context.grade));
-  renderResults(tutors, query);
-  appendMessage('Trợ lý', tutors.length
-    ? 'Mình tìm thấy ' + tutors.length + ' gia sư dạy ' + context.subject + ' lớp ' + context.grade + '. Thời gian học cần trao đổi thêm với gia sư.'
-    : 'Chưa có gia sư dạy ' + context.subject + ' lớp ' + context.grade + ' phù hợp trong dữ liệu mẫu. Bạn có thể sửa yêu cầu hoặc dùng bộ lọc thường.');
+  renderResults(tutors);
+  if (tutors.length) appendMessage('Trợ lý', 'Kết quả chỉ lọc theo môn và lớp. Nhấn tên để xem hồ sơ công khai. Thời gian học cần trao đổi thêm với gia sư.');
   setStatus(tutors.length ? 'Đã cập nhật kết quả theo môn và lớp.' : 'Chưa có kết quả phù hợp.');
 }
 
 $('search-form').addEventListener('submit', submitMessage);
+$('assistant-launcher').addEventListener('click', () => {
+  const widget = $('assistant-widget');
+  widget.hidden ? openAssistant() : closeAssistant();
+});
+$('close-assistant').addEventListener('click', closeAssistant);
+function openAssistant() {
+  $('assistant-widget').hidden = false;
+  $('assistant-launcher').setAttribute('aria-expanded', 'true');
+  $('message').focus();
+}
+function closeAssistant() {
+  $('assistant-widget').hidden = true;
+  $('assistant-launcher').setAttribute('aria-expanded', 'false');
+  $('assistant-launcher').focus();
+}
+const MIN_WIDTH = 360, MIN_HEIGHT = 500;
+$('resize-handle').addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  const widget = $('assistant-widget');
+  const start = { x: event.clientX, y: event.clientY, width: widget.offsetWidth, height: widget.offsetHeight };
+  const handle = $('resize-handle');
+  handle.setPointerCapture(event.pointerId);
+  const move = moveEvent => {
+    const maxWidth = Math.max(MIN_WIDTH, Math.min(innerWidth / 2 - 20, innerWidth - 20));
+    const maxHeight = Math.max(MIN_HEIGHT, innerHeight - 110);
+    widget.style.width = Math.min(maxWidth, Math.max(MIN_WIDTH, start.width + start.x - moveEvent.clientX)) + 'px';
+    widget.style.height = Math.min(maxHeight, Math.max(MIN_HEIGHT, start.height + start.y - moveEvent.clientY)) + 'px';
+  };
+  const stop = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', stop); handle.removeEventListener('pointercancel', stop); };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', stop);
+  handle.addEventListener('pointercancel', stop);
+});
 $('message').addEventListener('input', () => setInputError(''));
 document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
   $('message').value = button.dataset.prompt;
@@ -235,7 +234,6 @@ $('reset-chat').addEventListener('click', () => {
   $('message').value = '';
   $('chat-log').replaceChildren();
   appendMessage('Trợ lý', 'Chào bạn! Bạn đang tìm gia sư cho môn và lớp nào?');
-  resetPanels();
   setInputError('');
   setStatus('Đã bắt đầu cuộc trò chuyện mới.');
   $('message').focus();
@@ -285,6 +283,7 @@ const scenarios = {
 };
 const initialCase = new URLSearchParams(location.search).get('case');
 if (scenarios[initialCase]) {
+  openAssistant();
   $('message').value = scenarios[initialCase];
   $('search-form').requestSubmit();
 }
