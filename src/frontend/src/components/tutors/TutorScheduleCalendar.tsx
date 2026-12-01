@@ -451,7 +451,7 @@ export function TutorScheduleCalendar() {
               Hiện chưa có lớp nào đủ điều kiện báo lịch học.
             </p>
             <p className="text-[14px] text-[var(--muted)]">
-              Chỉ các lớp bạn đã nhận, đã xác nhận thanh toán, đã mở liên hệ và không thuộc gói trả trước lịch cố định mới cần báo lịch.
+              Chỉ các lớp đã mở liên hệ, chưa báo lịch và không thuộc gói trả trước lịch cố định mới cần báo lịch tại đây.
             </p>
             <div className="flex justify-end">
               <button
@@ -466,7 +466,7 @@ export function TutorScheduleCalendar() {
         ) : (
           <div className="space-y-4">
             <p className="text-[14px] text-[var(--ink)]">
-              Chỉ hiển thị các lớp bạn đã nhận, đã xác nhận thanh toán, đã mở liên hệ và cần báo lịch.
+              Chỉ hiển thị các lớp đã mở liên hệ và cần báo lịch.
             </p>
             <div className="space-y-3">
               {sortedReportableClasses.map((cls) => (
@@ -486,7 +486,7 @@ export function TutorScheduleCalendar() {
                     {formatScheduleModeLabel(cls.schedule_type)}
                   </p>
                   <p className="text-[12px] text-[var(--muted)]">
-                    Đã nhận lớp · Đã xác nhận thanh toán · Đã mở liên hệ
+                    Đã mở liên hệ · Cần báo lịch
                   </p>
                   <div>
                     <Link
@@ -501,7 +501,7 @@ export function TutorScheduleCalendar() {
               ))}
             </div>
             <p className="text-[12px] text-[var(--muted)]">
-              Các lớp trả trước lịch cố định, đã báo lịch hoặc chưa hoàn tất thanh toán và mở liên hệ không hiển thị tại đây.
+              Các lớp trả trước lịch cố định, đã báo lịch hoặc chưa mở liên hệ không hiển thị tại đây.
             </p>
             <div className="flex justify-end">
               <button

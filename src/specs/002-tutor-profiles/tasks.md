@@ -291,3 +291,13 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 - [X] T071 Remove duplicate **Xem lịch dạy** link from `src/frontend/src/components/tutors/TutorProfileWorkspace.tsx`, restore the approved `UC-10` two-column read-only profile layout (banner, left identity card with **Tạo CV bằng AI** → `/tutor/ai-cv`, stacked content cards, bottom verification quick links) and three-step profile editor (`Bước 1/3`..`Bước 3/3`) while preserving all mixed-save, recovery, and evidence logic.
 - [X] T072 Add **Lịch dạy** banner with **Báo lịch học** handoff entry button (`data-feature-slot="schedule-report"`) and class-selection `Dialog` linking eligible classes to `/bookings/[engagementId]/schedule-report` in `src/frontend/src/components/tutors/TutorScheduleCalendar.tsx` while keeping calendar entries strictly read-only.
 - [X] T073 Run full backend unittest suite, frontend `tsc --noEmit --incremental false`, frontend `node --test`, and `next build` to verify all checks pass.
+
+---
+
+## Phase 12: Review Fix — Neutral Status in Báo lịch học Dialog (PR #88)
+
+**Purpose**: Avoid implying `Assigned` or full payment for reportable classes (e.g. postpaid after deposit) in the `UC-11` **Báo lịch học** dialog.
+
+- [X] T074 Update `FR-037` in `src/specs/002-tutor-profiles/spec.md` to define reportable classes by released contact (not `Assigned`) and require neutral status text **Đã mở liên hệ · Cần báo lịch**.
+- [X] T075 Replace the fixed **Đã nhận lớp · Đã xác nhận thanh toán · Đã mở liên hệ** label and dialog helper texts in `src/frontend/src/components/tutors/TutorScheduleCalendar.tsx` with neutral wording.
+- [X] T076 Run frontend `tsc --noEmit --incremental false`, frontend `node --test`, and backend unittest suite.
