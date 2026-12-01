@@ -524,15 +524,15 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       return { id: 'TB-2026-0142', status, personal: { ...samplePersonal }, evidenceType: 'student', institution: 'Đại học Khoa học Tự nhiên, ĐHQG-HCM', detail: 'Sinh viên ngành Công nghệ thông tin', files: [{ name: 'the-sinh-vien-mau.png', type: 'image/png', sample: true }], submittedAt: nowLabel(), decidedAt: '', reviewer: '', feedback: '', version: 1 };
     }
     function initialLessons() {
-      const base = {learner:'Trần Khánh Linh',format:'Trực tuyến',scheduleMode:'fixed',status:'confirmed',monitoringStatus:'active',trackingStart:futureDay(-4),trackingEnd:futureDay(25)};
+      const base = {learner:'Trần Khánh Linh',format:'Trực tuyến',scheduleMode:'fixed',status:'confirmed',monitoringStatus:'active',assignedToTutor:true,paymentVerified:true,contactReleased:true,reported:false,trackingStart:futureDay(-4),trackingEnd:futureDay(25)};
       return [
         {...base,id:'math-1',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',date:futureDay(1),start:'19:00',end:'20:00'},
         {...base,id:'math-2',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',date:futureDay(3),start:'19:00',end:'20:00'},
-        {...base,id:'physics-1',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'trial',date:futureDay(3),start:'19:30',end:'20:30'},
-        {...base,id:'physics-2',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'official',date:futureDay(5),start:'18:00',end:'19:00'},
+        {...base,id:'physics-1',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'trial',reported:true,date:futureDay(3),start:'19:30',end:'20:30'},
+        {...base,id:'physics-2',classId:'physics',title:'Vật lý lớp 10',paymentPlan:'postpaid',planRate:35,kind:'official',reported:true,date:futureDay(5),start:'18:00',end:'19:00'},
         {...base,id:'english-1',classId:'english',title:'Tiếng Anh lớp 8',paymentPlan:'prepaid',planRate:35,kind:'official',scheduleMode:'arrange_later',reported:true,date:futureDay(4),start:'18:00',end:'19:30'},
         ...[1,3,5].map((day,index)=>({...base,id:'chemistry-'+index,classId:'chemistry',title:'Hóa lớp 11',learner:'Lê Hoàng Nam',paymentPlan:'postpaid',planRate:35,kind:'availability',scheduleMode:'arrange_later',status:'pending',trackingStart:null,trackingEnd:null,date:futureDay(day),start:'18:00',end:'21:00'})),
-        {...base,id:'literature-1',classId:'literature',title:'Ngữ văn lớp 7',learner:'Phạm Gia Hân',paymentPlan:'prepaid',planRate:30,kind:'availability',scheduleMode:'arrange_later',status:'pending',trackingStart:null,trackingEnd:null,date:futureDay(1),start:'17:00',end:'20:00'},
+        {...base,id:'literature-1',classId:'literature',title:'Ngữ văn lớp 7',learner:'Phạm Gia Hân',paymentPlan:'prepaid',planRate:30,kind:'availability',scheduleMode:'arrange_later',status:'pending',paymentVerified:false,contactReleased:false,trackingStart:null,trackingEnd:null,date:futureDay(1),start:'17:00',end:'20:00'},
         {...base,id:'old-1',classId:'old',title:'Toán lớp 6',paymentPlan:'prepaid',planRate:30,kind:'official',monitoringStatus:'ended',trackingStart:futureDay(-33),trackingEnd:futureDay(-4),date:futureDay(-5),start:'19:00',end:'20:00'},
         {...base,id:'cancelled-1',classId:'math',title:'Toán lớp 9',paymentPlan:'prepaid',planRate:30,kind:'official',status:'cancelled',date:futureDay(5),start:'19:30',end:'20:30'}
       ];
@@ -675,7 +675,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
 
     function profilePage() {
       const profile = state.profile;
-      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar" aria-hidden="true">MA</div><p class="secondary">Tên tài khoản</p><h2>' + escapeHtml(state.account.displayName) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup((state.approvedVerification || state.application).personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="actions">' + button(icon('file') + ' Tạo CV bằng AI', 'open-ai-cv', '', 'data-feature-slot="ai-tutor-cv"') + link('Xem lịch dạy', '/calendar') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', (profile.formats==='Trực tuyến'?'Không áp dụng':profile.areas), true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience || 'Chưa kê khai kinh nghiệm giảng dạy') + '</p></section></div></div>';
+      return pageBanner('Hồ sơ gia sư', 'Thông tin giảng dạy được hiển thị với người học.', link(icon('edit') + ' Chỉnh sửa hồ sơ', '/profile/edit', true)) + (state.success ? '<div style="margin-bottom:20px">' + alertBox(state.success, '', 'success') + '</div>' : '') + '<div class="profile-layout"><aside class="panel profile-card accent-panel"><div class="large-avatar" aria-hidden="true">MA</div><p class="secondary">Tên tài khoản</p><h2>' + escapeHtml(state.account.displayName) + '</h2>' + badge('approved') + '<p class="secondary section-gap">' + escapeHtml(applicantGroup((state.approvedVerification || state.application).personal) === 'student_group' ? 'Học sinh / sinh viên' : 'Giáo viên / người đi làm / ứng viên khác') + '</p><div class="actions">' + button(icon('file') + ' Tạo CV bằng AI', 'open-ai-cv', '', 'data-feature-slot="ai-tutor-cv"') + '</div></aside><div class="stack"><section class="panel"><h2>Giới thiệu</h2><p class="section-gap">' + escapeHtml(profile.introduction) + '</p><div class="review-group section-gap"><h2>Môn học và cấp học</h2><div class="tags">' + profile.subjects.split(',').map(subject => '<span class="tag">' + escapeHtml(subject.trim()) + '</span>').join('') + '</div>' + dataList([['Cấp học', profile.levels], ['Hình thức dạy', profile.formats], ['Khu vực giảng dạy', (profile.formats==='Trực tuyến'?'Không áp dụng':profile.areas), true]]) + '</div></section><section class="panel"><h2>Kinh nghiệm giảng dạy</h2><p class="section-gap" style="white-space:pre-line">' + escapeHtml(profile.experience || 'Chưa kê khai kinh nghiệm giảng dạy') + '</p></section></div></div>';
     }
     function profileEditor() {
       if (!state.profileDraft) state.profileDraft = editableProfile();
@@ -706,6 +706,19 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
     function emptyCalendar(title, copy, actions) {
       return '<section class="panel empty-state"><div class="status-symbol">' + icon('calendar') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
     }
+    function reportableClasses(lessons) {
+      const reported = new Set(lessons.filter(lesson => lesson.reported).map(lesson => lesson.classId));
+      const eligible = [...new Map(lessons.filter(lesson =>
+        lesson.monitoringStatus !== 'ended' &&
+        lesson.status !== 'cancelled' &&
+        lesson.assignedToTutor === true &&
+        lesson.paymentVerified === true &&
+        lesson.contactReleased === true &&
+        !reported.has(lesson.classId) &&
+        !(lesson.paymentPlan === 'prepaid' && lesson.scheduleMode === 'fixed')
+      ).map(lesson => [lesson.classId, lesson])).values()];
+      return eligible.sort((a, b) => (a.classId === state.calendarClass ? -1 : b.classId === state.calendarClass ? 1 : 0));
+    }
     function calendarPage() {
       const lessons=state.scenario==='empty'?[]:state.lessons;
       const start=futureDay(state.weekOffset*7),end=futureDay(state.weekOffset*7+6);
@@ -721,7 +734,7 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       for(let i=0;i<7;i++){const date=futureDay(state.weekOffset*7+i);grid+='<div class="calendar-day"><strong class="day-label">'+dateLabel(date)+'</strong>'+visible.filter(lesson=>lesson.date===date).map(lesson=>calendarItem(lesson,lessons)).join('')+'</div>';}
       grid+='</div></div>';
       const list='<div class="lesson-list"'+(state.calendarView==='week'?' hidden':'')+'>'+[...new Set(visible.map(lesson=>lesson.date))].map(date=>'<section class="panel section-gap"><h2>'+dateLabel(date)+'</h2>'+visible.filter(lesson=>lesson.date===date).map(lesson=>calendarItem(lesson,lessons,true)).join('')+'</section>').join('')+'</div>';
-      return pageBanner('Lịch dạy','Lịch dạy trong thời gian trung tâm theo dõi tháng đầu của từng lớp.')+filters+(selected?alertBox('Đang đối chiếu: '+selected.title,'Giữ lịch đã ghi nhận của tất cả lớp để đối chiếu. Giờ rảnh người học là khung nét đứt; các đoạn trùng được ghi rõ. Không trùng trên hệ thống không có nghĩa gia sư rảnh ngoài hệ thống.'):'')+toolbar+(!visible.length?emptyCalendar('Chưa có lịch trong khoảng này','Chọn lớp cần sắp xếp để xem giờ rảnh hoặc chuyển tuần.',button('Về tuần hiện tại','today')):grid+list)+'<p class="hint section-gap">Lịch đã ghi nhận: nền đặc. Giờ rảnh người học: viền nét đứt. Cảnh báo trùng chỉ để đối chiếu, không tự đổi hoặc hủy lịch.</p>';
+      return pageBanner('Lịch dạy','Lịch dạy trong thời gian trung tâm theo dõi tháng đầu của từng lớp.',button(icon('calendar') + ' Báo lịch học', 'open-schedule-report', 'primary', 'data-feature-slot="schedule-report"'))+filters+(selected?alertBox('Đang đối chiếu: '+selected.title,'Giữ lịch đã ghi nhận của tất cả lớp để đối chiếu. Giờ rảnh người học là khung nét đứt; các đoạn trùng được ghi rõ. Không trùng trên hệ thống không có nghĩa gia sư rảnh ngoài hệ thống.'):'')+toolbar+(!visible.length?emptyCalendar('Chưa có lịch trong khoảng này','Chọn lớp cần sắp xếp để xem giờ rảnh hoặc chuyển tuần.',button('Về tuần hiện tại','today')):grid+list)+'<p class="hint section-gap">Lịch đã ghi nhận: nền đặc. Giờ rảnh người học: viền nét đứt. Cảnh báo trùng chỉ để đối chiếu, không tự đổi hoặc hủy lịch.</p>';
     }
     function accessPage(title, copy, actions) {
       return pageBanner(title, '') + '<section class="panel empty-state"><div class="status-symbol">' + icon('shield') + '</div><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(copy) + '</p><div class="actions">' + actions + '</div></section>';
@@ -1099,6 +1112,17 @@ dialog .dialoghead{padding:24px 24px 16px;display:flex;align-items:center;justif
       if (action === 'discard') { const next = state.discardAction; closeDialog(); next?.(); return; }
       if (action === 'help') { openDialog('Hỗ trợ hồ sơ gia sư', '<div class="stack"><p>Chọn minh chứng phù hợp với quá trình học tập hoặc giảng dạy. Kiểm tra tên, thông tin và độ rõ của tệp trước khi gửi.</p><p class="secondary">Sau khi gửi, mở Tài khoản → Trạng thái xác minh để theo dõi quyết định và phản hồi của quản trị viên.</p></div>'); return; }
       if (action === 'open-ai-cv') { openDialog('Tạo CV bằng AI', '<div class="stack"><p>Tính năng hỗ trợ tạo CV gia sư bằng AI đang được chuẩn bị để tích hợp tại điểm vào này.</p><p class="secondary">Hồ sơ giảng dạy hiện tại của bạn vẫn được giữ nguyên.</p></div><div class="dialog-actions">' + button('Quay lại hồ sơ', 'close-dialog', 'primary') + '</div>', '[data-action="close-dialog"]'); return; }
+      if (action === 'open-schedule-report') {
+        const lessons = state.scenario === 'empty' ? [] : state.lessons;
+        const eligible = reportableClasses(lessons);
+        if (!eligible.length) {
+          openDialog('Báo lịch học', '<div class="stack"><p>Hiện chưa có lớp nào đủ điều kiện báo lịch học.</p><p class="secondary">Chỉ các lớp bạn đã nhận, đã xác nhận thanh toán, đã mở liên hệ và không thuộc gói trả trước lịch cố định mới cần báo lịch.</p></div><div class="dialog-actions">' + button('Đóng', 'close-dialog', 'primary') + '</div>', '[data-action="close-dialog"]');
+          return;
+        }
+        const itemsHtml = eligible.map(item => '<section class="review-group stack"><div class="spaced"><strong>' + escapeHtml(item.title) + '</strong>' + (item.classId === state.calendarClass ? badge('approved', 'Đang đối chiếu') : '') + '</div><p class="secondary">Người học: ' + escapeHtml(item.learner) + ' · ' + escapeHtml(schedulePlan(item)) + ' · ' + (item.scheduleMode === 'fixed' ? 'Lịch cố định' : 'Lịch sắp xếp sau') + '</p><p class="hint">Đã nhận lớp · Đã xác nhận thanh toán · Đã mở liên hệ</p><div class="actions">' + ownerLink('Báo lịch học', 'prototype-schedule-report.html', true) + '</div></section>').join('');
+        openDialog('Báo lịch học', '<div class="stack"><p>Chỉ hiển thị các lớp bạn đã nhận, đã xác nhận thanh toán, đã mở liên hệ và cần báo lịch.</p>' + itemsHtml + '<p class="hint">Các lớp trả trước lịch cố định, đã báo lịch hoặc chưa hoàn tất thanh toán và mở liên hệ không hiển thị tại đây.</p></div><div class="dialog-actions">' + button('Đóng', 'close-dialog') + '</div>', '[data-action="close-dialog"]');
+        return;
+      }
       if (action === 'cancel-application') { navigate('/verification'); return; }
       if (action === 'cancel-profile') { navigate('/profile'); return; }
       if (action === 'application-back') { state.step = Math.max(1, state.step - 1); state.errors = {}; state.actionError = ''; render(true); return; }
