@@ -1,141 +1,167 @@
-# E4 — Test cases end-to-end cho Insurance
+# E4 — Insurance End-to-End Test Cases
 
-**Người phụ trách:** Nguyễn Thúy Hiền
-**Trạng thái:** Kịch bản đã soạn; chưa ghi nhận kết quả chạy trên môi trường tích hợp.
-**Phạm vi:** Kiểm thử luồng Insurance trên một lớp đã có từ Tuition: điều kiện thanh toán và báo lịch → ngày học đầu tiên/ngày dừng lớp → ước tính và gửi yêu cầu bảo hiểm → Admin xét duyệt và ghi nhận chi trả. Chọn gia sư, đăng yêu cầu học và quản lý ứng viên là dữ liệu đầu vào, thuộc E3/Tuition, không phải ca kiểm thử chính của E4. Không có wizard đặt lịch học thử trong ứng dụng.
+**Owner:** Nguyễn Thúy Hiền
+**Status:** Test cases prepared; no results from an integrated environment have been recorded.
+**Scope:** Test Insurance using an existing class from Tuition: payment and schedule-reporting prerequisites → first lesson and class stop dates → insurance estimate and claim → Admin review and payout recording. Posting a tuition request, selecting a Tutor, and managing applicants are E3/Tuition test-data setup, not E4 test cases. There is no in-app trial-booking wizard.
 
-## Căn cứ và điều kiện chạy
+## References and execution requirements
 
-- [Đặc tả Insurance và báo lịch](../analysis-and-design/insurance-specifications.md), đặc biệt UC-17a, UC-18, UC-19, UC-21, UC-22.
-- [C4 Insurance](../analysis-and-design/architecture/c4_insurance_component_map.md) và [Use-Case Model](../analysis-and-design/use_case_model.md).
-- Chạy trên **một bản tích hợp** có lớp/engagement từ Tuition, dữ liệu Tutor, Insurance, migration tương ứng và tài khoản Learner, Tutor đã xác minh, Admin. Dùng dữ liệu thử riêng; không dùng giao dịch ngân hàng thật. Nếu chỉ chạy Playwright với API mock, ghi kết quả là **mock UI**, không ghi E2E tích hợp là Pass.
-- Ghi lại commit/branch, URL môi trường, phiên bản migration, mã dữ liệu thử, thời điểm theo `Asia/Ho_Chi_Minh`, request/response đã che token và thông tin cá nhân, ảnh màn hình và kết quả truy vấn DB liên quan. Mỗi ca dùng `engagement_id` riêng để không ảnh hưởng ca khác.
-- Tiền đề thanh toán là **đã đối soát thành công ở backend**: trả trước cần phí môi giới đã thanh toán; trả sau cần cọc hợp lệ. Chỉ nhìn thấy mã QR hoặc bấm nút ở frontend không được coi là đã thanh toán.
+- [Insurance and schedule-reporting specifications](../analysis-and-design/insurance-specifications.md), especially UC-17a, UC-18, UC-19, UC-21, and UC-22.
+- [Insurance C4 component map](../analysis-and-design/architecture/c4_insurance_component_map.md) and [Use-Case Model](../analysis-and-design/use_case_model.md).
+- Run on **one integrated build** with engagements from Tuition, Tutor data, Insurance, relevant migrations, and Learner, verified Tutor, and Admin accounts. Use isolated test data and no real bank transfers. Label a Playwright run against mocked APIs **mock UI**, not integrated E2E Pass.
+- Record frontend/backend commits and branches, environment URL, migration versions, test-data IDs, timestamps in `Asia/Ho_Chi_Minh`, redacted requests/responses, screenshots, and relevant database results. Use a separate `engagement_id` per case.
+- A payment prerequisite means **successful backend reconciliation**: prepaid requires a settled brokerage fee; postpaid requires a valid deposit. Seeing a QR code or clicking a button does not establish payment.
 
-## Dữ liệu thử chung
+## Shared test data
 
-| Ký hiệu | Dữ liệu cần chuẩn bị |
+| Code | Required data |
 | --- | --- |
-| L1 | Learner có yêu cầu học Toán lớp 9, 2 buổi/tuần, giá và thời lượng buổi học đã thống nhất. |
-| T1 | Tutor đã xác minh, có lịch rảnh phù hợp, nộp đơn và được L1 chọn. |
-| T2 | Tutor khác dùng để kiểm tra quyền truy cập lớp của T1. |
-| A1 | Admin có quyền xem và quyết định hồ sơ bảo hiểm. |
-| P1 | Lớp trả trước, lịch linh hoạt, đã đối soát phí môi giới và mở thông tin liên hệ. |
-| P2 | Lớp trả sau, lịch linh hoạt, đã đối soát cọc 100.000 ₫ và mở thông tin liên hệ; phí môi giới **chưa** được coi là đã thu chỉ vì có cọc. |
-| P3 | Lớp trả trước, lịch cố định đã được đăng; không phải nộp lại lịch. |
+| L1 | Learner with an existing grade 9 Mathematics request for two lessons per week, with agreed tuition and lesson duration. |
+| T1 | Verified Tutor with suitable availability, an application selected by L1, and an associated class engagement. |
+| T2 | Another Tutor used to check access control for T1's class. |
+| A1 | Admin authorized to review and decide insurance cases. |
+| P1 | Prepaid, flexible-schedule class with the brokerage fee reconciled and contact details released. |
+| P2 | Postpaid, flexible-schedule class with the VND 100,000 deposit reconciled and contact details released. The deposit alone does **not** mean the brokerage fee has been collected. |
+| P3 | Prepaid, fixed-schedule class whose schedule was already published; no repeat report is required. |
 
-## Ma trận ca kiểm thử
+## Test case matrix
 
-| ID | Nhóm | Kết quả trọng tâm |
+| ID | Category | Main assertion |
 | --- | --- | --- |
-| E4-01 | Thành công | Lớp đã có: Insurance chỉ mở quyền báo lịch sau đối soát P1. |
-| E4-02 | Thành công | P1 linh hoạt: báo đủ 2 thứ khác nhau, lưu một báo cáo và Learner xem được. |
-| E4-03 | Thành công | P2 linh hoạt: lưu thứ hằng tuần và ngày/giờ buổi đầu độc lập. |
-| E4-04 | Thành công | P3 cố định: hiện lịch gốc và “Không áp dụng”, không tạo báo cáo lặp. |
-| E4-05 | Thành công | Phí đã quyết toán và lớp dừng trong hạn: ước tính → một ticket → Admin quyết định. |
-| E4-06 | Trùng lịch/dữ liệu | Chọn trùng thứ trong một báo cáo bị từ chối. |
-| E4-07 | Trùng báo cáo | Gửi báo lịch lần hai không tạo bản ghi thứ hai. |
-| E4-08 | Trùng lịch | Lịch báo cho cùng lớp có thứ bị trùng hoặc bị gửi lại: không tạo bản ghi lịch không hợp lệ. |
-| E4-09 | Lỗi dữ liệu | Thiếu thứ, chọn thứ ngoài khung rảnh, hoặc sai thời lượng buổi đầu bị từ chối. |
-| E4-10 | Lỗi quyền/trạng thái | Learner, Tutor khác, hoặc lớp chưa mở liên hệ không thể nộp lịch. |
-| E4-11 | Lỗi bảo hiểm | Chỉ có cọc, chưa có phí môi giới đã thu: không tạo khoản hoàn phí. |
-| E4-12 | Lỗi bảo hiểm | Ngoài hạn 30 ngày hoặc yêu cầu trùng: không tạo yêu cầu hoàn phí thứ hai. |
-| E4-13 | Lỗi mạng | Phản hồi gửi yêu cầu không rõ kết quả: tra cứu bản ghi trước khi thử lại. |
+| E4-01 | Success | An existing class permits schedule reporting only after P1 payment reconciliation. |
+| E4-02 | Success | P1 flexible: two distinct weekdays produce one report visible to the Learner. |
+| E4-03 | Success | P2 flexible: weekly weekdays and the first-lesson date/time are stored independently. |
+| E4-04 | Success | P3 fixed: show the original schedule and “Not applicable”; create no duplicate report. |
+| E4-05 | Success | Settled fee and an in-coverage stop: estimate → one ticket → Admin decision. |
+| E4-06 | Duplicate schedule data | Duplicate weekdays in one report are rejected. |
+| E4-07 | Duplicate submission | Submitting the schedule report twice creates no second record. |
+| E4-08 | Schedule consistency | Duplicate data or resubmission for one class cannot corrupt the saved schedule. |
+| E4-09 | Invalid data | Missing weekdays, weekdays outside availability, or an incorrect first-lesson duration are rejected. |
+| E4-10 | Authorization/state error | A Learner, another Tutor, or a class without released contact details cannot submit a report. |
+| E4-11 | Insurance prerequisite | A deposit without a settled brokerage fee cannot generate a brokerage-fee refund. |
+| E4-12 | Insurance eligibility | An out-of-coverage or duplicate claim cannot create another refund request. |
+| E4-13 | Network uncertainty | After a lost response, look up the record before retrying. |
 
-## Các bước và tiêu chí Pass
+## Steps and pass criteria
 
-### E4-01 — Lớp đã có, mở quyền báo lịch sau đối soát
+### E4-01 — Existing class: enable schedule reporting after reconciliation
 
-**Tiền điều kiện:** Một lớp/`class_engagements` đã được tạo từ Tuition cho L1 và T1; chưa ghi nhận phí môi giới.
-**Bước:** (1) T1 mở giao dịch/lớp. (2) Thử nộp báo lịch trước thanh toán. (3) Tạo phiên thanh toán thử và dùng cơ chế sandbox đối soát khoản phí hợp lệ. (4) Tải lại và mở báo lịch.
-**Mong đợi:** Trước đối soát, thông tin liên hệ bị khóa và POST báo lịch bị từ chối; sau đối soát, trạng thái và quyền xem liên hệ cập nhật từ backend; màn báo lịch nhận đúng `engagement_id`, phương án phí, số buổi/tuần và hạn báo lịch. Không tính việc nhìn thấy QR là đã thanh toán.
+**Preconditions:** Tuition has created a `class_engagements` record for L1 and T1; no brokerage fee is settled.
 
-### E4-02 — Trả trước, lịch linh hoạt
+**Steps:** (1) T1 opens the transaction/class. (2) Attempt a schedule-report submission before payment. (3) Create a test payment session and reconcile an eligible payment through the sandbox mechanism. (4) Reload and open schedule reporting.
 
-**Tiền điều kiện:** P1; yêu cầu 2 buổi/tuần và khung rảnh cho phép thứ Ba, thứ Năm.
-**Bước:** (1) T1 mở **Thông báo lịch học**. (2) Chọn thứ Ba và thứ Năm. (3) Kiểm tra bản xem trước, sửa một lựa chọn rồi chọn lại nếu cần. (4) Gửi. (5) Tải lại trang bằng T1 và xem lớp bằng L1.
-**Mong đợi:** Màn hình không yêu cầu ngày/giờ “học thử”; một `schedule_reports` loại `weekly_schedule` lưu đúng hai thứ và `reported_by=T1`; lịch hiển thị lại không mất dữ liệu; Learner thấy thông báo/lịch của đúng lớp. Hạn báo lịch được tính từ `fee_paid_at`, không từ thời điểm chọn gia sư.
+**Expected:** Before reconciliation, contact details remain locked and schedule-report POST is rejected. After reconciliation, backend-derived status and contact access update. The reporting screen receives the correct `engagement_id`, fee plan, weekly lesson count, and reporting deadline. Displaying a QR code alone is not treated as payment.
 
-### E4-03 — Trả sau, lịch linh hoạt và buổi đầu
+### E4-02 — Prepaid, flexible schedule
 
-**Tiền điều kiện:** P2; thời lượng đã thống nhất là 120 phút; khung rảnh có thứ Ba và thứ Năm.
-**Bước:** (1) Chọn thứ Ba, thứ Năm làm lịch hằng tuần. (2) Nhập buổi đầu vào Chủ nhật 19:00–21:00 trong điều kiện hợp lệ. (3) Gửi và tải lại.
-**Mong đợi:** Một báo cáo loại `weekly_and_first_trial` lưu thứ hằng tuần và hai mốc thời gian của buổi đầu; Chủ nhật không bị ép trùng thứ hằng tuần; thời lượng 120 phút được giữ. Hạn báo lịch dựa vào `deposit_paid_at`. Cọc không tự biến thành phí môi giới đã thu; nếu tiếp tục sau buổi đầu, cửa sổ quyết định 24 giờ dựa trên thời điểm kết thúc buổi đầu đã ghi nhận.
+**Preconditions:** P1; two lessons per week; Learner availability permits Tuesday and Thursday.
 
-### E4-04 — Trả trước, lịch cố định
+**Steps:** (1) T1 opens **Report Teaching Schedule**. (2) Select Tuesday and Thursday. (3) Review the summary, edit a choice if needed, and restore the valid selection. (4) Submit. (5) Reload as T1 and inspect the class as L1.
 
-**Tiền điều kiện:** P3, lịch đã đăng và thanh toán hợp lệ.
-**Bước:** Mở trang báo lịch bằng T1; thử gửi POST báo lịch trực tiếp.
-**Mong đợi:** Hiển thị lịch gốc ở chế độ chỉ đọc và hạn “Không áp dụng”; không yêu cầu báo lại; POST bị từ chối; không sinh `schedule_reports` thừa.
+**Expected:** No trial date/time is requested. One `schedule_reports` record of kind `weekly_schedule` stores exactly two weekdays and `reported_by=T1`. The schedule survives reload, and L1 sees the report/notification for the correct class. The deadline is based on `fee_paid_at`, not Tutor selection time.
 
-### E4-05 — Bảo hiểm trong hạn, xét duyệt
+### E4-03 — Postpaid, flexible schedule and first lesson
 
-**Tiền điều kiện:** Một engagement có phí môi giới **đã đối soát**, ngày bắt đầu chính thức đã xác định, dừng lớp và gửi yêu cầu trong hạn. Tạo dữ liệu ví dụ: học phí 250.000 ₫/buổi, 2 buổi/tuần, phí đã thu 700.000 ₫ với tỷ lệ 35%, thực dạy 2 buổi.
-**Bước:** (1) T1 mở **Bảo hiểm lớp học** từ giao dịch. (2) Nhập ngày dừng và số buổi đã dạy. (3) Xem ước tính. (4) Gửi yêu cầu. (5) A1 xem hồ sơ, kiểm tra chứng cứ và ghi quyết định; chỉ xác nhận chuyển tiền sau khi có bằng chứng chuyển khoản thử tương ứng.
-**Mong đợi:** Ước tính là 525.000 ₫ theo dữ liệu ví dụ và có nhãn **chưa được duyệt**; chỉ một ticket/claim gắn đúng engagement; Admin thấy phí gốc, lịch, số buổi và nguồn dữ liệu; quyết định được lưu riêng với xác nhận chi tiền. Gửi claim hoặc duyệt claim không tự chuyển tiền. Cọc nếu có được theo dõi riêng.
+**Preconditions:** P2; agreed lesson duration is 120 minutes; availability includes Tuesday and Thursday.
 
-### E4-06 — Chọn trùng thứ
+**Steps:** (1) Select Tuesday and Thursday as recurring weekdays. (2) Enter a valid first lesson on Sunday, 19:00–21:00. (3) Submit and reload.
 
-**Tiền điều kiện:** P1 hoặc P2, cần 2 buổi/tuần.
-**Bước:** Chọn thứ Ba cho cả hai buổi; thử ở UI và gửi trực tiếp API với `weekly_weekdays` chứa giá trị trùng.
-**Mong đợi:** UI báo lỗi; API từ chối dữ liệu không hợp lệ; không có báo cáo mới. Đây là ca **trùng thứ trong cùng báo cáo**, khác với giao thoa lịch giữa hai lớp ở E4-08.
+**Expected:** One `weekly_and_first_trial` report stores the weekdays and both first-lesson timestamps. Sunday need not match a recurring weekday. The 120-minute duration is retained. The reporting deadline is based on `deposit_paid_at`. The deposit does not become a settled brokerage fee. If the class continues, the separate 24-hour decision window uses the recorded first-lesson end time.
 
-### E4-07 — Gửi báo lịch lần hai
+### E4-04 — Prepaid, fixed schedule
 
-**Tiền điều kiện:** E4-02 hoặc E4-03 đã lưu thành công.
-**Bước:** Tải lại trang rồi gửi cùng báo cáo hoặc POST trực tiếp lần nữa.
-**Mong đợi:** Hệ thống báo lịch đã ghi nhận, không tạo bản ghi thứ hai và không gửi thông báo trùng. Việc chỉnh lịch đã lưu phải theo quy trình hỗ trợ được đặc tả, không âm thầm ghi đè.
+**Preconditions:** P3, with a published schedule and eligible settled payment.
 
-### E4-08 — Giữ tính nhất quán khi lịch bị trùng
+**Steps:** Open schedule reporting as T1; also attempt a direct schedule-report POST.
 
-**Tiền điều kiện:** P1 hoặc P2, đã có lịch hợp lệ cho cùng engagement.
-**Bước:** Tải lại trang, đối chiếu lịch hiển thị với bản đã lưu; thử gửi thêm một lịch có hai buổi chọn cùng thứ hoặc gửi lại báo cáo cũ.
-**Mong đợi:** Lịch đã lưu vẫn đúng; dữ liệu trùng thứ bị từ chối như E4-06, nộp lặp bị từ chối như E4-07; không có bản ghi hoặc thông báo trùng. Ca này kiểm tính nhất quán của luồng Insurance, không kiểm thuật toán tránh trùng giờ giữa nhiều lớp của Tutor.
+**Expected:** The original schedule is read-only and the deadline says “Not applicable.” No repeat report is requested; POST is rejected; no unnecessary `schedule_reports` record is created.
 
-### E4-09 — Dữ liệu lịch không hợp lệ
+### E4-05 — In-coverage insurance claim and review
 
-**Tiền điều kiện:** P1 và P2.
-**Bước:** Lần lượt gửi lịch linh hoạt thiếu một thứ, thứ ngoài khung rảnh Learner, buổi đầu thiếu thời gian, giờ kết thúc trước giờ bắt đầu, và buổi đầu 90 phút khi thời lượng đã thỏa thuận là 120 phút.
-**Mong đợi:** Mỗi yêu cầu bị từ chối ở UI và backend với thông báo tương ứng; dữ liệu hợp lệ đã nhập còn để sửa; không có báo cáo mới và không thay đổi hạn hoặc trạng thái thanh toán.
+**Preconditions:** An engagement has a **reconciled brokerage fee**, a known official start date, and a class stop and claim submission within coverage. Example: VND 250,000 per lesson, two lessons per week, VND 700,000 settled fee at 35%, and two lessons taught.
 
-### E4-10 — Sai quyền hoặc chưa đủ điều kiện
+**Steps:** (1) T1 opens **Class Insurance** from the transaction. (2) Enter the actual stop date and taught-lesson count. (3) Review the estimate. (4) Submit the request. (5) A1 reviews the case and evidence and records a decision; record payout completion only with corresponding test transfer evidence.
 
-**Tiền điều kiện:** Lớp chưa đối soát, thêm tài khoản Learner và Tutor khác.
-**Bước:** Gửi lịch bằng từng tài khoản/trạng thái, rồi thử lớp đã hủy.
-**Mong đợi:** Backend từ chối tất cả yêu cầu trái quyền/trạng thái; không lộ chi tiết lớp cho người không có quyền; không tạo báo cáo hoặc email thành công giả.
+**Expected:** The example estimate is VND 525,000 and marked **not yet approved**. Exactly one ticket/claim belongs to the engagement. Admin can inspect the original fee, schedule, taught count, and source records. Decision and payout confirmation are separate. Submitting or approving a claim does not itself transfer money. Any deposit is tracked separately.
 
-### E4-11 — Chưa có phí môi giới đã thu
+### E4-06 — Duplicate weekdays
 
-**Tiền điều kiện:** P2 mới có cọc hợp lệ, chưa thanh toán phí môi giới.
-**Bước:** Mở Insurance, thử lấy ước tính và gửi claim.
-**Mong đợi:** Giải thích chưa có khoản phí môi giới để hoàn; không lấy 100.000 ₫ cọc làm cơ sở tính bảo hiểm; không tạo payout hoàn phí. Tranh chấp cọc nếu có đi theo luồng hỗ trợ/cọc riêng.
+**Preconditions:** P1 or P2 requires two lessons per week.
 
-### E4-12 — Hết hạn hoặc trùng claim
+**Steps:** Select Tuesday for both lessons in the UI; also submit a direct API request with duplicate `weekly_weekdays` values.
 
-**Tiền điều kiện:** (A) Lớp dừng hoặc yêu cầu nộp sau ngày cuối bảo hiểm; (B) lớp khác đã có claim đang mở hoặc đã xử lý.
-**Bước:** T1 thử gửi claim cho A và gửi lại claim cho B.
-**Mong đợi:** A không được duyệt tự động dưới bảo hiểm và có đường sang hỗ trợ chung; B mở hồ sơ cũ hoặc báo đã tồn tại, không tạo claim/ticket hay khoản chi trùng. Hạn tính theo ngày Việt Nam: ngày bắt đầu chính thức + 30 ngày lịch, kết thúc 23:59:59 ngày cuối.
+**Expected:** The UI shows an error, the API rejects invalid data, and no report is created. This tests duplicate weekdays **within one report**, not time overlap between different classes.
 
-### E4-13 — Mất phản hồi sau khi gửi
+### E4-07 — Submit the schedule report twice
 
-**Tiền điều kiện:** Có một báo lịch hoặc claim hợp lệ; có thể mô phỏng mất kết nối sau khi server đã nhận yêu cầu.
-**Bước:** Gửi yêu cầu, làm mất phản hồi tới trình duyệt, tải lại và tra cứu bằng ID lớp/operation ID trước khi gửi lại.
-**Mong đợi:** UI không tuyên bố chắc chắn thất bại hoặc thành công khi chưa biết; tra cứu hiện bản ghi đã tạo nếu server đã xử lý; thao tác lại không tạo báo cáo, claim hoặc payout trùng.
+**Preconditions:** E4-02 or E4-03 has already saved a report.
 
-## Phiếu ghi kết quả cho từng ca
+**Steps:** Reload and submit the same report again, or repeat the POST directly.
 
-Sao chép mẫu này khi chạy thực tế; không điền Pass trước khi có bằng chứng.
+**Expected:** The system says the schedule was already recorded. It creates neither a second report nor a duplicate notification. Changes to a saved schedule use the specified support process instead of silently overwriting it.
 
-| Trường | Giá trị |
+### E4-08 — Preserve a saved schedule after duplicate attempts
+
+**Preconditions:** P1 or P2 has a valid saved schedule for the engagement.
+
+**Steps:** Reload and compare the displayed schedule with the saved record; attempt another report with duplicate weekdays or resubmit the original report.
+
+**Expected:** The saved schedule remains unchanged. Duplicate weekdays fail as in E4-06; resubmission fails as in E4-07. No duplicate record or notification appears. This checks Insurance flow consistency, not time-conflict detection across different classes.
+
+### E4-09 — Invalid schedule data
+
+**Preconditions:** P1 and P2.
+
+**Steps:** In separate attempts, submit a flexible schedule missing a weekday, a weekday outside the Learner's availability, a first lesson missing a time, an end before the start, and a 90-minute first lesson where 120 minutes were agreed.
+
+**Expected:** UI and backend reject each invalid request with an appropriate message. Valid fields remain available for correction. No report is created; payment status and deadlines remain unchanged.
+
+### E4-10 — Wrong role or unmet prerequisite
+
+**Preconditions:** A class without reconciled payment, plus L1 and T2 accounts.
+
+**Steps:** Attempt report submission under each unauthorized role/state, then try a cancelled class.
+
+**Expected:** The backend rejects every unauthorized or ineligible request, does not reveal private class details to an unauthorized account, and creates neither a report nor a false success email.
+
+### E4-11 — No settled brokerage fee
+
+**Preconditions:** P2 has only a valid deposit; its brokerage fee is unpaid.
+
+**Steps:** Open Insurance and attempt to obtain an estimate and submit a claim.
+
+**Expected:** The UI explains that there is no collected brokerage fee to refund. It does not use the VND 100,000 deposit as the insurance calculation base or create a brokerage-fee payout. Any deposit dispute follows the separate support/deposit flow.
+
+### E4-12 — Expired coverage or duplicate claim
+
+**Preconditions:** (A) A class stops or the claim is submitted after the final coverage date; (B) another class already has an open or completed claim.
+
+**Steps:** T1 attempts a claim for A and repeats the claim for B.
+
+**Expected:** A is not automatically approved under insurance and offers the ordinary support route. B links to the existing case or reports its existence; no duplicate claim, ticket, or payout is created. Use Vietnam calendar dates: the final covered date is the official start date plus 30 calendar days, through 23:59:59 on that date.
+
+### E4-13 — Response lost after submission
+
+**Preconditions:** A valid schedule report or claim; the connection can be interrupted after the server receives the request.
+
+**Steps:** Submit, drop the browser response, reload, and look up the record using the engagement/operation ID before retrying.
+
+**Expected:** The UI does not assert definite success or failure while the outcome is unknown. Lookup finds the existing record if the server processed it. Retrying creates no duplicate report, claim, or payout.
+
+## Execution record template
+
+Copy this template for each actual run. Do not mark a case Pass before collecting evidence.
+
+| Field | Value |
 | --- | --- |
-| Test case ID / ngày giờ (UTC+7) |  |
-| Người chạy / reviewer |  |
-| Branch + commit frontend/backend / migration |  |
-| URL môi trường và loại dữ liệu (tích hợp hoặc mock) |  |
-| Tài khoản thử và ID yêu cầu/đơn/lớp (đã ẩn PII) |  |
-| Các bước thực chạy và dữ liệu nhập |  |
-| Kết quả thực tế / HTTP status / bản ghi DB liên quan |  |
-| Ảnh, log, video hoặc link CI |  |
-| Pass / Fail / Blocked, mã bug nếu Fail |  |
+| Test case ID / date and time (UTC+7) |  |
+| Tester / reviewer |  |
+| Frontend/backend branch and commit / migrations |  |
+| Environment URL and data type (integrated or mock) |  |
+| Test accounts and request/application/engagement IDs (PII redacted) |  |
+| Steps actually performed and input data |  |
+| Actual outcome / HTTP status / relevant database records |  |
+| Screenshots, logs, video, or CI link |  |
+| Pass / Fail / Blocked; bug ID if Fail |  |
 
-**Tiêu chí đóng E4:** E4-01 đến E4-13 có kết quả cùng bằng chứng trên bản tích hợp. Mọi Fail còn mở phải có bug và người phụ trách; không dùng kết quả mock để thay bằng chứng tích hợp. Các test tạo yêu cầu học/chọn ứng viên của Tuition thuộc E3.
+**E4 completion criteria:** E4-01 through E4-13 have results and evidence from the integrated build. Every outstanding Fail has a bug report and owner. Mock results do not replace integrated evidence. Tuition request creation and applicant-selection tests belong to E3.
