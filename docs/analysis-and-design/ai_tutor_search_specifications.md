@@ -2,7 +2,7 @@
 
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
-**Implementation owner (PA4):** Quang Hiển. The PA3 [Use-Case Model](use_case_model.md) groups UC-24 under Thúy Hiền; this records document authorship, while the PA4 task assignment determines implementation ownership. Anh Võ reviews the handoff to ordinary tutor search.
+**Implementation owner (PA4):** Nguyễn Trần Trọng Nhân. Nguyễn Thúy Hiền authors this specification and is listed as the UC-24 owner in the PA3 [Use-Case Model](use_case_model.md). Anh Võ reviews the handoff to ordinary tutor search.
 
 **Sources:** [Vision §5.1.9](../requirements/vision_document.md), [Use-Case Model UC-24](use_case_model.md), and [shared UI/UX standards](shared-ui-ux-guidelines.md).
 

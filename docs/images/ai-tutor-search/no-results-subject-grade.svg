@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-label="Không có gia sư Toán lớp 11 trong dữ liệu mẫu, chỉ lọc theo môn và lớp">
+  <rect width="1440" height="900" fill="#fbf5eb"/><rect width="1440" height="76" fill="#fbf5eb" stroke="#dbc89b"/>
+  <rect x="144" y="20" width="36" height="36" rx="9" fill="#2250b0"/><path d="M151 47h22M154 45V31m16 14V31m-19 11c4 0 8-3 11-7 3 4 7 7 11 7" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="190" y="47" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#14294b">TutorBridge</text>
+  <text x="144" y="115" font-family="Segoe UI,Arial,sans-serif" font-size="15" fill="#14294b">Tìm gia sư / Hỏi trợ lý tìm gia sư</text>
+  <rect x="144" y="142" width="1152" height="164" rx="22" fill="#f4e1a3" stroke="#d8bd76"/>
+  <text x="174" y="180" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#2250b0">TRỢ LÝ TÌM GIA SƯ</text>
+  <text x="174" y="229" font-family="Segoe UI,Arial,sans-serif" font-size="36" font-weight="700" fill="#14294b">Hỏi trợ lý tìm gia sư</text>
+  <text x="174" y="267" font-family="Segoe UI,Arial,sans-serif" font-size="17" fill="#14294b">Chỉ môn và lớp được dùng để tìm. Thời gian học cần trao đổi thêm với gia sư.</text>
+  <rect x="144" y="330" width="552" height="520" rx="18" fill="#fff" stroke="#d8dde9"/>
+  <text x="174" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#14294b">Trò chuyện</text>
+  <rect x="272" y="425" width="390" height="72" rx="18" fill="#dce7ff"/><text x="294" y="469" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#14294b">Tìm gia sư Toán lớp 11.</text>
+  <rect x="174" y="530" width="472" height="110" rx="18" fill="#edf2fb"/>
+  <text x="194" y="564" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#14294b">Chưa có gia sư dạy Toán lớp 11</text>
+  <text x="194" y="591" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#14294b">trong dữ liệu mẫu. Bạn có thể sửa yêu cầu</text>
+  <text x="194" y="618" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#14294b">hoặc dùng bộ lọc thường.</text>
+  <rect x="174" y="762" width="490" height="56" rx="15" fill="#fff" stroke="#b9c6db"/><text x="194" y="797" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#70809a">Nhập yêu cầu khác...</text>
+  <rect x="720" y="330" width="576" height="520" rx="18" fill="#fff" stroke="#d8dde9"/>
+  <text x="750" y="374" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#14294b">Kết quả tìm kiếm</text>
+  <rect x="750" y="399" width="87" height="38" rx="19" fill="#e8eefb"/><text x="774" y="425" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#2250b0">Toán</text>
+  <rect x="849" y="399" width="111" height="38" rx="19" fill="#e8eefb"/><text x="869" y="425" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#2250b0">Lớp 11</text>
+  <circle cx="1008" cy="562" r="62" fill="#e8eefb"/><circle cx="997" cy="550" r="23" fill="none" stroke="#2250b0" stroke-width="8"/><path d="m1015 568 31 32" stroke="#2250b0" stroke-width="8" stroke-linecap="round"/>
+  <text x="804" y="681" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" fill="#14294b">Chưa tìm thấy gia sư phù hợp</text>
+  <text x="795" y="719" font-family="Segoe UI,Arial,sans-serif" font-size="16" fill="#61718b">Bạn có thể đổi môn hoặc lớp rồi tìm lại.</text>
+  <rect x="817" y="752" width="168" height="46" rx="23" fill="#2250b0"/><text x="848" y="782" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#fff">Sửa yêu cầu</text>
+  <rect x="998" y="752" width="180" height="46" rx="23" fill="#fff" stroke="#d8bd76"/><text x="1013" y="782" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" fill="#14294b">Mở bộ lọc thường</text>
+</svg>
