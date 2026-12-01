@@ -65,7 +65,7 @@ The backend is a Python **FastAPI** application. Dependencies declared in [requi
 
 ### 2.3. Backend Modules & Endpoint Map
 
-> **Author:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Trần Trọng Nhân
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewers:** Assigned per table row | **Editor:** Nguyễn Trần Trọng Nhân
 
 | Domain | Router & Prefix | Endpoints on `main` | Services (`services/`) & Schemas (`schemas/`) | Reviewer |
 | :--- | :--- | :--- | :--- | :--- |
@@ -124,7 +124,7 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 
 ### 3.2. Schema Summary (`25` Base Tables, `3` Security-Barrier Views, RPCs & Triggers)
 
-> **Author:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Trần Trọng Nhân
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewers:** Assigned per table row | **Editor:** Nguyễn Trần Trọng Nhân
 
 | Domain | Base Tables (`25`) | Views (`3`) | Key RPCs & Triggers | Reviewer |
 | :--- | :--- | :--- | :--- | :--- |
@@ -150,7 +150,7 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 
 ## 4. Authentication, Authorization, and Access Control
 
-> **Author:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Trần Trọng Nhân
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewers:** Assigned per table row | **Editor:** Nguyễn Trần Trọng Nhân
 
 Tutor Bridge enforces fail-closed security across **four distinct boundaries**:
 
@@ -165,7 +165,7 @@ Tutor Bridge enforces fail-closed security across **four distinct boundaries**:
 
 ## 5. Storage Architecture (`Supabase Storage`)
 
-> **Author:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Trần Trọng Nhân
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewers:** Assigned per table row | **Editor:** Nguyễn Trần Trọng Nhân
 
 Three buckets are configured in Supabase Storage migrations. `cloudflare_r2` appears only as a reserved `storage_provider` check constraint value on `tutor_credentials` (no R2 SDK or runtime integration exists).
 
