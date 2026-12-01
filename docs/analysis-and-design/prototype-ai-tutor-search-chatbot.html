@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trang chủ có trợ lý tìm gia sư · TutorBridge</title>
+  <link rel="stylesheet" href="shared-ui/shared.css">
+  <style>
+    .home-hero{padding:42px;border:1px solid var(--gold-line);border-radius:var(--radius-dialog);background:var(--warm)}
+    .home-hero h1{margin:8px 0 10px}.home-hero p{max-width:760px}
+    .home-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0 80px}
+    .home-cards .panel{padding:22px}.home-cards h2{font-size:20px;margin-bottom:10px}
+    .assistant-launcher{position:fixed;right:20px;bottom:20px;z-index:30;border:0;border-radius:999px;padding:15px 18px;background:#344ba7;color:#fff;box-shadow:0 8px 28px #17274c55;cursor:pointer;font:inherit;font-weight:700}
+    .assistant-widget{position:fixed;right:20px;bottom:84px;z-index:29;width:360px;height:500px;min-width:360px;min-height:500px;max-width:calc(50vw - 20px);max-height:calc(100dvh - 110px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 16px 44px #17274c44}
+    .assistant-widget[hidden]{display:none}.assistant-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#293b85;color:#fff}.assistant-header h2{font-size:17px;color:#fff;margin:0}.assistant-header button{border:0;background:transparent;color:#fff;font:inherit;font-size:23px;cursor:pointer}
+    .resize-handle{position:absolute;top:0;left:0;width:28px;height:28px;z-index:2;cursor:nwse-resize;touch-action:none;border:0;background:transparent;color:#fff;font-size:17px;line-height:1;transform:rotate(90deg)}
+    .chat-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px 14px;overscroll-behavior:contain}
+    .chat-bubble{align-self:flex-start;max-width:90%;padding:11px 13px;border:1px solid var(--line);border-radius:16px;background:var(--soft);overflow-wrap:anywhere}
+    .chat-bubble.user{align-self:flex-end;background:#e6ebff}.chat-bubble strong{display:block;margin-bottom:4px;font-size:13px}.chat-bubble p{margin:0}
+    .chat-bubble a{font-weight:700;color:#304aa5;text-decoration:underline}.chat-bubble .tutor-line{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.chat-bubble .tutor-group{display:block;font-size:13px}
+    .assistant-bottom{padding:10px 13px;border-top:1px solid var(--line);background:var(--surface)}
+    .chat-suggestions{display:flex;gap:6px;overflow:auto;padding-bottom:8px;scrollbar-width:none}.chat-suggestions::-webkit-scrollbar{display:none}.chat-suggestions button{white-space:nowrap;font-size:12px;padding:5px 8px}
+    .chat-composer{display:flex;gap:7px;align-items:end;min-width:0}.chat-composer label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.chat-composer textarea{min-width:0;width:100%;min-height:42px;max-height:90px;resize:vertical;flex:1}.chat-composer .button{min-height:42px;flex:none}
+    .chat-actions{display:flex;gap:10px;margin-top:8px;font-size:12px}.chat-actions a,.chat-actions button{padding:0;border:0;background:none;color:#304aa5;text-decoration:underline;cursor:pointer;font:inherit}
+    .chat-status:empty{display:none}.chat-status{font-size:12px;margin-top:5px}.chat-status .alert{padding:7px}
+    @media(max-width:800px){.home-cards{grid-template-columns:1fr}.assistant-widget{width:calc(100vw - 20px);min-width:0;height:min(500px,calc(100dvh - 100px));min-height:0;max-width:calc(100vw - 20px);max-height:calc(100dvh - 100px);right:10px;bottom:78px}.resize-handle{display:none}.assistant-launcher{right:10px;bottom:10px}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="header"><div class="container header-inner">
+    <a class="brand" href="prototype-shared-ui-ux.html?view=home&amp;role=learner" aria-label="TutorBridge, về trang chủ"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>TutorBridge</a>
+    <nav class="desktop-nav" aria-label="Điều hướng người học"><a class="nav-link" aria-current="page" href="prototype-ai-tutor-search-chatbot.html">Trang chủ</a><a class="nav-link" href="prototype_tuition_request_search.html">Yêu cầu học của tôi</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner&amp;nav=L%E1%BB%8Bch%20h%E1%BB%8Dc">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner&amp;nav=Tin%20nh%E1%BA%AFn">Tin nhắn</a></nav>
+    <div class="identity"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" aria-pressed="true">Người học</button><button type="button" id="tutor-mode" aria-pressed="false">Gia sư</button></div><details class="account"><summary class="button ghost account-trigger"><span class="avatar" aria-hidden="true">MA</span><span class="account-name">Tài khoản</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="dropdown"><div class="account-full"><strong>Nguyễn Minh Anh</strong><span class="secondary">Chế độ Người học</span></div><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=learner">Thông tin tài khoản</a></div></details></div>
+    <button class="icon-button menu-trigger" id="mobile-trigger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div><div class="container mobile-menu" id="mobile-menu" hidden><nav aria-label="Điều hướng người học trên thiết bị nhỏ"><a class="nav-link" aria-current="page" href="prototype-ai-tutor-search-chatbot.html">Tìm gia sư</a><a class="nav-link" href="prototype_tuition_request_search.html">Yêu cầu học của tôi</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner">Lịch học</a><a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner">Tin nhắn</a></nav><div class="identity-mobile"><div class="segment" role="group" aria-label="Chế độ sử dụng"><button type="button" aria-pressed="true">Người học</button><button type="button" id="mobile-tutor-mode" aria-pressed="false">Gia sư</button></div><a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=learner">Tài khoản</a></div></div></header>
+  <main class="container main" id="main" tabindex="-1">
+    <section class="home-hero"><div class="eyebrow">TutorBridge</div><h1>Tìm gia sư phù hợp</h1><p>Khám phá gia sư đã xác minh. Bấm nút Trợ lý tìm gia sư ở góc dưới để trò chuyện ngay trên trang này.</p></section>
+    <div class="home-cards" aria-label="Gia sư nổi bật"><article class="panel"><h2>Học theo mục tiêu của bạn</h2><p>Chọn môn và lớp để tìm gia sư phù hợp.</p></article><article class="panel"><h2>Hồ sơ đã xác minh</h2><p>Xem thông tin công khai trước khi liên hệ.</p></article><article class="panel"><h2>Trao đổi trực tiếp</h2><p>Thống nhất lịch học và học phí theo lớp với gia sư.</p></article></div>
+  </main>
+  <footer class="footer"><div class="container footer-inner"><strong>TutorBridge</strong><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
+  <button class="assistant-launcher" id="assistant-launcher" type="button" aria-controls="assistant-widget" aria-expanded="false">Trợ lý tìm gia sư</button>
+  <section class="assistant-widget" id="assistant-widget" aria-label="Trò chuyện với trợ lý tìm gia sư" hidden>
+    <button class="resize-handle" id="resize-handle" type="button" aria-label="Kéo góc trên trái để thay đổi kích thước khung chat" title="Kéo góc trên trái để thay đổi kích thước">⌟</button>
+    <div class="assistant-header"><h2>Trợ lý tìm gia sư</h2><button id="close-assistant" type="button" aria-label="Đóng khung chat">×</button></div>
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite"><div class="chat-bubble"><strong>Trợ lý</strong><p>Chào bạn! Bạn đang tìm gia sư cho môn và lớp nào?</p></div></div>
+    <div class="assistant-bottom"><div class="chat-suggestions"><button class="button" type="button" data-prompt="Tìm gia sư Toán lớp 9, học buổi tối">Toán lớp 9</button><button class="button" type="button" data-prompt="Tìm gia sư tiếng Anh lớp 6">Tiếng Anh lớp 6</button><button class="button" type="button" data-prompt="Phí môi giới áp dụng thế nào?">Hỏi chính sách</button></div>
+      <form class="chat-composer" id="search-form" novalidate><label class="sr-only" for="message">Nhắn cho trợ lý</label><textarea id="message" minlength="2" maxlength="500" aria-describedby="message-error" placeholder="Bạn cần gia sư môn gì, lớp mấy?"></textarea><button class="button primary" id="send" type="submit">Gửi</button></form>
+      <p class="error-text" id="message-error" hidden></p><div class="chat-status" id="chat-status" role="status" aria-live="polite"></div>
+      <div class="chat-actions"><a id="manual-filter" href="prototype_tuition_request_search.html">Bộ lọc thường</a><button id="reset-chat" type="button">Bắt đầu lại</button></div>
+    </div>
+  </section>
+  <script src="prototype-ai-tutor-search-chatbot.js"></script>
+</body>
+</html>
