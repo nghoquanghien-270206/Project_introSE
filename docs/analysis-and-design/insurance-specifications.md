@@ -142,10 +142,10 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 </details>
 
-## UC-18 / FEE-01 · Settle Brokerage Fee via VietQR
+## UC-18 / FEE-01 · Settle Brokerage Fee via Bank Transfer
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
 
-**Actors:** Verified Tutor, Learner, authorized Administrator for exceptions, inbound payment/reconciliation provider and configured outbound payout provider. VietQR supplies the inbound payment QR/reference; a QR image alone does not execute or verify a transfer.
+**Actors:** Verified Tutor, Learner, authorized Administrator for exceptions, and inbound payment/reconciliation provider. VietQR supplies the transfer QR/reference for display; SePay is the proposed provider for incoming-transfer notifications and reconciliation. A QR image alone does not execute or verify a transfer. Outgoing refunds remain separate Admin-confirmed transfers unless a payout integration is explicitly configured and verified.
 
 **Description:** The selected Tutor settles the applicable brokerage fee. During the launch promotion, postpaid requires a separate deposit before contact release, then continuation confirmation and opening of the full 35% fee QR by the reported trial end plus 24 hours. Every opened payment session has a full 15 minutes from QR creation. The Learner pays no brokerage fee.
 

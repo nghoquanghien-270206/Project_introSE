@@ -52,7 +52,8 @@ flowchart TB
   RPC --> Tuition & Engagement & Finance & Cases
   Ticket -->|Supabase user session| Evidence
   Workers -->|Privileged server client| Finance & Outbox
-  Provider -->|Live mode requires configuration| Bank[SePay / VietQR]
+  Provider -->|Transfer QR display| QR[VietQR]
+  Provider -.->|Incoming notification / reconciliation; live configuration pending| Bank[SePay]
   Workers --> Mail[Resend / SMTP or disabled]
 ```
 
