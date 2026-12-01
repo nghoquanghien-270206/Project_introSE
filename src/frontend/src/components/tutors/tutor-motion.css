@@ -1,0 +1,163 @@
+/* Scoped GPU-composited micro-animations for Tutor screens (UC-07..UC-11).
+   Only animates transform and opacity (plus background-position on shimmer) to prevent
+   layout thrashing, jank, or stacking-context conflicts with fixed/dialog portals. */
+
+@keyframes tutor-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tutor-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tutor-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tutor-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes tutor-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tutor-step-enter {
+  animation: tutor-fade-slide-up var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.tutor-view-fade {
+  animation: tutor-fade-in var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.tutor-item-enter {
+  animation: tutor-fade-slide-up var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.tutor-check-pop {
+  animation: tutor-pop-in var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.tutor-pending-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: tutor-pulse-dot 1.8s ease-in-out infinite;
+}
+
+.tutor-progress-track {
+  position: relative;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--soft);
+  overflow: hidden;
+}
+
+.tutor-progress-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background-color: var(--accent);
+  transition: transform var(--motion-slow, 280ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform;
+}
+
+.tutor-card-interactive {
+  transition:
+    transform var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--motion-fast, 150ms) ease;
+}
+
+.tutor-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #1d294314;
+}
+
+.tutor-btn-press {
+  transition:
+    transform var(--motion-fast, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--motion-fast, 150ms) ease,
+    border-color var(--motion-fast, 150ms) ease,
+    box-shadow var(--motion-fast, 150ms) ease;
+}
+
+.tutor-btn-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tutor-dropzone {
+  transition:
+    border-color var(--motion-fast, 150ms) ease,
+    background-color var(--motion-fast, 150ms) ease,
+    transform var(--motion-fast, 150ms) var(--ease-standard, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.tutor-dropzone[data-drag-over="true"] {
+  border-color: var(--accent);
+  background-color: var(--soft);
+  transform: scale(1.005);
+}
+
+.tutor-skeleton {
+  background: linear-gradient(90deg, var(--soft) 25%, #f7f9fc 50%, var(--soft) 75%);
+  background-size: 200% 100%;
+  animation: tutor-shimmer 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-step-enter,
+  .tutor-view-fade,
+  .tutor-item-enter,
+  .tutor-check-pop,
+  .tutor-pending-dot,
+  .tutor-skeleton {
+    animation: none !important;
+  }
+  .tutor-progress-fill,
+  .tutor-card-interactive,
+  .tutor-btn-press,
+  .tutor-dropzone {
+    transition: none !important;
+    transform: none !important;
+  }
+}
