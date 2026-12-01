@@ -580,6 +580,18 @@ class AvailabilityOverlayEntry(BaseModel):
     segments: list[ScheduleSlotSegment] = Field(default_factory=list)
 
 
+class ReportableClassItem(BaseModel):
+    engagement_id: UUID
+    class_title: str
+    subject: str
+    grade: str
+    learner_display_name: str
+    payment_plan: str | None = None
+    commission_rate: float | None = None
+    schedule_type: str
+    contact_released_at: datetime
+
+
 class TutorScheduleResponse(BaseModel):
     timezone: str = "Asia/Ho_Chi_Minh"
     week_start: date
@@ -588,3 +600,4 @@ class TutorScheduleResponse(BaseModel):
     lessons: list[ScheduleLessonEntry] = Field(default_factory=list)
     unresolved_classes: list[UnresolvedClassItem] = Field(default_factory=list)
     availability_overlays: list[AvailabilityOverlayEntry] = Field(default_factory=list)
+    reportable_classes: list[ReportableClassItem] = Field(default_factory=list)
