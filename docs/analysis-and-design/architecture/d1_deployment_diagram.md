@@ -45,7 +45,8 @@ flowchart TB
     %% NOT YET DEPLOYED / SANDBOX / PLANNED
     subgraph NotDeployed["NOT YET DEPLOYED / SANDBOX-ONLY / PLANNED"]
         direction TB
-        GeminiNode["Google Gemini API (X3 / X4)<br/>Code Merged on main (PR #81);<br/>Pending GEMINI_API_KEY on Staging"]
+        GeminiCVNode["Google Gemini API (X4 AI Tutor CV)<br/>Code Merged on main (PR #81);<br/>Pending GEMINI_API_KEY & GEMINI_MODEL on Staging"]
+        ChatbotNode["AI Chatbot Service (X3)<br/>Specs & Prototype Only;<br/>Backend API Not Yet Implemented"]
         PaymentLive["SePay / VietQR Live Gateway<br/>Staging runs PAYMENT_PROVIDER_MODE=sandbox;<br/>Live bank webhook not yet connected"]
         EmailLive["Resend / SMTP Live Service (X5)<br/>Staging runs EMAIL_PROVIDER=disabled;<br/>Live delivery pending X5 activation"]
         CronLive["External Cron Scheduler<br/>/api/internal/jobs/* ready (X-Cron-Secret);<br/>Periodic trigger not yet scheduled"]
@@ -56,6 +57,7 @@ flowchart TB
     Browser -->|"HTTPS (TLS 1.3)<br/>Page Navigation & Static Assets"| VercelFE
     Browser -->|"HTTPS / JSON REST & Multipart<br/>(Bearer User-JWT, CORS allowlist)"| VercelBE
     Browser -->|"HTTPS / GoTrue API<br/>(Anon Key + PKCE)"| SupaAuth
+    Browser -->|"HTTPS / PostgREST (Runtime Fallback)<br/>(User-JWT + RLS: profile read & role switch<br/>when fallback triggers)"| SupaDB
     Browser -->|"HTTPS / Storage REST<br/>(User-JWT: avatars & evidence)"| SupaStorage
 
     VercelFE -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin)"| SupaDB
@@ -68,7 +70,8 @@ flowchart TB
     SupaAuth <-->|"HTTPS / OAuth 2.0 PKCE<br/>(/auth/v1/callback)"| GoogleOAuth
 
     %% Planned / Inactive Connections (Dashed Arrows)
-    VercelBE -.->|"HTTPS REST (Pending API Key)"| GeminiNode
+    VercelBE -.->|"HTTPS REST (X4 Pending API Key)"| GeminiCVNode
+    VercelBE -.->|"Planned (X3 Not Yet Implemented)"| ChatbotNode
     VercelBE -.->|"HTTPS REST / Webhook (Currently Sandbox)"| PaymentLive
     VercelBE -.->|"HTTPS REST / SMTP+STARTTLS (Currently Disabled)"| EmailLive
     CronLive -.->|"HTTPS POST + X-Cron-Secret (Not Scheduled)"| VercelBE
@@ -84,7 +87,8 @@ flowchart TB
 | **Backend API (`tutorbridge-api`)** | Vercel Cloud (Hobby) | **Staging** | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
 | **Managed Auth, DB & Storage (`tutorbridge-pa3-dev`)** | Supabase Cloud (Free) | **Dev / Staging** | `https://wxiagktdwuojjbstjarr.supabase.co` | **Live & Verified** |
 | **Google OAuth 2.0 Provider** | Google Cloud Console | **Dev & Staging** | Authorized origins: `http://localhost:3000`, `https://tutorbridge-web-chi.vercel.app` -> Callback: `.../auth/v1/callback` | **Connected** |
-| **Google Gemini API (`X4` AI CV / `X3` Chatbot)** | Google AI Studio | **Staging** | `https://generativelanguage.googleapis.com` | **Code Ready / Key Pending** |
+| **Google Gemini API (`X4` AI Tutor CV)** | Google AI Studio | **Staging** | `https://generativelanguage.googleapis.com` (merged via PR #81) | **Code Ready / Key Pending** |
+| **AI Chatbot (`X3`)** | External LLM Provider (TBD) | **Staging** | Specs & prototype only; no backend API merged yet | **Not Yet Implemented** |
 | **SePay / VietQR Payment Gateway** | External Payment Provider | **Staging** | `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR) | **Sandbox Only** |
 | **Resend / SMTP Email Service (`X5`)** | External Email Provider | **Staging** | `EMAIL_PROVIDER=disabled` | **Disabled / Not Connected** |
 | **External Cron Scheduler** | Vercel Cron / External Trigger | **Staging** | `POST /api/internal/jobs/deadline-sweep`, `/notifications-dispatch` | **Not Scheduled Yet** |
