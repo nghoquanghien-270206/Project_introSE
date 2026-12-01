@@ -90,6 +90,7 @@
           <button class="button primary" id="generate" type="button">Tạo ảnh CV bằng AI</button>
           <a class="button" href="prototype-tutor-profile-academic-verification-and-schedule.html">Chỉnh sửa ở Hồ sơ gia sư</a>
         </div>
+        <p class="secondary" id="quota-note" role="status" aria-live="polite" style="margin-top:14px">Bạn còn 3/3 lượt tạo CV. Mỗi lượt dùng một mẫu khác nhau.</p>
         <div class="cv-feedback" id="input-status" role="status" aria-live="polite"></div>
       </section>
 
@@ -117,11 +118,23 @@
 
   <footer class="footer"><div class="container footer-inner"><strong>TutorBridge</strong><p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p></div></footer>
 
+  <script src="ai-tutor-cv-renderer.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     const captureCase = new URLSearchParams(location.search).get('case');
     let generatedDataUrl = '';
     let requestNumber = 0;
+    const usedLayouts = [];
+
+    function updateQuota() {
+      const remaining = 3 - usedLayouts.length;
+      $('quota-note').textContent = remaining
+        ? `Bạn còn ${remaining}/3 lượt tạo CV. Mỗi lượt dùng một mẫu khác nhau.`
+        : 'Bạn đã dùng đủ 3 lượt tạo CV. Bạn vẫn có thể tải CV đã tạo.';
+      $('generate').disabled = remaining === 0 || $('profile-missing').hidden === false;
+      $('generate').textContent = generatedDataUrl ? 'Tạo lại ảnh CV' : 'Tạo ảnh CV bằng AI';
+      if (remaining === 0) $('discard').disabled = true;
+    }
 
     function message(target, content, kind) {
       target.replaceChildren();
@@ -133,117 +146,41 @@
       target.append(box);
     }
 
-    function renderCvPng() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 960;
-      canvas.height = 1180;
-      const ctx = canvas.getContext('2d');
-
-      // Nền giấy ấm TutorBridge
-      ctx.fillStyle = '#fbf4e8';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Khung thẻ chính
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#d8c7a8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(36, 36, 888, 1108, 28);
-      ctx.fill();
-      ctx.stroke();
-
-      // Header Banner xanh dương TutorBridge
-      ctx.fillStyle = '#214aa5';
-      ctx.beginPath();
-      ctx.roundRect(36, 36, 888, 220, [28, 28, 0, 0]);
-      ctx.fill();
-
-      // Avatar tròn
-      ctx.fillStyle = '#fbf4e8';
-      ctx.beginPath();
-      ctx.arc(124, 146, 54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#214aa5';
-      ctx.font = 'bold 34px "Bridge Sans", "DejaVu Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('MA', 124, 158);
-
-      // Tên và danh hiệu
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 38px "Bridge Sans", "DejaVu Sans", sans-serif';
-      ctx.fillText('Nguyễn Minh Anh', 206, 128);
-      ctx.fillStyle = '#dbe6ff';
-      ctx.font = '22px "Bridge Sans", "DejaVu Sans", sans-serif';
-      ctx.fillText('Gia sư Toán THCS · Đã xác minh trên TutorBridge', 206, 168);
-      ctx.fillStyle = '#ffe5a3';
-      ctx.font = 'bold 24px "Bridge Sans", "DejaVu Sans", sans-serif';
-
-      // Thân CV
-      let y = 310;
-      const section = (title, lines) => {
-        ctx.fillStyle = '#214aa5';
-        ctx.font = 'bold 20px "Bridge Sans", "DejaVu Sans", sans-serif';
-        ctx.fillText(title.toUpperCase(), 76, y);
-        y += 12;
-        ctx.strokeStyle = '#d4dbe8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(76, y);
-        ctx.lineTo(884, y);
-        ctx.stroke();
-        y += 34;
-        ctx.fillStyle = '#1d2943';
-        ctx.font = '22px "Bridge Sans", "DejaVu Sans", sans-serif';
-        for (const line of lines) {
-          ctx.fillText(line, 76, y);
-          y += 34;
-        }
-        y += 22;
-      };
-
-      section('Học vấn & Chuyên môn', [
-        '• Trường Đại học Sư phạm TP.HCM — Ngành Sư phạm Toán',
-        '• Kết quả học tập nổi bật: GPA 3.7 / 4.0'
-      ]);
-
-      section('Môn giảng dạy & Khu vực', [
-        '• Môn học: Toán (Lớp 6, Lớp 7, Lớp 8, Lớp 9)',
-        '• Hình thức: Dạy trực tiếp tại Quận 5, Quận 10 & Trực tuyến'
-      ]);
-
-      section('Giới thiệu & Phương pháp giảng dạy', [
-        'Gia sư tận tâm với nền tảng Sư phạm Toán vững chắc. Luôn ưu tiên',
-        'hệ thống lại kiến thức gốc qua ví dụ gần gũi, bám sát năng lực',
-        'từng học sinh và đánh giá tiến bộ sau mỗi buổi học.'
-      ]);
-
-      section('Kinh nghiệm thực tế', [
-        '• Hơn 2 năm gia sư 1 kèm 1 môn Toán THCS tại TP.HCM',
-        '• Đồng hành nhiều học sinh lấy lại căn bản và đạt điểm khá giỏi'
-      ]);
-
-      // Footer chứng thực
-      ctx.fillStyle = '#edf0f8';
-      ctx.beginPath();
-      ctx.roundRect(76, 1020, 808, 76, 16);
-      ctx.fill();
-      ctx.fillStyle = '#46526a';
-      ctx.font = '16px "Bridge Sans", "DejaVu Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Hồ sơ đã được xác minh minh chứng học thuật trên TutorBridge · Thông tin liên hệ được bảo vệ', 480, 1064);
-      ctx.textAlign = 'left';
-
-      return canvas.toDataURL('image/png');
-    }
-
+    // Static prototype data only. The production page reads the verified Tutor profile.
+    const sampleCv = {
+      full_name: 'Nguyễn Minh Anh', initials: 'MA', headline: 'Gia sư Toán THCS',
+      applicant_group_label: 'Học sinh / sinh viên', institution: 'Đại học Sư phạm TP.HCM',
+      academic_details: 'Sư phạm Toán · GPA 3.7 / 4.0',
+      subjects: ['Toán'], grade_levels_display: ['Lớp 6', 'Lớp 7', 'Lớp 8', 'Lớp 9'],
+      teaching_formats_display: ['Dạy trực tiếp', 'Trực tuyến'],
+      teaching_areas: ['Quận 5', 'Quận 10'],
+      bio_summary: 'Giảng giải bằng ví dụ gần gũi, hệ thống lại kiến thức nền.',
+      teaching_methods: 'Kèm 1-1, bám sát năng lực của từng học sinh và đánh giá tiến bộ sau mỗi buổi học.',
+      strengths: 'Kiên nhẫn, truyền đạt dễ hiểu.',
+      experience_summary: '2 năm gia sư kèm 1-1 học sinh THCS.',
+      verified_badge: 'Đã xác minh trên TutorBridge'
+    };
     async function runGenerate() {
+      if (usedLayouts.length >= 3 || $('profile-missing').hidden === false) return;
       const current = ++requestNumber;
       $('generate').disabled = true;
       message($('input-status'), 'Đang tổng hợp dữ liệu hồ sơ và tạo hình ảnh CV…', 'info');
       await new Promise(resolve => setTimeout(resolve, 350));
       if (current !== requestNumber) return;
-      $('generate').disabled = false;
+
+      const available = CV_LAYOUTS.filter(layout => !usedLayouts.includes(layout));
+      const captureLayout = {
+        draft: 'blue-columns',
+        applied: 'blue-columns',
+        'layout-charcoal': 'charcoal-sidebar',
+        'layout-blue': 'blue-columns',
+        'layout-burgundy': 'burgundy-header'
+      }[captureCase];
+      const layout = captureLayout && available.includes(captureLayout)
+        ? captureLayout
+        : available[Math.floor(Math.random() * available.length)];
+      usedLayouts.push(layout);
+      updateQuota();
 
       if (captureCase === 'timeout') {
         message($('input-status'), 'Chưa tạo được ảnh CV lúc này. Thông tin hồ sơ của bạn vẫn an toàn; vui lòng thử lại sau.', 'error');
@@ -252,13 +189,14 @@
 
       await document.fonts.ready;
       if (current !== requestNumber) return;
-      generatedDataUrl = renderCvPng();
+      generatedDataUrl = renderCvPng(sampleCv, layout);
       $('cv-preview-img').src = generatedDataUrl;
       $('empty').hidden = true;
       $('image-wrap').hidden = false;
       $('draft-badge').textContent = 'Ảnh CV đã sẵn sàng';
       $('download').disabled = false;
-      $('discard').disabled = false;
+      $('discard').disabled = usedLayouts.length >= 3;
+      updateQuota();
       message($('input-status'), 'Đã tạo xong ảnh CV từ hồ sơ gia sư của bạn.', 'success');
       message($('draft-status'), 'Bạn có thể tải ảnh CV về máy hoặc chỉnh sửa thông tin gốc tại Hồ sơ gia sư.', 'info');
     }
@@ -278,6 +216,7 @@
       $('draft-badge').textContent = 'Chưa tạo ảnh CV';
       $('download').disabled = true;
       $('discard').disabled = true;
+      updateQuota();
       message($('draft-status'), '', 'info');
       message($('input-status'), '', 'info');
     });
@@ -299,7 +238,9 @@
       $('generate').disabled = true;
     } else if (captureCase === 'learner') {
       setRoleMode(false);
-    } else if (['draft', 'timeout', 'applied'].includes(captureCase)) {
+    } else if (captureCase === 'quota') {
+      (async () => { for (let attempt = 0; attempt < 3; attempt++) await runGenerate(); })();
+    } else if (['draft', 'timeout', 'applied', 'layout-charcoal', 'layout-blue', 'layout-burgundy'].includes(captureCase)) {
       runGenerate().then(() => {
         if (captureCase === 'applied') $('download').click();
       });
