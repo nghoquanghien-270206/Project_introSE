@@ -153,3 +153,14 @@ This section describes all specific modifications to the [Vision Document](requi
 | **PA4-DOC-01** | Architecture inventories may be mistaken for final deployment status while features are still being implemented. | B3's **29/11/2026 deadline** concerns its progress inventory. Its dated source baseline and planned final synchronization are distinct from a task completion timestamp or a live-service deployment. | [B3](analysis-and-design/architecture/b3_cloud_and_third_party_services.md) records a 28/11 baseline and planned 05/12 final synchronization. Its owner will update the evidence as work completes before submission. B1 inventories only its identified committed baseline and explicitly records that public deployment has not been verified. |
 
 Changing the proposed hosting provider does not automatically select Cloudflare R2 or replace Supabase Storage. Hosted frontend/backend services, bank reconciliation, transfer QR generation, and object storage must retain their separate labels and responsibilities in architecture documents.
+
+## 4.1. UC-24 Tutor Search Criteria and Suggestions
+
+> **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
+
+**Recorded:** 02/12/2026. Updated [AI tutor search specifications](analysis-and-design/ai_tutor_search_specifications.md) and the [interactive prototype](analysis-and-design/prototype-ai-tutor-search-chatbot.html).
+
+- Require an explicit applicant-group choice (**Sinh viên**, **Giáo viên**, or both), subject, and grade before showing tutor suggestions; preserve these criteria across clarification turns.
+- Align UC-24 with the unchanged Vision: apply an optional user-supplied teaching area/district (N-02), record the 24/7 service commitment, and distinguish the 2-second tutor-search target for 1,000 profiles (NFR-04) from the 5-second complete AI-response target (NFR-06). Retain manual search during AI outages (NFR-16).
+- Select 3 distinct tutors randomly from the complete verified matching pool, without ranking; show all matches when fewer than 3 exist. A fixed initial batch cannot establish that no matching tutor exists, and incomplete queries must report an error.
+- Refresh the related prototype states and screenshot evidence. These are simulated interactions; production search behavior and API/Spec Kit synchronization remain a separate implementation step.
