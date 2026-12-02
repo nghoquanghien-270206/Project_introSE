@@ -6,30 +6,29 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ---
 
-## 1. Real Database & Contract Status (`public.public_tutors`)
+## 1. Real Database & Contract Status (`public.public_tutors` at `origin/main` `77d486e`)
 
-| Capability | `origin/main` (`eae10c3`) | Unmerged PR #68 (`eced9d5`) | Contract Rule in This Feature |
-|---|---|---|---|
-| Public profile basics (`profile_id`, `account_id`, subjects, areas, `hourly_rate_vnd`) | Present | Present (extended with academic/verification display fields) | Use `profile_id` for `/tutors/{profile_id}`; use `account_id` for tuition ownership/applications. |
-| Public `gender` (`approved_gender`) | **Missing** | **Present** via Migration #9 (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`: `public.public_tutors.approved_gender`) | Never query private `tutor_applications.gender`. Expose nullable `approved_gender` in contract; return/render neutral state until PR #68 merges. |
-| Public per-session rate (`Học phí/buổi`) & session duration (`Thời lượng/buổi`) | **Missing** (`hourly_rate_vnd` only) | **Missing** (`hourly_rate_vnd` only; note unmerged `origin/docs/pa4-tutor-spec-remove-rate-gencv` proposes removing Tutor rates entirely) | **F1 — Anh Võ confirmed keeping `Học phí/buổi` kèm `Thời lượng/buổi`; awaiting cross-module contract confirmation from Nhân/DB owner**. API/UI define optional nullable `session_rate_vnd`, `session_minutes`, and `rate_unit`; never convert or re-label `hourly_rate_vnd` as `₫/buổi`. |
-| Verified ratings / reviews | **Missing** | **Missing** | Out of scope (`UC-23`). Never synthesize scores/review counts. |
+| Capability | `origin/main` (`77d486e`) Status | Contract Rule in This Feature (`2026-12-02` Decision) |
+|---|---|---|
+| Public profile basics (`profile_id`, `account_id`, subjects, grade levels, areas, school) | **Present** (`public.public_tutors`) | Use `profile_id` for `/tutors/{profile_id}`; use `account_id` for tuition ownership/applications. |
+| Public `gender` (`approved_gender`) | **Present** (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`) | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display neutral label when null or `prefer_not_to_say`. |
+| Tutor rate / pricing duration on `public_tutors` (`UC-12`/`UC-13`) | **Removed** (`20261130100000_deprecate_tutor_desired_hourly_rate.sql` dropped `hourly_rate_vnd`) | **`F1` Superseded (`2026-12-02`):** Dropped Tutor price filter/sort requirement in `UC-12`/`UC-13`. Do **NOT** re-add pricing or pricing duration into `public_tutors` or fabricate rates. |
+| Verified ratings / reviews | **Missing** | Out of scope (`UC-23`). Never synthesize scores/review counts; show honest unrated state. |
 
 ---
 
-## 2. Unit Non-Conversion & Non-Mixing Contract (`Q3: A`)
+## 2. Unit Non-Conversion & Non-Mixing Contract (`Q3: A` & `F6`)
 
 1. **New writes & application rate-unit matching (`Q3: A` & confirmed `F6`)**:
    - `POST /api/requests` validates and persists `price_unit = "session"` via `publish_tuition_request`.
    - `POST /api/classes/{request_id}/apply` enforces that any `proposed_rate_unit` matches the target class's stored `price_unit`: `'session'` classes MUST receive `proposed_rate_unit = "session"`, and pre-existing legacy `'hour'` classes (`status = 'available'`) MUST receive `proposed_rate_unit = "hour"` (rejected with `422` if mismatched). Legacy `'hour'` classes are NOT silently converted or closed automatically.
 2. **Legacy `'hour'` data stays `'hour'`**:
-   - Read responses for historical `tuition_requests`, `class_applications`, and `public_tutors.hourly_rate_vnd` return stored units faithfully without math conversion.
+   - Read responses for historical `tuition_requests` and `class_applications` return their stored units (`'hour'` / `₫/giờ` or `'session'` / `₫/buổi`) faithfully without math conversion or unit mixing when filtering `/api/classes`.
 3. **Strict Public vs Private Field Separation (`F2`, `F8`)**:
    - `PublicClassSummary` and `PublicClassDetail` (`/api/classes`, `/api/classes/{request_id}`) enforce `additionalProperties: false` over ONLY public fields (`id`, `title`, `subject`, `additional_subjects`, `grade`, `learning_mode`, `public_street`, `district`, `public_area`, `schedule_type`, `sessions_per_week`, `session_minutes`, `budget`, `price_unit`, `four_week_estimate_vnd`, `status`, `created_at`, `student_information`, `tutor_requirements`, `student_notes`, `schedule_slots`).
    - Owner-private fields (`user_id`, `publication_key`, `full_address`, `closure_reason`, `closed_at`) appear strictly in `OwnedTuitionRequest` (`/api/requests/*`) under owner auth + RLS (`owns_tuition_request`).
-4. **Strict Tutor Search Filtering & Sorting (`UC-12`)**:
-   - Filter parameters `min_session_rate_vnd` and `max_session_rate_vnd` inspect ONLY `session_rate_vnd` (where public per-session pricing exists; currently `[BLOCKED]` per Section 1).
-   - Profiles having only `hourly_rate_vnd` (`session_rate_vnd == null`) **MUST NOT match** any `Học phí/buổi` filter and **MUST NOT be mixed** into `session_rate_asc` / `session_rate_desc` price sorting.
+4. **Rate-Free Tutor Search (`UC-12` — `2026-12-02` Closure)**:
+   - Unimplemented Tutor rate query parameters (`min_session_rate_vnd`, `max_session_rate_vnd`, `sort=session_rate_asc/desc`) have been removed from `tuition-api.json` following the decision to drop Tutor price filtering/sorting from `UC-12`/`UC-13`.
 
 ---
 
@@ -44,11 +43,10 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ---
 
-## 4. Coordination with PR #68 & Defense-in-Depth Security
+## 4. Inherited `main` Codebase, DB Owner Boundary & Security
 
-- **PR #68 Route/API Overlap & Proposed Coordination (NOT yet confirmed by Nhân)**: PR #68 (`origin/feat/tutor-onboarding-academic-verify-schedule` at `eced9d5`, unmerged) defines `GET /api/tutors` and `GET /api/tutors/{profile_id}` in `src/backend/routers/tutor_profiles.py` (with `src/backend/schemas/tutor_profiles.py`, `src/backend/services/tutor_profiles.py`, mounted in `src/backend/main.py`) plus frontend `src/frontend/src/app/tutors/page.tsx`, `src/frontend/src/app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `src/frontend/src/lib/tutors/api.ts`, and `src/frontend/src/lib/tutors/types.ts`. Anh Võ proposes that Nhân keeps Tutor data/onboarding/review (`UC-07`–`UC-10`) while Anh Võ inherits & extends this `/tutors` set for search/prototype UI using **one** shared codebase — **pending Nhân's confirmation** on: (1) public `session_rate_vnd` + `session_minutes`, (2) `approved_gender`, and (3) edit authorization on those shared files (including fixing nested `<main>` tags). Keep auth strictly forwarded via user Bearer JWT + `httpx.AsyncClient` against Supabase RLS (zero `service_role`).
-- **CORS Methods on FastAPI (`src/backend/main.py`)**: `origin/main` currently configures `allow_methods=["GET", "PATCH", "POST", "OPTIONS"]`; implementing `DELETE /api/applications/{application_id}` requires adding `"DELETE"` to `allow_methods`.
-- **Explicit `'session'` RPC parameters**: Backend explicitly supplies `'session'` to Supabase inserts/RPC calls (`publish_tuition_request`) so SQL `default 'hour'` fallbacks are never triggered.
+- **Inherited `/tutors` & CORS (`origin/main` `77d486e` merged into PR #84)**: PR #68 (`src/backend/routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `lib/tutors/*`) is merged on `origin/main` and extended directly in PR #84 (fixing nested `<main>`, adding `school`, 14-enum `grade_level`, shared `subject`/`teaching_area` alias normalization, `limit=10`, URL/scroll sync, Candidate Queue return context) without creating competing pages/APIs or touching `UC-11` `/tutors/schedule`. `"DELETE"` is enabled in `src/backend/main.py` CORS `allow_methods`. Keep auth strictly forwarded via user Bearer JWT + `httpx.AsyncClient` against Supabase RLS (`services/supabase_proxy.py`, zero `service_role`).
+- **Pending Additive DB Hardening PR (`Nguyễn Hồ Quang Hiển` — NOT yet merged)**: DB owner owns a separate additive migration PR to harden: (a) `'session'` default across BOTH column defaults AND fallback logic inside `publish_tuition_request` RPC, (b) `fixed` uniform slot duration & `session_minutes IS NOT NULL`, and (c) `guard_tuition_application` rate-unit parity (`F6`), while preserving legacy `'hour'` records untouched. Do NOT author a competing migration in this PR.
 
 ---
 

@@ -2,26 +2,24 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tuition Request & Tutor Search API Contract",
-    "version": "1.2.0",
-    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Enforces Q1:B (uniform session_minutes), Q2:B (4-week session estimate & direct Học phí/buổi filter), Q3:A ('session' on new writes, strict 'hour' preservation on reads), strict DB field/enum parity, and strict public/private PII response separation."
+    "version": "1.3.0",
+    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input; non-rate public tutor search extensions over Nhân's routers/tutor_profiles.py). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Per 2026-12-02 scope closure replacing F1, Tutor pricing filter/sort is dropped from UC-12/UC-13 and public_tutors keeps zero pricing, while Q1:B (uniform session_minutes), Q2:B (4-week session estimate), Q3:A ('session' on new writes, strict 'hour' preservation on reads), and F6 (apply unit matches target class unit) remain enforced."
   },
   "paths": {
     "/api/tutors": {
       "get": {
         "operationId": "listPublicTutors",
-        "summary": "UC-12 Search & filter verified public tutors (reconciled with PR #68 routers/tutor_profiles.py — no competing implementation)",
+        "summary": "UC-12 Search & filter verified public tutors (non-rate scope on shared routers/tutor_profiles.py)",
         "parameters": [
           { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
           { "name": "subject", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
-          { "name": "grade", "in": "query", "schema": { "$ref": "#/components/schemas/GradeLevel" }, "description": "Filter by one of 14 distinct DB grade levels (FR-001); 'other' stays separate from K-12/university." },
-          { "name": "school", "in": "query", "schema": { "type": "string", "maxLength": 120 }, "description": "Filter by training institution / school (FR-001)." },
-          { "name": "area", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
-          { "name": "gender", "in": "query", "schema": { "$ref": "#/components/schemas/PublicGenderFilter" }, "description": "[BLOCKED until PR #68 Migration #9 approved_gender merges] Returns empty/safe recovery without reading private tutor_applications.gender." },
-          { "name": "min_session_rate_vnd", "in": "query", "schema": { "type": "integer", "minimum": 0 }, "description": "[BLOCKED — F1: Anh Võ confirmed keeping Học phí/buổi + Thời lượng/buổi; awaiting cross-module contract confirmation from Nhân/DB owner] Direct lower bound on Học phí/buổi (VND). Profiles with null session_rate_vnd MUST NOT match." },
-          { "name": "max_session_rate_vnd", "in": "query", "schema": { "type": "integer", "minimum": 1 }, "description": "[BLOCKED — F1: Anh Võ confirmed keeping Học phí/buổi + Thời lượng/buổi; awaiting cross-module contract confirmation from Nhân/DB owner] Direct upper bound on Học phí/buổi (VND). Profiles with null session_rate_vnd MUST NOT match; hourly_rate_vnd is NEVER converted." },
-          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["default", "session_rate_asc", "session_rate_desc"], "default": "default" }, "description": "session_rate_* sorts apply strictly to per-session rates without mixing hourly_rate_vnd." },
-          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
-          { "name": "page_size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10, "default": 10 } }
+          { "name": "grade_level", "in": "query", "schema": { "$ref": "#/components/schemas/GradeLevel" }, "description": "Filter by one of 14 distinct DB grade levels (FR-001); 'other' stays separate from K-12/university." },
+          { "name": "school", "in": "query", "schema": { "type": "string", "maxLength": 120 }, "description": "Filter by approved_institution." },
+          { "name": "teaching_area", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "teaching_format", "in": "query", "schema": { "type": "string", "enum": ["in_person", "online"] } },
+          { "name": "gender", "in": "query", "schema": { "$ref": "#/components/schemas/PublicGenderFilter" }, "description": "Filter by public.public_tutors.approved_gender without reading private tutor_applications.gender." },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
         ],
         "responses": {
           "200": {
@@ -45,7 +43,7 @@
         "responses": {
           "200": {
             "description": "Public tutor detail",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicTutorDetail" } } }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicTutorSummary" } } }
           },
           "404": { "description": "Profile not public or not found" }
         }
@@ -300,46 +298,40 @@
       },
       "PublicTutorSummary": {
         "type": "object",
-        "required": ["profile_id", "account_id", "display_name", "subjects", "teaching_areas"],
+        "required": ["profile_id", "account_id", "display_name", "approved_applicant_group", "approved_institution", "approved_academic_details", "teaching_formats", "teaching_areas", "approved_subjects", "approved_grade_levels", "approved_bio", "approved_teaching_methods"],
         "properties": {
           "profile_id": { "type": "string", "format": "uuid" },
           "account_id": { "type": "string", "format": "uuid" },
           "display_name": { "type": "string" },
-          "school": { "type": ["string", "null"] },
-          "subjects": { "type": "array", "items": { "type": "string" } },
-          "grade_levels": { "type": "array", "items": { "$ref": "#/components/schemas/GradeLevel" } },
+          "avatar_url": { "type": "string", "default": "" },
+          "approved_applicant_group": { "type": "string", "enum": ["student", "professional"] },
+          "approved_gender": { "$ref": "#/components/schemas/PublicGender" },
+          "approved_institution": { "type": "string" },
+          "approved_academic_details": { "type": "string" },
+          "teaching_formats": { "type": "array", "items": { "type": "string", "enum": ["online", "in_person"] } },
           "teaching_areas": { "type": "array", "items": { "type": "string" } },
-          "teaching_formats": { "type": "array", "items": { "type": "string" } },
-          "approved_gender": { "$ref": "#/components/schemas/PublicGender", "description": "Pending PR #68 Migration #9 merge; null when unavailable." },
-          "hourly_rate_vnd": { "type": ["integer", "null"], "description": "Optional/nullable legacy hourly rate strictly in VND/hour. Never converted or re-labeled as per-session." },
-          "session_rate_vnd": { "type": ["integer", "null"], "description": "Học phí/buổi (VND). [BLOCKED — F1: Anh Võ confirmed keeping; awaiting cross-module contract confirmation & public_tutors exposure from Nhân/DB owner]; null until exposed." },
-          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Thời lượng/buổi (phút) đi kèm Học phí/buổi trên hồ sơ công khai. [BLOCKED — F1: awaiting cross-module contract confirmation from Nhân/DB owner]; null until exposed." },
-          "rate_unit": { "type": ["string", "null"], "enum": ["hour", "session", null] },
-          "bio": { "type": ["string", "null"] },
-          "verification_status": { "type": ["string", "null"] }
-        }
-      },
-      "PublicTutorDetail": {
-        "allOf": [
-          { "$ref": "#/components/schemas/PublicTutorSummary" },
-          {
-            "type": "object",
-            "properties": {
-              "teaching_methods": { "type": ["string", "null"] },
-              "experience_summary": { "type": ["string", "null"] },
-              "review_status": { "type": "string", "const": "unrated_or_not_available", "description": "Honest placeholder until UC-23 reviews exist; never fake stars/counts." }
-            }
-          }
-        ]
+          "approved_subjects": { "type": "array", "items": { "type": "string" } },
+          "approved_grade_levels": { "type": "array", "items": { "$ref": "#/components/schemas/GradeLevel" } },
+          "approved_bio": { "type": "string" },
+          "approved_teaching_methods": { "type": "string" },
+          "approved_strengths": { "type": "string", "default": "" },
+          "approved_has_experience": { "type": "boolean", "default": false },
+          "approved_experience_workplace": { "type": ["string", "null"] },
+          "approved_experience_period": { "type": ["string", "null"] },
+          "approved_experience_summary": { "type": ["string", "null"] },
+          "verified_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "description": "Rate-free public projection matching public.public_tutors after 20261130100000 and 2026-12-02 UC-12/UC-13 scope closure. Verified reviews (UC-23) remain out of scope; UI shows Chưa có đánh giá xác thực."
       },
       "PublicTutorListResponse": {
         "type": "object",
-        "required": ["items", "total", "page", "page_size"],
+        "required": ["items", "total", "limit", "offset"],
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/PublicTutorSummary" } },
           "total": { "type": "integer" },
-          "page": { "type": "integer" },
-          "page_size": { "type": "integer" }
+          "limit": { "type": "integer", "default": 10 },
+          "offset": { "type": "integer", "default": 0 }
         }
       },
       "CreateTuitionRequestPayload": {

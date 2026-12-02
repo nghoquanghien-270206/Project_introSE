@@ -46,8 +46,8 @@ Checked fetched git refs (`origin/main` at `eae10c3`, `origin/fix/shared-ui-ux-g
 
 4. **New Unmerged Tutor Spec Docs (`origin/docs/pa4-tutor-spec-remove-rate-gencv`) & `F1` Decision**:
    - **Status**: `origin/docs/pa4-tutor-spec-remove-rate-gencv` is **UNMERGED** into `origin/main` (proposes removing `Học phí mong muốn` from `UC-07`–`UC-10` and deferring `PublicTutorDirectory`/`PublicTutorDetail`/`hourly_rate_vnd` updates).
-   - **`F1` Status Update**: **Anh Võ đã chọn giữ** yêu cầu lọc/sắp xếp/hiển thị gia sư theo **`Học phí/buổi` kèm `Thời lượng/buổi`** cho `UC-12`/`UC-13` (không bỏ theo nhánh docs chưa merge của Nhân và không đổi nhãn/quy đổi ngầm `hourly_rate_vnd`). Việc này hiện **chờ xác nhận hợp đồng liên module** từ Nhân / chủ DB; chỉ sau khi hợp đồng `public_tutors` công khai được chốt và bổ sung thì bộ lọc `Học phí/buổi` mới hoạt động trên dữ liệu thật.
-   - **Proposed Coordination Split (NOT yet confirmed by Nhân)**: Anh Võ đề xuất Nhân phụ trách dữ liệu Tutor, onboarding và xét duyệt (`UC-07`–`UC-10`), còn Anh Võ kế thừa bộ `/tutors` của PR #68 (`backend/main.py`, `backend/routers/tutor_profiles.py` [`GET /api/tutors`, `GET /api/tutors/{profile_id}`], `backend/schemas/tutor_profiles.py`, `backend/services/tutor_profiles.py`, `frontend/src/app/tutors/page.tsx`, `frontend/src/app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `frontend/src/lib/tutors/*`) để hoàn thiện tìm kiếm và giao diện theo prototype trên **một** bộ trang/API duy nhất. Đây mới là đề xuất một phía, cần Nhân xác nhận rõ: (1) trường giá/buổi + thời lượng/buổi công khai, (2) trường `approved_gender`, và (3) quyền chỉnh sửa/mở rộng chung các file PR #68 (bao gồm sửa lỗi nested `<main>`).
+   - **`F1` Decision Superseded (`2026-12-02`)**: Nhằm chốt phạm vi PR #84 phù hợp `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (đã gỡ `hourly_rate_vnd` khỏi `public.public_tutors`), Anh Võ **chốt bỏ yêu cầu lọc/sắp xếp theo giá Tutor trong `UC-12`/`UC-13`** và **không** bổ sung lại giá hay thời lượng định giá vào `public_tutors`. Yêu cầu học (`UC-14`) và ứng tuyển lớp (`UC-15` + `F6`) giữ nguyên giá theo buổi (`Học phí/buổi`) và bảo toàn dữ liệu `'hour'` cũ.
+   - **Coordination & Shared Ownership**: Nhân phụ trách Tutor onboarding, xét duyệt, profile/schedule (`UC-07`–`UC-11`); Anh Võ kế thừa `/tutors` & `routers/tutor_profiles.py` cho tìm kiếm công khai non-rate (`UC-12`/`UC-13`) và sở hữu `/classes`, `/requests*`, `/applications` (`UC-14`–`UC-16`); Hiền phụ trách `UC-17a` (`/bookings/*`), Thanh toán/Insurance (`/transactions/*`), PR migration bổ sung (vá cả fallback `publish_tuition_request`, thời lượng `fixed`, khớp đơn vị ứng tuyển `F6`, giữ `'hour'` cũ), preview và bộ tài khoản test `[TEST-PR84]`.
 
 5. **Verification Caveat**:
    - `git fetch origin` succeeded cleanly (`2026-11-30`), updating all remote branch/ref pointers without modifying working branch `feat/pa4-tuition-vo-clean`; however, `gh` CLI is not installed locally, so live GitHub PR metadata (review comments, open/closed labels on GitHub UI) was not queried directly.
@@ -57,11 +57,11 @@ Checked fetched git refs (`origin/main` at `eae10c3`, `origin/fix/shared-ui-ux-g
 ## 3. Billing Unit Change (`Học phí/buổi`) & Clarified Rules (Q1: B, Q2: B, Q3: A)
 
 1. **Terminology & Strict Unit Semantics (`Q3: A` & Confirmed `F6`)**:
-   - Learner UI must consistently label session fees as **`Học phí/buổi`**.
+   - Learner UI must consistently label session fees on Tuition Requests & Class Board as **`Học phí/buổi`**.
    - All **new Tuition Requests (`UC-14`)** created through this feature MUST pass `price_unit = 'session'`.
    - **Application proposed-rate unit (`F6`, confirmed)**: When a Tutor applies with a proposed rate (`UC-15`), `proposed_rate_unit` MUST match the target class's stored `price_unit` (`'session'` for per-session classes; `'hour'` for pre-existing legacy `'hour'` classes). Legacy `'hour'` open classes MUST NOT be silently converted or closed automatically.
-   - **Legacy `'hour'` data preservation**: Existing records with `price_unit = 'hour'` or `proposed_rate_unit = 'hour'` (or Tutor `hourly_rate_vnd`) MUST be displayed strictly with their stored unit (`₫/giờ`) and MUST NEVER be auto-converted, re-labeled as `₫/buổi`, or mixed into per-session filtering/sorting.
-   - **Confirmed `F1` Tutor public rate & duration target**: Tutor profiles on `origin/main` and PR #68 only have `hourly_rate_vnd`. Anh Võ confirmed keeping **`Học phí/buổi` accompanied by `Thời lượng/buổi`** for `UC-12`/`UC-13`, awaiting coordinated public fields (`session_rate_vnd`, `session_minutes`, `rate_unit`) from Tutor/DB owners. Profiles without a public per-session rate MUST NOT match a `Học phí/buổi` filter in `UC-12` and legacy `hourly_rate_vnd` is never converted.
+   - **Legacy `'hour'` data preservation**: Existing records with `price_unit = 'hour'` or `proposed_rate_unit = 'hour'` MUST be displayed strictly with their stored unit (`₫/giờ`) and MUST NEVER be auto-converted, re-labeled as `₫/buổi`, or mixed into per-session filtering/sorting.
+   - **Rate-Free Tutor Discovery (`2026-12-02` Decision Replacing `F1`)**: `20261130100000_deprecate_tutor_desired_hourly_rate.sql` dropped `hourly_rate_vnd` from `public.public_tutors`, and the `2026-12-02` scope closure drops Tutor pricing filter/sort/display from `UC-12`/`UC-13` rather than re-adding rates to `public_tutors`.
 
 2. **Uniform Session Duration (Q1: B)**:
    - All official sessions in the same Tuition Request share one uniform **`Thời lượng/buổi`** (`session_minutes`).
@@ -70,10 +70,10 @@ Checked fetched git refs (`origin/main` at `eae10c3`, `origin/fix/shared-ui-ux-g
    - Do not invent new minimum/maximum session duration caps/floors beyond DB positive integer constraints (`session_minutes > 0`, `1..1440` downstream in `class_engagements`).
    - UI cards and detail pages display both **`Học phí/buổi`** and **`Thời lượng/buổi`** simultaneously.
 
-3. **4-Week Cost Estimate & Direct Search Filter (Q2: B)**:
+3. **4-Week Cost Estimate & Non-Rate Search (Q2: B)**:
    - **Estimate formula**: `4-week estimate = Học phí/buổi × sessions_per_week × 4` for BOTH `fixed` (count of selected official sessions per week) and `flexible` (intended `sessions_per_week`, NOT counting selectable availability time windows as payable sessions).
    - UI must explicitly mark the calculated total as an **estimate** (*ước tính 4 tuần, không phải hóa đơn tháng thực tế*).
-   - **Direct `Học phí/buổi` filtering (`UC-12`)**: Filter directly by min/max per-session fee (`₫/buổi`). Do NOT assume `8 buổi/tháng` / `8 hours/month` and do NOT invent hardcoded brackets like `150.000` or `250.000`.
+   - **Tutor Search (`UC-12`)**: Non-rate search across `q`, `subject`, 14 `grade_level` choices, `gender`, `school`, `teaching_area`, `teaching_format` (zero Tutor pricing filter/sort).
 
 ---
 
@@ -93,18 +93,17 @@ Inspected all 8 migrations in order (`20261126090000_create_tutor_foundation.sql
 
 ---
 
-## 5. External Dependency Check: `gender`, Per-Session Tutor Rates & Reviews
+## 5. External Dependency Check: `gender`, Rate Removal & Reviews
 
 1. **`gender` (`UC-12` / `UC-13`)**:
-   - Absent on `origin/main` `public.public_tutors`.
-   - Added as `approved_gender` in **unmerged** PR #68 (`20261129100000`).
-   - Must NEVER query private `tutor_applications.gender` directly. Render neutral/undisclosed state when missing or until PR #68 merges cleanly.
-2. **Public Tutor Per-Session Rate (`UC-12` / `UC-13`)**:
-   - Absent on BOTH `origin/main` and PR #68 (`public.public_tutors` only has `hourly_rate_vnd`).
-   - Blocked on Tutor/DB owner defining public per-session fields and backfill/migration. Implement search filter/sort plumbing cleanly behind the contract while excluding profiles lacking per-session rates from `Học phí/buổi` filter matches.
+   - Exposed via `20261129100000` (`public.public_tutors.approved_gender`); must never read private `tutor_applications.gender`. Render `"Chưa cung cấp"` when null or `prefer_not_to_say`.
+2. **Public Tutor Rates (`UC-12` / `UC-13` — `F1` Superseded `2026-12-02`)**:
+   - `20261130100000_deprecate_tutor_desired_hourly_rate.sql` removed `hourly_rate_vnd` from `public.public_tutors`. Per the `2026-12-02` scope closure, Tutor rate filtering/sorting/display is permanently dropped from `UC-12`/`UC-13` rather than re-adding pricing fields to `public_tutors`.
 3. **Reviews / Ratings**:
    - Zero review/rating schema or RPC exists in `src/supabase/migrations/`.
-   - Do not implement `UC-23` or fabricate scores/counts/reviews. Display an honest unrated/pending-verified-reviews placeholder state and keep default ordering stable using existing verified public fields.
+   - Do not implement `UC-23` or fabricate scores/counts/reviews. Display `"Chưa có đánh giá xác thực"` and keep default ordering stable (`profile_id.asc` after `verified_at` / `updated_at`).
+4. **Pending Additive DB Hardening PR (`Hiển`)**:
+   - Awaits DB owner PR patching `publish_tuition_request` fallback (not just column `DEFAULT 'session'`), `fixed` equal duration / non-null `session_minutes`, and `guard_tuition_application` rate-unit parity (`F6`), preserving legacy `'hour'` rows without writing a competing migration.
 
 ---
 

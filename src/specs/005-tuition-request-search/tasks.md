@@ -35,7 +35,7 @@
 - [X] T006 [P] [INDEPENDENT] Implement shared Supabase PostgREST/RPC proxy helpers in `backend/services/supabase_proxy.py` reusing `dependencies/auth.py` and `app.state.supabase` (`httpx.AsyncClient` + forwarded Bearer JWT, zero `service_role`) with safe DB error mapping
 - [X] T007 [P] [INDEPENDENT] Create frontend typed API client & shared Vietnamese display formatters (explicit `Học phí/buổi` `₫/buổi`, preserved read-only `₫/giờ` for legacy `'hour'`, `Thời lượng/buổi`, and explicit 4-week estimate disclaimer) in `frontend/src/lib/tuition/api.ts` and `frontend/src/lib/tuition/formatters.ts`
 - [X] T008 [INDEPENDENT] Add direct PGlite RLS & SQL-invariant replay suite in `supabase/tests/tuition_rls_and_invariants.test.mjs` replaying all 12 ordered migrations (`20261116090000` through `20261201090000`) to verify: (a) X2 RLS hardening from `20261128090000` (`slots_read` & `applications_insert` enforcing `not needs_spec_review`, `get_released_engagement_contact` denying PII on `'cancelled'` engagements, `tuition_request_private_details.full_address` denied to non-owners, `tutor_applications.gender` isolated from public/Learners), (b) explicit `'session'` persistence bypassing SQL `'hour'` defaults via RPC, (c) `tuition_monthly_estimate` SQL equality with `budget * 4 * sessions_per_week`, and (d) explicit measurement of remaining DB-layer gaps (unequal `fixed` slot durations, `'hour'` defaults via direct PostgREST `GRANT INSERT`, and direct `class_applications` rate-unit mismatch bypassing FastAPI) *(executed locally in isolated `@electric-sql/pglite` env: `tuition_rls_and_invariants.test.mjs` `3/3` + `rls_x2_audit.test.mjs` `9/9` passed; DB gaps remain unpatched under `T009`)*
-- [ ] T009 [DEPENDENT: T008] Coordinate additive DB hardening proposal with DB owner (`@nghoquanghien-270206`) for remaining unpatched SQL gaps identified in `T008` (`validate_tuition_schedule` equal `fixed` slot durations + `session_minutes IS NOT NULL`, `guard_tuition_application` rate-unit match, and direct `GRANT INSERT/UPDATE` hardening) — note: test detection in `T008` does NOT fix DB enforcement
+- [ ] T009 [DEPENDENT: T008] Coordinate **Hiển's separate additive DB hardening PR** (NOT yet completed; do NOT author a competing migration in PR #84): patch remaining SQL gaps from `T008` while **preserving legacy `'hour'` rows**: (a) update **both** column `DEFAULT 'session'` AND internal fallback inside `publish_tuition_request()` (verify fallback in RPC explicitly when Hiển's DB PR opens), (b) enforce uniform `fixed` slot durations + `session_minutes IS NOT NULL` in `validate_tuition_schedule()`, and (c) enforce `proposed_rate_unit` parity (`F6`) in `guard_tuition_application` + revoke direct `INSERT/UPDATE` bypass grants as agreed with DB owner (`@nghoquanghien-270206`)
 
 **Checkpoint**: Governance Gate `T001` remains unresolved; Foundation validators/proxy/formatters (`T002`–`T007`) ready; Tier 2 isolated PGlite RLS suite (`T008`) executed & passing (`3/3` + `rls_x2_audit` `9/9`) across all 12 ordered migrations; 3 measured DB gaps remain open under `T009`.
 
@@ -134,13 +134,13 @@
 
 ---
 
-## Phase 7: User Story 1 — Search Verified Tutors & View Public Profile (`UC-12`, `UC-13`, Milestone M4 — Reconciled with PR #68 & External Blockers Isolated)
+## Phase 7: User Story 1 — Search Verified Tutors & View Public Profile (`UC-12`, `UC-13`, Milestone M4 — Non-Rate Scope Finalized `2026-12-02`)
 
-**Goal**: Expose verified public tutor search (`/tutors`) and profile detail (`/tutors/[id]`) building directly on PR #68's merged endpoints/files on `origin/main` (zero competing `/api/tutors` or `/tutors` implementations), honoring `profile_id` vs `account_id`, honest unrated review states, `approved_gender` (`20261129100000`), and strict isolation of blocked per-session Tutor rate filters (`F1` after `20261130100000` dropped `hourly_rate_vnd` from `public.public_tutors`) (`FR-001`–`FR-006`, `SC-001`).
+**Goal**: Expose verified public tutor search (`/tutors`) and profile detail (`/tutors/[id]`) building directly on PR #68's merged endpoints/files on `origin/main` (`1a9c626`, zero competing `/api/tutors` or `/tutors` implementations), honoring `profile_id` vs `account_id`, honest unrated review states, and `approved_gender` (`20261129100000`). Per the **2026-12-02 finalized pricing scope decision** (replacing `F1` after `20261130100000` dropped `hourly_rate_vnd` from `public.public_tutors`), filtering/sorting/display by Tutor rate is **dropped** from `UC-12`/`UC-13` and rate fields are **not** restored into `public_tutors` (`FR-001`–`FR-006`, `SC-001`).
 
-**⚠️ PR #68 INHERITED ON `origin/main` (`1a9c626`) & TUTOR CONTRACT COORDINATION**: PR #68 (`20245a0`) has merged onto `origin/main` (`77d486e`) and is already contained in `HEAD` (`1a9c626`). Do NOT create competing Tutor search routers/pages — enhance the shared files directly (`backend/routers/tutor_profiles.py` [`GET /api/tutors`, `GET /api/tutors/{profile_id}`], `backend/schemas/tutor_profiles.py`, `backend/services/tutor_profiles.py`, `frontend/src/app/tutors/page.tsx`, `frontend/src/app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `frontend/src/lib/tutors/*`). Note that `origin/main` already includes `20261129100000` (exposing `public.public_tutors.approved_gender`) and `20261130100000` (dropping `hourly_rate_vnd` from `public.public_tutors` per PR #76). On `F1`, Anh Võ **keeps** `Học phí/buổi` kèm `Thời lượng/buổi` pending cross-module alignment; do NOT restore Tutor rate, re-label `hourly_rate_vnd`, or fabricate rates/reviews.
+**⚠️ PR #68 INHERITED ON `origin/main` (`1a9c626`) & TUTOR SCOPE**: PR #68 (`20245a0`) has merged onto `origin/main` (`77d486e`) and is already contained in `HEAD` (`1a9c626`). Non-rate M4 enhances shared files directly (`backend/routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `app/tutors/*`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `lib/tutors/*`) without restoring Tutor pricing or fabricating reviews.
 
-**Independent Test (Unblocked Shell / Prototype Parity)**: Using only the contracts already on `origin/main`, verify `/tutors` and `/tutors/[id]` as Guest and Learner: search/filter across `subject` (with alias normalization), all 14 `grade_level` values (`other` isolated), `school` (`approved_institution`), `teaching_area`/`teaching_format` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `gender` (`approved_gender`); `<= 10` cards/page + URL/scroll preservation; `profile_id` routing + `/requests/[id]/applications` return context; honest `Chưa có đánh giá xác thực`; single `<main>`; and zero `Đặt học thử`, fabricated prices, or private `tutor_applications` leaks.
+**Independent Test (M4 Non-Rate Parity)**: Verify `/tutors` and `/tutors/[id]` as Guest and Learner: search/filter across `q`, `subject` (with alias normalization), all 14 `grade_level` values (`other` isolated), `school` (`approved_institution`), `teaching_area`/`teaching_format` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `gender` (`approved_gender`); `<= 10` cards/page + URL/scroll preservation; `profile_id` routing + `/requests/[id]/applications` return context; honest `Chưa có đánh giá xác thực`; single `<main>`; and zero `Đặt học thử`, Tutor pricing, or private `tutor_applications` leaks.
 
 ### A. Inherited PR #68 Prototype & Filter Tasks (Executable with Existing `origin/main` Contracts; `T001` Still Governs Official Merge)
 
@@ -151,23 +151,23 @@
 - [X] T043 [P] [US1] [DEPENDENT: T040] Add backend & frontend unit/RTL tests in `backend/tests/test_tutor_profiles.py` and `frontend/src/components/tutors/__tests__/PublicTutorSearch.test.tsx` verifying 14-enum `grade_level`, `school`, alias normalization (`TP. Thủ Đức`), `gender`, URL state preservation, honest `Chưa có đánh giá xác thực`, zero fabricated prices, and zero private `tutor_applications` column leakage
 - [X] T044 [US1] [DEPENDENT: T008, T040] Extend direct PGlite/RLS verification in `supabase/tests/tuition_rls_and_invariants.test.mjs` proving anonymous/Learner queries against `public.public_tutors` return only verified public records (`is_public` & verified), allow reading `approved_gender`, and cannot query private `tutor_applications` (`hourly_rate_vnd` / `gender` / credentials) directly
 
-### B. Unblocked Gender Polish vs Externally Blocked Rate Contract
+### B. Resolved Gender Polish & Superseded Tutor Rate Scope
 
 - [X] T045 [US1] [CONTRACT UNBLOCKED — `20261129100000` merged on `origin/main` exposing `public.public_tutors.approved_gender`; already wired in `GET /api/tutors`, `PublicTutorDirectory.tsx` & `PublicTutorDetail.tsx`] Verify and align `prefer_not_to_say` / `null` `"Chưa cung cấp"` labeling and add regression coverage in `T043`/`T044`
-- [ ] T046 [US1] [BLOCKED — `F1`: Anh Võ confirmed keeping `Học phí/buổi` + `Thời lượng/buổi`; awaiting cross-module contract confirmation & additive `public.public_tutors` schema migration from Nhân/DB owner after merged `PR #76` + `20261130100000` dropped `hourly_rate_vnd` from `public_tutors`] Connect direct `min_session_rate_vnd` / `max_session_rate_vnd` filter, `session_rate_asc` / `session_rate_desc` sorting, and simultaneous `Học phí/buổi` + `Thời lượng/buổi` card/detail display in `backend/services/tutor_profiles.py` and `frontend/src/components/tutors/PublicTutorDirectory.tsx` & `PublicTutorDetail.tsx` (strictly without `8 buổi/tháng` or hardcoded `150.000`/`250.000` tiers, and without synthesizing rates)
+- [-] T046 [US1] [SUPERSEDED BY SCOPE DECISION `2026-12-02` — NOT IMPLEMENTED (`F1` replaced)] Previously tracked Tutor per-session price filtering/sorting (`min_session_rate_vnd` / `max_session_rate_vnd` / `session_rate_asc` / `session_rate_desc` + pricing duration display in `/tutors`). **Resolved by dropping Tutor price filtering/sorting from `UC-12`/`UC-13`** and keeping zero pricing/duration in `public_tutors` (consistent with `20261130100000`). Do **NOT** report as an implemented price-filter feature; per-session pricing remains strictly in Tuition Requests (`UC-14`) and Class Board/Applications (`UC-15` + `F6`).
 
-**Checkpoint (M4)**: Non-rate M4 scope (`T039`–`T045`) is implemented and verified locally (Unit/Vitest/PGlite 12-migration/Edge stub browser); `T046` (`F1` — Tutor `Học phí/buổi` + `Thời lượng/buổi`) remains strictly `BLOCKED` pending cross-module pricing contract resolution, and Tier 3 live Supabase checks (`T049`–`T050`) + Governance Gate (`T001`) remain open.
+**Checkpoint (M4)**: M4 non-rate scope (`T039`–`T045`) is implemented and verified locally (`unittest`, Vitest, PGlite 12-migration RLS, `verify-tuition-m4.mjs` + 9 PA4 PNGs). `T046` (`F1`) is **closed/superseded by scope removal** (NOT implemented). Remaining open items: Hiển's DB hardening PR (`T009`), separate Constitution PR (`T001`), and Tier 3 live/preview acceptance (`T049`–`T050`).
 
 ---
 
-## Phase 8: Cross-Cutting Quality & Decoupled Live Supabase Verification (Tier 3)
+## Phase 8: Cross-Cutting Quality & Decoupled Live Preview Acceptance (`[TEST-PR84]`)
 
-**Purpose**: Verify full responsiveness, accessibility, Vietnamese copy compliance, and decoupled Tier 3 live Supabase persistence **only after** shared dev-Supabase testing protocol (`F5`) is agreed with DB owner/team.
+**Purpose**: Record completed local responsive/a11y verification and decouple Tier 3 live acceptance until Hiển delivers all preview/DB/account prerequisites.
 
-- [ ] T047 [P] [INDEPENDENT] Audit all owned routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`, and Landing `/` diff) for Vietnamese-only copy (`Học phí/buổi`, `Thời lượng/buổi`, `Ước tính 4 tuần`, zero UC/FR/API strings), `>= 14 px` status badges, `>= 44 × 44 px` mobile touch targets, active parent nav behavior (`Header.tsx`), and single `<main>` landmark
-- [ ] T048 [P] [INDEPENDENT] Verify responsive layout & focus/keyboard behavior (zero horizontal scroll at `390 px`, `768 px`, `1,024 px`, `1,440 px`, and `200%` text zoom; error summary links on Step 1–2; ESC/focus-trap on `Dialog.tsx`; guest redirect & `Gia sư`/`Người học` role switch isolation) across `frontend/src/app/` routes
-- [ ] T049 [DEPENDENT: T018, T026, T032, T038 + Shared Dev Supabase Protocol Approval] Execute **Tier 3A live Supabase verification for `M1–M3` (`UC-14`–`UC-16`: scenarios `T1`–`T4`, `T6` excluding `/tutors`)** — **PREREQUISITE**: team & DB owner MUST first agree on approved test accounts, data isolation, and cleanup on shared dev Supabase (do NOT create unauthorized accounts or pollute shared dev rows; Mock/PGlite runs do NOT satisfy this task)
-- [ ] T050 [DEPENDENT: T044, T049] Execute **Tier 3B live Supabase & visual parity verification for `M4` (`/tutors`, `/tutors/[id]`: scenario `T5` & DOM `<main>` parity)** against approved dev Supabase and compare screenshots with `docs/analysis-and-design/prototype_tuition_request_search.html` & `docs/analysis-and-design/shared-ui-ux-guidelines.md` (decoupled so `M1–M3` `T049` never blocks on PR #68)
+- [X] T047 [P] [INDEPENDENT] Audit all owned routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`, and Landing `/` diff) for Vietnamese-only copy (`Học phí/buổi`, `Thời lượng/buổi`, `Ước tính 4 tuần`, zero UC/FR/API strings), `>= 14 px` status badges, `>= 44 × 44 px` mobile touch targets, active parent nav behavior (`Header.tsx`), and single `<main>` landmark *(verified locally via `verify-tuition-m4.mjs` + `test:components`)*
+- [X] T048 [P] [INDEPENDENT] Verify responsive layout & focus/keyboard behavior (zero horizontal scroll at `390 px`, `768 px`, `1,024 px`, `1,440 px`, and `200%` text zoom; ErrorSummary focus links in `TuitionRequestWizard`; ESC/focus on `Dialog.tsx`; guest redirect & `Gia sư`/`Người học` role switch isolation) across `frontend/src/app/` routes *(verified locally via `verify-tuition-m4.mjs` + `test:e2e`)*
+- [ ] T049 [DEPENDENT: T009 + Hiển Preview/Accounts] Execute **Tier 3A live preview acceptance (`UC-14` → `UC-15` → `UC-16`: `[TEST-PR84]` Learner posts class → 2 Tutors apply → Learner selects 1 → reserve stays `pending` → reload persistence & owner/privacy isolation, separate from Hiền's `UC-17a`/payment modules)** — **BLOCKED PENDING HIỂN**: (1) Hiển's additive DB PR merged/verified (including `publish_tuition_request` fallback), (2) preview FE/BE URLs matching PR #84 `HEAD` SHA, and (3) agreed test accounts (`1` verified Learner + `2` verified Tutors, zero unauthorized account creation/dev data deletion).
+- [ ] T050 [DEPENDENT: T044, T049] Execute **Tier 3B live preview verification for `M4` non-rate `/tutors` & `/tutors/[id]` (`T5` & DOM `<main>` parity)** against Hiển's preview deployment matching PR #84 `HEAD`, comparing against `docs/analysis-and-design/prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md`.
 
 ---
 
@@ -176,29 +176,24 @@
 ### Phase & Story Dependency Graph
 
 ```text
-Phase 1: T001 [GLOBAL CONSTITUTION GATE — BLOCKS ALL IMPLEMENTATION T002–T050]
-  └──> Phase 1 Setup (T002, T003)
-         └──> Phase 2: Foundational + Direct RLS/Migration Harness & DB-Gap Coordination (T004–T009)
-                ├──> Phase 3 / US2 (`UC-14` M1: T010–T018)  [INDEPENDENT after T001]
-                │      ├──> Phase 4 / US3 (`UC-15` Board/Apply M2: T019–T026)
-                │      │      ├──> Phase 5 / US4 (`UC-15` My Applications M3A: T027–T032)
-                │      │      └──> Phase 6 / US5 (`UC-16` Candidate Queue M3B: T033–T038)
-                │      └──> Phase 8 Tier 3A M1–M3 Live Check (T049) [requires shared-DB protocol; independent of M4/PR #68]
+Phase 1: T001 [Separate Constitution PR — pending team review/vote]
+  └──> Phase 1 Setup (T002, T003) [DONE locally in PR #84]
+         └──> Phase 2: Foundational & DB-Gap Coordination (T004–T008 [DONE], T009 [Pending Hiển's additive DB PR])
+                ├──> Phase 3 / US2 (`UC-14` M1: T010–T018) [DONE locally]
+                │      ├──> Phase 4 / US3 (`UC-15` Board/Apply M2: T019–T026) [DONE locally]
+                │      │      ├──> Phase 5 / US4 (`UC-15` My Applications M3A: T027–T032) [DONE locally]
+                │      │      └──> Phase 6 / US5 (`UC-16` Candidate Queue M3B: T033–T038) [DONE locally]
+                │      └──> Phase 8 Tier 3A `[TEST-PR84]` Live Check (T049) [Blocked until Hiển supplies DB PR + preview + 1 Learner/2 Tutors]
                 └──> Phase 7 / US1 (`UC-12`/`UC-13` M4: T039–T046)
-                       ├── T039–T045: [DONE locally via merge `1a9c626` + contract-backed M4 implementation & tests] (`T001` still governs official merge)
-                       ├── T046 (`Học phí/buổi` + `Thời lượng/buổi`): [BLOCKED — `F1`: awaiting cross-module contract after `PR #76` + `20261130100000` removed `hourly_rate_vnd`]
+                       ├── T039–T045: [DONE locally] Non-rate search, alias normalization, URL/scroll, queue context
+                       ├── T046 (`F1` Tutor pricing): [SUPERSEDED / DROPPED 2026-12-02 — NOT IMPLEMENTED]
                        └──> Phase 8 Tier 3B M4 Live Check (T050)
 ```
 
 ### Summary Metrics & Scope
 
 - **Total tasks**: **50** (`T001`–`T050`):
-  - Global Gate & Setup (`Phase 1`): `3` (`T001`–`T003`)
-  - Foundational & RLS/DB-Gap Harness (`Phase 2`): `6` (`T004`–`T009`)
-  - `US2` / `UC-14` (`Phase 3` — M1): `9` (`T010`–`T018`)
-  - `US3` / `UC-15` Part 1 (`Phase 4` — M2): `8` (`T019`–`T026`)
-  - `US4` / `UC-15` Part 2 (`Phase 5` — M3A): `6` (`T027`–`T032`)
-  - `US5` / `UC-16` (`Phase 6` — M3B): `6` (`T033`–`T038`)
-  - `US1` / `UC-12`/`UC-13` (`Phase 7` — M4): `8` (`T039`–`T046`, including `2` externally blocked `T045`–`T046`)
-  - Cross-Cutting & Decoupled Tier 3 (`Phase 8`): `4` (`T047`–`T050`)
-- Do **NOT** implement, edit source code (`backend/`, `frontend/`), modify `supabase/migrations/`, edit `.specify/memory/constitution.md`, create accounts or write test rows on shared dev Supabase, commit, push, or create a PR during this step.
+  - **Completed locally (code/test/audit on `feat/pa4-tuition-vo-clean`)**: `45` (`T002`–`T008`, `T010`–`T045`, `T047`–`T048`)
+  - **Superseded / Dropped by scope decision (`2026-12-02`, NOT implemented)**: `1` (`T046` / `F1` Tutor price filter)
+  - **Open pending team / Hiển deliverables**: `4` (`T001` separate Constitution PR, `T009` Hiển's additive DB PR checking `publish_tuition_request` fallback, `T049`–`T050` live `[TEST-PR84]` acceptance after Hiển supplies preview + safe accounts)
+- Do **NOT** author a competing SQL migration, edit `.specify/memory/constitution.md`, create dev accounts, delete dev data, or run live dev writes before Hiển's prerequisites are confirmed.
