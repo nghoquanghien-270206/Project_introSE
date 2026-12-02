@@ -55,7 +55,8 @@ const screenshots = [];
     await checkCount(0);
     await send('cả hai');
     await checkCount(3);
-    assert.match(await latest().innerText(), /ngẫu nhiên.*3|3.*ngẫu nhiên/);
+    assert.match(await latest().locator('p').first().innerText(), /Mình gợi ý cho bạn 3 gia sư dạy Toán lớp 9/);
+    assert.doesNotMatch(await latest().innerText(), /ngẫu nhiên|không xếp hạng|Toán · Lớp/);
     for (const [text, label] of [['Giáo viên', 'Giáo viên'], ['Sinh viên', 'Sinh viên']]) {
       await send(text);
       await checkCount(3);
@@ -66,7 +67,7 @@ const screenshots = [];
     await checkCount(1);
     await send('Giáo viên');
     await checkCount(0);
-    assert.match(await latest().innerText(), /Chưa tìm thấy/);
+    assert.match(await latest().innerText(), /chưa tìm thấy/);
     await page.locator('#reset-chat').click();
     assert.deepEqual(await page.evaluate(() => context), { subject: null, grade: null, applicant_groups: [], teaching_area: null });
     await send('Sinh viên');
@@ -97,7 +98,7 @@ const screenshots = [];
     await checkCount(1);
     await send('Quận 7');
     await checkCount(0);
-    assert.match(await latest().innerText(), /Chưa tìm thấy.*Quận 7/);
+    assert.match(await latest().innerText(), /chưa tìm thấy.*Quận 7/);
     await page.locator('#reset-chat').click();
     assert.equal(await page.evaluate(() => context.teaching_area), null);
 

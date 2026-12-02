@@ -25,6 +25,7 @@ UC-24 is an existing use case in the Use-Case Model. This record documents the a
 - Apply an optional user-supplied teaching area/district, including the Quận 5 example in [Vision N-02](../requirements/vision_document.md).
 - Select up to 3 distinct verified public tutors randomly from the complete matching pool, without ranking. Show all matches when fewer than 3 exist; an incomplete query cannot establish zero matches.
 - Answer common policy questions from approved sources, protect private identifiers, and provide ordinary search during AI outages.
+- Define natural, friendly Vietnamese replies that express the user's criteria in sentences, invite a useful next action, and keep algorithm terminology and keyword dumps out of customer-facing messages.
 - Record the Vision's 24/7 service commitment, 2-second search target for 1,000 profiles, and separate 5-second complete AI-response target.
 
 ## Verification and Scope

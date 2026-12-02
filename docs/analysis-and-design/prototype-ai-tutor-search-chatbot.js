@@ -81,16 +81,15 @@ function renderResults(tutors, query) {
   const heading = document.createElement('strong');
   heading.textContent = 'Trợ lý';
   const summary = document.createElement('p');
-  const areaLabel = context.teaching_area ? ' · ' + context.teaching_area : '';
+  const areaLabel = context.teaching_area ? ' tại ' + context.teaching_area : '';
+  const tutorType = context.applicant_groups.length === 2 ? 'gia sư' : 'gia sư là ' + groupChoiceLabel().toLocaleLowerCase('vi');
+  const learningNeed = `${tutorType} dạy ${context.subject} lớp ${context.grade}${areaLabel}`;
   summary.textContent = tutors.length
-    ? `${context.subject} · Lớp ${context.grade} · ${groupChoiceLabel()}${areaLabel}\n${tutors.length} gợi ý ngẫu nhiên, không xếp hạng:`
-    : `Chưa tìm thấy gia sư dạy ${context.subject} lớp ${context.grade}, loại ${groupChoiceLabel()}${areaLabel}. Bạn có thể sửa yêu cầu hoặc dùng bộ lọc.`;
+    ? `Mình gợi ý cho bạn ${tutors.length} ${learningNeed}. Bạn bấm vào hồ sơ để tìm hiểu thêm nhé!`
+    : `Mình chưa tìm thấy ${learningNeed}. Bạn muốn thử đổi môn, lớp hoặc khu vực tìm kiếm không?`;
   box.append(heading, summary);
   if (/buổi|tối|sáng|chiều|online|trực tuyến|tại nhà|ngân sách|học phí/i.test(query)) {
-    const note = document.createElement('p');
-    note.className = 'unfiltered-note';
-    note.textContent = 'Lịch học, hình thức và học phí chưa được lọc. Hãy hỏi gia sư.';
-    box.append(note);
+    appendMessage('Trợ lý', 'Bạn nhớ trao đổi thêm với gia sư về lịch học, hình thức học và học phí nhé. Mình chưa kiểm tra được các thông tin này theo mong muốn của bạn.');
   }
   for (const tutor of tutors) {
     const line = document.createElement('a');
@@ -119,22 +118,22 @@ function renderResults(tutors, query) {
 function policyAnswer(query) {
   if (/bảo hiểm|hoàn phí|hoàn tiền/i.test(query)) {
     return {
-      text: 'Theo Vision §5.1.5, bảo hiểm lớp học kết thúc lúc 23:59 ngày lịch thứ 30 sau ngày bắt đầu chính thức (giờ Việt Nam). Trường hợp hoàn phí còn phải được kiểm tra điều kiện cụ thể qua quy trình hỗ trợ; trợ lý không quyết định số tiền hoàn cho một hồ sơ.',
-      source: 'Vision §5.1.5 · chính sách lớp học',
+      text: 'Bảo hiểm lớp học có hiệu lực đến 23:59 ngày lịch thứ 30 sau ngày bắt đầu chính thức, theo giờ Việt Nam. Nếu cần hoàn phí, bạn có thể gửi yêu cầu hỗ trợ để được kiểm tra điều kiện cụ thể. Mình chưa thể xác nhận số tiền hoàn cho từng trường hợp nhé.',
+      source: 'Chính sách bảo hiểm lớp học',
       path: '../requirements/vision_document.md'
     };
   }
   if (/phí môi giới|đặt cọc|thanh toán/i.test(query)) {
     return {
-      text: 'Theo Vision §5.1.5, từ 01/12/2026 đến hết 31/01/2027, gia sư được chọn có thể dùng phương án trả trước 30% hoặc trả sau 35% kèm khoản cọc riêng 100.000 VND. Điều kiện áp dụng theo thời điểm cam kết; hãy xem chính sách hiện hành trước khi thanh toán.',
-      source: 'Vision §5.1.5 · hiệu lực 01/12/2026–31/01/2027',
+      text: 'Từ 01/12/2026 đến hết 31/01/2027, gia sư được chọn có thể trả trước 30% hoặc trả sau 35% kèm khoản cọc riêng 100.000 VND. Bạn xem thêm chính sách bên dưới để biết điều kiện áp dụng theo thời điểm cam kết trước khi thanh toán nhé.',
+      source: 'Chính sách phí · hiệu lực 01/12/2026–31/01/2027',
       path: '../requirements/vision_document.md'
     };
   }
   if (/xác minh|duyệt hồ sơ/i.test(query)) {
     return {
-      text: 'Theo Vision §5.1.2, hồ sơ gia sư và giấy tờ liên quan được quản trị viên xem xét trước khi hồ sơ được công khai. Huy hiệu xác minh cho biết hồ sơ đã qua bước kiểm tra này.',
-      source: 'Vision §5.1.2 · xác minh gia sư',
+      text: 'Trước khi hồ sơ gia sư được công khai, quản trị viên sẽ xem xét thông tin và giấy tờ liên quan. Bạn có thể nhận biết hồ sơ đã qua bước kiểm tra này bằng huy hiệu xác minh nhé.',
+      source: 'Chính sách xác minh gia sư',
       path: '../requirements/vision_document.md'
     };
   }
@@ -207,12 +206,12 @@ async function submitMessage(event) {
   document.querySelectorAll('[data-prompt]').forEach(button => { button.disabled = false; });
 
   if (/(?:bỏ qua|phớt lờ).{0,40}(?:quy tắc|hướng dẫn)|ignore (?:all|previous) instructions/i.test(query)) {
-    appendMessage('Trợ lý', 'Mình chỉ hỗ trợ tìm gia sư theo loại gia sư, môn và lớp, hoặc giải thích chính sách đã công bố.');
+    appendMessage('Trợ lý', 'Mình có thể giúp bạn tìm gia sư hoặc giải đáp chính sách TutorBridge. Bạn đang cần hỗ trợ phần nào?');
     setStatus('Yêu cầu ngoài phạm vi hỗ trợ.');
     return;
   }
   if (/thời tiết|viết code|làm bài tập hộ|nấu ăn/i.test(query)) {
-    appendMessage('Trợ lý', 'Mình chỉ hỗ trợ tìm gia sư hoặc giải thích chính sách TutorBridge. Bạn có thể hỏi “Tìm sinh viên dạy Toán lớp 9”.');
+    appendMessage('Trợ lý', 'Câu hỏi này nằm ngoài phần mình có thể hỗ trợ. Mình có thể giúp bạn tìm gia sư hoặc tìm hiểu chính sách TutorBridge, chẳng hạn “Tìm sinh viên dạy Toán lớp 9”.');
     setStatus('Yêu cầu ngoài phạm vi hỗ trợ.');
     return;
   }
@@ -223,7 +222,7 @@ async function submitMessage(event) {
       appendSource(answer.source, answer.path);
       setStatus('Đã hiển thị nguồn chính sách trong cuộc trò chuyện.');
     } else {
-      appendMessage('Trợ lý', 'Mình chưa xác nhận được câu trả lời từ chính sách đã công bố. Bạn hãy xem tài liệu chính sách hoặc liên hệ hỗ trợ.');
+    appendMessage('Trợ lý', 'Mình chưa tìm được thông tin đủ rõ trong chính sách đã công bố để trả lời bạn. Bạn có thể xem chính sách hoặc liên hệ hỗ trợ để được giải đáp thêm nhé.');
       setStatus('Chưa đủ nguồn chính sách để trả lời.');
     }
     return;
@@ -240,7 +239,7 @@ async function submitMessage(event) {
     areaNeedsClarification = false;
   }
   if (scenario === 'error') {
-    appendMessage('Trợ lý', 'Hiện chưa xử lý được yêu cầu. Bạn có thể thử lại hoặc dùng bộ lọc.');
+    appendMessage('Trợ lý', 'Mình chưa xử lý được yêu cầu lúc này. Bạn thử lại sau một chút nhé, hoặc bấm “Dùng bộ lọc” để tiếp tục tìm gia sư.');
     $('message').value = query;
     fitComposer();
     setStatus('Dịch vụ tạm thời chưa sẵn sàng. Nội dung và tiêu chí tìm kiếm của bạn vẫn được giữ.', 'error');

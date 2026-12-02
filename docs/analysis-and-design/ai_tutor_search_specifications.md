@@ -27,9 +27,27 @@ A Learner asks for a tutor in natural language or asks a common TutorBridge poli
 5. Words such as “buổi tối”, teaching format, or budget may remain in the conversation as preferences, but **are not search filters in UC-24**. The assistant must say that these preferences need to be checked on the profile or discussed with the tutor; it must not say a result meets them. Teaching area is a supported optional filter, as in Vision N-02's District 5 example, and must not be described as an ignored preference.
 6. **Dùng bộ lọc** hands supported normalized criteria to the ordinary UC-12 search controls. Retain all active criteria in the conversation and disclose any criterion the receiving page cannot preselect. The prototype shows the criteria to reselect manually rather than claiming a live filter handoff. UC-24 does not implement or redesign UC-12's controls.
 7. Randomly select **3 distinct Tutors without replacement** from the complete matching pool. If fewer than 3 match, show every matching Tutor; if none match, use the no-results flow. Every matching Tutor has an equal chance of selection. Do not rank or prioritize by school, verification date, profile order, or a recommendation score. A new completed search makes a fresh random selection; repeated searches may still overlap and do not require stored history.
-8. Show all three required criteria, the area when active, and the **number of suggestions displayed**, rather than presenting that number as the total matching population. Render compact, fully linked summaries inside the assistant's message: public avatar (or initials), display name, gender, and **Sinh viên** or **Giáo viên**. Do not show prices, rank numbers, or “best Tutor” labels. Selecting a summary opens the public profile; receiving results alone never redirects the user.
+8. Confirm the required criteria, the area when active, and the **number of suggestions displayed** in a short, natural Vietnamese sentence, rather than a keyword list or a claim about the total matching population. Render compact, fully linked summaries inside the assistant's message: public avatar (or initials), display name, gender, and **Sinh viên** or **Giáo viên**. Do not show prices, rank numbers, or “best Tutor” labels. Selecting a summary opens the public profile; receiving results alone never redirects the user.
 
 The active conversation stores only the current normalized applicant-group choice, subject, grade, and optional teaching area in browser memory. An explicitly supplied new area replaces the previous area; **Bỏ lọc khu vực** removes that optional constraint. All criteria are cleared when the tab closes or the user resets. Search messages and criteria are not persisted as search history in the application database. The proposed API receives only the current sanitized message and this minimal context.
+
+## Assistant Language and Tone
+
+Use friendly, clear Vietnamese with complete conversational sentences. Address the user as **bạn** and use **mình** consistently; keep replies brief and helpful without excessive greetings, forced enthusiasm, or repeated fillers. Ask one focused question at a time and offer a useful next action.
+
+The search algorithm and structured criteria belong to the business rules/API contract, not the customer-facing reply. Do not output keyword rows such as “Toán · Lớp 9 · Giáo viên” or announce “3 gợi ý ngẫu nhiên, không xếp hạng”. Natural language must preserve the actual criteria, result count, and limitations; it must not imply a best match, confirmed availability, or checks that did not run. Tutor tiles may retain concise factual labels.
+
+Example wording illustrates the tone, not a mandatory verbatim response template:
+
+| Situation | Example reply |
+| --- | --- |
+| Teacher suggestions | “Mình gợi ý cho bạn 3 gia sư là giáo viên dạy Toán lớp 9. Bạn bấm vào hồ sơ để tìm hiểu thêm nhé!” |
+| Missing grade | “Bạn đang tìm gia sư Toán cho lớp mấy?” |
+| No matches | “Mình chưa tìm thấy giáo viên dạy Toán lớp 9 tại Quận 7. Bạn muốn thử tìm ở khu vực khác không?” |
+| Unchecked preferences | “Bạn nhớ trao đổi thêm với gia sư về lịch học nhé. Mình chưa kiểm tra được lịch theo mong muốn của bạn.” |
+| Temporary failure | “Mình chưa xử lý được yêu cầu lúc này. Bạn thử lại sau một chút nhé, hoặc bấm ‘Dùng bộ lọc’ để tiếp tục tìm gia sư.” |
+
+Policy answers use the same tone while preserving published conditions, amounts, dates, and source information. Use readable policy titles for source links; keep internal document codes and implementation terminology out of the reply.
 
 ## Policy-question flow
 
