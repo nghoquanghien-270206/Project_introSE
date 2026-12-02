@@ -1,4 +1,4 @@
-# Contracts Overview: Tuition Request & Tutor Search (`005-tuition-request-search`)
+# Contracts Overview: Tuition Request & Tutor Search (`003-tuition-requests`)
 
 This directory specifies the target API and UI contracts for `UC-12` through `UC-16`:
 - [tuition-api.json](./tuition-api.json) — OpenAPI-aligned REST contract & JSON Schemas for FastAPI (`src/backend/`).
@@ -6,9 +6,9 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ---
 
-## 1. Real Database & Contract Status (`public.public_tutors` at `origin/main` `77d486e`)
+## 1. Real Database & Contract Status (`public.public_tutors` at `origin/main`)
 
-| Capability | `origin/main` (`77d486e`) Status | Contract Rule in This Feature (`2026-12-02` Decision) |
+| Capability | `origin/main` Status | Contract Rule in This Feature (`2026-12-02` Decision) |
 |---|---|---|
 | Public profile basics (`profile_id`, `account_id`, subjects, grade levels, areas, school) | **Present** (`public.public_tutors`) | Use `profile_id` for `/tutors/{profile_id}`; use `account_id` for tuition ownership/applications. |
 | Public `gender` (`approved_gender`) | **Present** (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`) | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display neutral label when null or `prefer_not_to_say`. |
@@ -45,7 +45,7 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ## 4. Inherited `main` Codebase, DB Owner Boundary & Security
 
-- **Inherited `/tutors` & CORS (`origin/main` `77d486e` merged into PR #84)**: PR #68 (`src/backend/routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `lib/tutors/*`) is merged on `origin/main` and extended directly in PR #84 (fixing nested `<main>`, adding `school`, 14-enum `grade_level`, shared `subject`/`teaching_area` alias normalization, `limit=10`, URL/scroll sync, Candidate Queue return context) without creating competing pages/APIs or touching `UC-11` `/tutors/schedule`. `"DELETE"` is enabled in `src/backend/main.py` CORS `allow_methods`. Keep auth strictly forwarded via user Bearer JWT + `httpx.AsyncClient` against Supabase RLS (`services/supabase_proxy.py`, zero `service_role`).
+- **Inherited `/tutors` & CORS (`origin/main` merged into PR #84)**: PR #68/PR #88 (`src/backend/routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `lib/tutors/*`) is merged on `origin/main` and extended directly in PR #84 (fixing nested `<main>`, adding `school`, 14-enum `grade_level`, shared `subject`/`teaching_area` alias normalization, `limit=10`, URL/scroll sync, Candidate Queue return context) without creating competing pages/APIs or touching `UC-11` `/tutors/schedule`. `"DELETE"` is enabled in `src/backend/main.py` CORS `allow_methods`. Keep auth strictly forwarded via user Bearer JWT + `httpx.AsyncClient` against Supabase RLS (`services/supabase_proxy.py`, zero `service_role`).
 - **Pending Additive DB Hardening PR (`Nguyễn Hồ Quang Hiển` — Confirmed Approach, PR NOT Yet Provided)**: DB owner confirmed the planned fix for a separate additive migration PR (not yet submitted/implemented): (a) column `DEFAULT 'session'` AND `publish_tuition_request` fallback changed to `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')` with missing-unit test coverage, (b) `fixed` uniform slot duration & `session_minutes IS NOT NULL`, and (c) `guard_tuition_application` rate-unit parity (`F6`), while preserving legacy `'hour'` records untouched. Do NOT author a competing migration in this PR.
 
 ---

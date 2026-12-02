@@ -46,7 +46,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | --- | --- | --- |
 | 1 | Open My Tuition Requests. | Show the Learner's requests with their IDs, subject/level, schedule and recorded status; offer Create Tuition Request. |
 | 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. |
-| 3 | Enter tuition amount/unit, teaching format and location. | Require a positive amount, explicitly priced per hour or per session. There is no fixed 100,000 VND/hour floor. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
+| 3 | Enter tuition amount (`Học phí/buổi`), teaching format and location. | Require a positive per-session amount (`Học phí/buổi`, `'session'` / `₫/buổi`) for all new requests; there is no fixed 100,000 VND floor, and Tutor hourly/per-session pricing filters are out of scope. Historical `'hour'` records remain readable as `₫/giờ` without silent conversion or automatic closure. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
 | 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
 | 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
 | 6 | Explicitly confirm publishing. | Register one Available request in the target system and make only its public fields visible on the Class Board. In PA3, demonstrate this using an in-memory sample record only. |
@@ -76,9 +76,9 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
 | 1 | Select Fixed Schedule or Flexible Availability. | Keep the two meanings explicit. |
-| 2a | For a fixed schedule, choose weekly days and independent custom start/end times. | Record the desired recurring lessons; derive sessions/week and each duration. |
-| 2b | For flexible availability, choose possible windows and intended sessions/week plus hours/session. | Keep available windows separate from purchased lessons; unused windows are not additional lessons. |
-| 3 | Inspect the tuition estimate. | Use four weeks/month: price/session × sessions/week × 4, or hourly price × weekly teaching hours × 4. Sum durations for unequal fixed sessions. |
+| 2a | For a fixed schedule, choose `1`–`7` weekly days and start/end times (`HH:mm`). | Record the desired recurring lessons; derive `sessions/week` and enforce one **uniform session duration (`Thời lượng/buổi`)** across all selected days in the request (weekdays and start times may vary; unequal daily durations are rejected rather than approximated). |
+| 2b | For flexible availability, choose preferred weekly windows (`>= 1` day/week), intended sessions/week (`1`–`7`), and uniform `Thời lượng/buổi`. | Verify windows can accommodate intended sessions while keeping available windows separate from payable lessons; unused windows are not additional lessons. |
+| 3 | Inspect the tuition estimate. | Compute the 4-week estimate as `Học phí/buổi × sessions/week × 4` for both fixed and flexible schedules (never counting flexible windows as payable sessions), labeled explicitly as an estimate alongside both `Học phí/buổi` and `Thời lượng/buổi`. |
 | 4 | Continue to review. | Attach the valid schedule and tuition basis to the request; create no calendar appointment or trial. |
 
 #### Alternative & Exception Flows
@@ -90,7 +90,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Postconditions:** The request has valid fixed or flexible preferences and a four-week estimate. No report to the center, trial date, payment or official assignment has occurred.
 
-**Special requirements:** On mobile, stack the day cards and time fields without page-wide horizontal scrolling. A fixed 2 × 2-hour weekly schedule at 200,000 VND/hour gives 3,200,000 VND/month; the same two lessons priced at 200,000 VND/session give 1,600,000 VND/month. Brokerage collection and fee-plan rules are outside this UI specification.
+**Special requirements:** On mobile, stack the day cards and time fields without page-wide horizontal scrolling. A fixed `2 × 90-minute` weekly schedule at `200,000 VND/session` gives a 4-week estimate of `1,600,000 VND` (`200,000 × 2 × 4`). Official schedules start from `1` day/week and never collect separate trial-lesson availability or in-system trial booking dates; brokerage collection and fee-plan rules are outside this UI specification.
 
 ### 2.3. UC-REQ-03 - Manage Candidate Queue & Reserve Applications
 
@@ -130,17 +130,17 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 | Step | User action | Required system behavior |
 | --- | --- | --- |
-| 1 | Open search. | Show public verified tutors, filters and default rating order. |
-| 2 | Choose subject, grade, gender, school/training institution and area/district. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, Other - Working adults / Additional learning. |
-| 3 | Choose a budget tier and sorting order. | Update results and count; order by rating or ascending/descending hourly rate. |
+| 1 | Open search. | Show public verified tutors (`<= 10` per page), filters and deterministic default ordering over persisted public attributes. |
+| 2 | Choose keyword (`q`), subject, grade, public gender (`approved_gender`), school/training institution, area/district, and teaching format. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, and Other - Working adults / Additional learning. Display neutral `"Chưa cung cấp"` when public gender is undisclosed (`null` or `prefer_not_to_say`) and never read private applicant gender. |
+| 3 | *(Updated PA4 Scope — Non-Rate Search)* | Tutor pricing filtering, sorting, and public Tutor pricing/duration display are **dropped** from `UC-12`/`UC-13` (matching `20261130100000_deprecate_tutor_desired_hourly_rate.sql`, which removed `hourly_rate_vnd` from `public.public_tutors`); do not synthesize rates or price tiers. |
 | 4 | Browse results and pages. | Show at most ten results per page and meaningful empty/loading/failure states. |
-| 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list position. |
+| 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list/scroll position. |
 
 **Alternative flows:** No matching result keeps filters visible with individual removal and clear-all controls. Failed loading offers retry without fabricating results. An Other/English filter returns representative tutors for adult additional-learning needs.
 
 **Postconditions:** The user sees the public matches or a clear recovery state. No application, request, booking or payment is submitted by searching.
 
-**Special requirements:** State pricing units explicitly. The HTML's monthly search tiers are labeled as an 8-hours/month comparison estimate, not a billing rule; actual request tuition uses UC-REQ-02's declared schedule. AI search is a separate feature and is not implemented here.
+**Special requirements:** Display honest non-fabricated state (`Chưa có đánh giá xác thực`) while verified reviews (`UC-23`) are out of scope. Do not restore pricing or pricing duration into `public_tutors` or emit mock `Đặt học thử` trial-booking buttons. AI search is a separate feature and is not implemented here.
 
 ### 2.5. UC-SRCH-02 - View Public Tutor Profile & Existing Reviews
 
@@ -148,7 +148,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Precondition:** The selected profile is public and administratively verified.
 
-**Basic flow:** Open a profile from search or the candidate queue; display public biography, qualifications/verification badges, subjects, exact supported levels, teaching area, hourly rate and existing verified reviews. Return to the originating list with its context. An eligible Learner may navigate to request creation without submitting it automatically.
+**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`, or `"Chưa cung cấp"` if undisclosed), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing per the `2026-12-02` non-rate scope closure and `20261130100000`). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
 
 **Alternative flows:** A missing, hidden or inactive profile produces a clear unavailable state with a route back. Loading and failure states must not present private records as public.
 
@@ -180,15 +180,15 @@ The board card and detail screen use the same public request data. The reference
 | Teaching subjects | Main subject and any additional subjects declared for this request; show all of them. |
 | Grade / level | One of Grades 1–12, University, or Other - Working adults / Additional learning, matching the request form and search levels. |
 | Public location | For in-person learning, street name, district and optional general area only. Never display house/building/apartment numbers or the private full address. For online learning, display Online. |
-| Tuition | The Learner's exact amount and selected unit: VND/hour or VND/session. Never silently convert a session price to an hourly or monthly price. |
-| Lesson frequency and duration | Sessions per week and minutes per session. For unequal fixed lessons, show each day's duration; for flexible requests, show the intended frequency/duration independently of the available windows. |
+| Tuition | The Learner's exact amount and stored unit: `VND/session` (`₫/buổi`) for new requests, or preserved `VND/hour` (`₫/giờ`) for historical legacy hourly records — displayed together with uniform `Thời lượng/buổi`. Never silently convert between `₫/buổi` and `₫/giờ` or mix units in filters; Tutor application proposed rates MUST match the target class's stored billing unit (`F6`). |
+| Lesson frequency and duration | Sessions per week (`1`–`7`) and uniform `Thời lượng/buổi` (minutes per session). Even when Fixed Schedule days and start times vary, all sessions share the same `session_minutes`; for flexible requests, intended frequency/duration stays distinct from selectable availability windows. |
 | Time preferences | Explicit Fixed Schedule or Flexible Availability label, weekly days and HH:mm start/end ranges. Availability windows are possibilities, not all purchased lessons. |
 | Student information | Voluntarily supplied public learning context, such as school level, current proficiency or working-adult status. Show Not provided when omitted. |
 | Tutor requirements | Public desired qualifications, experience or teaching approach. Show No additional requirements when omitted. |
 | Learning goals | The Learner's public goals/notes; retain meaningful adult-learning needs. |
 | Teaching format | In person (at home) or Online, as selected by the Learner. |
 
-No contact field or contact action appears in either the board card or the public details. The mockup uses fictional records, including a multi-subject Grade 6 request priced per session and an adult English request priced per hour with flexible availability.
+No contact field or contact action appears in either the board card or the public details, and unauthenticated visitors attempting to apply are guided cleanly via the shared `SignInRequired` (`Yêu cầu đăng nhập`) dialog preserving the class return path. *(Historical PA3 note: the archived PA3 HTML mockup illustrated both a per-session Grade 6 request and an earlier hourly adult-English sample prior to the PA4 `price_unit = "session"` write standardization.)*
 
 **Alternative flows:** Cancel confirmation without change; show an empty applications list with a route to the Class Board; reject duplicate applications or a request no longer accepting applicants; show recoverable loading/failure feedback. A Tutor may withdraw an eligible pending application after confirmation; the target implementation must enforce eligibility and update the candidate queue.
 
@@ -225,7 +225,7 @@ The screenshots below are local mockup illustrations for PA3. They are not produ
 
 ### 4.1. Tutor Search
 
-Search includes independent grade levels, school/area filters, sorting and pagination. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
+Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields per the finalized `2026-12-02` PA4 scope closure (`20261130100000`). Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature. *(Screenshots below reflect the archived PA3 HTML mockup history.)*
 
 **Desktop - search and filters**
 
@@ -336,3 +336,31 @@ The list shows a submitted application's recorded status and links back to its c
 * Confirm that candidate selection is distinct from official assignment, and application submission is distinct from both.
 * Inspect the embedded desktop/mobile illustrations and verify no horizontal page overflow at the tested widths.
 * Treat all authorization, durable storage, API, database, notification and integration acceptance criteria as PA4 work, not completed PA3 implementation.
+
+---
+
+## 6. PA4 Traceability, Finalized Scope Decisions & Cross-Module Coordination
+
+This section links this authoritative PA3/PA4 source specification to the single consolidated PA4 Spec Kit suite and records verified baseline updates and pending cross-team deliverables without overstating unverified staging/DB execution:
+
+### 6.1. Consolidated Spec Kit Traceability (`003-tuition-requests`)
+All Tuition PA4 planning, domain models, API/UI contracts, tasks, and acceptance scripts are consolidated under **`src/specs/003-tuition-requests/`** *(single active Tuition Spec Kit folder; duplicate draft directory removed)*:
+- [Specification (`spec.md`)](../../src/specs/003-tuition-requests/spec.md) & [Requirements Checklist (`requirements.md`)](../../src/specs/003-tuition-requests/checklists/requirements.md)
+- [Implementation Plan (`plan.md`)](../../src/specs/003-tuition-requests/plan.md) & [Research & Gap Audit (`research.md`)](../../src/specs/003-tuition-requests/research.md)
+- [Data Model (`data-model.md`)](../../src/specs/003-tuition-requests/data-model.md) & [Task Breakdown (`tasks.md`)](../../src/specs/003-tuition-requests/tasks.md)
+- [API & UI Contracts (`contracts/README.md`)](../../src/specs/003-tuition-requests/contracts/README.md), [OpenAPI Contract (`tuition-api.json`)](../../src/specs/003-tuition-requests/contracts/tuition-api.json), and [Frontend Routes & UI Contract (`frontend-routes-and-ui.md`)](../../src/specs/003-tuition-requests/contracts/frontend-routes-and-ui.md)
+- [Verification Quickstart (`quickstart.md`)](../../src/specs/003-tuition-requests/quickstart.md) & [E6 Demo Script (`demo-script-e6.md`)](../../src/specs/003-tuition-requests/demo-script-e6.md)
+
+### 6.2. Finalized Scope & Verified `origin/main` Baseline Alignment
+1. **Public Gender Merged (`approved_gender`)**: Exposed on `public.public_tutors` by merged migration `20261129100000_tutor_workflow_helpers_gender_and_guard.sql`; Tuition displays neutral `"Chưa cung cấp"` when null/`prefer_not_to_say` and never accesses private `tutor_applications.gender`.
+2. **Tutor Pricing Filter/Sort Dropped (`2026-12-02` Closure Replacing `F1`)**: Aligned with `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (which removed `hourly_rate_vnd` from `public.public_tutors`), `UC-12`/`UC-13` permanently drop Tutor rate filtering/sorting/display, and pricing/pricing duration is NOT re-added to `public_tutors`.
+3. **Per-Session Tuition & Legacy `'hour'` Preservation (`Q1: B`, `Q2: B`, `Q3: A`, `F6`)**: All new Tuition Requests (`UC-14`) enforce `price_unit = "session"` (`Học phí/buổi`) and uniform `Thời lượng/buổi` across `1`–`7` days/week (`fixed` or `flexible`) with no in-system trial availability or trial slot booking (`Đặt học thử` removed). Legacy `'hour'` requests remain readable as `₫/giờ` without conversion or automatic closing; class applications (`UC-15` / `F6`) enforce `proposed_rate_unit` parity with the target class's stored `price_unit`.
+4. **Shared UI & Typography Conformance**: Production routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`) reuse `Header.tsx`, `navigation.ts`, `SignInRequired.tsx` (including guest apply in `PublicClassDetail`), `PrivateArea.tsx`, `Dialog.tsx`, real `Bridge Sans` weights (`400`/`700`), and `>= 14 px` labels/actions/statuses/progress steps per [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md).
+
+### 6.3. Cross-Module Coordination & Pending Owner Deliverables
+| Deliverable / Boundary | Owner | Current Status |
+|---|---|---|
+| **Schedule Reporting (`UC-17a` *Thông báo lịch học*, `/bookings/*`) & Payments/Insurance (`UC-18`–`22`, `/transactions/*`)** | **Nguyễn Thúy Hiền** | Externally owned; Tuition only renders application status, eligible handoff entries, and read-only externally written states (`in_trial`, `assigned`). |
+| **Tutor Verification, Profile & Teaching Calendar (`UC-07`–`UC-11`, `/tutors/schedule`)** | **Nguyễn Trần Trọng Nhân** | Owned by Nhân (`origin/main`); Tuition extends shared `/tutors` & `routers/tutor_profiles.py` without touching `UC-11` or private credential tables. |
+| **Additive DB Hardening PR (`T009`), Preview Deployment & `[TEST-PR84]` Accounts** | **Nguyễn Hồ Quang Hiển** | **Pending (NOT marked implemented):** (a) separate additive migration PR updating BOTH `publish_tuition_request()` fallback -> `'session'` AND column `DEFAULT 'session'`, uniform `fixed` duration, and `F6` rate-unit parity in `guard_tuition_application` while preserving legacy `'hour'` rows; (b) preview FE/BE serving PR #84 `HEAD`; (c) `1` verified Learner + `2` verified Tutors using `[TEST-PR84]` test data. |
+| **Constitution Sync PR (`T001`)** | **Full Team** | **Pending Scrum vote (`>= 3/4` majority + peer review):** Separate PR aligning Principles II, IV, V & Financial Policies §3 (`>= 1` day/week official schedule, no in-system trial slot booking, per-session basis). |

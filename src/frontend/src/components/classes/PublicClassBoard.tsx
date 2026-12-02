@@ -179,7 +179,7 @@ function ClassBoardContent() {
         </div>
         <Link
           href="/requests/new"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover whitespace-nowrap"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Đăng yêu cầu học
@@ -192,7 +192,7 @@ function ClassBoardContent() {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
-            <label htmlFor="class-filter-subject" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-subject" className="block text-sm font-bold text-ink">
               Môn học
             </label>
             <select
@@ -211,7 +211,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-grade" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-grade" className="block text-sm font-bold text-ink">
               Trình độ / Lớp
             </label>
             <select
@@ -230,7 +230,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-area" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-area" className="block text-sm font-bold text-ink">
               Khu vực
             </label>
             <select
@@ -249,7 +249,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-schedule" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-schedule" className="block text-sm font-bold text-ink">
               Loại lịch học
             </label>
             <select
@@ -265,7 +265,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-unit" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-unit" className="block text-sm font-bold text-ink">
               Đơn vị học phí
             </label>
             <select
@@ -281,7 +281,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-min-budget" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-min-budget" className="block text-sm font-bold text-ink">
               {filters.priceUnit === "hour" ? "Học phí/giờ tối thiểu (₫)" : "Học phí/buổi tối thiểu (₫)"}
             </label>
             <input
@@ -297,7 +297,7 @@ function ClassBoardContent() {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-max-budget" className="block text-sm font-semibold text-ink">
+            <label htmlFor="class-filter-max-budget" className="block text-sm font-bold text-ink">
               {filters.priceUnit === "hour" ? "Học phí/giờ tối đa (₫)" : "Học phí/buổi tối đa (₫)"}
             </label>
             <input
@@ -313,7 +313,7 @@ function ClassBoardContent() {
           </div>
         </div>
 
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           Khi lọc theo khoảng học phí mà chưa chọn đơn vị, hệ thống chỉ lọc các lớp{" "}
           <strong>Học phí/buổi (₫/buổi)</strong> để không trộn dữ liệu theo giờ cũ.
         </p>
@@ -324,7 +324,7 @@ function ClassBoardContent() {
               key={chip.key}
               type="button"
               onClick={() => updateFilter(chip.key, "")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-xs font-medium text-ink hover:bg-soft/80"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80"
             >
               {chip.label} <span aria-hidden="true">×</span>
             </button>
@@ -332,7 +332,7 @@ function ClassBoardContent() {
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-soft"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft"
           >
             Đặt lại bộ lọc
           </button>
@@ -360,7 +360,7 @@ function ClassBoardContent() {
             <button
               type="button"
               onClick={loadClasses}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Thử lại
@@ -379,7 +379,7 @@ function ClassBoardContent() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+                className="inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
               >
                 Đặt lại bộ lọc
               </button>
@@ -404,11 +404,11 @@ function ClassBoardContent() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${BADGE_CLASSES[statusMeta.tone]}`}
+                            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-bold ${BADGE_CLASSES[statusMeta.tone]}`}
                           >
                             {statusMeta.label}
                           </span>
-                          <span className="inline-flex items-center rounded-full border border-line bg-soft px-2.5 py-0.5 text-xs font-medium text-ink">
+                          <span className="inline-flex items-center rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink">
                             {item.schedule_type === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"}
                           </span>
                         </div>
@@ -424,17 +424,17 @@ function ClassBoardContent() {
 
                       <dl className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm sm:grid-cols-2">
                         <div>
-                          <dt className="text-xs text-muted">Địa chỉ công khai</dt>
-                          <dd className="font-medium text-ink">{formatPublicClassLocation(item)}</dd>
+                          <dt className="text-sm font-bold text-muted">Địa chỉ công khai</dt>
+                          <dd className="font-normal text-ink">{formatPublicClassLocation(item)}</dd>
                         </div>
                         <div>
-                          <dt className="text-xs text-muted">Hình thức</dt>
-                          <dd className="font-medium text-ink">
+                          <dt className="text-sm font-bold text-muted">Hình thức</dt>
+                          <dd className="font-normal text-ink">
                             {item.learning_mode === "online" ? "Trực tuyến (Online)" : "Trực tiếp (tại nhà)"}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-xs text-muted">
+                          <dt className="text-sm font-bold text-muted">
                             {item.price_unit === "session" ? "Học phí/buổi" : "Học phí/giờ (lớp cũ)"}
                           </dt>
                           <dd className="font-bold text-accent">
@@ -442,15 +442,15 @@ function ClassBoardContent() {
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-xs text-muted">Thời lượng &amp; số buổi</dt>
-                          <dd className="font-medium text-ink">
+                          <dt className="text-sm font-bold text-muted">Thời lượng &amp; số buổi</dt>
+                          <dd className="font-normal text-ink">
                             {item.sessions_per_week} buổi/tuần · {formatDurationMinutes(item.session_minutes)}
                           </dd>
                         </div>
                         {item.four_week_estimate_vnd !== null && (
                           <div className="sm:col-span-2">
-                            <dt className="text-xs text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>
-                            <dd className="font-semibold text-ink">
+                            <dt className="text-sm font-bold text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>
+                            <dd className="font-bold text-ink">
                               {formatVnd(item.four_week_estimate_vnd)}
                             </dd>
                           </div>
@@ -464,7 +464,7 @@ function ClassBoardContent() {
                       </span>
                       <Link
                         href={`/classes/${item.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover whitespace-nowrap shrink-0"
                       >
                         Xem chi tiết
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -481,18 +481,18 @@ function ClassBoardContent() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-40 whitespace-nowrap"
+                  className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 whitespace-nowrap"
                 >
                   Trang trước
                 </button>
-                <span className="text-sm font-medium text-ink whitespace-nowrap">
+                <span className="text-sm font-bold text-ink whitespace-nowrap">
                   Trang {page} / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-40 whitespace-nowrap"
+                  className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 whitespace-nowrap"
                 >
                   Trang sau
                 </button>

@@ -161,9 +161,6 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
               · Giới tính: <strong className="text-[var(--ink)]">{formatGenderLabel(tutor.approved_gender)}</strong>
             </span>
           </div>
-          <span className="text-[12px] text-[var(--muted)]">
-            Học phí/buổi đang chờ đồng bộ giữa các phân hệ
-          </span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 text-[14px]">

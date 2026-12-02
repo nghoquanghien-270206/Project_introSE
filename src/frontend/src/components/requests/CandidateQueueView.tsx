@@ -173,7 +173,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
       <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Yêu cầu học của tôi
@@ -207,7 +207,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
       <div>
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Yêu cầu học của tôi
@@ -240,7 +240,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
           )}
         </div>
         {queue.request_schedule_slots.length > 0 && (
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             Lịch học: {formatScheduleSummary(queue.request_schedule_slots)}
           </p>
         )}
@@ -304,7 +304,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
             {queue.request_recruitment_pause_reason ||
               "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu."}
           </p>
-          <Link href="/bookings" className="inline-block font-semibold underline">
+          <Link href="/bookings" className="inline-block font-bold underline">
             Mở lại tuyển gia sư tại Lịch học
           </Link>
         </div>
@@ -387,7 +387,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
                             })`}
                       </span>
                       {applicant.tutor_hourly_rate_vnd !== null && (
-                        <span className="text-xs text-muted">
+                        <span className="text-sm text-muted">
                           Học phí tham khảo hồ sơ (theo giờ cũ):{" "}
                           {formatTuitionRate(applicant.tutor_hourly_rate_vnd, "hour")}
                         </span>
@@ -523,37 +523,37 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
             </p>
             <dl className="grid grid-cols-1 gap-2 rounded-xl border border-line bg-soft p-4">
               <div>
-                <dt className="text-xs text-muted">Trường / Đơn vị đào tạo</dt>
-                <dd className="font-semibold text-ink">
+                <dt className="text-sm font-bold text-muted">Trường / Đơn vị đào tạo</dt>
+                <dd className="font-normal text-ink">
                   {profileModalApplicant.tutor_school || "Chưa công khai"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Môn được duyệt</dt>
-                <dd className="font-semibold text-ink">
+                <dt className="text-sm font-bold text-muted">Môn được duyệt</dt>
+                <dd className="font-normal text-ink">
                   {profileModalApplicant.tutor_subjects.join(", ") || "Chưa công khai"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted">Khu vực giảng dạy</dt>
-                <dd className="font-semibold text-ink">
+                <dt className="text-sm font-bold text-muted">Khu vực giảng dạy</dt>
+                <dd className="font-normal text-ink">
                   {profileModalApplicant.tutor_areas.join(", ") || "Chưa công khai"}
                 </dd>
               </div>
               {profileModalApplicant.tutor_hourly_rate_vnd !== null && (
                 <div>
-                  <dt className="text-xs text-muted">Học phí công khai (lớp/hồ sơ cũ theo giờ)</dt>
-                  <dd className="font-semibold text-ink">
+                  <dt className="text-sm font-bold text-muted">Học phí công khai (lớp/hồ sơ cũ theo giờ)</dt>
+                  <dd className="font-bold text-ink">
                     {formatTuitionRate(profileModalApplicant.tutor_hourly_rate_vnd, "hour")}
                   </dd>
                 </div>
               )}
               <div>
-                <dt className="text-xs text-muted">Đánh giá</dt>
+                <dt className="text-sm font-bold text-muted">Đánh giá</dt>
                 <dd className="text-muted">Chưa có đánh giá xác thực</dd>
               </div>
             </dl>
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               Hồ sơ này chưa gắn mã trang công khai riêng trên danh mục gia sư. Số điện thoại và thông tin riêng tư chưa được mở khóa tại bước này.
             </p>
             <div className="flex justify-end pt-1">

@@ -1,6 +1,6 @@
-# Research & Technical Grounding: Tuition Request & Tutor Search (`005-tuition-request-search`)
+# Research & Technical Grounding: Tuition Request & Tutor Search (`003-tuition-requests`)
 
-**Feature Branch**: `feat/pa4-tuition-vo-clean` (base `origin/main` at `eae10c3`)  
+**Feature Branch**: `feat/pa4-tuition-vo-clean` (integrated with `origin/main`)  
 **Spec Reference**: [spec.md](./spec.md) (clarified with billing unit = per-session `Học phí/buổi`, Q1: B uniform session duration, Q2: B 4-week session estimate & direct per-session search, Q3: A `'session'` for new writes & strict `'hour'` preservation for legacy reads)
 
 ---
@@ -22,9 +22,9 @@
 
 ---
 
-## 2. Audit of Nhân's Shared UI & Tutor PRs (`git fetch origin` 2026-11-30)
+## 2. Audit of Nhân's Shared UI & Tutor PRs (Historical Pre-Merge Snapshot `2026-11-30` → Merged `origin/main`)
 
-Checked fetched git refs (`origin/main` at `eae10c3`, `origin/fix/shared-ui-ux-guidelines` at `771695c`, `origin/feat/tutor-onboarding-academic-verify-schedule` at `eced9d5`, `origin/pr-68` at `3ed2d39`, plus newly fetched unmerged docs branches `origin/docs/pa4-shared-ui-tutor-schedule-and-motion` and `origin/docs/pa4-tutor-spec-remove-rate-gencv`):
+Checked fetched git refs (`origin/main` initially at `eae10c3`, later merged at `77d486e` / `8450414`, `origin/fix/shared-ui-ux-guidelines` at `771695c`, `origin/feat/tutor-onboarding-academic-verify-schedule` at `eced9d5`, `origin/pr-68` at `3ed2d39`):
 
 1. **Shared UI PR (`origin/fix/shared-ui-ux-guidelines`, commit `771695c`)**:
    - **Status**: **ALREADY MERGED** into `origin/main` (`eae10c3`).
@@ -34,20 +34,19 @@ Checked fetched git refs (`origin/main` at `eae10c3`, `origin/fix/shared-ui-ux-g
    - **Status**: **UNMERGED** into `origin/main`.
    - Changes `shared-ui-ux-guidelines.md` (Tutor nav label `Lịch học` → `Lịch dạy`; Learner keeps `Lịch học`; adds Section 12 motion tokens `--motion-fast`, `--motion-base`, `--motion-slow`, `--ease-standard` + `prefers-reduced-motion`). No production code change yet on `origin/main`.
 
-3. **Tutor PR #68 (`origin/feat/tutor-onboarding-academic-verify-schedule` `eced9d5` / `origin/pr-68` `3ed2d39`)**:
-   - **Status**: **UNMERGED** into `origin/main`.
-   - **Header / Navigation / Tokens**: Diff against `origin/main` confirms **0 changes** to `src/frontend/src/components/navigation/`, `globals.css`, `layout.tsx`, `tailwind.config.ts`, or `src/frontend/src/components/ui/`.
-   - **Exact File & Endpoint Overlaps with `005-tuition-request-search`**:
+3. **Tutor PR #68 (`origin/feat/tutor-onboarding-academic-verify-schedule` / `origin/pr-68`)**:
+   - **Status**: Initially unmerged during pre-plan audit (`2026-11-30`); subsequently **MERGED into `origin/main` (`77d486e`)** and integrated into `feat/pa4-tuition-vo-clean`.
+   - **Exact File & Endpoint Overlaps with `003-tuition-requests`**:
      - Backend: `src/backend/main.py` (`include_router(tutor_profiles_router)`), `src/backend/routers/tutor_profiles.py` (`GET /api/tutors`, `GET /api/tutors/{profile_id}`), `src/backend/schemas/tutor_profiles.py` (`PublicTutorSummary`, `PublicTutorListResponse`), `src/backend/services/tutor_profiles.py`.
      - Frontend: `src/frontend/src/app/tutors/page.tsx`, `src/frontend/src/app/tutors/[id]/page.tsx`, `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, `src/frontend/src/components/tutors/PublicTutorDetail.tsx`, `src/frontend/src/lib/tutors/api.ts`, `src/frontend/src/lib/tutors/types.ts`.
      - DB: `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (adds `approved_gender` to `tutor_profiles` and `public.public_tutors`, still only exposing `hourly_rate_vnd`).
      - PR #68's `src/frontend/src/app/tutors/page.tsx` and `src/frontend/src/app/tutors/[id]/page.tsx` contain nested `<main>` tags inside the root layout, violating `docs/analysis-and-design/shared-ui-ux-guidelines.md` §4; this must be reconciled rather than building competing `/tutors` routes or `/api/tutors` endpoints.
      - Feature implementation must NOT touch `UC-11` (View Calendar) or auto-merge/rebase PR #68.
 
-4. **New Unmerged Tutor Spec Docs (`origin/docs/pa4-tutor-spec-remove-rate-gencv`) & `F1` Decision**:
-   - **Status**: `origin/docs/pa4-tutor-spec-remove-rate-gencv` is **UNMERGED** into `origin/main` (proposes removing `Học phí mong muốn` from `UC-07`–`UC-10` and deferring `PublicTutorDirectory`/`PublicTutorDetail`/`hourly_rate_vnd` updates).
-   - **`F1` Decision Superseded (`2026-12-02`)**: Nhằm chốt phạm vi PR #84 phù hợp `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (đã gỡ `hourly_rate_vnd` khỏi `public.public_tutors`), Anh Võ **chốt bỏ yêu cầu lọc/sắp xếp theo giá Tutor trong `UC-12`/`UC-13`** và **không** bổ sung lại giá hay thời lượng định giá vào `public_tutors`. Yêu cầu học (`UC-14`) và ứng tuyển lớp (`UC-15` + `F6`) giữ nguyên giá theo buổi (`Học phí/buổi`) và bảo toàn dữ liệu `'hour'` cũ.
-   - **Coordination & Shared Ownership**: Nhân phụ trách Tutor onboarding, xét duyệt, profile/schedule (`UC-07`–`UC-11`); Anh Võ kế thừa `/tutors` & `routers/tutor_profiles.py` cho tìm kiếm công khai non-rate (`UC-12`/`UC-13`) và sở hữu `/classes`, `/requests*`, `/applications` (`UC-14`–`UC-16`); Hiền phụ trách `UC-17a` (`/bookings/*`), Thanh toán/Insurance (`/transactions/*`), PR migration bổ sung (vá cả fallback `publish_tuition_request`, thời lượng `fixed`, khớp đơn vị ứng tuyển `F6`, giữ `'hour'` cũ), preview và bộ tài khoản test `[TEST-PR84]`.
+4. **Tutor Spec Sync & `F1` Scope Resolution (`2026-12-02`)**:
+   - **Status**: Tutor rate removal (`20261130100000_deprecate_tutor_desired_hourly_rate.sql`) and updated `shared-ui-ux-guidelines.md` (`Lịch dạy` Tutor label & motion tokens) have merged onto `origin/main`.
+   - **`F1` Decision Superseded (`2026-12-02`)**: To align PR #84 scope cleanly with `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (which removed `hourly_rate_vnd` from `public.public_tutors`), Anh Võ **dropped Tutor price filtering/sorting from `UC-12`/`UC-13`** and **will not** restore pricing or pricing duration into `public_tutors`. Tuition Requests (`UC-14`) and Class Applications (`UC-15` + `F6`) retain per-session pricing (`Học phí/buổi`) and preserve legacy `'hour'` rows without conversion.
+   - **Coordination & Shared Ownership**: Nhân owns Tutor onboarding, academic verification, and Tutor schedule (`UC-07`–`UC-11`); Anh Võ extends shared `/tutors` & `routers/tutor_profiles.py` for non-rate public discovery (`UC-12`/`UC-13`) and owns `/classes`, `/requests*`, `/applications` (`UC-14`–`UC-16`); Hiền owns `UC-17a` (`/bookings/*`) and Payments/Insurance (`/transactions/*`), while DB owner Hiển tracks the separate additive DB PR (fixing both `publish_tuition_request` internal fallback and column `DEFAULT 'session'`, uniform `fixed` duration, `F6` application unit parity, and preserving legacy `'hour'`), preview deployment, and `[TEST-PR84]` test accounts.
 
 5. **Verification Caveat**:
    - `git fetch origin` succeeded cleanly (`2026-11-30`), updating all remote branch/ref pointers without modifying working branch `feat/pa4-tuition-vo-clean`; however, `gh` CLI is not installed locally, so live GitHub PR metadata (review comments, open/closed labels on GitHub UI) was not queried directly.

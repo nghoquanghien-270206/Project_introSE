@@ -256,7 +256,7 @@ function RequestsListBody() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm">
                   <div>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-sm font-bold text-muted">
                       {isOwnerLegacyHour ? "Học phí cũ (theo giờ)" : "Học phí/buổi"}
                     </span>
                     <strong className="text-accent font-bold">
@@ -264,13 +264,13 @@ function RequestsListBody() {
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-xs text-muted">Thời lượng/buổi</span>
+                    <span className="block text-sm font-bold text-muted">Thời lượng/buổi</span>
                     <strong className="text-ink font-bold">
                       {formatDurationMinutes(item.session_minutes)}
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-xs text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</span>
+                    <span className="block text-sm font-bold text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</span>
                     <strong className="text-ink font-bold">
                       {item.four_week_estimate_vnd !== null
                         ? formatVnd(item.four_week_estimate_vnd)
@@ -298,7 +298,7 @@ function RequestsListBody() {
                     <p className="text-[#805400]">
                       <strong>Tạm dừng tuyển:</strong>{" "}
                       {item.recruitment_pause_reason || "Lượt chọn trước đã hủy hoặc có tranh chấp."}{" "}
-                      <Link href="/bookings" className="underline font-semibold">
+                      <Link href="/bookings" className="underline font-bold">
                         Mở lại tuyển ở Lịch học
                       </Link>
                     </p>

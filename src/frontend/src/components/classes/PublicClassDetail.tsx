@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, RotateCcw, ShieldCheck } from "lucide-react";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { authDestination } from "@/lib/authReturn";
 import {
   applyToClass,
   fetchClassViewerState,
@@ -187,7 +189,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
         <Link
           href="/classes"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Bảng tin lớp
@@ -199,14 +201,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <button
               type="button"
               onClick={loadDetail}
-              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-soft"
+              className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-bold text-ink hover:bg-soft"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Thử lại
             </button>
             <Link
               href="/classes"
-              className="inline-flex items-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex items-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
             >
               Về bảng tin lớp
             </Link>
@@ -220,7 +222,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const allSubjects = [detail.subject, ...detail.additional_subjects].join(", ");
   const shortCode = `REQ-${detail.id.slice(0, 6).toUpperCase()}`;
   const rateUnitLabel = detail.price_unit === "session" ? "₫/buổi" : "₫/giờ";
-  const signInNextHref = `/sign-in?next=${encodeURIComponent(`/classes/${detail.id}`)}`;
+  const returnPath = `/classes/${detail.id}`;
+  const signInNextHref = authDestination("/sign-in", returnPath);
 
   const existingApp = submittedApp || viewerState?.existing_application || null;
   const effectiveReason = existingApp
@@ -234,7 +237,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       <div>
         <Link
           href="/classes"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Bảng tin lớp
@@ -244,13 +247,13 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${
+            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-bold ${
               detail.recruitment_paused ? BADGE_CLASSES.warning : BADGE_CLASSES[statusMeta.tone]
             }`}
           >
             {detail.recruitment_paused ? "Đang tạm dừng tuyển" : statusMeta.label}
           </span>
-          <span className="inline-flex items-center rounded-full border border-line bg-soft px-3 py-1 text-xs font-semibold text-ink">
+          <span className="inline-flex items-center rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink">
             {detail.schedule_type === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"}
           </span>
           <span className="text-xs font-mono text-muted">{shortCode}</span>
@@ -268,47 +271,47 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
           <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-muted">Môn học chính &amp; bổ sung</dt>
-              <dd className="mt-0.5 font-semibold text-ink">{allSubjects}</dd>
+              <dt className="text-sm font-bold text-muted">Môn học chính &amp; bổ sung</dt>
+              <dd className="mt-0.5 font-bold text-ink">{allSubjects}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">Trình độ / Lớp</dt>
-              <dd className="mt-0.5 font-semibold text-ink">
+              <dt className="text-sm font-bold text-muted">Trình độ / Lớp</dt>
+              <dd className="mt-0.5 font-bold text-ink">
                 {GRADE_LABEL_BY_VALUE[detail.grade]}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">Hình thức học</dt>
-              <dd className="mt-0.5 font-medium text-ink">
+              <dt className="text-sm font-bold text-muted">Hình thức học</dt>
+              <dd className="mt-0.5 font-normal text-ink">
                 {detail.learning_mode === "online" ? "Trực tuyến (Online)" : "Trực tiếp (tại nhà)"}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">Địa chỉ công khai</dt>
-              <dd className="mt-0.5 font-medium text-ink">{formatPublicClassLocation(detail)}</dd>
+              <dt className="text-sm font-bold text-muted">Địa chỉ công khai</dt>
+              <dd className="mt-0.5 font-normal text-ink">{formatPublicClassLocation(detail)}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">
+              <dt className="text-sm font-bold text-muted">
                 {detail.price_unit === "session" ? "Học phí/buổi" : "Học phí/giờ (lớp cũ)"}
               </dt>
               <dd className="mt-0.5 text-base font-bold text-accent">
                 {formatTuitionRate(detail.budget, detail.price_unit)}
               </dd>
               {detail.price_unit === "hour" && (
-                <p className="mt-0.5 text-xs text-amber-800">
+                <p className="mt-0.5 text-sm text-[#805400]">
                   Lớp cũ lưu đơn vị theo giờ — không quy đổi sang theo buổi.
                 </p>
               )}
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">Thời lượng &amp; số buổi</dt>
-              <dd className="mt-0.5 font-semibold text-ink">
+              <dt className="text-sm font-bold text-muted">Thời lượng &amp; số buổi</dt>
+              <dd className="mt-0.5 font-bold text-ink">
                 {detail.sessions_per_week} buổi/tuần · {formatDurationMinutes(detail.session_minutes)}
               </dd>
             </div>
             {detail.four_week_estimate_vnd !== null && (
               <div className="sm:col-span-2 rounded-xl border border-line bg-soft p-3.5">
-                <dt className="text-xs font-medium text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>
+                <dt className="text-sm font-bold text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>
                 <dd className="mt-0.5 text-base font-bold text-ink">
                   {formatVnd(detail.four_week_estimate_vnd)}
                 </dd>
@@ -331,7 +334,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               ))}
             </ul>
             {detail.schedule_type === "flexible" && (
-              <p className="text-xs text-muted">
+              <p className="text-sm text-muted">
                 Các khoảng giờ rảnh là lựa chọn để trao đổi sắp xếp {detail.sessions_per_week} buổi/tuần, không phải toàn bộ các khung giờ đều là buổi học phải trả phí.
               </p>
             )}
@@ -339,7 +342,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
           <div className="space-y-3 border-t border-line pt-4 text-sm">
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-muted">
                 Thông tin người học
               </h3>
               <p className="mt-1 text-ink">
@@ -347,7 +350,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               </p>
             </div>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-muted">
                 Yêu cầu gia sư
               </h3>
               <p className="mt-1 text-ink">
@@ -355,14 +358,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               </p>
             </div>
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-muted">
                 Mục tiêu &amp; ghi chú học tập
               </h3>
               <p className="mt-1 text-ink">{detail.student_notes || "Chưa có ghi chú thêm."}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-950">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-sm text-blue-950">
             <strong>Bảo vệ thông tin riêng tư:</strong> Tin chỉ hiển thị tên đường, quận/huyện và khu vực công khai. Số nhà cụ thể và thông tin liên hệ chỉ mở khóa theo quy trình giao lớp hợp lệ.
           </div>
         </section>
@@ -391,14 +394,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               <div className="flex flex-col gap-2">
                 <Link
                   href={signInNextHref}
-                  className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                  className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
                 >
                   Đăng nhập để ứng tuyển
                 </Link>
                 <button
                   type="button"
                   onClick={handleOpenApply}
-                  className="inline-flex w-full items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-soft"
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-bold text-ink hover:bg-soft"
                 >
                   Ứng tuyển nhận lớp
                 </button>
@@ -412,7 +415,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               <button
                 type="button"
                 onClick={loadViewerState}
-                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-bold text-amber-900 hover:bg-amber-100"
               >
                 Kiểm tra lại
               </button>
@@ -425,22 +428,22 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Đã gửi đơn ứng tuyển
               </div>
-              <p className="text-xs">
+              <p className="text-sm">
                 Đơn của bạn đang ở trạng thái <strong>Đang chờ</strong> để người học xem xét. Mỗi gia sư chỉ gửi 1 đơn cho mỗi lớp.
               </p>
               {existingApp.proposed_rate !== null && existingApp.proposed_rate_unit && (
-                <p className="text-xs font-semibold">
+                <p className="text-sm font-bold">
                   Học phí đề xuất:{" "}
                   {formatTuitionRate(existingApp.proposed_rate, existingApp.proposed_rate_unit)}
                 </p>
               )}
               {existingApp.note && (
-                <p className="text-xs">Lời nhắn: “{existingApp.note}”</p>
+                <p className="text-sm">Lời nhắn: “{existingApp.note}”</p>
               )}
               <div className="pt-1">
                 <Link
                   href="/applications"
-                  className="inline-flex items-center rounded-lg border border-[#bbdecb] bg-white px-3 py-1.5 text-xs font-semibold text-[#21573f] hover:bg-[#f4fbf7]"
+                  className="inline-flex items-center rounded-lg border border-[#bbdecb] bg-white px-3 py-1.5 text-sm font-bold text-[#21573f] hover:bg-[#f4fbf7]"
                 >
                   Xem ứng tuyển của tôi
                 </Link>
@@ -450,13 +453,13 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "self_owned" && (
             <div className="rounded-xl border border-line bg-soft p-4 text-sm text-ink space-y-2">
-              <p className="font-semibold">Đây là yêu cầu học của chính bạn</p>
-              <p className="text-xs text-muted">
+              <p className="font-bold">Đây là yêu cầu học của chính bạn</p>
+              <p className="text-sm text-muted">
                 Hệ thống chặn tự ứng tuyển vào yêu cầu học do tài khoản của bạn đăng.
               </p>
               <Link
                 href="/requests"
-                className="inline-flex items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-soft"
+                className="inline-flex items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft"
               >
                 Về yêu cầu học của tôi
               </Link>
@@ -465,8 +468,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "not_tutor_role" && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 space-y-3">
-              <p className="font-semibold">Cần ở chế độ Gia sư để ứng tuyển</p>
-              <p className="text-xs">
+              <p className="font-bold">Cần ở chế độ Gia sư để ứng tuyển</p>
+              <p className="text-sm">
                 Bạn đang ở chế độ <strong>{mode === "learner" ? "Người học" : "Gia sư"}</strong>.
                 {isTutor
                   ? " Chuyển sang chế độ Gia sư để nộp đơn nhận lớp."
@@ -477,7 +480,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
                   type="button"
                   disabled={switchingRole}
                   onClick={handleSwitchToTutor}
-                  className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60"
                 >
                   {switchingRole ? "Đang chuyển chế độ…" : "Chuyển sang chế độ Gia sư"}
                 </button>
@@ -487,8 +490,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "not_verified_tutor" && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2">
-              <p className="font-semibold">Hồ sơ gia sư chưa đủ điều kiện ứng tuyển</p>
-              <p className="text-xs">
+              <p className="font-bold">Hồ sơ gia sư chưa đủ điều kiện ứng tuyển</p>
+              <p className="text-sm">
                 Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh (verified)</strong> mới được phép gửi đơn ứng tuyển lớp học.
               </p>
             </div>
@@ -510,7 +513,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <button
               type="button"
               onClick={handleOpenApply}
-              className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+              className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
             >
               Ứng tuyển nhận lớp
             </button>
@@ -519,31 +522,11 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       </div>
 
       {authDialogOpen && (
-        <Dialog
-          title="Đăng nhập để ứng tuyển lớp học"
+        <SignInRequired
+          action="ứng tuyển lớp học"
+          next={returnPath}
           onClose={() => setAuthDialogOpen(false)}
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-muted">
-              Chức năng ứng tuyển dành cho Gia sư đã đăng nhập và được xác minh hồ sơ. Vui lòng đăng nhập để tiếp tục.
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setAuthDialogOpen(false)}
-                className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-soft"
-              >
-                Đóng
-              </button>
-              <Link
-                href={signInNextHref}
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
-              >
-                Đăng nhập ngay
-              </Link>
-            </div>
-          </div>
-        </Dialog>
+        />
       )}
 
       {applyOpen && (
@@ -565,7 +548,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="apply-proposed-rate" className="block text-sm font-semibold text-ink">
+            <label htmlFor="apply-proposed-rate" className="block text-sm font-bold text-ink">
               Học phí đề xuất ({rateUnitLabel}) — tùy chọn
             </label>
             <input
@@ -578,7 +561,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               onChange={(e) => setProposedRateInput(e.target.value)}
               className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
             />
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               Đơn vị đề xuất được khóa theo đơn vị của lớp (
               <strong>{detail.price_unit === "session" ? "theo buổi — session" : "theo giờ cũ — hour"}</strong>
               ), không quy đổi ngầm.
@@ -586,7 +569,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="apply-note" className="block text-sm font-semibold text-ink">
+            <label htmlFor="apply-note" className="block text-sm font-bold text-ink">
               Lời nhắn gửi người học (tùy chọn)
             </label>
             <textarea
@@ -611,7 +594,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               type="button"
               disabled={applying}
               onClick={() => setApplyOpen(false)}
-              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
+              className="rounded-lg border border-line px-4 py-2 text-sm font-bold text-ink hover:bg-soft disabled:opacity-50"
             >
               Quay lại
             </button>
@@ -619,7 +602,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               type="submit"
               disabled={applying}
               aria-busy={applying}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60"
             >
               {applying ? "Đang gửi đơn…" : "Xác nhận ứng tuyển"}
             </button>

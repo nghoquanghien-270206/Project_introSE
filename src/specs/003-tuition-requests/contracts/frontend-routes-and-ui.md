@@ -1,6 +1,6 @@
-# Frontend Routes & UI Contract (`005-tuition-request-search`)
+# Frontend Routes & UI Contract (`003-tuition-requests`)
 
-Bám sát `docs/analysis-and-design/shared-ui-ux-guidelines.md`, `prototype_tuition_request_search.html`, `Header.tsx`, `navigation.ts`, và các quyết định đã Clarify (Q1: B, Q2: B, Q3: A).
+Aligned with [shared-ui-ux-guidelines.md](../../../../docs/analysis-and-design/shared-ui-ux-guidelines.md), [prototype_tuition_request_search.html](../../../../docs/analysis-and-design/prototype_tuition_request_search.html), `Header.tsx`, `navigation.ts`, and the clarified product rules (`Q1: B`, `Q2: B`, `Q3: A`, `F6`, and the `2026-12-02` non-rate `UC-12`/`UC-13` scope closure).
 
 ---
 
@@ -15,7 +15,7 @@ Bám sát `docs/analysis-and-design/shared-ui-ux-guidelines.md`, `prototype_tuit
 | `/requests` | `UC-16` My Tuition Requests | Auth (Learner) | `SignInRequired.tsx`, `PrivateArea.tsx`, `Header` | Lists owned requests, official schedule/estimate preview, read-only external statuses (`in_trial`/`assigned`), close action (`Dialog.tsx`), link to applicants. |
 | `/requests/[id]/applications` | `UC-16` Candidate Review & Selection | Auth (Learner) | `SignInRequired.tsx`, `PrivateArea.tsx`, `Header`, `Dialog.tsx` | Shows applicants + proposed rates with exact stored unit + confirm-select modal + read-only display of externally updated `UC-17a`/`UC-18` engagement state and `get_released_engagement_contact` (no fee/payment/schedule-reporting forms inside Tuition). |
 | `/classes` | `UC-15` Open Classes Discovery | Public browse / Auth apply | Shared `Header`, `navigation.ts` | Filters open requests, renders `Học phí/buổi`, `Thời lượng/buổi`, and `ước tính 4 tuần` honestly. |
-| `/classes/[id]` | `UC-15` Open Class Detail & Apply | Public read / Auth Tutor apply | Shared `Header`, `Dialog.tsx` | Renders full public context (`additional_subjects`, `student_information`, `tutor_requirements`, `student_notes`, never `full_address`); enforces `proposed_rate_unit` matching the class's stored unit (`"session"` for per-session classes, `"hour"` for legacy `'hour'` classes without silent conversion or auto-closing legacy classes). |
+| `/classes/[id]` | `UC-15` Open Class Detail & Apply | Public read / Auth Tutor apply | Shared `Header`, `SignInRequired.tsx`, `Dialog.tsx` | Renders full public context (`additional_subjects`, `student_information`, `tutor_requirements`, `student_notes`, never `full_address`); uses shared `SignInRequired` for guest apply triggers (preserving `next=/classes/[id]`, `Đăng nhập`, `Tạo tài khoản`, `Quay lại`, `Escape`, and focus restoration); enforces `proposed_rate_unit` matching the class's stored unit (`"session"` for per-session classes, `"hour"` for legacy `'hour'` classes without silent conversion or auto-closing legacy classes). |
 | `/applications` | `UC-15` My Tutor Applications | Auth (Tutor) | `SignInRequired.tsx`, `PrivateArea.tsx`, `Header` | Displays application status (`pending`/`selected`/`trial_scheduled`/`assigned`/`closed_unselected`/`withdrawn`), reads externally persisted state to update UI, provides withdraw action (`Dialog.tsx`), and renders eligible handoffs toward **Hiền's** `UC-17a` (`Thông báo lịch học`) & `UC-18` (`Thanh toán`) modules per Hiền's contract (without recreating or modifying `UC-17a` forms/APIs; Tutor calendar `UC-11` `/tutors/schedule` remains **Nhân's** module). |
 
 ---
@@ -34,7 +34,7 @@ Bám sát `docs/analysis-and-design/shared-ui-ux-guidelines.md`, `prototype_tuit
      - In `flexible`: learner specifies intended `sessions_per_week` (`1..7`) + selectable time windows + uniform `session_minutes`. UI clearly states windows are scheduling availability, not extra payable sessions.
 
 3. **4-Week Estimate Disclaimer (`Q2: B`)**:
-   - Displayed total uses `Học phí/buổi × số buổi/tuần × 4` for both `fixed` and `flexible`.
+   - Displayed total uses `Học phí/buổi × sessions/week × 4` for both `fixed` and `flexible`.
    - Always accompany the figure with explicit wording: **“Ước tính 4 tuần (không phải hóa đơn tháng thực tế)”**.
 
 4. **Rate-Free Tutor Discovery on `/tutors` (`UC-12` — `2026-12-02` Decision)**:
@@ -45,5 +45,6 @@ Bám sát `docs/analysis-and-design/shared-ui-ux-guidelines.md`, `prototype_tuit
    - When `approved_gender` is missing or null (e.g., before PR #68 merges or undisclosed), show a neutral label (*Chưa công khai* / omit filter match honestly).
    - Never display fake star ratings or review counts; show an honest notice (*Chưa có đánh giá xác thực*).
 
-6. **HTML Structure Compliance**:
+6. **HTML Structure & Shared Typography Compliance**:
    - Never render a `<main>` landmark inside pages when root `layout.tsx` already wraps children in `<main>` (`shared-ui-ux-guidelines.md` §4).
+   - Use **Bridge Sans** (`400` Regular / `font-normal` and `700` Bold / `font-bold` only; avoid intermediate weights such as `font-medium` or `font-semibold`), and keep key field labels, prices, multi-step progress labels, action controls, and status badges at `>= 14 px` (`text-sm`).

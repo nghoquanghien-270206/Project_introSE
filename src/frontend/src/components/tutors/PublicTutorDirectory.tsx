@@ -462,10 +462,6 @@ export function PublicTutorDirectory() {
           </div>
         </div>
 
-        <p className="text-[12px] text-[var(--muted)]">
-          Lọc theo học phí/buổi kèm thời lượng/buổi đang chờ thống nhất hợp đồng liên phân hệ; danh sách chỉ hiển thị thông tin đã xác minh công khai.
-        </p>
-
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {activeChips.map((chip) => (
             <button
@@ -606,7 +602,7 @@ export function PublicTutorDirectory() {
                       )}
                     </div>
 
-                    <p className="text-[12px] text-[var(--muted)]">Chưa có đánh giá xác thực</p>
+                    <p className="text-[14px] text-[var(--muted)]">Chưa có đánh giá xác thực</p>
                   </div>
 
                   <div className="flex items-center justify-end gap-3 border-t border-[var(--line)] pt-3">

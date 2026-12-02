@@ -572,10 +572,50 @@ async function auditLayout(cdp, label) {
     const mainCount = document.querySelectorAll('main').length;
     const overflow = document.documentElement.scrollWidth > window.innerWidth;
     const h1Count = document.querySelectorAll('h1').length;
-    return { mainCount, overflow, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, h1Count };
+    const main = document.querySelector('main');
+    const badWeights = [];
+    const smallKeyEls = [];
+    const weightsSeen = new Set();
+    if (main) {
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue || !node.nodeValue.trim()) continue;
+        const el = node.parentElement;
+        if (!el || el.closest('svg, code, .sr-only')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        weightsSeen.add(cs.fontWeight);
+        if (cs.fontWeight !== '400' && cs.fontWeight !== '700') {
+          badWeights.push({ tag: el.tagName, weight: cs.fontWeight, text: node.nodeValue.trim().slice(0, 40) });
+        }
+      }
+      const keySelector = 'label, dt, button, a.shared-button, a.bg-accent, ol[aria-label] li, span.rounded-full';
+      for (const el of main.querySelectorAll(keySelector)) {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const px = parseFloat(cs.fontSize);
+        if (px < 14) {
+          smallKeyEls.push({ tag: el.tagName, size: cs.fontSize, text: (el.innerText || '').trim().slice(0, 40) });
+        }
+      }
+    }
+    return {
+      mainCount,
+      overflow,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      h1Count,
+      weightsSeen: [...weightsSeen],
+      badWeights,
+      smallKeyEls,
+    };
   })()`);
   assert.equal(report.mainCount, 1, `[${label}] expected 1 <main>, got ${report.mainCount}`);
   assert.equal(report.overflow, false, `[${label}] horizontal overflow (${report.scrollWidth} > ${report.innerWidth})`);
+  assert.deepEqual(report.badWeights, [], `[${label}] unexpected font weights: ${JSON.stringify(report.badWeights)}`);
+  assert.deepEqual(report.smallKeyEls, [], `[${label}] key labels/actions/badges < 14px: ${JSON.stringify(report.smallKeyEls)}`);
+  console.log(`[auditLayout PASS] ${label}: weights=[${report.weightsSeen.join(',')}] overflow=${report.overflow}`);
 }
 
 let apiProc;
@@ -620,6 +660,18 @@ try {
   await cdp.waitFor("location.pathname === '/tutors' && document.body.innerText.includes('Cô Lan Anh')", "Header -> /tutors");
   assert.equal(await cdp.eval("document.querySelector('header a[aria-current=\"page\"]')?.innerText"), "Tìm gia sư");
   assert.equal(await cdp.eval("document.querySelectorAll('article').length"), 10);
+  const tutorDirCheck = await cdp.eval(`(() => {
+    const body = document.body.innerText;
+    const reviewNote = [...document.querySelectorAll('article p')].find(p => p.innerText.includes('Chưa có đánh giá xác thực'));
+    return {
+      hasRemovedNotice: body.includes('đang chờ thống nhất') || body.includes('đang chờ đồng bộ'),
+      reviewFontSize: reviewNote ? parseFloat(getComputedStyle(reviewNote).fontSize) : 0,
+      reviewWeight: reviewNote ? getComputedStyle(reviewNote).fontWeight : '',
+    };
+  })()`);
+  assert.equal(tutorDirCheck.hasRemovedNotice, false, "/tutors must not display removed pending-pricing notice");
+  assert.ok(tutorDirCheck.reviewFontSize >= 14, `/tutors review fallback must be >= 14px, got ${tutorDirCheck.reviewFontSize}`);
+  console.log(`[tutorAudit PASS] /tutors 1440px: reviewFont=${tutorDirCheck.reviewFontSize}px weight=${tutorDirCheck.reviewWeight} hasRemovedNotice=${tutorDirCheck.hasRemovedNotice}`);
   await auditLayout(cdp, "/tutors 1440px");
   await cdp.screenshot("tuition_m4_tutors_1440.png");
 
@@ -656,6 +708,9 @@ try {
 
   await cdp.eval("document.querySelector('article a').click()");
   await cdp.waitFor(`location.pathname === '/tutors/${TUTOR_LAN_PROFILE_ID}' && document.body.innerText.includes('Cô Lan Anh')`, "Detail loaded");
+  const tutorDetailHasRemovedNotice = await cdp.eval("document.body.innerText.includes('đang chờ đồng bộ') || document.body.innerText.includes('đang chờ thống nhất')");
+  assert.equal(tutorDetailHasRemovedNotice, false, "/tutors/[id] must not display removed pending-pricing notice");
+  console.log(`[tutorAudit PASS] /tutors/[id] 1440px: hasRemovedNotice=${tutorDetailHasRemovedNotice}`);
   await auditLayout(cdp, "/tutors/[id] 1440px");
   await cdp.screenshot("tuition_m4_tutor_detail_1440.png");
   await cdp.setViewport(768, 1024);
@@ -679,6 +734,48 @@ try {
   await auditLayout(cdp, "/classes 1024px");
   await cdp.setViewport(390, 844);
   await auditLayout(cdp, "/classes 390px");
+
+  // 3b. Guest /classes/[id] shared SignInRequired modal + Escape & focus return + 1440px/390px typography
+  await cdp.setViewport(1440, 900);
+  await cdp.navigate(`http://127.0.0.1:${WEB_PORT}/classes/${OPEN_CLASS_ID}`);
+  await cdp.waitFor("document.body.innerText.includes('Ứng tuyển nhận lớp')", "Guest /classes/[id] loaded");
+  await auditLayout(cdp, "Guest /classes/[id] 1440px");
+  await cdp.setViewport(390, 844);
+  await auditLayout(cdp, "Guest /classes/[id] 390px");
+  await cdp.setViewport(1440, 900);
+
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('main button')].find(b => b.innerText.includes('Ứng tuyển nhận lớp'));
+    if (!btn) throw new Error('Missing guest apply button');
+    btn.focus();
+    btn.click();
+  })()`);
+  await cdp.waitFor("document.querySelector('dialog[open]')", "Guest SignInRequired dialog open");
+  const guestModal = await cdp.eval(`(() => {
+    const dlg = document.querySelector('dialog[open]');
+    const links = [...dlg.querySelectorAll('a')].map(a => ({ text: a.innerText.trim(), href: a.getAttribute('href') }));
+    const buttons = [...dlg.querySelectorAll('button')].map(b => b.innerText.trim());
+    return { title: dlg.querySelector('h2')?.innerText.trim(), body: dlg.innerText, links, buttons };
+  })()`);
+  assert.equal(guestModal.title, "Yêu cầu đăng nhập", "Shared SignInRequired title expected");
+  assert.ok(guestModal.body.includes("Bạn cần đăng nhập để ứng tuyển lớp học."), "Action copy expected");
+  const expectedNext = encodeURIComponent(`/classes/${OPEN_CLASS_ID}`);
+  assert.ok(guestModal.links.some((l) => l.text === "Đăng nhập" && l.href === `/sign-in?next=${expectedNext}`), `Expected Đăng nhập next link, got ${JSON.stringify(guestModal.links)}`);
+  assert.ok(guestModal.links.some((l) => l.text === "Tạo tài khoản" && l.href === `/register?next=${expectedNext}`), `Expected Tạo tài khoản next link, got ${JSON.stringify(guestModal.links)}`);
+  assert.ok(guestModal.buttons.includes("Quay lại"), "Quay lại button expected");
+
+  await cdp.pressKey("Escape", "Escape", 27);
+  await cdp.waitFor("!document.querySelector('dialog[open]')", "Guest SignInRequired closed by Escape");
+  const focusAfterEsc = await cdp.eval("document.activeElement?.innerText?.trim()");
+  assert.ok(focusAfterEsc?.includes("Ứng tuyển nhận lớp"), `Expected focus restored after Escape, got ${focusAfterEsc}`);
+
+  await cdp.eval(`([...document.querySelectorAll('main button')].find(b => b.innerText.includes('Ứng tuyển nhận lớp'))).click()`);
+  await cdp.waitFor("document.querySelector('dialog[open]')", "Guest SignInRequired reopened");
+  await cdp.eval(`([...document.querySelectorAll('dialog[open] button')].find(b => b.innerText.includes('Quay lại'))).click()`);
+  await cdp.waitFor("!document.querySelector('dialog[open]')", "Guest SignInRequired closed by Quay lại");
+  const focusAfterBack = await cdp.eval("document.activeElement?.innerText?.trim()");
+  assert.ok(focusAfterBack?.includes("Ứng tuyển nhận lớp"), `Expected focus restored after Quay lại, got ${focusAfterBack}`);
+
   await cdp.setViewport(1440, 900);
 
   // 4. Learner /requests/new form focus, ErrorSummary click-to-field, Discard Dialog ESC restore, /requests & /requests/[id]/applications

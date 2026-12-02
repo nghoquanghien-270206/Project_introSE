@@ -368,12 +368,12 @@ function WizardBody() {
             <li
               key={label}
               aria-current={isCurrent ? "step" : undefined}
-              className={`border-t-4 pt-3 text-xs sm:text-sm ${
+              className={`border-t-4 pt-3 text-sm ${
                 isCurrent
                   ? "border-accent text-accent font-bold"
                   : isComplete
                     ? "border-[#21573f] text-[#21573f] font-bold"
-                    : "border-line text-muted"
+                    : "border-line text-muted font-bold"
               }`}
             >
               <span
@@ -570,7 +570,7 @@ function WizardBody() {
                   placeholder="Ví dụ: 200000"
                   className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
-                <p className="text-xs text-muted">
+                <p className="text-sm text-muted">
                   Đơn vị cố định cho yêu cầu mới là theo buổi (₫/buổi); không áp mức sàn 100.000 ₫.
                 </p>
                 {errors.budget && <p className="text-sm text-[#8a242b]">{errors.budget}</p>}
@@ -592,7 +592,7 @@ function WizardBody() {
                   placeholder="Ví dụ: 90"
                   className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
-                <p className="text-xs text-muted">
+                <p className="text-sm text-muted">
                   Mọi buổi trong cùng yêu cầu dùng chung một thời lượng/buổi này.
                 </p>
                 {errors.sessionMinutes && (
@@ -622,7 +622,7 @@ function WizardBody() {
                     placeholder="Ví dụ: Đường Nguyễn Văn Cừ"
                     className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                   />
-                  <p className="text-xs text-muted">
+                  <p className="text-sm text-muted">
                     Chỉ nhập tên đường; không ghi số nhà, căn hộ hay thông tin liên hệ.
                   </p>
                   {errors.publicStreet && (
@@ -678,7 +678,7 @@ function WizardBody() {
                     placeholder="Số nhà, hẻm, tên tòa nhà..."
                     className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                   />
-                  <p className="text-xs text-muted">
+                  <p className="text-sm text-muted">
                     Giữ riêng tư tuyệt đối; không hiển thị trên bảng tin công khai hay đơn chưa duyệt mở liên hệ.
                   </p>
                   {errors.fullAddress && (
@@ -770,13 +770,13 @@ function WizardBody() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-line bg-paper p-4">
               <div>
-                <p className="text-xs font-bold text-muted uppercase tracking-wider">Học phí/buổi</p>
+                <p className="text-sm font-bold text-muted uppercase tracking-wider">Học phí/buổi</p>
                 <p className="text-base font-bold text-accent mt-1">
                   {Number(draft.budget) > 0 ? `${formatVnd(Number(draft.budget))}/buổi` : "Chưa nhập"}
                 </p>
               </div>
               <div className="space-y-1">
-                <label htmlFor="req-sessionMinutes-step2" className="block text-xs font-bold text-muted uppercase tracking-wider">
+                <label htmlFor="req-sessionMinutes-step2" className="block text-sm font-bold text-muted uppercase tracking-wider">
                   Thời lượng/buổi đồng nhất (phút)
                 </label>
                 <input
@@ -822,7 +822,7 @@ function WizardBody() {
                           {day.label}
                         </label>
                         <div>
-                          <label htmlFor={`start-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                          <label htmlFor={`start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                             Bắt đầu · {day.label}
                           </label>
                           <input
@@ -837,7 +837,7 @@ function WizardBody() {
                           />
                         </div>
                         <div>
-                          <label htmlFor={`end-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                          <label htmlFor={`end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                             Kết thúc · {day.label}
                             {checked && dur !== null && (
                               <span className={durationMismatch ? "text-[#8a242b] ml-1" : "text-[#21573f] ml-1"}>
@@ -904,7 +904,7 @@ function WizardBody() {
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label htmlFor={`flex-start-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                            <label htmlFor={`flex-start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                               Từ
                             </label>
                             <input
@@ -918,7 +918,7 @@ function WizardBody() {
                             />
                           </div>
                           <div>
-                            <label htmlFor={`flex-end-${day.value}`} className="block text-xs font-bold text-muted mb-1">
+                            <label htmlFor={`flex-end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                               Đến
                             </label>
                             <input

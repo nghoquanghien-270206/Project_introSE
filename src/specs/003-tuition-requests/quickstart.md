@@ -1,4 +1,4 @@
-# Verification Quickstart: Tuition Request & Tutor Search (`005-tuition-request-search`)
+# Verification Quickstart: Tuition Request & Tutor Search (`003-tuition-requests`)
 
 3. **Scope Hygiene on Shared Dev Supabase (`F5`)**:
    - Do **NOT** create new Auth test accounts or write synthetic/test Tuition rows onto the shared development Supabase project until the team & DB owner confirm the approved Tier 3 test-account & cleanup protocol.
@@ -83,17 +83,17 @@
 
 ---
 
-## 4. Kịch bản nghiệm thu thật gọn (`[TEST-PR84]`) — Chờ đủ điều kiện từ Hiển
+## 4. `[TEST-PR84]` Live Acceptance Script — Pending Prerequisites from Hiển
 
-> **Gate thực thi (CHƯA CHẠY LUỒNG GHI THẬT):** Tuyệt đối không tạo tài khoản mới, không xóa dữ liệu dev chung, và không chạy luồng ghi thật trên Supabase dev cho tới khi DB owner / Hiển xác nhận đủ 4 điều kiện sau:
-> 1. **URL Preview Frontend & Backend** đang chạy đúng `HEAD` commit của PR #84 (kèm SHA kiểm chứng).
-> 2. **PR migration bổ sung của Hiển đã sẵn sàng** *(đã xác nhận phương án, chưa có PR/chưa triển khai)*: sửa fallback `publish_tuition_request` thành `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')`, cập nhật cột `DEFAULT 'session'`, kiểm soát thời lượng `fixed`, kiểm khớp đơn vị giá ứng tuyển `F6`, bổ sung test thiếu đơn vị, và bảo toàn dữ liệu `'hour'` cũ.
-> 3. **Bộ tài khoản test an toàn được cấp sẵn**: **1 Learner đã xác minh email** + **2 Tutor đã duyệt**.
-> 4. **Quy ước dữ liệu test**: Mọi yêu cầu học tạo mới khi nghiệm thu bắt buộc dùng tiền tố **`[TEST-PR84]`**. *(Lưu ý: PR riêng đồng bộ `constitution.md` vẫn đi theo quy trình review/vote của nhóm.)*
+> **Execution Gate (DO NOT RUN LIVE WRITES YET):** Never create ad-hoc Auth test accounts, delete shared dev rows, or run live acceptance writes against the shared development Supabase project until Hiển / DB owner confirms all four prerequisites below:
+> 1. **Frontend & Backend Preview URLs** are serving the exact `HEAD` commit SHA of PR #84 (verified against deployment metadata).
+> 2. **Hiển's separate additive migration PR is applied & verified** *(design approach confirmed, PR NOT yet submitted/implemented)*: updates `publish_tuition_request()` internal fallback to `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')`, updates column `DEFAULT 'session'`, enforces uniform `fixed` durations & `F6` application rate-unit parity in SQL, adds missing-unit regression tests, and preserves legacy `'hour'` rows untouched.
+> 3. **Agreed safe test accounts are provisioned**: **1 email-verified Learner** + **2 verified Tutors**.
+> 4. **Test-record naming convention**: Every newly posted Tuition Request created during acceptance uses the **`[TEST-PR84]`** title prefix. *(Note: the separate `constitution.md` amendment PR follows team Scrum review/voting independently.)*
 
-### Kịch bản kiểm thử end-to-end (chỉ phạm vi Tuition `UC-14` → `UC-15` → `UC-16`)
+### End-to-End Acceptance Scenario (`UC-14` → `UC-15` → `UC-16` Scope Only)
 
-1. **Learner đăng lớp (`UC-14`):** Đăng nhập bằng tài khoản Learner được cấp (chế độ `Người học`), vào `/requests/new` tạo yêu cầu học có tiêu đề `[TEST-PR84] ...`, nhập `price_unit = "session"`, `session_minutes` đồng nhất, lịch chính thức (`fixed`/`flexible`), và `full_address` riêng tư. Xác nhận hiển thị ở `/requests` và bản công khai xuất hiện ở `/classes` **không** lộ `full_address`, `user_id` hay SĐT.
-2. **Hai Tutor ứng tuyển (`UC-15`):** Đăng nhập lần lượt bằng **Tutor 1** và **Tutor 2** (chế độ `Gia sư`), mở lớp `[TEST-PR84]` trên `/classes/[id]`, gửi đơn ứng tuyển hợp lệ khớp đơn vị `'session'`; kiểm tra cả hai đơn xuất hiện ở `/applications` của từng Tutor với trạng thái `Đang chờ`.
-3. **Learner chọn 1 ứng viên & kiểm tra dữ liệu (`UC-16`):** Quay lại phiên Learner tại `/requests/[id]/applications`, kiểm tra quyền chủ sở hữu (Guest hoặc người khác/Tutor không xem/chọn được hàng đợi này; hồ sơ ứng viên chỉ hiện thông tin công khai), chọn **Tutor 1** (`selected`), xác nhận **Tutor 2** giữ nguyên trạng thái `Đang chờ` (`pending` dự phòng).
-4. **Tải lại xác nhận bền vững & tách biệt phân hệ Hiền:** Tải lại (reload) `/requests`, `/requests/[id]/applications` (Learner) và `/applications` (Tutor 1 & Tutor 2) để xác nhận trạng thái đã lưu thật trên DB và chưa tự mở khóa liên hệ riêng tư hay giao lớp. Việc **báo lịch (`UC-17a` `/bookings/*`)** và **thanh toán (`UC-18` `/transactions/*`)** sau bước chọn thuộc module của Hiền, không gộp vào lượt nghiệm thu Tuition này.
+1. **Learner Posts Class (`UC-14`):** Sign in with the provisioned Learner account (active `Người học` mode), open `/requests/new`, and submit a request titled `[TEST-PR84] ...` with `price_unit = "session"`, uniform `session_minutes`, an official schedule (`fixed` or `flexible`), and a private `full_address`. Verify the request renders in `/requests` with full private details, while `/classes` and `/classes/[id]` expose zero `full_address`, `user_id`, or phone/email PII.
+2. **Two Verified Tutors Apply (`UC-15`):** Sign in sequentially as **Tutor 1** and **Tutor 2** (active `Gia sư` mode), open the `[TEST-PR84]` class on `/classes/[id]`, and submit valid applications matching unit `'session'`; verify both appear in each Tutor's `/applications` list with status `Đang chờ`.
+3. **Learner Reviews Queue & Selects One Candidate (`UC-16`):** Return to the Learner session at `/requests/[id]/applications`, confirm ownership isolation (Guests and other users/Tutors are denied access; candidate profile links show public fields only), select **Tutor 1** (`selected`), and verify **Tutor 2** remains `Đang chờ` (`pending` reserve).
+4. **Reload Persistence & Downstream Boundary Verification:** Hard-reload `/requests`, `/requests/[id]/applications` (Learner), and `/applications` (Tutor 1 & Tutor 2) to confirm database persistence and verify that neither private contact release nor official class assignment occurred prematurely. Schedule reporting (`UC-17a` `/bookings/*`) and payment checkout (`UC-18` `/transactions/*`) belong to Hiền's modules and remain excluded from this Tuition acceptance run.

@@ -1,6 +1,6 @@
-# Data Model: Tuition Request & Tutor Search (`005-tuition-request-search`)
+# Data Model: Tuition Request & Tutor Search (`003-tuition-requests`)
 
-**Branch**: `feat/pa4-tuition-vo-clean` (base `origin/main` `eae10c3`)  
+**Branch**: `feat/pa4-tuition-vo-clean` (integrated with `origin/main`)  
 **Principle**: Do NOT create feature-local DDL migrations or modify shared schema in this phase. All entities below map to existing Supabase tables/views/RPCs or clearly separated pending owner contracts.
 
 ---
@@ -60,7 +60,7 @@ accounts.id (account_id)
      - `flexible`: `sessions_per_week` equals intended weekly sessions (selectable availability windows are NEVER counted as payable sessions).
      - Matches `tuition_monthly_estimate(p_request)` SQL logic (`when r.price_unit = 'session' then r.budget * 4 * r.sessions_per_week`).
    - **For legacy `price_unit = 'hour'`**: Preserve existing DB `tuition_monthly_estimate(p_request)` output and display strictly alongside `₫/giờ` without unit mixing.
-   - **Labeling rule**: Always render `four_week_estimate_vnd` explicitly as **ước tính 4 tuần** (*không phải hóa đơn tháng thực tế*), alongside both `Học phí/buổi` and `Thời lượng/buổi`.
+   - **Labeling rule**: Always render `four_week_estimate_vnd` explicitly as **“Ước tính 4 tuần (không phải hóa đơn tháng thực tế)”** (4-week estimate, not an actual monthly invoice), alongside both `Học phí/buổi` and `Thời lượng/buổi`.
 
 5. **Chronological Migration, SQL / RPC Gap Audit & Hiển's Pending DB PR (`20261116090000` .. `20261201090000`)**:
    - **Hardened across subsequent migrations (`20261128090000` .. `20261201090000`)**: `slots_read` enforces `(not r.needs_spec_review and r.status in ('available', 'in_trial'))`; `applications_insert` enforces `not needs_spec_review and recruitment_paused_at is null`; `select_tuition_candidate` blocks candidate selection when `recruitment_paused_at is not null`; `record_tuition_application_result` closes reserve applications cleanly on assignment while preserving reopening; `get_released_engagement_contact()` hides learner PII once an engagement is `'cancelled'`; `20261129100000` adds `approved_gender`; `20261130100000` removes `hourly_rate_vnd` from `public.public_tutors`.

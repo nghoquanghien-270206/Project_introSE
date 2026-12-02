@@ -282,7 +282,7 @@ function ApplicationsListBody() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm">
                   <div>
-                    <span className="text-xs text-muted block">
+                    <span className="text-sm font-bold text-muted block">
                       {cls.price_unit === "session"
                         ? "Học phí lớp (theo buổi)"
                         : "Học phí lớp (lớp cũ theo giờ)"}
@@ -292,13 +292,13 @@ function ApplicationsListBody() {
                     </strong>
                   </div>
                   <div>
-                    <span className="text-xs text-muted block">Thời lượng &amp; số buổi</span>
+                    <span className="text-sm font-bold text-muted block">Thời lượng &amp; số buổi</span>
                     <strong className="text-ink">
                       {cls.sessions_per_week} buổi/tuần · {formatDurationMinutes(cls.session_minutes)}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-xs text-muted block">Giá bạn đề xuất</span>
+                    <span className="text-sm font-bold text-muted block">Giá bạn đề xuất</span>
                     <strong className="text-ink">
                       {item.proposed_rate !== null && item.proposed_rate_unit
                         ? formatTuitionRate(item.proposed_rate, item.proposed_rate_unit)
@@ -308,13 +308,13 @@ function ApplicationsListBody() {
                 </div>
 
                 {cls.recruitment_paused && (
-                  <p className="text-xs font-medium text-[#805400]">
+                  <p className="text-sm font-bold text-[#805400]">
                     Lớp học này hiện đang tạm dừng tuyển gia sư.
                   </p>
                 )}
 
                 {cls.four_week_estimate_vnd !== null && (
-                  <p className="text-xs text-muted">
+                  <p className="text-sm text-muted">
                     {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}
                     <strong className="text-ink">{formatVnd(cls.four_week_estimate_vnd)}</strong>
                   </p>
@@ -342,7 +342,7 @@ function ApplicationsListBody() {
 
                 {item.status === "selected" && (
                   <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 space-y-2 text-sm text-[#21573f]">
-                    <p className="font-semibold">
+                    <p className="font-bold">
                       Người học đã chọn bạn. Lớp chưa được giao; các bước thông báo lịch học và thanh toán phí kết nối được xử lý tại phân hệ Thanh toán / Insurance.
                     </p>
                     {item.engagement_id && (
@@ -368,7 +368,7 @@ function ApplicationsListBody() {
                         Thanh toán
                       </button>
                     </div>
-                    <p id={handoffDescId} className="text-xs">
+                    <p id={handoffDescId} className="text-sm">
                       Hai thao tác này thuộc phân hệ Thanh toán &amp; Quản lý lịch học thử (chỉ bàn giao, chưa tích hợp trong phân hệ Tuition).
                     </p>
                   </div>

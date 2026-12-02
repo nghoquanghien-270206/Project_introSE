@@ -187,6 +187,21 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     const signInLink = screen.getByRole("link", { name: "Đăng nhập để ứng tuyển" });
     expect(signInLink.getAttribute("href")).toBe("/sign-in?next=%2Fclasses%2Fcls-session");
 
+    // 1b. Clicking "Ứng tuyển nhận lớp" as Guest opens shared SignInRequired modal with return path
+    await user.click(screen.getByRole("button", { name: "Ứng tuyển nhận lớp" }));
+    expect(screen.getByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeInTheDocument();
+    expect(screen.getByText("Bạn cần đăng nhập để ứng tuyển lớp học.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+      "href",
+      "/sign-in?next=%2Fclasses%2Fcls-session",
+    );
+    expect(screen.getByRole("link", { name: "Tạo tài khoản" })).toHaveAttribute(
+      "href",
+      "/register?next=%2Fclasses%2Fcls-session",
+    );
+    await user.click(screen.getByRole("button", { name: "Quay lại" }));
+    expect(screen.queryByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeNull();
+
     // 2. Signed-in Learner view -> role guard blocks Apply & shows mode prompt
     authState.user = { id: "learner-1", email: "learner@test.local" };
     authState.profile = {
