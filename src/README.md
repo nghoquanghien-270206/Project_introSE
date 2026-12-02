@@ -7,8 +7,9 @@ This directory contains the production codebase and the Spec Kit development gov
 ## 1. Production Codebase Structure
 
 The application follows a decoupled multi-tier architecture:
-- `frontend/`: Next.js 15 web application (React, Tailwind CSS, shadcn/ui) for learners, tutors, and administrative portals.
-- `backend/`: Python FastAPI RESTful API server handling business logic, VietQR payment webhooks, database orchestration, and Google Gemini Pro AI service integrations.
+- `frontend/`: Next.js 15 web application (React 19, TypeScript, Tailwind CSS) for learners, tutors, and administrative portals.
+- `backend/`: Python FastAPI RESTful API server handling business logic, VietQR/SePay payment reconciliation, Supabase PostgREST/RPC orchestration, Google Gemini API integrations, and transactional email delivery.
+- `supabase/migrations/`: Ordered SQL migrations defining the shared Supabase PostgreSQL schema, RLS policies, RPCs, and Storage buckets (see [src/supabase/migrations/README.md](supabase/migrations/README.md) for the authoritative execution order).
 
 *(Note: Application code is implemented incrementally across Sprints PA3–PA5 using the Spec Kit workflow).*
 
@@ -40,21 +41,21 @@ Spec Kit is initialized directly within `src/` (`init-options.json`: `--here`) w
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | Next.js 15, React, Tailwind CSS and shadcn/ui. |
+| `frontend/` | Next.js 15, React 19, TypeScript, and Tailwind CSS. |
 | `backend/` | Python FastAPI REST API and business logic. |
-| `supabase/migrations/` | Ordered changes to the Supabase PostgreSQL schema, access policies and storage configuration. |
+| `supabase/migrations/` | Ordered changes to the Supabase PostgreSQL schema, access policies, RPCs, and Storage buckets (see [supabase/migrations/README.md](supabase/migrations/README.md)). |
 | `specs/<feature>/` | Feature-level Spec Kit specifications, plans and tasks. |
 | `.specify/` | Shared Spec Kit templates, scripts and constitution. |
 
-Copy [the frontend example](frontend/.env.example) to `frontend/.env.local` and [the backend example](backend/.env.example) to `backend/.env`. Fill in the backend values for the development Supabase project. Commit only the example files. Use deployment environment settings for deployed values.
+Copy [the frontend example](frontend/.env.example) to `frontend/.env.local` and [the backend example](backend/.env.example) to `backend/.env`. Fill in the values for the shared Supabase development project (`tutorbridge-pa3-dev`). Commit only the example files. Use Vercel Environment Variables for staging/deployed values.
 
-The local defaults assume the browser calls FastAPI directly. Next.js exposes `NEXT_PUBLIC_API_BASE_URL` to the browser. When implementing CORS, FastAPI should allow the exact origin configured in `FRONTEND_ORIGIN`. The backend startup will need to load its environment settings when the application is scaffolded.
+The local defaults assume the browser calls FastAPI directly using `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000`). FastAPI enforces an explicit CORS allowlist configured via `FRONTEND_ORIGIN` (defaulting locally to `http://localhost:3000` and `http://127.0.0.1:3000`, with wildcards forbidden).
 
-FastAPI owns the Supabase data client for application reads and writes, including PostgreSQL and Storage. Use the publishable key, or the legacy anon key if needed, together with the user's token so Supabase can apply RLS. The optional legacy service-role key bypasses RLS. Keep it server-side and use it only for privileged operations after FastAPI verifies the caller's administrative permission. Auth SDK placement and session handling are decisions for the Authentication plan.
+**Supabase Access Boundary:** Frontend Next.js handles Supabase Auth (`@supabase/ssr` & `@supabase/supabase-js`), direct Storage uploads to `avatars` and `insurance-evidence` under `{auth.uid()}/%`, SSR middleware checks (`profiles.is_admin`), and resilient `AuthContext` fallback reads/role updates protected by RLS. FastAPI validates caller Bearer JWTs via Supabase Auth, executes User-JWT PostgREST/RPC operations under RLS, and isolates `SUPABASE_SERVICE_ROLE_KEY` strictly inside `backend/services/privileged_supabase.py` for inbound payment webhooks, deadline/email workers, and short-lived private-evidence signed URLs.
 
-## 5. PA3 SQL Migration Workflow
+## 5. Shared SQL Migration Workflow
 
-**Author** Nguyễn Hồ Quang Hiển · **Reviewer** pending · **Editor** Nguyễn Hồ Quang Hiển
+**Author** Nguyễn Hồ Quang Hiển · **Reviewer** Ức Nguyễn Anh Võ · **Editor** Nguyễn Hồ Quang Hiển
 
 | Owner | Schema area |
 | --- | --- |
