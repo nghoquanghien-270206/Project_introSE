@@ -31,8 +31,7 @@ import {
   type MyTutorProfileResponse,
   type TeachingFormat,
 } from "@/lib/tutors/types";
-import { Dialog } from "@/components/ui/Dialog";
-import { Calendar, Edit3, ExternalLink, FilePlus2, RotateCcw, Sparkles } from "lucide-react";
+import { Edit3, ExternalLink, FilePlus2, RotateCcw, Sparkles } from "lucide-react";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
 import { CredentialUploader, type UploadedFileItem } from "./CredentialUploader";
 import { StatusBadge, TutorSkeleton } from "./StatusBadge";
@@ -70,6 +69,7 @@ export function TutorProfileWorkspace() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [editStep, setEditStep] = useState<1 | 2 | 3>(1);
   const [editor, setEditor] = useState<ProfileEditorState | null>(null);
   const [dirty, setDirty] = useState(false);
   const [newFiles, setNewFiles] = useState<UploadedFileItem[]>([]);
@@ -161,7 +161,51 @@ export function TutorProfileWorkspace() {
     setFieldErrors({});
     setSaveBanner(null);
     setDirty(false);
+    setEditStep(1);
     setEditing(true);
+  }
+
+  function getInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "GS";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+
+  function validateStep(step: 1 | 2): boolean {
+    if (!editor) return false;
+    const errs: Record<string, string> = {};
+    if (step === 1) {
+      if (editor.teaching_formats.length === 0) {
+        errs.teaching_formats = "Vui lòng chọn ít nhất một hình thức dạy.";
+      }
+      if (editor.teaching_formats.includes("in_person") && editor.teaching_areas.length === 0) {
+        errs.teaching_areas = "Vui lòng chọn ít nhất một khu vực khi dạy trực tiếp.";
+      }
+      if (editor.proposed_subjects.length === 0) {
+        errs.proposed_subjects = "Vui lòng chọn ít nhất một môn giảng dạy.";
+      }
+      if (editor.proposed_grade_levels.length === 0) {
+        errs.proposed_grade_levels = "Vui lòng chọn ít nhất một khối lớp.";
+      }
+    } else {
+      if (editor.proposed_bio.trim().length < 10) {
+        errs.proposed_bio = "Phần giới thiệu cần ít nhất 10 ký tự.";
+      }
+      if (editor.proposed_teaching_methods.trim().length < 10) {
+        errs.proposed_teaching_methods = "Phương pháp giảng dạy cần ít nhất 10 ký tự.";
+      }
+      if (editor.proposed_applicant_group === "professional" && editor.proposed_has_experience) {
+        if (!editor.proposed_experience_workplace.trim()) {
+          errs.proposed_experience_workplace = "Vui lòng nhập nơi giảng dạy.";
+        }
+        if (!editor.proposed_experience_period.trim()) {
+          errs.proposed_experience_period = "Vui lòng nhập thời gian giảng dạy.";
+        }
+      }
+    }
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
   }
 
   const newlyAddedSubjects = useMemo(() => {
@@ -435,44 +479,25 @@ export function TutorProfileWorkspace() {
   }
 
   return (
-    <div className="mx-auto max-w-[880px] space-y-6 tutor-view-fade">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto max-w-[1152px] space-y-6 tutor-view-fade">
+      {/* Page Banner aligned with UC-10 prototype */}
+      <section className="rounded-2xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
-              Hồ sơ gia sư
-            </h1>
-            <StatusBadge tone="approved" label="Đã xác minh" />
-          </div>
+          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+            Hồ sơ gia sư
+          </h1>
           <p className="text-[14px] text-[var(--muted)] mt-1">
-            Quản lý thông tin giảng dạy công khai và các đề xuất chuyên môn chờ quản trị viên xét duyệt.
+            Thông tin giảng dạy được hiển thị với người học.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Link href="/tutors/schedule" className="shared-button secondary tutor-btn-press">
-            <Calendar size={16} aria-hidden="true" />
-            Xem lịch dạy
-          </Link>
-          {mode === "tutor" && (
-            <button
-              type="button"
-              data-feature-slot="ai-tutor-cv"
-              onClick={() => router.push("/tutor/ai-cv")}
-              className="shared-button secondary tutor-btn-press"
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              Tạo CV bằng AI
-            </button>
-          )}
-          {!editing && mode === "tutor" && (
-            <button type="button" onClick={openEditor} className="shared-button tutor-btn-press">
-              <Edit3 size={16} aria-hidden="true" />
-              Chỉnh sửa hồ sơ
-            </button>
-          )}
-        </div>
-      </div>
+        {!editing && mode === "tutor" && (
+          <button type="button" onClick={openEditor} className="shared-button tutor-btn-press">
+            <Edit3 size={16} aria-hidden="true" />
+            Chỉnh sửa hồ sơ
+          </button>
+        )}
+      </section>
 
       {mode !== "tutor" && (
         <div className="rounded-2xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 text-[14px] text-[var(--ink)]">
@@ -508,20 +533,8 @@ export function TutorProfileWorkspace() {
         </div>
       )}
 
-      {/* Read-only account identity notice (never edit display_name or avatar in UC-10) */}
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[12px] text-[var(--muted)]">Tên hiển thị công khai (từ tài khoản)</p>
-          <p className="text-[18px] font-bold text-[var(--ink)]">{data.display_name || "Gia sư TutorBridge"}</p>
-        </div>
-        <Link href="/account/settings" className="shared-button secondary tutor-btn-press">
-          <ExternalLink size={16} aria-hidden="true" />
-          Đổi tên hoặc ảnh đại diện tại Cài đặt tài khoản
-        </Link>
-      </div>
-
       {!editing ? (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {pendingRev && (
             <div className="rounded-2xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -536,43 +549,167 @@ export function TutorProfileWorkspace() {
             </div>
           )}
 
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
-            <div>
-              <span className="text-[12px] font-bold text-[var(--accent)]">
+          {/* Two-Column Prototype Layout: Profile Identity Card + Stacked Teaching Cards */}
+          <div className="grid gap-6 lg:grid-cols-[290px_1fr] items-start">
+            <aside className="rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-6 text-center space-y-3 shadow-sm">
+              {data.avatar_url ? (
+                <img
+                  src={data.avatar_url}
+                  alt={data.display_name || "Ảnh đại diện gia sư"}
+                  className="mx-auto h-20 w-20 rounded-full object-cover border border-[var(--line)]"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--soft)] text-[22px] font-bold text-[var(--accent)]"
+                >
+                  {getInitials(data.display_name || "Gia sư")}
+                </div>
+              )}
+
+              <div>
+                <p className="text-[12px] text-[var(--muted)]">Tên tài khoản</p>
+                <h2 className="text-[20px] font-bold text-[var(--ink)] mt-0.5">
+                  {data.display_name || "Gia sư TutorBridge"}
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <StatusBadge tone="approved" label="Đã xác minh" />
+              </div>
+
+              <p className="text-[14px] text-[var(--muted)]">
                 {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]}
-              </span>
-              <h2 className="text-[20px] font-bold text-[var(--ink)]">{prof.approved_institution}</h2>
-            </div>
+              </p>
+              <p className="text-[12px] text-[var(--muted)]">
+                {prof.is_public ? "Đang công khai trên danh sách" : "Đang tạm ẩn khỏi danh sách"}
+              </p>
 
-            <div className="grid gap-3 sm:grid-cols-2 text-[14px]">
-              <p><strong>Trạng thái hiển thị:</strong> {prof.is_public ? "Đang công khai" : "Đang tạm ẩn"}</p>
-              <p><strong>Giới tính:</strong> {formatGenderLabel(prof.approved_gender)}</p>
-              <p><strong>Hình thức:</strong> {prof.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}</p>
-              <p>
-                <strong>Khu vực dạy:</strong>{" "}
-                {prof.teaching_formats.includes("in_person")
-                  ? prof.teaching_areas.join(", ")
-                  : "Không áp dụng (chỉ dạy trực tuyến)"}
-              </p>
-              <p><strong>Môn dạy đã duyệt:</strong> {prof.approved_subjects.join(", ")}</p>
-              <p className="sm:col-span-2">
-                <strong>Khối lớp:</strong>{" "}
-                {prof.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
-              </p>
-            </div>
+              {mode === "tutor" && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    data-feature-slot="ai-tutor-cv"
+                    onClick={() => router.push("/tutor/ai-cv")}
+                    className="shared-button secondary tutor-btn-press w-full justify-center"
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    Tạo CV bằng AI
+                  </button>
+                </div>
+              )}
 
-            <div className="space-y-2 border-t border-[var(--line)] pt-4 text-[14px]">
-              <p><strong>Giới thiệu:</strong> {prof.approved_bio}</p>
-              <p><strong>Phương pháp giảng dạy:</strong> {prof.approved_teaching_methods}</p>
-              {prof.approved_strengths && <p><strong>Điểm mạnh:</strong> {prof.approved_strengths}</p>}
-              <p>
-                <strong>Kinh nghiệm giảng dạy:</strong>{" "}
-                {prof.approved_has_experience
-                  ? `${prof.approved_experience_workplace} (${prof.approved_experience_period})`
-                  : "Chưa kê khai kinh nghiệm giảng dạy"}
-              </p>
+              <div className="pt-2 border-t border-[var(--line)]">
+                <Link
+                  href="/account/settings"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--accent)] hover:underline"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  Cài đặt tài khoản
+                </Link>
+              </div>
+            </aside>
+
+            <div className="space-y-5">
+              <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+                <div>
+                  <h2 className="text-[20px] font-bold text-[var(--ink)]">Giới thiệu</h2>
+                  <p className="text-[16px] text-[var(--ink)] mt-2 whitespace-pre-line">
+                    {prof.approved_bio}
+                  </p>
+                </div>
+
+                <div className="border-t border-[var(--line)] pt-4 space-y-3">
+                  <h2 className="text-[20px] font-bold text-[var(--ink)]">Môn học và cấp học</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {prof.approved_subjects.map((subject) => (
+                      <span
+                        key={subject}
+                        className="inline-flex items-center rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-[14px] font-bold text-[var(--ink)]"
+                      >
+                        {subject}
+                      </span>
+                    ))}
+                  </div>
+
+                  <dl className="grid gap-3 sm:grid-cols-2 pt-2 text-[14px]">
+                    <div className="rounded-xl bg-[var(--paper)] p-3">
+                      <dt className="text-[12px] font-bold text-[var(--muted)]">Cấp học</dt>
+                      <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
+                        {prof.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[var(--paper)] p-3">
+                      <dt className="text-[12px] font-bold text-[var(--muted)]">Hình thức dạy</dt>
+                      <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
+                        {prof.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[var(--paper)] p-3">
+                      <dt className="text-[12px] font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
+                      <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
+                        {prof.teaching_formats.includes("in_person")
+                          ? prof.teaching_areas.join(", ")
+                          : "Không áp dụng"}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[var(--paper)] p-3">
+                      <dt className="text-[12px] font-bold text-[var(--muted)]">Giới tính</dt>
+                      <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
+                        {formatGenderLabel(prof.approved_gender)}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-2 shadow-sm">
+                <h2 className="text-[20px] font-bold text-[var(--ink)]">Kinh nghiệm giảng dạy</h2>
+                {prof.approved_has_experience ? (
+                  <div className="space-y-1 text-[15px] text-[var(--ink)]">
+                    <p className="font-bold">
+                      {prof.approved_experience_workplace}
+                      {prof.approved_experience_period ? ` · ${prof.approved_experience_period}` : ""}
+                    </p>
+                    {prof.approved_experience_summary && (
+                      <p className="text-[var(--muted)] whitespace-pre-line">
+                        {prof.approved_experience_summary}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[15px] text-[var(--muted)]">Chưa kê khai kinh nghiệm giảng dạy</p>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3 shadow-sm">
+                <h2 className="text-[20px] font-bold text-[var(--ink)]">Phương pháp và điểm mạnh</h2>
+                <dl className="grid gap-4 sm:grid-cols-2 text-[14px]">
+                  <div>
+                    <dt className="text-[12px] font-bold text-[var(--muted)]">Phương pháp</dt>
+                    <dd className="text-[15px] text-[var(--ink)] mt-1 whitespace-pre-line">
+                      {prof.approved_teaching_methods}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[12px] font-bold text-[var(--muted)]">Điểm mạnh</dt>
+                    <dd className="text-[15px] text-[var(--ink)] mt-1 whitespace-pre-line">
+                      {prof.approved_strengths || "Chưa bổ sung"}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
             </div>
-          </section>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <Link href="/tutors/register" className="shared-button secondary tutor-btn-press">
+              Cập nhật giấy tờ xác minh
+            </Link>
+            <Link href="/verification-status" className="shared-button secondary tutor-btn-press">
+              Trạng thái xác minh
+            </Link>
+          </div>
 
           {/* Supplement new-subject evidence on existing pending revision */}
           {pendingRev && mode === "tutor" && (
@@ -608,344 +745,556 @@ export function TutorProfileWorkspace() {
           )}
         </div>
       ) : editor ? (
-        <section className="tutor-step-enter rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
+        <section className="mx-auto max-w-[720px] tutor-step-enter rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
+            <div>
+              <h2 className="text-[20px] font-bold text-[var(--ink)]">Chỉnh sửa hồ sơ</h2>
+              <p className="text-[13px] text-[var(--muted)]">
+                Bước {editStep}/3 ·{" "}
+                {editStep === 1
+                  ? "Môn học và hình thức"
+                  : editStep === 2
+                    ? "Giới thiệu và kinh nghiệm"
+                    : "Kiểm tra và lưu"}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 text-[13px] font-bold">
+              {([1, 2, 3] as const).map((s) => (
+                <span
+                  key={s}
+                  className={`rounded-full px-3 py-1 ${
+                    editStep === s
+                      ? "bg-[var(--accent)] text-white"
+                      : editStep > s
+                        ? "bg-[var(--soft)] text-[var(--accent)]"
+                        : "bg-[var(--paper)] text-[var(--muted)]"
+                  }`}
+                >
+                  {s}/3
+                </span>
+              ))}
+            </div>
+          </div>
+
           {pendingRev && (
             <div className="rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-3.5 text-[14px] font-bold text-[var(--ink)]">
               Bạn đang chỉnh tiếp bản chờ duyệt (Phiên bản #{pendingRev.review_version})
             </div>
           )}
 
-          <div className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4">
-            <h2 className="text-[18px] font-bold text-[var(--ink)]">
-              Thông tin áp dụng ngay sau khi lưu
-            </h2>
+          {editStep === 1 && (
+            <div className="space-y-5">
+              <div className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <h3 className="text-[16px] font-bold text-[var(--ink)]">
+                  Thông tin áp dụng ngay sau khi lưu
+                </h3>
 
-            <label className="flex min-h-[44px] items-center gap-3 text-[14px] font-bold cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editor.is_public}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, is_public: e.target.checked });
-                }}
-                className="h-5 w-5 accent-[var(--accent)]"
-              />
-              Hiển thị công khai hồ sơ trên danh sách tìm gia sư
-            </label>
+                <label className="flex min-h-[44px] items-center gap-3 text-[14px] font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editor.is_public}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setEditor({ ...editor, is_public: e.target.checked });
+                    }}
+                    className="h-5 w-5 accent-[var(--accent)]"
+                  />
+                  Hiển thị công khai hồ sơ trên danh sách tìm gia sư
+                </label>
 
-            <div className="space-y-2">
-              <span className="block text-[14px] font-bold">Hình thức dạy</span>
-              <div className="flex flex-wrap gap-2">
-                {(["online", "in_person"] as TeachingFormat[]).map((fmt) => {
-                  const selected = editor.teaching_formats.includes(fmt);
-                  return (
+                <div className="space-y-2">
+                  <span className="block text-[14px] font-bold">Hình thức dạy</span>
+                  <div className="flex flex-wrap gap-2">
+                    {(["online", "in_person"] as TeachingFormat[]).map((fmt) => {
+                      const selected = editor.teaching_formats.includes(fmt);
+                      return (
+                        <button
+                          key={fmt}
+                          type="button"
+                          onClick={() => {
+                            setDirty(true);
+                            const nextFormats = selected
+                              ? editor.teaching_formats.filter((f) => f !== fmt)
+                              : [...editor.teaching_formats, fmt];
+                            const hasInPerson = nextFormats.includes("in_person");
+                            setEditor({
+                              ...editor,
+                              teaching_formats: nextFormats,
+                              draft_teaching_areas:
+                                !hasInPerson && editor.teaching_areas.length > 0
+                                  ? editor.teaching_areas
+                                  : editor.draft_teaching_areas,
+                              teaching_areas: hasInPerson
+                                ? editor.teaching_areas.length > 0
+                                  ? editor.teaching_areas
+                                  : editor.draft_teaching_areas
+                                : [],
+                            });
+                          }}
+                          className={`min-h-[44px] rounded-xl border px-3.5 text-[14px] font-bold ${
+                            selected
+                              ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
+                              : "border-[var(--line)] bg-[var(--surface)]"
+                          }`}
+                        >
+                          {TEACHING_FORMAT_LABELS[fmt]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.teaching_formats && (
+                    <p role="alert" className="text-[14px] text-[var(--error)]">
+                      {fieldErrors.teaching_formats}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] font-bold">Khu vực giảng dạy</span>
+                    {!editor.teaching_formats.includes("in_person") && (
+                      <span className="text-[12px] text-[var(--muted)]">Không áp dụng</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {COMMON_TEACHING_AREAS.map((area) => {
+                      const hasInPerson = editor.teaching_formats.includes("in_person");
+                      const selected = hasInPerson
+                        ? editor.teaching_areas.includes(area)
+                        : editor.draft_teaching_areas.includes(area);
+                      return (
+                        <button
+                          key={area}
+                          type="button"
+                          disabled={!hasInPerson}
+                          onClick={() => {
+                            setDirty(true);
+                            const next = editor.teaching_areas.includes(area)
+                              ? editor.teaching_areas.filter((a) => a !== area)
+                              : [...editor.teaching_areas, area];
+                            setEditor({ ...editor, teaching_areas: next });
+                          }}
+                          className={`min-h-[44px] rounded-full border px-3 text-[14px] ${
+                            selected
+                              ? "border-[var(--accent)] bg-[var(--soft)] font-bold text-[var(--accent)]"
+                              : "border-[var(--line)] bg-[var(--surface)]"
+                          } ${!hasInPerson ? "opacity-50" : ""}`}
+                        >
+                          {area}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.teaching_areas && (
+                    <p role="alert" className="text-[14px] text-[var(--error)]">
+                      {fieldErrors.teaching_areas}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-[16px] font-bold text-[var(--ink)]">
+                  Môn học, khối lớp và giới tính (chờ duyệt khi thay đổi)
+                </h3>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="profile_proposed_gender" className="block text-[14px] font-bold">
+                    Giới tính công khai
+                  </label>
+                  <select
+                    id="profile_proposed_gender"
+                    value={editor.proposed_gender}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setEditor({ ...editor, proposed_gender: e.target.value as GenderOption | "" });
+                    }}
+                    className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
+                  >
+                    {!prof.approved_gender && !pendingRev?.proposed_gender && (
+                      <option value="">Chưa cung cấp</option>
+                    )}
+                    {(Object.keys(GENDER_LABELS) as GenderOption[]).map((key) => (
+                      <option key={key} value={key}>
+                        {GENDER_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-[14px] font-bold">Môn nhận dạy</span>
+                  <div className="flex flex-wrap gap-2">
+                    {COMMON_SUBJECT_OPTIONS.map((subj) => {
+                      const selected = editor.proposed_subjects.includes(subj);
+                      return (
+                        <button
+                          key={subj}
+                          type="button"
+                          onClick={() => {
+                            setDirty(true);
+                            const next = selected
+                              ? editor.proposed_subjects.filter((s) => s !== subj)
+                              : [...editor.proposed_subjects, subj];
+                            setEditor({ ...editor, proposed_subjects: next });
+                          }}
+                          className={`min-h-[44px] rounded-full border px-3.5 text-[14px] font-bold ${
+                            selected
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                              : "border-[var(--line)] bg-[var(--surface)]"
+                          }`}
+                        >
+                          {subj}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={editor.custom_subject}
+                      onChange={(e) => setEditor({ ...editor, custom_subject: e.target.value })}
+                      placeholder="Thêm môn dạy khác"
+                      className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--line)] px-3 text-[16px]"
+                    />
                     <button
-                      key={fmt}
                       type="button"
                       onClick={() => {
+                        const trimmed = editor.custom_subject.trim();
+                        if (!trimmed) return;
                         setDirty(true);
-                        const nextFormats = selected
-                          ? editor.teaching_formats.filter((f) => f !== fmt)
-                          : [...editor.teaching_formats, fmt];
-                        const hasInPerson = nextFormats.includes("in_person");
                         setEditor({
                           ...editor,
-                          teaching_formats: nextFormats,
-                          draft_teaching_areas:
-                            !hasInPerson && editor.teaching_areas.length > 0
-                              ? editor.teaching_areas
-                              : editor.draft_teaching_areas,
-                          teaching_areas: hasInPerson
-                            ? editor.teaching_areas.length > 0
-                              ? editor.teaching_areas
-                              : editor.draft_teaching_areas
-                            : [],
+                          proposed_subjects: editor.proposed_subjects.includes(trimmed)
+                            ? editor.proposed_subjects
+                            : [...editor.proposed_subjects, trimmed],
+                          custom_subject: "",
                         });
                       }}
-                      className={`min-h-[44px] rounded-xl border px-3.5 text-[14px] font-bold ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
-                          : "border-[var(--line)] bg-[var(--surface)]"
-                      }`}
+                      className="shared-button secondary tutor-btn-press"
                     >
-                      {TEACHING_FORMAT_LABELS[fmt]}
+                      Thêm
                     </button>
-                  );
-                })}
-              </div>
-              {fieldErrors.teaching_formats && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.teaching_formats}
-                </p>
-              )}
-            </div>
+                  </div>
+                  {fieldErrors.proposed_subjects && (
+                    <p role="alert" className="text-[14px] text-[var(--error)]">
+                      {fieldErrors.proposed_subjects}
+                    </p>
+                  )}
+                </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] font-bold">Khu vực dạy trực tiếp</span>
-                {!editor.teaching_formats.includes("in_person") && (
-                  <span className="text-[12px] text-[var(--muted)]">Không áp dụng</span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {COMMON_TEACHING_AREAS.map((area) => {
-                  const hasInPerson = editor.teaching_formats.includes("in_person");
-                  const selected = hasInPerson
-                    ? editor.teaching_areas.includes(area)
-                    : editor.draft_teaching_areas.includes(area);
-                  return (
-                    <button
-                      key={area}
-                      type="button"
-                      disabled={!hasInPerson}
-                      onClick={() => {
+                {newlyAddedSubjects.length > 0 && (
+                  <div className="tutor-item-enter">
+                    <CredentialUploader
+                      category="new_subject_proof"
+                      label={`Minh chứng cho môn mới (${newlyAddedSubjects.join(", ")})`}
+                      files={newFiles}
+                      uploadOperationId={uploadOpId}
+                      targetSubjects={newlyAddedSubjects}
+                      onAddFile={(item) => {
                         setDirty(true);
-                        const next = editor.teaching_areas.includes(area)
-                          ? editor.teaching_areas.filter((a) => a !== area)
-                          : [...editor.teaching_areas, area];
-                        setEditor({ ...editor, teaching_areas: next });
+                        setNewFiles((prev) => [...prev, item]);
                       }}
-                      className={`min-h-[44px] rounded-full border px-3 text-[14px] ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--soft)] font-bold text-[var(--accent)]"
-                          : "border-[var(--line)] bg-[var(--surface)]"
-                      } ${!hasInPerson ? "opacity-50" : ""}`}
-                    >
-                      {area}
-                    </button>
-                  );
-                })}
-              </div>
-              {fieldErrors.teaching_areas && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.teaching_areas}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <h2 className="text-[18px] font-bold text-[var(--ink)]">
-              Thông tin chuyên môn cần quản trị viên xét duyệt
-            </h2>
-
-            <div className="space-y-1.5">
-              <label htmlFor="profile_proposed_gender" className="block text-[14px] font-bold">
-                Giới tính công khai
-              </label>
-              <select
-                id="profile_proposed_gender"
-                value={editor.proposed_gender}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, proposed_gender: e.target.value as GenderOption | "" });
-                }}
-                className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
-              >
-                {!prof.approved_gender && !pendingRev?.proposed_gender && (
-                  <option value="">Chưa cung cấp</option>
-                )}
-                {(Object.keys(GENDER_LABELS) as GenderOption[]).map((key) => (
-                  <option key={key} value={key}>
-                    {GENDER_LABELS[key]}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <span className="block text-[14px] font-bold">Môn nhận dạy</span>
-              <div className="flex flex-wrap gap-2">
-                {COMMON_SUBJECT_OPTIONS.map((subj) => {
-                  const selected = editor.proposed_subjects.includes(subj);
-                  return (
-                    <button
-                      key={subj}
-                      type="button"
-                      onClick={() => {
+                      onRemoveFile={(idx) => {
                         setDirty(true);
-                        const next = selected
-                          ? editor.proposed_subjects.filter((s) => s !== subj)
-                          : [...editor.proposed_subjects, subj];
-                        setEditor({ ...editor, proposed_subjects: next });
+                        setNewFiles((prev) => prev.filter((_, i) => i !== idx));
                       }}
-                      className={`min-h-[44px] rounded-full border px-3.5 text-[14px] font-bold ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                          : "border-[var(--line)] bg-[var(--surface)]"
-                      }`}
-                    >
-                      {subj}
-                    </button>
-                  );
-                })}
+                      onPreview={setPreviewTarget}
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <span className="block text-[14px] font-bold">Khối / cấp học</span>
+                  <div className="flex flex-wrap gap-2">
+                    {GRADE_LEVEL_OPTIONS.map((opt) => {
+                      const selected = editor.proposed_grade_levels.includes(opt.value);
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setDirty(true);
+                            const next = selected
+                              ? editor.proposed_grade_levels.filter((g) => g !== opt.value)
+                              : [...editor.proposed_grade_levels, opt.value];
+                            setEditor({ ...editor, proposed_grade_levels: next });
+                          }}
+                          className={`min-h-[44px] rounded-xl border px-3 text-[14px] font-bold ${
+                            selected
+                              ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
+                              : "border-[var(--line)] bg-[var(--surface)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.proposed_grade_levels && (
+                    <p role="alert" className="text-[14px] text-[var(--error)]">
+                      {fieldErrors.proposed_grade_levels}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={editor.custom_subject}
-                  onChange={(e) => setEditor({ ...editor, custom_subject: e.target.value })}
-                  placeholder="Thêm môn dạy khác"
-                  className="flex-1 min-h-[44px] rounded-[10px] border border-[var(--line)] px-3 text-[16px]"
+            </div>
+          )}
+
+          {editStep === 2 && (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="edit_bio" className="block text-[14px] font-bold">
+                  Giới thiệu bản thân
+                </label>
+                <textarea
+                  id="edit_bio"
+                  rows={3}
+                  value={editor.proposed_bio}
+                  onChange={(e) => {
+                    setDirty(true);
+                    setEditor({ ...editor, proposed_bio: e.target.value });
+                  }}
+                  className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
                 />
+                {fieldErrors.proposed_bio && (
+                  <p role="alert" className="text-[14px] text-[var(--error)]">
+                    {fieldErrors.proposed_bio}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="edit_methods" className="block text-[14px] font-bold">
+                  Phương pháp giảng dạy
+                </label>
+                <textarea
+                  id="edit_methods"
+                  rows={3}
+                  value={editor.proposed_teaching_methods}
+                  onChange={(e) => {
+                    setDirty(true);
+                    setEditor({ ...editor, proposed_teaching_methods: e.target.value });
+                  }}
+                  className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
+                />
+                {fieldErrors.proposed_teaching_methods && (
+                  <p role="alert" className="text-[14px] text-[var(--error)]">
+                    {fieldErrors.proposed_teaching_methods}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="edit_strengths" className="block text-[14px] font-bold">
+                  Điểm mạnh (tùy chọn)
+                </label>
+                <textarea
+                  id="edit_strengths"
+                  rows={2}
+                  value={editor.proposed_strengths}
+                  onChange={(e) => {
+                    setDirty(true);
+                    setEditor({ ...editor, proposed_strengths: e.target.value });
+                  }}
+                  className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
+                />
+              </div>
+
+              <div className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <label className="flex min-h-[44px] items-center gap-3 text-[14px] font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editor.proposed_has_experience}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setEditor({ ...editor, proposed_has_experience: e.target.checked });
+                    }}
+                    className="h-5 w-5 accent-[var(--accent)]"
+                  />
+                  Đã có kinh nghiệm giảng dạy
+                </label>
+
+                {editor.proposed_has_experience && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="edit_workplace" className="block text-[14px] font-bold">
+                        Nơi giảng dạy
+                      </label>
+                      <input
+                        id="edit_workplace"
+                        type="text"
+                        value={editor.proposed_experience_workplace}
+                        onChange={(e) => {
+                          setDirty(true);
+                          setEditor({ ...editor, proposed_experience_workplace: e.target.value });
+                        }}
+                        className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
+                      />
+                      {fieldErrors.proposed_experience_workplace && (
+                        <p role="alert" className="text-[14px] text-[var(--error)]">
+                          {fieldErrors.proposed_experience_workplace}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="edit_period" className="block text-[14px] font-bold">
+                        Thời gian giảng dạy
+                      </label>
+                      <input
+                        id="edit_period"
+                        type="text"
+                        value={editor.proposed_experience_period}
+                        onChange={(e) => {
+                          setDirty(true);
+                          setEditor({ ...editor, proposed_experience_period: e.target.value });
+                        }}
+                        className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[16px]"
+                      />
+                      {fieldErrors.proposed_experience_period && (
+                        <p role="alert" className="text-[14px] text-[var(--error)]">
+                          {fieldErrors.proposed_experience_period}
+                        </p>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <label htmlFor="edit_exp_summary" className="block text-[14px] font-bold">
+                        Mô tả kinh nghiệm (tùy chọn)
+                      </label>
+                      <textarea
+                        id="edit_exp_summary"
+                        rows={2}
+                        value={editor.proposed_experience_summary}
+                        onChange={(e) => {
+                          setDirty(true);
+                          setEditor({ ...editor, proposed_experience_summary: e.target.value });
+                        }}
+                        className="w-full rounded-[10px] border border-[var(--line)] bg-[var(--surface)] p-3 text-[16px]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {editStep === 3 && (
+            <div className="space-y-4">
+              <p className="text-[14px] text-[var(--muted)]">
+                Hình thức và khu vực giảng dạy được áp dụng ngay sau khi lưu; các thông tin chuyên môn khác được lưu vào bản chờ quản trị viên duyệt.
+              </p>
+              <dl className="grid gap-3 sm:grid-cols-2 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-[14px]">
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Môn học</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {editor.proposed_subjects.join(", ")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Cấp học</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {editor.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Hình thức dạy</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {editor.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {editor.teaching_formats.includes("in_person")
+                      ? editor.teaching_areas.join(", ")
+                      : "Không áp dụng"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Giới tính</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {formatGenderLabel((editor.proposed_gender || null) as GenderOption | null)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Kinh nghiệm</dt>
+                  <dd className="font-bold text-[var(--ink)] mt-1">
+                    {editor.proposed_has_experience
+                      ? `${editor.proposed_experience_workplace} (${editor.proposed_experience_period})`
+                      : "Chưa kê khai kinh nghiệm giảng dạy"}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Giới thiệu</dt>
+                  <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">{editor.proposed_bio}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Phương pháp</dt>
+                  <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">
+                    {editor.proposed_teaching_methods}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-bold text-[var(--muted)]">Điểm mạnh</dt>
+                  <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">
+                    {editor.proposed_strengths || "Chưa bổ sung"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+            <div className="flex flex-wrap gap-2">
+              {editStep > 1 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const trimmed = editor.custom_subject.trim();
-                    if (!trimmed) return;
-                    setDirty(true);
-                    setEditor({
-                      ...editor,
-                      proposed_subjects: editor.proposed_subjects.includes(trimmed)
-                        ? editor.proposed_subjects
-                        : [...editor.proposed_subjects, trimmed],
-                      custom_subject: "",
-                    });
-                  }}
+                  disabled={saving}
+                  onClick={() => setEditStep((s) => (s === 3 ? 2 : 1))}
                   className="shared-button secondary tutor-btn-press"
                 >
-                  Thêm
+                  ← Quay lại
                 </button>
-              </div>
-              {fieldErrors.proposed_subjects && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.proposed_subjects}
-                </p>
               )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  if (dirty) {
+                    setDiscardConfirmOpen(true);
+                  } else {
+                    setEditing(false);
+                  }
+                }}
+                className="shared-button secondary tutor-btn-press"
+              >
+                Hủy
+              </button>
             </div>
 
-            {newlyAddedSubjects.length > 0 && (
-              <div className="tutor-item-enter">
-                <CredentialUploader
-                  category="new_subject_proof"
-                  label={`Minh chứng cho môn mới (${newlyAddedSubjects.join(", ")})`}
-                  files={newFiles}
-                  uploadOperationId={uploadOpId}
-                  targetSubjects={newlyAddedSubjects}
-                  onAddFile={(item) => {
-                    setDirty(true);
-                    setNewFiles((prev) => [...prev, item]);
-                  }}
-                  onRemoveFile={(idx) => {
-                    setDirty(true);
-                    setNewFiles((prev) => prev.filter((_, i) => i !== idx));
-                  }}
-                  onPreview={setPreviewTarget}
-                />
-              </div>
+            {editStep < 3 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const current = editStep === 1 ? 1 : 2;
+                  if (validateStep(current)) {
+                    setEditStep(current === 1 ? 2 : 3);
+                  }
+                }}
+                className="shared-button tutor-btn-press"
+              >
+                Tiếp tục →
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={saving || Boolean(uncertainState && !uncertainState.confirmedAbsent)}
+                onClick={() => void executeSave(saveOpId)}
+                className="shared-button tutor-btn-press min-w-[150px]"
+              >
+                {saving ? "Đang lưu…" : "Lưu hồ sơ"}
+              </button>
             )}
-
-            <div className="space-y-2">
-              <span className="block text-[14px] font-bold">Khối / cấp học</span>
-              <div className="flex flex-wrap gap-2">
-                {GRADE_LEVEL_OPTIONS.map((opt) => {
-                  const selected = editor.proposed_grade_levels.includes(opt.value);
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setDirty(true);
-                        const next = selected
-                          ? editor.proposed_grade_levels.filter((g) => g !== opt.value)
-                          : [...editor.proposed_grade_levels, opt.value];
-                        setEditor({ ...editor, proposed_grade_levels: next });
-                      }}
-                      className={`min-h-[44px] rounded-xl border px-3 text-[14px] font-bold ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
-                          : "border-[var(--line)] bg-[var(--surface)]"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit_bio" className="block text-[14px] font-bold">
-                Giới thiệu bản thân
-              </label>
-              <textarea
-                id="edit_bio"
-                rows={3}
-                value={editor.proposed_bio}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, proposed_bio: e.target.value });
-                }}
-                className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
-              />
-              {fieldErrors.proposed_bio && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.proposed_bio}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit_methods" className="block text-[14px] font-bold">
-                Phương pháp giảng dạy
-              </label>
-              <textarea
-                id="edit_methods"
-                rows={3}
-                value={editor.proposed_teaching_methods}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, proposed_teaching_methods: e.target.value });
-                }}
-                className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
-              />
-              {fieldErrors.proposed_teaching_methods && (
-                <p role="alert" className="text-[14px] text-[var(--error)]">
-                  {fieldErrors.proposed_teaching_methods}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit_strengths" className="block text-[14px] font-bold">
-                Điểm mạnh (tùy chọn)
-              </label>
-              <textarea
-                id="edit_strengths"
-                rows={2}
-                value={editor.proposed_strengths}
-                onChange={(e) => {
-                  setDirty(true);
-                  setEditor({ ...editor, proposed_strengths: e.target.value });
-                }}
-                className="w-full rounded-[10px] border border-[var(--line)] p-3 text-[16px]"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 border-t border-[var(--line)] pt-4">
-            <button
-              type="button"
-              disabled={saving || Boolean(uncertainState && !uncertainState.confirmedAbsent)}
-              onClick={() => void executeSave(saveOpId)}
-              className="shared-button tutor-btn-press min-w-[150px]"
-            >
-              {saving ? "Đang lưu…" : "Lưu hồ sơ"}
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                if (dirty) {
-                  setDiscardConfirmOpen(true);
-                } else {
-                  setEditing(false);
-                }
-              }}
-              className="shared-button secondary tutor-btn-press"
-            >
-              Hủy
-            </button>
           </div>
         </section>
       ) : null}

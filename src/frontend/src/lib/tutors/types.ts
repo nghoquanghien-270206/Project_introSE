@@ -405,6 +405,18 @@ export interface AvailabilityOverlayEntry {
   segments: ScheduleSlotSegment[];
 }
 
+export interface ReportableClassItem {
+  engagement_id: string;
+  class_title: string;
+  subject: string;
+  grade: string;
+  learner_display_name: string;
+  payment_plan?: string | null;
+  commission_rate?: number | null;
+  schedule_type: string;
+  contact_released_at: string;
+}
+
 export interface TutorScheduleResponse {
   timezone: string;
   week_start: string;
@@ -413,6 +425,7 @@ export interface TutorScheduleResponse {
   lessons: ScheduleLessonEntry[];
   unresolved_classes: UnresolvedClassItem[];
   availability_overlays: AvailabilityOverlayEntry[];
+  reportable_classes: ReportableClassItem[];
 }
 
 export const step1Schema = z.object({
