@@ -3,7 +3,7 @@
 **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
 > **Task ID:** `C3` (PA4 Part C - C4 Model Level 3 Component Architecture for the Tutor Domain)  
-> **Date:** 02/12/2026 | **Feature Spec:** [`002-tutor-profiles`](../../../src/specs/002-tutor-profiles/spec.md)  
+> **Date:** 02/12/2026  
 > **Scope:** Frontend components, backend APIs/services, database/storage boundaries, and search-related data flows for Tutor Onboarding, Verification, Two-Tier Profile, and Read-Only UTC+7 Schedule (`UC-07`–`UC-11`, `/tutors`, `/tutors/[id]`). Adjacent implemented `AI-02`/`X4` (AI CV) is noted at the boundary; not-yet-integrated `C2` Tuition and `UC-24` AI Search consumers are separated in Section 4 and Section 6.
 
 ---
@@ -12,7 +12,7 @@
 
 **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-At C4 Level 2 (documented separately in `C1`), the Tutor domain spans three containers:
+At C4 Level 2, the Tutor domain spans three containers:
 
 1. **Web Frontend (`Next.js 15` App Router, React 19, TypeScript, Tailwind CSS, Zod):** Serves public discovery (`/tutors`, `/tutors/[id]`) and authenticated Tutor/Admin workspaces (`/tutors/register`, `/verification-status`, `/tutor/profile`, `/tutors/schedule`, `/admin?view=verification`). Communicates with FastAPI over `HTTPS` JSON / `multipart/form-data` (`cache: "no-store"` + Supabase `Bearer` JWT) via [`lib/tutors/api.ts`](../../../src/frontend/src/lib/tutors/api.ts), and with Supabase Auth via [`AuthContext`](../../../src/frontend/src/context/AuthContext.tsx) and SSR [`middleware.ts`](../../../src/frontend/src/middleware.ts).
 2. **Backend API (`Python 3.11+`, FastAPI, Pydantic v2, `httpx`):** Mounts [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py) (19 endpoints under `/api/tutors/*`, CORS-safe `GET`/`POST`/`PATCH`) in [`main.py`](../../../src/backend/main.py). Enforces JWT/role guards, upload rate limits & magic-byte/SHA-256 checks, PostgREST search pushdown, and UTC+7 schedule projection. Forwards caller `Bearer` JWT + `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_ANON_KEY` over `HTTPS` to Supabase (zero `service_role` in Tutor flows).
@@ -74,7 +74,7 @@ flowchart TB
     LIB_TUTOR -->|"HTTPS JSON / Multipart<br/>(Bearer JWT, no-store)"| BE
 ```
 
-| Component Group | Responsibility & Key Interactions | Source |
+| Component Group | Responsibility & Key Interactions | Code Files |
 | :--- | :--- | :--- |
 | Public routes & discovery (`PublicTutorDirectory`, `PublicTutorDetail`) | Serve `/tutors` and `/tutors/[id]`; filter verified tutors (`q`, `subject`, `gender`, `teaching_format`, `limit=20`) with `createLatestRequestController` (`AbortController`) to prevent stale race conditions; render approved fields without PII or rates. | [`tutors/page.tsx`](../../../src/frontend/src/app/tutors/page.tsx), [`tutors/[id]/page.tsx`](../../../src/frontend/src/app/tutors/[id]/page.tsx), [`PublicTutorDirectory.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDirectory.tsx), [`PublicTutorDetail.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDetail.tsx) |
 | Onboarding & status (`TutorRegistrationWizard`, `VerificationStatusView`) | 5-step registration & rejected-application resubmission (`UC-07`, `UC-07.1`) with Zod `step1Schema`–`step3Schema` & `validateStep4Credentials`; displays `pending`/`approved`/`rejected` decisions and evidence receipts (`UC-08`). | [`tutors/register/page.tsx`](../../../src/frontend/src/app/tutors/register/page.tsx), [`verification-status/page.tsx`](../../../src/frontend/src/app/verification-status/page.tsx), [`TutorRegistrationWizard.tsx`](../../../src/frontend/src/components/tutors/TutorRegistrationWizard.tsx), [`VerificationStatusView.tsx`](../../../src/frontend/src/components/tutors/VerificationStatusView.tsx) |
@@ -127,7 +127,7 @@ flowchart TB
     SVC_SCH --> PG_REST
 ```
 
-| Module / API Group | Responsibilities & Endpoints | Guards & Targets | Source |
+| Module / API Group | Responsibilities & Endpoints | Guards & Targets | Code Files |
 | :--- | :--- | :--- | :--- |
 | Entrypoint, auth & schemas | Configures `FRONTEND_ORIGIN` CORS & shared `httpx.AsyncClient` (`main.py`); verifies GoTrue JWT + `email_confirmed_at` + `profiles` flags (`get_auth_context`); validates payloads & Vietnamese `api_error` (`10 MB`, max `15` files). | `Authenticated` dependency; Pydantic v2 | [`main.py`](../../../src/backend/main.py), [`dependencies/auth.py`](../../../src/backend/dependencies/auth.py), [`schemas/tutor_profiles.py`](../../../src/backend/schemas/tutor_profiles.py) |
 | Public discovery APIs (2) | `GET /api/tutors` (paginated filter pushdown) and `GET /api/tutors/{profile_id}` (registered last to avoid route shadowing). | Public (`public, max-age=30`) -> `public.public_tutors` | [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py), [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
@@ -180,12 +180,14 @@ Public tutor search in the current implementation flows through three stages:
 
 ---
 
-## 6. Verification Artifacts & PA4 Sync Notes
+## 6. Implementation & Verification Status
 
 **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-> **Verification Note:** No runtime test suite was re-run specifically for this documentation update; automated test coverage listed below reflects the test files currently present in the codebase.
+> **Verification Note:** Runtime test execution against hosted staging services is not verified here; automated test suites listed below reflect coverage implemented in the codebase.
 
 - **Automated test suites:** Backend [`test_tutor_profiles.py`](../../../src/backend/tests/test_tutor_profiles.py) & [`test_tutor_schedule.py`](../../../src/backend/tests/test_tutor_schedule.py); Frontend [`validation.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/validation.test.mts), [`requestRace.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/requestRace.test.mts), & [`scheduleOverlap.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/scheduleOverlap.test.mts); Database/RLS [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs) & [`tutor_credential_storage_guard.test.mjs`](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs) (adjacent AI CV: [`test_tutor_cv.py`](../../../src/backend/tests/test_tutor_cv.py), [`test_gemini_cv.py`](../../../src/backend/tests/test_gemini_cv.py), [`cv_generation_quota.test.mjs`](../../../src/supabase/tests/cv_generation_quota.test.mjs)).
-- **Integration & Deployment Notes:** (1) When `C2` Tuition (`routers/tutors.py`) and `UC-24` AI Search Assistant are integrated, unify `/tutors` and `GET /api/tutors` on `public.public_tutors` without route collision; (2) [`navigation.ts`](../../../src/frontend/src/components/navigation/navigation.ts) currently links `"Tìm gia sư"` to `/?view=tutors#market` while active Tutor discovery lives at `/tutors` and `/tutors/[id]`; (3) Ensure hosted Supabase staging applies `20261129100000`, `20261130100000`, and `20261201090000` (see [`d1_deployment_diagram.md`](d1_deployment_diagram.md) & [`src/supabase/migrations/README.md`](../../../src/supabase/migrations/README.md)).
-- **References:** [`x1_shared_database_schema.md`](x1_shared_database_schema.md), [`x2_rls_access_control_audit.md`](x2_rls_access_control_audit.md), [`b1_frontend_tech_stack.md`](b1_frontend_tech_stack.md), [`b3_cloud_and_third_party_services.md`](b3_cloud_and_third_party_services.md), [`c4_insurance_component_map.md`](c4_insurance_component_map.md), [`tutor-profile-academic-verification-and-schedule-specifications.md`](../tutor-profile-academic-verification-and-schedule-specifications.md), [`plan.md`](../../../src/specs/002-tutor-profiles/plan.md), [`data-model.md`](../../../src/specs/002-tutor-profiles/data-model.md), [`tutor-api.yaml`](../../../src/specs/002-tutor-profiles/contracts/tutor-api.yaml).
+- **Current status & limitations:**
+  - Public Tutor discovery is active at `/tutors` and `/tutors/[id]`; the `"Tìm gia sư"` item in [`navigation.ts`](../../../src/frontend/src/components/navigation/navigation.ts) currently points to `/?view=tutors#market`.
+  - Downstream search consumers (`C2` Tuition and `UC-24` AI Search Assistant) are not yet integrated into the active codebase.
+  - Remote hosted Supabase parity for migrations `20261129100000`, `20261130100000`, and `20261201090000` is not verified from the repository alone.
