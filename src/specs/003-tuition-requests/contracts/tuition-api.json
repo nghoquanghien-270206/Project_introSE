@@ -362,7 +362,7 @@
       "PublicClassSummary": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "schedule_type", "sessions_per_week", "budget", "price_unit", "four_week_estimate_vnd", "status", "created_at"],
+        "required": ["id", "title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "schedule_type", "sessions_per_week", "budget", "price_unit", "four_week_estimate_vnd", "status", "created_at", "student_information", "tutor_requirements", "student_notes", "schedule_slots"],
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "title": { "type": "string" },
@@ -381,7 +381,11 @@
           "four_week_estimate_vnd": { "type": ["number", "null"], "description": "Estimated 4-week total from tuition_monthly_estimate (budget * sessions_per_week * 4 for 'session')." },
           "status": { "$ref": "#/components/schemas/TuitionStatus" },
           "recruitment_paused": { "type": "boolean", "default": false, "description": "True when tuition_requests.recruitment_paused_at is non-null (pre-start insurance dispute/reopen hold); blocks new Tutor applications." },
-          "created_at": { "type": "string", "format": "date-time" }
+          "created_at": { "type": "string", "format": "date-time" },
+          "student_information": { "type": "string" },
+          "tutor_requirements": { "type": "string" },
+          "student_notes": { "type": "string" },
+          "schedule_slots": { "type": "array", "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
         },
         "description": "Public projection strictly omitting user_id, publication_key, full_address, phone, and email."
       },

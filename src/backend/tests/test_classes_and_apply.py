@@ -281,10 +281,17 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session_item["price_unit"], "session")
         self.assertEqual(session_item["session_minutes"], 90)
         self.assertEqual(session_item["four_week_estimate_vnd"], 2000000.0)
+        self.assertEqual(session_item["student_information"], self.requests[0]["student_information"])
+        self.assertEqual(session_item["tutor_requirements"], self.requests[0]["tutor_requirements"])
+        self.assertEqual(session_item["student_notes"], self.requests[0]["student_notes"])
+        self.assertEqual(len(session_item["schedule_slots"]), 2)
+        self.assertEqual(session_item["schedule_slots"][0]["start_time"], "18:30")
 
         hour_item = next(i for i in body["items"] if i["id"] == str(LEGACY_HOUR_CLASS_ID))
         self.assertEqual(hour_item["price_unit"], "hour")
         self.assertEqual(hour_item["four_week_estimate_vnd"], 1600000.0)
+        self.assertEqual(len(hour_item["schedule_slots"]), 1)
+        self.assertEqual(hour_item["schedule_slots"][0]["start_time"], "19:00")
 
         # Filtering by area 'Thủ Đức' matches normalized 'TP. Thủ Đức', and budget filter never mixes 'hour' rows
         area_resp = await self.local.get("/api/classes", params={"area": "Thủ Đức", "min_budget_vnd": 180000, "max_budget_vnd": 300000})

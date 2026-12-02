@@ -37,6 +37,10 @@ class PublicClassSummary(BaseModel):
     status: TuitionStatus
     recruitment_paused: bool = False
     created_at: str
+    student_information: str = ""
+    tutor_requirements: str = ""
+    student_notes: str = ""
+    schedule_slots: list[ScheduleSlotPayload] = Field(default_factory=list)
 
 
 class PublicClassDetail(PublicClassSummary):

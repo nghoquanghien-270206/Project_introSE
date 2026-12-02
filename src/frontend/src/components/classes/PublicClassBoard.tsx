@@ -19,6 +19,7 @@ import {
 import {
   formatDurationMinutes,
   formatPublicClassLocation,
+  formatScheduleSummary,
   formatTuitionRate,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
@@ -447,6 +448,27 @@ function ClassBoardContent() {
                             {item.sessions_per_week} buổi/tuần · {formatDurationMinutes(item.session_minutes)}
                           </dd>
                         </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-sm font-bold text-muted">Ngày và giờ học</dt>
+                          <dd className="font-normal text-ink break-words">
+                            {formatScheduleSummary(item.schedule_slots)}
+                          </dd>
+                        </div>
+                        {[
+                          ["Thông tin người học", item.student_information || "Chưa cung cấp."],
+                          ["Yêu cầu gia sư", item.tutor_requirements || "Chưa có yêu cầu bổ sung."],
+                          ["Mục tiêu học tập", item.student_notes || "Chưa có ghi chú bổ sung."],
+                        ].map(([label, value]) => (
+                          <div key={label} className="sm:col-span-2 min-w-0">
+                            <dt className="text-sm font-bold text-muted">{label}</dt>
+                            <dd className="font-normal text-ink whitespace-pre-wrap break-words">{value}</dd>
+                          </div>
+                        ))}
+                        {item.schedule_type === "flexible" && (
+                          <div className="sm:col-span-2 text-muted">
+                            Giờ rảnh là các lựa chọn, không phải tất cả đều là buổi học.
+                          </div>
+                        )}
                         {item.four_week_estimate_vnd !== null && (
                           <div className="sm:col-span-2">
                             <dt className="text-sm font-bold text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>

@@ -227,14 +227,13 @@ export interface PublicClassSummary {
   status: TuitionStatus;
   recruitment_paused?: boolean;
   created_at: string;
-}
-
-export interface PublicClassDetail extends PublicClassSummary {
   student_information: string;
   tutor_requirements: string;
   student_notes: string;
   schedule_slots: ScheduleSlot[];
 }
+
+export type PublicClassDetail = PublicClassSummary;
 
 export interface PublicClassListResponse {
   items: PublicClassSummary[];

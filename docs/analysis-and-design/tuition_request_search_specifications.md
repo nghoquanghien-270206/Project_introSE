@@ -3,11 +3,11 @@
 
 ## 1. Scope & Deliverable Boundary
 
-This PA3 document specifies only Anh Võ's four feature areas. Public tutor profiles and request schedules/candidate queues are subordinate screens of these areas, rather than additional modules.
+This document specifies only Anh Võ's four feature areas. Public tutor profiles and request schedules/candidate queues are subordinate screens of these areas, rather than additional modules.
 
 | Feature area | Included use cases and screens |
 | --- | --- |
-| Tutor Search | UC-SRCH-01 / UC-12: search, filters and sorting; UC-SRCH-02 / UC-13: public tutor details and existing verified reviews. |
+| Tutor Search | UC-SRCH-01 / UC-12: search and non-rate filters; UC-SRCH-02 / UC-13: public tutor details with an honest review fallback. |
 | My Tuition Requests | UC-REQ-01 / UC-14: request list and creation; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: candidate selection and reserve display. |
 | Class Board | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
 | My Applications | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
@@ -63,7 +63,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Postconditions:** Success creates one logical Available request; failure creates no confirmed result. An unknown outcome remains unresolved until checked. These are future-system requirements; PA3 records only the browser fixture outcome.
 
-**Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Optional student information, requirements and goals are identified as public at entry and previewed before publication; prompts discourage identifying or contact information. PA4 must enforce this boundary beyond the mockup prompts. Durable, authenticated draft storage and duplicate-safe processing are PA4 responsibilities. The HTML draft lasts only in the current tab and resets on reload.
+**Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Optional student information, requirements and goals are identified as public at entry and previewed before publication; prompts discourage identifying or contact information. PA4 enforces this boundary beyond the mockup prompts. In the agreed PA4 scope, the authenticated wizard retains its draft only in React memory while moving between its three steps. Reloading or leaving the wizard resets the draft; no server draft API, database draft, or browser storage is used. Publishing remains duplicate-safe and reconciles uncertain results before allowing an explicit retry. The HTML prototype follows the same in-memory draft boundary.
 
 ### 2.2. UC-REQ-02 - Select Desired Schedule & Availability
 
@@ -188,7 +188,7 @@ The board card and detail screen use the same public request data. The reference
 | Learning goals | The Learner's public goals/notes; retain meaningful adult-learning needs. |
 | Teaching format | In person (at home) or Online, as selected by the Learner. |
 
-No contact field or contact action appears in either the board card or the public details, and unauthenticated visitors attempting to apply are guided cleanly via the shared `SignInRequired` (`Yêu cầu đăng nhập`) dialog preserving the class return path. *(Historical PA3 note: the archived PA3 HTML mockup illustrated both a per-session Grade 6 request and an earlier hourly adult-English sample prior to the PA4 `price_unit = "session"` write standardization.)*
+No contact field or contact action appears in either the board card or the public details, and unauthenticated visitors attempting to apply are guided cleanly via the shared `SignInRequired` (`Yêu cầu đăng nhập`) dialog preserving the class return path. The PA4-aligned HTML mockup creates new requests only in `session` units. Clearly labeled historical hourly fixtures remain read-only examples of legacy data.
 
 **Alternative flows:** Cancel confirmation without change; show an empty applications list with a route to the Class Board; reject duplicate applications or a request no longer accepting applicants; show recoverable loading/failure feedback. A Tutor may withdraw an eligible pending application after confirmation; the target implementation must enforce eligibility and update the candidate queue.
 
@@ -198,13 +198,13 @@ No contact field or contact action appears in either the board card or the publi
 
 ## 3. Screen Flow & Scoped Prototype
 
-The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. This specification uses English prose and screen names; the product mockup and its screenshots retain Vietnamese UI labels in accordance with the shared presentation contract. Its collapsible Scenario Menu has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
+The PA4-aligned [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. This specification uses English prose and screen names; the product mockup and its screenshots retain Vietnamese UI labels in accordance with the shared presentation contract. Its collapsible Scenario Menu has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
 
 The shared shell remains complete: logo/home destination, Public/Learner/Tutor/Admin navigation, Learner/Tutor mode control, the far-right Account menu, and compact mobile navigation follow the shared UI/UX contract. Only the four owned feature areas have business content in this file. Other entries retain their route and display a clearly named integration handoff, ready to be replaced by the owning member’s prototype when composed. A handoff can return to the previous owned screen without implementing that other module. Mode switching changes only the sample display context on the same fixture account; signing out clears private fixture state and shows the shared Guest shell. No real account, authentication or cross-module business operation is performed.
 
 ```mermaid
 flowchart TD
-    Search["Tutor Search: filters and results"] --> Profile["Public tutor details and existing reviews"]
+    Search["Tutor Search: filters and results"] --> Profile["Public tutor details and review fallback"]
     Profile --> Search
     Profile --> New["New tuition request"]
     Requests["My Tuition Requests"] --> New
@@ -221,11 +221,11 @@ flowchart TD
 
 ## 4. Desktop & Mobile UI Evidence
 
-The screenshots below are local mockup illustrations for PA3. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Images from older, wider-scope versions may remain as history but are not referenced as current scope evidence here.
+The screenshots below are local PA4-aligned mockup illustrations, refreshed after the PR #84 review on 03/12/2026. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Images from older, wider-scope versions may remain as history but are not referenced as current scope evidence here.
 
 ### 4.1. Tutor Search
 
-Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields per the finalized `2026-12-02` PA4 scope closure (`20261130100000`). Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature. *(Screenshots below reflect the archived PA3 HTML mockup history.)*
+Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields per the finalized `2026-12-02` PA4 scope closure (`20261130100000`). Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
 
 **Desktop - search and filters**
 
@@ -237,11 +237,11 @@ Search includes independent grade levels, school/area/format filters, public gen
 
 **Public tutor details**
 
-![Public tutor profile and existing reviews](../images/tuition_request_search/tutor_profile_modal.png)
+![Public tutor profile and honest review fallback](../images/tuition_request_search/tutor_profile_modal.png)
 
 ### 4.2. My Tuition Requests
 
-The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. Monthly estimates retain the chosen hourly/per-session unit.
+The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. New requests use per-session tuition, uniform session duration and a four-week estimate. Only historical hourly records retain their original hourly unit. Wizard drafts stay in memory and reset on reload.
 
 **Desktop - owned request list**
 
@@ -299,7 +299,7 @@ The board and public details show subjects, grade, public street/district/area, 
 
 ![In-person class details desktop](../images/tuition_request_search/class_details_desktop.png)
 
-**Mobile - adult English, hourly tuition and flexible availability**
+**Mobile - legacy adult English, hourly tuition and flexible availability**
 
 ![Online class details mobile](../images/tuition_request_search/class_details_mobile.png)
 

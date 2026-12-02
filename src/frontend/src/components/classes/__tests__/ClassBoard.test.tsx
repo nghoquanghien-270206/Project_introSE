@@ -96,6 +96,10 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
             four_week_estimate_vnd: 2080000,
             status: "available",
             created_at: "2026-11-30T08:00:00Z",
+            student_information: "Học sinh cần củng cố hình học.",
+            tutor_requirements: "Có kinh nghiệm luyện thi THPT.",
+            student_notes: "Mục tiêu đạt 8 điểm.",
+            schedule_slots: [{ day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" }],
           },
           {
             id: "cls-hour",
@@ -115,6 +119,10 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
             four_week_estimate_vnd: 1600000,
             status: "available",
             created_at: "2026-11-29T08:00:00Z",
+            student_information: "",
+            tutor_requirements: "",
+            student_notes: "",
+            schedule_slots: [{ day_of_week: "monday", start_time: "19:00", end_time: "21:00" }],
           },
         ],
         total: 2,
@@ -140,6 +148,13 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.getByText(/90 phút\/buổi/)).toBeInTheDocument();
     expect(screen.getByText(/200\.000 ₫\/giờ/)).toBeInTheDocument();
     expect(screen.queryByText(/full_address/i)).toBeNull();
+    expect(screen.getByText("Học sinh cần củng cố hình học.")).toBeInTheDocument();
+    expect(screen.getByText("Có kinh nghiệm luyện thi THPT.")).toBeInTheDocument();
+    expect(screen.getByText("Mục tiêu đạt 8 điểm.")).toBeInTheDocument();
+    expect(screen.getByText(/18:30.*20:00/)).toBeInTheDocument();
+    expect(screen.getByText(/19:00.*21:00/)).toBeInTheDocument();
+    expect(screen.getByText("Chưa cung cấp.")).toBeInTheDocument();
+    expect(screen.getByText("Chưa có yêu cầu bổ sung.")).toBeInTheDocument();
 
     // Filter to empty result -> renders empty state 'Chưa có lớp học nào'
     await user.selectOptions(screen.getByLabelText("Môn học"), "Tin học");

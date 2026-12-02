@@ -28,13 +28,11 @@ from services.tuition_validation import compute_four_week_estimate, format_hhmm
 PUBLIC_CLASS_SUMMARY_SELECT = (
     "id,title,subject,additional_subjects,grade,learning_mode,public_street,"
     "district,public_area,schedule_type,sessions_per_week,session_minutes,"
-    "budget,price_unit,status,recruitment_paused_at,created_at"
-)
-
-PUBLIC_CLASS_DETAIL_SELECT = (
-    f"{PUBLIC_CLASS_SUMMARY_SELECT},"
+    "budget,price_unit,status,recruitment_paused_at,created_at,"
     "student_information,tutor_requirements,student_notes"
 )
+
+PUBLIC_CLASS_DETAIL_SELECT = PUBLIC_CLASS_SUMMARY_SELECT
 
 CLASS_APPLICATION_SELECT = (
     "id,request_id,tutor_id,note,proposed_rate,proposed_rate_unit,"
@@ -159,21 +157,22 @@ async def list_open_classes(
     page_rows = filtered[start : start + page_size]
 
     slots_by_req: dict[str, list[ScheduleSlotPayload]] = defaultdict(list)
-    hourly_fixed_ids = [
+    page_ids = [
         str(row["id"])
         for row in page_rows
-        if row.get("price_unit") == "hour" and row.get("schedule_type") == "fixed"
     ]
-    if hourly_fixed_ids:
+    if page_ids:
         try:
             slots_resp = await client.get(
                 "/rest/v1/availability_slots",
                 params={
-                    "request_id": f"in.({','.join(hourly_fixed_ids)})",
+                    "request_id": f"in.({','.join(page_ids)})",
                     "select": "request_id,day_of_week,start_time,end_time",
                     "order": "day_of_week.asc,start_time.asc",
                 },
             )
+            if not slots_resp.is_success:
+                raise_for_supabase_error(slots_resp, fallback_detail="Không tải được lịch học của lớp.")
             if slots_resp.is_success:
                 for slot in slots_resp.json():
                     slots_by_req[str(slot["request_id"])].append(
@@ -183,8 +182,8 @@ async def list_open_classes(
                             end_time=format_hhmm(slot["end_time"]),
                         )
                     )
-        except httpx.RequestError:
-            pass
+        except httpx.RequestError as error:
+            raise HTTPException(503, "Không tải được lịch học của lớp.") from error
 
     items: list[PublicClassSummary] = []
     for row in page_rows:
@@ -216,6 +215,10 @@ async def list_open_classes(
                 four_week_estimate_vnd=estimate,
                 status=row["status"],
                 created_at=row["created_at"],
+                student_information=row.get("student_information") or "",
+                tutor_requirements=row.get("tutor_requirements") or "",
+                student_notes=row.get("student_notes") or "",
+                schedule_slots=slots_by_req.get(req_id, []),
             )
         )
 
