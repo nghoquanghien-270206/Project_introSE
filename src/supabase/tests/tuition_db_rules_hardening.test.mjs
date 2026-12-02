@@ -326,5 +326,82 @@ test("Migration 13: Tuition DB rules hardening (fixed equal duration, session de
       ),
       /must match request price_unit/i,
     );
+
+    // P2 regression: Learner cannot change tuition_requests.price_unit once an application exists with another unit
+    await assert.rejects(
+      asRole(db, "authenticated", LEARNER, () =>
+        db.query(
+          `update public.tuition_requests set price_unit = 'hour' where id = $1`,
+          [sessionReqId],
+        ),
+      ),
+      /Cannot change tuition request price_unit/i,
+    );
+  });
+
+  await t.test("P1 regression: controlled reopen transitions (assigned -> closed_unselected, closed_unselected -> pending) preserved", async () => {
+    const pub = await asRole(db, "authenticated", LEARNER, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '55555555-5555-4555-8555-555555555555'::uuid,
+          $1::jsonb,
+          $2::jsonb,
+          ''
+        ) as id`,
+        [
+          JSON.stringify({
+            title: "Reopen Flow Regression Request",
+            subject: "Toan",
+            grade: "grade_9",
+            budget: 250000,
+            price_unit: "session",
+            schedule_type: "fixed",
+            sessions_per_week: 1,
+            learning_mode: "online",
+          }),
+          JSON.stringify([{ day_of_week: "monday", start_time: "18:00", end_time: "19:30" }]),
+        ],
+      ),
+    );
+    const reqId = pub.rows[0].id;
+
+    const app1 = await asRole(db, "authenticated", TUTOR_1, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit)
+         values ($1, $2, 250000, 'session') returning id`,
+        [reqId, TUTOR_1],
+      ),
+    );
+    const app2 = await asRole(db, "authenticated", TUTOR_2, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit)
+         values ($1, $2, 250000, 'session') returning id`,
+        [reqId, TUTOR_2],
+      ),
+    );
+
+    // Move app1 pending -> selected -> assigned (which marks app2 closed_unselected)
+    await db.query("update public.class_applications set status = 'selected', selected_at = now() where id = $1", [app1.rows[0].id]);
+    await db.query("update public.class_applications set status = 'assigned' where id = $1", [app1.rows[0].id]);
+
+    // Without app.tb_allow_assignment_reopen = '1', assigned -> closed_unselected MUST fail
+    await assert.rejects(
+      db.query("update public.class_applications set status = 'closed_unselected' where id = $1", [app1.rows[0].id]),
+      /Invalid application transition/i,
+    );
+
+    // With app.tb_allow_assignment_reopen = '1', both controlled transitions MUST succeed
+    await db.exec("begin");
+    await db.query("select set_config('app.tb_allow_assignment_reopen', '1', true)");
+    await db.query("update public.class_applications set status = 'closed_unselected' where id = $1", [app1.rows[0].id]);
+    await db.query("update public.class_applications set status = 'pending' where id = $1", [app2.rows[0].id]);
+    await db.exec("commit");
+
+    const statuses = await db.query(
+      "select id, status from public.class_applications where id in ($1, $2) order by tutor_id",
+      [app1.rows[0].id, app2.rows[0].id],
+    );
+    assert.equal(statuses.rows[0].status, "closed_unselected");
+    assert.equal(statuses.rows[1].status, "pending");
   });
 });

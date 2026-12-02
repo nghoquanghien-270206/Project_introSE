@@ -110,6 +110,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   request_state text;
   request_price_unit text;
+  v_allow_reopen boolean := coalesce(current_setting('app.tb_allow_assignment_reopen', true), '') = '1';
 begin
   if TG_OP = 'UPDATE' and (
     new.id <> old.id
@@ -143,6 +144,8 @@ begin
       (old.status = 'pending' and new.status in ('selected', 'withdrawn', 'closed_unselected'))
       or (old.status = 'selected' and new.status in ('trial_scheduled', 'assigned', 'closed_unselected'))
       or (old.status = 'trial_scheduled' and new.status in ('assigned', 'closed_unselected'))
+      or (v_allow_reopen and old.status = 'assigned' and new.status = 'closed_unselected')
+      or (v_allow_reopen and old.status = 'closed_unselected' and new.status = 'pending')
     ) then
       raise exception 'Invalid application transition';
     end if;
@@ -163,6 +166,33 @@ begin
 end $$;
 
 revoke all on function public.guard_tuition_application() from public, anon, authenticated;
+
+-- ============================================================================
+-- 3b. Block changing tuition_requests.price_unit when applications exist with another unit
+-- ============================================================================
+create or replace function public.guard_tuition_request_price_unit_change() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.price_unit is distinct from old.price_unit then
+    if exists (
+      select 1
+      from public.class_applications ca
+      where ca.request_id = new.id
+        and ca.proposed_rate_unit is distinct from new.price_unit
+    ) then
+      raise exception 'Cannot change tuition request price_unit to % while applications exist with a different proposed_rate_unit',
+        new.price_unit;
+    end if;
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.guard_tuition_request_price_unit_change() from public, anon, authenticated;
+
+drop trigger if exists trg_tuition_request_price_unit_guard on public.tuition_requests;
+create trigger trg_tuition_request_price_unit_guard
+  before update of price_unit on public.tuition_requests
+  for each row execute function public.guard_tuition_request_price_unit_change();
 
 -- ============================================================================
 -- 4. Update publish_tuition_request() RPC fallback from 'hour' to 'session'
