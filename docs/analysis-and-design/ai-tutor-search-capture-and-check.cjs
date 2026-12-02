@@ -178,6 +178,15 @@ const screenshots = [];
     const shortBounds = await page.locator('#assistant-widget').boundingBox();
     assert.ok(shortBounds.y >= 0 && shortBounds.y + shortBounds.height <= 500);
 
+    await fixture('policy');
+    const policyText = await page.locator('#chat-log').innerText();
+    assert.match(policyText, /30%/);
+    assert.match(policyText, /35%/);
+    assert.match(policyText, /100\.000/);
+    assert.doesNotMatch(policyText, /Nguồn:|Vision|§|\.md|phiên bản|source/i);
+    assert.equal(await page.locator('#chat-log a').count(), 0, 'no internal source links in policy replies');
+    assert.doesNotMatch(await page.locator('#chat-status').innerText(), /nguồn|source/i);
+
     // Every randomly selectable record has a working local profile destination.
     const profiles = await page.evaluate(() => sampleTutors.map(tutor => ({ id: tutor.profileId, name: tutor.name })));
     for (const profile of profiles) {

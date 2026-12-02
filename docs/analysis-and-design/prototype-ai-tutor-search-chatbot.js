@@ -48,17 +48,6 @@ function appendMessage(who, content, user = false) {
   $('chat-log').scrollTop = $('chat-log').scrollHeight;
 }
 
-function appendSource(label, path) {
-  const box = document.createElement('div');
-  box.className = 'chat-bubble';
-  const link = document.createElement('a');
-  link.href = path;
-  link.textContent = 'Nguồn: ' + label;
-  box.append(link);
-  $('chat-log').append(box);
-  $('chat-log').scrollTop = $('chat-log').scrollHeight;
-}
-
 function groupChoiceLabel() {
   return context.applicant_groups.length === 2 ? 'Sinh viên hoặc Giáo viên' : groupLabels[context.applicant_groups[0]];
 }
@@ -119,22 +108,16 @@ function policyAnswer(query) {
   if (/bảo hiểm|hoàn phí|hoàn tiền/i.test(query)) {
     return {
       text: 'Bảo hiểm lớp học có hiệu lực đến 23:59 ngày lịch thứ 30 sau ngày bắt đầu chính thức, theo giờ Việt Nam. Nếu cần hoàn phí, bạn có thể gửi yêu cầu hỗ trợ để được kiểm tra điều kiện cụ thể. Mình chưa thể xác nhận số tiền hoàn cho từng trường hợp nhé.',
-      source: 'Chính sách bảo hiểm lớp học',
-      path: '../requirements/vision_document.md'
     };
   }
   if (/phí môi giới|đặt cọc|thanh toán/i.test(query)) {
     return {
-      text: 'Từ 01/12/2026 đến hết 31/01/2027, gia sư được chọn có thể trả trước 30% hoặc trả sau 35% kèm khoản cọc riêng 100.000 VND. Bạn xem thêm chính sách bên dưới để biết điều kiện áp dụng theo thời điểm cam kết trước khi thanh toán nhé.',
-      source: 'Chính sách phí · hiệu lực 01/12/2026–31/01/2027',
-      path: '../requirements/vision_document.md'
+      text: 'Từ 01/12/2026 đến hết 31/01/2027, gia sư được chọn có thể trả trước 30% hoặc trả sau 35% kèm khoản cọc riêng 100.000 VND. Bạn lưu ý điều kiện áp dụng theo thời điểm cam kết trước khi thanh toán nhé.',
     };
   }
   if (/xác minh|duyệt hồ sơ/i.test(query)) {
     return {
       text: 'Trước khi hồ sơ gia sư được công khai, quản trị viên sẽ xem xét thông tin và giấy tờ liên quan. Bạn có thể nhận biết hồ sơ đã qua bước kiểm tra này bằng huy hiệu xác minh nhé.',
-      source: 'Chính sách xác minh gia sư',
-      path: '../requirements/vision_document.md'
     };
   }
   return null;
@@ -219,11 +202,10 @@ async function submitMessage(event) {
     const answer = policyAnswer(query);
     if (answer) {
       appendMessage('Trợ lý', answer.text);
-      appendSource(answer.source, answer.path);
-      setStatus('Đã hiển thị nguồn chính sách trong cuộc trò chuyện.');
+      setStatus('');
     } else {
-    appendMessage('Trợ lý', 'Mình chưa tìm được thông tin đủ rõ trong chính sách đã công bố để trả lời bạn. Bạn có thể xem chính sách hoặc liên hệ hỗ trợ để được giải đáp thêm nhé.');
-      setStatus('Chưa đủ nguồn chính sách để trả lời.');
+    appendMessage('Trợ lý', 'Mình chưa có đủ thông tin để trả lời chính xác. Bạn có thể liên hệ hỗ trợ để được giải đáp thêm nhé.');
+      setStatus('');
     }
     return;
   }
