@@ -87,7 +87,7 @@
 
 > **Gate thực thi (CHƯA CHẠY LUỒNG GHI THẬT):** Tuyệt đối không tạo tài khoản mới, không xóa dữ liệu dev chung, và không chạy luồng ghi thật trên Supabase dev cho tới khi DB owner / Hiển xác nhận đủ 4 điều kiện sau:
 > 1. **URL Preview Frontend & Backend** đang chạy đúng `HEAD` commit của PR #84 (kèm SHA kiểm chứng).
-> 2. **PR migration bổ sung của Hiển đã sẵn sàng** (đã kiểm tra cả fallback trong `publish_tuition_request` lẫn cột `DEFAULT 'session'`, kiểm soát thời lượng `fixed`, và kiểm khớp đơn vị giá ứng tuyển `F6`; bảo toàn dữ liệu `'hour'` cũ).
+> 2. **PR migration bổ sung của Hiển đã sẵn sàng** *(đã xác nhận phương án, chưa có PR/chưa triển khai)*: sửa fallback `publish_tuition_request` thành `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')`, cập nhật cột `DEFAULT 'session'`, kiểm soát thời lượng `fixed`, kiểm khớp đơn vị giá ứng tuyển `F6`, bổ sung test thiếu đơn vị, và bảo toàn dữ liệu `'hour'` cũ.
 > 3. **Bộ tài khoản test an toàn được cấp sẵn**: **1 Learner đã xác minh email** + **2 Tutor đã duyệt**.
 > 4. **Quy ước dữ liệu test**: Mọi yêu cầu học tạo mới khi nghiệm thu bắt buộc dùng tiền tố **`[TEST-PR84]`**. *(Lưu ý: PR riêng đồng bộ `constitution.md` vẫn đi theo quy trình review/vote của nhóm.)*
 
