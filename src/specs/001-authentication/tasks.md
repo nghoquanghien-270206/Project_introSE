@@ -11,10 +11,10 @@
 ## Execution Status & Verification Tiers
 
 - **Tier 1 (Local Mock Unit Tests)**: **COMPLETED** (`src/backend/tests/test_auth.py` — 12/12 tests PASS via `httpx.MockTransport`, expanded in PA4 to cover profile mutations, `avatar_url` scheme validation, and CORS hardening).
-- **Tier 2 (Embedded PostgreSQL / Local Replay)**: **COMPLETED** (`20261116090000_create_account_profiles.sql` and follow-up migrations in `src/supabase/migrations/README.md` verified via embedded PostgreSQL / PGlite for DDL, triggers, check constraints, and RLS).
-- **Tier 3 (Remote Supabase Dev)**: **COMPLETED** (Remote dry-run, migration application on `tutorbridge-pa3-dev`, and live two-account verification across T010-T018).
+- **Tier 2 (Embedded PostgreSQL / Local Replay)**: **COMPLETED** (`20261116090000_create_account_profiles.sql` verified via embedded PostgreSQL for DDL, triggers, check constraints, and RLS).
+- **Tier 3 (Remote Supabase Dev)**: **COMPLETED** (Remote dry-run, Auth migration `20261116090000_create_account_profiles.sql` applied on `tutorbridge-pa3-dev`, and live two-account verification across T010-T018).
 - **Phase 5 (Downstream Handover)**: **COMPLETED** (T019-T021 integration contracts and usage guides published in [contracts/README.md](contracts/README.md)).
-- **Phase 6 (Frontend UI & Session Management)**: **COMPLETED** (QH-04 / QH-05 UI, SSR middleware, and Vercel Staging + Google OAuth live verification).
+- **Phase 6 (Frontend UI & Session Management)**: **IN PROGRESS** (QH-04 / QH-05 UI, SSR middleware, and local unit/alignment tests completed; formal live end-to-end cloud acceptance report for `T028` remains **PENDING**).
 
 ---
 
@@ -80,9 +80,9 @@
 
 - [x] T005 [P] Replay SQL migrations on embedded PostgreSQL / local CLI (`supabase db reset --local`) to verify DDL syntax, triggers, constraints, and RLS policies.
 - [x] T006 Configure Email Auth provider on Supabase Dev (`tutorbridge-pa3-dev`) per [quickstart.md](quickstart.md): enable Email provider and email confirmation, configure the "Confirm signup" template with `{{ .Token }}` for 6-digit OTP delivery, set token expiry to 3600s, and configure `src/backend/.env`.
-- [x] T007 [P] Configure Google OAuth 2.0 on Google Cloud Console and Supabase Dashboard with Authorized JavaScript Origins (`http://localhost:3000`, `https://tutorbridge-web-chi.vercel.app`) and Supabase callback URI (`https://wxiagktdwuojjbstjarr.supabase.co/auth/v1/callback`).
+- [ ] T007 [P] Configure and formally verify Google OAuth 2.0 on Google Cloud Console and Supabase Dashboard with Authorized JavaScript Origins and Supabase callback URI (Pending formal live acceptance report).
 - [x] T008 Run remote dry-run (`supabase db push --dry-run`) against `tutorbridge-pa3-dev` to verify migration history compatibility before applying.
-- [x] T009 Apply the official Auth & shared migrations (tracked in `src/supabase/migrations/README.md`) to `tutorbridge-pa3-dev`.
+- [x] T009 Apply the Auth foundation migration `src/supabase/migrations/20261116090000_create_account_profiles.sql` to `tutorbridge-pa3-dev` (subsequent cross-module shared migrations are tracked separately in `src/supabase/migrations/README.md`).
 
 ---
 
@@ -130,7 +130,7 @@
 - [x] T026 [QH-04] Wire safe sign-out (`signOut`) in the account menu to clear authenticated state, cookies, and redirect to the public landing page.
 - [x] T026b [QH-05] Synchronize Supabase SDK session and `AuthContext` state; keep `syncCookies` strictly for unconfigured local demo mode only.
 - [x] T027 [QH-05] Implement Next.js 15 SSR session cookies and route guards (`src/frontend/src/middleware.ts`, `src/frontend/src/lib/supabaseServer.ts`) enforcing `email_confirmed_at` and `is_admin`.
-- [x] T028 [QH-05] Verify live Auth/session flows (Email OTP, Google OAuth, role switching, profile save, SSR route guards) on `tutorbridge-pa3-dev` and Vercel Staging (`https://tutorbridge-web-chi.vercel.app`), alongside automated unit tests (`test-account-mutation.test.mjs`, `test-e2e-auth.mjs`).
+- [ ] T028 [QH-05] Execute formal live end-to-end Auth/session acceptance testing. The 8 cases in `docs/test/e2e_auth_session_report.md` (`test-e2e-auth.mjs`) are JavaScript simulations, and `docs/test/auth_ui_alignment_report.md` covers 10 local demo UI cases; live Google OAuth, real email delivery, and live session refresh/revocation are not yet certified by a committed acceptance report.
 
 ---
 
@@ -146,15 +146,15 @@
 
 | Specification Requirement (FR / SC) | Coverage | Related Task IDs | Current Status |
 | :--- | :---: | :--- | :--- |
-| **HOME-01**: Public Landing Portal & Role Navigation | Full | T030, T031, T033 | PASS (Built & deployed on Vercel Staging) |
-| **FR-001, FR-002, FR-003**: Registration & Email OTP | Full | T006, T010, T022, T023 | PASS (Verified on Supabase Dev) |
-| **FR-004, FR-005**: Email & Google OAuth Sign-In | Full | T007, T011, T012, T022, T023 | PASS (Verified on Local & Vercel Staging) |
-| **FR-006**: 1:1 Default Learner Profile | Full | T001, T004, T005, T011 | PASS (Verified on Supabase Dev) |
-| **FR-007, FR-008, FR-009**: Dual-Role Mode Switching | Full | T001, T005, T015, T016, T024, T031, T032 | PASS (Verified on Local & Staging) |
-| **FR-010, FR-011**: Personal Profile & Data Isolation | Full | T001, T005, T013, T025, T032 | PASS (Verified with `avatars` 10 MB Storage) |
-| **FR-012**: Prevent Self-Elevation (`is_parent`, `is_tutor`, `is_admin`) | Full | T001, T005, T014, T031 | PASS (Enforced by Column Grants & X2 RLS) |
-| **FR-013, FR-014**: Password Recovery & Anti-Enumeration | Full | T018, T022, T023, T028 | PASS (Verified on Supabase Dev) |
-| **FR-015**: Safe Sign-Out | Full | T002, T026, T032 | PASS (Verified on Local & Staging) |
-| **FR-016**: Public Tutor Identity View (`public_tutor_identities`) | Full | T001, T005, T017 | PASS (Exposes `id, display_name, avatar_url`) |
-| **SC-001 through SC-006**: Security & Access Criteria | Full | T004, T010-T017 | PASS (Verified by unit tests & X2 RLS audit) |
-| **SC-007**: Reject Expired / Reused OTP & Recovery Tokens | Full | T018, T023 | PASS (4/4 live scenarios verified on Dev) |
+| **HOME-01**: Public Landing Portal & Role Navigation | Full | T030, T031, T033 | UI Hero 2-button layout & guest prompt: PASS (local build) |
+| **FR-001, FR-002, FR-003**: Registration & Email OTP | Full | T006, T010, T022, T023 | T006 & T010: PASS (Dev); T022, T023: PASS (UI Build) |
+| **FR-004, FR-005**: Email & Google OAuth Sign-In | Full | T007, T011, T012, T022, T023 | T011 & T012: PASS (Dev); T007: Pending formal live report; T022, T023: PASS (UI Build) |
+| **FR-006**: 1:1 Default Learner Profile | Full | T001, T004, T005, T011 | PASS (Dev baseline evidence retained) |
+| **FR-007, FR-008, FR-009**: Dual-Role Mode Switching | Full | T001, T005, T015, T016, T024, T031, T032 | Bidirectional switch & unapproved block: PASS (local & Dev RLS) |
+| **FR-010, FR-011**: Personal Profile & Data Isolation | Full | T001, T005, T013, T025, T032 | Crop/cancel UI & cross-account RLS: PASS (local & Dev) |
+| **FR-012**: Prevent Self-Elevation (`is_parent`, `is_tutor`, `is_admin`) | Full | T001, T005, T014, T031 | PASS (Dev RLS & Column Grants; demo cookies unused in real config) |
+| **FR-013, FR-014**: Password Recovery & Anti-Enumeration | Full | T018, T022, T023, T028 | T018: PASS (Dev); full browser/cloud acceptance pending T028 |
+| **FR-015**: Safe Sign-Out | Full | T002, T026, T032 | UI & state cleanup: PASS (local); live token revocation pending T028 |
+| **FR-016**: Public Tutor Identity View (`public_tutor_identities`) | Full | T001, T005, T017 | PASS (Dev baseline evidence retained; exposes `id, display_name, avatar_url`) |
+| **SC-001 through SC-006**: Security & Access Criteria | Full | T004, T010-T017 | PASS (Unit tests & Dev RLS) |
+| **SC-007**: Reject Expired / Reused OTP & Recovery Tokens | Full | T018, T023 | T018: PASS (Dev 4/4 scenarios); T023: PASS (UI Build) |
