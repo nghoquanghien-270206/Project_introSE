@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
 
@@ -11,9 +11,24 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 WeekdayCode = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
+class WeeklySlot(BaseModel):
+    weekday: WeekdayCode
+    start_time: time
+    end_time: time
+
+    @model_validator(mode="after")
+    def check_time_range(self) -> "WeeklySlot":
+        if any(value.minute % 15 or value.second or value.microsecond for value in (self.start_time, self.end_time)):
+            raise ValueError("Giờ học hàng tuần phải theo mốc 15 phút (:00, :15, :30, :45).")
+        if self.end_time <= self.start_time:
+            raise ValueError("Giờ kết thúc buổi học hàng tuần phải sau giờ bắt đầu.")
+        return self
+
+
 class ScheduleReportCreate(BaseModel):
     operation_id: UUID
     weekly_weekdays: list[WeekdayCode] | None = None
+    weekly_slots: list[WeeklySlot] | None = None
     first_trial_start_at: datetime | None = None
     first_trial_end_at: datetime | None = None
 
@@ -29,6 +44,8 @@ class ScheduleReportCreate(BaseModel):
         if (self.first_trial_start_at is None) != (self.first_trial_end_at is None):
             raise ValueError("Cần nhập đầy đủ giờ bắt đầu và kết thúc buổi học đầu tiên.")
         if self.first_trial_start_at and self.first_trial_end_at:
+            if any(value.minute % 15 or value.second or value.microsecond for value in (self.first_trial_start_at, self.first_trial_end_at)):
+                raise ValueError("Giờ buổi học đầu tiên phải theo mốc 15 phút (:00, :15, :30, :45).")
             if self.first_trial_start_at.tzinfo is None or self.first_trial_end_at.tzinfo is None:
                 raise ValueError("Thời gian buổi học đầu tiên phải kèm múi giờ.")
             if self.first_trial_end_at <= self.first_trial_start_at:
