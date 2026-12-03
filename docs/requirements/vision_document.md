@@ -7,14 +7,14 @@
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Ức Nguyễn Anh Võ
 
 ### 1.1. Purpose of the Document
-This document describes the vision, main goals, and core features of **TutorBridge**. It explains the real problems that learners, tutors, and administrators are facing, and outlines how our web platform solves them. This document serves as the guide for our team during development and sprint planning.
+This document describes the vision, main goals, and core features of **TutorBridge**. It explains the real problems that learners, student tutors, teachers, and administrators are facing, and outlines how our web platform solves them. This document serves as the guide for our team during development and sprint planning.
 
 ### 1.2. Project Overview
-In Vietnam, many parents and students look for 1-on-1 tutors to help with school work and exam preparation. At the same time, many university students, teachers, and working professionals want to teach part-time to earn income and share their expertise.
+In Vietnam, many parents and students look for 1-on-1 tutors to help with school work and exam preparation. At the same time, many school and university students, teachers, and working professionals want to teach part-time to earn income and share their expertise.
 
 However, both sides face big issues with the current options:
-* **Parents and students** usually find tutors through unmoderated Facebook groups. It is almost impossible to know if a tutor's identity or qualifications are real.
-* **Tutors** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with vague refund policies if the class is cancelled early.
+* **Parents and students** usually find tutors through unmoderated Facebook groups. It is almost impossible to know if a tutor's identity, student card, or qualifications are real.
+* **Student tutors, teachers, and other applicants** struggle to prove their real qualifications on chaotic social media groups, or must pay mandatory upfront fees at traditional agencies before even meeting the student, with vague refund policies if the class is cancelled early.
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
 * **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
@@ -45,11 +45,11 @@ However, both sides face big issues with the current options:
 | **The impact of which is** | Wasted time and money, poor learning results, and the risk of hiring unverified people from social media groups. |
 | **A successful solution would be** | A platform that verifies tutors using identity and academic or professional evidence and supports direct class matching with transparent schedule reporting. |
 
-#### Problem 2: Tutors Looking for Classes
+#### Problem 2: University Students and Tutors Looking for Classes
 | Element | Description |
 | :--- | :--- |
 | **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
-| **Affects** | University students, teachers, working professionals, and other qualified tutors looking for 1-on-1 teaching opportunities. |
+| **Affects** | School and university students, freelance teachers, and working professionals looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
 | **A successful solution would be** | A verified tutoring marketplace offering a launch-period postpaid fee option (with a separate 100,000 VND deposit, a 24-hour window to confirm continuation/open payment after the first lesson, and a full 15-minute QR session), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to generate a downloadable CV image from an approved tutor profile. |
 
@@ -57,7 +57,7 @@ However, both sides face big issues with the current options:
 
 | Element | Description |
 | :--- | :--- |
-| **For** | Parents, learners, and qualified tutors (university students, teachers, and working professionals) in Vietnam. |
+| **For** | Parents, learners, and qualified tutors (school and university students, teachers, and working professionals) in Vietnam. |
 | **Who** | Need a safe, direct, and affordable way to find and hire 1-on-1 private tutors. |
 | **The product name** | **TutorBridge** |
 | **That** | Is a web platform featuring verified tutor profiles, flexible commission options, and a clear 30-day class insurance policy. |
@@ -84,7 +84,7 @@ However, both sides face big issues with the current options:
 | **Guest** | Unauthenticated visitor exploring the platform. | Browses the landing page, approved public tutor profiles, and open tuition requests; must sign in to post requests, apply to teach, or access role-specific workflows. |
 | **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views approved public tutor profiles, posts tuition requests, selects a tutor candidate, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
 | **Tutor Applicant** | Signed-in user applying for tutor verification. | Submits identity documents, personal and teaching details, and applicant-group evidence for Administrator review, tracks verification status, and revises rejected submissions. |
-| **Tutor** (University Student / Teacher / Working Professional / Other Applicant) | Verified educator who applies to teach and manages classes. | Manages the teaching profile and can generate a CV image in Tutor Mode. After Learner selection, picks an eligible fee option under the dated policy in §5.1.5, reports schedules after contact release, and—for postpaid classes—coordinates the first trial session directly with the learner and confirms class continuation or cancels with reason. Suspended tutors lose public visibility and cannot apply for new classes. |
+| **Tutor** (Student / Teacher / Other Applicant) | Verified educator who applies to teach and manages classes. | Manages the teaching profile and can generate a CV image in Tutor Mode. After Learner selection, picks an eligible fee option under the dated policy in §5.1.5, reports schedules after contact release, and—for postpaid classes—coordinates the first trial session directly with the learner and confirms class continuation or cancels with reason. Suspended tutors lose public visibility and cannot apply for new classes. |
 | **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor identity and qualifications, monitors incoming payments reconciled through SePay, manages tutor suspension when required, and handles dispute arbitration and manual refund/deposit payouts. |
 
 ### 3.3. User Environment
@@ -154,9 +154,9 @@ TutorBridge is an online web application that connects learners and tutors direc
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 5.1.1. Authentication & Dual-Role Switching
-The public Landing Page (`/`) introduces TutorBridge to guests and authenticated Learners or Tutors. It presents featured verified tutors, recent open classes and four trust commitments: Identity and Credential Verification for all applicant groups, 30-Day Tuition Insurance based on delivered lessons, one account with two roles, and a 24/7 Smart AI Assistant.
+The public Landing Page (`/`) introduces TutorBridge to guests and authenticated Learners or Tutors. It presents featured verified tutors, recent open classes and four trust commitments: Identity, Student Card, and Credential Verification for all applicant groups, 30-Day Tuition Insurance based on delivered lessons, one account with two roles, and a 24/7 Smart AI Assistant.
 
-This feature allows users to register an account using Email & Password with mandatory 6-digit **Email OTP** verification to confirm their email address before activation, or sign in directly with Google OAuth 2.0. Existing users log in using Email & Password or Google sign-in, and can easily recover forgotten passwords via automated email reset links. Once logged in, verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar using a single account without creating multiple credentials. We need this because email OTP is free, reliable, eliminates external SMS gateway fees, and many users teach one subject as tutors while seeking tutoring for another.
+This feature allows users to register an account using Email & Password with mandatory 6-digit **Email OTP** verification to confirm their email address before activation, or sign in directly with Google OAuth 2.0. Existing users log in using Email & Password or Google sign-in, and can easily recover forgotten passwords via automated email reset links. Once logged in, verified tutors can toggle between `Learner Mode` and `Tutor Mode` directly on the top navigation bar using a single account without creating multiple credentials. We need this because email OTP is free, reliable, eliminates external SMS gateway fees, and school or university students and teachers often tutor one subject while hiring a tutor for another.
 * Provide public navigation (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), a single guest **Đăng nhập** button, and Hero actions **Trở thành gia sư** and **Đăng yêu cầu học**.
 * Protect guest actions that require authentication (such as posting a tuition request or applying to become a tutor) with a sign-in prompt offering sign-in, registration, or cancellation. Preserve the valid local destination through authentication and required verification, then recheck permissions and resume without duplicate entry or automatic submission. Closing the prompt restores page context and trigger focus.
 * Return Header sign-in users to the Landing Page with an authenticated **Tài khoản** menu (name, avatar and navigation links) and the dual-role switcher for eligible tutors. Sign-out clears the session and restores the guest page. Existing administrator sign-in routing remains `/admin`.
@@ -170,7 +170,7 @@ This feature allows users to register an account using Email & Password with man
 #### 5.1.2. Tutor Onboarding & Academic Verification
 Signed-in applicants submit personal and teaching information and the evidence required for their applicant group. An Administrator verifies the application before TutorBridge publishes the approved teaching profile and enables Tutor Mode.
 * The five steps cover applicant information (including optional gender), teaching details, profile narratives (introduction, methods, and strengths), categorized evidence, and final review. Teaching details cover subjects, grade levels, formats, and applicable teaching areas. Tutor onboarding and teaching profiles have no tuition field.
-* Collect both sides of the citizen identity card (CCCD) from every applicant. University students provide a student card or enrollment confirmation, plus a transcript or related academic material. Teachers, working professionals, and other applicants provide a degree, certificate, or employment confirmation. Declared teaching experience requires the supporting evidence specified for the applicant group.
+* Collect both sides of the citizen identity card (CCCD) from every applicant. School and university students provide a student card or enrollment confirmation, plus a transcript or related academic material. Teachers, working professionals, and other applicants provide a degree, certificate, or employment confirmation. Declared teaching experience requires the supporting evidence specified for the applicant group.
 * Keep declared identity, unapproved optional gender, and uploaded evidence private to the applicant and authorized Administrators. Use the account display name on the public profile and publish only approved profile information (including approved optional gender, which can also be used for public tutor filtering).
 * Track the initial application as `Pending`, `Approved`, or `Rejected`. Administrators review the submitted information and evidence and record their decision. Applicants can correct and resubmit a rejected application after receiving feedback.
 * Verified tutors can edit their teaching profiles. Valid changes to teaching format and effective teaching area take effect on save. Changes to reviewed fields, including applicant group, optional gender, subjects, grade levels, experience, introduction, teaching methods, and strengths, await Administrator approval. Pending or rejected revisions preserve the existing verification and the last approved values of reviewed fields.
