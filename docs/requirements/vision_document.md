@@ -20,7 +20,7 @@ However, both sides face big issues with the current options:
 * **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
 * **Verified Tutor Profiles:** Administrators check identity and the required academic or professional evidence before publishing a tutor profile.
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and post tuition requests.
-* **Fair Fees & 30-Day Insurance:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Fees use the four-week monthly tuition defined in §5.1.3. Prepaid assigns the class without a trial; postpaid requires timely full fee settlement after the first paid lesson. The deposit is separate from the fee and is refunded within 24h of verification of timely full payment. Insurance refunds unused commission if the assigned class stops within its first 30 days.
+* **Fair Fees & 30-Day Insurance:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Fees use the four-week monthly tuition defined in §5.1.3. Prepaid assigns the class without a trial; postpaid requires timely full fee settlement after the first paid lesson. The deposit is separate from the fee and is returned manually by an Administrator within 24h of verification of timely full payment. Insurance refunds unused commission if the assigned class stops within its first 30 days.
 * **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant lets verified tutors generate a downloadable CV image from their approved profiles.
 * **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
@@ -72,9 +72,9 @@ However, both sides face big issues with the current options:
 ### 3.1. Stakeholder Summary
 | Stakeholder | Description | What They Care About |
 | :--- | :--- | :--- |
-| **Platform Administrator (Admin)** | Internal operations team managing day-to-day platform workflows. | Easy-to-use verification tools to check tutor IDs and qualifications, monitor VietQR transaction receipts, and quickly resolve dispute/refund claims. |
+| **Platform Administrator (Admin)** | Internal operations team managing day-to-day platform workflows. | Easy-to-use verification tools to check tutor IDs and qualifications, monitor SePay transfer reconciliation, and quickly resolve dispute/refund claims. |
 | **Project Sponsors & Investors** | Project owners and financial supporters. | Platform growth, high user trust and retention, low running costs, and building a trusted user community. |
-| **Payment Gateway Provider (VietQR / Banking)** | Banking service that processes QR code transfers. | Fast and safe bank transfers, accurate transaction codes, zero payment leaks, and payment notifications. |
+| **SePay** | Incoming bank-transfer integration for payment QR codes and reconciliation. | Uses TutorBridge's configured receiving bank account and provides transfer notifications for reconciliation. |
 | **Academic Instructors & TAs (HCMUS)** | Course evaluators for Introduction to Software Engineering. | Clean software design, proper Scrum workflow, good documentation, and solid teamwork. |
 | **Learners & Tutors (End Users)** | The main community using the platform. | Direct connections, verified credentials, zero hidden fees, and fair refund protections. |
 
@@ -83,14 +83,14 @@ However, both sides face big issues with the current options:
 | :--- | :--- | :--- |
 | **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views approved public tutor profiles, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
 | **Tutor** (Student / Teacher / Other Applicant) | Applies to teach and manages classes. | Submits identity and applicant-group evidence for Administrator review. Once verified, manages the teaching profile and can generate a CV image in Tutor Mode. After Learner selection, picks an eligible fee option under the dated policy in §5.1.5, coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
-| **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks VietQR payments, and handles refund requests under the 30-day insurance rule. |
+| **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks incoming payments reconciled through SePay, and handles refund requests under the 30-day insurance rule. |
 
 ### 3.3. User Environment
 * **Platform Type:** Web application running in modern web browsers.
 * **Frontend & Backend Tech:** Next.js 15 (React, Tailwind CSS) for the user interface, Python FastAPI for business logic and APIs, and Supabase (PostgreSQL, Auth, Storage) for the database and files.
 * **Devices Used:**
   * *Laptops / Desktops:* Used by Admins to review documents and by Tutors to write detailed profiles.
-  * *Smartphones / Tablets:* Fully responsive so parents and students can easily search, chat, book lessons, scan VietQR codes, and log in on their phones.
+  * *Smartphones / Tablets:* Fully responsive so parents and students can easily search, chat, book lessons, scan SePay payment QR codes, and log in on their phones.
 * **Supported Browsers:** Chrome, Safari, Edge, and Firefox.
 * **Login & Email Notifications:** Sign-in with Email & Password or Google OAuth 2.0; automated 6-digit Email OTP is used only for email verification upon registration. Password recovery uses automated email reset links. Email notifications also cover payment receipts, class confirmations, and dispute replies.
 
@@ -100,7 +100,7 @@ However, both sides face big issues with the current options:
 | **N-01** | Learner | Worry about fake degrees or unverified tutors. | Administrators check identity and applicant-group evidence before a tutor profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
-| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Launch-period postpaid option (§5.1.5): pay a separate 100,000 VND deposit to unlock contact details, report the initial schedule within 24h of deposit receipt, then confirm continuation/open payment within 24h after the first paid lesson. Pay the full 35% fee within the 15-minute QR session for an automatic deposit refund within 24h of verification. |
+| **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Launch-period postpaid option (§5.1.5): pay a separate 100,000 VND deposit to unlock contact details, report the initial schedule within 24h of deposit receipt, then confirm continuation/open payment within 24h after the first paid lesson. Once timely full payment of the 35% fee is verified, an Administrator returns the deposit manually within 24h. |
 | **N-05** | Tutor | Needs a shareable CV based on verified profile information. | AI CV Assistant generates a downloadable PNG from the approved tutor profile. |
 | **N-06** | Both | Scheduling friction and lack of trial accountability. | Direct coordination without in-app trial booking. After contact release, prepaid flexible requests require an official schedule report within 24h of fee receipt; prepaid fixed requests use the posted schedule. Postpaid requests report the first trial date/time within 24h of deposit receipt and the official recurring schedule if flexible. Confirm continuation/open payment or cancel with reason within 24h after the trial (§5.1.4). |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
@@ -113,7 +113,7 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 | **Account & Role System** | Only supports tutor accounts; learners have no accounts and cannot switch roles. | No user account system at all; users only fill out static submission forms. | Personal social media accounts; no tutoring management tools. | **Unified account with Dual-Role switching** (`Learner Mode` and `Tutor Mode`). |
 | **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding**, Administrator review of identity and applicant-group evidence, and downloadable AI CV images for verified tutors. |
 | **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
-| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Launch-period 30% prepaid / 35% postpaid** (01/12/2026–31/01/2027); **35% prepaid** for new commitments from 01/02/2027, with valid pilot deposits grandfathered + **30-Day Class Insurance** via VietQR. |
+| **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Launch-period 30% prepaid / 35% postpaid** (01/12/2026–31/01/2027); **35% prepaid** for new commitments from 01/02/2027, with valid pilot deposits grandfathered + **30-Day Class Insurance** with eligible refunds transferred manually by an Administrator. |
 | **Communication & Class Scheduling** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **Direct coordination + schedule reporting** after contact release: prepaid flexible schedule within 24h of fee receipt; postpaid first trial and flexible recurring schedule within 24h of deposit receipt; separate 24h post-trial decision/payment-opening window. |
 
 ---
@@ -123,11 +123,11 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 
 ### 4.1. Product Perspective
 TutorBridge is an online web application that connects learners and tutors directly without middlemen. Based on our PA1 architecture, the system is built with three main parts and connects to external services:
-* **Frontend:** Built with Next.js 15, Tailwind CSS, and shadcn/ui, providing a responsive interface for both desktop/laptop browsers (Windows, macOS, Linux) and mobile browsers (iOS, Android).
-* **Backend:** Built with Python FastAPI, communicating with the frontend via RESTful APIs to handle business logic, VietQR payment processing, and AI requests.
-* **Database & Storage:** Hosted on Supabase (PostgreSQL for structured data and Object Storage for uploaded verification documents).
+* **Frontend:** Built with Next.js 15, Tailwind CSS, and shadcn/ui. The staging frontend runs on the Vercel project `tutorbridge-web` and provides a responsive interface for both desktop/laptop browsers (Windows, macOS, Linux) and mobile browsers (iOS, Android).
+* **Backend:** Built with Python FastAPI. The staging API runs on a separate Vercel project, `tutorbridge-api`, and communicates with the frontend over HTTPS. It handles business logic, SePay payment reconciliation, and AI requests.
+* **Database, Authentication & Storage:** Supabase provides PostgreSQL for structured data, account authentication, and Object Storage for uploaded verification documents.
 * **External Services:**
-  * **VietQR:** Generates QR codes for receiving tutor commission fees and processing class insurance refunds.
+  * **SePay:** Supplies payment QR codes for brokerage fees and deposits using TutorBridge's configured receiving bank account, amount, and payment reference. The same integration provides incoming-transfer notifications and transaction lookup for reconciliation. Staging uses sandbox payments. Live SePay webhook delivery and reconciliation still require verification.
   * **Email Service:** Sends automated emails for account OTP verification, password recovery, payment receipts, class confirmation updates, and support ticket replies.
   * **Google Gemini API:** Powers the AI Smart Consultant for learners and the AI CV Assistant for tutors.
 
@@ -135,13 +135,13 @@ TutorBridge is an online web application that connects learners and tutors direc
 
 #### 4.2.1. Assumptions
 1. **Device & Internet Access:** Users have a desktop, laptop, or mobile device (Windows, macOS, Linux, iOS, or Android) with an internet connection.
-2. **VietQR / Mobile Banking:** Tutors and learners have mobile banking apps that can scan VietQR codes for fee payments and refund transfers.
+2. **Mobile Banking:** Tutors use a supported mobile banking app to scan SePay payment QR codes when paying brokerage fees or deposits.
 3. **Active Email Address:** Users have a valid email account to receive verification OTPs, password reset links, and status notifications.
 4. **Verification Documents:** Applicants can provide both sides of their citizen identity card (CCCD) and the academic or professional evidence required for their applicant group.
 
 #### 4.2.2. Dependencies
-1. **External Cloud & AI Services:** TutorBridge depends on the uptime and availability of Supabase (PostgreSQL and Object Storage), Google Gemini API, and the email notification service.
-2. **VietQR Payment Service:** QR code generation and payment processing depend on the normal operation of the VietQR service and users' banking apps.
+1. **External Cloud & AI Services:** TutorBridge depends on the availability of Vercel for the staging frontend and API, Supabase for authentication, PostgreSQL and object storage, Google Gemini API, and the email notification service.
+2. **SePay Payment Service:** Live payment QR generation and incoming-transfer reconciliation depend on SePay, the configured receiving bank account, and the Tutor's banking app.
 3. **Supported Web Browsers:** As specified in PA1, the web application depends on modern stable releases of **Google Chrome, Apple Safari, Microsoft Edge, and Mozilla Firefox**.
 
 ---
@@ -198,9 +198,9 @@ During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may cho
 * Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. A payment is on time only if the bank records successful completion of the full required transfer within 15 minutes of QR creation. The session ends when those 15 minutes expire. The application may receive the notification and reconcile the payment later; that delay neither changes the actual bank-recorded completion time nor extends or reopens the session. Actual late transfers require administrator arbitration rather than automatic assignment.
 * **Successful transaction versus application update:** Successful completion is the time recorded by the bank for the full required transfer, not the time the application receives a notification or finishes reconciliation. Starting a transfer before expiry is insufficient if the bank records success only after expiry. A pending or delayed application response does not grant extra payment time; assignment and any deposit refund still wait for verification of the actual transaction.
 * **Example:** QR created at 10:00 expires at 10:15. Bank-recorded success at 10:14, notified/reconciled by the application at 10:16, is on time. Bank-recorded success at 10:16 is late and requires administrator arbitration. In both cases, the session ended at 10:15.
-* The 100,000 VND postpaid deposit is **not deducted** from the 35% fee. Ordinary deposit refund is automatic within 24h from verification of timely full fee receipt; parent-fault cases or genuinely late transfers require administrator arbitration. A transfer successfully completed within the session remains on time even if the application verifies it after expiry.
+* The 100,000 VND postpaid deposit is **not deducted** from the 35% fee. Verification of timely full fee receipt creates an ordinary deposit return due within 24h. An Administrator transfers the deposit manually to the Tutor's verified payout account and records the transfer reference and private proof before marking it complete. Parent-fault cases or genuinely late transfers require administrator arbitration. A transfer successfully completed within the session remains on time even if the application verifies it after expiry.
 * Report schedules according to §5.1.4, separately from the post-trial confirmation/payment-opening deadline. The first postpaid trial lesson has normal tuition; prepaid has no trial.
-* Generate VietQR codes for deposits and fees; send selected-tutor payment-request emails, receipts, assignment notices to reserve applicants, and deposit refund notifications at their respective events.
+* Use SePay to generate payment QR codes for fees and deposits from TutorBridge's configured receiving bank account and reconcile incoming transfers by reference, amount, and bank-recorded completion time. Send selected-tutor payment-request emails, receipts, assignment notices to reserve applicants, and deposit refund notifications at their respective events.
 * **30-Day Class Insurance:** Coverage ends at 23:59 on the 30th calendar day after the official start date, Vietnam time. Refund unused commission for eligible early class stoppage: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session` (convert hourly tuition using the agreed session duration). Process eligible refunds through the support/arbitration workflow.
 
 #### 5.1.6. Direct In-App Messaging
@@ -209,10 +209,10 @@ Matched learners and tutors can exchange real-time text messages directly inside
 * View conversation history to discuss learning goals, study materials, and meeting locations.
 
 #### 5.1.7. Dispute Support Center
-When problems happen (such as a tutor skipping class without notice or a class stopping early), either the learner or the tutor can submit a support ticket with attached evidence photos. Administrators review the submitted evidence to make fair decisions, approve VietQR refund transfers, and send an email reply explaining the final resolution to both sides. This official dispute workflow protects both learners and tutors from unresolved conflicts and unfair financial losses.
+When problems happen (such as a tutor skipping class without notice or a class stopping early), either the learner or the tutor can submit a support ticket with attached evidence photos. Administrators review the submitted evidence to make fair decisions, approve eligible refunds and carry out the transfers manually, and send an email reply explaining the final resolution to both sides. This official dispute workflow protects both learners and tutors from unresolved conflicts and unfair financial losses.
 * Submit support or refund tickets with reason categories and uploaded evidence photos.
 * Admin ticket queue to review submitted evidence from both parties (without accessing private chat logs) and record arbitration decisions.
-* Send automated email responses updating both parties on the ticket resolution and refund status.
+* Record the transfer reference and private proof before marking a manual payout complete. Send automated email responses updating both parties on the ticket resolution and refund status.
 
 #### 5.1.8. Verified Rating & Reputation System
 After completing trial or regular lessons, learners can submit 1-to-5 star ratings and written reviews on the tutor's profile. The system calculates average reputation scores and awards `Featured Tutor` badges to top-rated tutors. Verified reviews help parents choose reliable tutors with confidence and reward good tutors with higher visibility on the marketplace.
@@ -268,7 +268,7 @@ flowchart TD
 
 **Objective:** Show Learner selection, the payment request, separate reporting and payment deadlines, and reserve closure only at official assignment. No in-app trial booking is created.
 
-**Actors:** Learner, Verified Tutor, System, Email Service, VietQR and Administrator for exceptions.
+**Actors:** Learner, Verified Tutor, System, Email Service, SePay for incoming payments, and Administrator for exceptions and manual refunds.
 
 ```mermaid
 flowchart TD
@@ -277,22 +277,23 @@ flowchart TD
     C --> S["Learner selects one applicant; not Assigned"]
     S --> N["Email selected tutor: eligible plans, amount and deadline<br/>Open initial fee/deposit QR within 24h of selection"]
     N --> D{"Eligible fee plan?<br/>Pilot: 30% prepaid / 35% postpaid<br/>New commitments from 01/02/2027: 35% prepaid"}
-    D -->|Prepaid| E1["Open fee QR by selection + 24h<br/>Full 15 minutes from QR creation to pay"]
+    D -->|Prepaid| E1["Open SePay fee QR by selection + 24h<br/>Full 15 minutes from QR creation to pay"]
     E1 --> E2["Verify timely full fee; Assigned; release contact<br/>No trial; close and email pending applicants"]
     E2 --> E3{"Posted fixed schedule?"}
     E3 -->|Yes| Z([End])
     E3 -->|No| E4["Agree and report official recurring schedule<br/>within 24h of prepaid fee receipt"]
     E4 --> Z
-    D -->|Eligible pilot postpaid| F1["Open deposit QR by selection + 24h; 15 minutes to pay<br/>Verify separate 100,000 VND deposit; release contact"]
+    D -->|Eligible pilot postpaid| F1["Open SePay deposit QR by selection + 24h; 15 minutes to pay<br/>Verify separate 100,000 VND deposit; release contact"]
     F1 --> F2["Within deposit receipt + 24h: report first trial date/time<br/>and recurring schedule if flexible; retain posted fixed schedule"]
     F2 --> F3["First trial lesson at normal tuition<br/>Other applicants remain Pending"]
     F3 --> F4{"Decision by trial end + 24h?"}
     F4 -->|Cancel with reason| G["Center reviews cancellation and reopens request<br/>Learner can select another pending applicant"]
     G --> S
-    F4 -->|Confirm continuation| H1["Open full 35% fee QR by trial end + 24h<br/>Full 15 minutes from QR creation; no deposit deduction"]
+    F4 -->|Confirm continuation| H1["Open SePay QR for the full 35% fee by trial end + 24h<br/>Full 15 minutes from QR creation; no deposit deduction"]
     H1 --> H2{"Full transfer succeeded within 15 minutes<br/>according to bank record, and verified?"}
-    H2 -->|Yes, including delayed reconciliation| H3["Assigned; close and email pending applicants<br/>Automatic deposit refund within 24h of verification"]
-    H3 --> Z
+    H2 -->|Yes, including delayed reconciliation| H3["Assigned; close and email pending applicants<br/>Record deposit return due within 24h of verification"]
+    H3 --> H4["Administrator transfers deposit manually<br/>Record transfer reference and private proof"]
+    H4 --> Z
     H2 -->|Uncertain or actually late| R["Check payment status; late transfer to administrator arbitration<br/>No automatic assignment or duplicate payment"]
 ```
 
@@ -303,7 +304,7 @@ flowchart TD
 3. During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
 4. Selection is not assignment. The selected tutor receives an email containing the class ID, monthly tuition basis, eligible plans, amount payable (prepaid fee or 100,000 VND deposit), and deadline to open a payment session: selected_at + 24h. Each QR remains valid for a full 15 minutes from qr_created_at, including when opened at hour 23:59. For postpaid continuation, confirm and open the fee session by first_trial_end_at + 24h, then receive the same full 15 minutes to pay. A payment is on time only if the bank records successful completion of the full required transfer within 15 minutes of QR creation. The session ends when those 15 minutes expire. The application may receive the notification and reconcile the payment later; that delay neither changes the actual bank-recorded completion time nor extends or reopens the session. Actual late transfers require administrator arbitration rather than automatic assignment.
 5. Verified prepaid full payment assigns the class without a trial, releases contact details and notifies the reserve queue. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
-6. Postpaid deposit payment releases contact details and preserves other applicants as Pending. Conduct the first lesson at normal tuition. By trial end + 24h, confirm continuation/open the full 35% fee QR or cancel with reason. Timely full payment, once verified, assigns the class and triggers reserve notices and the ordinary deposit refund within 24h of verification. The deposit is not a fee deduction.
+6. Postpaid deposit payment releases contact details and preserves other applicants as Pending. Conduct the first lesson at normal tuition. By trial end + 24h, confirm continuation/open the full 35% fee QR or cancel with reason. Timely full payment, once verified, assigns the class, triggers reserve notices, and creates a deposit return due within 24h of verification. An Administrator transfers the deposit manually and records the transfer reference and private proof. The deposit is not a fee deduction.
 7. Cancelled trials return to the Learner's remaining pending candidates after reopening. Deposit exceptions and genuinely late transfers require administrator arbitration; uncertain bank responses require status reconciliation before further action.
 
 ---
@@ -343,7 +344,7 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 
 | ID | Requirement |
 |---|---|
-| NFR-12 | The frontend shall use Next.js 15, Tailwind CSS, and shadcn/ui. The backend shall use Python FastAPI, with Supabase (PostgreSQL and Object Storage) for data storage. |
+| NFR-12 | The frontend shall use Next.js 15, Tailwind CSS, and shadcn/ui. The backend shall use Python FastAPI. Separate Vercel projects shall host the staging frontend and API. Supabase shall provide authentication, PostgreSQL, and object storage. |
 | NFR-13 | The application shall support modern versions of Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari. |
 | NFR-14 | The user interface shall be responsive and usable on both desktop and mobile devices. |
 
