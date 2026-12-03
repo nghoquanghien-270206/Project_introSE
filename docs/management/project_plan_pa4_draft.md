@@ -8,7 +8,7 @@
 
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
-Tutor Bridge is a web-based platform that connects parents and students with suitable tutors, making it easier to search for tutors, book classes, and manage teaching arrangements.
+TutorBridge is a web-based platform that connects parents and students with verified tutors, supporting tutor search, tuition requests, class assignment, schedule reporting, and teaching arrangements.
 
 > **PA4 revision draft:** Review Sprint 3 evidence, status assignments, Scope against the Vision Document, and PA4 task progress before submission.
 
@@ -22,30 +22,30 @@ This Project Plan serves as a management guide for the project throughout 5 Spri
 
 ### 2.1.1. Project Purpose
 
-The purpose of Tutor Bridge is to provide an online platform that connects parents and students with suitable tutors. The system aims to make the tutoring process more convenient by bringing tutor information, tuition class searching, booking, and teaching schedule management into one platform.
+The purpose of TutorBridge is to provide an online platform that connects parents and students with verified tutors. It brings tutor profiles, tuition requests, class applications, payment and assignment, schedule reporting, and support into one platform.
 
 ### 2.1.2. Project Scope
 
-The project focuses on developing a web-based tutoring platform with the following main functionalities. The Vision Document is the requirements baseline; detailed status and scope require team review.
+The project covers the nine functional groups in the current [Vision Document](../requirements/vision_document.md), §5.1:
 
-- **User Authentication:** Allow users to register, log in, and access the system securely.  
-- **Tutor Profiles:** Allow tutors to create and manage their profiles, including their teaching information and qualifications.  
-- **Class Search and Filtering:** Allow parents and students to search for tuition classes and filter available classes by subject or price.  
-- **Class Assignment and Schedule Reporting:** Learners select tutors; after the applicable payment and contact release, tutors report required schedules and post-trial decisions. Trial sessions are coordinated directly, without an in-app booking wizard.  
-- **30-Day Insurance:** Provide a 30-day insurance mechanism with refund rules for eligible class bookings.  
-- **Teaching Schedule Management:** Allow tutors to manage teaching schedules and track class attendance.  
-- **AI Chatbot:** Provide AI-powered assistance for questions related to tutoring services that our online platform provides.  
-- **AI CV Builder:** Help tutors generate professional profiles based on their provided information.  
-- **Email and Notifications:** Use email OTP for registration verification, password-reset links for recovery, and notifications for relevant class and payment events.
+- **Authentication and dual-role switching (§5.1.1):** Provide a public landing page, Email & Password registration with six-digit Email OTP, Google sign-in, password recovery, account management, and Learner/Tutor Mode switching for verified tutors.
+- **Tutor onboarding and academic verification (§5.1.2):** Collect applicant and teaching information with identity and qualification evidence. Administrators approve profiles before publication; reviewed profile changes require approval. Tutor profiles do not contain a tuition field.
+- **Multi-criteria search and class board (§5.1.3):** Let learners search approved tutor profiles without price filtering, post tuition requests with tuition per session and a fixed or flexible schedule, and select one applicant. Selection does not assign the class.
+- **Class confirmation, schedule reporting, and assignment (§5.1.4):** After payment verification releases contact details, tutors report the required recurring schedule and, for postpaid classes, the first paid trial date and time. Prepaid classes are assigned after timely full payment; postpaid classes are assigned only after timely full fee settlement following the trial. Trial coordination occurs directly, without an in-app booking flow.
+- **Fee settlement and 30-day class insurance (§5.1.5):** Calculate brokerage fees from the four-week tuition estimate. During the pilot, offer eligible tutors 30% prepaid or 35% postpaid with a separate 100,000 VND deposit; later new commitments use 35% prepaid. Use SePay payment QR codes and incoming-transfer reconciliation. Administrators handle eligible deposit returns and insurance refunds by manual bank transfer with a recorded reference and private proof.
+- **Direct in-app messaging (§5.1.6):** Allow matched learners and tutors to exchange messages about learning goals and lesson arrangements.
+- **Dispute support center (§5.1.7):** Accept support and refund tickets with evidence; let Administrators review decisions and record manual payouts and resolution notices.
+- **Verified ratings and reputation (§5.1.8):** Let learners rate completed lessons and display verified reviews, average ratings, and featured tutors.
+- **AI Smart Consultant and CV Assistant (§5.1.9):** Let learners search verified tutors or ask platform-policy questions through an AI chat assistant. Let verified tutors generate and download a PNG CV from approved profile information, subject to the Vision Document's privacy rules and three-attempt limit.
 
-The project will be developed progressively across the 5 Sprints. The team will prioritize the core authentication and tutoring functionalities before integrating additional AI features and external services.
+Email notifications support verification, payment requests and receipts, assignment, disputes, and refunds across these groups. The staging frontend and API use separate Vercel projects; Supabase provides authentication, PostgreSQL, and object storage. The project is developed progressively across five Sprints, with the implementation status recorded in the task tables below.
 
 ### 2.1.3. Project Objectives
 
 The main objectives of Tutor Bridge are:
 
 1. Develop a functional web platform that connects parents, students, and tutors.  
-2. Provide convenient tools for tutor profile management, class searching, booking, and teaching schedule management.  
+2. Provide tools for verified tutor profiles, tutor and class search, tuition requests, class assignment, and schedule reporting.
 3. Implement the core system functionalities using Spec Kit and the selected technology stack.  
 4. Integrate AI-powered features to improve the user experience and support tutors.  
 5. Test and improve the system throughout the development process to ensure that the final product is ready for the PA5 demonstration.
@@ -88,7 +88,7 @@ The project is expected to produce the following deliverables throughout the sem
 | 8 | Authentication Feature | One implemented functional group with source code and a demonstration video. | Sprint 3 |
 | 9 | System Architecture and Deployment Documents | C4 architecture diagrams and deployment diagram. | Sprint 4 |
 | 10 | Additional Functional Groups | Two additional implemented functional groups with demonstration videos. | Sprint 4 |
-| 11 | AI and External Service Features | AI Chatbot, AI CV Builder, and Email notification integration. | Sprint 4 |
+| 11 | AI and External Service Features | AI Smart Consultant, AI CV image generation, and Email notification integration. | Sprint 4 |
 | 12 | Test Plan and Bug Reports | Test cases, testing results, and documented defects. | Sprint 5 |
 | 13 | Final Product | Integrated web application with completed functional groups and AI features. | Sprint 5 |
 | 14 | Final Project Report | Reflective report, AI usage report, and final project documentation. | Sprint 5 |
@@ -169,8 +169,8 @@ Software projects always face uncertainties, especially for a student team balan
 
 #### 1. Scope Creep (Trying to build too many complex features)
 
-* **Description:** As a team, it is very tempting to add too many advanced features, such as fully automated real-time banking webhooks or deep conversational AI capabilities. If we don't control the project scope, we will run out of time and fail to complete the required deliverables for our course milestones.  
-* **Mitigation:** We clearly define our feature boundaries in the Vision Document and enforce strict architectural and AI scope rules in `constitution.md`. We restrict AI strictly to two features (advisory search parsing and profile drafting) and keep VietQR payments focused on verified transaction reference codes.  
+* **Description:** Adding features beyond the Vision Document, such as automatic outgoing bank refunds or unrestricted AI conversations, could delay the required course deliverables.
+* **Mitigation:** We define feature boundaries in the Vision Document and follow `constitution.md`. AI supports tutor search and approved-profile CV image generation; SePay handles incoming payment QR codes and reconciliation, while Administrators record manual refund transfers.
 * **Contingency:** If an advanced feature takes longer than planned during a sprint, the Team Leader will move it to the backlog and fall back to traditional forms or mock data so core user flows are never blocked.
 
 #### 2. Member Unavailability (Team members getting sick or busy with exams)
@@ -195,7 +195,7 @@ Software projects always face uncertainties, especially for a student team balan
 
 | Risk ID | Risk Name | Category | Likelihood | Impact | Severity | Mitigation Strategy | Contingency Plan |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **RSK-01** | Scope Creep | Management | Medium | High | **High** | Follow the Vision Document and `constitution.md`; limit AI features to search queries and profile drafting. | Move non-essential features to future sprints; use normal forms and filters. |
+| **RSK-01** | Scope Creep | Management | Medium | High | **High** | Follow the Vision Document and `constitution.md`; keep AI within tutor search, platform-policy answers, and approved-profile CV image generation. | Move non-essential features to future sprints; use normal forms and filters. |
 | **RSK-02** | Member Unavailability | Team / HR | High | Medium | **High** | Break tasks into Notion cards, assign reviewers, and hold two stand-ups per week. | Notify the team in advance; the Team Leader reassigns urgent tasks according to the Team Contract. |
 | **RSK-03** | Third-Party API Rate Limits | Technical | Medium | High | **High** | Limit AI input and validate requests; review caching and retry behavior where implemented. | Use normal search filters when AI is unavailable. |
 | **RSK-04** | Git Merge Conflicts | Process | High | Medium | **Medium** | Use feature branches and peer review before merging to `main`. | Resolve conflicts with the involved members and Technical Lead. |
@@ -358,7 +358,7 @@ Sprint 3 delivered the Authentication functional group, specifications, prototyp
 ##### 2. Extra Tasks
 
 - AI Chatbot: Setup prompts for the chatbot, limit its knowledge to tutoring, and test questions.  
-- AI CV generator: Parse notes from tutors into a neat profile.  
+- AI CV Assistant: Generate a downloadable PNG from a verified tutor's approved profile, excluding private evidence, pending edits, and tuition amounts.
 - Email notifications: Send payment and class notifications and notify relevant tutors when a class is matched. Registration verification remains part of the Authentication group.  
 - Cloud setup: Connect Vercel frontend and FastAPI staging projects with Supabase.  
 - Full Database Schema Initialization: Consolidate the Sprint 3 carryover into shared Supabase tables, relationships and access policies for Tuition Requests, Tutor Profiles, Schedules, and Managing and Insurance; verify migration order and cross-module access before integration.
@@ -445,7 +445,7 @@ To finish all 9 functional groups and 2 AI features before the final demo in Spr
 | :---: | :---: | :---: | :---- | :---- |
 | **Build 0** | **Sprint 2 - PA2** | **06/11/2026** | Interactive HTML Prototype showing screen layouts, buttons, and student or tutor views. | Test user flow and show UI to the teacher. |
 | **Build 1** | **Sprint 3 - PA3** | **20/11/2026** | Alpha build with full-stack Authentication; other modules had specifications, prototypes and preliminary scaffolding, with implementation carried into Sprint 4. | Test core web flow and record YouTube demo video. |
-| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Chatbot, AI CV builder, and Email OTP notification service, deployed to Vercel staging. | Test AI prompts, check email notifications, and record 2 demo videos. |
+| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Smart Consultant, AI CV Assistant, and Email OTP notification service, deployed to Vercel staging. | Test AI prompts, check email notifications, and record 2 demo videos. |
 | **Build 3** | **Sprint 5 - PA5 Week 1** | **12/12/2026** | Release Candidate with all 9 functional groups and AI features connected together. | Run 50 test cases, log bugs, and fix broken flows. |
 | **Build 4** | **Sprint 5 - PA5 Week 2** | **18/12/2026** | Final production build with all bugs fixed and ready data. | Run the 15-minute live demo in class. |
 
