@@ -2,10 +2,10 @@
 Sync Impact Report:
 - Version change: 1.0.0 -> 1.1.0
 - Summary of changes:
-  * Refactored the Constitution to a strict Spec-Driven Development (SDD) Single Source of Truth (SSoT) model: removed duplicated product parameters, concrete tech/model names, database/storage identifiers, use-case codes, and sprint logistics to eliminate reverse coupling.
-  * Reduced the Authoritative Reference Documents table to canonical top-level anchors only (`vision_document.md`, `use_case_model.md`, `src/README.md`, `src/supabase/migrations/README.md`, `project_plan.md`, `team-contract.md`).
+  * Refactored the Constitution to a strict Spec-Driven Development (SDD) Single Source of Truth (SSoT) model: removed duplicated product parameters, concrete technology/provider/model names, and sprint/Scrum logistics to prevent drift and reverse coupling.
+  * Added an Authoritative Reference Documents (SSoT) table pointing exclusively to canonical top-level anchors (`vision_document.md`, `use_case_model.md`, `src/README.md`, `src/supabase/migrations/README.md`, `project_plan.md`, `team-contract.md`).
   * Preserved all seven (7) Core Principles (I–VII) as timeless engineering, security, financial, scheduling, AI safety, and quality invariants compatible with all feature Constitution Checks.
-  * Clarified RBAC roles and suspended-applicant isolation (Principle II), private storage & contact-access revocation on cancellation (Principle III), separated arbitrated insurance/dispute refunds from routine deposit refunds (Principle IV), `Assigned`-gated contention resolution & synchronized schedule reporting (Principle V), advisory AI boundaries & server-side APIs/SDKs (Principle VI & AI Governance), and repository/governance conventions (Principle VII & Governance).
+  * Clarified RBAC roles and suspended-applicant isolation (Principle II), private storage & contact-access revocation on cancellation (Principle III), removed the duplicated Financial Policies section while separating arbitrated insurance/dispute refunds from routine deposit refunds (Principle IV), `Assigned`-gated contention resolution & synchronized schedule reporting (Principle V), advisory AI boundaries & server-side APIs/SDKs (Principle VI & AI Governance), and repository/governance conventions (Principle VII & Governance).
 - Follow-up TODOs: None. Ready for majority-vote approval (>= 3/4 members) per Governance §2.
 -->
 
