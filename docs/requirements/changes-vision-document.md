@@ -37,17 +37,17 @@ This document summarizes all changes in the PA4 [Vision Document](vision_documen
 
 ## 5. Learner tuition per session and unified four-week estimate terminology
 
-**Before:** The PA3 Vision Document supported both `VND/session` and `VND/hour` pricing, allowed unequal fixed lesson durations, and referred to the commission base inconsistently as `"monthly tuition"` or `"monthly tuition basis"`.
+**Before:** The PA3 Vision Document supported both `VND/session` and `VND/hour` pricing, allowed unequal fixed lesson durations, referred to the commission base inconsistently as `"monthly tuition"` or `"monthly tuition basis"`, and duplicated the full payment-session timing paragraph identically across §§5.1.3, 5.1.5, and 5.2.2.
 
-**After (Vision §§1.2, 5.1.3, 5.1.5, 5.2.2):** Learners enter only tuition per session (`VND/session`) with one uniform session duration per request. Fixed lessons may start at different times and use their scheduled lesson count, while flexible requests use the intended weekly lesson count. Tutor profiles and search omit pricing, price filters, and price sorting. All commission-base references are unified as the `"four-week tuition estimate"` (`tuition per session × sessions per week × 4`), and insurance refunds use tuition per session directly.
+**After (Vision §§1.2, 5.1.3, 5.1.5, 5.2.2):** Learners enter only tuition per session (`VND/session`) with one uniform session duration per request. Fixed lessons may start at different times and use their scheduled lesson count, while flexible requests use the intended weekly lesson count. Tutor profiles and search omit pricing, price filters, and price sorting. All commission-base references are unified as the `"four-week tuition estimate"` (`tuition per session × sessions per week × 4`), and insurance refunds use tuition per session directly. Detailed payment-session opening deadlines and 15-minute QR timing rules are defined canonically in §5.1.5 and cross-referenced from §5.1.3 and §5.2.2.
 
-**Impact:** Eliminates hourly/session unit ambiguity across class requests, brokerage fee previews, and insurance refund calculations.
+**Impact:** Eliminates hourly/session unit ambiguity across class requests, brokerage fee previews, and insurance refund calculations while maintaining a single authoritative definition of payment-session timing in §5.1.5.
 
 ## 6. Removal of legacy booking references and schedule reporting navigation
 
-**Before:** The PA3 Vision Document still contained legacy `"book lessons"` wording (§3.3, `NFR-05`), `"tutor-card Đặt học thử actions"` (§5.1.1), and a general tutor action to `"coordinate the first trial session"` (§3.2) without limiting trials to postpaid classes; Calendar viewing (§5.1.4) did not mention direct navigation to schedule reporting.
+**Before:** The PA3 Vision Document still contained legacy `"book lessons"` wording (§3.3, `NFR-05`), `"tutor-card Đặt học thử actions"` (§5.1.1), a fixed `1,200 px` layout width detail (§5.1.1), and a general tutor action to `"coordinate the first trial session"` (§3.2) without limiting trials to postpaid classes; Calendar viewing (§5.1.4) did not mention direct navigation to schedule reporting.
 
-**After (Vision §§3.2–3.3, 5.1.1, 5.1.4, 6.2):** Legacy `"book lessons"` and `"Đặt học thử"` references are removed and replaced with posting/managing tuition requests and applying to classes. §3.2 clarifies that coordinating a first trial session applies only to postpaid classes. §5.1.1 expresses authentication-gated guest actions generically without tying Vision to specific UI control labels, and §5.1.4 notes that verified tutors can navigate directly from the calendar to schedule reporting for eligible engagements.
+**After (Vision §§3.2–3.3, 5.1.1, 5.1.4, 6.2):** Legacy `"book lessons"` and `"Đặt học thử"` references are removed and replaced with posting/managing tuition requests and applying to classes. §3.2 clarifies that coordinating a first trial session applies only to postpaid classes. §5.1.1 expresses authentication-gated guest actions and responsive layout behavior generically without tying Vision to specific UI control labels or pixel dimensions, and §5.1.4 notes that verified tutors can navigate directly from the calendar to schedule reporting for eligible engagements.
 
 **Impact:** Makes the Vision Document consistent with the no-in-app-trial-booking flow across user summaries, onboarding entry points, calendar navigation, and concurrency requirements (`NFR-05`).
 
