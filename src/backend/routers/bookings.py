@@ -247,6 +247,20 @@ async def submit_schedule_report(
     else:
         agreed_weekdays = available_weekdays
 
+    weekly_slots = None
+    if case in ("prepaid_flexible", "postpaid_flexible"):
+        if not payload.weekly_slots or len(payload.weekly_slots) != sessions_per_week:
+            raise HTTPException(422, f"Vui lòng nhập thứ và giờ cho đủ {sessions_per_week} buổi học hàng tuần.")
+        if [slot.weekday for slot in payload.weekly_slots] != agreed_weekdays:
+            raise HTTPException(422, "Thứ trong lịch hàng tuần phải khớp các buổi đã chọn.")
+        for slot in payload.weekly_slots:
+            minutes = (slot.end_time.hour * 60 + slot.end_time.minute) - (slot.start_time.hour * 60 + slot.start_time.minute)
+            if minutes != duration_minutes:
+                raise HTTPException(422, "Thời lượng mỗi buổi hàng tuần phải khớp thời lượng lớp đã thỏa thuận.")
+        weekly_slots = [slot.model_dump(mode="json") for slot in payload.weekly_slots]
+    elif payload.weekly_slots is not None:
+        raise HTTPException(422, "Chỉ lớp có lịch linh hoạt cần nhập giờ học hàng tuần.")
+
     report_kind = (
         "weekly_schedule"
         if case == "prepaid_flexible"
@@ -269,6 +283,7 @@ async def submit_schedule_report(
         "reported_by": str(context.user.id),
         "report_kind": report_kind,
         "weekly_weekdays": agreed_weekdays if report_kind in ("weekly_schedule", "weekly_and_first_trial") else None,
+        "weekly_slots": weekly_slots,
         "first_trial_start_at": payload.first_trial_start_at.isoformat() if payload.first_trial_start_at else None,
         "first_trial_end_at": payload.first_trial_end_at.isoformat() if payload.first_trial_end_at else None,
         "due_at": due_at,

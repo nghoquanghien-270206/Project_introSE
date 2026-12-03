@@ -1,0 +1,53 @@
+# UC-25 — AI Tutor CV Image Specification
+
+**Author / Editor:** Nguyễn Thúy Hiền · **Implementation owner:** Nguyễn Nhân
+
+Aligned with the [Vision Document](../requirements/vision_document.md) and [Use-Case Model](use_case_model.md).
+
+## UC-25 / AI-02 — Generate AI Tutor CV Image from Profile
+
+### Goal and scope
+
+A Verified Tutor generates a shareable **CV Image (PNG)** from the approved teaching profile owned by Nguyễn Nhân's module. The Tutor does not re-enter profile details. UC-25 excludes identity details, credential files, pending edits and tuition amounts. Each account has at most three successful generation attempts, each using a different layout; downloading the latest successful PNG again does not use an attempt.
+
+| Item | Requirement |
+| --- | --- |
+| Primary actor | **Verified Tutor** in Tutor Mode; hidden from Guests, Learners and unverified Tutor Applicants. |
+| Supporting systems | Authentication, approved Tutor Profile via Nhân's module, persisted generation count and latest PNG, and FastAPI AI service. |
+| Entry | **Tạo ảnh CV bằng AI** button inside the Tutor Profile workspace (`/tutor/profile`, visible **only** when `mode === 'tutor'`). Never displayed in Learner Mode navigation or the public Learner assistant launcher. |
+| Success | Profile fields are automatically fetched and formatted into an AI-enhanced visual CV card and downloadable PNG image (`Tải ảnh CV (PNG)`). |
+| Failure | Preserve the existing profile state, display clear retry/guidance message, and link back to `/tutor/profile` if profile data is missing. |
+
+### Main flow
+
+1. A Verified Tutor opens **Hồ sơ gia sư** in Tutor Mode and selects **Tạo ảnh CV bằng AI**. The server verifies both role and approved profile state before returning data or allowing generation.
+2. Load approved display name, tutor type, academic and teaching details. Exclude CCCD, credential files, phone, email, pending edits and tuition amounts before sending data to Gemini or rendering the CV.
+3. Show the number of remaining attempts and the latest generated PNG if one exists. **Tạo ảnh CV bằng AI** selects the next of three distinct layouts, generates concise text grounded in the approved profile, saves the successful result and increments the account's generation count once.
+4. Preview the PNG. If multiple images have been generated, **Xem bản trước** moves back one saved image per click and **Xem bản sau** moves forward. The selected version number is visible; navigation does not consume an attempt. The first/last navigation button is disabled at its boundary.
+5. **Tải ảnh CV (PNG)** downloads the version currently displayed without consuming an attempt. A further generation uses the next layout and opens that new image until all three attempts have been used. Earlier generated images remain available for comparison and download.
+
+### Alternate flows and safeguards
+
+| Case | Expected behavior |
+| --- | --- |
+| User is in Learner Mode or Guest | Do NOT render the **Tạo ảnh CV bằng AI** button in Learner/Guest navigation or floating launcher. Direct access in Learner Mode shows a role-switch notice instead of the generator. |
+| Applicant is unverified or has no approved Tutor profile | Do not expose the generator or profile draft; explain that verification is required and link to the Tutor Profile/verification status. Direct API calls are denied. |
+| Three successful generations already exist | Disable generation and keep all three generated PNGs available for comparison and repeated download. |
+| AI service timeout, quota, or error | Preserve the synced profile display; show a non-blocking alert with retry action. |
+| Unverified PII / private credentials | Backend strips/ignores phone, email, and document storage paths so they never enter AI prompts or generated CV images. |
+| Concurrent / stale requests | Only the latest request updates the rendered CV image preview. |
+
+### Data, API, and acceptance
+
+| Item | Contract |
+| --- | --- |
+| Source data | Read only approved fields from `public.tutor_profiles` via Nguyễn Nhân's module; no draft application fallback or manual re-entry form. |
+| API | `POST /api/ai/tutor-cv/generate` with the user's Bearer access token (`CurrentAccount` / `Authenticated`). Logs audit row in `public.tutor_ai_cv_generations`. |
+| Output | Structured CV card JSON rendered client-side into a high-resolution downloadable PNG CV image (`canvas.toDataURL('image/png')`). |
+| Visibility & Permissions | Owner only, Verified Tutor in Tutor Mode, with server enforcement. Never expose `service_role` in user-facing APIs. |
+
+Acceptance: a Verified Tutor in Tutor Mode opens `/tutor/profile`, sees approved profile data, generates up to three distinct PNG layouts, moves backward and forward through saved images one at a time, and downloads any displayed version without using a new attempt. An unverified Applicant cannot generate a CV. Private, pending and tuition data do not appear in the prompt or PNG.
+
+## Prototypes and review evidence
+
+- [Tutor CV image generator prototype](prototype-ai-tutor-cv.html) covers UC-25 with approved profile data, three distinct PNG layouts, remaining attempts, backward/forward browsing, repeated download, an unverified Applicant guard, a Learner-mode guard, and service-error state. [Screenshots](../images/ai-tutor-cv/) cover desktop and mobile initial/generated views, all three layouts, previous/next navigation, download, missing/unverified profile, Learner Mode and timeout.

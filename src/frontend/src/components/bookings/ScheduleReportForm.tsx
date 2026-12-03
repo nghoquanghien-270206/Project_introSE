@@ -28,7 +28,7 @@ export interface ScheduleReportContext {
   submitted_report: Record<string, any> | null;
 }
 
-const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value).replace(" (UTC+7)", "");
+const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value);
 
 function Time24Select({ id, value, onChange }: { id: string; value: string; onChange: (next: string) => void }) {
   return (
@@ -299,7 +299,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   const needsWeekdays = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
   const needsTrial = ctx.applicable_case === "postpaid_fixed" || ctx.applicable_case === "postpaid_flexible";
-  const needsWeeklyTimes = ctx.applicable_case === "postpaid_flexible";
+  const needsWeeklyTimes = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
 
   const validateBeforeReview = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];

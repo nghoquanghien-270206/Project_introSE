@@ -1,8 +1,12 @@
-import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../../..");
+const localPackage = path.join(root, "src/frontend/package.json");
+const require = createRequire(existsSync(path.join(root, "src/frontend/node_modules/playwright")) ? localPackage : path.join(root, "../src/frontend/package.json"));
+const { chromium } = require("playwright");
 const output = path.join(root, "docs/images/schedule-report");
 const prototype = `file:///${path.join(root, "docs/analysis-and-design/prototype-schedule-report.html").replaceAll("\\", "/")}`;
 await mkdir(output, { recursive: true });
