@@ -43,7 +43,15 @@
 
 **Impact:** UC-18 creates the ordinary deposit return. UC-19 covers insurance eligibility, UC-21 covers ticket and evidence submission, and UC-22 covers arbitration, payment exceptions and approved payouts. The deposit remains separate from the 35% fee, and the 30-day coverage and pro-rata refund rules continue to apply.
 
-## 4. Related documentation updates
+## 4. Tutor onboarding and hourly rates
+
+**Current description:** Vision section 5.1.2 lists `hourly rates` as a field in the tutor registration form.
+
+**Proposed revision:** Remove `hourly rates` from the tutor registration form description in section 5.1.2. Tutor onboarding and profile editing do not collect a desired hourly rate.
+
+**Impact:** The change applies to Tutor Onboarding & Academic Verification. In section 5.1.3, the Learner enters the tuition amount and unit (VND/session or VND/hour) when posting a class request. That amount remains the basis for the four-week tuition and brokerage fee calculations.
+
+## 5. Related documentation updates
 
 | Document | Follow-up |
 | --- | --- |
