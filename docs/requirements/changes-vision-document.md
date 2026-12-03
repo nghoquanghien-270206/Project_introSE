@@ -25,8 +25,14 @@
 
 ## 4. Tutor onboarding and AI CV
 
-**Before:** Vision listed an hourly rate on the tutor registration form and described AI CV as a biography generated during onboarding.
+**Before:** Vision listed a tuition field on the tutor registration form and described AI CV as a biography generated during onboarding.
 
-**After (Vision §§3.2, 5.1.2, 5.1.9, 5.2.1, 6.3):** Applicants provide both sides of their CCCD and the required evidence for their applicant group. Tutor onboarding and profiles omit desired hourly tuition. Verified tutors can generate a downloadable PNG CV from their approved profile in Tutor Mode, with three generation attempts per account.
+**After (Vision §§3.2, 5.1.2, 5.1.9, 5.2.1, 6.3):** Applicants provide both sides of their CCCD and the required evidence for their applicant group. Tutor onboarding and profiles omit tutor pricing. Verified tutors can generate a downloadable PNG CV from their approved profile in Tutor Mode, with three generation attempts per account.
 
-**Impact:** The Learner continues to enter tuition per session or per hour when posting a class request. That tuition remains the basis for the four-week tuition and brokerage fee calculations.
+## 5. Learner tuition per session
+
+**Before:** Vision offered multiple tuition units and allowed different lesson durations in the same fixed request.
+
+**After (Vision §§5.1.3, 5.1.5, 5.2.2):** The Learner enters only tuition per session (VND/session). Each request uses a uniform session duration. Fixed lessons may start at different times and use their scheduled lesson count. Flexible requests use the intended weekly lesson count. Tutor profiles and search omit pricing, including price filters and sorting.
+
+**Impact:** The four-week tuition estimate is tuition per session × sessions per week × 4. The brokerage fee uses this estimate, and insurance refunds use tuition per session directly.
