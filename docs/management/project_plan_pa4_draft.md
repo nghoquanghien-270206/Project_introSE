@@ -363,6 +363,45 @@ Sprint 3 delivered the Authentication functional group, specifications, prototyp
 - Cloud setup: Connect Vercel frontend and FastAPI staging projects with Supabase.  
 - Full Database Schema Initialization: Consolidate the Sprint 3 carryover into shared Supabase tables, relationships and access policies for Tuition Requests, Tutor Profiles, Schedules, and Managing and Insurance; verify migration order and cross-module access before integration.
 
+##### 3. Sprint 4 Task Breakdown and Resource Allocation
+
+The table below continues the Sprint 3 task register for PA4. It records the team assignments visible on the PA4 Notion board and the remaining integration work. A listed task is an assignment, not proof of completion. Reviewers, exact deadlines, completion dates and statuses must be reconciled with the live Notion card and merged evidence before the final submission. All targets below fall within the Sprint 4 window ending **05/12/2026**.
+
+| Workstream | Task / deliverable | Owner | Review / acceptance evidence |
+| :--- | :--- | :--- | :--- |
+| PA3 feedback | Revise Use Cases and `Changes.md`; align the Revised Plan with the Vision and complete UC-17, UC-24 and UC-25 links | Nguyễn Thúy Hiền | Quang Hiển reviews document consistency and the PA3 feedback checklist. |
+| B1 | Inventory frontend stack and distinguish committed code from staging deployment | Nguyễn Thúy Hiền | Architecture review; cite source paths and Vercel staging evidence. |
+| B2 | Inventory backend, database, authentication and storage | Nguyễn Trần Trọng Nhân | Architecture review; cite source paths, migrations and service boundaries. |
+| B3 | Inventory cloud hosting and third-party services | Nguyễn Hồ Quang Hiển | Reconcile Vercel, Supabase, AI, email and payment-provider evidence. |
+| B4 | Draw and explain the C4 Level 1 system context diagram | Ức Nguyễn Anh Võ | Compare actors and external systems with the Vision and B1-B3 inventories. |
+| C1 | Draw the C4 Level 2 container diagram | Nguyễn Hồ Quang Hiển | Check container responsibilities and interfaces against B1-B4. |
+| C2 | Map Tuition Request and Search components at C4 Level 3 | Ức Nguyễn Anh Võ | Link frontend, API, data access and search requirements to code. |
+| C3 | Map Tutor Profile, Verification and Schedule components at C4 Level 3 | Nguyễn Trần Trọng Nhân | Link frontend, API and data boundaries to code. |
+| C4 | Map Schedule Reporting, Managing and Insurance components at C4 Level 3 | Nguyễn Thúy Hiền | Quang Hiển reviews component responsibilities and cross-module links. |
+| C4 integration | Combine the component maps into a consistent Level 3 architecture set | Nguyễn Hồ Quang Hiển | Check naming, arrows and shared components across C2-C4. |
+| D1 | Draw the deployment diagram for the two Vercel staging projects and Supabase | Nguyễn Hồ Quang Hiển | Verify project names, URLs, roots and trust boundaries. |
+| D2 | Compare the deployment diagram with the running staging environment | Ức Nguyễn Anh Võ | Record actual configuration and unresolved differences. |
+| E1 | Prepare Spec Kit evidence for Tuition Request and Search | Ức Nguyễn Anh Võ | Review requirements, implementation tasks and traceability. |
+| E2 | Prepare Spec Kit evidence for Managing and Insurance | Nguyễn Thúy Hiền | Review requirements, implementation tasks and traceability. |
+| E3 | Test the Tuition Request and Search flow end to end | Ức Nguyễn Anh Võ | Save passing and failing cases with reproducible results. |
+| E4 | Test the Managing and Insurance flow end to end | Nguyễn Thúy Hiền | Võ and Quang Hiển review cases and recorded outcomes. |
+| E5 | Check data shared between Tuition, Tutor and Insurance flows | Nguyễn Trần Trọng Nhân | Verify identifiers, access rules and cross-module transitions. |
+| E6 | Record a narrated Tuition Request and Search demonstration | Ức Nguyễn Anh Võ | Confirm that the demonstrated build matches submitted code. |
+| E7 | Record a narrated Managing and Insurance demonstration | Nguyễn Thúy Hiền | Confirm that the demonstrated build matches submitted code. |
+| F1 | Consolidate PA4 AI usage evidence | Nguyễn Thúy Hiền | Check prompts, outputs, human review and attribution. |
+| F2 | Consolidate Scrum reports and task-board evidence | Nguyễn Trần Trọng Nhân | Check meeting dates, decisions and screenshots. |
+| F3 | Review PA4 documentation for consistency | Nguyễn Trần Trọng Nhân | Resolve mismatches across plan, specs, architecture and Changes log. |
+| F4 | Audit Git history and package the PA4 submission | Nguyễn Hồ Quang Hiển | Verify included files, clean build and submission checklist. |
+| X1 | Finalize the shared schema and migration order | Nguyễn Hồ Quang Hiển | Review schema compatibility and migration execution. |
+| X2 | Audit row-level security and authorization | Nguyễn Hồ Quang Hiển | Record allowed and denied access tests. |
+| X3 | Integrate chatbot frontend and backend | Nguyễn Trần Trọng Nhân | Test in-page chat, tutor results and profile handoff. |
+| X4 | Integrate the AI Tutor CV generator | Nguyễn Thúy Hiền | Test generation quota, preview and download separately. |
+| X5 | Integrate email notifications | Nguyễn Thúy Hiền | Verify trigger, recipient and delivery evidence for each notification. |
+| X6 | Run a staging smoke test | Ức Nguyễn Anh Võ | Check health, navigation and critical entry points. |
+| X8 | Verify full staging workflows after deployment | Nguyễn Hồ Quang Hiển | Record deployed commits, environment settings and cross-service results. |
+
+**Implementation carryover from Sprint 3:** Tuition Request and Search (database, frontend and backend) stays with Võ; Tutor Profile and Schedule stays with Nhân; Managing and Insurance stays with Thúy Hiền. Quang Hiển owns shared schema, access control and integration. These assignments continue the `Rolled over to Sprint 4` rows above without changing their PA3 statuses.
+
 ---
 
 #### Sprint 5 - PA5: 06/12/2026 - 19/12/2026
