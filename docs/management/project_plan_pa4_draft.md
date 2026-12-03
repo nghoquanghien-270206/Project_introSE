@@ -221,7 +221,7 @@ We organize the project into 5 sprints. Each sprint matches one project assignme
 | **Sprint 1** | **PA1** | **12/10/2026** | **24/10/2026** | 2 weeks | Project Proposal, competitor analysis, Team Contract, Git repository setup. | **Completed** |
 | **Sprint 2** | **PA2** | **25/10/2026** | **07/11/2026** | 2 weeks | Project Plan, Vision Document, Spec Kit initialization, Weekly Scrum Reports. | **Completed** |
 | **Sprint 3** | **PA3** | **08/11/2026** | **21/11/2026** | 2 weeks | Use-Case Modeling, Use-Case Specification, UI Prototype, database schema, and core web implementation via Spec Kit. | **Completed** |
-| **Sprint 4** | **PA4** | **22/11/2026** | **05/12/2026** | 2 weeks | Architecture, two functional groups, AI features, deployment, testing and reporting. | **Completed** |
+| **Sprint 4** | **PA4** | **22/11/2026** | **05/12/2026** | 2 weeks | Architecture, two functional groups, AI features, deployment, testing and reporting. | **In progress** |
 | **Sprint 5** | **PA5** | **06/12/2026** | **19/12/2026** | 2 weeks | Test Plan, Bug Reports, system polish, 15-minute live demo, and Reflective Report. | **Planned** |
 
 ---
@@ -293,11 +293,11 @@ To de-risk future milestones and speed up development for upcoming sprints, our 
 
 - **Shared UI/UX Design System:** Defined shared UI/UX design tokens, layout patterns, and component guidelines to enforce visual consistency across all member implementations.  
 - **Multi-Feature Frontend & Backend Scaffolding:** Developed initial UI pages, business logic APIs, and data access routines for Tutor Profiles & Schedules, Tuition Requests & Search, and Booking & Insurance.  
-- **System Integration & Build 1 Stabilization:** Connected core modules, verified cross-functional flows, and stabilized Build 1 for packaging and demonstration.
+- **System Integration Preparation:** Prepared shared interfaces and integration notes for Build 1. Full cross-functional integration and stabilization were carried over to Sprint 4 as task T3-13.
 
 #### Granular Task Breakdown & Resource Allocation
 
-All tasks are synchronized with the team Notion board, completed and verified prior to final submission:
+The table records Sprint 3 assignments and their status at the PA3 boundary. Tasks marked **Rolled over to Sprint 4** were not completed in PA3; their implementation and verification continue in the Sprint 4 task table below.
 
 | Task ID | Task Description | Activity Type | Author | Reviewer | Editor | Deadline | Status |
 | :---: | :---- | :---: | :---- | :---- | :---- | :---: | :---: |
@@ -323,12 +323,12 @@ All tasks are synchronized with the team Notion board, completed and verified pr
 | **T3-20** | Tutor Profile & Schedule Frontend | Frontend Dev | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 17/11/2026 | **Rolled over to Sprint 4** |
 | **T3-21** | Tutor Profile & Schedule Database | Database / Backend | Nguyễn Trần Trọng Nhân | Nguyễn Hồ Quang Hiển | Nguyễn Trần Trọng Nhân | 18/11/2026 | **Rolled over to Sprint 4** |
 | **T3-22** | Tutor Profile & Schedule Backend | Backend Dev | Nguyễn Trần Trọng Nhân | Nguyễn Hồ Quang Hiển | Nguyễn Trần Trọng Nhân | 19/11/2026 | **Rolled over to Sprint 4** |
-| **T3-23** | Verify Feature Flows & UI Consistency | Testing / QA | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 20/11/2026 | **Completed** |
+| **T3-23** | Verify Feature Flows & UI Consistency | Testing / QA | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 20/11/2026 | **Rolled over to Sprint 4** |
 | **T3-24** | Booking & Insurance Specification | Documentation / Spec | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 18/11/2026 | **Completed** |
 | **T3-25** | Booking & Insurance Database | Database / Backend | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 15/11/2026 | **Rolled over to Sprint 4** |
 | **T3-26** | Booking & Insurance Frontend | Frontend Dev | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | 18/11/2026 | **Rolled over to Sprint 4** |
 | **T3-27** | Booking & Insurance Backend | Backend Dev | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 19/11/2026 | **Rolled over to Sprint 4** |
-| **T3-28** | Verify Booking & Insurance End-to-End | Testing / QA | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 20/11/2026 | **Completed** |
+| **T3-28** | Verify Booking & Insurance End-to-End | Testing / QA | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 20/11/2026 | **Rolled over to Sprint 4** |
 | **T3-29** | Weekly Report 1 Sprint 3 | Scrum / Management | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 14/11/2026 | **Completed** |
 | **T3-30** | Weekly Report 2 Sprint 3 | Scrum / Management | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 20/11/2026 | **Completed** |
 | **T3-31** | Review Report Sprint 3 | Scrum / Management | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | 21/11/2026 | **Completed** |
@@ -338,9 +338,9 @@ All tasks are synchronized with the team Notion board, completed and verified pr
 
 ---
 
-### 4.1.4. Sprints 4-5 Planned Tasks
+### 4.1.4. Sprint 4 Detailed Tasks
 
-> **Planning note:** This section records the PA4 work carried over from Sprint 3 and the planned PA5 deliverables. Detailed assignments, reviewers, deadlines and current statuses are tracked in the Sprint 4 Notion board; the Sprint 3 task table above retains the status of each task at the PA3 boundary.
+> **Planning note:** This section records PA4 assignments and work carried over from Sprint 3. The Sprint 3 table above retains task status at the PA3 boundary. Sprint 5 plans appear separately in Section 4.1.5.
 
 Sprint 3 delivered the Authentication functional group, specifications, prototypes and shared UI foundations. The database, frontend and backend tasks for Tuition Request and Search, Tutor Profile and Schedule, and Managing and Insurance that were not finished for PA3 were carried into Sprint 4, as recorded in the Sprint 3 task table. PA4 prioritizes the shared schema and access rules, implementation of these feature flows, and integration checks so this work is not deferred until the final PA5 sprint.
 
@@ -363,46 +363,62 @@ Sprint 3 delivered the Authentication functional group, specifications, prototyp
 - Cloud setup: Connect Vercel frontend and FastAPI staging projects with Supabase.  
 - Full Database Schema Initialization: Consolidate the Sprint 3 carryover into shared Supabase tables, relationships and access policies for Tuition Requests, Tutor Profiles, Schedules, and Managing and Insurance; verify migration order and cross-module access before integration.
 
-##### 3. Sprint 4 Task Breakdown and Resource Allocation
+#### Granular Task Breakdown & Resource Allocation
 
-The table below continues the Sprint 3 task register for PA4. It records the team assignments visible on the PA4 Notion board and the remaining integration work. A listed task is an assignment, not proof of completion. Reviewers, exact deadlines, completion dates and statuses must be reconciled with the live Notion card and merged evidence before the final submission. All targets below fall within the Sprint 4 window ending **05/12/2026**.
+The table below continues the Sprint 3 task register for PA4. It uses the same columns as Sprint 3. Reviewer assignments are proposed for tasks without a confirmed reviewer; the sprint-end date is a planning target, not the exact Notion deadline. Statuses require reconciliation with the live Notion board and merged evidence before submission.
 
-| Workstream | Task / deliverable | Owner | Review / acceptance evidence |
-| :--- | :--- | :--- | :--- |
-| PA3 feedback | Revise Use Cases and `Changes.md`; align the Revised Plan with the Vision and complete UC-17, UC-24 and UC-25 links | Nguyễn Thúy Hiền | Quang Hiển reviews document consistency and the PA3 feedback checklist. |
-| B1 | Inventory frontend stack and distinguish committed code from staging deployment | Nguyễn Thúy Hiền | Architecture review; cite source paths and Vercel staging evidence. |
-| B2 | Inventory backend, database, authentication and storage | Nguyễn Trần Trọng Nhân | Architecture review; cite source paths, migrations and service boundaries. |
-| B3 | Inventory cloud hosting and third-party services | Nguyễn Hồ Quang Hiển | Reconcile Vercel, Supabase, AI, email and payment-provider evidence. |
-| B4 | Draw and explain the C4 Level 1 system context diagram | Ức Nguyễn Anh Võ | Compare actors and external systems with the Vision and B1-B3 inventories. |
-| C1 | Draw the C4 Level 2 container diagram | Nguyễn Hồ Quang Hiển | Check container responsibilities and interfaces against B1-B4. |
-| C2 | Map Tuition Request and Search components at C4 Level 3 | Ức Nguyễn Anh Võ | Link frontend, API, data access and search requirements to code. |
-| C3 | Map Tutor Profile, Verification and Schedule components at C4 Level 3 | Nguyễn Trần Trọng Nhân | Link frontend, API and data boundaries to code. |
-| C4 | Map Schedule Reporting, Managing and Insurance components at C4 Level 3 | Nguyễn Thúy Hiền | Quang Hiển reviews component responsibilities and cross-module links. |
-| C4 integration | Combine the component maps into a consistent Level 3 architecture set | Nguyễn Hồ Quang Hiển | Check naming, arrows and shared components across C2-C4. |
-| D1 | Draw the deployment diagram for the two Vercel staging projects and Supabase | Nguyễn Hồ Quang Hiển | Verify project names, URLs, roots and trust boundaries. |
-| D2 | Compare the deployment diagram with the running staging environment | Ức Nguyễn Anh Võ | Record actual configuration and unresolved differences. |
-| E1 | Prepare Spec Kit evidence for Tuition Request and Search | Ức Nguyễn Anh Võ | Review requirements, implementation tasks and traceability. |
-| E2 | Prepare Spec Kit evidence for Managing and Insurance | Nguyễn Thúy Hiền | Review requirements, implementation tasks and traceability. |
-| E3 | Test the Tuition Request and Search flow end to end | Ức Nguyễn Anh Võ | Save passing and failing cases with reproducible results. |
-| E4 | Test the Managing and Insurance flow end to end | Nguyễn Thúy Hiền | Võ and Quang Hiển review cases and recorded outcomes. |
-| E5 | Check data shared between Tuition, Tutor and Insurance flows | Nguyễn Trần Trọng Nhân | Verify identifiers, access rules and cross-module transitions. |
-| E6 | Record a narrated Tuition Request and Search demonstration | Ức Nguyễn Anh Võ | Confirm that the demonstrated build matches submitted code. |
-| E7 | Record a narrated Managing and Insurance demonstration | Nguyễn Thúy Hiền | Confirm that the demonstrated build matches submitted code. |
-| F1 | Consolidate PA4 AI usage evidence | Nguyễn Thúy Hiền | Check prompts, outputs, human review and attribution. |
-| F2 | Consolidate Scrum reports and task-board evidence | Nguyễn Trần Trọng Nhân | Check meeting dates, decisions and screenshots. |
-| F3 | Review PA4 documentation for consistency | Nguyễn Trần Trọng Nhân | Resolve mismatches across plan, specs, architecture and Changes log. |
-| F4 | Audit Git history and package the PA4 submission | Nguyễn Hồ Quang Hiển | Verify included files, clean build and submission checklist. |
-| X1 | Finalize the shared schema and migration order | Nguyễn Hồ Quang Hiển | Review schema compatibility and migration execution. |
-| X2 | Audit row-level security and authorization | Nguyễn Hồ Quang Hiển | Record allowed and denied access tests. |
-| X3 | Integrate chatbot frontend and backend | Nguyễn Trần Trọng Nhân | Test in-page chat, tutor results and profile handoff. |
-| X4 | Integrate the AI Tutor CV generator | Nguyễn Thúy Hiền | Test generation quota, preview and download separately. |
-| X5 | Integrate email notifications | Nguyễn Thúy Hiền | Verify trigger, recipient and delivery evidence for each notification. |
-| X6 | Run a staging smoke test | Ức Nguyễn Anh Võ | Check health, navigation and critical entry points. |
-| X8 | Verify full staging workflows after deployment | Nguyễn Hồ Quang Hiển | Record deployed commits, environment settings and cross-service results. |
+| Task ID | Task Description | Activity Type | Author | Reviewer | Editor | Deadline | Status |
+| :---: | :---- | :---: | :---- | :---- | :---- | :---: | :---: |
+| **T4-01** | PA3 feedback — Revise Use Cases and `Changes.md`; align the Revised Plan with the Vision and complete UC-17, UC-24 and UC-25 links | Documentation / Review | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-02** | B1 — Inventory frontend stack and distinguish committed code from staging deployment | Architecture / Docs | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-03** | B2 — Inventory backend, database, authentication and storage | Architecture / Docs | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-04** | B3 — Inventory cloud hosting and third-party services | Architecture / Docs | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-05** | B4 — Draw and explain the C4 Level 1 system context diagram | Architecture / Docs | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-06** | C1 — Draw the C4 Level 2 container diagram | Architecture / Modeling | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-07** | C2 — Map Tuition Request and Search components at C4 Level 3 | Architecture / Modeling | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-08** | C3 — Map Tutor Profile, Verification and Schedule components at C4 Level 3 | Architecture / Modeling | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-09** | C4 — Map Schedule Reporting, Managing and Insurance components at C4 Level 3 | Architecture / Modeling | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-10** | C4 integration — Combine the component maps into a consistent Level 3 architecture set | Architecture / Modeling | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-11** | D1 — Draw the deployment diagram for the two Vercel staging projects and Supabase | Deployment / Docs | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-12** | D2 — Compare the deployment diagram with the running staging environment | Deployment / Docs | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-13** | E1 — Prepare Spec Kit evidence for Tuition Request and Search | Testing / Demo | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-14** | E2 — Prepare Spec Kit evidence for Managing and Insurance | Testing / Demo | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-15** | E3 — Test the Tuition Request and Search flow end to end | Testing / Demo | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-16** | E4 — Test the Managing and Insurance flow end to end | Testing / Demo | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-17** | E5 — Check data shared between Tuition, Tutor and Insurance flows | Testing / Demo | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-18** | E6 — Record a narrated Tuition Request and Search demonstration | Testing / Demo | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-19** | E7 — Record a narrated Managing and Insurance demonstration | Testing / Demo | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-20** | F1 — Consolidate PA4 AI usage evidence | Reporting / Release | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-21** | F2 — Consolidate Scrum reports and task-board evidence | Reporting / Release | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-22** | F3 — Review PA4 documentation for consistency | Reporting / Release | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-23** | F4 — Audit Git history and package the PA4 submission | Reporting / Release | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-24** | X1 — Finalize the shared schema and migration order | Integration / QA | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-25** | X2 — Audit row-level security and authorization | Integration / QA | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-26** | X3 — Integrate chatbot frontend and backend | Integration / QA | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-27** | X4 — Integrate the AI Tutor CV generator | Integration / QA | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-28** | X5 — Integrate email notifications | Integration / QA | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-29** | X6 — Run a staging smoke test | Integration / QA | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-30** | X8 — Verify full staging workflows after deployment | Integration / QA | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-31** | Carryover T3-13 — Integrate and stabilize Build 1 modules | Integration / QA | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-32** | Carryover T3-16 — Tuition Request and availability database | Database / Backend | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-33** | Carryover T3-17 — Tuition Request and Search frontend | Frontend Dev | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-34** | Carryover T3-18 — Tuition Request and Search backend | Backend Dev | Ức Nguyễn Anh Võ | Nguyễn Hồ Quang Hiển | Ức Nguyễn Anh Võ | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-35** | Carryover T3-20 — Tutor Profile and Schedule frontend | Frontend Dev | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-36** | Carryover T3-21 — Tutor Profile and Schedule database | Database / Backend | Nguyễn Trần Trọng Nhân | Nguyễn Hồ Quang Hiển | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-37** | Carryover T3-22 — Tutor Profile and Schedule backend | Backend Dev | Nguyễn Trần Trọng Nhân | Nguyễn Hồ Quang Hiển | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-38** | Carryover T3-23 — Verify implemented Tutor feature flows and UI consistency | Testing / QA | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-39** | Carryover T3-25 — Managing and Insurance database | Database / Backend | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-40** | Carryover T3-26 — Managing and Insurance frontend | Frontend Dev | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-41** | Carryover T3-27 — Managing and Insurance backend | Backend Dev | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-42** | Carryover T3-28 — Verify Managing and Insurance end to end | Testing / QA | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
 
 **Implementation carryover from Sprint 3:** Tuition Request and Search (database, frontend and backend) stays with Võ; Tutor Profile and Schedule stays with Nhân; Managing and Insurance stays with Thúy Hiền. Quang Hiển owns shared schema, access control and integration. These assignments continue the `Rolled over to Sprint 4` rows above without changing their PA3 statuses.
 
 ---
+
+### 4.1.5. Sprint 5 Planned Tasks
+
+The following items are planned for PA5. Detailed assignments, deadlines and statuses will be added when Sprint 5 begins.
 
 #### Sprint 5 - PA5: 06/12/2026 - 19/12/2026
 
