@@ -6,6 +6,11 @@ This directory contains architecture specifications, system models, and UI desig
 - UI/UX design tokens and interface mockups.
 
 
+## Use-case specifications & prototypes
+
+- [Direct In-App Messaging (UC-20 / CHAT-01)](direct_messaging_specifications.md) · [Interactive prototype](prototype-direct-messaging.html)
+- [Verified Rating, Review & Featured Tutor (UC-23 / RATE-01)](rating_and_review_specifications.md) · [Interactive prototype](prototype-rating-and-review.html)
+
 ## Architecture inventories
 
 - [B1 - Frontend technology stack inventory](architecture/b1_frontend_tech_stack.md)
