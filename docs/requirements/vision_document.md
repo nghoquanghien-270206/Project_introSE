@@ -18,10 +18,10 @@ However, both sides face big issues with the current options:
 
 **TutorBridge** is an online platform that connects learners and tutors directly and safely:
 * **Public Landing & Role-Based Entry:** Guests explore the platform, verified tutors and open classes, then enter the Learner or Tutor journey with their intended destination preserved through authentication.
-* **Verified Tutor Profiles:** Admins check student cards and qualifications before publishing any tutor profile.
+* **Verified Tutor Profiles:** Administrators check identity and the required academic or professional evidence before publishing a tutor profile.
 * **Free for Learners:** Parents and students can freely search profiles, read reviews, and post tuition requests.
 * **Fair Fees & 30-Day Insurance:** During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later. Fees use the four-week monthly tuition defined in §5.1.3. Prepaid assigns the class without a trial; postpaid requires timely full fee settlement after the first paid lesson. The deposit is separate from the fee and is refunded within 24h of verification of timely full payment. Insurance refunds unused commission if the assigned class stops within its first 30 days.
-* **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant helps student tutors turn rough notes into clean bios.
+* **Helpful AI Tools:** An AI chatbot helps parents find matching tutors using everyday chat, and an AI CV assistant lets verified tutors generate a downloadable CV image from their approved profiles.
 * **Email Verification & Automated Alerts:** New users register with Email & Password and verify their accounts using a 6-digit **Email OTP**, or sign in instantly with Google OAuth 2.0. Automated emails also deliver password recovery links, payment receipts, class confirmations, and dispute updates.
 
 ### 1.3. References
@@ -43,7 +43,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Difficulty finding trusted tutors with real qualifications and fair prices. |
 | **Affects** | Parents and students looking for 1-on-1 tutoring. |
 | **The impact of which is** | Wasted time and money, poor learning results, and the risk of hiring unverified people from social media groups. |
-| **A successful solution would be** | A platform with verified tutor credentials (checked student IDs and qualifications) and direct class matching with transparent schedule reporting. |
+| **A successful solution would be** | A platform that verifies tutors using identity and academic or professional evidence and supports direct class matching with transparent schedule reporting. |
 
 #### Problem 2: University Students and Tutors Looking for Classes
 | Element | Description |
@@ -51,7 +51,7 @@ However, both sides face big issues with the current options:
 | **The problem of** | Lack of safe job channels, mandatory upfront payment before meeting students, and vague refund policies when classes are cancelled early. |
 | **Affects** | University students and freelance teachers looking for part-time tutoring jobs. |
 | **The impact of which is** | High financial risk if a class stops after a few sessions, difficulty standing out among unverified social media posts, and wasted time applying for classes that are already taken. |
-| **A successful solution would be** | A verified tutoring marketplace offering a launch-period postpaid fee option (with a separate 100,000 VND deposit, a 24-hour window to confirm continuation/open payment after the first lesson, and a full 15-minute QR session), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to build professional profiles. |
+| **A successful solution would be** | A verified tutoring marketplace offering a launch-period postpaid fee option (with a separate 100,000 VND deposit, a 24-hour window to confirm continuation/open payment after the first lesson, and a full 15-minute QR session), a 30-day class insurance policy that refunds unused fees, automated application status emails, and an AI CV assistant to generate a downloadable CV image from an approved tutor profile. |
 
 ### 2.2. Product Position Statement
 
@@ -60,9 +60,9 @@ However, both sides face big issues with the current options:
 | **For** | Parents, students, and university student tutors in Vietnam. |
 | **Who** | Need a safe, direct, and affordable way to find and hire 1-on-1 private tutors. |
 | **The product name** | **TutorBridge** |
-| **That** | Is a web platform featuring verified student profiles, flexible commission options, and a clear 30-day class insurance policy. |
+| **That** | Is a web platform featuring verified tutor profiles, flexible commission options, and a clear 30-day class insurance policy. |
 | **Unlike** | Traditional tutoring agencies that force upfront payment without trial protection, and unmoderated Facebook/Zalo groups with fake profiles and no dispute support. |
-| **Our product** | Verifies all tutor student IDs and qualifications, charges 0 VND to learners, offers launch-period fee choices (30% prepaid or 35% postpaid with a separate refundable 100,000 VND deposit), followed by 35% prepaid for new commitments from 01/02/2027, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
+| **Our product** | Verifies tutor identity and the evidence required for each applicant group, charges 0 VND to learners, offers launch-period fee choices (30% prepaid or 35% postpaid with a separate refundable 100,000 VND deposit), followed by 35% prepaid for new commitments from 01/02/2027, guarantees partial refunds if classes cancel within 30 days, and lets users switch between Learner and Tutor modes in one account. |
 
 ---
 
@@ -81,8 +81,8 @@ However, both sides face big issues with the current options:
 ### 3.2. User Summary
 | User Role | Description | Main Actions on the Platform |
 | :--- | :--- | :--- |
-| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views verified credentials, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
-| **Tutor** (University Student / Teacher) | Applies to teach and manages classes. | Builds a profile with the AI CV assistant, uploads student ID and qualifications for admin check, after Learner selection, picks an eligible fee option under the dated policy in §5.1.5, coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
+| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views approved public tutor profiles, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
+| **Tutor** (Student / Teacher / Other Applicant) | Applies to teach and manages classes. | Submits identity and applicant-group evidence for Administrator review. Once verified, manages the teaching profile and can generate a CV image in Tutor Mode. After Learner selection, picks an eligible fee option under the dated policy in §5.1.5, coordinates the first trial session directly with the learner, reports schedule to the center, and confirms class continuation or cancels with reason. |
 | **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor IDs and qualifications, checks VietQR payments, and handles refund requests under the 30-day insurance rule. |
 
 ### 3.3. User Environment
@@ -97,11 +97,11 @@ However, both sides face big issues with the current options:
 ### 3.4. Key User Needs & Solutions
 | ID | User Role | Problem / Need | How TutorBridge Solves It |
 | :--- | :--- | :--- | :--- |
-| **N-01** | Learner | Worry about fake degrees or unverified tutors. | Admins check student ID and qualifications before any profile goes live. |
+| **N-01** | Learner | Worry about fake degrees or unverified tutors. | Administrators check identity and applicant-group evidence before a tutor profile goes live. |
 | **N-02** | Learner | Typing long filters by hand is slow and tedious. | An AI chatbot understands natural questions like *"Find me a math tutor in District 5 for grade 9"* and finds matches automatically. |
 | **N-03** | Tutor | Fear of losing fee money if a parent cancels the class early. | 30-Day Class Insurance: we only keep fees for sessions actually taught and refund the rest. |
 | **N-04** | Tutor | Short on money to pay brokerage fees before meeting the student. | Launch-period postpaid option (§5.1.5): pay a separate 100,000 VND deposit to unlock contact details, report the initial schedule within 24h of deposit receipt, then confirm continuation/open payment within 24h after the first paid lesson. Pay the full 35% fee within the 15-minute QR session for an automatic deposit refund within 24h of verification. |
-| **N-05** | Tutor | Trouble writing a polished bio or CV. | AI CV Assistant turns rough bullet points into a clean, professional profile. |
+| **N-05** | Tutor | Needs a shareable CV based on verified profile information. | AI CV Assistant generates a downloadable PNG from the approved tutor profile. |
 | **N-06** | Both | Scheduling friction and lack of trial accountability. | Direct coordination without in-app trial booking. After contact release, prepaid flexible requests require an official schedule report within 24h of fee receipt; prepaid fixed requests use the posted schedule. Postpaid requests report the first trial date/time within 24h of deposit receipt and the official recurring schedule if flexible. Confirm continuation/open payment or cancel with reason within 24h after the trial (§5.1.4). |
 | **N-07** | Admin | Checking payments and resolving refund tickets manually is messy. | Dedicated admin dashboard to view payment statuses and calculate exact refund amounts with one click. |
 
@@ -111,7 +111,7 @@ We compared TutorBridge with the two tutoring websites surveyed in PA1 ([Existin
 | Criteria | Gia Sư Ánh Sao | Gia Sư Thành Tài | Facebook Groups | **TutorBridge** |
 | :--- | :--- | :--- | :--- | :--- |
 | **Account & Role System** | Only supports tutor accounts; learners have no accounts and cannot switch roles. | No user account system at all; users only fill out static submission forms. | Personal social media accounts; no tutoring management tools. | **Unified account with Dual-Role switching** (`Learner Mode` and `Tutor Mode`). |
-| **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding + AI CV Assistant** and strict admin check of student IDs and qualifications. |
+| **Tutor Verification & Onboarding** | One very long, overwhelming single-page form requiring degree/ID photo uploads. | Basic static registration form; no in-app profile builder or verification tracking. | Zero verification; high risk of fake profiles and scammers. | **Multi-step onboarding**, Administrator review of identity and applicant-group evidence, and downloadable AI CV images for verified tutors. |
 | **Finding Tutors & Posting Classes** | Learners fill out a basic request form; no direct tutor search filters or AI help. | Learners cannot even post requests on the web (must call or email center staff manually). | Messy post feeds; noisy and hard to filter. | **Multi-criteria search filters, public Class Board, and 24/7 AI chatbot.** |
 | **Tutor Fee & Refund Policy** | Traditional agency upfront fee; vague refund rules if a class stops early. | Traditional agency upfront fee handled manually by staff; hard to claim refunds. | 0% fee, but no payment safety or protection against scams. | **Launch-period 30% prepaid / 35% postpaid** (01/12/2026–31/01/2027); **35% prepaid** for new commitments from 01/02/2027, with valid pilot deposits grandfathered + **30-Day Class Insurance** via VietQR. |
 | **Communication & Class Scheduling** | Handled manually outside the website via phone calls or Zalo. | Handled manually by calling center support staff. | Unmoderated private messaging with no scheduling tools. | **Direct coordination + schedule reporting** after contact release: prepaid flexible schedule within 24h of fee receipt; postpaid first trial and flexible recurring schedule within 24h of deposit receipt; separate 24h post-trial decision/payment-opening window. |
@@ -137,7 +137,7 @@ TutorBridge is an online web application that connects learners and tutors direc
 1. **Device & Internet Access:** Users have a desktop, laptop, or mobile device (Windows, macOS, Linux, iOS, or Android) with an internet connection.
 2. **VietQR / Mobile Banking:** Tutors and learners have mobile banking apps that can scan VietQR codes for fee payments and refund transfers.
 3. **Active Email Address:** Users have a valid email account to receive verification OTPs, password reset links, and status notifications.
-4. **Academic Documents:** University students applying to become tutors have valid photos or scans of their student IDs and qualifications to upload for admin review.
+4. **Verification Documents:** Applicants can provide both sides of their citizen identity card (CCCD) and the academic or professional evidence required for their applicant group.
 
 #### 4.2.2. Dependencies
 1. **External Cloud & AI Services:** TutorBridge depends on the uptime and availability of Supabase (PostgreSQL and Object Storage), Google Gemini API, and the email notification service.
@@ -166,11 +166,12 @@ This feature allows users to register an account using Email & Password with man
 * Switch seamlessly between `Learner Mode` and `Tutor Mode` on the navigation bar using a single unified account (unlocked after tutor verification).
 
 #### 5.1.2. Tutor Onboarding & Academic Verification
-Tutors complete a multi-step registration form and upload photos of their student ID cards and qualifications for administrators to review before their profiles become public. This solves the problem of fake credentials on unmoderated social media groups and builds immediate trust with parents. Verified tutors stand out with official badges, while parents gain peace of mind knowing every tutor's background has been checked.
-* Multi-step tutor registration form (personal info, university, major, teaching subjects, hourly rates, and teaching areas).
-* Upload verification photos of student ID cards and qualifications.
-* Track application verification status (`Pending`, `Approved`, or `Rejected`).
-* Admin verification dashboard to inspect uploaded documents and approve or reject applications with feedback.
+Signed-in applicants submit personal and teaching information and the evidence required for their applicant group. An Administrator verifies the application before TutorBridge publishes the approved teaching profile and enables Tutor Mode.
+* The five steps cover applicant information, teaching details, profile narratives (introduction, methods, and strengths), categorized evidence, and final review. Teaching details cover subjects, grade levels, formats, and applicable teaching areas. The Tutor profile omits desired hourly tuition.
+* Collect both sides of the citizen identity card (CCCD) from every applicant. School and university students provide a student card or enrollment confirmation, plus a transcript or related academic material. Teachers, working professionals, and other applicants provide a degree, certificate, or employment confirmation. Declared teaching experience requires the supporting evidence specified for the applicant group.
+* Keep declared identity and uploaded evidence private to the applicant and authorized Administrators. Use the account display name on the public profile and publish only approved profile information.
+* Track the initial application as `Pending`, `Approved`, or `Rejected`. Administrators review the submitted information and evidence and record their decision. Applicants can correct and resubmit a rejected application after receiving feedback.
+* Verified tutors can edit their teaching profiles. Valid changes to teaching format and effective teaching area take effect on save. Changes to reviewed fields, including applicant group, subjects, grade levels, experience, introduction, teaching methods, and strengths, await Administrator approval. Pending or rejected revisions preserve the existing verification and the last approved values of reviewed fields.
 
 #### 5.1.3. Multi-Criteria Search & Class Board
 Learners search verified tutor profiles or post requests to the public Class Board. Verified tutors apply; the Learner reviews the queue and explicitly selects one candidate before the tutor enters fee settlement.
@@ -219,9 +220,9 @@ After completing trial or regular lessons, learners can submit 1-to-5 star ratin
 * Calculate average reputation scores and display `Featured Tutor` badges on top-rated profiles.
 
 #### 5.1.9. AI Smart Consultant & CV Assistant
-The platform integrates Google Gemini API to provide an AI Smart Consultant for learners and an AI CV Assistant for tutors. Learners can describe their tutoring needs in everyday language so the AI automatically extracts search filters, while student tutors can turn rough bullet points into polished profile biographies. These AI features save time for parents and help student tutors write professional profiles effortlessly.
+The platform integrates Google Gemini API to provide an AI Smart Consultant for learners and an AI CV Assistant for tutors. Learners can describe their tutoring needs in everyday language to get search filters. Verified tutors can generate a shareable CV image from their approved teaching profiles.
 * **AI Smart Consultant:** Parse natural language search queries from learners into structured search filters and answer common policy questions.
-* **AI CV Assistant:** Generate structured, professional tutor biographies from raw academic notes and test scores during onboarding.
+* **AI CV Assistant (UC-25):** A verified tutor opens **Tạo ảnh CV bằng AI** from **Hồ sơ gia sư** in Tutor Mode. The feature loads approved profile data automatically and uses Gemini to select short excerpts for a predefined layout. The tutor can preview and download the resulting PNG. Private identity details, credential files, pending edits, and desired hourly tuition are excluded. Each account has three generation attempts, each with a different layout. Downloading the latest successful CV again uses no attempt.
 
 ---
 
@@ -236,11 +237,11 @@ The platform integrates Google Gemini API to provide an AI Smart Consultant for 
 
 ```mermaid
 flowchart TD
-    A([Start]) --> B["Sign-up/Login"]
+    A([Start]) --> B["Sign in or register and verify if required"]
     B --> C["Apply to Become a Tutor"]
-    C --> D["Fill in Personal and Academic Information"]
-    D --> E["Upload Student ID and Qualifications"]
-    E --> F["Submit Application"]
+    C --> D["Enter personal and teaching details and select applicant group"]
+    D --> E["Upload both CCCD sides and the required group evidence"]
+    E --> F["Review and submit the application"]
     F --> G["Application Status: Pending"]
     G --> H["Administrator Reviews Application"]
     H --> I{"Application Approved?"}
@@ -250,18 +251,18 @@ flowchart TD
     K --> F
 
     I -->|Yes| L["Set Tutor Status to Verified"]
-    L --> M["Enable Tutor Mode and Class Board Access"]
+    L --> M["Publish approved profile and enable Tutor Mode"]
     M --> N([End])
 ```
 
 #### Workflow Description
 
-1. The user signs up/logs in through email.
-2. Next, the user applies to become a tutor and provides personal and academic details.
-3. Then the user uploads a student ID and qualifications, then submits the application.
+1. The user signs in with Email & Password or Google. Email/password registration requires email verification before the user can continue.
+2. The user applies to become a tutor, selects an applicant group, and completes the personal and teaching information.
+3. The applicant uploads both CCCD sides and the required evidence for their group, reviews the application, and submits it.
 4. The application remains *Pending* until an administrator reviews the submitted documents.
 5. If rejected, the applicant receives feedback and can edit and resubmit the application.
-6. If approved, the tutor's status becomes *Verified*, and Tutor Mode and Class Board access are enabled.
+6. On approval, TutorBridge publishes the approved profile, records the tutor as *Verified*, and enables Tutor Mode. Verified tutors can apply for open classes.
 
 #### 5.2.2. Workflow 2: Class Application, Schedule Reporting & Fee Settlement
 
@@ -335,7 +336,7 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 |---|---|
 | NFR-08 | Users shall authenticate securely using Email & Password (with mandatory 6-digit Email OTP verification upon registration) or Google OAuth 2.0. |
 | NFR-09 | The system should implement role-based access control for Learners, Tutors, and Administrators. |
-| NFR-10 | Uploaded student IDs, academic transcripts, and certificates shall be stored securely and shall not be publicly accessible. Only the document owners and authorized administrators shall be allowed to access these documents. |
+| NFR-10 | Uploaded CCCD images and supporting academic or professional evidence shall be stored securely and kept private. Only the document owners and authorized administrators shall be allowed to access these documents. |
 | NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied. |
 
 ### 6.4. Platform Requirements
