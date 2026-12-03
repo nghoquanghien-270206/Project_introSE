@@ -18,7 +18,7 @@ The application follows a decoupled multi-tier architecture:
 ## 2. Spec Kit Governance & Constitution
 
 Spec Kit is initialized directly within `src/` (`init-options.json`: `--here`) with Google Gemini integration and PowerShell automation scripts:
-- **Canonical Constitution**: Located at [`src/.specify/memory/constitution.md`](.specify/memory/constitution.md). This is the supreme project constitution governing architecture, security, role permissions, financial rules (30% prepaid, 35% postpaid, 30-day class insurance), AI liability boundaries, and Definition of Done.
+- **Canonical Constitution**: Located at [`src/.specify/memory/constitution.md`](.specify/memory/constitution.md). This is the supreme project constitution governing architecture, security, role permissions, financial and class-insurance governance, AI liability boundaries, and Definition of Done (with concrete product/business rules and sprint schedules referenced via Single Source of Truth links).
 - **Root Pointer**: [`src/constitution.md`](constitution.md) serves as an intentional pointer to `.specify/memory/constitution.md` to prevent configuration drift and duplicate rules.
 - **Spec Kit Memory & Configuration**:
   - `.specify/memory/`: Persistent project governance, constitution, and memory records.
@@ -33,7 +33,7 @@ Spec Kit is initialized directly within `src/` (`init-options.json`: `--here`) w
 
 - **Spec Kit Version**: 1.3.0 initialized with Gemini integration and PowerShell scripts (`common.ps1`, `resolve-template.ps1`, `create-new-feature.ps1`, etc.).
 - **Template Resolution**: Verified functional via `.specify/scripts/powershell/resolve-template.ps1 constitution-template -Json`.
-- **Governance Status**: Constitution version `1.0.0` established and officially ratified on 2026-11-06.
+- **Governance Status**: Constitution version `1.1.0` (Single Source of Truth refactor; ratified 2026-11-06, last amended 2026-12-03).
 
 ## 4. PA3 Shared Development Setup
 
