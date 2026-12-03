@@ -2,13 +2,10 @@
 Sync Impact Report:
 - Version change: 1.0.0 -> 1.1.0
 - Summary of changes:
-  * Refactored the Constitution to follow a strict Single Source of Truth (SSoT) model by replacing duplicated product requirements, financial/insurance numbers, scheduling parameters, concrete tech/model names, and sprint/Scrum logistics with canonical reference links across product, specification, architecture, and management documents.
-  * Added an Authoritative Reference Documents (SSoT) table at the top of the Constitution.
-  * Aligned Principle III & Platform Security with private dispute/payout evidence (`insurance-evidence` bucket) and contact-access revocation on `cancelled` engagements.
-  * Aligned Principle IV by separating arbitrated 30-day insurance/dispute refunds from routine Postpaid deposit refunds.
-  * Aligned Principle V with actual `Assigned` state contention resolution, `class_engagements`, `schedule_reports`, and read-only teaching schedule views (removing obsolete interactive booking/rescheduling wording).
-  * Aligned Principle VI & AI Governance with both `AI-01` and `AI-02` (PNG export) and server-side REST APIs or SDKs (`httpx`).
-  * Aligned branch naming (`e.g., feat/*, fix/*, docs/*, test/*, refactor/*, chore/*`), `.gitignore` patterns (`.venv/` / `venv/`, `.env.*`), and tie-break title (`Team Leader / Project Manager`).
+  * Refactored the Constitution to a strict Spec-Driven Development (SDD) Single Source of Truth (SSoT) model: removed duplicated product parameters, concrete tech/model names, database/storage identifiers, use-case codes, and sprint logistics to eliminate reverse coupling.
+  * Reduced the Authoritative Reference Documents table to canonical top-level anchors only (`vision_document.md`, `use_case_model.md`, `src/README.md`, `src/supabase/migrations/README.md`, `project_plan.md`, `team-contract.md`).
+  * Preserved all seven (7) Core Principles (I–VII) as timeless engineering, security, financial, scheduling, AI safety, and quality invariants compatible with all feature Constitution Checks.
+  * Clarified RBAC roles and suspended-applicant isolation (Principle II), private storage & contact-access revocation on cancellation (Principle III), separated arbitrated insurance/dispute refunds from routine deposit refunds (Principle IV), `Assigned`-gated contention resolution & synchronized schedule reporting (Principle V), advisory AI boundaries & server-side APIs/SDKs (Principle VI & AI Governance), and repository/governance conventions (Principle VII & Governance).
 - Follow-up TODOs: None. Ready for majority-vote approval (>= 3/4 members) per Governance §2.
 -->
 
@@ -16,16 +13,16 @@ Sync Impact Report:
 
 ## Authoritative Reference Documents (Single Source of Truth)
 
-To prevent drift across milestones, this Constitution defines **timeless architectural, security, quality, and governance invariants**. Product requirements, detailed module specifications, concrete architecture inventories, and project management schedules are maintained exclusively in their canonical documents and referenced here:
+To prevent drift and eliminate reverse coupling across milestones, this Constitution defines **timeless architectural, security, quality, and governance invariants**. Product requirements, detailed use-case specifications, concrete architecture inventories, and project management schedules are governed exclusively by the following canonical top-level anchor documents:
 
-| Domain | Canonical Documents | Scope Covered |
+| Domain | Canonical Anchor Documents | Scope Covered |
 |---|---|---|
-| **Product & Business Rules** | [`vision_document.md`](../../../docs/requirements/vision_document.md) | Product scope, actor capabilities, commission models, tuition & 30-day insurance formulas, trial policy, payment providers, and AI feature scope. |
-| **Use Cases & Module Specs** | [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md), [`insurance-specifications.md`](../../../docs/analysis-and-design/insurance-specifications.md), [`tutor-profile-academic-verification-and-schedule-specifications.md`](../../../docs/analysis-and-design/tutor-profile-academic-verification-and-schedule-specifications.md), [`tuition_request_search_specifications.md`](../../../docs/analysis-and-design/tuition_request_search_specifications.md), [`ai_tutor_search_specifications.md`](../../../docs/analysis-and-design/ai_tutor_search_specifications.md), [`ai_tutor_cv_specifications.md`](../../../docs/analysis-and-design/ai_tutor_cv_specifications.md), [`shared-ui-ux-guidelines.md`](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md) | Detailed use-case flows, schedule reporting, engagement/refund rules, AI workflows, and shared UI/UX guidelines. |
-| **Architecture, Schema & RLS** | [`x1_shared_database_schema.md`](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md), [`x2_rls_access_control_audit.md`](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md), [`b3_cloud_and_third_party_services.md`](../../../docs/analysis-and-design/architecture/b3_cloud_and_third_party_services.md), [`d1_deployment_diagram.md`](../../../docs/analysis-and-design/architecture/d1_deployment_diagram.md), [`migrations/README.md`](../../supabase/migrations/README.md) | Database schema, RLS policies, external cloud/AI/payment services, deployment topology, and migration order. |
-| **Management & Process** | [`project_plan.md`](../../../docs/management/project_plan.md), [`team-contract.md`](../../../docs/management/team-contract.md), [`src/README.md`](../../README.md), [`.gitignore`](../../../.gitignore) | Sprint schedule, milestones (PA1–PA5), Scrum ceremonies, team roles, task-tracking workflow, and repository hygiene. |
+| **Product & Business Rules** | [`vision_document.md`](../../../docs/requirements/vision_document.md) | Product scope, actor capabilities, commission and deposit policies, tuition & 30-day insurance formulas, trial policy, payment providers, and AI feature scope. |
+| **Use Cases & Functional Scope** | [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md) | System use-case inventory and links to module-level functional specifications and shared UI/UX standards. |
+| **Source Layout & Database Migration Order** | [`src/README.md`](../../README.md), [`migrations/README.md`](../../supabase/migrations/README.md) | Monorepo structure, local/staging setup conventions, and authoritative database migration execution order. |
+| **Management & Team Agreements** | [`project_plan.md`](../../../docs/management/project_plan.md), [`team-contract.md`](../../../docs/management/team-contract.md) | Sprint schedule, milestones (PA1–PA5), Scrum ceremonies, team roles, task-tracking workflow, and governance agreements. |
 
-Whenever product rules, module specs, or sprint schedules change, update the canonical document above; this Constitution MUST only be amended when core engineering or governance principles change.
+Whenever product rules, module specifications, architecture diagrams, or sprint schedules change, update the canonical documents above; this Constitution MUST only be amended when core engineering or governance principles change.
 
 ---
 
@@ -38,22 +35,22 @@ The system MUST maintain strict physical and logical boundaries between tiers:
 - **Data & Storage Tier**: Provides relational persistence, identity tokens, and object storage. Relational integrity and Row-Level Security (RLS) MUST be enforced at the database level.
 - **AI Service Tier**: Accessed strictly via server-side backend endpoints. AI models MUST NEVER be invoked directly from client applications.
 
-Concrete framework versions, external providers, and AI model selections are governed by [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`b3_cloud_and_third_party_services.md`](../../../docs/analysis-and-design/architecture/b3_cloud_and_third_party_services.md).
+Concrete technology stacks, cloud providers, deployment topology, and database schemas are governed by [`vision_document.md`](../../../docs/requirements/vision_document.md) and the repository's architecture documentation.
 
 *Rationale: Strict architectural decoupling guarantees independent scaling, simplifies automated unit/contract testing, prevents client-side secret exposure, and ensures clean boundaries across development sprints.*
 
 ### II. Role-Based Access Control & Dual-Role Context Isolation
-The system MUST enforce strict Role-Based Access Control (RBAC) across the verified actor roles defined in [`vision_document.md`](../../../docs/requirements/vision_document.md) (Learners, Tutors, and System Administrators), with distinct authorization boundaries for every endpoint and UI surface.
+The system MUST enforce strict Role-Based Access Control (RBAC) across all user roles defined in [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md) (`Guests`, `Learners`, `Tutor Applicants`, `Verified Tutors`, and `System Administrators`), with distinct authorization boundaries for every endpoint and UI surface.
 
 - **Dual-Role Capability**: Verified tutors MUST be able to switch between `Learner Mode` and `Tutor Mode` within a single authenticated account. The active context MUST be strictly isolated: actions executed in Learner Mode MUST NOT leak into or alter tutor marketplace status, and tutor teaching commitments MUST NOT be modified from Learner Mode.
-- **Approval Gate**: Unverified tutor applicants MUST remain isolated from the public marketplace until explicit administrative approval.
+- **Approval Gate**: Unverified and suspended tutor applicants MUST remain isolated from the public marketplace and tutor-only capabilities until explicit administrative approval.
 
 *Rationale: Dual-role switching accommodates users who both teach and seek tutoring without managing multiple accounts, while strict role separation prevents privilege escalation and marketplace contamination.*
 
 ### III. Credential, PII & System Secrets Protection (NON-NEGOTIABLE)
 The protection of sensitive identity documents, private evidence, personal contact information, and infrastructure secrets is mandatory:
-- **Private Storage Isolation**: Uploaded verification documents (identity cards, student IDs, transcripts, certificates) and private dispute/payout evidence (e.g., `insurance-evidence` bucket) MUST be stored in private, access-restricted object storage buckets (`public = false`) accessible ONLY by authorized parties and System Administrators via short-lived presigned URLs.
-- **Contact Privacy & Revocation**: Private learner contact details (phone numbers, full home addresses, direct contact channels) MUST remain obscured and withheld from tutors until the applicable commission and assignment conditions in [`vision_document.md`](../../../docs/requirements/vision_document.md) are fulfilled, and contact access MUST be revoked when an engagement transitions to `cancelled` per [`x2_rls_access_control_audit.md`](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md).
+- **Private Storage Isolation**: Uploaded verification documents and private dispute/payout evidence MUST be stored in private, access-restricted object storage buckets (`public = false`) accessible ONLY by authorized parties and System Administrators via short-lived server-generated presigned URLs.
+- **Contact Privacy & Revocation**: Private learner contact details (phone numbers, full home addresses, direct contact channels) MUST remain obscured and withheld from tutors until the applicable payment/deposit conditions in [`vision_document.md`](../../../docs/requirements/vision_document.md) are fulfilled, and contact access MUST be revoked when an engagement transitions to `cancelled`.
 - **Zero Secrets in Version Control**: API keys, service-role keys, OAuth secrets, SMTP/email credentials, `.env` / `.env.*` / `*.env` files, and sensitive tokens MUST NEVER be committed to the Git repository. Local development MUST rely on `.env.example` templates.
 - **Verified Authentication & Notifications**: Account registration, verification, password recovery, and high-stakes transactional notifications MUST use verified email/OAuth workflows as specified in [`vision_document.md`](../../../docs/requirements/vision_document.md).
 
@@ -61,25 +58,25 @@ The protection of sensitive identity documents, private evidence, personal conta
 
 ### IV. Financial Consistency, Escrow Transparency & Class Insurance
 All financial workflows MUST adhere to deterministic, auditable accounting rules:
-- **Policy Fidelity**: Fee structures, commission plans, tuition calculation formulas, trial policy, and class insurance/refund formulas MUST strictly implement the authoritative definitions in [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`insurance-specifications.md`](../../../docs/analysis-and-design/insurance-specifications.md).
+- **Policy Fidelity**: Fee structures, commission plans, tuition calculation formulas, trial policy, and class insurance/refund formulas MUST strictly implement the authoritative definitions in [`vision_document.md`](../../../docs/requirements/vision_document.md).
 - **Ledger Invariance**: All payment submissions, fee statuses, and refund calculations MUST be recorded in an immutable audit ledger linked to verified payment transaction references.
 - **Refund & Deposit Disbursements**:
   1. **30-Day Class Insurance & Dispute/Exception Refunds**: MUST require administrative verification against recorded attendance and cancellation evidence before disbursement.
-  2. **Routine Postpaid Deposit Refunds**: MUST follow the payment-verification and payout-evidence procedures defined in [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`insurance-specifications.md`](../../../docs/analysis-and-design/insurance-specifications.md) without requiring cancellation-dispute arbitration.
+  2. **Routine Deposit / Guarantee Refunds**: MUST follow the payment-verification and payout-evidence procedures defined in [`vision_document.md`](../../../docs/requirements/vision_document.md) without requiring cancellation-dispute arbitration.
 
 *Rationale: Deterministic accounting and clearly separated refund workflows eliminate manual discrepancies, preserve auditability, and establish platform trust.*
 
 ### V. Deterministic Class Assignment & Schedule Reporting Consistency
 Class assignment, applicant queue resolution, and schedule reporting operations between learners and tutors MUST maintain absolute concurrency safety:
-- **Contention Resolution**: Concurrent tutor applications for the same class listing MUST be queued deterministically without double-assignment race conditions. Remaining applicants stay in the reserve `Pending` state while a candidate is `Selected` or completing payment; the reserve queue MUST close and notify remaining pending applicants automatically only when a tutor officially reaches the **`Assigned`** state after full fee verification per [`vision_document.md`](../../../docs/requirements/vision_document.md).
-- **Deterministic State Transitions**: Class engagements (`class_engagements`), tutor schedule reports (`schedule_reports`), and cancellation states MUST follow deterministic, server-enforced state transitions aligned with [`vision_document.md`](../../../docs/requirements/vision_document.md), [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md), and [`insurance-specifications.md`](../../../docs/analysis-and-design/insurance-specifications.md).
-- **Schedule View & Notification Synchronization**: Any engagement assignment, schedule report update, or cancellation MUST synchronize `class_engagements`, `schedule_reports`, and the tutor's read-only teaching schedule view (`UC-11` per [`tutor-profile-academic-verification-and-schedule-specifications.md`](../../../docs/analysis-and-design/tutor-profile-academic-verification-and-schedule-specifications.md)) and dispatch notifications to all affected parties.
+- **Contention Resolution**: Concurrent tutor applications for the same class listing MUST be queued deterministically without double-assignment race conditions; reserve applicants MUST remain queued and MUST only be closed and notified automatically once verified full fee settlement records official assignment (`Assigned`) per [`vision_document.md`](../../../docs/requirements/vision_document.md).
+- **Deterministic State Transitions**: Class request, application, engagement, schedule-reporting, and cancellation states MUST follow deterministic, server-enforced state transitions aligned with [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md).
+- **Schedule Record & Notification Synchronization**: Official class assignments, tutor-reported schedules, and cancellations MUST synchronize authoritative schedule records and read-only teaching schedule views and dispatch required notifications to all affected parties.
 
 *Rationale: Deterministic `Assigned`-gated queue resolution and synchronized schedule reporting prevent double-assignment defects and preserve reliable attendance records for dispute and insurance arbitration.*
 
 ### VI. Bounded AI Assistance & Advisory Output Validation
 Artificial Intelligence features are strictly bounded to productivity augmentation and MUST operate within verified safety rails:
-- **Scope Restriction**: AI integration is limited strictly to the approved AI features defined in [`vision_document.md`](../../../docs/requirements/vision_document.md), [`ai_tutor_search_specifications.md`](../../../docs/analysis-and-design/ai_tutor_search_specifications.md), and [`ai_tutor_cv_specifications.md`](../../../docs/analysis-and-design/ai_tutor_cv_specifications.md), invoked exclusively through the backend API.
+- **Scope Restriction**: AI integration is limited strictly to the approved AI features defined in [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`use_case_model.md`](../../../docs/analysis-and-design/use_case_model.md), invoked exclusively through the backend API.
 - **No Direct Mutation / Execution**: AI outputs MUST NOT directly mutate database records, execute raw SQL statements, or trigger financial transactions. Structured outputs generated by AI MUST be validated against strict backend schemas before querying data.
 - **Human Review & Override**: AI outputs are strictly advisory. Users MUST be able to inspect AI outputs, manually override search filters/inputs, or explicitly choose whether to download/apply generated assets; AI MUST NEVER automatically publish profile mutations or create class commitments.
 - **Graceful Degradation & Liability**: In the event of AI API downtime, rate limits, or timeouts, the application MUST degrade gracefully to standard manual filters/forms without crashing. Financial and assignment commitments are governed strictly by database state, never by conversational AI text.
@@ -109,18 +106,18 @@ All deliverables across software artifacts, documentation, and source code MUST 
 1. **Session & Authentication Security**:
    - All client sessions MUST be authenticated using secure, short-lived tokens with refresh rotation managed by the platform's authentication service.
 2. **Database & Storage Access Control**:
-   - Row-Level Security (RLS) MUST be enabled on all relational tables per [`x2_rls_access_control_audit.md`](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md) so users only access data authorized for their active role.
-   - Sensitive verification documents and private dispute/payout evidence (`public = false`) MUST be served only via short-lived backend-generated presigned URLs.
+   - Row-Level Security (RLS) MUST be enabled on all relational tables so users only access data authorized for their active role.
+   - Sensitive verification documents and private dispute/payout evidence (`public = false`) MUST be served only via short-lived server-generated presigned URLs.
 3. **Environment Hygiene**:
    - Production, staging, and local credentials MUST be separated.
-   - [`.gitignore`](../../../.gitignore) MUST actively exclude `.env`, `.env.*`, `*.env`, `node_modules/`, `.venv/`, `venv/`, build artifacts, and local debug logs (`*.log`).
+   - `.gitignore` MUST actively exclude `.env`, `.env.*`, `*.env`, `node_modules/`, `.venv/`, `venv/`, build artifacts, and local debug logs (`*.log`).
 
 ---
 
 ## AI Governance, Data Hygiene & Safety Boundaries
 
 1. **Provider & Model Governance**:
-   - Only team-approved AI providers and models accessed via **secure server-side APIs or SDKs** (as documented in [`vision_document.md`](../../../docs/requirements/vision_document.md) and [`b3_cloud_and_third_party_services.md`](../../../docs/analysis-and-design/architecture/b3_cloud_and_third_party_services.md)) may be used in production or staging. No unverified third-party models may be introduced without team consensus and security review.
+   - Only team-approved AI providers and models accessed via **secure server-side APIs or SDKs** (as governed by [`vision_document.md`](../../../docs/requirements/vision_document.md) and the repository's architecture documentation) may be used in production or staging. No unverified third-party models may be introduced without team consensus and security review.
 2. **Prompt Data Hygiene**:
    - System prompts MUST restrict responses to TutorBridge domain knowledge and verified platform policies.
    - Prompts MUST NEVER expose user credentials, raw private contact information, or internal database schemas to the LLM.
@@ -134,7 +131,7 @@ All deliverables across software artifacts, documentation, and source code MUST 
    - Working branches (e.g., `feat/*`, `fix/*`, `docs/*`, `test/*`, `refactor/*`, `chore/*`): Short-lived branches created from latest `main`.
    - Every developer MUST sync with `origin/main` before starting new work.
 2. **Sprint Cadence, Ceremonies & Task Tracking**:
-   - Sprint schedules, milestones (PA1–PA5), Scrum ceremonies, and task-tracking board procedures are governed exclusively by [`docs/management/project_plan.md`](../../../docs/management/project_plan.md).
+   - Sprint schedules, milestones (PA1–PA5), Scrum ceremonies, and task-tracking board procedures are governed exclusively by [`project_plan.md`](../../../docs/management/project_plan.md) and [`team-contract.md`](../../../docs/management/team-contract.md).
 3. **Document Versioning & PDF Compliance**:
    - All official submission documents MUST be maintained in English Markdown format with consistent heading structures, tables, and Mermaid diagrams, and verified for clean PDF export prior to submission.
 
