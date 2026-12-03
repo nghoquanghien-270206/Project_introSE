@@ -5,9 +5,11 @@
 
 ## 1. Purpose & Modeling Conventions
 
-This document models TutorBridge's functional requirements for Project Assignment 3 (PA3). It contains the system actors, use-case inventory, system boundary, one system overview and four subsystem use-case diagrams, all embedded directly in Markdown using Mermaid. The actor hierarchy is retained as a supporting diagram.
+This document models TutorBridge's functional requirements, retaining the PA3 use-case identifiers and incorporating the PA4 Vision requirements. It contains the system actors, use-case inventory, system boundary, one system overview and four subsystem use-case diagrams, all embedded directly in Markdown using Mermaid. The actor hierarchy is retained as a supporting diagram. The model states required behavior; it does not certify implementation or live-service completion.
 
 Each system or subsystem use-case diagram identifies the participating actors, their use cases and the relationships that apply. Functional requirements are stated in the subsystem descriptions and mapped to modeled use cases in the coverage matrix.
+
+Product scope, actor eligibility, and business policies follow the [Vision Document](../requirements/vision_document.md). The model preserves the Vision's distinction between Learner selection, contact release, schedule reporting, verified full fee settlement, and official class assignment.
 
 | Element or relationship | Meaning and direction |
 | :--- | :--- |
@@ -30,34 +32,36 @@ Include, extend and generalization are used where the modeled behavior requires 
 * **Guest / Unregistered User:** A visitor browsing public tutor listings, viewing marketplace overviews, and registering accounts.
 * **Registered User:** An authenticated account (base actor).
   * **Learner (Parent / Student):** A registered user seeking tutoring services, searching profiles, posting tuition requests, coordinating lessons directly, and submitting reviews.
-  * **Tutor (Student, Teacher, or Qualified Educator):** Any eligible individual regardless of age or institution, verified flexibly via Student ID, Teacher Badge, Degree, or Teaching Qualification. Tutors review class requests, submit applications (`UC-15`), coordinate and report lesson schedules after contact release (`UC-17`), and receive payments. (Tutors do not post tuition requests; subsequent official teaching schedules are negotiated privately between Tutor and Learner).
-  * **Administrator (Admin):** A specialized registered user (`is_admin = true`) platform operator responsible for credential verification, dispute arbitration, and platform oversight. Admin authenticates via standard sign-in and is routed directly to the dedicated Admin Portal (`/admin`).
-  * **Tutor Applicant:** A Registered User preparing or tracking a tutor application; eligible for AI CV assistance before tutor verification.
+  * **Verified Tutor (University Student, Teacher, Working Professional, or Other Qualified Applicant):** An approved applicant whose verification includes both CCCD sides and the academic or professional evidence required for their applicant group. Tutors review class requests, submit applications (`UC-15`), coordinate and report lesson schedules after contact release (`UC-17`), and receive payments. An eligible account can switch between Learner and Tutor modes; Tutor actions require Tutor Mode. Tutors do not post tuition requests in Tutor Mode. Suspended tutors lose public visibility and cannot apply for new classes.
+  * **Administrator (Admin):** A specialized registered user (`is_admin = true`) platform operator responsible for credential verification, tutor suspension, dispute arbitration, and manual refund/deposit payouts. Admin authenticates via standard sign-in and is routed directly to the dedicated Admin Portal (`/admin`).
+  * **Tutor Applicant:** A Registered User preparing or tracking a tutor application (`UC-07`/`UC-08`). Applicant is an onboarding status, not a separate active-role mode; it does not grant access to UC-25 before verification.
 * **External Systems / Services:**
   * **Google OAuth 2.0:** Third-party identity provider for fast single sign-on.
   * **Email Service (SMTP / Resend):** Automated delivery of 6-digit Email OTPs, password resets, receipts, and alert notifications.
-  * **VietQR Gateway:** Dynamic QR payment generation and webhook transaction reconciliation.
-  * **Google Gemini AI API:** LLM services powering query parsing and CV/bio generation.
+  * **SePay Incoming Payment Service:** Payment QR generation using TutorBridge's configured receiving bank account and incoming-transfer reconciliation through notifications or lookup. It does not execute outgoing refunds; Administrators transfer refunds manually and record the transfer reference and private proof.
+  * **Google Gemini AI API:** LLM services powering search-query parsing and selection of approved profile excerpts for downloadable Tutor CV images.
 
 ### 2.2. Actor Hierarchy & Relationships
 
-Learner, Tutor and Administrator specialize Registered User. The activation transition from Guest is shown separately from these generalization relationships.
+Learner, Verified Tutor, Tutor Applicant and Administrator specialize Registered User. Learner and Tutor modes share one account; Tutor Applicant identifies the onboarding state rather than a third mode. The activation transition from Guest is shown separately from these generalization relationships.
 
 ```mermaid
 flowchart TD
     Guest["Guest / Visitor"]
     User["Registered User"]
     Learner["Learner (Parent/Student)"]
-    Tutor["Tutor (Student, Teacher, Educator)"]
+    Tutor["Verified Tutor (Tutor Mode)"]
+    Applicant["Tutor Applicant (Onboarding Status)"]
     Admin["Administrator"]
 
     Guest -.->|Signs up & Activates| User
     Learner -->|Generalization| User
     Tutor -->|Generalization| User
+    Applicant -->|Generalization| User
     Admin -->|Generalization| User
 
     classDef actor fill:#f9f9f9,stroke:#333,stroke-width:2px;
-    class Guest,User,Learner,Tutor,Admin actor;
+    class Guest,User,Learner,Tutor,Applicant,Admin actor;
 ```
 
 ---
@@ -78,37 +82,37 @@ The table covers **26 top-level Use Cases**, plus the listed scheduling and conf
 | **UC-04** | `AUTH-04` | Reset Forgotten Password | Guest / User | Authentication & Roles | Quang Hiển | `«include»` Verify Reset Token via Email |
 | **UC-05** | `AUTH-05` | Toggle Dual-Role Mode | Tutor | Authentication & Roles | Quang Hiển | Precondition: Verified Tutor Status; Switcher on Navigation Header |
 | **UC-06** | `AUTH-06` | Manage Account Details & Avatar | User | Authentication & Roles | Quang Hiển | Common base profile update & Avatar Crop |
-| **UC-07** | `TUT-01` | Submit Tutor Application & Credentials | User | Tutor Onboarding | Trọng Nhân | `«include»` Upload Student ID / Degree / Teacher Badge |
+| **UC-07** | `TUT-01` | Submit Tutor Application & Credentials | User | Tutor Onboarding | Trọng Nhân | Five-step application; `«include»` Upload both CCCD sides, applicant-group credentials and declared-experience evidence |
 | **UC-08** | `TUT-02` | Track Verification Status | User / Tutor | Tutor Onboarding | Trọng Nhân | Statuses: Pending, Approved, Rejected |
-| **UC-09** | `TUT-03` | Review & Audit Tutor Credentials | Admin | Tutor Onboarding | Trọng Nhân | `«extend»` Reject with Feedback |
-| **UC-10** | `TUT-04` | Manage Tutor Teaching Profile | Tutor | Tutor Onboarding | Trọng Nhân | Configure subjects, rates, locations |
-| **UC-11** | `TUT-05` | View Calendar | Tutor | Class Confirmation & Schedule | Trọng Nhân | Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`; hand off eligible schedule actions to `UC-17` |
-| **UC-12** | `UC-SRCH-01` | Multi-Criteria Search & Filter Tutors | Learner / Guest | Search & Class Board | **Anh Võ** | `«extend»` Consult AI Search Assistant |
-| **UC-13** | `UC-SRCH-02` | View Tutor Profile & Verified Ratings | Learner / Guest | Search & Class Board | **Anh Võ** | Displays verified badges & reviews |
-| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | Search & Class Board | **Anh Võ** | Tuition amount/unit, sessions/week and duration; four-week monthly tuition is the brokerage fee basis; `«include»` Select Schedule Option (`UC-14a` fixed / `UC-14b` flexible) |
-| **UC-14a** | `UC-REQ-02a` | Specify Fixed Recurring Schedule | Learner | Search & Class Board | **Anh Võ** | Learner selects weekly study days & custom time range |
-| **UC-14b** | `UC-REQ-02b` | Select Flexible Free Slots & Negotiate | Learner / Tutor | Search & Class Board | **Anh Võ** | Learner designates free hours; tutor coordinates directly |
+| **UC-09** | `TUT-03` | Review & Audit Tutor Credentials | Admin | Tutor Onboarding | Trọng Nhân | Audit initial applications and reviewed-field revisions; `«extend»` Reject with Feedback; pending/rejected revisions preserve Verified status and last approved values |
+| **UC-10** | `TUT-04` | Manage Tutor Teaching Profile | Tutor | Tutor Onboarding | Trọng Nhân | No tuition field; formats/areas apply on valid save; applicant group, optional gender, subjects, grades, experience and profile narratives require Admin approval through UC-09 |
+| **UC-11** | `TUT-05` | View Calendar | Tutor | Class Confirmation & Schedule | Trọng Nhân | Read recorded appointments and Learner availability from `UC-14` / `UC-REQ-02`; applications originate in `UC-15`; eligible engagements provide navigation to schedule reporting (`UC-17a`) without booking or assigning a class |
+| **UC-12** | `UC-SRCH-01` | Multi-Criteria Search & Filter Tutors | Learner / Guest | Search & Class Board | **Anh Võ** | Subject, grade, gender, school, format and area filters; omit Tutor tuition and price filtering/sorting; `«extend»` Consult AI Search Assistant |
+| **UC-13** | `UC-SRCH-02` | View Tutor Profile & Verified Ratings | Learner / Guest | Search & Class Board | **Anh Võ** | Displays approved teaching information, verified badges and reviews; no Tutor tuition or private credentials |
+| **UC-14** | `UC-REQ-01` | Post Tuition Request to Class Board | Learner | Search & Class Board | **Anh Võ** | Tuition per session (VND/session), weekly session count and uniform session duration; four-week tuition estimate is the brokerage fee basis; `«include»` Select Schedule Option (`UC-14a` fixed / `UC-14b` flexible) |
+| **UC-14a** | `UC-REQ-02a` | Specify Fixed Recurring Schedule | Learner | Search & Class Board | **Anh Võ** | Learner selects weekly study days and time ranges with uniform lesson duration; reject unequal durations |
+| **UC-14b** | `UC-REQ-02b` | Select Flexible Free Slots & Negotiate | Learner / Tutor | Search & Class Board | **Anh Võ** | Record intended weekly session count and duration separately from free windows; verify capacity; coordinate after contact release |
 | **UC-15** | `CLASS-01` | Browse Class Board & Apply for Class | Tutor | Search & Class Board | **Anh Võ** | Tutor reviews requests & applies (cannot post classes) |
 | **UC-16** | `UC-REQ-03` | Manage Applications Queue & Reserve Pool | Learner / System | Search & Class Board | **Anh Võ** | Learner selects one applicant; email selected tutor the payable amount and payment-opening deadline (selection + 24h); keep others `Pending` until verified eligible full fee settlement records `Assigned`, then close/email reserves; reopening permits selection of another pending applicant |
 | **UC-17** | `CONF-01` | Report Schedule & Confirm Class Assignment | Tutor | Class Confirmation & Schedule | Thúy Hiền | Direct coordination without in-app booking; conditional schedule reporting (`UC-17a`), postpaid continuation (`UC-17b`) or cancellation (`UC-17c`); initial report is separate from post-trial decision |
-| **UC-17a** | `CONF-02` | Report Teaching Schedule & First Trial Date | Tutor | Class Confirmation & Schedule | Thúy Hiền | Prepaid flexible: recurring schedule within fee_paid_at + 24h; prepaid fixed: no repeat report. Postpaid: first trial date/start/end within deposit_paid_at + 24h for both modes, plus recurring schedule if flexible |
-| **UC-17b** | `CONF-03` | Confirm Class Continuation & Settle Fee | Tutor | Class Confirmation & Schedule | Thúy Hiền | By trial end + 24h: confirm/open full 35% fee QR; full 15m from QR creation to pay. Only verified timely full payment assigns class, closes/emails reserves and triggers deposit refund within 24h of verification; deposit not deducted |
-| **UC-17c** | `CONF-04` | Cancel Class Assignment with Reason | Tutor | Class Confirmation & Schedule | Thúy Hiền | Within 24h post-trial: tutor cancels class with mandatory reason for center arbitration; reopens class for reserve pool (`UC-16`) |
-| **UC-18** | `FEE-01` | Settle Brokerage Fee via VietQR | Tutor | Fee Settlement | Thúy Hiền | Vietnam time: 01/12/2026–31/01/2027 pilot 30% prepaid / 35% postpaid with separate 100k deposit; new commitments from 01/02/2027: 35% prepaid; valid pilot deposits retain postpaid. Fee = four-week monthly tuition × rate; initial QR opening within selection + 24h, then full 15m to pay; bank-recorded successful transfer within the 15-minute session determines timeliness; delayed application reconciliation does not extend the session. Ordinary deposit refund under UC-18; exceptions under UC-22 |
-| **UC-19** | `FEE-02` | Claim 30-Day Insurance Refund | Tutor | Fee Settlement | Thúy Hiền | Valid until 23:59 on 30th calendar day post start date (ICT / UTC+7); pro-rata refund |
+| **UC-17a** | `CONF-02` | Report Teaching Schedule & First Trial Date | Tutor | Class Confirmation & Schedule | Thúy Hiền | Prepaid flexible: recurring weekdays and start/end times within fee_paid_at + 24h; prepaid fixed: no repeat report. Postpaid: first trial date/start/end within deposit_paid_at + 24h for both modes, plus recurring weekdays and times if flexible; time choices use 15-minute increments |
+| **UC-17b** | `CONF-03` | Confirm Class Continuation & Settle Fee | Tutor | Class Confirmation & Schedule | Thúy Hiền | By trial end + 24h: confirm/open full 35% fee QR; full 15m from QR creation to pay. Verified timely full payment assigns class, closes/emails reserves and creates a deposit return due within 24h of verification; Admin transfers manually and records reference/private proof; deposit not deducted |
+| **UC-17c** | `CONF-04` | Cancel Class Assignment with Reason | Tutor | Class Confirmation & Schedule | Thúy Hiền | Within 24h post-trial: Tutor cancels with a mandatory reason for center arbitration; reopening through UC-16 requires the Learner to want a replacement |
+| **UC-18** | `FEE-01` | Settle Brokerage Fee via SePay | Tutor / Admin | Fee Settlement | Thúy Hiền | Vietnam time: 01/12/2026–31/01/2027 pilot 30% prepaid / 35% postpaid with separate 100k deposit; new commitments from 01/02/2027: 35% prepaid; valid pilot deposits retain postpaid. Fee = four-week tuition estimate × rate; initial QR opening within selection + 24h, then full 15m to pay; bank-recorded full transfer determines timeliness; delayed reconciliation does not extend the session. Ordinary deposit return is due within 24h of verified timely full fee receipt; Admin records the manual transfer reference/private proof. Exceptions belong to UC-22 |
+| **UC-19** | `FEE-02` | Claim 30-Day Insurance Refund | Tutor | Fee Settlement | Thúy Hiền | Valid until 23:59 on 30th calendar day post start date (ICT / UTC+7); deduct commission for taught sessions; an assigned class cancelled before any lesson is taught may qualify for a full (100%) fee refund; support/arbitration precedes manual Admin transfer |
 | **UC-20** | `CHAT-01` | Direct In-App Messaging | Learner & Tutor | In-App Messaging | Thúy Hiền | Precondition: Matched pair |
-| **UC-21** | `DISP-01` | Submit Dispute / Support Ticket | Learner / Tutor | Dispute Support | Thúy Hiền | `«extend»` Upload Evidence Photos (optional for general support/insurance); parent-fault deposit refund requires evidence or Admin parent-contact record, verified by Admin |
-| **UC-22** | `DISP-02` | Arbitrate Dispute & Approve Refund | Admin | Dispute Support | Thúy Hiền | Center verifies with parent; triggers VietQR refund; handles parent-fault/late transfer deposit reviews; `«extend»` Reopen Class to reactivate Reserve Pool (`UC-16`) |
+| **UC-21** | `DISP-01` | Submit Dispute / Support Ticket | Learner / Tutor | Dispute Support | Thúy Hiền | `«extend»` Attach Evidence Documents or Images (optional for general support/insurance); parent-fault deposit refund requires evidence or Admin parent-contact record, verified by Admin |
+| **UC-22** | `DISP-02` | Arbitrate Dispute & Complete Manual Refund | Admin | Dispute Support | Thúy Hiền | Center verifies with parent; Admin approves eligible refunds, transfers manually and records reference/private proof before completion; handles parent-fault/late transfer deposit reviews; `«extend»` Reopen Class to reactivate Reserve Pool (`UC-16`) |
 | **UC-23** | `RATE-01` | Submit Rating & Review | Learner | Rating System | Thúy Hiền | Postcondition: Recalculate Score |
-| **UC-24** | `AI-01` | Consult AI Smart Search Assistant | Learner | AI Tools | Thúy Hiền | Integrates Google Gemini API |
-| **UC-25** | `AI-02` | Generate AI Profile Bio / CV | Tutor Applicant / Tutor | AI Tools | Thúy Hiền | Registered User applying to become a Tutor (before approval) or Verified Tutor; integrates Google Gemini API |
-| **UC-26** | `HOME-01` | Public Landing & Role-Based Entry | Guest / Learner / Tutor | Authentication & Roles | Quang Hiển | Optional entry to `UC-01` / `UC-02`, sign-out via `UC-03`, eligible mode switching via `UC-05`; protect role actions with SignInRequired and preserve destinations for tutor onboarding (`UC-07`) or request creation (`UC-14`) |
+| **UC-24** | `AI-01` | Consult AI Smart Search Assistant | Learner | AI Tools | Thúy Hiền | Applicant group, subject and grade are core criteria; teaching area is optional; random verified Tutor recommendations without ranking; policy answers grounded in approved guidance; reject sensitive personal data |
+| **UC-25** | `AI-02` | Generate & Download AI Tutor CV Image | Verified Tutor in Tutor Mode | AI Tools | Thúy Hiền | Approved profile only; Gemini selects excerpts for three distinct layouts; maximum three generation attempts/account; preview and PNG download; exclude private identity/evidence, pending edits and tuition; re-download latest success without using an attempt |
+| **UC-26** | `HOME-01` | Public Landing & Role-Based Entry | Guest / Learner / Tutor | Authentication & Roles | Quang Hiển | Optional entry to `UC-01` / `UC-02`, sign-out via `UC-03`, eligible mode switching via `UC-05`; SignInRequired protects tutor onboarding (`/tutor/profile`, UC-07), request creation (`/requests/new`, UC-14) and navigation to request creation, preserving the intended destination |
 
 ---
 
 ## 4. High-Level System Use-Case Model
 
-The system boundary groups four subsystems. Guests browse public content and authenticate; Learners seek tutoring and manage class requests; verified Tutors apply for classes and manage teaching activities; Tutor Applicants can use AI CV assistance before approval; Administrators audit credentials and handle disputes. Email, VietQR and Gemini provide the external services shown in the diagram.
+The system boundary groups four subsystems. Guests browse public content and authenticate; Learners seek tutoring and manage class requests; Tutor Applicants submit credentials; verified Tutors apply for classes, manage teaching activities and generate CV images in Tutor Mode; Administrators audit credentials, handle disputes and complete manual refunds. Email, SePay for incoming payments, and Gemini provide the external services shown in the diagram.
 
 ```mermaid
 flowchart LR
@@ -123,7 +127,7 @@ flowchart LR
 
     subgraph Boundary ["TutorBridge Platform Boundary"]
         direction TB
-        subgraph Sub1 ["1. Authentication & Roles (Quang Hiển)"]
+        subgraph Sub1 ["1 - Authentication & Roles"]
             HOME01(["UC-26 (HOME-01): Public Landing & Role-Based Entry"])
             UC01(["UC-01: Register with Email OTP"])
             UC02(["UC-02: Sign In"])
@@ -133,33 +137,33 @@ flowchart LR
             UC06(["UC-06: Manage Account Details"])
         end
 
-        subgraph Sub2 ["2. Tutor Onboarding & Schedule (Trọng Nhân)"]
+        subgraph Sub2 ["2 - Tutor Profiles"]
             UC07(["UC-07: Submit Tutor Verification"])
             UC09(["UC-09: Audit Tutor Credentials"])
             UC11(["UC-11: View Calendar"])
         end
 
-        subgraph Sub3 ["3. Search & Class Board (Anh Võ)"]
+        subgraph Sub3 ["3 - Search & Class Board"]
             UC12(["UC-12: Search & Filter Tutors"])
             UC14(["UC-14: Post Tuition Request"])
             UC15(["UC-15: Apply for Class"])
             UC16(["UC-16: Manage Applications Queue"])
         end
 
-        subgraph Sub4 ["4. Confirmation, Payment, Dispute & AI (Thúy Hiền)"]
+        subgraph Sub4 ["4 - Class Operations & AI"]
             UC17(["UC-17: Report Schedule & Confirm Assignment"])
-            UC18(["UC-18: Settle Fee via VietQR"])
+            UC18(["UC-18: Settle Fee via SePay"])
             UC21(["UC-21: Submit Dispute Ticket"])
-            UC22(["UC-22: Arbitrate Dispute"])
+            UC22(["UC-22: Arbitrate Dispute & Manual Refund"])
             UC24(["UC-24: AI Search Assistant"])
-            UC25(["UC-25: AI CV Generator"])
+            UC25(["UC-25: Generate & Download AI CV Image"])
         end
     end
 
     subgraph External ["External Services"]
         direction TB
         ExtEmail["Email Service (OTP/Alerts)"]
-        ExtQR["VietQR Payment Gateway"]
+        ExtSePay["SePay (Incoming Payments Only)"]
         ExtAI["Google Gemini AI"]
     end
 
@@ -188,26 +192,25 @@ flowchart LR
     T --- UC03
     T --- UC05
     T --- UC06
-    T --- UC07
+    Applicant --- UC07
     T --- UC11
     T --- UC15
     T --- UC17
     T --- UC18
     T --- UC21
     T --- UC25
-    Applicant --- UC25
 
     %% Admin associations (Includes session authentication & operational oversight)
     A --- UC02
     A --- UC03
     A --- UC09
+    A --- UC18
     A --- UC22
 
     %% External associations
     UC01 -.-> ExtEmail
     UC04 -.-> ExtEmail
-    UC18 -.-> ExtQR
-    UC22 -.-> ExtQR
+    UC18 --- ExtSePay
     UC24 -.-> ExtAI
     UC25 -.-> ExtAI
 ```
@@ -235,7 +238,7 @@ Each subsystem below states its actors, use-case coverage, functional requiremen
 
 **Functional requirements and relationships**
 
-* Public landing introduces the platform, featured verified tutors and open classes. Guests can start authentication or a protected role action while preserving the intended destination; authentication does not submit that action automatically.
+* Public landing introduces the platform, featured verified tutors and open classes. Guest entry to tutor onboarding (`/tutor/profile`), request creation (`/requests/new`) and navigation to request creation uses SignInRequired, preserving the intended destination through authentication; authentication does not submit that action automatically.
 * Registration uses email and password with a six-digit email OTP for activation. Activated users sign in with email/password or Google OAuth. Password recovery uses an email reset link.
 * Signing out clears the session. Registered users manage account details and avatars; verified Tutors can switch between Learner and Tutor modes. Administrator sign-in opens the Admin portal.
 * Registration, sign-in, sign-out, eligible mode switching and protected entry conditionally extend the landing experience. Registration includes sending an OTP; password recovery includes checking the reset link.
@@ -285,7 +288,6 @@ flowchart LR
     HOME01_Protected -.->|«extend»: guest starts protected action| HOME01
     HOME01_Protected -.->|Preserve next=/tutor/profile| TutorEntry["UC-07: Tutor Onboarding"]
     HOME01_Protected -.->|Preserve next=/requests/new| LearnerEntry["UC-14: Post Tuition Request"]
-    HOME01_Protected -.->|Preserve selected tutor destination| TutorCardEntry["Tutor-card trial action"]
     UC01 -.->|«include»| UC01_OTP
     UC01_OTP -.-> ActorEmail
 
@@ -303,7 +305,7 @@ flowchart LR
 
 #### 5.1.1. HOME-01 · Public Landing & Role-Based Entry
 
-UC-26 is the public entry point for Guests, Learners and Tutors. It introduces tutoring services and provides access to authentication, account actions, tutor onboarding and request creation. Protected actions preserve the intended destination through authentication and recheck permissions before resuming; browsing does not submit or assign a class.
+UC-26 is the public entry point for Guests, Learners and Tutors. It introduces tutoring services and provides access to authentication, account actions, tutor onboarding and request creation. SignInRequired protects Guest entry to `/tutor/profile`, `/requests/new`, and navigation to request creation. It offers sign-in, registration or cancellation; valid local destinations survive authentication and required verification, and permissions are rechecked before resuming. Cancellation restores page context and trigger focus. Tutor cards open public profiles; they do not initiate trial booking. Browsing or completing sign-in does not submit or assign a class.
 
 ---
 
@@ -315,10 +317,11 @@ UC-26 is the public entry point for Guests, Learners and Tutors. It introduces t
 
 **Functional requirements and relationships**
 
-* Registered applicants submit a multi-step tutor application with personal, academic and teaching information and supporting credentials. Applicants can be students, teachers or qualified educators.
+* Registered applicants complete five application steps: personal/academic information including optional gender; teaching details; introduction, methods and strengths; categorized evidence; final review. Every applicant submits both CCCD sides. University students provide a student card or enrollment confirmation plus transcript or related academic material; teachers, working professionals and other qualified applicants provide a degree, certificate or employment confirmation. Declared teaching experience requires the supporting evidence for that applicant group. School pupils are not included in the Tutor applicant groups.
+* Declared identity, unapproved optional gender and uploaded evidence remain private to the owner and authorized Administrators. Public profiles use the account display name and approved teaching information. Optional gender becomes public and filterable only after Admin approval.
 * Applicants track Pending, Approved or Rejected results and receive rejection feedback. Administrators inspect credentials and approve or reject applications; rejection includes feedback.
-* Verified Tutors manage their subjects, grade levels, teaching methods, experience, desired tuition, formats and teaching areas within the teaching-profile use case. Account details and avatars remain under UC-06.
-* UC-11 displays recorded appointments and published Learner availability. It does not collect a Tutor's private availability, edit Learner availability, book trial sessions or confirm class assignment; eligible schedule actions belong to UC-17.
+* Tutor onboarding and teaching profiles have no tuition field. Verified Tutors manage applicant group, optional gender, subjects, grade levels, experience, introduction, teaching methods, strengths, formats and teaching areas. Valid format and effective-area changes take effect on save. Reviewed-field changes await Admin approval through UC-09; pending or rejected revisions preserve Verified status and the last approved values. Account details and avatars remain under UC-06. Suspended tutors lose public visibility and cannot apply for new classes.
+* UC-11 displays recorded appointments and published Learner availability, with direct navigation to UC-17a for eligible engagements. It does not collect a Tutor's private availability, edit Learner availability, book trial sessions or confirm class assignment.
 
 ```mermaid
 flowchart LR
@@ -326,13 +329,15 @@ flowchart LR
     ActorTutor["Verified Tutor"]
     ActorAdmin["Administrator"]
 
-    subgraph SubsystemTutor ["Boundary: Tutor Onboarding & Profile Verification"]
+    subgraph SubsystemTutor ["Tutor Onboarding & Verification"]
         UC07(["UC-07 (TUT-01): Submit Application"])
-        UC07_Upload(["Upload Credentials (ID / Degree / Teacher Badge)"]):::included
+        UC07_Upload(["Upload Both CCCD Sides + Group/Experience Evidence"]):::included
         UC08(["UC-08 (TUT-02): Track Verification Status"])
         UC09(["UC-09 (TUT-03): Review & Audit Credentials"])
         UC09_Reject(["Reject with Feedback"]):::extended
         UC10(["UC-10 (TUT-04): Manage Teaching Profile"])
+        UC10_Immediate(["Save Valid Teaching Formats & Areas"]):::extended
+        UC10_Review(["Submit Reviewed-Field Revision"]):::extended
         UC11(["UC-11 (TUT-05): View Calendar"])
     end
 
@@ -345,8 +350,11 @@ flowchart LR
     %% Relationships
     UC07 -.->|«include»| UC07_Upload
     UC09_Reject -.->|«extend»| UC09
+    UC10_Immediate -.->|«extend»: immediate fields changed| UC10
+    UC10_Review -.->|«extend»: reviewed fields changed| UC10
+    UC10_Review -.->|Requires Admin review; keep last approved values| UC09
     UC11 -.->|Reads Learner availability| AvailabilitySource["UC-14 / UC-REQ-02: Learner Availability"]
-    UC11 -.->|Eligible schedule action| ScheduleAction["UC-17: Schedule Reporting & Confirmation"]
+    UC11 -.->|Eligible schedule reporting| ScheduleAction["UC-17a: Report Teaching Schedule"]
 
     classDef included fill:#e6f3ff,stroke:#0066cc,stroke-dasharray: 5 5;
     classDef extended fill:#fff0e6,stroke:#e65c00,stroke-dasharray: 5 5;
@@ -362,21 +370,23 @@ flowchart LR
 
 **Functional requirements and relationships**
 
-* Guests and Learners search and filter verified tutors by subject, grade, district, university and budget, and view public profiles, verification badges and ratings. Opening a profile can extend searching; AI assistance can also extend searching.
-* Learners post requests containing subject, grade, format, location, tuition amount/unit, required sessions per week and duration when priced hourly. They choose either fixed recurring days and times or flexible available windows; available windows are separate from the number of lessons requested.
-* Monthly tuition uses four weeks: price per session times sessions per week times four, or price per hour times hours per session times sessions per week times four. Unequal fixed session lengths use total scheduled hours per week times hourly tuition times four. This monthly tuition is the basis for the 30% or 35% brokerage fee.
+* Guests and Learners search and filter verified tutors by subject, grade, gender, school/university, teaching format and teaching area/district, and view approved public profiles, verification badges and verified ratings. Tutor search and detail omit tuition fields, price filters and price sorting. Opening a profile can extend searching; AI assistance can also extend searching.
+* Learners post requests containing subject, grade, format, location, tuition per session (VND/session), required sessions per week and one uniform session duration. For fixed recurring schedules, derive the session count and shared duration from the selected days/start/end times; reject unequal lesson durations. For flexible schedules, record intended session count and duration separately from available windows and verify those windows can accommodate the intended lessons.
+* Four-week tuition estimate = tuition per session × sessions per week × 4. Use the selected lessons for fixed schedules and intended lessons for flexible schedules. Show tuition with session duration; the estimate is the basis for the 30% or 35% brokerage fee. Confirmed teaching terms must match that fee basis or be agreed and recalculated before payment.
 * Verified Tutors browse the Class Board and apply. Learners manage the queue and select one applicant before payment. The selected Tutor receives an email with the class, monthly tuition, eligible plans, payable amount and the deadline to open payment within 24 hours of selection.
 * Selection is not assignment. Other applications remain Pending while payment is outstanding and throughout the postpaid trial. Only verified eligible full fee settlement records Assigned and closes/notifies remaining applications. Reopening after cancellation allows another selection from the pending queue.
+* Public discovery excludes suspended tutors and private applicant information. Learner contact details are released only after the applicable payment/deposit conditions and revoked when the engagement is cancelled. Tutor brokerage fees and payout records remain private from Learners.
 * UC-14 includes choosing a schedule option, with fixed and flexible specializations. UC-15 supplies application data to UC-16; the two are separate actor goals rather than an extend relationship.
 
 ```mermaid
 flowchart LR
+    ActorGuest["Guest"]
     ActorLearner["Learner"]
     ActorTutor["Verified Tutor"]
     ActorAI["Gemini AI API"]
     ActorEmail["Email Service"]
 
-    subgraph SubsystemSearch ["Boundary: Tuition Request & Marketplace Search"]
+    subgraph SubsystemSearch ["Tuition & Search"]
         UC12(["UC-12: Search & Filter Tutors"])
         UC24(["UC-24: Consult AI Search Assistant"]):::extended
         UC13(["UC-13: View Detailed Profile"])
@@ -391,6 +401,10 @@ flowchart LR
         UC16_Reserve(["Hold Applications Pending Until Verified Assignment"]):::included
         UC16_Notify(["Notify Unselected Applicants Upon Class Assignment"]):::extended
     end
+
+    %% Public browsing
+    ActorGuest --- UC12
+    ActorGuest --- UC13
 
     %% Learner interactions (Posts class, searches, reviews queue)
     ActorLearner --- UC12
@@ -429,29 +443,31 @@ flowchart LR
 
 ### 5.4. Subsystem 4: Class Confirmation, Fee Settlement, Dispute & AI Assistant (Nguyễn Thúy Hiền)
 
-* **Actors:** Learner, Verified Tutor, Tutor Applicant and Administrator; Email Service, VietQR and Google Gemini AI support the relevant use cases.
+* **Actors:** Learner, Verified Tutor in Tutor Mode and Administrator; Email Service, SePay for incoming payments and Google Gemini AI support the relevant use cases.
 * **Use cases:** `UC-17` to `UC-25`, including `UC-17a` to `UC-17c`.
-* **Scope:** Direct schedule reporting, class confirmation, fee settlement, insurance, messaging, disputes, ratings and AI assistance. There is no in-app trial booking wizard. AI CV supports applicants before approval and verified tutors.
+* **Scope:** Direct schedule reporting, class confirmation, fee settlement, insurance, messaging, disputes, ratings and AI assistance. There is no in-app trial booking wizard. AI CV image generation is available only to verified Tutors in Tutor Mode using their approved profiles.
 
 **Functional requirements and relationships**
 
-* Tutors coordinate with Learners after payment releases contact details. Prepaid flexible requests require recurring days and times to be reported within fee_paid_at + 24 hours; prepaid fixed requests retain the posted schedule. Postpaid requests report the first trial date, start and end time within deposit_paid_at + 24 hours for both modes, and the recurring schedule if flexible. Initial reporting precedes the trial.
+* Tutors coordinate with Learners after payment releases contact details. Prepaid flexible requests require recurring weekdays and start/end times to be reported within fee_paid_at + 24 hours; prepaid fixed requests retain the posted schedule. Postpaid requests report the first trial date, start and end time within deposit_paid_at + 24 hours for both modes, and recurring weekdays and start/end times if flexible. Initial reporting precedes the trial; time choices use 15-minute increments.
 * During 01/12/2026-31/01/2027 inclusive, Vietnam time, selected Tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. New commitments from 01/02/2027 use 35% prepaid; valid pilot deposits retain their postpaid terms. Prepaid payment assigns the class without a trial; the postpaid first trial is charged normal tuition.
 * The initial fee or deposit QR must be opened within 24 hours of selection. Each generated QR grants a full 15 minutes to pay, including when opened at hour 23:59. A payment is on time only if the bank records successful completion of the full required transfer within 15 minutes of QR creation. The session ends when those 15 minutes expire. The application may receive the notification and reconcile the payment later; that delay neither changes the actual bank-recorded completion time nor extends or reopens the session. For a QR created at 10:00, bank-recorded success at 10:14 with an application update at 10:16 is on time; bank-recorded success at 10:16 is late. Actually late transfers require Admin review rather than automatic assignment.
-* By first_trial_end_at + 24 hours, the postpaid Tutor confirms continuation and opens the full 35% fee QR, or cancels with a mandatory reason. The deposit is not deducted from the fee. Verified timely full payment assigns the class, triggers reserve notices and starts the ordinary deposit refund within 24 hours of verification. A cancelled and reopened trial returns to Learner candidate selection.
-* The 30-day insurance period ends at 23:59 on the 30th calendar day after official start, Vietnam time. Eligible early-stoppage refunds deduct commission only for sessions taught: fee paid minus commission rate times sessions taught times tuition per session; hourly tuition is converted using the agreed duration.
+* By first_trial_end_at + 24 hours, the postpaid Tutor confirms continuation and opens the full 35% fee QR, or cancels with a mandatory reason. The deposit is not deducted from the fee. Verified timely full payment assigns the class, triggers reserve notices and creates an ordinary deposit return due within 24 hours of verification. An Administrator transfers the deposit manually to the Tutor's verified payout account and records the transfer reference and private proof before marking completion. A cancelled and reopened trial returns to Learner candidate selection.
+* SePay generates fee/deposit QR codes from TutorBridge's configured receiving bank account and reconciles incoming transfers by reference, amount and bank-recorded completion time through notifications or lookup. SePay does not execute outgoing deposit or insurance refunds.
+* The 30-day insurance period ends at 23:59 on the 30th calendar day after official start, Vietnam time. Eligible early-stoppage refunds deduct commission only for sessions taught: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session`. If an assigned class is cancelled before any lesson is taught, the Tutor may request a full (100%) brokerage fee refund through Admin arbitration.
 * Matched Learners and Tutors exchange real-time text messages and view conversation history. Learners submit one-to-five-star ratings and written reviews after trial or regular lessons; reputation scores and Featured Tutor badges reflect verified reviews.
-* Learners and Tutors submit support or refund tickets with reasons. General support and insurance accept factual text with optional photos. Parent-fault deposit refunds require evidence or an Admin parent-contact record and verification. Administrators review authorized evidence, arbitrate disputes, approve eligible refunds and send resolution emails; reopening requires the Learner to want a replacement tutor. Exceptional deposit arbitration is separate from ordinary automatic deposit refunds.
-* Gemini AI converts Learner natural-language needs into search filters and answers policy questions. AI CV assistance generates profile biographies for registered Tutor Applicants before approval and for verified Tutors.
+* Learners and Tutors submit support or refund tickets with reasons and supporting evidence (documents or images). General support and insurance accept factual text with optional attachments. Parent-fault deposit refunds require evidence or an Admin parent-contact record and verification. Administrators review authorized evidence, arbitrate disputes, approve eligible refunds and carry out transfers manually, recording the transfer reference and private proof before completion; resolution/refund emails notify the relevant parties. Reopening requires the Learner to want a replacement tutor. Exceptional deposit arbitration is separate from the ordinary deposit return under UC-18, which also requires a manual Admin transfer.
+* Private dispute evidence and payout proof are accessible only to authorized owners and Administrators. Learner contact access is revoked when an engagement is cancelled, and Tutor brokerage fee and payout records remain isolated from Learners.
+* For UC-24, Gemini AI interprets Learner requests specifying applicant group, subject, grade level and optional teaching area, returns randomly selected verified Tutor recommendations without ranking, and answers platform policy questions grounded in approved guidance. Sensitive personal data is rejected.
+* For UC-25, a verified Tutor opens **Tạo ảnh CV bằng AI** from **Hồ sơ gia sư** in Tutor Mode. Approved profile data loads automatically; Gemini selects short excerpts for a predefined layout. The Tutor previews and downloads a PNG. Private identity details, CCCD and other credential files, pending edits, and tuition are excluded. Each account has at most three generation attempts using three distinct layouts; downloading the latest successful CV again consumes no attempt.
 * Conditional schedule reporting extends UC-17. Prepaid and postpaid specialize fee settlement. Optional evidence, eligible refunds and reopening extend their corresponding base use cases. Assignment emails occur after verified full payment.
 
 ```mermaid
 flowchart LR
     ActorLearner["Learner"]
     ActorTutor["Verified Tutor"]
-    ActorApplicant["Tutor Applicant (Registered User)"]
     ActorAdmin["Administrator"]
-    ActorQR["VietQR Gateway"]
+    ActorSePay["SePay (Incoming Payments Only)"]
     ActorEmail["Email Service"]
     ActorAI["Google Gemini AI"]
 
@@ -461,18 +477,19 @@ flowchart LR
         UC17_Confirm(["UC-17b: Confirm Continuation / Open Fee QR by Trial End + 24h"]):::specialized
         UC17_Cancel(["UC-17c: Cancel Class Assignment with Mandatory Reason"]):::specialized
 
-        UC18(["UC-18: Settle Fee via VietQR"])
+        UC18(["UC-18: Settle Fee via SePay"])
         UC18_Prepaid(["Prepaid: Pilot 30%; New Commitments from 01/02/2027 35% (No Trial)"]):::specialized
         UC18_Postpaid(["Pilot 35% Postpaid: Separate 100k Deposit; Full 35% Fee"]):::specialized
+        UC18_DepositReturn(["Manually Return Deposit; Record Reference & Private Proof"]):::extended
         UC19(["UC-19: Claim 30-Day Insurance Refund"])
         UC20(["UC-20: Direct In-App Messaging"])
         UC21(["UC-21: Submit Dispute Ticket"])
-        UC21_Evidence(["Upload Evidence Photos (Optional; Deposit Proof or Admin Log)"]):::extended
-        UC22(["UC-22: Arbitrate Dispute & Deposit Refund"])
-        UC22_Refund(["Approve VietQR Refund"]):::extended
+        UC21_Evidence(["Attach Evidence Documents / Images (Optional; Deposit Proof or Admin Log)"]):::extended
+        UC22(["UC-22: Arbitrate Dispute & Manual Refund"])
+        UC22_Refund(["Approve & Complete Manual Refund; Reference & Private Proof"]):::extended
         UC22_Reopen(["Reopen Class & Reactivate Reserve Queue"]):::extended
         UC23(["UC-23: Submit Rating & Review"])
-        UC25(["UC-25: Generate AI Tutor Bio / CV"]):::extended
+        UC25(["UC-25: Generate & Download AI CV Image"])
     end
 
     %% Learner & Tutor interactions
@@ -486,9 +503,10 @@ flowchart LR
     ActorTutor --- UC20
     ActorTutor --- UC21
     ActorTutor --- UC25
-    ActorApplicant --- UC25
 
     ActorAdmin --- UC22
+    ActorAdmin --- UC22_Refund
+    ActorAdmin --- UC18_DepositReturn
 
     %% Schedule & Confirmation relationships
     UC17_Report -.->|«extend»: prepaid flexible or postpaid| UC17
@@ -499,7 +517,9 @@ flowchart LR
     %% Payment & Dispute relationships
     UC18_Prepaid -->|Generalization| UC18
     UC18_Postpaid -->|Generalization| UC18
-    UC18 -.-> ActorQR
+    UC18 --- ActorSePay
+    UC18_DepositReturn -.->|«extend»: timely full fee verified; due within 24h| UC18_Postpaid
+    UC19 -.->|Submit insurance claim through support| UC21
 
     %% Email Notifications upon Class Assignment
     UC18_Postpaid -.->|Only after verified full fee: assignment email| ActorEmail
@@ -508,7 +528,6 @@ flowchart LR
 
     UC21_Evidence -.->|«extend»| UC21
     UC22_Refund -.->|«extend»| UC22
-    UC22_Refund -.-> ActorQR
     UC22_Reopen -.->|«extend»| UC22
     UC22_Reopen -.->|Triggers| UC16_Ref
 
@@ -528,11 +547,11 @@ The matrix maps the nine functional groups to use cases shown in the embedded sy
 | Functional group | Required system behavior | Modeled use cases |
 | :--- | :--- | :--- |
 | Public landing, authentication and roles | Public orientation and protected entry; registration with email OTP; email/password or Google sign-in; sign-out; password reset; account/avatar management; eligible dual-role switching. | UC-01, UC-02, UC-03, UC-04, UC-05, UC-06, UC-26 |
-| Tutor onboarding and verification | Multi-step applications and credentials; verification tracking and feedback; Admin audit; teaching-profile management. | UC-07, UC-08, UC-09, UC-10 |
-| Search and Class Board | Multi-criteria search and detailed profiles; fixed or flexible requests with tuition, frequency and duration; four-week monthly fee calculation; tutor applications; Learner selection, payment-request email and reserve handling. | UC-12, UC-13, UC-14, UC-14a, UC-14b, UC-15, UC-16 |
-| Calendar, reporting and class confirmation | Read recorded appointments and Learner availability; report required initial schedules; confirm continuation or cancel with reason after trial; return to candidate selection after reopening. | UC-11, UC-17, UC-17a, UC-17b, UC-17c |
-| Fees and class insurance | Dated prepaid/postpaid options; separate deposit; VietQR payment; 24-hour QR-opening and full 15-minute transfer windows; assignment and notices after verified payment; deposit return and eligible pro-rata insurance refunds. | UC-18, UC-19, coordinated with UC-16 and UC-17 |
+| Tutor onboarding and verification | University student, teacher, professional and other qualified applicants; five-step applications with both CCCD sides and applicant-group/experience evidence; optional gender is private until approved; no Tutor tuition field; immediate formats/areas and reviewed revisions preserving verification/approved values; suspended tutors are hidden and cannot apply. | UC-07, UC-08, UC-09, UC-10 |
+| Search and Class Board | Tutor search/detail without tuition fields or price filters/sorting; fixed/flexible requests with per-session tuition, weekly session count and uniform session duration; four-week tuition estimate; applications, Learner selection, payment-request email and reserve handling. | UC-12, UC-13, UC-14, UC-14a, UC-14b, UC-15, UC-16 |
+| Calendar, reporting and class confirmation | Read recorded appointments and Learner availability; hand off eligible engagements to UC-17a; flexible weekly days and start/end times, with 15-minute time choices; report the first postpaid trial before the separate post-trial decision; confirm continuation or cancel with reason; reopen only if the Learner wants a replacement. | UC-11, UC-17, UC-17a, UC-17b, UC-17c |
+| Fees and class insurance | Dated prepaid/postpaid options; separate deposit; SePay incoming payments; 24-hour QR-opening and full 15-minute transfer windows; assignment/notices after verified payment; deposit return due within 24h of timely full fee verification, completed by manual Admin transfer with reference/private proof; per-session pro-rata insurance refunds or a full fee refund through arbitration before any lesson is taught. | UC-18, UC-19, coordinated with UC-16, UC-17 and UC-22 |
 | Direct messaging | Matched pairs exchange real-time text messages and view conversation history. | UC-20 |
-| Dispute support | Submit reasons and appropriate evidence; Admin arbitration and eligible refund approval; resolution emails and conditional reopening. | UC-21, UC-22, coordinated with UC-16 |
+| Dispute support | Submit reasons and evidence documents/images; Admin arbitration, eligible refunds and manual transfers with private reference/proof; resolution emails and conditional reopening; contact access revoked on cancellation; Tutor brokerage/payout records isolated from Learners. | UC-21, UC-22, coordinated with UC-16 |
 | Verified ratings and reputation | Learner ratings and reviews after delivered lessons; average reputation and Featured Tutor badges. | UC-23, with public display in UC-13 |
-| AI assistance | Natural-language search filters and policy answers; profile biography generation before and after tutor approval. | UC-24, UC-25 |
+| AI assistance | Applicant group, subject, grade and optional area drive random verified Tutor recommendations without ranking; policy answers use approved guidance and reject sensitive data; verified Tutors in Tutor Mode generate PNG CVs from approved profiles with three attempts/distinct layouts; private identity/evidence, pending edits and tuition excluded; latest-success re-download uses no attempt. | UC-24, UC-25 |
