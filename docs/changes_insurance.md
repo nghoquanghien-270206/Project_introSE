@@ -1,5 +1,5 @@
 # Changes Log: PA3 Revisions and PA4 Updates
-> **Author:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ
+> **Author:** Nguyễn Thúy Hiền | **Reviewers:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 ---
 
