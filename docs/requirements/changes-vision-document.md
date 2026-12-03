@@ -1,38 +1,68 @@
 # TutorBridge Vision Document Changes
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-## 1. Vercel staging deployment
+This document summarizes all changes in the PA4 [Vision Document](vision_document.md) compared with the PA3 Vision Document baseline.
 
-**Before:** The earlier hosting proposal listed Cloudflare Pages for the frontend and considered Railway for the backend.
+## 1. Staging deployment and frontend UI stack
 
-**After (Vision §§4.1, 4.2.2, 6.4):** Separate Vercel projects host the Next.js frontend and the FastAPI backend in staging. Supabase provides authentication, PostgreSQL, and object storage.
+**Before:** The PA3 Vision Document specified Next.js 15, Tailwind CSS, and `shadcn/ui` for the frontend, Python FastAPI for the backend, and Supabase (PostgreSQL and Object Storage) without identifying staging deployment targets or Supabase authentication.
+
+**After (Vision §§4.1, 4.2.2, 6.4):** `shadcn/ui` is removed, leaving Next.js 15 and Tailwind CSS as the frontend stack. Separate Vercel projects (`tutorbridge-web` and `tutorbridge-api`) host the staging frontend and API over HTTPS, and Supabase provides authentication, PostgreSQL, and object storage.
+
+**Impact:** Aligns the Vision architecture and platform requirements (`NFR-12`) with the implemented staging deployment and frontend UI dependencies.
 
 ## 2. SePay incoming payments
 
-**Before:** The earlier Vision attributed payment QR generation, payment processing, and refunds to the same QR provider.
+**Before:** The PA3 Vision Document used VietQR for generating QR codes, processing fee payments, and handling class insurance refunds.
 
-**After (Vision §§3.1–3.5, 4.1–4.2, 5.1.5, 5.2.2):** SePay supplies payment QR codes using TutorBridge's configured receiving bank account, the amount due, and the payment reference. The same integration provides incoming-transfer notifications and transaction lookup. The backend verifies the amount, reference, and bank-recorded completion time before applying the payment. Staging uses sandbox payments. Live SePay webhook delivery and reconciliation remain to be verified.
+**After (Vision §§3.1–3.5, 4.1–4.2, 5.1.5, 5.2.2):** SePay supplies payment QR codes using TutorBridge's configured receiving bank account, the amount due, and the payment reference. The same integration provides incoming-transfer notifications and transaction lookup. The backend verifies the amount, reference, and bank-recorded completion time before applying the payment. Staging uses sandbox payments; live SePay webhook delivery and reconciliation remain to be verified.
 
-**Impact:** UC-18 and UC-17b use SePay for inbound fees and deposits. The verified payment outcome determines contact release, reporting eligibility, or assignment as applicable. The 24-hour opening deadlines and 15-minute QR validity remain the same.
+**Impact:** Inbound brokerage fees and deposits rely on SePay verification. The verified payment outcome determines contact release, schedule reporting eligibility, or class assignment as applicable, while the 24-hour opening deadlines and full 15-minute QR validity remain the same.
 
-## 3. Manual deposit returns and insurance refunds
+## 3. Manual deposit returns, insurance refunds, and dispute evidence
 
-**Before:** Vision described the ordinary deposit return as automatic and attributed refund transfers to the QR provider.
+**Before:** The PA3 Vision Document described the ordinary postpaid deposit return as automatic within 24 hours, attributed insurance refund transfers to VietQR, described Admin refund handling as one-click calculation (`N-07`), restricted dispute attachments to `"evidence photos"`, and did not address pre-start cancellations before any lesson is taught.
 
-**After (Vision §§1.2, 3.4–3.5, 5.1.5, 5.1.7, 5.2.2):** Verified timely full payment creates a return obligation for the separate 100,000 VND deposit, due within 24 hours of verification. An Administrator manually transfers the deposit to the Tutor's verified payout account. Administrators also transfer approved insurance refunds manually. A transfer reference and private proof are recorded before completion.
+**After (Vision §§1.2, 3.4–3.5, 5.1.5, 5.1.7, 5.2.2):** Verified timely full fee payment creates a return obligation for the separate 100,000 VND deposit due within 24 hours of verification. An Administrator transfers the deposit manually to the Tutor's verified payout account, and approved insurance refunds follow the same manual transfer workflow with a recorded transfer reference and private proof before completion. `N-07` reflects structured payment monitoring, dispute review, refund calculation, and payout-proof recording. Under 30-Day Class Insurance (§5.1.5), if an assigned class is cancelled before any lesson is taught, the tutor may request a full (100%) brokerage fee refund through administrator arbitration. Dispute tickets in §5.1.7 accept supporting evidence (documents or images).
 
-**Impact:** UC-18 records the ordinary deposit return. UC-19 and UC-22 govern eligible insurance refunds and payout decisions. The deposit remains separate from the 35% brokerage fee, and the insurance coverage and refund calculation remain the same.
+**Impact:** Clarifies administrator arbitration for pre-start cancellations, manual payout accountability, and non-image evidence support across deposit returns and insurance refunds. The deposit remains separate from the 35% brokerage fee, and per-session insurance proration remains the same.
 
-## 4. Tutor onboarding and AI CV
+## 4. Tutor applicant scope, onboarding verification, optional gender, and AI CV
 
-**Before:** Vision listed a tuition field on the tutor registration form and described AI CV as a biography generated during onboarding.
+**Before:** The PA3 Vision Document framed tutors primarily as university students verified via student ID cards and qualifications, included hourly/tuition fields in onboarding, described AI CV as a profile biography generator during onboarding, and stated in `NFR-16` that users could still edit profiles without AI assistance if external AI services failed.
 
-**After (Vision §§3.2, 5.1.2, 5.1.9, 5.2.1, 6.3):** Applicants provide both sides of their CCCD and the required evidence for their applicant group. Tutor onboarding and profiles omit tutor pricing. Verified tutors can generate a downloadable PNG CV from their approved profile in Tutor Mode, with three generation attempts per account.
+**After (Vision §§1.1–1.2, 2.1–2.2, 3.2, 3.4–3.5, 4.2.1, 5.1.1–5.1.2, 5.1.9, 5.2.1, 6.3, 6.5):** Tutor eligibility covers university students, teachers, working professionals, and other qualified applicants (excluding high-school students). Every applicant submits both sides of their citizen identity card (CCCD) along with applicant-group evidence. Onboarding collects optional gender, which remains private until approved by an Administrator and then becomes public and filterable. Onboarding and public tutor profiles omit pricing fields. Post-verification edits to reviewed fields (including applicant group and optional gender) await Administrator approval while preserving existing approved values. AI CV (`UC-25`) lets verified tutors generate a downloadable PNG CV from their approved profile in Tutor Mode, with three generation attempts per account. `NFR-16` specifies that manual tutor search and core tutor profile and teaching workflows remain usable without AI assistance.
 
-## 5. Learner tuition per session
+**Impact:** Synchronizes public positioning, multi-group verification, profile revision governance, and AI CV behavior around non-pricing verified profiles.
 
-**Before:** Vision offered multiple tuition units and allowed different lesson durations in the same fixed request.
+## 5. Learner tuition per session and unified four-week estimate terminology
 
-**After (Vision §§5.1.3, 5.1.5, 5.2.2):** The Learner enters only tuition per session (VND/session). Each request uses a uniform session duration. Fixed lessons may start at different times and use their scheduled lesson count. Flexible requests use the intended weekly lesson count. Tutor profiles and search omit pricing, including price filters and sorting.
+**Before:** The PA3 Vision Document supported both `VND/session` and `VND/hour` pricing, allowed unequal fixed lesson durations, and referred to the commission base inconsistently as `"monthly tuition"` or `"monthly tuition basis"`.
 
-**Impact:** The four-week tuition estimate is tuition per session × sessions per week × 4. The brokerage fee uses this estimate, and insurance refunds use tuition per session directly.
+**After (Vision §§1.2, 5.1.3, 5.1.5, 5.2.2):** Learners enter only tuition per session (`VND/session`) with one uniform session duration per request. Fixed lessons may start at different times and use their scheduled lesson count, while flexible requests use the intended weekly lesson count. Tutor profiles and search omit pricing, price filters, and price sorting. All commission-base references are unified as the `"four-week tuition estimate"` (`tuition per session × sessions per week × 4`), and insurance refunds use tuition per session directly.
+
+**Impact:** Eliminates hourly/session unit ambiguity across class requests, brokerage fee previews, and insurance refund calculations.
+
+## 6. Removal of legacy booking references and schedule reporting navigation
+
+**Before:** The PA3 Vision Document still contained legacy `"book lessons"` wording (§3.3, `NFR-05`), `"tutor-card Đặt học thử actions"` (§5.1.1), and a general tutor action to `"coordinate the first trial session"` (§3.2) without limiting trials to postpaid classes; Calendar viewing (§5.1.4) did not mention direct navigation to schedule reporting.
+
+**After (Vision §§3.2–3.3, 5.1.1, 5.1.4, 6.2):** Legacy `"book lessons"` and `"Đặt học thử"` references are removed and replaced with posting/managing tuition requests and applying to classes. §3.2 clarifies that coordinating a first trial session applies only to postpaid classes. §5.1.1 expresses authentication-gated guest actions generically without tying Vision to specific UI control labels, and §5.1.4 notes that verified tutors can navigate directly from the calendar to schedule reporting for eligible engagements.
+
+**Impact:** Makes the Vision Document consistent with the no-in-app-trial-booking flow across user summaries, onboarding entry points, calendar navigation, and concurrency requirements (`NFR-05`).
+
+## 7. AI Smart Consultant scope and privacy boundaries
+
+**Before:** The PA3 Vision Document described the AI Smart Consultant generically as extracting search filters from everyday language (with an example query in `N-02` omitting applicant group) and answering common policy questions.
+
+**After (Vision §§3.4, 5.1.9):** The AI Smart Consultant understands natural-language requests specifying applicant group, subject, grade level, and optional teaching area (`N-02` updated accordingly) to return unbiased, randomly selected verified tutor recommendations without ranking, and answers platform policy questions grounded in approved guidance while rejecting sensitive personal data.
+
+**Impact:** Aligns AI discovery expectations and PII boundaries at the Vision level with the AI Smart Consultant design.
+
+## 8. Role-based access control, suspension isolation, and private-data protection
+
+**Before:** The PA3 Vision Document listed only three user roles (`Learner`, `Tutor`, `Administrator`) in §3.2 and `NFR-09`, limited `NFR-10` to student IDs, transcripts, and certificates, and did not require revoking contact access upon cancellation or isolating tutor brokerage/payout records in `NFR-11`.
+
+**After (Vision §§3.2, 6.3):** §3.2 and `NFR-09` define all five roles (`Guest`, `Learner`, `Tutor Applicant`, `Tutor`, `Administrator`) and restrict suspended tutors from public discovery and new class applications. `NFR-10` protects CCCD images, academic/professional evidence, and private dispute or payout evidence. `NFR-11` requires revoking learner contact details if an engagement is cancelled and keeping tutor brokerage fee and payout records isolated from learners.
+
+**Impact:** Brings Vision role definitions and security NFRs into alignment with the platform access-control and data-isolation rules.
