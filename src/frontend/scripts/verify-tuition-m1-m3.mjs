@@ -470,7 +470,8 @@ const supabaseServer = http.createServer(async (req, res) => {
   if (reqPath === "/rest/v1/public_tutors" && req.method === "GET") {
     const allPublic = Object.values(USERS)
       .map((u) => u.tutor_profile)
-      .filter((tp) => tp && tp.verification_status === "verified");
+      .filter((tp) => tp && tp.verification_status === "verified")
+      .map((tp) => ({ ...tp, avatar_url: tp.avatar_url || "", approved_applicant_group: "student", approved_academic_details: "Local fixture academic summary", teaching_formats: ["in_person", "online"], approved_grade_levels: ["grade_12"], approved_bio: "Local fixture tutor", approved_teaching_methods: "Local fixture methods" }));
     const accExpr = sp.get("account_id");
     const rows = accExpr ? allPublic.filter((tp) => matchFilter(tp.account_id, accExpr)) : allPublic;
     return sendJson(res, 200, rows);
@@ -849,7 +850,9 @@ try {
     await new Promise((resolve) => {
       process.on("SIGINT", resolve);
       process.on("SIGTERM", resolve);
+      process.on("message", (message) => { if (message === "stop-fixture") resolve(); });
     });
+    if (process.connected) process.disconnect();
   } else {
     browserProc = spawn(
     BROWSER_EXE,

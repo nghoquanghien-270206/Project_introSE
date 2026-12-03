@@ -12,7 +12,7 @@ This document specifies only Anh Võ's four feature areas. Public tutor profiles
 | Class Board | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
 | My Applications | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
 
-The [Vision](../requirements/vision_document.md) defines the product requirements. The [consolidated use-case model](use_case_model.md) supplies the system IDs. The [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared visual reference](prototype-shared-ui-ux.html) govern presentation.
+The scope is UC-12 through UC-16. The [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared visual reference](prototype-shared-ui-ux.html) govern presentation.
 
 ### 1.1. PA3 versus PA4
 
@@ -148,7 +148,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Precondition:** The selected profile is public and administratively verified.
 
-**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`, or `"Chưa cung cấp"` if undisclosed), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing per the `2026-12-02` non-rate scope closure and `20261130100000`). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
+**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`, or `"Chưa cung cấp"` if undisclosed), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
 
 **Alternative flows:** A missing, hidden or inactive profile produces a clear unavailable state with a route back. Loading and failure states must not present private records as public.
 
@@ -221,11 +221,11 @@ flowchart TD
 
 ## 4. Desktop & Mobile UI Evidence
 
-The screenshots below are local PA4-aligned mockup illustrations, refreshed after the PR #84 review on 03/12/2026. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Images from older, wider-scope versions may remain as history but are not referenced as current scope evidence here.
+The screenshots below are local PA4-aligned mockup illustrations. They are not production frontend/backend/database test results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Historical images are not current acceptance evidence.
 
 ### 4.1. Tutor Search
 
-Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields per the finalized `2026-12-02` PA4 scope closure (`20261130100000`). Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
+Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields within the non-rate scope. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
 
 **Desktop - search and filters**
 
@@ -339,28 +339,29 @@ The list shows a submitted application's recorded status and links back to its c
 
 ---
 
-## 6. PA4 Traceability, Finalized Scope Decisions & Cross-Module Coordination
+## 6. Functional Rules & Integration Limits
 
-This section links this authoritative PA3/PA4 source specification to the single consolidated PA4 Spec Kit suite and records verified baseline updates and pending cross-team deliverables without overstating unverified staging/DB execution:
+The rules below describe the current feature boundary. Local fixture examples and application tests do not prove live persistence, authorization or direct database enforcement.
 
-### 6.1. Consolidated Spec Kit Traceability (`003-tuition-requests`)
-All Tuition PA4 planning, domain models, API/UI contracts, tasks, and acceptance scripts are consolidated under **`src/specs/003-tuition-requests/`** *(single active Tuition Spec Kit folder; duplicate draft directory removed)*:
+### 6.1. Feature Documents & Verification Navigation
+The feature documents, contracts and verification commands are maintained under **`src/specs/003-tuition-requests/`**:
 - [Specification (`spec.md`)](../../src/specs/003-tuition-requests/spec.md) & [Requirements Checklist (`requirements.md`)](../../src/specs/003-tuition-requests/checklists/requirements.md)
 - [Implementation Plan (`plan.md`)](../../src/specs/003-tuition-requests/plan.md) & [Research & Gap Audit (`research.md`)](../../src/specs/003-tuition-requests/research.md)
 - [Data Model (`data-model.md`)](../../src/specs/003-tuition-requests/data-model.md) & [Task Breakdown (`tasks.md`)](../../src/specs/003-tuition-requests/tasks.md)
 - [API & UI Contracts (`contracts/README.md`)](../../src/specs/003-tuition-requests/contracts/README.md), [OpenAPI Contract (`tuition-api.json`)](../../src/specs/003-tuition-requests/contracts/tuition-api.json), and [Frontend Routes & UI Contract (`frontend-routes-and-ui.md`)](../../src/specs/003-tuition-requests/contracts/frontend-routes-and-ui.md)
 - [Verification Quickstart (`quickstart.md`)](../../src/specs/003-tuition-requests/quickstart.md) & [E6 Demo Script (`demo-script-e6.md`)](../../src/specs/003-tuition-requests/demo-script-e6.md)
 
-### 6.2. Finalized Scope & Verified `origin/main` Baseline Alignment
-1. **Public Gender Merged (`approved_gender`)**: Exposed on `public.public_tutors` by merged migration `20261129100000_tutor_workflow_helpers_gender_and_guard.sql`; Tuition displays neutral `"Chưa cung cấp"` when null/`prefer_not_to_say` and never accesses private `tutor_applications.gender`.
-2. **Tutor Pricing Filter/Sort Dropped (`2026-12-02` Closure Replacing `F1`)**: Aligned with `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (which removed `hourly_rate_vnd` from `public.public_tutors`), `UC-12`/`UC-13` permanently drop Tutor rate filtering/sorting/display, and pricing/pricing duration is NOT re-added to `public_tutors`.
-3. **Per-Session Tuition & Legacy `'hour'` Preservation (`Q1: B`, `Q2: B`, `Q3: A`, `F6`)**: All new Tuition Requests (`UC-14`) enforce `price_unit = "session"` (`Học phí/buổi`) and uniform `Thời lượng/buổi` across `1`–`7` days/week (`fixed` or `flexible`) with no in-system trial availability or trial slot booking (`Đặt học thử` removed). Legacy `'hour'` requests remain readable as `₫/giờ` without conversion or automatic closing; class applications (`UC-15` / `F6`) enforce `proposed_rate_unit` parity with the target class's stored `price_unit`.
+### 6.2. Current Functional Rules
+1. **Public gender**: Public tutor profiles expose `approved_gender`. Undisclosed values use `"Chưa cung cấp"`. Private applicant gender must never be queried for discovery.
+2. **Tutor discovery**: UC-12/UC-13 exclude tutor pricing fields, price filters and price sorting. Display an honest empty-review state until verified review data is available.
+3. **Tuition units and schedules**: New requests use per-session tuition and uniform duration across 1–7 weekly sessions. Fixed and flexible schedules describe official learning preferences without trial-slot booking. Legacy hourly records retain their stored unit; an application's proposed unit must match its target class.
 4. **Shared UI & Typography Conformance**: Production routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`) reuse `Header.tsx`, `navigation.ts`, `SignInRequired.tsx` (including guest apply in `PublicClassDetail`), `PrivateArea.tsx`, `Dialog.tsx`, real `Bridge Sans` weights (`400`/`700`), and `>= 14 px` labels/actions/statuses/progress steps per [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md).
 
-### 6.3. Cross-Module Coordination & Pending Owner Deliverables
-| Deliverable / Boundary | Owner | Current Status |
+### 6.3. Functional Ownership & Unverified Integration
+| Boundary | Owner | Integration limit |
 |---|---|---|
-| **Schedule Reporting (`UC-17a` *Thông báo lịch học*, `/bookings/*`) & Payments/Insurance (`UC-18`–`22`, `/transactions/*`)** | **Nguyễn Thúy Hiền** | Externally owned; Tuition only renders application status, eligible handoff entries, and read-only externally written states (`in_trial`, `assigned`). |
-| **Tutor Verification, Profile & Teaching Calendar (`UC-07`–`UC-11`, `/tutors/schedule`)** | **Nguyễn Trần Trọng Nhân** | Owned by Nhân (`origin/main`); Tuition extends shared `/tutors` & `routers/tutor_profiles.py` without touching `UC-11` or private credential tables. |
-| **Additive DB Hardening PR (`T009`), Preview Deployment & `[TEST-PR84]` Accounts** | **Nguyễn Hồ Quang Hiển** | **Pending (NOT marked implemented):** (a) separate additive migration PR updating BOTH `publish_tuition_request()` fallback -> `'session'` AND column `DEFAULT 'session'`, uniform `fixed` duration, and `F6` rate-unit parity in `guard_tuition_application` while preserving legacy `'hour'` rows; (b) preview FE/BE serving PR #84 `HEAD`; (c) `1` verified Learner + `2` verified Tutors using `[TEST-PR84]` test data. |
-| **Constitution Sync PR (`T001`)** | **Full Team** | **Pending Scrum vote (`>= 3/4` majority + peer review):** Separate PR aligning Principles II, IV, V & Financial Policies §3 (`>= 1` day/week official schedule, no in-system trial slot booking, per-session basis). |
+| **Schedule reporting (UC-17a), payments and insurance (UC-18–22)** | **Nguyễn Thúy Hiền** | Tuition displays external states. Schedule/payment controls on selected applications are disabled placeholders; navigation remains unintegrated even when an engagement identifier exists. |
+| **Tutor verification, profile and teaching calendar (UC-07–UC-11)** | **Nguyễn Trần Trọng Nhân** | Tuition reads authorized public profiles. It does not implement credential approval or the teaching calendar. |
+| **Shared database enforcement** | **Shared data layer** | The tested baseline has gaps in direct enforcement of uniform fixed duration and application unit parity. An update has been reported applied, but live verification remains incomplete. Preserve historical hourly records; local application tests do not close these gaps. |
+| **Live acceptance** | **Tuition** | Authenticated persistence and ownership/privacy checks against the shared environment remain unverified. Local fixtures and public/read-only checks do not constitute live acceptance. |
+| **Governance alignment** | **Full Team** | Constitution alignment for weekly frequency, trial-slot behavior and per-session tuition remains unresolved; this feature does not amend the constitution. |

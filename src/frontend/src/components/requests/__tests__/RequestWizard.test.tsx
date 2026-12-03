@@ -1,11 +1,14 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
 const switchModeMock = vi.fn();
+const traversalMock = vi.fn(() => ({ finished: Promise.resolve() }));
+const historyGoMock = vi.fn();
+let navigationMock: EventTarget;
 
 const authState = {
   user: { id: "11111111-1234-4123-8123-111111111111", email: "learner@test.local" },
@@ -78,8 +81,147 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     vi.clearAllMocks();
     authState.mode = "learner";
     authState.profile.active_role = "learner";
+    authState.profile.id = "11111111-1234-4123-8123-111111111111";
     window.localStorage.clear();
     window.sessionStorage.clear();
+    window.history.replaceState({}, "", "/requests/new");
+    navigationMock = Object.assign(new EventTarget(), {
+      currentEntry: { key: "wizard", index: 1, url: window.location.href },
+      entries: () => [{ key: "before", index: 0 }, { key: "wizard", index: 1 }, { key: "after", index: 2 }],
+      traverseTo: traversalMock,
+    });
+    Object.defineProperty(window, "navigation", { configurable: true, value: navigationMock });
+    vi.spyOn(window.history, "go").mockImplementation(historyGoMock);
+  });
+
+  test.each(["/tutors", "/", "/account/settings", "/classes", "/requests"])(
+    "dirty external-to-wizard link %s waits for confirmation and cancel preserves URL/input",
+    async (href) => {
+      const user = userEvent.setup();
+      render(<><a href={href} onClick={(e) => { e.preventDefault(); pushMock(href); }}>Header destination</a><TuitionRequestWizard /></>);
+      const field = screen.getByLabelText(/Tiêu đề yêu cầu học/i);
+      await user.type(field, "Giữ nguyên nháp này");
+      const url = window.location.href;
+      await user.click(screen.getByRole("link", { name: "Header destination" }));
+      expect(screen.getByRole("heading", { name: "Bỏ thay đổi đang nhập?" })).toBeInTheDocument();
+      expect(pushMock).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Tiếp tục chỉnh sửa" }));
+      expect(window.location.href).toBe(url);
+      expect(field).toHaveValue("Giữ nguyên nháp này");
+      await user.click(screen.getByRole("link", { name: "Header destination" }));
+      await user.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+      expect(pushMock).toHaveBeenCalledExactlyOnceWith(href);
+    },
+  );
+
+  test("pristine exits and modified/new-tab/hash links do not show a discard dialog", async () => {
+    const user = userEvent.setup();
+    render(<><a href="/tutors" onClick={(e) => { e.preventDefault(); pushMock("/tutors"); }}>Pristine exit</a><a href="/classes" target="_blank">New tab</a><a href="#details">Same-page anchor</a><TuitionRequestWizard /></>);
+    await user.click(screen.getByText("Pristine exit"));
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/tutors");
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Changed");
+    fireEvent.click(screen.getByText("New tab"), { ctrlKey: true });
+    fireEvent.click(screen.getByText("Same-page anchor"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("browser traversal is canceled before URL change; cancel keeps draft and confirm traverses once", async () => {
+    const user = userEvent.setup();
+    render(<TuitionRequestWizard />);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "History draft");
+    const event = Object.assign(new Event("navigate", { cancelable: true }), {
+      navigationType: "traverse",
+      destination: { key: "before", index: 0, sameDocument: true, url: new URL("/tutors", location.href).href },
+    });
+    act(() => { navigationMock.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Tiếp tục chỉnh sửa" }));
+    expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("History draft");
+    expect(traversalMock).not.toHaveBeenCalled();
+    act(() => { navigationMock.dispatchEvent(event); });
+    await user.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    expect(traversalMock).toHaveBeenCalledExactlyOnceWith("before");
+  });
+
+  test("Escape preserves draft/focus and account replacement revokes a pending leave", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TuitionRequestWizard />);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Private draft");
+    const cancel = screen.getByRole("button", { name: "Hủy" });
+    await user.click(cancel);
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(cancel).toHaveFocus());
+    expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("Private draft");
+    await user.click(cancel);
+    authState.profile.id = "replacement-account";
+    rerender(<TuitionRequestWizard />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("");
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  test("unsupported history capability does not expose an editable unsafe draft", () => {
+    Object.defineProperty(window, "navigation", { configurable: true, value: undefined });
+    render(<TuitionRequestWizard />);
+    expect(screen.getByRole("heading", { name: /Chưa thể bảo vệ bản nháp/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Tiêu đề yêu cầu học/i)).toBeNull();
+  });
+
+  test("loss of Learner mode clears draft and pending dialog without blocking authorization", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TuitionRequestWizard />);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Learner-only draft");
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+    authState.mode = "tutor";
+    rerender(<TuitionRequestWizard />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByLabelText(/Tiêu đề yêu cầu học/i)).toBeNull();
+    authState.mode = "learner";
+    rerender(<TuitionRequestWizard />);
+    expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("");
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  test("failed noncancelable restoration neither discards the draft nor authorizes navigation", async () => {
+    const user = userEvent.setup();
+    render(<TuitionRequestWizard />);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Keep on recovery failure");
+    const event = Object.assign(new Event("navigate"), {
+      navigationType: "traverse",
+      destination: { key: "before", index: 0, sameDocument: true, url: new URL("/tutors", location.href).href },
+    });
+    historyGoMock.mockImplementationOnce(() => { throw new Error("entry unavailable"); });
+    act(() => {
+      navigationMock.dispatchEvent(event);
+      Object.assign(navigationMock, { currentEntry: { key: "before", index: 0 } });
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Chưa khôi phục được trang đang nhập"));
+    await user.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("Keep on recovery failure");
+    expect(historyGoMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("confirmed exit during publish ignores a late success instead of redirecting back", async () => {
+    const user = userEvent.setup();
+    let complete!: (value: { id: string }) => void;
+    publishTuitionRequestMock.mockReturnValueOnce(new Promise((resolve) => { complete = resolve; }));
+    render(<><a href="/tutors" onClick={(e) => { e.preventDefault(); pushMock("/tutors"); }}>Header destination</a><TuitionRequestWizard /></>);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Pending publication");
+    await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
+    await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
+    await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
+    await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thứ 3" }));
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    await user.click(screen.getByRole("button", { name: "Đăng lên bảng tin" }));
+    await user.click(screen.getByRole("link", { name: "Header destination" }));
+    await user.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    await act(async () => { complete({ id: "late-success" }); });
+    expect(pushMock).toHaveBeenCalledExactlyOnceWith("/tutors");
+    expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);
   });
 
   test("preserves 3-step in-memory draft across Next/Back, locks uniform session_minutes, renders Học phí/buổi + Thời lượng/buổi + disclaimer, resets on unmount and discards via Dialog", async () => {

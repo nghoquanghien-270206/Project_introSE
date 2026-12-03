@@ -10,6 +10,8 @@
     "test:unit": "node --import ./src/lib/tuition/__tests__/ts-resolve-register.mjs --test ./src/lib/tuition/__tests__/tuitionValidation.test.mts",
     "test:components": "vitest run",
     "test:prototype": "node ./scripts/verify-pa4-prototype.mjs",
+    "test:history-proof": "node ./scripts/probe-wizard-history.mjs",
+    "test:wizard-navigation": "node ./scripts/verify-wizard-navigation.mjs",
     "test:e2e": "node ./scripts/verify-tuition-m1-m3.mjs",
     "test:e2e:m4": "node ./scripts/verify-tuition-m4.mjs"
   },

@@ -2,17 +2,17 @@
 
 This directory specifies the target API and UI contracts for `UC-12` through `UC-16`:
 - [tuition-api.json](./tuition-api.json) — OpenAPI-aligned REST contract & JSON Schemas for FastAPI (`src/backend/`).
-- [frontend-routes-and-ui.md](./frontend-routes-and-ui.md) — Route mapping, shared UI guidelines integration, display rules, and PR #68 coordination.
+- [frontend-routes-and-ui.md](./frontend-routes-and-ui.md) — Route mapping, shared UI, display rules and functional integration boundaries.
 
 ---
 
-## 1. Real Database & Contract Status (`public.public_tutors` at `origin/main`)
+## 1. Public Tutor Data & Contract Status
 
-| Capability | `origin/main` Status | Contract Rule in This Feature (`2026-12-02` Decision) |
+| Capability | Shared interface status | Current contract rule |
 |---|---|---|
 | Public profile basics (`profile_id`, `account_id`, subjects, grade levels, areas, school) | **Present** (`public.public_tutors`) | Use `profile_id` for `/tutors/{profile_id}`; use `account_id` for tuition ownership/applications. |
-| Public `gender` (`approved_gender`) | **Present** (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`) | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display neutral label when null or `prefer_not_to_say`. |
-| Tutor rate / pricing duration on `public_tutors` (`UC-12`/`UC-13`) | **Removed** (`20261130100000_deprecate_tutor_desired_hourly_rate.sql` dropped `hourly_rate_vnd`) | **`F1` Superseded (`2026-12-02`):** Dropped Tutor price filter/sort requirement in `UC-12`/`UC-13`. Do **NOT** re-add pricing or pricing duration into `public_tutors` or fabricate rates. |
+| Public `gender` (`approved_gender`) | **Present** | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display neutral label when null or `prefer_not_to_say`. |
+| Tutor rate / pricing duration on `public_tutors` (`UC-12`/`UC-13`) | **Not exposed** | **Excluded capability:** Dropped Tutor price filter/sort requirement in `UC-12`/`UC-13`. Do **NOT** re-add pricing or pricing duration into `public_tutors` or fabricate rates. |
 | Verified ratings / reviews | **Missing** | Out of scope (`UC-23`). Never synthesize scores/review counts; show honest unrated state. |
 
 ---
@@ -43,10 +43,10 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ---
 
-## 4. Inherited `main` Codebase, DB Owner Boundary & Security
+## 4. Shared Data Access & Unverified Enforcement
 
-- **Inherited `/tutors` & CORS (`origin/main` merged into PR #84)**: PR #68/PR #88 (`src/backend/routers/tutor_profiles.py`, `schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `PublicTutorDirectory.tsx`, `PublicTutorDetail.tsx`, `lib/tutors/*`) is merged on `origin/main` and extended directly in PR #84 (fixing nested `<main>`, adding `school`, 14-enum `grade_level`, shared `subject`/`teaching_area` alias normalization, `limit=10`, URL/scroll sync, Candidate Queue return context) without creating competing pages/APIs or touching `UC-11` `/tutors/schedule`. `"DELETE"` is enabled in `src/backend/main.py` CORS `allow_methods`. Keep auth strictly forwarded via user Bearer JWT + `httpx.AsyncClient` against Supabase RLS (`services/supabase_proxy.py`, zero `service_role`).
-- **Pending Additive DB Hardening PR (`Nguyễn Hồ Quang Hiển` — Confirmed Approach, PR NOT Yet Provided)**: DB owner confirmed the planned fix for a separate additive migration PR (not yet submitted/implemented): (a) column `DEFAULT 'session'` AND `publish_tuition_request` fallback changed to `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')` with missing-unit test coverage, (b) `fixed` uniform slot duration & `session_minutes IS NOT NULL`, and (c) `guard_tuition_application` rate-unit parity (`F6`), while preserving legacy `'hour'` records untouched. Do NOT author a competing migration in this PR.
+- Reuse existing Tutor endpoints/pages; do not duplicate routes or alter UC-11. Feature requests use forwarded user JWTs and RLS. Public discovery never reads private applicant fields.
+- Direct enforcement of per-session defaults/publication fallback, uniform fixed duration and application rate-unit parity remains unverified after a reported data-layer update (T009). Local API validation does not prove live/direct SQL enforcement. Preserve legacy hourly records; do not author competing schema changes.
 
 ---
 
@@ -55,5 +55,5 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 | Capability | Owner | Boundary & Contract Rule in This Feature |
 |---|---|---|
 | **Official learning schedule entry in request creation (`UC-14`, `/requests/new`)** | **Anh Võ (Tuition)** | Owned here (`fixed`/`flexible` >= 1 day/week, uniform `session_minutes`, zero trial-slot selection). |
-| **Schedule reporting for accepted/selected classes (`UC-17a` *Thông báo lịch học* — flows, forms, APIs, `/bookings/[engagementId]/schedule-report`)** | **Nguyễn Thúy Hiền** | **Owned externally by Hiền.** Tuition MUST NOT recreate or modify `UC-17a` forms/APIs; Tuition only (1) displays application status, (2) provides a handoff point to Hiền's reporting module when eligible under Hiền's contract (`engagement_id` / selected readiness), and (3) reads externally persisted status (`in_trial`, `trial_scheduled`, `assigned`, `engagement_status`) to refresh UI. |
+| **Schedule reporting for accepted/selected classes (`UC-17a` *Thông báo lịch học* — flows, forms, APIs, `/bookings/[engagementId]/schedule-report`)** | **Nguyễn Thúy Hiền** | **Owned externally by Hiền.** Tuition MUST NOT recreate or modify `UC-17a` forms/APIs; Tuition only (1) displays application status, (2) displays a disabled schedule-reporting placeholder on selected applications; navigation is not integrated even with `engagement_id`, and (3) reads externally persisted status (`in_trial`, `trial_scheduled`, `assigned`, `engagement_status`) to refresh UI. |
 | **Viewing Tutor teaching calendar (`UC-11`, `Lịch dạy` `/tutors/schedule`)** | **Nguyễn Trần Trọng Nhân** | **Owned externally by Nhân.** Preserved untouched on Tutor navigation; out of Tuition scope. |

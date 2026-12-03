@@ -1,119 +1,56 @@
-# Research & Technical Grounding: Tuition Request & Tutor Search (`003-tuition-requests`)
+# Research Decisions: Tuition Request, Tutor Search & Class Applications
 
-**Feature Branch**: `feat/pa4-tuition-vo-clean` (integrated with `origin/main`)  
-**Spec Reference**: [spec.md](./spec.md) (clarified with billing unit = per-session `Học phí/buổi`, Q1: B uniform session duration, Q2: B 4-week session estimate & direct per-session search, Q3: A `'session'` for new writes & strict `'hour'` preservation for legacy reads)
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
----
+## 1. Architecture & Identity
 
-## 1. Architecture Alignment (Next.js → FastAPI → Supabase)
+- **Decision:** Reuse Next.js App Router/React state, FastAPI/httpx and user-JWT Supabase RLS. Public profile routes use profile_id; ownership and applications use account_id. Keep one shared header/root layout and the existing authentication/dialog components.
+- **Rationale:** Preserve existing authorization, public/private boundaries and tested feature flows.
+- **Alternatives rejected:** Duplicate Tutor routes, feature-local authentication, privileged database keys in public feature calls, and a separate navigation bar.
 
-1. **Three-tier architecture verified on `origin/main`**:
-   - **Frontend (`src/frontend/`)**: Next.js 15 / React 19 / Tailwind CSS. Uses `AuthContext` (`context/AuthContext.tsx`), `lib/supabase.ts`, `authReturn.ts`, `accountMutation.ts`, `middleware.ts`, `Header.tsx`, `navigation.ts`, `SignInRequired.tsx`, `PrivateArea.tsx`, and `components/ui/Dialog.tsx`.
-   - **Backend (`src/backend/`)**: FastAPI (`main.py`, `dependencies/auth.py`, `routers/auth.py`, `schemas/auth.py`). Uses `httpx.AsyncClient` calling Supabase PostgREST/RPC with the publishable/anon key + forwarded user Bearer JWT (no `service_role` key in `.env.example`), keeping Supabase RLS as the authoritative tenant/ownership boundary.
-   - **Database (`src/supabase/migrations/`)**:
-     - `20261126090000_create_tutor_foundation.sql` (`tutor_profiles`, `public.public_tutors`, admin RPCs)
-     - `20261126091000_create_tuition_foundation.sql` (5 Tuition tables, `validate_tuition_schedule`, `tuition_monthly_estimate`, `guard_tuition_application`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`, `publish_tuition_request`, RLS/grants)
-     - `20261126092000_create_insurance_and_notifications_foundation.sql` (`class_engagements`, `schedule_reports`, `get_released_engagement_contact`, `tutor_schedule_overview`, `email_notifications`)
-     - `20261128090000_harden_x2_rls_policies.sql` (X2 RLS hardening across 24 tables)
+## 2. Billing, Schedule & Public Data
 
-2. **Identity Distinction (`account_id` vs `profile_id`)**:
-   - `public.public_tutors` exposes both `profile_id` (the public tutor profile UUID used by `/tutors/[id]` and `GET /api/tutors/{profile_id}`) and `account_id` (the underlying `accounts.id` auth/account UUID).
-   - Tuition ownership and application records use `account_id` (`learner_id` / `tutor_id` / `accounts.id`). API DTOs and route handlers must never conflate `profile_id` with `account_id`.
+- **Decision:** New requests use per-session tuition and uniform duration. Four-week estimate = budget × sessions_per_week × 4. Legacy hourly requests/applications keep their stored unit; proposed rates match the target class unit. Flexible schedules use total window capacity, not the number of windows as billable lessons.
+- **Rationale:** Keep displayed amounts, stored units and allowed schedules consistent without converting historical data.
+- **Alternatives rejected:** Inferred/average fixed duration, silent hourly conversion, extra billable lessons from flexible windows, and trial-slot booking controls.
+- **Data boundary:** Public class cards/details include all public schedule/context fields; private full address and contact details remain owner/release-gated. Public Tutor discovery has approved gender and no rates, price filters, fabricated reviews or private applicant fields.
 
----
+## 3. Shared Components & External Workflows
 
-## 2. Audit of Nhân's Shared UI & Tutor PRs (Historical Pre-Merge Snapshot `2026-11-30` → Merged `origin/main`)
+- **Decision:** Reuse Header, navigation configuration, layout, SignInRequired, PrivateArea and Dialog. Keep a single main landmark, Bridge Sans 400/700 and readable controls at tested desktop/mobile widths.
+- **Rationale:** Correct the wizard without changing unrelated navigation or external modules.
+- **Alternatives rejected:** Rewriting Header or adding independent modal/auth systems.
+- **Integration limit:** Selected applications display disabled schedule/payment placeholders even with engagement_id. Actual navigation remains incomplete. Schedule reporting/payment forms and APIs and the Tutor teaching calendar are externally owned.
 
-Checked fetched git refs (`origin/main` initially at `eae10c3`, later merged at `77d486e` / `8450414`, `origin/fix/shared-ui-ux-guidelines` at `771695c`, `origin/feat/tutor-onboarding-academic-verify-schedule` at `eced9d5`, `origin/pr-68` at `3ed2d39`):
+## 4. Draft Lifetime & Leave Intent
 
-1. **Shared UI PR (`origin/fix/shared-ui-ux-guidelines`, commit `771695c`)**:
-   - **Status**: **ALREADY MERGED** into `origin/main` (`eae10c3`).
-   - **Baseline available immediately on `origin/main`**: Shared `Header.tsx`, `navigation.ts`, `layout.tsx`, `globals.css`, `tailwind.config.ts`, `SignInRequired.tsx`, `PrivateArea.tsx`, and `Dialog.tsx`.
+- **Decision:** Keep the draft in memory across wizard steps only. One wizard-local coordinator manages href or history-traversal intent, Dialog state, initiating focus and a one-shot navigation bypass.
+- **Rationale:** A form-only handler misses shared-header Next Link exits. beforeunload does not guard same-document client routing.
+- **Alternatives rejected:** Durable drafts, optional localStorage, copying draft values to history/URL, unrelated global click blockers and unconditional prompts on pristine forms.
+- **Required outcomes:** Cancel/Escape retains URL/step/fields and restores focus. Confirm discards once and reaches the original destination once. Modified/new-tab/download/hash actions retain their normal behavior.
 
-2. **New Unmerged Shared UI Docs (`origin/docs/pa4-shared-ui-tutor-schedule-and-motion`)**:
-   - **Status**: **UNMERGED** into `origin/main`.
-   - Changes `shared-ui-ux-guidelines.md` (Tutor nav label `Lịch học` → `Lịch dạy`; Learner keeps `Lịch học`; adds Section 12 motion tokens `--motion-fast`, `--motion-base`, `--motion-slow`, `--ease-standard` + `prefers-reduced-motion`). No production code change yet on `origin/main`.
+## 5. Browser Back/Forward
 
-3. **Tutor PR #68 (`origin/feat/tutor-onboarding-academic-verify-schedule` / `origin/pr-68`)**:
-   - **Status**: Initially unmerged during pre-plan audit (`2026-11-30`); subsequently **MERGED into `origin/main` (`77d486e`)** and integrated into `feat/pa4-tuition-vo-clean`.
-   - **Exact File & Endpoint Overlaps with `003-tuition-requests`**:
-     - Backend: `src/backend/main.py` (`include_router(tutor_profiles_router)`), `src/backend/routers/tutor_profiles.py` (`GET /api/tutors`, `GET /api/tutors/{profile_id}`), `src/backend/schemas/tutor_profiles.py` (`PublicTutorSummary`, `PublicTutorListResponse`), `src/backend/services/tutor_profiles.py`.
-     - Frontend: `src/frontend/src/app/tutors/page.tsx`, `src/frontend/src/app/tutors/[id]/page.tsx`, `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, `src/frontend/src/components/tutors/PublicTutorDetail.tsx`, `src/frontend/src/lib/tutors/api.ts`, `src/frontend/src/lib/tutors/types.ts`.
-     - DB: `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (adds `approved_gender` to `tutor_profiles` and `public.public_tutors`, still only exposing `hourly_rate_vnd`).
-     - PR #68's `src/frontend/src/app/tutors/page.tsx` and `src/frontend/src/app/tutors/[id]/page.tsx` contain nested `<main>` tags inside the root layout, violating `docs/analysis-and-design/shared-ui-ux-guidelines.md` §4; this must be reconciled rather than building competing `/tutors` routes or `/api/tutors` endpoints.
-     - Feature implementation must NOT touch `UC-11` (View Calendar) or auto-merge/rebase PR #68.
+- **Decision:** Use Navigation API entry keys/indexes without adding history entries. Cancel a cancelable traverse in the navigate event before the URL changes; verify defaultPrevented rather than assuming cancellation succeeded. Confirm uses traverseTo with a one-shot bypass. A post-traversal recovery path captures popstate before Next, restores the original entry, and defers confirmation until recovery finishes; failed recovery never authorizes an exit.
+- **Rationale:** popstate is post-traversal and cannot be canceled with preventDefault. A duplicate sentinel entry violates the accepted no-duplicate-history requirement.
+- **Alternatives rejected:** Pages Router beforePopState in an App Router feature, assuming all navigate events are cancelable, and blind history.go calls with unknown target/direction.
+- **Proof boundary:** The isolated history proof and real Edge/App Router suite passed: desktop/mobile header exits, Back/Forward cancel and confirm after re-entry, rapid attempts, unchanged history length and forward stack. The additional cancelability-property override is an adversarial metadata test, not proof of genuinely noncancelable browser traversal. Missing capability and failed noncancelable recovery are unit-tested; recovery across other engines and genuine noncancelable browser-UI traversal remain unverified. Without required Navigation API methods, the editable form is unavailable. No universal browser or mobile-warning claim is made.
+- **Document exits:** Native beforeunload remains for reload, close and cross-document transitions where supported; do not promise custom warning text.
 
-4. **Tutor Spec Sync & `F1` Scope Resolution (`2026-12-02`)**:
-   - **Status**: Tutor rate removal (`20261130100000_deprecate_tutor_desired_hourly_rate.sql`) and updated `shared-ui-ux-guidelines.md` (`Lịch dạy` Tutor label & motion tokens) have merged onto `origin/main`.
-   - **`F1` Decision Superseded (`2026-12-02`)**: To align PR #84 scope cleanly with `20261130100000_deprecate_tutor_desired_hourly_rate.sql` (which removed `hourly_rate_vnd` from `public.public_tutors`), Anh Võ **dropped Tutor price filtering/sorting from `UC-12`/`UC-13`** and **will not** restore pricing or pricing duration into `public_tutors`. Tuition Requests (`UC-14`) and Class Applications (`UC-15` + `F6`) retain per-session pricing (`Học phí/buổi`) and preserve legacy `'hour'` rows without conversion.
-   - **Coordination & Shared Ownership**: Nhân owns Tutor onboarding, academic verification, and Tutor schedule (`UC-07`–`UC-11`); Anh Võ extends shared `/tutors` & `routers/tutor_profiles.py` for non-rate public discovery (`UC-12`/`UC-13`) and owns `/classes`, `/requests*`, `/applications` (`UC-14`–`UC-16`); Hiền owns `UC-17a` (`/bookings/*`) and Payments/Insurance (`/transactions/*`), while DB owner Hiển tracks the separate additive DB PR (fixing both `publish_tuition_request` internal fallback and column `DEFAULT 'session'`, uniform `fixed` duration, `F6` application unit parity, and preserving legacy `'hour'`), preview deployment, and `[TEST-PR84]` test accounts.
+## 6. Authentication & Publication Safety
 
-5. **Verification Caveat**:
-   - `git fetch origin` succeeded cleanly (`2026-11-30`), updating all remote branch/ref pointers without modifying working branch `feat/pa4-tuition-vo-clean`; however, `gh` CLI is not installed locally, so live GitHub PR metadata (review comments, open/closed labels on GitHub UI) was not queried directly.
+- **Decision:** Revoke pending intents/listeners immediately on sign-out, account change, expiry or loss of Learner access. Successful publication/reconciliation uses an explicit bypass; in-progress or unknown-result cancellation retains the same operation reference and never resends automatically.
+- **Rationale:** Draft protection cannot delay authorization revocation, expose previous-account data or create duplicate requests.
+- **Alternatives rejected:** Treating confirmed leave as failed publication, restoring a draft after sign-out, and guarding only the form's Cancel button.
 
----
+## 7. Data-Layer Verification Limits
 
-## 3. Billing Unit Change (`Học phí/buổi`) & Clarified Rules (Q1: B, Q2: B, Q3: A)
+- **Decision:** Keep T009 open until direct enforcement of per-session defaults, uniform fixed duration and proposed-unit parity is independently verified, preserving legacy hourly records. An applied update has been reported; application/mock tests do not prove its live state.
+- **Rationale:** The tested data baseline permits direct-write cases that application validation rejects. This correction must not hide those gaps or author a competing migration.
+- **Alternatives rejected:** Declaring DB success from DTO validation, weakening RLS, or altering financial/contact-release contracts.
 
-1. **Terminology & Strict Unit Semantics (`Q3: A` & Confirmed `F6`)**:
-   - Learner UI must consistently label session fees on Tuition Requests & Class Board as **`Học phí/buổi`**.
-   - All **new Tuition Requests (`UC-14`)** created through this feature MUST pass `price_unit = 'session'`.
-   - **Application proposed-rate unit (`F6`, confirmed)**: When a Tutor applies with a proposed rate (`UC-15`), `proposed_rate_unit` MUST match the target class's stored `price_unit` (`'session'` for per-session classes; `'hour'` for pre-existing legacy `'hour'` classes). Legacy `'hour'` open classes MUST NOT be silently converted or closed automatically.
-   - **Legacy `'hour'` data preservation**: Existing records with `price_unit = 'hour'` or `proposed_rate_unit = 'hour'` MUST be displayed strictly with their stored unit (`₫/giờ`) and MUST NEVER be auto-converted, re-labeled as `₫/buổi`, or mixed into per-session filtering/sorting.
-   - **Rate-Free Tutor Discovery (`2026-12-02` Decision Replacing `F1`)**: `20261130100000_deprecate_tutor_desired_hourly_rate.sql` dropped `hourly_rate_vnd` from `public.public_tutors`, and the `2026-12-02` scope closure drops Tutor pricing filter/sort/display from `UC-12`/`UC-13` rather than re-adding rates to `public_tutors`.
+## 8. Planning Gate
 
-2. **Uniform Session Duration (Q1: B)**:
-   - All official sessions in the same Tuition Request share one uniform **`Thời lượng/buổi`** (`session_minutes`).
-   - In **`Lịch cố định` (`fixed`)**, weekdays and start times may vary per day, **but every chosen slot's duration (`end_time - start_time`) MUST equal `session_minutes`**.
-   - Reject mismatched slot durations cleanly via validation—never silently substitute first-session duration, average duration, or a hardcoded default.
-   - Do not invent new minimum/maximum session duration caps/floors beyond DB positive integer constraints (`session_minutes > 0`, `1..1440` downstream in `class_engagements`).
-   - UI cards and detail pages display both **`Học phí/buổi`** and **`Thời lượng/buổi`** simultaneously.
-
-3. **4-Week Cost Estimate & Non-Rate Search (Q2: B)**:
-   - **Estimate formula**: `4-week estimate = Học phí/buổi × sessions_per_week × 4` for BOTH `fixed` (count of selected official sessions per week) and `flexible` (intended `sessions_per_week`, NOT counting selectable availability time windows as payable sessions).
-   - UI must explicitly mark the calculated total as an **estimate** (*ước tính 4 tuần, không phải hóa đơn tháng thực tế*).
-   - **Tutor Search (`UC-12`)**: Non-rate search across `q`, `subject`, 14 `grade_level` choices, `gender`, `school`, `teaching_area`, `teaching_format` (zero Tutor pricing filter/sort).
-
----
-
-## 4. SQL / RPC Audit Across All Migrations (`20261116090000` .. `20261129090000`)
-
-Inspected all 8 migrations in order (`20261126090000_create_tutor_foundation.sql`, `20261126091000_create_tuition_foundation.sql`, `20261126092000_create_insurance_and_notifications_foundation.sql`, `20261128090000_harden_x2_rls_policies.sql`, and auth/storage migrations):
-
-| DB Object / Rule | Effective Behavior After All 8 Migrations | Match / Exact Gap |
-|---|---|---|
-| `sessions_per_week` constraint | `between 1 and 7` (`20261126091000`) | **Matches**: allows `>= 1` day/week in both `fixed` and `flexible`. |
-| `tuition_monthly_estimate(p_request)` | When `r.price_unit = 'session'`, returns `r.budget * 4 * r.sessions_per_week` (`20261126091000`) | **Matches Q2: B** for both `fixed` and `flexible`. |
-| `slots_read` & `applications_insert` (`needs_spec_review`) & `get_released_engagement_contact` | Updated by `20261128090000_harden_x2_rls_policies.sql` to enforce `not r.needs_spec_review` and block Tutor PII reads on cancelled engagements | **Hardened in Migration #7**: closes the `slots_read` gap that existed in `20261126091000`. |
-| `validate_tuition_schedule(p_request)` (`fixed`) & Direct Grants | Still checks only `n = r.sessions_per_week`; does NOT check equal `(end_time - start_time)` or non-null `session_minutes`, and `authenticated` still has direct `GRANT INSERT/UPDATE` on `tuition_requests` & `availability_slots` | **GAP 1 (Unpatched in DB)**: FastAPI enforces `422`; direct PostgREST writes remain unprotected unless DB owner approves a future additive migration. **Testing this gap does not fix it.** |
-| `validate_tuition_schedule(p_request)` (`flexible`) | Checks `r.session_minutes IS NOT NULL` and `sum(floor(slot_minutes / r.session_minutes)) >= r.sessions_per_week` | **Matches capability check**, though 1 wide window can fit multiple sessions; estimate still uses `sessions_per_week` only. |
-| Default `'hour'` & `guard_tuition_application` | `price_unit`, `proposed_rate_unit`, `publish_tuition_request` default to `'hour'`; `guard_tuition_application` does NOT check `proposed_rate_unit` matches class `price_unit` | **GAP 2 (Unpatched in DB)**: FastAPI must explicitly pass `'session'` on new requests and enforce `proposed_rate_unit == target.price_unit` on apply (`F6`), while direct PostgREST writes remain unguarded at SQL level unless patched via additive migration. |
-| `class_engagements.session_duration_minutes` | `smallint not null check (1..1440)` in `20261126092000`; `select_tuition_candidate` returns `void` and writes `candidate_selected` outbox event | **Synergy**: uniform `session_minutes` supports downstream `UC-18` engagement creation cleanly. |
-
----
-
-## 5. External Dependency Check: `gender`, Rate Removal & Reviews
-
-1. **`gender` (`UC-12` / `UC-13`)**:
-   - Exposed via `20261129100000` (`public.public_tutors.approved_gender`); must never read private `tutor_applications.gender`. Render `"Chưa cung cấp"` when null or `prefer_not_to_say`.
-2. **Public Tutor Rates (`UC-12` / `UC-13` — `F1` Superseded `2026-12-02`)**:
-   - `20261130100000_deprecate_tutor_desired_hourly_rate.sql` removed `hourly_rate_vnd` from `public.public_tutors`. Per the `2026-12-02` scope closure, Tutor rate filtering/sorting/display is permanently dropped from `UC-12`/`UC-13` rather than re-adding pricing fields to `public_tutors`.
-3. **Reviews / Ratings**:
-   - Zero review/rating schema or RPC exists in `src/supabase/migrations/`.
-   - Do not implement `UC-23` or fabricate scores/counts/reviews. Display `"Chưa có đánh giá xác thực"` and keep default ordering stable (`profile_id.asc` after `verified_at` / `updated_at`).
-4. **Pending Additive DB Hardening PR (`Hiển`)**:
-   - Awaits DB owner PR patching `publish_tuition_request` fallback (not just column `DEFAULT 'session'`), `fixed` equal duration / non-null `session_minutes`, and `guard_tuition_application` rate-unit parity (`F6`), preserving legacy `'hour'` rows without writing a competing migration.
-
----
-
-## 6. Subject & Area/District Normalization
-
-- Observed in PR #68 `src/frontend/src/lib/tutors/types.ts`: shared constants `COMMON_SUBJECT_OPTIONS` and `COMMON_TEACHING_AREAS` exist, with minor string naming divergence (`"TP. Thủ Đức"` vs `"Thủ Đức"` in prototype/docs).
-- Normalize comparison/filter canonicalization cleanly in UI/backend helpers so Tutor Directory (`UC-12`), Request Creation (`UC-14`), and Open Class Discovery (`UC-15`) share consistent subject/area labels without mutating stored Tutor profile strings unexpectedly.
-
----
-
-## 7. Ephemeral Draft & No In-System Trial Availability
-
-- **3-step form draft (`UC-14`)**: Stored strictly in React in-memory state when navigating between steps 1, 2, and 3. No `localStorage` persistence requirement unless desired strictly as optional UI polish, and **zero** backend draft tables, draft statuses, or draft RPCs.
-- **No learner trial availability or slot booking**: Completely omitted from schema payloads, API endpoints, forms, and Landing (`/`) CTAs (`Đặt học thử` entry point removed cleanly while keeping shared Landing structure intact). Trial dates are coordinated off-system via direct contact after engagement release.
+- **Decision:** Retain T001 as an unresolved CRITICAL governance conflict: the constitution still requires two available days and in-system trial-slot selection, while the feature requires official schedules from one day and external trial coordination.
+- **Rationale:** Only the separate constitution governance process can resolve the conflict. Local tests and a review comment do not amend the governing text.
+- **Result:** Local corrective implementation and regression checks are recorded in tasks and quickstart. The governance conflict remains unresolved; local checks do not establish live acceptance or module-integration completion.

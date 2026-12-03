@@ -1,6 +1,6 @@
 # Verification Quickstart: Tuition Request & Tutor Search (`003-tuition-requests`)
 
-3. **Scope Hygiene on Shared Dev Supabase (`F5`)**:
+1. **Scope Hygiene on Shared Dev Supabase (`F5`)**:
    - Do **NOT** create new Auth test accounts or write synthetic/test Tuition rows onto the shared development Supabase project until the team & DB owner confirm the approved Tier 3 test-account & cleanup protocol.
    - Never treat Tier 1 mocked tests or Tier 2 PGlite tests as equivalent to live Supabase Auth/PostgREST verification.
 
@@ -10,10 +10,10 @@
 
 | Tier | Scope & Mechanism | When to Run | Pass Criteria |
 |---|---|---|---|
-| **Tier 1: Mocked Unit & Component Tests** | Backend `pytest` with `httpx.MockTransport` for Supabase REST/RPC responses; Frontend component & Playwright/RTL tests with mocked FastAPI responses | Every milestone slice (offline-safe) | Validates schemas, `price_unit='session'` enforcement, equal `fixed` duration rejection (`422`), unit non-conversion, and `Header`/layout single-`<main>` structure. **Does NOT prove real SQL/RLS.** |
-| **Tier 2: Isolated PGlite / Local Postgres RLS Replay** | Replay ordered migrations from `src/supabase/migrations/` (`20261116090000` through `20261129090000`, plus PR #68 `20261129100000` in separate branch test if verifying merged gender flow) in isolated ephemeral DB | Before marking Backend milestones complete | Confirms `publish_tuition_request`, `validate_tuition_schedule`, `tuition_monthly_estimate`, `guard_tuition_application`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`, and `20261128090000` RLS hardening (`slots_read`, `applications_insert`, `get_released_engagement_contact`). **Tests detect SQL gaps (unequal fixed durations / `'hour'` default on direct PostgREST inserts); tests do NOT fix unpatched DB constraints.** |
-| **Tier 3A: Live / Preview Acceptance (`M1–M3`: `UC-14`–`UC-16`)** | Run Next.js + FastAPI preview at PR #84 `HEAD` against shared dev Supabase **ONLY after Hiển supplies preview URLs, deployed SHAs, agreed safe test accounts (`1` Learner + `2` Tutors), and additive DB hardening PR readiness**; run `[TEST-PR84]` scenario in Section 4 | Pre-merge / post-Hiển readiness | Verifies end-to-end real Auth/PostgREST/RLS persistence, owner isolation, private data boundaries, and reserve retention using only `[TEST-PR84]` data. **Mock/PGlite runs do NOT satisfy Tier 3.** |
-| **Tier 3B: Live / Preview Verification (`M4`: `UC-12`–`UC-13` non-rate)** | Verify `/tutors` & `/tutors/[id]` against preview staging + visual comparison with `prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md` | After Hiển provides preview matching PR #84 `HEAD` | Single `<main>`, `profile_id` routing, normalized filters (`q`, `subject`, `grade_level`, `gender`, `school`, `teaching_area`, `teaching_format`), honest `Chưa có đánh giá xác thực`, and zero Tutor pricing (per `2026-12-02` scope closure). |
+| **Tier 1: Mocked Unit & Component Tests** | Backend `unittest` with `httpx.MockTransport` for Supabase REST/RPC responses; Frontend component & Playwright/RTL tests with mocked FastAPI responses | Every milestone slice (offline-safe) | Validates schemas, `price_unit='session'` enforcement, equal `fixed` duration rejection (`422`), unit non-conversion, and `Header`/layout single-`<main>` structure. **Does NOT prove real SQL/RLS.** |
+| **Tier 2: Isolated PGlite / Local Postgres RLS Replay** | Replay the ordered shared migration set from `src/supabase/migrations/` in an isolated ephemeral DB | Before marking Backend milestones complete | Confirms `publish_tuition_request`, `validate_tuition_schedule`, `tuition_monthly_estimate`, `guard_tuition_application`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`, and `20261128090000` RLS hardening (`slots_read`, `applications_insert`, `get_released_engagement_contact`). **Tests detect SQL gaps (unequal fixed durations / `'hour'` default on direct PostgREST inserts); tests do NOT fix unpatched DB constraints.** |
+| **Tier 3A: Live / Preview Acceptance (`M1–M3`: `UC-14`–`UC-16`)** | Run the agreed local/preview application against shared dev using approved test identities and prefixed test records; verify data-layer readiness first | After environment/data prerequisites are verified | Verifies end-to-end real Auth/PostgREST/RLS persistence, owner isolation, private data boundaries, and reserve retention using only `[TEST-PR84]` data. **Mock/PGlite runs do NOT satisfy Tier 3.** |
+| **Tier 3B: Live / Preview Verification (`M4`: `UC-12`–`UC-13` non-rate)** | Verify `/tutors` & `/tutors/[id]` against preview staging + visual comparison with `prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md` | On the agreed running application | Single `<main>`, `profile_id` routing, normalized filters (`q`, `subject`, `grade_level`, `gender`, `school`, `teaching_area`, `teaching_format`), honest `Chưa có đánh giá xác thực`, and zero Tutor pricing. |
 
 ---
 
@@ -41,7 +41,7 @@
 
 5. **T5 — `UC-12` & `UC-13` Non-Rate Public Tutor Search (`2026-12-02` Scope Closure Replacing `F1`)**:
    - Filter `/tutors` using `q`, `subject`, 14 `grade_level` choices (`other` distinct), `gender` (`approved_gender`), `school` (`approved_institution`), `teaching_area` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `teaching_format` (`in_person`/`online`), checking `10` cards/page pagination and URL/scroll preservation on `← Quay lại kết quả`.
-   - Confirm Tutor cards and `/tutors/[id]` render zero pricing filters/fields (aligned with `20261130100000` and the `2026-12-02` decision dropping Tutor rate filter/sort from `UC-12`/`UC-13`), show `"Chưa cung cấp"` when undisclosed, and display `"Chưa có đánh giá xác thực"` instead of fabricated stars/reviews.
+   - Confirm Tutor cards and `/tutors/[id]` render zero pricing filters/fields (within the non-rate scope), show `"Chưa cung cấp"` when undisclosed, and display `"Chưa có đánh giá xác thực"` instead of fabricated stars/reviews.
    - Confirm returning from `/requests/[id]/applications` preserves queue context and never renders nested `<main>`.
 
 6. **T6 — Auth & Chrome Parity**:
@@ -83,13 +83,11 @@
 
 ---
 
-## 4. `[TEST-PR84]` Live Acceptance Script — Pending Prerequisites from Hiển
+## 4. `[TEST-PR84]` Live Acceptance Protocol
 
-> **Execution Gate (DO NOT RUN LIVE WRITES YET):** Never create ad-hoc Auth test accounts, delete shared dev rows, or run live acceptance writes against the shared development Supabase project until Hiển / DB owner confirms all four prerequisites below:
-> 1. **Frontend & Backend Preview URLs** are serving the exact `HEAD` commit SHA of PR #84 (verified against deployment metadata).
-> 2. **Hiển's separate additive migration PR is applied & verified** *(design approach confirmed, PR NOT yet submitted/implemented)*: updates `publish_tuition_request()` internal fallback to `coalesce(nullif(trim(p_details->>'price_unit'), ''), 'session')`, updates column `DEFAULT 'session'`, enforces uniform `fixed` durations & `F6` application rate-unit parity in SQL, adds missing-unit regression tests, and preserves legacy `'hour'` rows untouched.
-> 3. **Agreed safe test accounts are provisioned**: **1 email-verified Learner** + **2 verified Tutors**.
-> 4. **Test-record naming convention**: Every newly posted Tuition Request created during acceptance uses the **`[TEST-PR84]`** title prefix. *(Note: the separate `constitution.md` amendment PR follows team Scrum review/voting independently.)*
+> **Live acceptance remains unverified.** Use the agreed running local/preview application and shared development project only with the provisioned test identities and the approved test-data naming/cleanup boundary. Do not create extra Auth accounts or delete shared data.
+>
+> One verified Learner and two verified Tutors have been provided; account validity has not yet been exercised in this acceptance run. A data-layer update has been reported applied; verify direct duration/default/unit enforcement before declaring T009 complete. Every test class must use the agreed [TEST-PR84] prefix. Record environment details with execution evidence rather than assuming local fixtures prove live behavior.
 
 ### End-to-End Acceptance Scenario (`UC-14` → `UC-15` → `UC-16` Scope Only)
 
@@ -97,3 +95,30 @@
 2. **Two Verified Tutors Apply (`UC-15`):** Sign in sequentially as **Tutor 1** and **Tutor 2** (active `Gia sư` mode), open the `[TEST-PR84]` class on `/classes/[id]`, and submit valid applications matching unit `'session'`; verify both appear in each Tutor's `/applications` list with status `Đang chờ`.
 3. **Learner Reviews Queue & Selects One Candidate (`UC-16`):** Return to the Learner session at `/requests/[id]/applications`, confirm ownership isolation (Guests and other users/Tutors are denied access; candidate profile links show public fields only), select **Tutor 1** (`selected`), and verify **Tutor 2** remains `Đang chờ` (`pending` reserve).
 4. **Reload Persistence & Downstream Boundary Verification:** Hard-reload `/requests`, `/requests/[id]/applications` (Learner), and `/applications` (Tutor 1 & Tutor 2) to confirm database persistence and verify that neither private contact release nor official class assignment occurred prematurely. Schedule reporting (`UC-17a` `/bookings/*`) and payment checkout (`UC-18` `/transactions/*`) belong to Hiền's modules and remain excluded from this Tuition acceptance run.
+
+## 5. Edited-Draft Regression Matrix (Local Fixture Evidence)
+
+Use isolated local fixtures for the guard regression. Do not publish or write shared test data merely to test navigation.
+
+1. Sign in as a fixture Learner; open /requests/new, edit a title and reach Step 2. Try each desktop/mobile header, logo, account-menu and form exit. Cancel/Escape must preserve the exact URL, step and values; confirm must reach the original destination once, and returning to the wizard must start empty.
+2. Build a same-document history with entries before and after the wizard; return to the edited wizard. Exercise Back and Forward separately, cancel and confirm, and rapid repeated attempts. Confirm unchanged history length, preserved forward target, one dialog and no loop. The installed Edge proof validates pre-commit cancellation with usable entry metadata. Genuine noncancelable browser-UI recovery and other engines remain unverified; see research.md.
+3. Check pristine exit, internal step Next/Back, Ctrl/Meta/middle/new-tab links, downloads and same-page anchors retain their normal behavior. Native reload/close/cross-document warnings are browser-dependent; do not claim guaranteed mobile prompts.
+4. During a dialog simulate sign-out, account replacement, expiry and loss of Learner access: private draft, pending intent and listeners clear immediately. Auth revocation must not wait for confirmation.
+5. Verify successful publish/reconciliation bypasses the prompt; during busy or unknown-result state, cancel preserves the operation reference and neither cancel nor confirm sends another publish or invents an outcome.
+6. Selected My Applications with and without engagement_id must keep both schedule/payment placeholders disabled with a clear not-yet-integrated explanation; pending applications must not offer those actions. This check does not close T031 integration.
+
+Run existing validation and component scripts plus TypeScript and an isolated build per frontend/package.json after implementation. The navigation suite reuses the M1–M3 fixture and complements the existing M4 audit. Prototype captures are illustration evidence only.
+
+Local commands from `src/frontend`:
+
+```powershell
+npm run test:history-proof
+npm run test:wizard-navigation
+npm run test:unit
+npm run test:components
+npx tsc --noEmit
+$env:TUITION_NEXT_DIST_DIR = '.next/wizard-build'
+npm run build
+```
+
+Local results: history capability proof passed; 12 browser regression groups, 21 component tests and 9 validation tests passed; TypeScript and isolated production build passed. Existing M1–M3 publication/application flows and M4 responsive/keyboard checks also passed. No shared Supabase writes are used by these fixture checks. Missing Navigation API capability keeps the editable form unavailable; native warnings and genuine noncancelable recovery are not claimed universally supported.

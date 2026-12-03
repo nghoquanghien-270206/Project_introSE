@@ -111,6 +111,17 @@ describe("T028: MyApplicationsList", () => {
     authState.profile.active_role = "tutor";
   });
 
+  test("engagement identifier does not enable unintegrated schedule/payment navigation", async () => {
+    const selected = { ...makeApp("selected-engagement", "selected", "available"), engagement_id: "existing-engagement" };
+    fetchMyApplicationsMock.mockResolvedValue([selected]);
+    render(<MyApplicationsList />);
+    await waitFor(() => expect(screen.getByText("Lớp selected-engagement")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Thông báo lịch học" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Thanh toán" })).toBeDisabled();
+    expect(screen.getByText(/chỉ bàn giao, chưa tích hợp/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thanh toán" })).toBeNull();
+  });
+
   test("renders all mutually exclusive badges, conditional handoffs ONLY on selected, legacy hour units, and withdraw Dialog", async () => {
     const apps: TutorApplicationItem[] = [
       makeApp("pending", "pending", "available", "session"),

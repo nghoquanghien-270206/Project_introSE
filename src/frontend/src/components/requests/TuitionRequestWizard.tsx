@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { useWizardLeaveGuard } from "@/lib/tuition/useWizardLeaveGuard";
 import {
   publishTuitionRequest,
   reconcileRequestByPublicationKey,
@@ -66,39 +67,58 @@ function WizardBody() {
   const [outcomeUnknownKey, setOutcomeUnknownKey] = useState<string | null>(null);
   const [outcomeMessage, setOutcomeMessage] = useState("");
   const [checkingOutcome, setCheckingOutcome] = useState(false);
-  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
-  const [pendingLeaveHref, setPendingLeaveHref] = useState<string>("/requests");
 
   const publicationKeyRef = useRef<string>(createUuid());
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const prevProfileIdRef = useRef<string | undefined>(profile?.id);
+  const prevModeRef = useRef(mode);
+  const operationVersion = useRef(0);
+  const mounted = useRef(true);
+  const identity = useRef({ id: profile?.id, mode });
+  identity.current = { id: profile?.id, mode };
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   // Clear ephemeral in-memory draft if account changes or signs out.
   useEffect(() => {
-    if (prevProfileIdRef.current !== profile?.id) {
+    if (prevProfileIdRef.current !== profile?.id || (prevModeRef.current === "learner" && mode !== "learner")) {
       prevProfileIdRef.current = profile?.id;
+      operationVersion.current++;
       setDraft(createInitialWizardDraft());
       setErrors({});
       setStep(1);
       setSubmitError("");
       setOutcomeUnknownKey(null);
+      setOutcomeMessage("");
+      setBusy(false);
+      setCheckingOutcome(false);
       publicationKeyRef.current = createUuid();
     }
-  }, [profile?.id]);
+    prevModeRef.current = mode;
+  }, [profile?.id, mode]);
 
   const isDirty = useMemo(() => {
     const initial = createInitialWizardDraft();
     return JSON.stringify(draft) !== JSON.stringify(initial);
   }, [draft]);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [isDirty]);
+  const leave = useWizardLeaveGuard({
+    dirty: isDirty,
+    active: mode === "learner",
+    accountId: profile?.id,
+    navigate: (href) => router.push(href),
+    discard: () => {
+      operationVersion.current++;
+      setDraft(createInitialWizardDraft());
+      setStep(1);
+      setErrors({});
+      setSubmitError("");
+      setOutcomeUnknownKey(null);
+      setOutcomeMessage("");
+      setBusy(false);
+      setCheckingOutcome(false);
+      publicationKeyRef.current = createUuid();
+    },
+  });
 
   const estimateSummary = useMemo(() => computeFourWeekEstimateFromDraft(draft), [draft]);
   const selectedSlots = useMemo(() => extractSelectedSlots(draft), [draft]);
@@ -140,6 +160,14 @@ function WizardBody() {
         </div>
       </section>
     );
+  }
+
+  if (leave.supported === false) {
+    return <section className="mx-auto max-w-[720px] py-8 space-y-4">
+      <h1 className="text-2xl font-bold">Chưa thể bảo vệ bản nháp trên trình duyệt này</h1>
+      <p>Vui lòng cập nhật trình duyệt hoặc dùng trình duyệt khác trước khi nhập yêu cầu học, để tránh mất dữ liệu khi bấm Quay lại hoặc Tiến tới.</p>
+      <Link href="/requests" className="shared-button secondary">Yêu cầu học của tôi</Link>
+    </section>;
   }
 
   const focusSummary = () => {
@@ -215,14 +243,7 @@ function WizardBody() {
     });
   };
 
-  const handleLeaveAttempt = (href: string) => {
-    if (!isDirty || busy) {
-      router.push(href);
-      return;
-    }
-    setPendingLeaveHref(href);
-    setShowDiscardDialog(true);
-  };
+  const handleLeaveAttempt = leave.request;
 
   const handleStepNext = (event: React.FormEvent) => {
     event.preventDefault();
@@ -266,6 +287,9 @@ function WizardBody() {
     const slots = extractSelectedSlots(draft);
     const sessionsPerWeek =
       draft.scheduleType === "fixed" ? slots.length : Number(draft.sessionsPerWeek);
+    const version = operationVersion.current;
+    const accountId = profile?.id;
+    const stillCurrent = () => mounted.current && operationVersion.current === version && identity.current.id === accountId && identity.current.mode === "learner";
 
     setBusy(true);
     setSubmitError("");
@@ -291,10 +315,12 @@ function WizardBody() {
         student_notes: draft.studentNotes.trim(),
         schedule_slots: slots,
       });
+      if (!stillCurrent()) return;
       setDraft(createInitialWizardDraft());
       publicationKeyRef.current = createUuid();
-      router.push(`/requests?published=${encodeURIComponent(created.id)}`);
+      leave.allowNavigation(() => router.push(`/requests?published=${encodeURIComponent(created.id)}`));
     } catch (error) {
+      if (!stillCurrent()) return;
       if (error instanceof TuitionOutcomeUnknownError) {
         setOutcomeUnknownKey(error.publicationKey);
         setOutcomeMessage(error.message);
@@ -304,21 +330,25 @@ function WizardBody() {
         setSubmitError("Chưa đăng được yêu cầu học. Vui lòng thử lại.");
       }
     } finally {
-      setBusy(false);
+      if (stillCurrent()) setBusy(false);
     }
   };
 
   const handleCheckOutcome = async () => {
     if (!outcomeUnknownKey || checkingOutcome) return;
+    const version = operationVersion.current;
+    const accountId = profile?.id;
+    const stillCurrent = () => mounted.current && operationVersion.current === version && identity.current.id === accountId && identity.current.mode === "learner";
     setCheckingOutcome(true);
     setSubmitError("");
     try {
       const existing = await reconcileRequestByPublicationKey(outcomeUnknownKey);
+      if (!stillCurrent()) return;
       if (existing) {
         setDraft(createInitialWizardDraft());
         publicationKeyRef.current = createUuid();
         setOutcomeUnknownKey(null);
-        router.push(`/requests?published=${encodeURIComponent(existing.id)}`);
+        leave.allowNavigation(() => router.push(`/requests?published=${encodeURIComponent(existing.id)}`));
         return;
       }
       // Confirmed absent in backend: unlock retry using the exact same publicationKeyRef.
@@ -326,13 +356,14 @@ function WizardBody() {
       setOutcomeMessage("");
       setSubmitError("Chưa ghi nhận yêu cầu trên máy chủ. Bạn có thể bấm 'Đăng lên bảng tin' để thử lại.");
     } catch (error) {
+      if (!stillCurrent()) return;
       setSubmitError(
         error instanceof Error
           ? error.message
           : "Kết quả vẫn chưa xác định. Vui lòng thử kiểm tra lại sau giây lát.",
       );
     } finally {
-      setCheckingOutcome(false);
+      if (stillCurrent()) setCheckingOutcome(false);
     }
   };
 
@@ -1112,26 +1143,24 @@ function WizardBody() {
         </div>
       </form>
 
-      {showDiscardDialog && (
-        <Dialog title="Bỏ thay đổi đang nhập?" onClose={() => setShowDiscardDialog(false)}>
+      {leave.error && !leave.open && <p role="alert" className="text-sm text-rose-800">{leave.error}</p>}
+      {leave.open && (
+        <Dialog title="Bỏ thay đổi đang nhập?" onClose={leave.cancel}>
+          {leave.error && <p role="alert" className="text-sm text-rose-800 mb-4">{leave.error}</p>}
           <p className="text-sm text-muted mb-5">
             Bản nháp hiện tại chỉ lưu tạm trong bộ nhớ phiên biểu mẫu. Nếu rời khỏi đây, toàn bộ dữ liệu chưa đăng sẽ bị xóa.
           </p>
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
-              onClick={() => setShowDiscardDialog(false)}
+              onClick={leave.cancel}
               className="shared-button flex-1"
             >
               Tiếp tục chỉnh sửa
             </button>
             <button
               type="button"
-              onClick={() => {
-                setShowDiscardDialog(false);
-                setDraft(createInitialWizardDraft());
-                router.push(pendingLeaveHref);
-              }}
+              onClick={leave.confirm}
               className="shared-button secondary flex-1"
             >
               Bỏ thay đổi

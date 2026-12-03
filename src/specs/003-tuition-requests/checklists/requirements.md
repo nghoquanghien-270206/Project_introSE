@@ -1,7 +1,7 @@
 # Specification Quality Checklist: Tuition Request, Tutor Search & Class Applications
 
-**Purpose**: Validate specification completeness and quality before proceeding to planning  
-**Created**: 2026-11-29  
+**Purpose**: Validate specification completeness and quality before proceeding to planning
+**Created**: 2026-11-29
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -31,7 +31,6 @@
 
 ## Notes
 
-- **Clarification Status (`2026-12-02` Scope Finalized)**: `0` `[NEEDS CLARIFICATION]` markers remain in [spec.md](../spec.md). Confirmed billing & application rules keep per-session creation (`Học phí/buổi`, `Q1: B` uniform duration, `Q2: B` 4-week estimate, `Q3: A` strict unit preservation without silent conversion) and Anh Võ's `F6` rule: Tutor application `proposed_rate_unit` MUST match the target class's stored unit (`'hour'` for legacy `'hour'` classes, `'session'` for `'session'` classes). Per the **2026-12-02 finalized decision** (superseding `F1`), filtering/sorting by Tutor pricing is **dropped** from `UC-12`/`UC-13` and rate/duration fields are **not** restored into `public.public_tutors` (aligned with `20261130100000`).
-- **Pending Owner Deliverables (Not Completed)**:
-  - **Constitution Sync (Separate PR)**: Conflict with `constitution.md` (`v1.0.0`, Principles II & V) requires a separate PR reviewed per team governance (`>= 3/4` vote).
-  - **DB Hardening, Preview & Test Protocol (Hiển)**: Awaits Hiển's separate additive migration PR (checking `publish_tuition_request` fallback + column default `'session'`, uniform `fixed` duration, and `F6` rate-unit parity while preserving historical `'hour'` data), preview FE/BE URLs at PR #84 `HEAD`, and agreed test accounts (1 email-verified Learner + 2 verified Tutors; `[TEST-PR84]` prefix).
+- Functional scope is clarified: non-rate Tutor discovery, per-session requests with uniform duration, exact legacy units, and guarded same-tab/browser-history exits.
+- Passing specification checks do not mean implementation or governance is complete. T001 remains the unresolved constitution conflict; T009, T031 and T049–T050 retain their database, navigation-integration and live-verification gaps.
+- The planned navigation correction requires new local regression evidence. Existing tests and fixture images do not establish the new Back/Forward behavior.
