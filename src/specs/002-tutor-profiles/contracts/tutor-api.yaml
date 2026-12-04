@@ -1,0 +1,988 @@
+openapi: 3.1.0
+info:
+  title: TutorBridge — Tutor Onboarding, Verification & Schedule API
+  version: 1.0.0
+  description: >
+    REST contract for feature 002-tutor-profiles (UC-07, UC-07.1, UC-08, UC-09, UC-09.1, UC-10, UC-11).
+    Backed by merged X1 Supabase tables, views, private storage bucket, and SECURITY DEFINER Admin RPCs.
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI development server
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApplicantGroup:
+      type: string
+      enum: [student, professional]
+    GenderOption:
+      type: string
+      enum: [male, female, other, prefer_not_to_say]
+      nullable: true
+    TeachingFormat:
+      type: string
+      enum: [online, in_person]
+    GradeLevel:
+      type: string
+      enum:
+        - grade_1
+        - grade_2
+        - grade_3
+        - grade_4
+        - grade_5
+        - grade_6
+        - grade_7
+        - grade_8
+        - grade_9
+        - grade_10
+        - grade_11
+        - grade_12
+        - university
+        - other
+    CredentialCategory:
+      type: string
+      enum:
+        - cccd_front
+        - cccd_back
+        - student_card
+        - enrollment_cert
+        - transcript
+        - academic_material
+        - degree_cert
+        - employment_proof
+        - experience_proof
+        - new_subject_proof
+    ReviewStatus:
+      type: string
+      enum: [pending, approved, rejected]
+
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            field_errors:
+              type: object
+              additionalProperties:
+                type: string
+
+    StagedCredentialInput:
+      type: object
+      required: [category, file_name, mime_type, file_size_bytes, storage_path]
+      properties:
+        category:
+          $ref: '#/components/schemas/CredentialCategory'
+        target_subjects:
+          type: array
+          items:
+            type: string
+          default: []
+        file_name:
+          type: string
+        mime_type:
+          type: string
+          enum: [application/pdf, image/png, image/jpeg]
+        file_size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        checksum_sha256:
+          type: string
+          nullable: true
+        storage_path:
+          type: string
+        upload_operation_id:
+          type: string
+          format: uuid
+          nullable: true
+
+    CredentialMetadata:
+      allOf:
+        - $ref: '#/components/schemas/StagedCredentialInput'
+        - type: object
+          required: [id, is_active, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            is_active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+
+    PublicTutorSummary:
+      type: object
+      required:
+        - profile_id
+        - account_id
+        - display_name
+        - approved_applicant_group
+        - approved_institution
+        - teaching_formats
+        - teaching_areas
+        - approved_subjects
+        - approved_grade_levels
+        - approved_bio
+        - approved_teaching_methods
+        - approved_strengths
+        - approved_has_experience
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+        approved_applicant_group:
+          $ref: '#/components/schemas/ApplicantGroup'
+        approved_gender:
+          $ref: '#/components/schemas/GenderOption'
+        approved_institution:
+          type: string
+        approved_academic_details:
+          type: string
+        teaching_formats:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeachingFormat'
+        teaching_areas:
+          type: array
+          items:
+            type: string
+        approved_subjects:
+          type: array
+          items:
+            type: string
+        approved_grade_levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/GradeLevel'
+        approved_bio:
+          type: string
+        approved_teaching_methods:
+          type: string
+        approved_strengths:
+          type: string
+        approved_has_experience:
+          type: boolean
+        approved_experience_workplace:
+          type: string
+          nullable: true
+        approved_experience_period:
+          type: string
+          nullable: true
+        approved_experience_summary:
+          type: string
+          nullable: true
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    SubmitApplicationRequest:
+      type: object
+      required:
+        - client_submission_id
+        - declared_full_name
+        - application_phone
+        - application_email
+        - applicant_group
+        - institution
+        - academic_details
+        - proposed_subjects
+        - proposed_grade_levels
+        - teaching_formats
+        - teaching_areas
+        - bio
+        - teaching_methods
+        - has_experience
+        - credentials
+      properties:
+        client_submission_id:
+          type: string
+          format: uuid
+        declared_full_name:
+          type: string
+          minLength: 2
+        application_phone:
+          type: string
+          minLength: 8
+        application_email:
+          type: string
+          format: email
+        gender:
+          $ref: '#/components/schemas/GenderOption'
+        applicant_group:
+          $ref: '#/components/schemas/ApplicantGroup'
+        institution:
+          type: string
+          minLength: 2
+        academic_details:
+          type: string
+          minLength: 2
+        proposed_subjects:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        proposed_grade_levels:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GradeLevel'
+        teaching_formats:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TeachingFormat'
+        teaching_areas:
+          type: array
+          items:
+            type: string
+        bio:
+          type: string
+          minLength: 10
+        teaching_methods:
+          type: string
+          minLength: 10
+        strengths:
+          type: string
+          default: ""
+        has_experience:
+          type: boolean
+        experience_workplace:
+          type: string
+          nullable: true
+        experience_period:
+          type: string
+          nullable: true
+        experience_summary:
+          type: string
+          nullable: true
+        credentials:
+          type: array
+          minItems: 3
+          maxItems: 15
+          items:
+            $ref: '#/components/schemas/StagedCredentialInput'
+
+    ProfileSaveRequest:
+      type: object
+      required: [operation_id]
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        immediate_changes:
+          type: object
+          nullable: true
+          properties:
+            is_public:
+              type: boolean
+            teaching_formats:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/TeachingFormat'
+            teaching_areas:
+              type: array
+              items:
+                type: string
+            draft_teaching_areas:
+              type: array
+              items:
+                type: string
+        reviewed_changes:
+          type: object
+          nullable: true
+          properties:
+            revision_kind:
+              type: string
+              enum: [profile_update, credential_update, combined]
+            proposed_applicant_group:
+              $ref: '#/components/schemas/ApplicantGroup'
+            proposed_declared_full_name:
+              type: string
+              nullable: true
+            proposed_gender:
+              $ref: '#/components/schemas/GenderOption'
+            proposed_institution:
+              type: string
+              nullable: true
+            proposed_academic_details:
+              type: string
+              nullable: true
+            proposed_subjects:
+              type: array
+              minItems: 1
+              items:
+                type: string
+            proposed_grade_levels:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/GradeLevel'
+            proposed_bio:
+              type: string
+            proposed_teaching_methods:
+              type: string
+            proposed_strengths:
+              type: string
+              default: ""
+            proposed_has_experience:
+              type: boolean
+            proposed_experience_workplace:
+              type: string
+              nullable: true
+            proposed_experience_period:
+              type: string
+              nullable: true
+            proposed_experience_summary:
+              type: string
+              nullable: true
+        new_credentials:
+          type: array
+          maxItems: 15
+          default: []
+          items:
+            $ref: '#/components/schemas/StagedCredentialInput'
+
+    AdminApproveRequest:
+      type: object
+      required: [review_version, decision_operation_id]
+      properties:
+        review_version:
+          type: integer
+          minimum: 1
+        decision_operation_id:
+          type: string
+          format: uuid
+
+    AdminRejectRequest:
+      type: object
+      required: [review_version, decision_operation_id, rejection_feedback]
+      properties:
+        review_version:
+          type: integer
+          minimum: 1
+        decision_operation_id:
+          type: string
+          format: uuid
+        rejection_feedback:
+          type: string
+          minLength: 1
+
+    ScheduleSlotSegment:
+      type: object
+      required: [start_time, end_time, kind, conflicting_classes]
+      properties:
+        start_time:
+          type: string
+          example: "19:00"
+        end_time:
+          type: string
+          example: "20:00"
+        kind:
+          type: string
+          enum: [free, conflict]
+        conflicting_classes:
+          type: array
+          items:
+            type: string
+
+    TutorScheduleResponse:
+      type: object
+      required: [timezone, week_start, week_end, monitoring_filter, lessons, unresolved_classes, availability_overlays]
+      properties:
+        timezone:
+          type: string
+          example: Asia/Ho_Chi_Minh
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+        monitoring_filter:
+          type: string
+          enum: [monitoring, ended]
+        lessons:
+          type: array
+          items:
+            type: object
+            required:
+              - entry_id
+              - engagement_id
+              - date
+              - start_time
+              - end_time
+              - class_title
+              - lesson_type
+              - status
+              - overlap_warnings
+            properties:
+              entry_id:
+                type: string
+              engagement_id:
+                type: string
+                format: uuid
+              date:
+                type: string
+                format: date
+              start_time:
+                type: string
+              end_time:
+                type: string
+              class_title:
+                type: string
+              subject:
+                type: string
+              grade:
+                type: string
+              learner_display_name:
+                type: string
+              learning_mode:
+                $ref: '#/components/schemas/TeachingFormat'
+              schedule_type:
+                type: string
+              payment_plan:
+                type: string
+                nullable: true
+              commission_rate:
+                type: number
+                nullable: true
+              monitoring_start_date:
+                type: string
+                format: date
+                nullable: true
+              monitoring_end_date:
+                type: string
+                format: date
+                nullable: true
+              monitoring_status:
+                type: string
+                enum: [monitoring, ended]
+              lesson_type:
+                type: string
+                enum: [trial, official, unknown]
+              status:
+                type: string
+                enum: [recorded, cancelled]
+              overlap_warnings:
+                type: array
+                items:
+                  type: object
+                  required: [start_time, end_time, conflicting_class_title]
+                  properties:
+                    start_time:
+                      type: string
+                    end_time:
+                      type: string
+                    conflicting_class_title:
+                      type: string
+        unresolved_classes:
+          type: array
+          items:
+            type: object
+            required: [engagement_id, class_title, subject, grade, learner_display_name, request_availability_slots]
+            properties:
+              engagement_id:
+                type: string
+                format: uuid
+              class_title:
+                type: string
+              subject:
+                type: string
+              grade:
+                type: string
+              learner_display_name:
+                type: string
+              request_availability_slots:
+                type: array
+                items:
+                  type: object
+                  required: [day_of_week, start_time, end_time]
+                  properties:
+                    day_of_week:
+                      type: string
+                    start_time:
+                      type: string
+                    end_time:
+                      type: string
+        availability_overlays:
+          type: array
+          items:
+            type: object
+            required: [engagement_id, date, start_time, end_time, segments]
+            properties:
+              engagement_id:
+                type: string
+                format: uuid
+              date:
+                type: string
+                format: date
+              start_time:
+                type: string
+              end_time:
+                type: string
+              segments:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleSlotSegment'
+        reportable_classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportableClassItem'
+
+    ReportableClassItem:
+      type: object
+      required:
+        - engagement_id
+        - class_title
+        - subject
+        - grade
+        - learner_display_name
+        - schedule_type
+        - contact_released_at
+      properties:
+        engagement_id:
+          type: string
+          format: uuid
+        class_title:
+          type: string
+        subject:
+          type: string
+        grade:
+          type: string
+        learner_display_name:
+          type: string
+        payment_plan:
+          type: string
+          nullable: true
+        commission_rate:
+          type: number
+          nullable: true
+        schedule_type:
+          type: string
+        contact_released_at:
+          type: string
+          format: date-time
+
+paths:
+  /api/tutors:
+    get:
+      summary: List published verified tutors (UC-10 public discovery)
+      security: []
+      parameters:
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: grade_level
+          schema: { $ref: '#/components/schemas/GradeLevel' }
+        - in: query
+          name: teaching_format
+          schema: { $ref: '#/components/schemas/TeachingFormat' }
+        - in: query
+          name: teaching_area
+          schema: { type: string }
+        - in: query
+          name: gender
+          description: Filter verified tutors by approved public gender (`male`, `female`, or `other`).
+          schema:
+            type: string
+            enum: [male, female, other]
+        - in: query
+          name: q
+          description: Case-insensitive keyword search across display_name, approved_institution, and approved_bio.
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Published verified tutors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PublicTutorSummary' }
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+
+  /api/tutors/{profile_id}:
+    get:
+      summary: Get single published verified tutor detail (UC-10 public)
+      security: []
+      parameters:
+        - in: path
+          name: profile_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Public verified tutor profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicTutorSummary' }
+        '404':
+          description: Tutor profile not found or not public
+
+  /api/tutors/credentials/upload:
+    post:
+      summary: Validate & upload a private verification file (UC-07.1 / UC-10)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, category, upload_operation_id]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                category:
+                  $ref: '#/components/schemas/CredentialCategory'
+                upload_operation_id:
+                  type: string
+                  format: uuid
+                target_subjects:
+                  type: string
+                  description: Optional JSON array of subject strings for new_subject_proof
+      responses:
+        '201':
+          description: File validated and stored privately in tutor-credentials
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StagedCredentialInput' }
+        '413':
+          description: Exceeds 10 MB limit
+        '415':
+          description: Unsupported or corrupted file
+        '429':
+          description: Per-user upload rate limit exceeded
+
+  /api/tutors/credentials/{credential_id}/signed-url:
+    post:
+      summary: Issue short-lived signed URL for owner or Admin preview
+      parameters:
+        - in: path
+          name: credential_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Signed preview URL (120s TTL)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [signed_url, expires_in_seconds, file_name, mime_type]
+                properties:
+                  signed_url: { type: string }
+                  expires_in_seconds: { type: integer }
+                  file_name: { type: string }
+                  mime_type: { type: string }
+        '403':
+          description: Unauthorized access to private credential
+
+  /api/tutors/credentials/{credential_id}/deactivate:
+    patch:
+      summary: Deactivate an owned credential on a pending application/revision (X2 policy)
+      parameters:
+        - in: path
+          name: credential_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Credential marked inactive
+        '403':
+          description: Not owner or parent record is not pending
+
+  /api/tutors/applications:
+    post:
+      summary: Submit 5-step tutor application with categorized credentials (UC-07)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitApplicationRequest' }
+      responses:
+        '201':
+          description: Pending application recorded
+        '409':
+          description: Pending application already exists
+        '422':
+          description: Validation error (missing required categories or invalid fields)
+
+  /api/tutors/verification-status:
+    get:
+      summary: Get owner's current verification and separate update revision status (UC-08)
+      responses:
+        '200':
+          description: Separate current_verification and update_revision state with receipts
+
+  /api/tutors/operations/{operation_id}:
+    get:
+      summary: Reconcile uncertain submission/save/supplement/decision outcome (UC-07 3c / UC-09 3d / UC-10 3c)
+      parameters:
+        - in: path
+          name: operation_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Operation state (`recorded` or `not_found`)
+        '503':
+          description: Reconciliation lookup unavailable (RECONCILIATION_UNAVAILABLE)
+
+  /api/tutors/me/profile:
+    get:
+      summary: Read verified tutor's effective profile and any active pending revision (UC-10)
+      responses:
+        '200':
+          description: Effective profile + pending revision snapshot + retained evidence
+        '403':
+          description: Not a verified tutor
+
+  /api/tutors/me/profile/save:
+    post:
+      summary: Execute atomic immediate, reviewed, or mixed profile save (UC-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileSaveRequest' }
+      responses:
+        '200':
+          description: Saved immediate fields and/or upserted pending revision
+        '403':
+          description: Requires verified tutor in Tutor Mode
+        '422':
+          description: Validation error
+
+  /api/tutors/me/revisions/current/credentials:
+    post:
+      summary: Supplement private credentials onto current pending revision (UC-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upload_operation_id, credentials]
+              properties:
+                upload_operation_id:
+                  type: string
+                  format: uuid
+                credentials:
+                  type: array
+                  minItems: 1
+                  maxItems: 15
+                  items: { $ref: '#/components/schemas/StagedCredentialInput' }
+      responses:
+        '200':
+          description: Evidence attached and review_version incremented
+        '404':
+          description: No active pending revision
+
+  /api/tutors/me/schedule:
+    get:
+      summary: Read-only tutor schedule & minute-level overlap comparison (UC-11)
+      parameters:
+        - in: query
+          name: week_start
+          schema: { type: string, format: date }
+        - in: query
+          name: monitoring_filter
+          schema: { type: string, enum: [monitoring, ended], default: monitoring }
+        - in: query
+          name: compare_engagement_id
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Schedule projection in Asia/Ho_Chi_Minh (UTC+7)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorScheduleResponse' }
+        '403':
+          description: Requires verified tutor in Tutor Mode
+
+  /api/tutors/admin/queue:
+    get:
+      summary: Admin verification queue separating initial applications and profile revisions (UC-09)
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, approved, rejected, all], default: pending }
+        - in: query
+          name: kind
+          schema: { type: string, enum: [all, initial, revision], default: all }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Separated initial application and profile revision queues with pagination totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [initial_applications, profile_revisions]
+                properties:
+                  initial_applications:
+                    type: array
+                    items: { type: object }
+                  profile_revisions:
+                    type: array
+                    items: { type: object }
+                  initial_total:
+                    type: integer
+                  revision_total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+        '403':
+          description: Admin privileges required
+
+  /api/tutors/admin/applications/{application_id}:
+    get:
+      summary: Admin view of private initial application and categorized credentials (UC-09)
+      parameters:
+        - in: path
+          name: application_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Full private application + credentials
+
+  /api/tutors/admin/applications/{application_id}/approve:
+    post:
+      summary: Atomically approve pending initial tutor application (UC-09)
+      parameters:
+        - in: path
+          name: application_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminApproveRequest' }
+      responses:
+        '200':
+          description: Approved; Verified Tutor status granted
+        '409':
+          description: Stale review_version or already decided
+
+  /api/tutors/admin/applications/{application_id}/reject:
+    post:
+      summary: Reject pending initial tutor application with mandatory feedback (UC-09.1)
+      parameters:
+        - in: path
+          name: application_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminRejectRequest' }
+      responses:
+        '200':
+          description: Rejected with feedback recorded
+        '409':
+          description: Stale review_version or already decided
+        '422':
+          description: Blank rejection feedback
+
+  /api/tutors/admin/revisions/{revision_id}:
+    get:
+      summary: Admin side-by-side comparison of pending profile revision vs approved profile (UC-09)
+      parameters:
+        - in: path
+          name: revision_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Revision diff + approved baseline + categorized credentials
+
+  /api/tutors/admin/revisions/{revision_id}/approve:
+    post:
+      summary: Atomically approve pending profile revision preserving immediate fields (UC-09)
+      parameters:
+        - in: path
+          name: revision_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminApproveRequest' }
+      responses:
+        '200':
+          description: Revision approved and reviewed fields published
+        '409':
+          description: Stale review_version or already decided
+
+  /api/tutors/admin/revisions/{revision_id}/reject:
+    post:
+      summary: Reject pending profile revision with mandatory feedback (UC-09.1)
+      parameters:
+        - in: path
+          name: revision_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminRejectRequest' }
+      responses:
+        '200':
+          description: Revision rejected; approved public profile preserved
+        '409':
+          description: Stale review_version or already decided
+        '422':
+          description: Blank rejection feedback

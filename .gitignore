@@ -24,3 +24,6 @@ build_finetuned.js
 build_pa2_pdfs.js
 build_pa3_pdfs.js
 *.log
+
+# Local browser QA screenshots
+.qa-screenshots/

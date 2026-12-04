@@ -1,0 +1,336 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
+import { formatVnDate } from "@/lib/formatters";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Stepper } from "@/components/ui/Stepper";
+import { ErrorSummary, type ValidationErrorItem } from "@/components/ui/ErrorSummary";
+import { PrivateEvidenceUploader, type UploadedEvidenceFile } from "@/components/support/PrivateEvidenceUploader";
+import { useToast } from "@/components/ui/ToastHost";
+
+const CATEGORIES = [
+  { value: "insurance", label: "Hoàn phí bảo hiểm 30 ngày" },
+  { value: "deposit", label: "Hoàn cọc do phía người học" },
+  { value: "trial_dispute", label: "Không tiếp tục dạy / sự cố buổi đầu" },
+  { value: "payment", label: "Hỗ trợ đối soát giao dịch / thanh toán" },
+  { value: "general", label: "Hỗ trợ chung" },
+] as const;
+
+export function TicketFormStepper({
+  initialEngagementId = "",
+  initialCategory = "general",
+  claimKind = "in_coverage",
+  declaredStartDate = "",
+  stopDate = "",
+  sessionsTaught = 0,
+}: {
+  initialEngagementId?: string;
+  initialCategory?: string;
+  claimKind?: string;
+  declaredStartDate?: string;
+  stopDate?: string;
+  sessionsTaught?: number;
+}) {
+  const { pushToast } = useToast();
+  const validCat = CATEGORIES.some((c) => c.value === initialCategory) ? initialCategory : "general";
+
+  const [stepIndex, setStepIndex] = useState(0);
+  const [engagementId, setEngagementId] = useState(initialEngagementId);
+  const [category, setCategory] = useState(validCat);
+  const [description, setDescription] = useState("");
+  const [files, setFiles] = useState<UploadedEvidenceFile[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationErrorItem[]>([]);
+  const [focusTrigger, setFocusTrigger] = useState(0);
+  const [discardOpen, setDiscardOpen] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  const [checkingLookup, setCheckingLookup] = useState(false);
+  const [savedTicketId, setSavedTicketId] = useState<string | null>(null);
+  const [opId] = useState(() => createOperationId());
+
+  const validateStep1 = (): ValidationErrorItem[] => {
+    const errs: ValidationErrorItem[] = [];
+    if (!engagementId.trim()) {
+      errs.push({ fieldId: "ticket-engagement", message: "Vui lòng chọn hoặc nhập mã lớp học liên quan." });
+    }
+    if (!description.trim()) {
+      errs.push({ fieldId: "ticket-description", message: "Vui lòng mô tả rõ lý do và sự việc." });
+    }
+    return errs;
+  };
+
+  const handleGoToReview = () => {
+    const errs = validateStep1();
+    setValidationErrors(errs);
+    if (errs.length > 0) {
+      setFocusTrigger((x) => x + 1);
+      return;
+    }
+    setStepIndex(1);
+  };
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    setOutcomeUnknown(false);
+    setValidationErrors([]);
+    try {
+      const evidencePaths = files.map((f) => f.storagePath);
+      if (category === "insurance") {
+        const res = await apiFetch<{ ticket_id: string }>(`/api/transactions/${engagementId}/insurance/claim`, {
+          method: "POST",
+          body: {
+            operation_id: opId,
+            claim_kind: claimKind === "pre_start" ? "pre_start" : "in_coverage",
+            reason: description.trim(),
+            declared_start_date: claimKind === "pre_start" ? undefined : declaredStartDate || undefined,
+            stop_date: claimKind === "pre_start" ? undefined : stopDate || undefined,
+            sessions_taught: claimKind === "pre_start" ? 0 : sessionsTaught,
+            evidence_paths: evidencePaths,
+          },
+        });
+        setSavedTicketId(res.ticket_id);
+      } else {
+        const res = await apiFetch<{ ticket_id: string }>("/api/support/tickets", {
+          method: "POST",
+          body: {
+            operation_id: opId,
+            engagement_id: engagementId.trim(),
+            category,
+            description: description.trim(),
+            evidence_paths: evidencePaths,
+          },
+        });
+        setSavedTicketId(res.ticket_id);
+      }
+      pushToast("Đã gửi yêu cầu hỗ trợ thành công.", "success");
+      setStepIndex(2);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.kind === "outcome_unknown") {
+        setOutcomeUnknown(true);
+      } else if (err instanceof ApiClientError && err.kind === "conflict" && err.existingId) {
+        setSavedTicketId(err.existingId);
+        setStepIndex(2);
+      } else {
+        setValidationErrors([
+          {
+            fieldId: "ticket-description",
+            message: err instanceof Error ? err.message : "Không thể gửi yêu cầu hỗ trợ.",
+          },
+        ]);
+        setStepIndex(0);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const checkSubmissionStatus = async () => {
+    setCheckingLookup(true);
+    try {
+      const res = await apiFetch<{ found: boolean; ticket?: { id: string } }>(
+        `/api/support/tickets/lookup?operation_id=${encodeURIComponent(opId)}`,
+      );
+      if (res.found && res.ticket) {
+        setSavedTicketId(res.ticket.id);
+        setOutcomeUnknown(false);
+        setStepIndex(2);
+        pushToast("Hệ thống xác nhận yêu cầu của bạn đã được lưu trước đó.", "success");
+      } else {
+        setOutcomeUnknown(false);
+        pushToast("Chưa ghi nhận yêu cầu trên máy chủ. Bạn có thể bấm Gửi yêu cầu lại.", "info");
+      }
+    } catch {
+      pushToast("Chưa thể kiểm tra trạng thái lúc này; vui lòng thử lại sau.", "error");
+    } finally {
+      setCheckingLookup(false);
+    }
+  };
+
+  return (
+    <div className="py-8 form-shell space-y-6">
+      <div className="space-y-1">
+        <Link href="/bookings" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Quay lại Lịch học
+        </Link>
+        <h1 className="text-2xl font-bold text-[var(--ink)]">Gửi yêu cầu hỗ trợ và hoàn tiền</h1>
+      </div>
+
+      <Stepper
+        steps={[
+          { key: "info", label: "Thông tin" },
+          { key: "review", label: "Kiểm tra" },
+          { key: "done", label: "Đã gửi" },
+        ]}
+        currentIndex={stepIndex}
+      />
+
+      {stepIndex === 0 ? (
+        <Card className="space-y-5 tb-panel-enter">
+          <ErrorSummary errors={validationErrors} focusTrigger={focusTrigger} />
+
+          <div className="space-y-1.5">
+            <label htmlFor="ticket-engagement" className="block text-[14px] font-bold">
+              Mã lớp học liên quan <span className="text-[var(--error)]">*</span>
+            </label>
+            <input
+              id="ticket-engagement"
+              type="text"
+              value={engagementId}
+              onChange={(e) => setEngagementId(e.target.value)}
+              placeholder="Dán mã lớp học (UUID)"
+              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] px-3.5 text-[15px]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ticket-category" className="block text-[14px] font-bold">
+              Loại yêu cầu <span className="text-[var(--error)]">*</span>
+            </label>
+            <select
+              id="ticket-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[15px] font-bold"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 flex items-start gap-2.5 text-[14px]">
+            <Info className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              {category === "deposit"
+                ? "Hoàn cọc do phía người học cần minh chứng hoặc xác minh liên hệ từ quản trị viên trước khi duyệt. Nếu chưa có tệp ngay, bạn vẫn có thể gửi để được hướng dẫn bổ sung."
+                : "Minh chứng không bắt buộc cho yêu cầu bảo hiểm thông thường, từ chối tiếp tục hoặc hỗ trợ chung."}
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ticket-description" className="block text-[14px] font-bold">
+              Nội dung chi tiết / Lý do <span className="text-[var(--error)]">*</span>
+            </label>
+            <textarea
+              id="ticket-description"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Mô tả rõ sự việc, thời điểm phát sinh và đề xuất xử lý…"
+              className="w-full rounded-[var(--radius-control)] border border-[var(--line)] p-3.5 text-[15px]"
+            />
+          </div>
+
+          <PrivateEvidenceUploader files={files} onChange={setFiles} />
+
+          <div className="flex flex-wrap justify-between gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setDiscardOpen(true)}>
+              Hủy bỏ
+            </Button>
+            <Button onClick={handleGoToReview}>Kiểm tra yêu cầu</Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {stepIndex === 1 ? (
+        <Card className="space-y-4 tb-panel-enter">
+          <h2 className="text-lg font-bold text-[var(--ink)]">Kiểm tra yêu cầu trước khi gửi</h2>
+          <dl className="space-y-2 text-[14px]">
+            <div>
+              <dt className="text-[var(--muted)]">Loại yêu cầu</dt>
+              <dd className="font-bold">{CATEGORIES.find((c) => c.value === category)?.label}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--muted)]">Nội dung</dt>
+              <dd className="whitespace-pre-wrap text-[var(--ink)]">{description}</dd>
+            </div>
+            {category === "insurance" ? (
+              <div>
+                <dt className="text-[var(--muted)]">Thông tin bảo hiểm đính kèm</dt>
+                <dd className="font-bold">
+                  {claimKind === "pre_start"
+                    ? "Hủy trước buổi đầu tiên (0 buổi đã dạy)"
+                    : `Bắt đầu ${formatVnDate(declaredStartDate)} · Dừng lớp ${formatVnDate(stopDate)} · ${sessionsTaught} buổi đã dạy`}
+                </dd>
+              </div>
+            ) : null}
+            <div>
+              <dt className="text-[var(--muted)]">Minh chứng riêng tư</dt>
+              <dd className="font-bold">{files.length > 0 ? `${files.length} tệp đính kèm` : "Không đính kèm tệp"}</dd>
+            </div>
+          </dl>
+
+          {outcomeUnknown ? (
+            <Card className="border-[var(--warning-line)] bg-[var(--warning-bg)] space-y-3 tb-alert-reveal">
+              <p className="text-[15px] font-bold text-[var(--ink)]">Chưa xác định được kết quả gửi</p>
+              <p className="text-[14px] text-[var(--ink)]">
+                Kết nối bị gián đoạn khi đang gửi. Hãy kiểm tra trạng thái trước để tránh tạo trùng yêu cầu.
+              </p>
+              <Button variant="secondary" loading={checkingLookup} loadingText="Đang kiểm tra…" onClick={() => void checkSubmissionStatus()}>
+                Kiểm tra trạng thái
+              </Button>
+            </Card>
+          ) : null}
+
+          <div className="flex flex-wrap justify-between gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setStepIndex(0)} disabled={submitting}>
+              Chỉnh sửa
+            </Button>
+            <Button loading={submitting} loadingText="Đang gửi…" disabled={outcomeUnknown} onClick={() => void handleSubmit()}>
+              Gửi yêu cầu
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {stepIndex === 2 ? (
+        <Card className="border-[var(--success-line)] bg-[var(--success-bg)] space-y-4 tb-panel-enter">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="h-6 w-6 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-[var(--success)]">Đã tiếp nhận yêu cầu hỗ trợ</h2>
+              <p className="text-[14px] text-[var(--ink)]">
+                Trạng thái hiện tại: <strong>Chờ thẩm định</strong> · Người xử lý tiếp theo: <strong>Quản trị viên xem xét</strong>.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {savedTicketId ? (
+              <Link className="shared-button" href={`/support/tickets/${savedTicketId}`}>
+                Xem chi tiết yêu cầu
+              </Link>
+            ) : null}
+            <Link className="shared-button secondary" href="/bookings">
+              Về Lịch học
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
+      {discardOpen ? (
+        <Dialog title="Hủy bỏ soạn yêu cầu?" onClose={() => setDiscardOpen(false)}>
+          <div className="space-y-4">
+            <p className="text-[15px]">Thông tin đang nhập sẽ không được lưu nếu bạn rời khỏi trang.</p>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setDiscardOpen(false)}>
+                Tiếp tục soạn
+              </Button>
+              <Link className="shared-button" href="/bookings">
+                Xác nhận hủy
+              </Link>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}

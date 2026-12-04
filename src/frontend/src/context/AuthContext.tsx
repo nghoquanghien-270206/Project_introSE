@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { bumpApiSessionGeneration } from "@/lib/apiClient";
 import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = Boolean(profile?.is_admin);
 
   const fetchProfile = useCallback(async (sessionUser: any, token: string) => {
-    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; accountId.current = sessionUser.id; }
+    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; bumpApiSessionGeneration(); accountId.current = sessionUser.id; }
     const generation = sessionGeneration.current;
     try {
       const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
@@ -240,7 +241,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(session.user);
         await fetchProfile(session.user, session.access_token);
       } else {
-        sessionGeneration.current++;
+        sessionGeneration.current++; bumpApiSessionGeneration();
         accountId.current = null;
         setUser(null);
         setProfile(null);
@@ -469,7 +470,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return session;
         },
         apiBaseUrl: getApiBaseUrl(),
-        fetchImpl: fetch,
+        fetchImpl: (...args) => fetch(...args),
         uploadAvatar: async (profileId, dataUrl) => {
           try {
             const blob = dataUrlToBlob(dataUrl);
@@ -560,7 +561,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return session;
         },
         apiBaseUrl: getApiBaseUrl(),
-        fetchImpl: fetch,
+        fetchImpl: (...args) => fetch(...args),
+        fallbackUpdateRole: async (profileId, targetMode) => {
+          const { data, error } = await supabase
+            .from("profiles")
+            .update({ active_role: targetMode })
+            .eq("id", profileId)
+            .select("id,display_name,contact_phone,avatar_url,is_parent,is_tutor,is_admin,active_role")
+            .single();
+          if (error || !data) {
+            return { error: error || { message: "Update failed" } };
+          }
+          return {
+            profile: {
+              id: data.id,
+              email: profile.email,
+              display_name: data.display_name || profile.display_name,
+              contact_phone: data.contact_phone || "",
+              avatar_url: data.avatar_url || "",
+              is_parent: data.is_parent ?? true,
+              is_tutor: data.is_tutor ?? false,
+              is_admin: data.is_admin ?? false,
+              active_role: data.active_role || targetMode,
+            },
+            error: null,
+          };
+        },
         onForbiddenRefresh: () => {
           void refreshProfile();
         },
@@ -615,7 +641,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } finally {
-      sessionGeneration.current++;
+      sessionGeneration.current++; bumpApiSessionGeneration();
       accountId.current = null;
       setUser(null);
       setProfile(null);

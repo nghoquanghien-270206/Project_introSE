@@ -149,7 +149,8 @@ async function trySyncProfileAfterUncertainOutcome(
   }
 
   try {
-    const meResponse = await params.fetchImpl(`${params.apiBaseUrl}/api/auth/me`, {
+    const fetchFn = params.fetchImpl;
+    const meResponse = await fetchFn(`${params.apiBaseUrl}/api/auth/me`, {
       headers: {
         Authorization: `Bearer ${sessionCheck.accessToken}`,
       },
@@ -273,7 +274,8 @@ export async function executeProfileUpdate(
   }
 
   try {
-    const response = await params.fetchImpl(`${params.apiBaseUrl}/api/account/profile`, {
+    const fetchFn = params.fetchImpl;
+    const response = await fetchFn(`${params.apiBaseUrl}/api/account/profile`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${activeToken}`,
@@ -375,6 +377,13 @@ export interface ExecuteRoleSwitchParams {
   getSession: () => Promise<AccountSessionSnapshot | null>;
   apiBaseUrl: string;
   fetchImpl: typeof fetch;
+  fallbackUpdateRole?: (
+    profileId: string,
+    newMode: "learner" | "tutor",
+  ) => Promise<{
+    profile?: AccountProfileSnapshot;
+    error?: { code?: string; message?: string } | null;
+  }>;
   onForbiddenRefresh?: () => void;
   onError?: (message: string, err: unknown) => void;
 }
@@ -407,7 +416,8 @@ export async function executeRoleSwitch(
   }
 
   try {
-    const response = await params.fetchImpl(`${params.apiBaseUrl}/api/account/role`, {
+    const fetchFn = params.fetchImpl;
+    const response = await fetchFn(`${params.apiBaseUrl}/api/account/role`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${sessionCheck.accessToken}`,
@@ -450,6 +460,38 @@ export async function executeRoleSwitch(
     return { success: true, profile: updated };
   } catch (err) {
     params.onError?.("Backend switch mode error:", err);
+
+    // Safe fallback to direct Supabase RLS update ONLY when backend is unreachable
+    // (network/CORS failure). DB CHECK constraint & RLS still enforce is_tutor = true.
+    if (params.fallbackUpdateRole && params.getGeneration() === params.expectedGeneration) {
+      try {
+        const fallback = await params.fallbackUpdateRole(params.profile.id, params.newMode);
+        if (params.getGeneration() !== params.expectedGeneration) {
+          return { success: false, error: "Phiên đăng nhập đã thay đổi." };
+        }
+        if (!fallback.error && fallback.profile && fallback.profile.id === params.profile.id) {
+          return { success: true, profile: fallback.profile };
+        }
+        const errCode = fallback.error?.code || "";
+        const errMsg = (fallback.error?.message || "").toLowerCase();
+        if (
+          errCode === "23514" ||
+          errCode === "42501" ||
+          errMsg.includes("profiles_authorized_role") ||
+          errMsg.includes("row-level security")
+        ) {
+          params.onForbiddenRefresh?.();
+          return {
+            success: false,
+            restricted: true,
+            error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ.",
+          };
+        }
+      } catch (fallbackErr) {
+        params.onError?.("Supabase fallback switch mode error:", fallbackErr);
+      }
+    }
+
     return {
       success: false,
       error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên.",
