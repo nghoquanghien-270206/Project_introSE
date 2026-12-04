@@ -143,6 +143,7 @@ async def generate_tutor_cv_image_data(
                 json={"generated_output": cv_card.model_dump(), "status": "succeeded"},
             )
     except httpx.RequestError as error:
+        logger.warning("Could not confirm CV generation %s completion after network error: %s", generation_id, error)
         raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV. Vui lòng tải lại để kiểm tra.") from error
     if not completed.is_success:
         await _mark_generation_failed(request, generation_id, user.id, "503")

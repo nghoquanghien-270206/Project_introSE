@@ -15,6 +15,7 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, Trash2, UserCheck, Wand2 } from "lucide-react";
 
 type SyncedTutorCvData = TutorCvData;
+type SavedCv = { generation_id: string; layout_id: CvLayout; cv_card: TutorCvData; created_at: string };
 
 const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
   full_name: "Nguyễn Minh Anh",
@@ -49,6 +50,7 @@ function TutorAiCvContent() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [quotaError, setQuotaError] = useState<string | null>(null);
   const generatingRef = useRef(false);
+  const showNewestOnRefresh = useRef(false);
   const refreshQuota = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw new Error("Vui lòng đăng nhập lại.");
@@ -61,6 +63,15 @@ function TutorAiCvContent() {
     const quota = await response.json();
     setQuotaError(null);
     setRemaining(quota.remaining);
+    const saved: SavedCv[] = (quota.generations || []).filter((item: SavedCv) =>
+      item?.generation_id && CV_LAYOUTS.includes(item.layout_id) && item.cv_card
+    );
+    const showNewest = showNewestOnRefresh.current;
+    setSavedCvs(saved);
+    setSelectedCvIndex(previous => showNewest || previous === null
+      ? (saved.length ? saved.length - 1 : null)
+      : Math.min(previous, saved.length - 1));
+    showNewestOnRefresh.current = false;
     return quota;
   }, []);
   const { user, profile, mode, isTutor, isLoading, switchMode } = useAuth();
@@ -70,6 +81,8 @@ function TutorAiCvContent() {
   const [missingProfile, setMissingProfile] = useState(false);
 
   const [cvImageUrl, setCvImageUrl] = useState<string>("");
+  const [savedCvs, setSavedCvs] = useState<SavedCv[]>([]);
+  const [selectedCvIndex, setSelectedCvIndex] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; kind: "info" | "success" | "error" } | null>(null);
@@ -169,13 +182,23 @@ function TutorAiCvContent() {
     setRemaining(null);
     setQuotaError(null);
     if (!user || mode !== "tutor") return;
-    void refreshQuota().then(async quota => {
-      if (!live || !quota.latest_cv || !CV_LAYOUTS.includes(quota.latest_layout)) return;
-      await document.fonts.ready;
-      if (live) setCvImageUrl(renderCvPng(quota.latest_cv, quota.latest_layout));
-    }).catch(error => {if(live) {setQuotaError(error.message); setFeedback({text:error.message,kind:"error"});}});
+    setSavedCvs([]);
+    setSelectedCvIndex(null);
+    setCvImageUrl("");
+    void refreshQuota().catch(error => {if(live) {setQuotaError(error.message); setFeedback({text:error.message,kind:"error"});}});
     return () => {live=false;};
   }, [user?.id, mode, refreshQuota]);
+
+  useEffect(() => {
+    const selected = selectedCvIndex === null ? null : savedCvs[selectedCvIndex];
+    let live = true;
+    setCvImageUrl("");
+    setDownloaded(false);
+    if (selected) void document.fonts.ready.then(() => {
+      if (live) setCvImageUrl(renderCvPng(selected.cv_card, selected.layout_id));
+    });
+    return () => { live = false; };
+  }, [savedCvs, selectedCvIndex]);
 
   const handleGenerateCvImage = async () => {
     if (!syncedProfile || generatingRef.current || remaining === null || remaining <= 0) return;
@@ -186,8 +209,6 @@ function TutorAiCvContent() {
     setFeedback({ text: "Đang tổng hợp dữ liệu từ Hồ sơ gia sư và tạo hình ảnh CV…", kind: "info" });
 
     try {
-      let cvForRender = syncedProfile;
-      let layout: CvLayout;
       {
         if (!isSupabaseConfigured) throw new Error("Chưa kết nối dịch vụ tạo CV bằng AI.");
         const { data } = await supabase.auth.getSession();
@@ -205,16 +226,11 @@ function TutorAiCvContent() {
         }
         const payload = await res.json();
         if (!payload?.cv_card) throw new Error("Chưa nhận được nội dung CV hợp lệ.");
-        cvForRender = payload.cv_card;
         if (!CV_LAYOUTS.includes(payload.layout_id)) throw new Error("Mẫu CV không hợp lệ.");
-        layout = payload.layout_id;
         setRemaining(payload.remaining_generations);
       }
       if (currentId !== requestCounter.current) return;
-      await document.fonts.ready;
-      if (currentId !== requestCounter.current) return;
-      const dataUrl = renderCvPng(cvForRender, layout);
-      setCvImageUrl(dataUrl);
+      showNewestOnRefresh.current = true;
       setFeedback({
         text: "AI đã biên tập CV từ hồ sơ của bạn. Hãy kiểm tra nội dung trước khi tải và chia sẻ.",
         kind: "success",
@@ -480,6 +496,14 @@ function TutorAiCvContent() {
           {downloaded && (
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#bbdecb] bg-[#e9f5ed] px-4 py-3 text-sm font-semibold text-success">
               <CheckCircle2 size={18} /> Đã tải xuống ảnh CV định dạng PNG thành công!
+            </div>
+          )}
+
+          {savedCvs.length > 0 && selectedCvIndex !== null && (
+            <div className="mt-4 flex flex-wrap items-center gap-3" aria-label="Duyệt các bản CV đã tạo">
+              <button type="button" disabled={selectedCvIndex === 0} onClick={() => setSelectedCvIndex(selectedCvIndex - 1)} className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">← Xem bản trước</button>
+              <span className="text-sm font-semibold text-muted" aria-live="polite">Đang xem bản {selectedCvIndex + 1}/{savedCvs.length}</span>
+              <button type="button" disabled={selectedCvIndex === savedCvs.length - 1} onClick={() => setSelectedCvIndex(selectedCvIndex + 1)} className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">Xem bản sau →</button>
             </div>
           )}
 
