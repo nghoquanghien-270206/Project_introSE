@@ -5,6 +5,7 @@ Allowed callers ONLY:
   - Provider transfer reconciliation lookup / deadline sweeps (deadline_sweep.py / payments.py)
   - Short-lived (120 s) signed URL generation after User-JWT authorization (support.py / transactions.py / admin_disputes.py)
   - Shared X5 email_notifications worker (notifications.py)
+  - UC-25 AI CV reservation finalization after verified Tutor-JWT authorization (tutor_cv.py)
 Never import or use for ordinary user/admin CRUD queries.
 """
 
