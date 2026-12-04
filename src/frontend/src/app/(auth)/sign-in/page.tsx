@@ -8,9 +8,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signInSchema, SignInInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath, authDestination } from "@/lib/authReturn";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { GoogleButton } from "@/components/ui/GoogleButton";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
 
@@ -126,10 +126,22 @@ function SignInForm() {
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="block text-sm font-bold text-ink">
-                Mật khẩu
-              </label>
+            <label htmlFor="password" className="block text-sm font-bold text-ink">
+              Mật khẩu
+            </label>
+            <PasswordInput
+              id="password"
+              autoComplete="current-password"
+              placeholder="Nhập mật khẩu"
+              hasError={Boolean(errors.password)}
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? "password-error" : undefined}
+              {...register("password")}
+            />
+            {errors.password && (
+              <p id="password-error" role="alert" className="text-sm text-error font-bold">{errors.password.message}</p>
+            )}
+            <div className="flex justify-end pt-0.5">
               <Link
                 href="/forgot-password"
                 className="text-sm font-bold text-accent hover:underline"
@@ -137,21 +149,6 @@ function SignInForm() {
                 Quên mật khẩu?
               </Link>
             </div>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Nhập mật khẩu"
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              {...register("password")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
-                errors.password ? "border-error focus:ring-error" : "border-line"
-              }`}
-            />
-            {errors.password && (
-              <p id="password-error" role="alert" className="text-sm text-error font-bold">{errors.password.message}</p>
-            )}
           </div>
 
           <button
@@ -170,16 +167,24 @@ function SignInForm() {
           </button>
         </form>
 
-        <div className="pt-2 border-t border-line space-y-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <GoogleButton onClick={handleGoogleSignIn} disabled={isSubmitting} />
+        <div className="space-y-4">
+          <div className="flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-line" />
+            <span className="text-sm font-bold text-muted">Hoặc</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+
+          <GoogleButton onClick={handleGoogleSignIn} disabled={isSubmitting} className="w-full" />
+
+          <p className="text-center text-sm text-muted">
+            Chưa có tài khoản?{" "}
             <Link
               href={authDestination("/register", nextUrl)}
-              className="text-sm font-bold text-accent hover:underline py-2"
+              className="font-bold text-accent hover:underline"
             >
-              Chưa có tài khoản? Đăng ký
+              Đăng ký
             </Link>
-          </div>
+          </p>
         </div>
       </div>
     </AuthShell>
