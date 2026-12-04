@@ -156,7 +156,7 @@ function HeaderContent() {
       {error && <p role="alert" className="header-feedback">{error}</p>}
     </header>
     {restricted && <Dialog title="Chưa thể chuyển sang Gia sư" onClose={() => setRestricted(false)}>
-      <p className="mb-6 text-muted">Hồ sơ gia sư cần được quản trị viên xét duyệt bằng cấp và thẻ sinh viên trước khi mở quyền giảng dạy. Bạn vẫn đang ở chế độ Người học.</p>
+      <p className="mb-6 text-muted">Hồ sơ gia sư cần được quản trị viên xét duyệt CCCD và minh chứng theo nhóm ứng viên (thẻ học sinh/sinh viên, bằng cấp hoặc xác nhận giảng dạy) trước khi mở quyền giảng dạy. Bạn vẫn đang ở chế độ Người học.</p>
       <div className="flex flex-wrap gap-3"><Link className="shared-button" href="/verification-status" onClick={() => setRestricted(false)}>Hồ sơ và trạng thái xác minh</Link><button className="shared-button secondary" type="button" onClick={() => setRestricted(false)}>Quay lại</button></div>
     </Dialog>}
   </>;

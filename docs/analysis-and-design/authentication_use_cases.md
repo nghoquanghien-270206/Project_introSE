@@ -2,7 +2,7 @@
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-The [PA2 Vision](../../Submission/PA2-Group10/vision_document/vision_document.md#511-authentication--dual-role-switching) is the baseline. The agreed PA3 implementation delivers Subsystem 1: the **Public Landing Portal (Trang chủ)**, full **Authentication flows**, **Dual-Role Switching (Người học / Gia sư)**, and **Account Profile Management** for TutorBridge. The production frontend is built on Next.js 15 App Router (`src/frontend/`) backed by Supabase Auth and PostgreSQL, conforming strictly to the official [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md) (PR #30).
+The [Vision Document](../requirements/vision_document.md#511-authentication--dual-role-switching) is the baseline. Subsystem 1 delivers the **Public Landing Portal (Trang chủ)**, full **Authentication flows**, **Dual-Role Switching (Người học / Gia sư)**, and **Account Profile Management** for TutorBridge. The production frontend is built on Next.js 15 App Router (`src/frontend/`) backed by Supabase Auth and PostgreSQL, conforming strictly to the official [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md).
 
 The Public Landing Page acts as the primary orientation hub and gateway into the platform. New users register via email with a 6-digit verification OTP or Google OAuth, initializing in Learner Mode. Verified tutors can switch between Learner and Tutor modes seamlessly from the header. All customer-facing copy is in Vietnamese, using the locally packaged **Bridge Sans** typography. Interactive demonstrations are available in both the Next.js frontend application and the standalone [interactive prototype](prototype_authentication.html).
 
@@ -13,7 +13,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - One shared root layout owns the Header, outer content container and Footer. The sticky Header uses three groups, with the logo on the left, permitted area navigation in the center and identity controls on the right. Its baseline height is 76 px on desktop and 64 px in compact navigation. Containers include their 24 px desktop/tablet or 16 px mobile gutters within a maximum width of 1,200 px. Standard forms have a maximum width of 720 px.
 - The compact menu applies below 1,024 px and whenever desktop controls no longer fit. It exposes the same permitted actions, supports Escape, closes after navigation and restores focus when dismissed. Active links use their actual destination and `aria-current="page"`.
 - Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in users see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger. Selected modes use `aria-pressed="true"`. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations.
-- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. Each route independently checks its permissions.
+- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Each route independently checks its permissions.
 - All page text and controls use the locally packaged **Bridge Sans** family, with its license and actual 400/700 weights. Shared tokens are `--paper: #fbf4e8`, `--surface: #ffffff`, `--ink: #1d2943`, `--muted: #46526a`, `--accent: #214aa5`, `--warning: #805400`, `--error: #8a242b`, `--line: #d4dbe8` and `--soft: #edf0f8`. The linked guidelines define the remaining semantic colors, radii and shadows. Required labels, statuses and step labels remain at least 14 px.
 - Customer-facing mode names are **Người học** and **Gia sư**. Technical values `learner` and `tutor` retain their meaning in API and database contracts. Forms use **Lưu**, **Hủy**, **Quay lại** and contextual submitting labels such as **Đang lưu…**. Show a recorded success only after confirmation and keep errors or follow-up instructions visible. Dates use `DD/MM/YYYY`, times use 24-hour `HH:mm`, and decision-relevant timestamps indicate UTC+7.
 - During session resolution, preserve identity-control space and withhold private content. Session expiry or an account change clears private drafts, selected files, temporary preview URLs and stale account state. Ignore late responses from a previous account.
@@ -22,7 +22,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-**Actors and trigger:** A guest attempts a protected action, such as applying to become a tutor, posting a tuition request or booking a trial. A signed-out user may also open a protected route directly.
+**Actors and trigger:** A guest attempts a protected action, such as applying to become a tutor, posting a tuition request, or applying to teach a class. A signed-out user may also open a protected route directly.
 
 1. Keep the current page and scroll position when a protected action is selected. Open one dialog titled **Yêu cầu đăng nhập** with **Bạn cần đăng nhập để [tên hành động].** Private fields and records stay hidden.
 2. Offer **Đăng nhập** (primary) and **Tạo tài khoản** (secondary), linking respectively to `/sign-in?next=...` and `/register?next=...`. Preserve a validated, same-origin relative destination through the Auth flow. Do not put credentials or private draft values in the URL.
@@ -59,11 +59,11 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
    - Primary Blue: **Trở thành gia sư** (Tutor recruitment action).
    - Secondary White: **Đăng yêu cầu học** (Learner action).
 3. The visitor reviews the 4 Trust Commitments (Trust Bar) rendered in a responsive CSS Grid:
-   - 100% Student Card Verification (curated academic records).
+   - Identity (CCCD) and Student Card / Academic & Professional Credential Verification for all applicant groups (school and university students, teachers, working professionals, and other qualified applicants).
    - 30-Day Tuition Insurance (fair compensation based on delivered lessons).
    - 1 tài khoản, linh hoạt 2 vai trò (seamless dual-role switching between Learner and Tutor on a single account).
-   - Smart AI Assistant (24/7 matching and inquiry support).
-4. The visitor browses curated Featured Tutors and recent open classes, with uniform brand accent borders (`border-t-4 border-t-[#214aa5]`).
+   - Smart AI Assistant (24/7 unbiased tutor discovery and approved-profile CV image generation).
+4. The visitor browses curated Featured Tutors (without tutor pricing or price filtering, aligned with Vision §5.1.2–§5.1.3) and recent open classes (showing per-session tuition), with uniform brand accent borders (`border-t-4 border-t-[#214aa5]`).
 5. To sign in directly, the visitor selects the **Đăng nhập** action on the sticky Header. The system retains the current location and navigates to `/sign-in` (AUTH-02).
 6. Upon successful authentication, the user is returned to the Landing Page. The Header automatically transitions to the authenticated state:
    - The far-right guest button is replaced with the dual-mode switcher **[ Người học | Gia sư ]** (for eligible tutors) and the **Tài khoản** dropdown menu displaying the user's name, avatar, and navigation links.
@@ -72,7 +72,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - **2a · Visitor clicks "Trở thành gia sư" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal (Section 9), preserving `next=/tutor/profile`. The user may choose **Đăng nhập** (AUTH-02), **Tạo tài khoản** (AUTH-01), or **Quay lại** (closing the modal and restoring focus).
 - **2b · Visitor clicks "Đăng yêu cầu học" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal, preserving the tuition request destination (`next=/requests/new`). The user authenticates and resumes request creation without duplicate entry.
-- **4a · Visitor clicks "Đặt học thử" on a Featured Tutor card.** The system intercepts with the `SignInRequired` modal, preserving the tutor booking destination.
+- **4a · Visitor interacts with Featured Tutor or open-class cards.** Featured Tutor cards link directly to verified public tutor discovery (`/tutors`) without an in-app trial booking action or tutor pricing; selecting a protected action on the class-board preview (such as applying to an open class) intercepts with the `SignInRequired` modal and preserves the validated local destination.
 - **6a · User selects "Đăng xuất" from Account Menu.** The system executes AUTH-03, clears the session, and re-renders the Landing Page in the public guest state.
 
 **Postconditions:** The user understands the platform offerings and initiates an authenticated session or protected role action with a preserved return path.
@@ -232,7 +232,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 ### Alternative flows
 
-- **2a · Tutor approval missing.** Keep **Người học** active and open an explanatory dialog. State that the platform verification team must review the applicant's qualifications and student card before teaching access is enabled. Provide the relevant **Nộp hồ sơ gia sư** or **Trạng thái xác minh** destination for the recorded application state. Allow closing the dialog with focus restored to the role control.
+- **2a · Tutor approval missing.** Keep **Người học** active and open an explanatory dialog. State that the platform verification team must review the applicant's identity document (CCCD) and required group credentials (student card, degree, or teaching/employment confirmation) before teaching access is enabled. Provide the relevant **Hồ sơ và trạng thái xác minh** (`/verification-status`) destination for the recorded application state. Allow closing the dialog with focus restored to the role control.
 - **3a · Session expired.** Withhold private controls and use the shared sign-in-required interaction with an allowed return destination (see session expired evidence in AUTH-03). The attempted switch does not take effect.
 - **3b · Save fails.** Keep the previous mode, explain the failure and offer retry.
 - **3c · Approval no longer valid.** Deny Tutor Mode and show Learner access.
