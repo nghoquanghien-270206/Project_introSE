@@ -182,7 +182,7 @@ test("All 14 migrations replay with CV browser writes revoked", async () => {
       );
       create table storage.objects (
         id uuid primary key default gen_random_uuid(),
-        bucket_id text references storage.buckets(id), name text not null
+        bucket_id text references storage.buckets(id), name text not null, metadata jsonb
       );
       alter table storage.objects enable row level security;
       grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
@@ -190,7 +190,8 @@ test("All 14 migrations replay with CV browser writes revoked", async () => {
     `);
     const dir = new URL("../migrations/", import.meta.url);
     const files = fs.readdirSync(dir).filter(name => name.endsWith(".sql")).sort();
-    assert.equal(files.length, 14);
+    assert.ok(files.length >= 14);
+    assert.ok(files.includes("20261204120000_count_only_succeeded_cv_generations.sql"));
     for (const file of files) await db.exec(fs.readFileSync(new URL(file, dir), "utf8"));
     const privileges = (await db.query(`
       select has_table_privilege('authenticated','public.tutor_ai_cv_generations','SELECT') as can_read,

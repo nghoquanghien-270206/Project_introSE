@@ -1,5 +1,6 @@
 """CV API integration checks using fake database and model responses."""
 import json
+import os
 import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import patch, AsyncMock
@@ -12,6 +13,44 @@ from services.tutor_cv import build_tutor_cv_card
 
 
 class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
+    async def test_privileged_finalization_and_missing_configuration(self):
+        uid = UUID("00000000-0000-4000-8000-000000000005")
+        gid = "11111111-1111-4111-8111-111111111111"
+        profile = {"id": gid, "verification_status": "verified", "approved_bio": "Kiên nhẫn.", "approved_subjects": ["Toán"]}
+        card = build_tutor_cv_card(display_name="Tutor", avatar_url="", record=profile, source_context="profile_edit")
+        user_calls, privileged_calls = [], []
+
+        def user_db(req):
+            user_calls.append(req)
+            if req.method == "GET":
+                return httpx.Response(200, json=[profile])
+            if req.method == "POST":
+                return httpx.Response(200, json={"generation_id": gid, "layout_id": "blue-columns", "used": 1, "remaining": 2})
+            raise AssertionError("Finalization must use privileged client")
+
+        def privileged_db(req):
+            privileged_calls.append(req)
+            self.assertEqual(req.method, "PATCH")
+            self.assertEqual(req.url.params["status"], "eq.pending")
+            return httpx.Response(200, json=[{"id": gid}])
+
+        auth = AuthContext(user=NS(id=uid, is_tutor=True, active_role="tutor", display_name="Tutor", avatar_url=""), access_token="test")
+        async with httpx.AsyncClient(base_url="https://db.test", transport=httpx.MockTransport(user_db)) as user_client, httpx.AsyncClient(base_url="https://db.test", transport=httpx.MockTransport(privileged_db)) as write_client:
+            request = NS(app=NS(state=NS(supabase=user_client, supabase_privileged=write_client)))
+            with patch("routers.tutor_cv.gemini_config", return_value=("test-key", "test-model")), patch("routers.tutor_cv.generate_cv_with_gemini", AsyncMock(return_value=(card, "test-model"))):
+                await generate_tutor_cv_image_data(request, auth, Response())
+            self.assertEqual(len(privileged_calls), 1)
+            self.assertEqual([call.method for call in user_calls], ["GET", "POST"])
+
+            request.app.state.supabase_privileged = None
+            with patch.dict(os.environ, {"SUPABASE_URL": "", "SUPABASE_SERVICE_ROLE_KEY": ""}), patch("routers.tutor_cv.generate_cv_with_gemini", AsyncMock()) as provider:
+                with self.assertRaises(HTTPException) as caught:
+                    await generate_tutor_cv_image_data(request, auth, Response())
+                self.assertEqual(caught.exception.status_code, 503)
+                self.assertIn("Dịch vụ lưu kết quả CV", caught.exception.detail)
+                provider.assert_not_awaited()
+                self.assertEqual([call.method for call in user_calls], ["GET", "POST", "GET"])
+
     async def test_owned_verified_profile_and_audit_permissions(self):
         uid = UUID("00000000-0000-4000-8000-000000000005")
         gid = "11111111-1111-4111-8111-111111111111"

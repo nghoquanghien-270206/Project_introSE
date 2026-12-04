@@ -12,7 +12,7 @@ import {
   TEACHING_FORMAT_LABELS,
 } from "@/lib/tutors/types";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, Trash2, UserCheck, Wand2 } from "lucide-react";
+import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck, Wand2 } from "lucide-react";
 
 type SyncedTutorCvData = TutorCvData;
 type SavedCv = { generation_id: string; layout_id: CvLayout; cv_card: TutorCvData; created_at: string };
@@ -68,9 +68,8 @@ function TutorAiCvContent() {
     );
     const showNewest = showNewestOnRefresh.current;
     setSavedCvs(saved);
-    setSelectedCvIndex(previous => showNewest || previous === null
-      ? (saved.length ? saved.length - 1 : null)
-      : Math.min(previous, saved.length - 1));
+    setSelectedCvIndex(previous => saved.length === 0 ? null
+      : showNewest || previous === null ? saved.length - 1 : Math.min(previous, saved.length - 1));
     showNewestOnRefresh.current = false;
     return quota;
   }, []);
@@ -227,6 +226,13 @@ function TutorAiCvContent() {
         const payload = await res.json();
         if (!payload?.cv_card) throw new Error("Chưa nhận được nội dung CV hợp lệ.");
         if (!CV_LAYOUTS.includes(payload.layout_id)) throw new Error("Mẫu CV không hợp lệ.");
+        setSavedCvs(previous => [...previous.filter(item => item.generation_id !== payload.generation_id), {
+          generation_id: payload.generation_id,
+          layout_id: payload.layout_id,
+          cv_card: payload.cv_card,
+          created_at: payload.generated_at,
+        }]);
+        setSelectedCvIndex(savedCvs.length);
         setRemaining(payload.remaining_generations);
       }
       if (currentId !== requestCounter.current) return;
@@ -239,7 +245,11 @@ function TutorAiCvContent() {
       if (currentId !== requestCounter.current) return;
       setFeedback({ text: error instanceof Error ? error.message : "Không kết nối được dịch vụ AI. Vui lòng thử lại.", kind: "error" });
     } finally {
-      try { await refreshQuota(); } catch { setRemaining(null); }
+      try { await refreshQuota(); } catch (error) {
+        setRemaining(null);
+        showNewestOnRefresh.current = false;
+        setQuotaError(error instanceof Error ? error.message : "Chưa kiểm tra lại được số lượt tạo CV.");
+      }
       generatingRef.current = false;
       if (currentId === requestCounter.current) setGenerating(false);
     }
@@ -250,7 +260,7 @@ function TutorAiCvContent() {
     const link = document.createElement("a");
     const slug = syncedProfile.full_name.toLowerCase().replace(/\s+/g, "-");
     link.href = cvImageUrl;
-    link.download = `cv-giasu-${slug}.png`;
+    link.download = `cv-giasu-${slug}-ban-${(selectedCvIndex ?? 0) + 1}.png`;
     link.click();
     setDownloaded(true);
   };
@@ -515,18 +525,6 @@ function TutorAiCvContent() {
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download size={16} /> Tải ảnh CV (PNG)
-            </button>
-            <button
-              type="button"
-              disabled={!cvImageUrl}
-              onClick={() => {
-                setCvImageUrl("");
-                setDownloaded(false);
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Trash2 size={15} /> Xóa bản xem trước
             </button>
           </div>
         </section>

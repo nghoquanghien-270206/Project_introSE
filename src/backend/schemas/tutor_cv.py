@@ -41,4 +41,11 @@ class TutorCvQuotaResponse(BaseModel):
     limit: Literal[3] = 3
     latest_cv: TutorCvCardData | None = None
     latest_layout: Literal["charcoal-sidebar", "blue-columns", "burgundy-header"] | None = None
-    generations: list[dict]
+    generations: list["TutorCvGenerationItem"]
+
+
+class TutorCvGenerationItem(BaseModel):
+    generation_id: UUID
+    layout_id: Literal["charcoal-sidebar", "blue-columns", "burgundy-header"]
+    cv_card: TutorCvCardData
+    created_at: datetime

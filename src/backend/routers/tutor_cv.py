@@ -1,6 +1,7 @@
 """Authenticated CV-only generation endpoint; no chatbot routes."""
 from datetime import datetime, timezone
 import asyncio
+import os
 import logging
 from uuid import UUID
 import httpx
@@ -9,7 +10,7 @@ from dependencies.auth import Authenticated
 from schemas.tutor_cv import TutorCvImageResponse, TutorCvQuotaResponse
 from services.tutor_cv import build_tutor_cv_card
 from services.gemini_cv import PROMPT_VERSION, generate_cv_with_gemini, gemini_config
-from services.privileged_supabase import get_service_role_key, privileged_client
+from services.privileged_supabase import privileged_client
 
 router = APIRouter(prefix="/api/ai", tags=["Tutor CV"])
 
@@ -82,7 +83,8 @@ async def generate_tutor_cv_image_data(
     headers = _user_headers(auth.access_token)
     profile_row = await _load_verified_tutor_profile(client, headers, user.id)
     if getattr(request.app.state, "supabase_privileged", None) is None:
-        get_service_role_key()  # Fail before reserving or calling Gemini if server writes are unavailable.
+        if not os.getenv("SUPABASE_URL", "").strip() or not os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip():
+            raise HTTPException(503, "Dịch vụ lưu kết quả CV tạm thời chưa sẵn sàng. Vui lòng thử lại sau.")
 
     cv_card = build_tutor_cv_card(
         display_name=user.display_name,

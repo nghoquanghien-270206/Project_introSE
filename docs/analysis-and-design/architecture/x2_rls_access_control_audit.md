@@ -40,7 +40,7 @@ All tables enforce **Dual-Role Isolation** (per `constitution.md`): a verified T
 | **`verified_tutor`** | `authenticated` | `is_tutor = true`, `verification_status = 'verified'`, tested in **both** `active_role = 'learner'` and `'tutor'` | Verifies Dual-Role Isolation: Tutor writes (`tutor_profiles`, `tutor_profile_revisions`, revision credentials, `class_applications`, `schedule_reports`) are **DENIED** in Learner Mode and **ALLOWED** in Tutor Mode. |
 | **`suspended_tutor`** | `authenticated` | `tutor_profiles.verification_status = 'suspended'` (auto-synced to `is_tutor = false, active_role = 'learner'`) | Must be blocked from `tutor_profiles` updates, `tutor_profile_revisions`, `tutor_schedule_overview`, `class_applications`, and `approve_tutor_profile_revision()`; **ALLOWED** to submit a new `tutor_applications` re-application for Admin review. |
 | **`admin`** | `authenticated` | `is_admin = true` (User-JWT, not `service_role`) | Verifies Admin read visibility across Auth/Tutor/Tuition/Insurance and Admin User-JWT operations (`approve/reject` RPCs, `review_tutor_payout_account()`, arbitration decisions, ticket/claim status updates, payout/refund settlement). |
-| **`service_role`** | `service_role` (`BYPASSRLS`) | Backend privileged workers & webhooks | Internal outbox (`email_notifications`, `tuition_request_events`), payment webhooks, engagement provisioning, and `reopen_tuition_recruitment()`. |
+| **`service_role`** | `service_role` (`BYPASSRLS`) | Backend privileged workers & webhooks | Internal outbox (`email_notifications`, `tuition_request_events`), payment webhooks, engagement provisioning, `reopen_tuition_recruitment()`, and UC-25 AI CV finalization. |
 
 ---
 

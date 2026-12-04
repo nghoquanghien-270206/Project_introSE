@@ -33,7 +33,7 @@ begin
     raise exception 'Invalid CV generation transition';
   end if;
   if new.status = 'succeeded' then
-    if pg_catalog.jsonb_typeof(new.generated_output) <> 'object' then
+    if new.generated_output is null or pg_catalog.jsonb_typeof(new.generated_output) <> 'object' then
       raise exception 'Successful CV generation requires an output object';
     end if;
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.account_id::text, 71025));
@@ -53,6 +53,7 @@ end $$;
 drop trigger if exists guard_tutor_cv_generation_transition on public.tutor_ai_cv_generations;
 create trigger guard_tutor_cv_generation_transition before update on public.tutor_ai_cv_generations
 for each row execute function public.guard_tutor_cv_generation_transition();
+revoke all on function public.guard_tutor_cv_generation_transition() from public, anon, authenticated;
 
 create or replace function public.reserve_tutor_cv_generation(
   p_profile_id uuid, p_model_name text, p_prompt_version text,
