@@ -38,7 +38,7 @@
 
 **Shared UI requirements:** Reuse Bridge Sans, shared tokens/header, the 1,200 px outer container and 720 px form width. Each day selector has a visible required label, an expanded state and keyboard support: Enter/Space or ArrowDown opens, arrow keys/Home/End move, Enter/Space selects, Escape closes and restores trigger focus, and leaving the picker closes it without trapping focus. Show the selected weekday as text. Keep meaningful labels/options at the shared type sizes and the controls usable on mobile.
 
-**Traceability clarification:** The Vision Document and UC Model require both recurring weekdays and start/end times for flexible classes. First-trial timestamps remain separate and mandatory for postpaid classes. The linked HTML prototype and existing screenshots demonstrate the earlier weekday picker only; they do not yet show the required recurring time inputs and must be refreshed before those captures can be used as complete UC-17a evidence. The HTML is a local interaction preview using sample records and in-memory submission, not real routing, payment callbacks, persistence or notification delivery.
+**Traceability clarification:** The Vision Document and UC Model require both recurring weekdays and start/end times for flexible classes. First-trial timestamps remain separate and mandatory for postpaid classes. The linked HTML prototype and refreshed screenshots show the weekday picker, recurring 24-hour time inputs, the fixed schedule's read-only times and the separate postpaid first-trial fields. The HTML is a local interaction preview using sample records and in-memory submission, not real routing, payment callbacks, persistence or notification delivery.
 
 ### Schedule-reporting screens and selector examples
 Open [the reporting prototype](prototype-schedule-report.html). The review controls below the footer switch payment/schedule scenarios and the three-session fixture; these controls are hidden in report screenshots.
@@ -120,11 +120,11 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 </details>
 
 <details>
-<summary>Đã chọn đủ thứ cho 3 buổi</summary>
+<summary>Đã chọn đủ thứ và giờ cho 3 buổi</summary>
 
-![Đã chọn đủ thứ cho 3 buổi — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
+![Đã chọn đủ thứ và giờ cho 3 buổi — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
 
-![Đã chọn đủ thứ cho 3 buổi — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
+![Đã chọn đủ thứ và giờ cho 3 buổi — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
 
 </details>
 
