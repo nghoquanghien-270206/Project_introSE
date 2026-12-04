@@ -168,7 +168,7 @@ test("Migration 13: Tuition DB rules hardening (fixed equal duration, session de
       `insert into public.tuition_requests (
         user_id, title, subject, grade, budget, learning_mode, schedule_type, sessions_per_week
       ) values ($1, 'Direct Insert Default Session', 'Toan', 'grade_10', 250000, 'online', 'fixed', 1)
-      returning id, price_unit`,
+      returning id, price_unit, session_minutes`,
       [LEARNER],
     );
     await db.query(
@@ -178,6 +178,10 @@ test("Migration 13: Tuition DB rules hardening (fixed equal duration, session de
     );
     await db.exec("commit");
     assert.equal(r.rows[0].price_unit, "session");
+    // Evidence limit for T009: equal slot durations do not require a non-null
+    // fixed session_minutes. Record the remaining constraint gap; do not claim
+    // this success proves the full duration requirement or shared live state.
+    assert.equal(r.rows[0].session_minutes, null);
   });
 
   await t.test("publish_tuition_request RPC omitting price_unit (and blank string) falls back to 'session'", async () => {
@@ -206,8 +210,10 @@ test("Migration 13: Tuition DB rules hardening (fixed equal duration, session de
         ],
       ),
     );
-    const check1 = await db.query("select price_unit from public.tuition_requests where id = $1", [pub1.rows[0].id]);
+    const check1 = await db.query("select price_unit, session_minutes from public.tuition_requests where id = $1", [pub1.rows[0].id]);
     assert.equal(check1.rows[0].price_unit, "session");
+    // The authenticated direct RPC also accepts omitted fixed session_minutes.
+    assert.equal(check1.rows[0].session_minutes, null);
 
     const pub2 = await asRole(db, "authenticated", LEARNER, () =>
       db.query(

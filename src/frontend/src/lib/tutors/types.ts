@@ -118,6 +118,13 @@ export const COMMON_TEACHING_AREAS = [
   "Bình Tân",
 ];
 
+export const COMMON_TUTOR_INSTITUTIONS = [
+  "ĐH Bách khoa TP.HCM",
+  "ĐH KHXH&NV TP.HCM",
+  "ĐH Khoa học Tự nhiên TP.HCM",
+  "ĐH Sư phạm TP.HCM",
+];
+
 export const MAX_CREDENTIAL_FILE_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_CREDENTIAL_MIME_TYPES = [
   "application/pdf",

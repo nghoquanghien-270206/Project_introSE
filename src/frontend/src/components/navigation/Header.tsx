@@ -94,10 +94,28 @@ function HeaderContent() {
     }
   };
 
+  const isNavItemActive = (href: string): boolean => {
+    const current = href.split("#")[0];
+    if (current.includes("?")) {
+      return current === pathname + search;
+    }
+    if (current === "/") {
+      return pathname === "/" && !search.includes("view=tutors");
+    }
+    if (current === "/tutors") {
+      if (pathname === "/tutors") return true;
+      return (
+        pathname.startsWith("/tutors/") &&
+        pathname !== "/tutors/register" &&
+        pathname !== "/tutors/schedule"
+      );
+    }
+    return pathname === current || pathname.startsWith(`${current}/`);
+  };
+
   const navigation = () => <nav aria-label="Điều hướng chính" className="area-navigation">
     {items.map(item => {
-      const current = item.href.split("#")[0];
-      const active = current === pathname + search;
+      const active = isNavItemActive(item.href);
       return <Link key={item.label} href={item.href} aria-current={active ? "page" : undefined} onClick={() => {
         closeMenus();
       }}>{item.label}</Link>;

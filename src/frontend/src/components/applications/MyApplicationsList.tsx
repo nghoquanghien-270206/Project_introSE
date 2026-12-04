@@ -1,0 +1,467 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, ClipboardList, RotateCcw } from "lucide-react";
+import { PrivateArea } from "@/components/auth/PrivateArea";
+import { Dialog } from "@/components/ui/Dialog";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchMyApplications,
+  TuitionApiError,
+  withdrawApplication,
+} from "@/lib/tuition/api";
+import {
+  APPLICATION_STATUS_META,
+  GRADE_LABEL_BY_VALUE,
+  type ApplicationStatus,
+  type TutorApplicationItem,
+} from "@/lib/tuition/constants";
+import {
+  formatDurationMinutes,
+  formatPublicClassLocation,
+  formatTuitionRate,
+  formatVnd,
+  FOUR_WEEK_ESTIMATE_DISCLAIMER,
+} from "@/lib/tuition/formatters";
+
+const BADGE_CLASSES: Record<"success" | "warning" | "neutral" | "danger", string> = {
+  success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
+  warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
+  neutral: "bg-soft text-muted border-line",
+  danger: "bg-[#fff0ef] text-[#8a242b] border-[#edc6c2]",
+};
+
+const FILTER_TABS: ReadonlyArray<{ value: "all" | ApplicationStatus; label: string }> = [
+  { value: "all", label: "Tất cả" },
+  { value: "pending", label: "Đang chờ" },
+  { value: "selected", label: "Đã được chọn" },
+  { value: "trial_scheduled", label: "Đang học thử" },
+  { value: "assigned", label: "Đã nhận lớp" },
+  { value: "closed_unselected", label: "Đã đóng" },
+  { value: "withdrawn", label: "Đã rút đơn" },
+];
+
+function getApplicationBadge(item: TutorApplicationItem): {
+  label: string;
+  tone: "success" | "warning" | "neutral" | "danger";
+} {
+  if (item.status === "closed_unselected" && item.class_summary.status === "assigned") {
+    return { label: "Đã có gia sư nhận", tone: "danger" };
+  }
+  return APPLICATION_STATUS_META[item.status];
+}
+
+// Navigation affordance only. The destination rechecks ownership and action eligibility.
+const KNOWN_ACTIVE_ENGAGEMENT_STATUSES = new Set([
+  "selected", "awaiting_payment", "trial_pending", "awaiting_postpaid_fee", "assigned", "disputed",
+]);
+function engagementHref(item: TutorApplicationItem): string | null {
+  if (!["selected", "trial_scheduled", "assigned"].includes(item.status)
+    || !item.engagement_id?.trim()
+    || !item.engagement_status
+    || !KNOWN_ACTIVE_ENGAGEMENT_STATUSES.has(item.engagement_status)) return null;
+  return `/transactions/${encodeURIComponent(item.engagement_id)}`;
+}
+
+function ApplicationsListBody() {
+  const { mode, isTutor, switchMode } = useAuth();
+  const [items, setItems] = useState<TutorApplicationItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus>("all");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [switchingRole, setSwitchingRole] = useState(false);
+
+  const [withdrawingItem, setWithdrawingItem] = useState<TutorApplicationItem | null>(null);
+  const [withdrawingBusy, setWithdrawingBusy] = useState(false);
+  const [withdrawError, setWithdrawError] = useState("");
+  const [withdrawUncertain, setWithdrawUncertain] = useState(false);
+  const [statusNotice, setStatusNotice] = useState("");
+
+  const loadApplications = useCallback(async () => {
+    if (mode !== "tutor" || !isTutor) return;
+    setLoading(true);
+    setError("");
+    try {
+      const data = await fetchMyApplications();
+      setItems(data);
+    } catch (err) {
+      setError(
+        err instanceof TuitionApiError
+          ? err.message
+          : "Không tải được danh sách đơn ứng tuyển. Vui lòng thử lại.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [isTutor, mode]);
+
+  useEffect(() => {
+    loadApplications();
+  }, [loadApplications]);
+
+  const filteredItems = useMemo(() => {
+    if (statusFilter === "all") return items;
+    return items.filter((item) => item.status === statusFilter);
+  }, [items, statusFilter]);
+
+  if (mode !== "tutor" || !isTutor) {
+    return (
+      <section className="mx-auto max-w-[760px] py-8 px-4">
+        <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
+          <h1 className="text-2xl font-bold text-ink">Cần chế độ Gia sư để xem đơn ứng tuyển</h1>
+          <p className="text-sm text-muted">
+            {isTutor ? (
+              <>
+                Bạn đang ở chế độ <strong>Người học</strong>. Vui lòng chuyển sang chế độ{" "}
+                <strong>Gia sư</strong> để theo dõi và quản lý các đơn ứng tuyển của bạn.
+              </>
+            ) : (
+              "Tài khoản của bạn hiện chưa được xác minh làm Gia sư để quản lý đơn ứng tuyển."
+            )}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {isTutor ? (
+              <button
+                type="button"
+                disabled={switchingRole}
+                onClick={async () => {
+                  setSwitchingRole(true);
+                  await switchMode("tutor");
+                  setSwitchingRole(false);
+                }}
+                className="shared-button"
+              >
+                {switchingRole ? "Đang chuyển..." : "Chuyển sang Gia sư"}
+              </button>
+            ) : (
+              <Link href="/verification-status" className="shared-button">
+                Trạng thái xác minh
+              </Link>
+            )}
+            <Link href="/classes" className="shared-button secondary">
+              Về bảng tin lớp
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const handleConfirmWithdraw = async () => {
+    if (!withdrawingItem || withdrawingBusy) return;
+    setWithdrawingBusy(true);
+    setWithdrawError("");
+    setWithdrawUncertain(false);
+    try {
+      await withdrawApplication(withdrawingItem.id);
+      setWithdrawingItem(null);
+      setStatusNotice(`Đã rút đơn ứng tuyển cho lớp “${withdrawingItem.class_summary.title}”.`);
+      await loadApplications();
+    } catch (err) {
+      const apiErr = err instanceof TuitionApiError ? err : null;
+      if (apiErr && apiErr.status >= 500) {
+        setWithdrawUncertain(true);
+      }
+      setWithdrawError(
+        apiErr?.message ||
+          "Chưa xác định được kết quả rút đơn. Vui lòng kiểm tra lại danh sách đơn trước khi thử lại.",
+      );
+    } finally {
+      setWithdrawingBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink">Ứng tuyển của tôi</h1>
+          <p className="text-sm text-muted mt-1">
+            Theo dõi các đơn đã gửi, học phí đúng đơn vị và rút đơn khi còn ở trạng thái Đang chờ.
+          </p>
+        </div>
+        <Link href="/classes" className="shared-button whitespace-nowrap">
+          Xem bảng tin lớp
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {statusNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-center gap-2.5"
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <span>{statusNotice}</span>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc đơn theo trạng thái">
+        {FILTER_TABS.map((tab) => {
+          const active = statusFilter === tab.value;
+          const count =
+            tab.value === "all"
+              ? items.length
+              : items.filter((item) => item.status === tab.value).length;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`min-h-[44px] px-4 rounded-full text-sm font-bold border transition-colors ${
+                active
+                  ? "bg-accent text-white border-accent"
+                  : "bg-surface text-ink border-line hover:bg-soft"
+              }`}
+            >
+              {tab.label} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {loading && (
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
+          Đang tải danh sách đơn ứng tuyển của bạn...
+        </div>
+      )}
+
+      {!loading && error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#edc6c2] bg-[#fff0ef] p-6 space-y-3 text-sm text-[#8a242b]"
+        >
+          <p className="font-bold">{error}</p>
+          <button type="button" onClick={loadApplications} className="shared-button secondary">
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && filteredItems.length === 0 && (
+        <div className="rounded-2xl border border-line bg-surface p-8 text-center space-y-4">
+          <ClipboardList className="w-10 h-10 mx-auto text-muted" aria-hidden="true" />
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-ink">
+              {statusFilter === "all"
+                ? "Bạn chưa gửi đơn ứng tuyển"
+                : "Không có đơn nào ở trạng thái này"}
+            </h2>
+            <p className="text-sm text-muted">
+              {statusFilter === "all"
+                ? "Khám phá bảng tin lớp công khai và gửi đơn khi tìm thấy lớp phù hợp."
+                : "Chọn bộ lọc Tất cả để xem lại toàn bộ các đơn ứng tuyển đã gửi."}
+            </p>
+          </div>
+          <Link href="/classes" className="shared-button inline-flex">
+            Xem bảng tin lớp
+          </Link>
+        </div>
+      )}
+
+      {!loading && !error && filteredItems.length > 0 && (
+        <div className="space-y-4">
+          {filteredItems.map((item) => {
+            const cls = item.class_summary;
+            const badge = getApplicationBadge(item);
+            const allSubjects = [cls.subject, ...cls.additional_subjects].join(", ");
+            const shortCode = `REQ-${item.request_id.slice(0, 6).toUpperCase()}`;
+            const classCanOpen = cls.status === "available" || cls.status === "in_trial";
+            const handoffDescId = `application-handoff-${item.id}`;
+            const handoffHref = engagementHref(item);
+
+            return (
+              <article
+                key={item.id}
+                className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-sm space-y-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-ink">{cls.title}</h2>
+                    <p className="text-sm text-muted mt-0.5">
+                      {shortCode} · {allSubjects} · {GRADE_LABEL_BY_VALUE[cls.grade]} ·{" "}
+                      {formatPublicClassLocation(cls)}
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap ${BADGE_CLASSES[badge.tone]}`}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm">
+                  <div>
+                    <span className="text-sm font-bold text-muted block">
+                      {cls.price_unit === "session"
+                        ? "Học phí lớp (theo buổi)"
+                        : "Học phí lớp (lớp cũ theo giờ)"}
+                    </span>
+                    <strong className="text-accent">
+                      {formatTuitionRate(cls.budget, cls.price_unit)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-muted block">Thời lượng &amp; số buổi</span>
+                    <strong className="text-ink">
+                      {cls.sessions_per_week} buổi/tuần · {formatDurationMinutes(cls.session_minutes)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-muted block">Giá bạn đề xuất</span>
+                    <strong className="text-ink">
+                      {item.proposed_rate !== null && item.proposed_rate_unit
+                        ? formatTuitionRate(item.proposed_rate, item.proposed_rate_unit)
+                        : `Theo mức lớp (${cls.price_unit === "session" ? "₫/buổi" : "₫/giờ"})`}
+                    </strong>
+                  </div>
+                </div>
+
+                {cls.recruitment_paused && (
+                  <p className="text-sm font-bold text-[#805400]">
+                    Lớp học này hiện đang tạm dừng tuyển gia sư.
+                  </p>
+                )}
+
+                {cls.four_week_estimate_vnd !== null && (
+                  <p className="text-sm text-muted">
+                    {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}
+                    <strong className="text-ink">{formatVnd(cls.four_week_estimate_vnd)}</strong>
+                  </p>
+                )}
+
+                {item.note && (
+                  <p className="text-sm text-ink rounded-lg border border-line bg-paper px-3.5 py-2.5">
+                    <strong>Lời nhắn đã gửi:</strong> {item.note}
+                  </p>
+                )}
+
+                {item.status === "closed_unselected" && (
+                  <p className="text-sm text-muted">
+                    {cls.status === "assigned"
+                      ? "Lớp đã có gia sư khác nhận, đơn của bạn không còn được xét."
+                      : "Yêu cầu học đã đóng trước khi chọn đơn của bạn."}
+                  </p>
+                )}
+
+                {item.status === "withdrawn" && (
+                  <p className="text-sm text-muted">
+                    Bạn đã rút đơn ứng tuyển này. Nếu lớp vẫn mở, vui lòng liên hệ quy trình lớp nếu cần thiết.
+                  </p>
+                )}
+
+                {["selected", "trial_scheduled", "assigned"].includes(item.status) && (
+                  <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm space-y-3">
+                    {item.status === "selected" && <p>Người học đã chọn bạn. Việc chọn chưa xác nhận giao lớp hoặc thanh toán.</p>}
+                    {handoffHref ? <>
+                      <Link href={handoffHref} aria-describedby={handoffDescId} className="shared-button secondary">Xem kết nối lớp học</Link>
+                      <p id={handoffDescId}>Mở trang để xem trạng thái và các bước khả dụng. Việc mở trang không thực hiện thanh toán hoặc thay đổi lịch học.</p>
+                    </> : <p>Chưa có kết nối lớp học khả dụng. Vui lòng tải lại danh sách để kiểm tra.</p>}
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <span className="text-xs text-muted">
+                    Mã đơn: <code>{item.id.slice(0, 8)}</code>
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {classCanOpen && (
+                      <Link href={`/classes/${item.request_id}`} className="shared-button secondary">
+                        Xem lớp học
+                      </Link>
+                    )}
+                    {item.can_withdraw && item.status === "pending" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWithdrawingItem(item);
+                          setWithdrawError("");
+                          setWithdrawUncertain(false);
+                        }}
+                        className="shared-button secondary"
+                      >
+                        Rút đơn ứng tuyển
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {withdrawingItem && (
+        <Dialog
+          title="Rút đơn ứng tuyển?"
+          onClose={() => {
+            if (!withdrawingBusy) setWithdrawingItem(null);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted">
+              Bạn chắc chắn muốn rút đơn ứng tuyển cho lớp{" "}
+              <strong className="text-ink">{withdrawingItem.class_summary.title}</strong>? Chỉ các đơn ở trạng thái{" "}
+              <strong>Đang chờ</strong> mới có thể rút.
+            </p>
+            {withdrawError && (
+              <div
+                role="alert"
+                className={`rounded-xl border p-3 text-sm space-y-2 ${
+                  withdrawUncertain
+                    ? "border-[#e8c76e] bg-[#fff7dc] text-[#805400]"
+                    : "border-[#edc6c2] bg-[#fff0ef] text-[#8a242b]"
+                }`}
+              >
+                <p>{withdrawError}</p>
+                {withdrawUncertain && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setWithdrawingItem(null);
+                      await loadApplications();
+                    }}
+                    className="shared-button secondary"
+                  >
+                    Tải lại danh sách để kiểm tra
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button
+                type="button"
+                disabled={withdrawingBusy}
+                onClick={() => setWithdrawingItem(null)}
+                className="shared-button secondary flex-1"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                disabled={withdrawingBusy || withdrawUncertain}
+                aria-busy={withdrawingBusy}
+                onClick={handleConfirmWithdraw}
+                className="shared-button flex-1"
+              >
+                {withdrawingBusy ? "Đang rút đơn..." : "Xác nhận rút đơn"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+export function MyApplicationsList() {
+  return (
+    <PrivateArea action="xem đơn ứng tuyển của bạn" next="/applications">
+      <ApplicationsListBody />
+    </PrivateArea>
+  );
+}

@@ -1,0 +1,1027 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tuition Request & Tutor Search API Contract",
+    "version": "1.3.0",
+    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input; non-rate public tutor search extensions over Nhân's routers/tutor_profiles.py). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Per 2026-12-02 scope closure replacing F1, Tutor pricing filter/sort is dropped from UC-12/UC-13 and public_tutors keeps zero pricing, while Q1:B (uniform session_minutes), Q2:B (4-week session estimate), Q3:A ('session' on new writes, strict 'hour' preservation on reads), and F6 (apply unit matches target class unit) remain enforced."
+  },
+  "paths": {
+    "/api/tutors": {
+      "get": {
+        "operationId": "listPublicTutors",
+        "summary": "UC-12 Search & filter verified public tutors (non-rate scope on shared routers/tutor_profiles.py)",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "subject", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "grade_level", "in": "query", "schema": { "$ref": "#/components/schemas/GradeLevel" }, "description": "Filter by one of 14 distinct DB grade levels (FR-001); 'other' stays separate from K-12/university." },
+          { "name": "school", "in": "query", "schema": { "type": "string", "maxLength": 120 }, "description": "Filter by approved_institution." },
+          { "name": "teaching_area", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "teaching_format", "in": "query", "schema": { "type": "string", "enum": ["in_person", "online"] } },
+          { "name": "gender", "in": "query", "schema": { "$ref": "#/components/schemas/PublicGenderFilter" }, "description": "Filter by public.public_tutors.approved_gender without reading private tutor_applications.gender." },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated public tutor summaries",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublicTutorListResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tutors/{profile_id}": {
+      "get": {
+        "operationId": "getPublicTutorDetail",
+        "summary": "UC-13 Public tutor profile detail by profile_id (not account_id)",
+        "parameters": [
+          { "name": "profile_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public tutor detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicTutorSummary" } } }
+          },
+          "404": { "description": "Profile not public or not found" }
+        }
+      }
+    },
+    "/api/classes": {
+      "get": {
+        "operationId": "listOpenClasses",
+        "summary": "UC-15 Browse open learner tuition requests (strictly public columns — excludes full_address, user_id, publication_key)",
+        "parameters": [
+          { "name": "subject", "in": "query", "schema": { "type": "string" } },
+          { "name": "grade", "in": "query", "schema": { "$ref": "#/components/schemas/GradeLevel" } },
+          { "name": "area", "in": "query", "schema": { "type": "string" } },
+          { "name": "schedule_type", "in": "query", "schema": { "$ref": "#/components/schemas/ScheduleType" } },
+          { "name": "min_budget_vnd", "in": "query", "schema": { "type": "integer", "minimum": 0 }, "description": "Applies strictly within requested price_unit without mixing 'hour' and 'session'." },
+          { "name": "max_budget_vnd", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "price_unit", "in": "query", "schema": { "type": "string", "enum": ["session"] }, "description": "Optional filter to restrict search to per-session requests without mixing legacy 'hour' records." },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 12 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open tuition requests",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicClassListResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/classes/{request_id}": {
+      "get": {
+        "operationId": "getOpenClassDetail",
+        "summary": "UC-15 Open tuition request detail (strictly public fields — no private full_address or contact PII)",
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Open class detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicClassDetail" } } }
+          },
+          "404": { "description": "Request not open or not found" }
+        }
+      }
+    },
+    "/api/requests": {
+      "post": {
+        "operationId": "createTuitionRequest",
+        "summary": "UC-14 Publish a new official tuition request (explicitly passes price_unit='session' & uniform session_minutes to publish_tuition_request RPC)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTuitionRequestPayload" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created and published tuition request (owner view)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OwnedTuitionRequest" } } }
+          },
+          "401": { "description": "Unauthorized" },
+          "422": { "description": "Validation error (unequal fixed slot durations, invalid sessions_per_week < 1, missing private full_address for in_person, or non-session price_unit)" }
+        }
+      }
+    },
+    "/api/requests/mine": {
+      "get": {
+        "operationId": "listMyTuitionRequests",
+        "summary": "UC-14/UC-16 List authenticated learner's owned tuition requests",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Learner owned tuition requests",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/OwnedTuitionRequest" } } }, "required": ["items"] } } }
+          }
+        }
+      }
+    },
+    "/api/requests/by-publication/{publication_key}": {
+      "get": {
+        "operationId": "getMyRequestByPublicationKey",
+        "summary": "UC-14 Reconcile Outcome Unknown by idempotent publication_key (FR-011)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "publication_key", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request already published with this publication_key",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OwnedTuitionRequest" } } }
+          },
+          "404": { "description": "No request recorded for this publication_key (safe to retry explicitly with same key)" }
+        }
+      }
+    },
+    "/api/requests/{request_id}/close": {
+      "patch": {
+        "operationId": "closeTuitionRequest",
+        "summary": "UC-14/UC-16 Close an owned open tuition request with mandatory closure_reason (close_tuition_request RPC)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CloseRequestPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Closed request", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OwnedTuitionRequest" } } } },
+          "422": { "description": "Missing closure_reason or request ineligible for closure" }
+        }
+      }
+    },
+    "/api/requests/{request_id}/applications": {
+      "get": {
+        "operationId": "listRequestApplications",
+        "summary": "UC-16 View tutor applications for learner's owned request",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applications list",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/ClassApplicationSummary" } } }, "required": ["items"] } } }
+          }
+        }
+      }
+    },
+    "/api/requests/{request_id}/select": {
+      "post": {
+        "operationId": "selectTuitionCandidate",
+        "summary": "UC-16 Select tutor candidate via select_tuition_candidate RPC",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "application_id": { "type": "string", "format": "uuid" } }, "required": ["application_id"] } } }
+        },
+        "responses": {
+          "200": { "description": "Candidate selected (marks application 'selected', leaves reserve 'pending', writes event)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CandidateSelectionResult" } } } },
+          "409": { "description": "Stale / concurrent selection or application no longer pending" }
+        }
+      }
+    },
+    "/api/classes/{request_id}/apply": {
+      "post": {
+        "operationId": "applyToClass",
+        "summary": "UC-15 Tutor applies to open tuition request (guarded by guard_tuition_application)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplyClassPayload" } } }
+        },
+        "responses": {
+          "201": { "description": "Application submitted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ClassApplicationSummary" } } } },
+          "409": { "description": "Duplicate application already exists" },
+          "422": { "description": "Self-application, unverified tutor, or mismatched proposed_rate_unit" }
+        }
+      }
+    },
+    "/api/applications/mine": {
+      "get": {
+        "operationId": "listMyApplications",
+        "summary": "UC-15 List authenticated tutor's submitted applications",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Tutor applications",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/TutorApplicationItem" } } }, "required": ["items"] } } }
+          }
+        }
+      }
+    },
+    "/api/applications/{application_id}": {
+      "delete": {
+        "operationId": "withdrawApplication",
+        "summary": "UC-15 Tutor withdraws pending application via withdraw_tuition_application (requires DELETE in FastAPI CORS allow_methods)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Withdrawn" },
+          "409": { "description": "Only pending applications can be withdrawn" }
+        }
+      }
+    },
+    "/api/classes/{request_id}/viewer-state": {
+      "get": {
+        "operationId": "getClassViewerState",
+        "summary": "UC-15 Read the authenticated viewer application and eligibility state",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Viewer eligibility and existing application, without mutation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassViewerState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Class unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "PriceUnit": {
+        "type": "string",
+        "enum": ["hour", "session"],
+        "description": "Stored DB unit on reads. New Tuition creation uses 'session'; legacy 'hour' records stay 'hour'."
+      },
+      "GradeLevel": {
+        "type": "string",
+        "enum": ["grade_1", "grade_2", "grade_3", "grade_4", "grade_5", "grade_6", "grade_7", "grade_8", "grade_9", "grade_10", "grade_11", "grade_12", "university", "other"]
+      },
+      "LearningMode": {
+        "type": "string",
+        "enum": ["in_person", "online"]
+      },
+      "ScheduleType": {
+        "type": "string",
+        "enum": ["fixed", "flexible"]
+      },
+      "TuitionStatus": {
+        "type": "string",
+        "enum": ["available", "in_trial", "assigned", "cancelled"]
+      },
+      "ApplicationStatus": {
+        "type": "string",
+        "enum": ["pending", "selected", "trial_scheduled", "assigned", "closed_unselected", "withdrawn"],
+        "description": "Statuses 'trial_scheduled' and 'assigned' are written externally by Hiền's UC-17a / UC-18 workflows and surfaced read-only in Tuition UI/DTOs."
+      },
+      "DayOfWeek": {
+        "type": "string",
+        "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+      },
+      "PublicGender": {
+        "type": ["string", "null"],
+        "enum": ["male", "female", "other", "prefer_not_to_say", null]
+      },
+      "PublicGenderFilter": {
+        "type": "string",
+        "enum": ["male", "female", "other"]
+      },
+      "ScheduleSlot": {
+        "type": "object",
+        "required": ["day_of_week", "start_time", "end_time"],
+        "properties": {
+          "day_of_week": { "$ref": "#/components/schemas/DayOfWeek" },
+          "start_time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+          "end_time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+        }
+      },
+      "PublicTutorSummary": {
+        "type": "object",
+        "required": ["profile_id", "account_id", "display_name", "approved_applicant_group", "approved_institution", "approved_academic_details", "teaching_formats", "teaching_areas", "approved_subjects", "approved_grade_levels", "approved_bio", "approved_teaching_methods"],
+        "properties": {
+          "profile_id": { "type": "string", "format": "uuid" },
+          "account_id": { "type": "string", "format": "uuid" },
+          "display_name": { "type": "string" },
+          "avatar_url": { "type": "string", "default": "" },
+          "approved_applicant_group": { "type": "string", "enum": ["student", "professional"] },
+          "approved_gender": { "$ref": "#/components/schemas/PublicGender" },
+          "approved_institution": { "type": "string" },
+          "approved_academic_details": { "type": "string" },
+          "teaching_formats": { "type": "array", "items": { "type": "string", "enum": ["online", "in_person"] } },
+          "teaching_areas": { "type": "array", "items": { "type": "string" } },
+          "approved_subjects": { "type": "array", "items": { "type": "string" } },
+          "approved_grade_levels": { "type": "array", "items": { "$ref": "#/components/schemas/GradeLevel" } },
+          "approved_bio": { "type": "string" },
+          "approved_teaching_methods": { "type": "string" },
+          "approved_strengths": { "type": "string", "default": "" },
+          "approved_has_experience": { "type": "boolean", "default": false },
+          "approved_experience_workplace": { "type": ["string", "null"] },
+          "approved_experience_period": { "type": ["string", "null"] },
+          "approved_experience_summary": { "type": ["string", "null"] },
+          "verified_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "description": "Rate-free public projection matching public.public_tutors after 20261130100000 and 2026-12-02 UC-12/UC-13 scope closure. Verified reviews (UC-23) remain out of scope; UI shows Chưa có đánh giá xác thực."
+      },
+      "PublicTutorListResponse": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PublicTutorSummary" } },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer", "default": 10 },
+          "offset": { "type": "integer", "default": 0 }
+        }
+      },
+      "CreateTuitionRequestPayload": {
+        "type": "object",
+        "required": ["publication_key", "title", "subject", "grade", "learning_mode", "schedule_type", "sessions_per_week", "session_minutes", "budget", "price_unit", "schedule_slots"],
+        "properties": {
+          "publication_key": { "type": "string", "format": "uuid", "description": "Client-generated idempotency UUID mapped to tuition_requests.publication_key for Outcome Unknown recovery." },
+          "title": { "type": "string", "minLength": 5, "maxLength": 200 },
+          "subject": { "type": "string", "minLength": 2, "maxLength": 100 },
+          "additional_subjects": { "type": "array", "items": { "type": "string", "maxLength": 100 }, "default": [] },
+          "grade": { "$ref": "#/components/schemas/GradeLevel" },
+          "learning_mode": { "$ref": "#/components/schemas/LearningMode" },
+          "public_street": { "type": "string", "default": "", "description": "Required non-empty when learning_mode='in_person'; public Board field." },
+          "district": { "type": "string", "default": "", "description": "Required non-empty when learning_mode='in_person'; public Board field." },
+          "public_area": { "type": "string", "default": "" },
+          "full_address": { "type": "string", "maxLength": 1000, "default": "", "description": "Stored in tuition_request_private_details ONLY; required non-empty when learning_mode='in_person'; NEVER returned in PublicClassSummary/PublicClassDetail." },
+          "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
+          "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "session_minutes": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "Uniform Thời lượng/buổi required for BOTH fixed and flexible; all fixed schedule_slots must share this exact duration." },
+          "budget": { "type": "number", "exclusiveMinimum": 0, "description": "Học phí/buổi (VND) when price_unit='session'." },
+          "price_unit": { "type": "string", "const": "session" },
+          "student_information": { "type": "string", "maxLength": 1000, "default": "" },
+          "tutor_requirements": { "type": "string", "maxLength": 1000, "default": "" },
+          "student_notes": { "type": "string", "maxLength": 1000, "default": "" },
+          "schedule_slots": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
+        }
+      },
+      "PublicClassSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "schedule_type", "sessions_per_week", "budget", "price_unit", "four_week_estimate_vnd", "status", "created_at", "student_information", "tutor_requirements", "student_notes", "schedule_slots"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "subject": { "type": "string" },
+          "additional_subjects": { "type": "array", "items": { "type": "string" } },
+          "grade": { "$ref": "#/components/schemas/GradeLevel" },
+          "learning_mode": { "$ref": "#/components/schemas/LearningMode" },
+          "public_street": { "type": "string" },
+          "district": { "type": "string" },
+          "public_area": { "type": "string" },
+          "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
+          "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "session_minutes": { "type": ["integer", "null"], "description": "Thời lượng/buổi (nullable only on legacy records)." },
+          "budget": { "type": "number" },
+          "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
+          "four_week_estimate_vnd": { "type": ["number", "null"], "description": "Estimated 4-week total from tuition_monthly_estimate (budget * sessions_per_week * 4 for 'session')." },
+          "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused": { "type": "boolean", "default": false, "description": "True when tuition_requests.recruitment_paused_at is non-null (pre-start insurance dispute/reopen hold); blocks new Tutor applications." },
+          "created_at": { "type": "string", "format": "date-time" },
+          "student_information": { "type": "string" },
+          "tutor_requirements": { "type": "string" },
+          "student_notes": { "type": "string" },
+          "schedule_slots": { "type": "array", "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
+        },
+        "description": "Public projection strictly omitting user_id, publication_key, full_address, phone, and email."
+      },
+      "PublicClassDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "schedule_type", "sessions_per_week", "budget", "price_unit", "four_week_estimate_vnd", "status", "created_at", "student_information", "tutor_requirements", "student_notes", "schedule_slots"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "subject": { "type": "string" },
+          "additional_subjects": { "type": "array", "items": { "type": "string" } },
+          "grade": { "$ref": "#/components/schemas/GradeLevel" },
+          "learning_mode": { "$ref": "#/components/schemas/LearningMode" },
+          "public_street": { "type": "string" },
+          "district": { "type": "string" },
+          "public_area": { "type": "string" },
+          "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
+          "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "session_minutes": { "type": ["integer", "null"] },
+          "budget": { "type": "number" },
+          "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
+          "four_week_estimate_vnd": { "type": ["number", "null"] },
+          "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused": { "type": "boolean", "default": false, "description": "True when tuition_requests.recruitment_paused_at is non-null (pre-start insurance dispute/reopen hold); blocks new Tutor applications." },
+          "created_at": { "type": "string", "format": "date-time" },
+          "student_information": { "type": "string" },
+          "tutor_requirements": { "type": "string" },
+          "student_notes": { "type": "string" },
+          "schedule_slots": { "type": "array", "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
+        },
+        "description": "Public detail strictly omitting private full_address, user_id, publication_key, phone, and email."
+      },
+      "PublicClassListResponse": {
+        "type": "object",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/PublicClassSummary" } },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "page_size": { "type": "integer" }
+        }
+      },
+      "OwnedTuitionRequest": {
+        "type": "object",
+        "required": ["id", "user_id", "publication_key", "title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "full_address", "schedule_type", "sessions_per_week", "budget", "price_unit", "four_week_estimate_vnd", "status", "created_at", "student_information", "tutor_requirements", "student_notes", "schedule_slots", "application_count"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "user_id": { "type": "string", "format": "uuid" },
+          "publication_key": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "subject": { "type": "string" },
+          "additional_subjects": { "type": "array", "items": { "type": "string" } },
+          "grade": { "$ref": "#/components/schemas/GradeLevel" },
+          "learning_mode": { "$ref": "#/components/schemas/LearningMode" },
+          "public_street": { "type": "string" },
+          "district": { "type": "string" },
+          "public_area": { "type": "string" },
+          "full_address": { "type": "string", "description": "Owner-private field from tuition_request_private_details; NEVER included in PublicClassSummary/PublicClassDetail." },
+          "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
+          "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "session_minutes": { "type": ["integer", "null"] },
+          "budget": { "type": "number" },
+          "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
+          "four_week_estimate_vnd": { "type": ["number", "null"] },
+          "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused_at": { "type": ["string", "null"], "format": "date-time", "description": "Set by 20261129110000 Insurance pre-start/cancellation until reopened from /bookings." },
+          "recruitment_pause_reason": { "type": "string", "default": "" },
+          "closure_reason": { "type": "string" },
+          "closed_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "student_information": { "type": "string" },
+          "tutor_requirements": { "type": "string" },
+          "student_notes": { "type": "string" },
+          "schedule_slots": { "type": "array", "items": { "$ref": "#/components/schemas/ScheduleSlot" } },
+          "application_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "CloseRequestPayload": {
+        "type": "object",
+        "required": ["closure_reason"],
+        "properties": {
+          "closure_reason": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      },
+      "ApplyClassPayload": {
+        "type": "object",
+        "properties": {
+          "note": { "type": "string", "maxLength": 1000, "default": "", "description": "Mapped directly to class_applications.note." },
+          "proposed_rate": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+          "proposed_rate_unit": {
+            "type": ["string", "null"],
+            "enum": ["hour", "session", null],
+            "description": "CONFIRMED (F6): Any proposed_rate MUST use the exact unit stored on the target class ('session' for per-session classes, 'hour' for legacy hourly classes). Mismatched units are rejected (422); legacy 'hour' classes are never silently converted or auto-closed."
+          }
+        }
+      },
+      "ClassApplicationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "tutor_id": {
+            "format": "uuid",
+            "title": "Tutor Id",
+            "type": "string"
+          },
+          "tutor_profile_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tutor Profile Id"
+          },
+          "tutor_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tutor Display Name"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "proposed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposed Rate"
+          },
+          "proposed_rate_unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hour",
+                  "session"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposed Rate Unit"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "selected",
+              "trial_scheduled",
+              "assigned",
+              "closed_unselected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "applied_at": {
+            "title": "Applied At",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "selected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected At"
+          },
+          "closed_by_assignment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Closed By Assignment Id"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "tutor_id",
+          "status",
+          "applied_at",
+          "updated_at"
+        ],
+        "title": "ClassApplicationSummary",
+        "type": "object"
+      },
+      "CandidateSelectionResult": {
+        "type": "object",
+        "required": ["request_id", "application_id", "status"],
+        "properties": {
+          "request_id": { "type": "string", "format": "uuid" },
+          "application_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "const": "selected" },
+          "engagement_id": { "type": ["string", "null"], "format": "uuid", "description": "Null on initial selection (created downstream by Insurance/UC-18); populated only when downstream engagement already exists." },
+          "released_contact": { "type": ["object", "null"], "description": "Returned strictly via get_released_engagement_contact when contact_released_at is non-null; null on initial candidate selection." }
+        }
+      },
+      "ApplicationClassContext": {
+        "additionalProperties": false,
+        "description": "PII-safe summary of the target class shown inside Tutor's /applications card.",
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "additional_subjects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Additional Subjects",
+            "type": "array"
+          },
+          "grade": {
+            "enum": [
+              "grade_1",
+              "grade_2",
+              "grade_3",
+              "grade_4",
+              "grade_5",
+              "grade_6",
+              "grade_7",
+              "grade_8",
+              "grade_9",
+              "grade_10",
+              "grade_11",
+              "grade_12",
+              "university",
+              "other"
+            ],
+            "title": "Grade",
+            "type": "string"
+          },
+          "learning_mode": {
+            "enum": [
+              "in_person",
+              "online"
+            ],
+            "title": "Learning Mode",
+            "type": "string"
+          },
+          "public_street": {
+            "title": "Public Street",
+            "type": "string"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "public_area": {
+            "title": "Public Area",
+            "type": "string"
+          },
+          "schedule_type": {
+            "enum": [
+              "fixed",
+              "flexible"
+            ],
+            "title": "Schedule Type",
+            "type": "string"
+          },
+          "sessions_per_week": {
+            "maximum": 7,
+            "minimum": 1,
+            "title": "Sessions Per Week",
+            "type": "integer"
+          },
+          "session_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Minutes"
+          },
+          "budget": {
+            "title": "Budget",
+            "type": "number"
+          },
+          "price_unit": {
+            "enum": [
+              "hour",
+              "session"
+            ],
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "four_week_estimate_vnd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Four Week Estimate Vnd"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "in_trial",
+              "assigned",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "recruitment_paused": {
+            "default": false,
+            "title": "Recruitment Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "subject",
+          "additional_subjects",
+          "grade",
+          "learning_mode",
+          "public_street",
+          "district",
+          "public_area",
+          "schedule_type",
+          "sessions_per_week",
+          "budget",
+          "price_unit",
+          "status"
+        ],
+        "title": "ApplicationClassContext",
+        "type": "object"
+      },
+      "TutorApplicationItem": {
+        "additionalProperties": false,
+        "description": "Tutor's submitted application plus target class summary and honest handoff state.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "tutor_id": {
+            "format": "uuid",
+            "title": "Tutor Id",
+            "type": "string"
+          },
+          "tutor_profile_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tutor Profile Id"
+          },
+          "tutor_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Tutor Display Name"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "proposed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposed Rate"
+          },
+          "proposed_rate_unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hour",
+                  "session"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposed Rate Unit"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "selected",
+              "trial_scheduled",
+              "assigned",
+              "closed_unselected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "applied_at": {
+            "title": "Applied At",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "selected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected At"
+          },
+          "closed_by_assignment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Closed By Assignment Id"
+          },
+          "class_summary": {
+            "$ref": "#/components/schemas/ApplicationClassContext"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "engagement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Engagement Id"
+          },
+          "engagement_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Engagement Status"
+          }
+        },
+        "required": [
+          "id",
+          "request_id",
+          "tutor_id",
+          "status",
+          "applied_at",
+          "updated_at",
+          "class_summary",
+          "can_withdraw"
+        ],
+        "title": "TutorApplicationItem",
+        "type": "object"
+      },
+      "ClassViewerState": {
+        "additionalProperties": false,
+        "properties": {
+          "can_apply": {
+            "title": "Can Apply",
+            "type": "boolean"
+          },
+          "reason": {
+            "enum": [
+              "ok",
+              "not_tutor_role",
+              "not_verified_tutor",
+              "self_owned",
+              "already_applied",
+              "recruitment_paused",
+              "class_not_available"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "existing_application": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassApplicationSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "can_apply",
+          "reason",
+          "message"
+        ],
+        "title": "ClassViewerState",
+        "type": "object"
+      }
+    }
+  }
+}
