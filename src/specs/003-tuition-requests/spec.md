@@ -2,7 +2,7 @@
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 **Created:** 2026-11-29
-**Status:** Variable-lesson design prepared; implementation and verification of the new rule pending
+**Status:** Implemented & Locally Verified (PA4 uniform-duration SSoT aligned; live Supabase acceptance pending)
 
 ## Scope & Functional Rules
 
@@ -240,17 +240,3 @@ The homepage uses bounded public API previews: `listPublicTutors({limit: 3, offs
 Offer one read-only “Xem kết nối lớp học” link to `/transactions/{engagementId}` only when the application is `selected`, `trial_scheduled` or `assigned`, has a nonblank server-returned engagement ID, and its server-returned engagement status is one of `selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`, `assigned`, `disputed`. Missing ID/status, `cancelled`, unknown status, or `pending`/`withdrawn`/`closed_unselected` applications receive no link. Application status or ID alone never establishes payment/report eligibility. Opening the link performs no financial, schedule, contact-release or engagement-creation mutation. The destination uses TutorAccessGuard and backend ownership/RLS and decides all available plan/payment/report actions.
 
 The homepage includes a responsive, noninteractive Trust Bar with four commitments: identity/credential verification using evidence appropriate to each applicant group; 30-day class insurance based on delivered lessons; one account with Learner/Tutor roles after Tutor approval; and Smart AI assistance. All summary text is at least 14px. This is product commitment copy, not evidence of live AI uptime or payouts; it adds no AI call, external link or workflow. Eligibility includes school/university students, teachers, working professionals and other qualified applicants.
-
-## Variable-Lesson Acceptance (Current Scheduling Decision)
-
-The approved per-lesson detail refines the scheduling rule for UC-14a/UC-14b in this feature. Vision and Constitution files remain unchanged; their monetary, privacy and authorization policies still apply. Earlier equal-duration assertions in task/run evidence are explicitly old-policy evidence. Homepage Trust Bar, public DTO boundaries, eligible read-only engagement handoff, reserve retention and wizard leave/publication protections remain required.
-
-1. At 200,000 VND/session, fixed Monday 60 minutes and Thursday 90 minutes cost the same 200,000 each and estimate 1,600,000 for four weeks. A valid variable class renders its actual durations on owned requests, public class cards/detail, applications, queue, homepage preview, quote/plan and report context, rather than “Chưa có” or a fabricated 75/90-minute agreement.
-2. Flexible expected lessons `[90,90]` do not fit separate 120- and 60-minute windows. `[90,75,45,30,30,30]` do fit two separate 150-minute windows: `[90,30,30]` and `[75,45,30]`. An exact search must find this placement even when first-fit greedy search fails. Availability itself is not a lesson schedule.
-3. Preserve old uniform create payloads: fixed slots determine actual durations; flexible scalar-only clients expand the explicit positive scalar to the intended count. An explicit scalar conflicting with actual/per-lesson terms is rejected. Preserve legacy hourly amounts, units, estimates and financial calculations; no stored rows are silently converted or rewritten.
-4. New per-session engagements snapshot complete versioned lesson terms. Nullable common summaries do not block ensure-engagement, quote, explicit plan commit or an eligible report. Quote refresh compares scheduling terms as well as existing monetary expectations; an explicit duration-aware commit cannot accept stale terms even if the fee did not change.
-5. Flexible actual reports carry one day/start/end range per intended lesson, including multiple non-overlapping lessons on the same day. Every range matches its indexed expected duration and fits recorded availability; trial duration is checked against an explicitly identified lesson when durations vary. First trial date remains independently reported; selecting its lesson does not book another session or alter weekly billing count.
-6. Keep quarter-hour choices and reporting deadlines at the existing reporting boundary. Publication still accepts valid minute-precision ranges. If a duration or available range cannot be represented on that grid, disclose the exact reporting incompatibility before payment and in reporting; never round, substitute a duration, silently change the agreement or claim that case fully integrated. Legacy valid uniform/hourly reporting remains available under its compatibility branch.
-7. Publishing, browsing, applying/selecting or following the read-only handoff never automatically commits a plan, opens a QR, releases contacts, reports a schedule or assigns a class. Existing explicit financial actions, payment/contact gates, report lock, ownership/RLS, deadlines and operation-id protections remain authoritative.
-
-This turn specifies the change only. New-policy tests, runtime changes, a forward migration, local replay and live acceptance are pending under T069–T077 and T009/T049/T050.

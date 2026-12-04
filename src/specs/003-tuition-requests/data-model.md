@@ -1,7 +1,7 @@
 # Data Model: Tuition Request & Tutor Search (`003-tuition-requests`)
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
-**Principle**: This design turn changes documentation only. The implementation phase needs one forward migration for the newly authorized per-lesson rule; do not edit any applied migration or silently rewrite historical rows. Existing schema/RPC signatures, units and security boundaries remain compatible.
+**Principle**: Reuse existing shared migrations (through Migration 13) without editing applied migrations or silently rewriting historical rows. Existing schema/RPC signatures, units and security boundaries remain authoritative.
 
 ---
 
@@ -95,66 +95,10 @@ profiles.id (account_id)
 | Coordinator phase | idle, restoring-history, confirming, allowing-once | No stacked dialogs or loop; confirm authorizes one intended transition |
 | Auth/submission snapshot | Current account/mode, dirty state, busy/unknown/result reference | Latest refs; revoke on loss of authorization; never replay a stale account's navigation |
 
-The prior leave-guard/handoff correction introduced no backend entity or draft persistence; the new duration columns below are a separate planned change. The history capability proof precedes runtime work. The handoff reads only existing engagement ID/status, adds no persisted state and performs no mutation. See the UI contract for eligibility and destination authorization.
+The leave-guard and homepage/handoff slices introduced no backend entity, draft persistence, or new migration. The handoff reads only existing engagement ID/status, adds no persisted state and performs no mutation. See the UI contract for eligibility and destination authorization.
 
 ## 4. Public Preview & Engagement Handoff
 
 Homepage previews reuse `PublicTutorSummary` and `PublicClassSummary` only, bounded to three per list; no new DTO or local marketplace records.
 
 Offer one read-only “Xem kết nối lớp học” link to `/transactions/{engagementId}` only when the application is `selected`, `trial_scheduled` or `assigned`, has a nonblank server-returned engagement ID, and its server-returned engagement status is one of `selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`, `assigned`, `disputed`. Missing ID/status, `cancelled`, unknown status, or `pending`/`withdrawn`/`closed_unselected` applications receive no link. Application status or ID alone never establishes payment/report eligibility. Opening the link performs no financial, schedule, contact-release or engagement-creation mutation. The destination uses TutorAccessGuard and backend ownership/RLS and decides all available plan/payment/report actions.
-
-## 5. Planned Compatibility Contract
-
-| Surface | Proposed field/meaning | Compatibility rule |
-| --- | --- | --- |
-| Request storage | `lesson_durations_minutes integer[] NULL` | Flexible intended lessons only. Null leaves historical rows intact; old explicit scalar can be expanded for validation/read without backfill. Fixed remains slot-derived. Hourly rows keep existing representation. |
-| Owned/PublicClass/ApplicationClassContext DTOs | `lesson_durations_minutes: integer[]` (empty only for genuinely incomplete legacy terms), existing nullable `session_minutes` | Compute fixed vector from all slots; flexible vector from stored list or explicit legacy scalar. Add the vector to application summaries (currently only scalar); never expose private columns. |
-| Candidate queue | `request_lesson_durations_minutes: integer[]` plus existing scalar/slots | All class rates keep their stored unit. Summary derives from vector, not a new scalar fallback. |
-| Engagement storage | `lesson_terms jsonb NULL`, existing `session_duration_minutes smallint` becomes nullable | New per-session engagements require versioned complete terms; old null `lesson_terms` rows are grandfathered, not backfilled. Common scalar equals every duration or is null. Keep column name/type; drop its NOT NULL, not the column. |
-| Quote/plan JSON | `lesson_terms`, nullable `session_duration_minutes`, existing `slot_durations_minutes` | The old slot-duration list retains its fixed-slot meaning (not flexible window lengths). `lesson_terms.lesson_durations_minutes` is the complete new vector. Money fields/formulas unchanged. |
-| Payment obligation `plan_snapshot` | Add the same `lesson_terms` JSON | Every explicit pre-payment plan refresh updates all metadata together. Open/paid obligations and settled agreements retain existing locks; idempotent replay returns the original result. |
-| Report context | `lesson_terms`, nullable summary, `first_trial_lesson_index` selection | Variable trial requires an indexed intended lesson. Legacy truthful uniform scalar stays a compatibility case; no invented index/duration for incomplete data. |
-| `schedule_reports` storage | Add nullable `first_trial_lesson_index smallint` (0..6); retain `weekly_slots`, `weekly_weekdays` | New flexible variable reports store actual per-lesson ranges. Keep old rows and old uniform weekday-only reports readable; never fabricate missing start/end times. |
-
-Canonical `lesson_terms` version 1:
-
-```json
-{
-  "version": 1,
-  "schedule_type": "fixed",
-  "sessions_per_week": 2,
-  "lesson_durations_minutes": [60, 90],
-  "schedule_slots": [
-    {"day_of_week": "monday", "start_time": "18:00", "end_time": "19:00"},
-    {"day_of_week": "thursday", "start_time": "18:00", "end_time": "19:30"}
-  ]
-}
-```
-
-For flexible terms the vector preserves the Learner's numbered intended-lesson order and `schedule_slots` are canonical availability windows, not actual lessons. The snapshot copies source terms; a report supplies the actual placed ranges separately. All copies use the same complete JSON object; no PII, prices or credentials are added to schedule slots. Existing monetary fields on CE/plan_snapshot remain authoritative for financial math.
-
-### Normalization and exact feasibility
-
-Fixed vectors are derived in stable weekday/start/end order. Flexible ordinal i identifies expected lesson i, including duplicate durations; reporting does not reorder the vector or replace it with window lengths. Empty/negative/fractional entries, length/count disagreement and conflicting common summaries are rejected. Existing valid scalar-only uniform payloads remain accepted; if both explicit list and scalar are supplied, both must describe the same agreement.
-
-Validate windows first. Reject overlaps; coalesce exactly touching windows only on the same weekday into one continuous availability block for feasibility (retain original windows for display/snapshot). A lesson must fit wholly inside one such block and cannot span a gap or midnight. With at most seven lessons and 28 input slots, exact subset dynamic programming is bounded: compute duration sums for all lesson bitmasks; for each window capacity advance reachable masks with disjoint subsets that fit. At most 28 × 3^7 subset transitions; memoized exhaustive assignment is equivalent. Reject only after exhaustive failure. Do not return a greedy result, total-minute check or timeout as “not feasible”. A feasible witness is validation evidence, never an automatically published teaching schedule.
-
-Examples use separated windows: 90+90 into 120+60 fails; 90,75,45,30,30,30 into 150+150 succeeds with 90+30+30 and 75+45+30. At report time actual indexed ranges, rather than abstract capacity alone, must fit wholly within the union of same-day touching windows and not overlap one another.
-
-### Snapshot creation, refresh and stale quotes
-
-`ensure_engagement_for_application(uuid)` snapshots validated version-1 terms on newly created per-session CE rows, alongside existing price/count/fee fields. Existing active CE lookup remains idempotent and does not refresh terms implicitly. Source changes are shown by a read-only quote; financial mutation still requires explicit plan commit.
-
-The HTTP plan request gains optional `expected_lesson_terms`. Keep the old five-argument SQL `commit_engagement_plan` signature for existing uniform/hourly clients. Introduce a distinctly named six-argument `commit_engagement_plan_with_terms(..., p_expected_lesson_terms jsonb)` for duration-aware clients, avoiding PostgREST overload ambiguity. Both use the same guarded financial implementation. The old wrapper is accepted for supported uniform/hourly terms; variable per-session commits without expected terms fail with a refresh-required response. Explicit expected terms are structurally compared against canonical live terms inside the locked SQL transaction, even if price/count/fee are unchanged.
-
-Lock the source request before validating/reading its complete schedule during ensure/commit. Direct slot writes must participate in the same parent-request lock before mutation (a row trigger for INSERT/UPDATE/DELETE; lock both old/new parents deterministically if moved). Preserve existing application/engagement lock ordering and audit it against select/reopen before implementation; use concurrency tests to detect deadlock/double snapshots. Snapshot scalar, full vector/slots, CE count/monetary fields and obligation plan_snapshot are refreshed from one consistent source read, or all roll back. Never combine live terms with a stale CE scalar, nor alter frozen paid/reporting terms after a source edit. Before commitment, quote reads can show live changes; once financial activity freezes the agreement, show its stored terms and any source difference separately, with existing plan locks intact. A GET never refreshes CE or obligation state.
-
-### Actual reporting and first trial
-
-New variable flexible reports carry `weekly_slots` in intended-lesson order. Array element i must have the expected duration i, a positive actual start/end range, same-day availability containment and no overlap; multiple lessons may share a weekday. `weekly_weekdays` is the unique ordered day projection for these new reports, not an independent lesson-count source. Older valid uniform weekday-only payloads retain their compatibility handling and do not acquire invented times; the updated UI always sends explicit ranges. Variable terms require explicit times.
-
-Use the API's PR103-compatible `weekday` key on incoming weekly slots, normalize persisted/view slots to `day_of_week` for the existing calendar reader, and tolerate either historic key when reading. This is a minimal wire adapter, not adoption or approval of pending work. A fixed posted lesson may be used as a canonical weekly slot without asking prepaid fixed Tutors to report again.
-
-For variable postpaid terms require `first_trial_lesson_index` in 0..N-1; actual timezone-aware trial end minus start must equal that lesson's agreed duration, not any fabricated common scalar. Fixed indices refer to canonical fixed slots; flexible indices refer to expected/actually reported lesson i. Trial date/start remains separately coordinated as in the existing workflow; do not impose a new weekday-equals-trial-date rule or add a billable lesson. For supported uniform legacy clients an omitted index retains the single truthful duration comparison; old hourly financial averages are not promoted into new per-session terms. Prefer recorded actual fixed ranges for lesson display/selection; incomplete historical terms remain explicitly unavailable rather than reconstructed from an average.
-
-Reporting retains existing Tutor/contact-release/status/deadline/duplicate-report and operation-id gates. Keep 15-minute start/end choices at the report boundary, seconds/microseconds zero and timezone-aware first-trial timestamps. A positive 61-minute publication or a window with no aligned placement can be valid at the request layer but unrepresentable by that reporting grid: show the precise incompatibility in quote/report context, block invalid reporting, and never round or silently renegotiate terms. No new publication minimum/grid policy or automatic plan/payment action is introduced.

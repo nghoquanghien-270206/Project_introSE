@@ -2,7 +2,7 @@
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
-This directory specifies the target API and UI contracts (including a planned variable-lesson extension; runtime implementation is pending) for `UC-12` through `UC-16`:
+This directory specifies the target API and UI contracts for `UC-12` through `UC-16`:
 - [tuition-api.json](./tuition-api.json) — OpenAPI-aligned REST contract & JSON Schemas for FastAPI (`src/backend/`).
 - [frontend-routes-and-ui.md](./frontend-routes-and-ui.md) — Route mapping, shared UI, display rules and functional integration boundaries.
 
