@@ -163,14 +163,6 @@ function WizardBody() {
     );
   }
 
-  if (leave.supported === false) {
-    return <section className="mx-auto max-w-[720px] py-8 space-y-4">
-      <h1 className="text-2xl font-bold">Chưa thể bảo vệ bản nháp trên trình duyệt này</h1>
-      <p>Vui lòng cập nhật trình duyệt hoặc dùng trình duyệt khác trước khi nhập yêu cầu học, để tránh mất dữ liệu khi bấm Quay lại hoặc Tiến tới.</p>
-      <Link href="/requests" className="shared-button secondary">Yêu cầu học của tôi</Link>
-    </section>;
-  }
-
   const focusSummary = () => {
     requestAnimationFrame(() => {
       errorSummaryRef.current?.focus();
@@ -439,6 +431,15 @@ function WizardBody() {
           );
         })}
       </ol>
+
+      {leave.supported === false && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-3.5 text-sm text-[#805400]"
+        >
+          Trình duyệt hiện tại chưa hỗ trợ chặn nút Quay lại/Tiến tới của lịch sử trình duyệt. Các liên kết trong trang, nút Hủy và cảnh báo khi đóng/tải lại trang vẫn hoạt động bình thường.
+        </div>
+      )}
 
       {errorEntries.length > 0 && (
         <div

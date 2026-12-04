@@ -2,7 +2,6 @@
   "date": "2026-11-21",
   "owner": "Ức Nguyễn Anh Võ",
   "source": "prototype_tuition_request_search.html",
-  "baselineCommit": "4ec8642",
   "notes": [
     "All screenshots are real browser captures of the local in-memory prototype.",
     "Reviewer fixtures are hidden in evidence; no real authentication, payment or email.",
@@ -58,7 +57,7 @@
   "screenshots": [
     {
       "file": "home_guest.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=home&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=home&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1791,
@@ -96,7 +95,7 @@
     },
     {
       "file": "request_validation_errors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-errors&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=request-errors&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1591,
@@ -107,7 +106,7 @@
     },
     {
       "file": "search_filter_tutors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=search",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=search",
       "fullPage": true,
       "width": 1440,
       "height": 2823,
@@ -184,7 +183,7 @@
     },
     {
       "file": "tutor_profile_modal.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=profile",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=profile",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -198,7 +197,7 @@
     },
     {
       "file": "trial_coordination_handoff.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=profile#/tutors/tutor-1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=profile#/tutors/tutor-1",
       "fullPage": false,
       "width": 1440,
       "height": 1000,
@@ -208,7 +207,7 @@
     },
     {
       "file": "request_information.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
       "fullPage": true,
       "width": 1440,
       "height": 1873,
@@ -222,7 +221,7 @@
     },
     {
       "file": "post_tuition_request_schedule.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
       "fullPage": true,
       "width": 1440,
       "height": 1723,
@@ -237,7 +236,7 @@
     },
     {
       "file": "schedule_fixed_2_sessions.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1%2C3#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1%2C3#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -248,7 +247,7 @@
     },
     {
       "file": "schedule_fixed_1_session.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=2#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=2#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -259,7 +258,7 @@
     },
     {
       "file": "schedule_fixed_3_sessions.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=0%2C2%2C4#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=0%2C2%2C4#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -270,7 +269,7 @@
     },
     {
       "file": "request_review.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
       "fullPage": true,
       "width": 1440,
       "height": 1394,
@@ -295,7 +294,7 @@
     },
     {
       "file": "schedule_flexible_slots.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible&slots=4#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible&slots=4#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1812,
@@ -335,7 +334,7 @@
     },
     {
       "file": "candidate_applications_queue.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue-trial",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue-trial",
       "fullPage": true,
       "width": 1440,
       "height": 1195,
@@ -349,7 +348,7 @@
     },
     {
       "file": "candidate_confirm_assigned.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&state=assigned#/requests/REQ-104/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&state=assigned#/requests/REQ-104/applications",
       "fullPage": true,
       "width": 1440,
       "height": 1299,
@@ -359,7 +358,7 @@
     },
     {
       "file": "request_load_failure.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=error#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=error#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1399,
@@ -370,7 +369,7 @@
     },
     {
       "file": "tutor_mode_class_board.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
       "fullPage": true,
       "width": 1440,
       "height": 1307,
@@ -384,7 +383,7 @@
     },
     {
       "file": "tutor_apply_confirmation.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
       "fullPage": false,
       "width": 1440,
       "height": 1000,
@@ -394,7 +393,7 @@
     },
     {
       "file": "tutor_applications.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -435,7 +434,7 @@
     },
     {
       "file": "calendar_view_tutor.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/calendar",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/calendar",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -553,7 +552,7 @@
     },
     {
       "file": "schedule_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
       "fullPage": true,
       "width": 390,
       "height": 2393,
@@ -568,7 +567,7 @@
     },
     {
       "file": "request_outcome_unknown.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1443,
@@ -643,7 +642,7 @@
     },
     {
       "file": "request_published.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-published",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-published",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -657,7 +656,7 @@
     },
     {
       "file": "candidate_selection_payment_notice.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=queue&capture=1",
       "fullPage": false,
       "interaction": "Open the candidate selection confirmation.",
       "width": 1440,
@@ -670,7 +669,7 @@
     },
     {
       "file": "search_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=adult",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=adult",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -683,7 +682,7 @@
     },
     {
       "file": "my_requests_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=my-requests",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=my-requests",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-published",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -696,7 +695,7 @@
     },
     {
       "file": "request_information_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -710,7 +709,7 @@
     },
     {
       "file": "request_review_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -724,7 +723,7 @@
     },
     {
       "file": "candidate_queue_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -737,7 +736,7 @@
     },
     {
       "file": "class_board_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -751,7 +750,7 @@
     },
     {
       "file": "applications_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
@@ -765,7 +764,7 @@
     },
     {
       "file": "class_details_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-201",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-201",
       "fullPage": true,
       "width": 1440,
       "height": 1120,
@@ -776,7 +775,7 @@
     },
     {
       "file": "class_details_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-202",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-202",
       "fullPage": true,
       "width": 390,
       "height": 1793,
@@ -787,7 +786,7 @@
     },
     {
       "file": "applications_selected_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -798,7 +797,7 @@
     },
     {
       "file": "applications_selected_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
       "fullPage": true,
       "width": 390,
       "height": 906,
@@ -809,7 +808,7 @@
     },
     {
       "file": "applications_assigned_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
       "fullPage": true,
       "width": 390,
       "height": 844,
@@ -820,7 +819,7 @@
     },
     {
       "file": "applications_assigned_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/.worktrees/tuition-vo-clean/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -1642,22 +1641,22 @@
     "shots": [
       {
         "file": "tutor_applications.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "width": 1440
       },
       {
         "file": "applications_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "width": 390
       },
       {
         "file": "applications_selected_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "width": 1440
       },
       {
         "file": "applications_selected_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "width": 390
       }
     ],
@@ -1677,7 +1676,7 @@
     "shots": [
       {
         "file": "applications_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "status": "Đang chờ",
         "color": {
           "text": "Đang chờ",
@@ -1688,7 +1687,7 @@
       },
       {
         "file": "tutor_applications.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "status": "Đang chờ",
         "color": {
           "text": "Đang chờ",
@@ -1699,7 +1698,7 @@
       },
       {
         "file": "applications_selected_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "status": "Đã được chọn",
         "color": {
           "text": "Đã được chọn",
@@ -1710,7 +1709,7 @@
       },
       {
         "file": "applications_selected_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "status": "Đã được chọn",
         "color": {
           "text": "Đã được chọn",
@@ -1721,7 +1720,7 @@
       },
       {
         "file": "applications_assigned_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
         "status": "Lớp đã được giao",
         "color": {
           "text": "Lớp đã được giao",
@@ -1732,7 +1731,7 @@
       },
       {
         "file": "applications_assigned_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
         "status": "Lớp đã được giao",
         "color": {
           "text": "Lớp đã được giao",
@@ -1759,11 +1758,11 @@
     "shots": [
       {
         "file": "applications_assigned_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
       },
       {
         "file": "applications_assigned_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
       }
     ],
     "runtimeErrors": [],
@@ -1776,7 +1775,7 @@
   },
   "pa4Refresh": {
     "date": "2026-12-03",
-    "scope": "Local fixture prototype aligned with PR84; not live Supabase acceptance",
+    "scope": "Local fixture prototype aligned with PA4 tuition specifications; not live Supabase acceptance",
     "captures": [
       {
         "file": "search_filter_tutors.png",

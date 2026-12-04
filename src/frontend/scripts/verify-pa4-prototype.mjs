@@ -67,8 +67,9 @@ try {
   assert.deepEqual(errors,[]);
   const manifestPath=path.join(imageDir,'manifest.json');
   const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
-  manifest.pa4Refresh={date:'2026-12-03',scope:'Local fixture prototype aligned with PR84; not live Supabase acceptance',captures,checks:['No tutor pricing or fabricated reviews','New request uses session unit only','Unequal fixed durations rejected','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
-  for(const capture of captures){const old=manifest.screenshots.find(s=>s.file===capture.file);if(old){old.referencedByCurrentPa3Spec=false;old.referencedByCurrentPa4Spec=true;old.evidenceStatus='PA4-aligned local fixture capture, 2026-12-03';old.url=pathToFileURL(prototype).href+'?'+new URLSearchParams({capture:'1',...capture.params});const png=readFileSync(path.join(imageDir,capture.file));old.width=png.readUInt32BE(16);old.height=png.readUInt32BE(20);}}
+  manifest.pa4Refresh={date:'2026-12-03',scope:'Local fixture prototype aligned with PA4 tuition specifications; not live Supabase acceptance',captures,checks:['No tutor pricing or fabricated reviews','New request uses session unit only','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
+  delete manifest.baselineCommit;
+  for(const capture of captures){const old=manifest.screenshots.find(s=>s.file===capture.file);if(old){old.referencedByCurrentPa3Spec=false;old.referencedByCurrentPa4Spec=true;old.evidenceStatus='PA4-aligned local fixture capture, 2026-12-03';old.url='docs/analysis-and-design/prototype_tuition_request_search.html?'+new URLSearchParams({capture:'1',...capture.params});const png=readFileSync(path.join(imageDir,capture.file));old.width=png.readUInt32BE(16);old.height=png.readUInt32BE(20);}}
   writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
   console.log(`PASS: ${captures.length} PA4 prototype captures and regression checks.`);
 } finally {await browser.close();}

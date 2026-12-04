@@ -160,11 +160,15 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  test("unsupported history capability does not expose an editable unsafe draft", () => {
+  test("unsupported history capability degrades gracefully with status notice while keeping form editable and protecting internal exits", async () => {
+    const user = userEvent.setup();
     Object.defineProperty(window, "navigation", { configurable: true, value: undefined });
     render(<TuitionRequestWizard />);
-    expect(screen.getByRole("heading", { name: /Chưa thể bảo vệ bản nháp/ })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Tiêu đề yêu cầu học/i)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(/chưa hỗ trợ chặn nút Quay lại\/Tiến tới/i);
+    const titleInput = screen.getByLabelText(/Tiêu đề yêu cầu học/i);
+    await user.type(titleInput, "Nháp trên Firefox hoặc Safari");
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(screen.getByRole("heading", { name: "Bỏ thay đổi đang nhập?" })).toBeInTheDocument();
   });
 
   test("loss of Learner mode clears draft and pending dialog without blocking authorization", async () => {

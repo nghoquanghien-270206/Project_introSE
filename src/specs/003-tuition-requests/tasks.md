@@ -150,7 +150,7 @@ Dependencies listed inside descriptions refer to task IDs. Preserve the existing
 
 ---
 
-## Phase 8: Cross-Cutting Quality & Decoupled Live Preview Acceptance (`[TEST-PR84]`)
+## Phase 8: Cross-Cutting Quality & Decoupled Live Preview Acceptance (`[TEST-TUITION]`)
 
 **Purpose**: Maintain local responsive/a11y evidence and separate live acceptance. Navigation regressions have local fixture evidence; live acceptance remains open.
 

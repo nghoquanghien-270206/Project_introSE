@@ -14,7 +14,7 @@
 |---|---|---|---|
 | **Tier 1: Mocked Unit & Component Tests** | Backend `unittest` with `httpx.MockTransport` for Supabase REST/RPC responses; Frontend component & Playwright/RTL tests with mocked FastAPI responses | Every milestone slice (offline-safe) | Validates schemas, `price_unit='session'` enforcement, equal `fixed` duration rejection (`422`), unit non-conversion, and `Header`/layout single-`<main>` structure. **Does NOT prove real SQL/RLS.** |
 | **Tier 2: Isolated PGlite / Local Postgres RLS Replay** | Replay the ordered shared migration set from `src/supabase/migrations/` in an isolated ephemeral DB | Before marking Backend milestones complete | Confirms `publish_tuition_request`, `validate_tuition_schedule`, `tuition_monthly_estimate`, `guard_tuition_application`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`, and `20261128090000` RLS hardening (`slots_read`, `applications_insert`, `get_released_engagement_contact`). **The old-12 suite measures historical gaps; the dedicated migration-13 suite verifies hardening separately. Null fixed session_minutes remains a measured gap. No live Supabase claim.** |
-| **Tier 3A: Live / Preview Acceptance (`M1–M3`: `UC-14`–`UC-16`)** | Run the agreed local/preview application against shared dev using approved test identities and prefixed test records; verify data-layer readiness first | After environment/data prerequisites are verified | Verifies end-to-end real Auth/PostgREST/RLS persistence, owner isolation, private data boundaries, and reserve retention using only `[TEST-PR84]` data. **Mock/PGlite runs do NOT satisfy Tier 3.** |
+| **Tier 3A: Live / Preview Acceptance (`M1–M3`: `UC-14`–`UC-16`)** | Run the agreed local/preview application against shared dev using approved test identities and prefixed test records; verify data-layer readiness first | After environment/data prerequisites are verified | Verifies end-to-end real Auth/PostgREST/RLS persistence, owner isolation, private data boundaries, and reserve retention using only `[TEST-TUITION]` data. **Mock/PGlite runs do NOT satisfy Tier 3.** |
 | **Tier 3B: Live / Preview Verification (`M4`: `UC-12`–`UC-13` non-rate)** | Verify `/tutors` & `/tutors/[id]` against preview staging + visual comparison with `prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md` | On the agreed running application | Single `<main>`, `profile_id` routing, normalized filters (`q`, `subject`, `grade_level`, `gender`, `school`, `teaching_area`, `teaching_format`), honest `Chưa có đánh giá xác thực`, and zero Tutor pricing. |
 
 ---
@@ -57,7 +57,7 @@
 
 1. **Backend Unit & Mocked-Contract Tests (`M1–M3`)**:
    ```powershell
-   & "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\.venv\Scripts\python.exe" -m unittest backend/tests/test_auth.py backend/tests/test_tuition_requests.py backend/tests/test_classes_and_apply.py backend/tests/test_tutor_applications.py backend/tests/test_candidate_selection.py -v
+   & "backend\.venv\Scripts\python.exe" -m unittest backend/tests/test_auth.py backend/tests/test_tuition_requests.py backend/tests/test_classes_and_apply.py backend/tests/test_tutor_applications.py backend/tests/test_candidate_selection.py -v
    ```
 
 2. **Frontend Domain Unit, React Component (Vitest + RTL) & TypeScript Checks**:
@@ -86,16 +86,16 @@
 
 ---
 
-## 4. `[TEST-PR84]` Live Acceptance Protocol
+## 4. `[TEST-TUITION]` Live Acceptance Protocol
 
 > **Live acceptance remains unverified.** Use the agreed running local/preview application and shared development project only with the provisioned test identities and the approved test-data naming/cleanup boundary. Do not create extra Auth accounts or delete shared data.
 >
-> One verified Learner and two verified Tutors have been provided; account validity has not yet been exercised in this acceptance run. Local migration-13 hardening is replayed, with a remaining null fixed-duration gap. Verify shared data-layer readiness independently before declaring T009 complete. Every test class must use the agreed [TEST-PR84] prefix. Record environment details with execution evidence rather than assuming local fixtures prove live behavior.
+> One verified Learner and two verified Tutors have been provided; account validity has not yet been exercised in this acceptance run. Local migration-13 hardening is replayed, with a remaining null fixed-duration gap. Verify shared data-layer readiness independently before declaring T009 complete. Every test class must use the agreed [TEST-TUITION] prefix. Record environment details with execution evidence rather than assuming local fixtures prove live behavior.
 
 ### End-to-End Acceptance Scenario (`UC-14` → `UC-15` → `UC-16` Scope Only)
 
-1. **Learner Posts Class (`UC-14`):** Sign in with the provisioned Learner account (active `Người học` mode), open `/requests/new`, and submit a request titled `[TEST-PR84] ...` with `price_unit = "session"`, uniform `session_minutes`, an official schedule (`fixed` or `flexible`), and a private `full_address`. Verify the request renders in `/requests` with full private details, while `/classes` and `/classes/[id]` expose zero `full_address`, `user_id`, or phone/email PII.
-2. **Two Verified Tutors Apply (`UC-15`):** Sign in sequentially as **Tutor 1** and **Tutor 2** (active `Gia sư` mode), open the `[TEST-PR84]` class on `/classes/[id]`, and submit valid applications matching unit `'session'`; verify both appear in each Tutor's `/applications` list with status `Đang chờ`.
+1. **Learner Posts Class (`UC-14`):** Sign in with the provisioned Learner account (active `Người học` mode), open `/requests/new`, and submit a request titled `[TEST-TUITION] ...` with `price_unit = "session"`, uniform `session_minutes`, an official schedule (`fixed` or `flexible`), and a private `full_address`. Verify the request renders in `/requests` with full private details, while `/classes` and `/classes/[id]` expose zero `full_address`, `user_id`, or phone/email PII.
+2. **Two Verified Tutors Apply (`UC-15`):** Sign in sequentially as **Tutor 1** and **Tutor 2** (active `Gia sư` mode), open the `[TEST-TUITION]` class on `/classes/[id]`, and submit valid applications matching unit `'session'`; verify both appear in each Tutor's `/applications` list with status `Đang chờ`.
 3. **Learner Reviews Queue & Selects One Candidate (`UC-16`):** Return to the Learner session at `/requests/[id]/applications`, confirm ownership isolation (Guests and other users/Tutors are denied access; candidate profile links show public fields only), select **Tutor 1** (`selected`), and verify **Tutor 2** remains `Đang chờ` (`pending` reserve).
 4. **Reload Persistence & Downstream Boundary Verification:** Hard-reload `/requests`, `/requests/[id]/applications` (Learner), and `/applications` (Tutor 1 & Tutor 2) to confirm database persistence and verify that neither private contact release nor official class assignment occurred prematurely. Schedule reporting (`UC-17a` `/bookings/*`) and payment checkout (`UC-18` `/transactions/*`) belong to Hiền's modules and remain excluded from this Tuition acceptance run.
 
@@ -133,7 +133,7 @@ Local results: history capability proof passed; 12 browser regression groups, 21
 
 ```powershell
 npm --prefix frontend run test:components -- src/components/home/__tests__/HomePage.test.tsx src/components/applications/__tests__/MyApplications.test.tsx
-$env:TUITION_PYTHON_EXE = 'D:/Hk1(3)/IntroSE/Project_introSE/src/backend/.venv/Scripts/python.exe'
+$env:TUITION_PYTHON_EXE = 'backend/.venv/Scripts/python.exe'
 npm --prefix frontend run test:home-integration
 ```
 
