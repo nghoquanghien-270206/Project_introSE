@@ -13,7 +13,11 @@ from schemas.applications import (
 from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT, PUBLIC_CLASS_SUMMARY_SELECT
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
-from services.tuition_validation import compute_four_week_estimate, format_hhmm
+from services.tuition_validation import (
+    compute_four_week_estimate,
+    format_hhmm,
+    resolve_request_durations,
+)
 
 
 def require_tutor_mode(auth: AuthContext) -> None:
@@ -85,19 +89,19 @@ async def list_my_applications(
 
     req_by_id: dict[str, dict] = {str(r["id"]): r for r in req_resp.json()}
 
-    hourly_fixed_ids = [
+    fixed_req_ids = [
         str(r["id"])
         for r in req_by_id.values()
-        if r.get("price_unit") == "hour" and r.get("schedule_type") == "fixed"
+        if r.get("schedule_type") == "fixed"
     ]
     slots_by_req: dict[str, list[ScheduleSlotPayload]] = defaultdict(list)
-    if hourly_fixed_ids:
+    if fixed_req_ids:
         try:
             slots_resp = await client.get(
                 "/rest/v1/availability_slots",
                 headers=headers,
                 params={
-                    "request_id": f"in.({','.join(hourly_fixed_ids)})",
+                    "request_id": f"in.({','.join(fixed_req_ids)})",
                     "select": "request_id,day_of_week,start_time,end_time",
                     "order": "day_of_week.asc,start_time.asc",
                 },
@@ -146,13 +150,21 @@ async def list_my_applications(
         req = req_by_id.get(req_id)
         if not req:
             continue
+        lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
+            schedule_type=str(req["schedule_type"]),
+            sessions_per_week=int(req["sessions_per_week"]),
+            slots=slots_by_req.get(req_id, []),
+            stored_durations=req.get("lesson_durations_minutes"),
+            stored_session_minutes=req.get("session_minutes"),
+        )
         estimate = compute_four_week_estimate(
             budget=float(req["budget"]),
             price_unit=str(req["price_unit"]),
             sessions_per_week=int(req["sessions_per_week"]),
-            session_minutes=req.get("session_minutes"),
+            session_minutes=common_minutes,
             schedule_type=str(req["schedule_type"]),
-            slots=slots_by_req.get(req_id, []),
+            slots=canonical_slots,
+            lesson_durations_minutes=lesson_durations,
         )
         eng_pair = engagement_by_app.get(str(row["id"]))
         items.append(
@@ -186,7 +198,8 @@ async def list_my_applications(
                     public_area=req.get("public_area") or "",
                     schedule_type=req["schedule_type"],
                     sessions_per_week=int(req["sessions_per_week"]),
-                    session_minutes=req.get("session_minutes"),
+                    session_minutes=common_minutes,
+                    lesson_durations_minutes=lesson_durations,
                     budget=float(req["budget"]),
                     price_unit=req["price_unit"],
                     four_week_estimate_vnd=estimate,

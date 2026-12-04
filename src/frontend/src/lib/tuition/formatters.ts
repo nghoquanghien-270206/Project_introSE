@@ -1,5 +1,6 @@
 import {
   DAY_LABEL_BY_VALUE,
+  DAY_OPTIONS,
   type DayOfWeek,
   type GradeLevel,
   type LearningMode,
@@ -11,13 +12,16 @@ import {
 export const FOUR_WEEK_ESTIMATE_DISCLAIMER =
   "Ước tính 4 tuần (không phải hóa đơn tháng thực tế)";
 
+const WEEKDAY_ORDER: Record<DayOfWeek, number> = Object.fromEntries(
+  DAY_OPTIONS.map((d, idx) => [d.value, idx]),
+) as Record<DayOfWeek, number>;
+
 export interface RequestWizardDraft {
   title: string;
   subject: string;
   additionalSubjectsText: string;
   grade: GradeLevel | "";
   budget: string;
-  sessionMinutes: string;
   learningMode: LearningMode;
   publicStreet: string;
   district: string;
@@ -28,6 +32,7 @@ export interface RequestWizardDraft {
   studentNotes: string;
   scheduleType: ScheduleType;
   sessionsPerWeek: string;
+  flexibleLessonDurations: string[];
   fixedSlots: Partial<Record<DayOfWeek, { start_time: string; end_time: string }>>;
   flexibleSlots: Partial<Record<DayOfWeek, { start_time: string; end_time: string }>>;
 }
@@ -39,7 +44,6 @@ export function createInitialWizardDraft(): RequestWizardDraft {
     additionalSubjectsText: "",
     grade: "",
     budget: "",
-    sessionMinutes: "90",
     learningMode: "in_person",
     publicStreet: "",
     district: "",
@@ -50,6 +54,7 @@ export function createInitialWizardDraft(): RequestWizardDraft {
     studentNotes: "",
     scheduleType: "fixed",
     sessionsPerWeek: "2",
+    flexibleLessonDurations: ["", ""],
     fixedSlots: {},
     flexibleSlots: {},
   };
@@ -66,6 +71,28 @@ export function formatTuitionRate(amount: number, unit: PriceUnit): string {
 export function formatDurationMinutes(minutes: number | null | undefined): string {
   if (!minutes || minutes <= 0) return "Chưa ghi nhận";
   return `${minutes} phút/buổi`;
+}
+
+export function commonDurationSummary(durations: readonly number[]): number | null {
+  if (durations.length === 0) return null;
+  const first = durations[0];
+  if (!Number.isInteger(first) || first <= 0) return null;
+  return durations.every((d) => d === first) ? first : null;
+}
+
+export function formatLessonDurations(
+  durations: readonly number[] | null | undefined,
+  fallbackScalar?: number | null,
+): string {
+  const valid = (durations || []).filter((d) => Number.isInteger(d) && d > 0);
+  if (valid.length > 0) {
+    const common = commonDurationSummary(valid);
+    if (common !== null) {
+      return formatDurationMinutes(common);
+    }
+    return `${valid.join(", ")} phút`;
+  }
+  return formatDurationMinutes(fallbackScalar);
 }
 
 export function parseHhmmToMinutes(raw: string): number | null {
@@ -93,40 +120,138 @@ export function computeSlotDurationMinutes(slot: Pick<ScheduleSlot, "start_time"
   return end - start;
 }
 
+export function canonicalizeSlots(slots: readonly ScheduleSlot[]): ScheduleSlot[] {
+  return [...slots].sort((a, b) => {
+    const dayDiff = WEEKDAY_ORDER[a.day_of_week] - WEEKDAY_ORDER[b.day_of_week];
+    if (dayDiff !== 0) return dayDiff;
+    const startA = parseHhmmToMinutes(a.start_time) ?? 0;
+    const startB = parseHhmmToMinutes(b.start_time) ?? 0;
+    if (startA !== startB) return startA - startB;
+    return (parseHhmmToMinutes(a.end_time) ?? 0) - (parseHhmmToMinutes(b.end_time) ?? 0);
+  });
+}
+
 export function extractSelectedSlots(draft: RequestWizardDraft): ScheduleSlot[] {
   const source = draft.scheduleType === "fixed" ? draft.fixedSlots : draft.flexibleSlots;
-  return (Object.entries(source) as Array<[DayOfWeek, { start_time: string; end_time: string } | undefined]>)
+  const raw = (Object.entries(source) as Array<[DayOfWeek, { start_time: string; end_time: string } | undefined]>)
     .filter(([, range]) => Boolean(range))
     .map(([day_of_week, range]) => ({
       day_of_week,
       start_time: range!.start_time.trim(),
       end_time: range!.end_time.trim(),
     }));
+  return canonicalizeSlots(raw);
+}
+
+export function extractDraftLessonDurations(draft: RequestWizardDraft): number[] {
+  if (draft.scheduleType === "fixed") {
+    return extractSelectedSlots(draft)
+      .map((slot) => computeSlotDurationMinutes(slot))
+      .filter((d): d is number => d !== null && d > 0);
+  }
+  const sessions = Number(draft.sessionsPerWeek);
+  if (!Number.isInteger(sessions) || sessions < 1 || sessions > 7) return [];
+  const durations: number[] = [];
+  for (let i = 0; i < sessions; i++) {
+    const raw = (draft.flexibleLessonDurations[i] ?? "").trim();
+    const num = Number(raw);
+    if (raw !== "" && Number.isInteger(num) && num >= 1 && num <= 1440) {
+      durations.push(num);
+    }
+  }
+  return durations;
+}
+
+export function coalesceSameDayWindowCapacities(slots: readonly ScheduleSlot[]): number[] {
+  const byDay = new Map<DayOfWeek, Array<[number, number]>>();
+  for (const slot of slots) {
+    const start = parseHhmmToMinutes(slot.start_time);
+    const end = parseHhmmToMinutes(slot.end_time);
+    if (start === null || end === null || end <= start) continue;
+    const list = byDay.get(slot.day_of_week) || [];
+    list.push([start, end]);
+    byDay.set(slot.day_of_week, list);
+  }
+
+  const capacities: number[] = [];
+  for (const ranges of byDay.values()) {
+    ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const merged: Array<[number, number]> = [];
+    for (const [start, end] of ranges) {
+      if (merged.length > 0 && start === merged[merged.length - 1][1]) {
+        merged[merged.length - 1][1] = end;
+      } else {
+        merged.push([start, end]);
+      }
+    }
+    for (const [start, end] of merged) {
+      capacities.push(end - start);
+    }
+  }
+  return capacities;
+}
+
+export function windowsFitLessonsExact(
+  durations: readonly number[],
+  windowCapacities: readonly number[],
+): boolean {
+  const n = durations.length;
+  if (n === 0) return true;
+  if (n > 7) return false;
+  if (durations.some((d) => !Number.isInteger(d) || d <= 0)) return false;
+
+  const totalStates = 1 << n;
+  const fullMask = totalStates - 1;
+  const maskSum = new Int32Array(totalStates);
+  for (let mask = 1; mask < totalStates; mask++) {
+    const lsb = mask & -mask;
+    const idx = Math.clz32(lsb) ^ 31;
+    maskSum[mask] = maskSum[mask ^ lsb] + durations[idx];
+  }
+
+  let reachable = new Set<number>([0]);
+  for (const rawCap of windowCapacities) {
+    const cap = Math.floor(rawCap);
+    if (cap <= 0) continue;
+    const nextReachable = new Set<number>(reachable);
+    for (const mask of reachable) {
+      const rem = fullMask ^ mask;
+      for (let sub = rem; sub > 0; sub = (sub - 1) & rem) {
+        if (maskSum[sub] <= cap) {
+          nextReachable.add(mask | sub);
+        }
+      }
+    }
+    reachable = nextReachable;
+    if (reachable.has(fullMask)) return true;
+  }
+  return reachable.has(fullMask);
 }
 
 export function computeFourWeekEstimateFromDraft(draft: RequestWizardDraft): {
   sessionsPerWeek: number;
-  sessionMinutes: number;
+  lessonDurations: number[];
+  commonMinutes: number | null;
   budget: number;
   estimateVnd: number | null;
 } {
   const budget = Number(draft.budget);
-  const sessionMinutes = Number(draft.sessionMinutes);
   const selected = extractSelectedSlots(draft);
   const sessionsPerWeek =
     draft.scheduleType === "fixed" ? selected.length : Number(draft.sessionsPerWeek);
+  const lessonDurations = extractDraftLessonDurations(draft);
+  const commonMinutes = commonDurationSummary(lessonDurations);
 
   if (
     !Number.isFinite(budget) ||
     budget <= 0 ||
-    !Number.isInteger(sessionMinutes) ||
-    sessionMinutes <= 0 ||
     !Number.isInteger(sessionsPerWeek) ||
     sessionsPerWeek < 1
   ) {
     return {
       sessionsPerWeek: Number.isInteger(sessionsPerWeek) ? sessionsPerWeek : 0,
-      sessionMinutes: Number.isInteger(sessionMinutes) ? sessionMinutes : 0,
+      lessonDurations,
+      commonMinutes,
       budget: Number.isFinite(budget) ? budget : 0,
       estimateVnd: null,
     };
@@ -134,7 +259,8 @@ export function computeFourWeekEstimateFromDraft(draft: RequestWizardDraft): {
 
   return {
     sessionsPerWeek,
-    sessionMinutes,
+    lessonDurations,
+    commonMinutes,
     budget,
     estimateVnd: Math.round(budget * sessionsPerWeek * 4),
   };
@@ -145,7 +271,6 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
   const title = draft.title.trim();
   const subject = draft.subject.trim();
   const budget = Number(draft.budget);
-  const duration = Number(draft.sessionMinutes);
 
   if (title.length < 5 || title.length > 200) {
     errors.title = "Nhập tiêu đề yêu cầu học từ 5 đến 200 ký tự.";
@@ -158,9 +283,6 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
   }
   if (!Number.isFinite(budget) || budget <= 0) {
     errors.budget = "Học phí/buổi phải là số dương lớn hơn 0.";
-  }
-  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
-    errors.sessionMinutes = "Thời lượng/buổi phải là số nguyên dương (1–1440 phút).";
   }
 
   if (draft.learningMode === "in_person") {
@@ -180,13 +302,7 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
 
 export function validateStep2(draft: RequestWizardDraft): Record<string, string> {
   const errors: Record<string, string> = {};
-  const duration = Number(draft.sessionMinutes);
   const slots = extractSelectedSlots(draft);
-
-  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
-    errors.sessionMinutes = "Thời lượng/buổi phải là số nguyên dương (1–1440 phút).";
-    return errors;
-  }
 
   if (slots.length === 0) {
     errors.schedule = "Chọn ít nhất 1 ngày trong tuần (từ 1 đến 7 buổi/tuần).";
@@ -205,10 +321,6 @@ export function validateStep2(draft: RequestWizardDraft): Record<string, string>
       errors.schedule = `${dayLabel}: giờ kết thúc phải sau giờ bắt đầu.`;
       return errors;
     }
-    if (draft.scheduleType === "fixed" && endMin - startMin !== duration) {
-      errors.schedule = `${dayLabel}: thời lượng ${endMin - startMin} phút chưa khớp ${duration} phút/buổi đồng nhất của yêu cầu.`;
-      return errors;
-    }
   }
 
   if (draft.scheduleType === "flexible") {
@@ -217,12 +329,20 @@ export function validateStep2(draft: RequestWizardDraft): Record<string, string>
       errors.sessionsPerWeek = "Số buổi học mỗi tuần phải từ 1 đến 7.";
       return errors;
     }
-    const capacity = slots.reduce((sum, slot) => {
-      const slotDur = computeSlotDurationMinutes(slot) || 0;
-      return sum + Math.floor(slotDur / duration);
-    }, 0);
-    if (capacity < sessions) {
-      errors.schedule = `Tổng khung giờ rảnh hiện đủ cho ${capacity} buổi (${duration} phút/buổi), chưa đủ ${sessions} buổi/tuần đã chọn.`;
+    const durations: number[] = [];
+    for (let i = 0; i < sessions; i++) {
+      const raw = (draft.flexibleLessonDurations[i] ?? "").trim();
+      const num = Number(raw);
+      if (raw === "" || !Number.isInteger(num) || num < 1 || num > 1440) {
+        errors.flexibleLessonDurations = `Buổi ${i + 1}: nhập thời lượng là số nguyên dương (1–1440 phút).`;
+        return errors;
+      }
+      durations.push(num);
+    }
+    const capacities = coalesceSameDayWindowCapacities(slots);
+    if (!windowsFitLessonsExact(durations, capacities)) {
+      errors.schedule =
+        "Các khung giờ rảnh hiện tại không thể xếp đủ toàn bộ các buổi học với thời lượng đã khai báo.";
     }
   }
 
@@ -252,11 +372,11 @@ export function formatPublicClassLocation(item: {
   const parts = Array.from(
     new Set(
       [item.public_street, item.district, item.public_area]
-        .map((v) => v.trim())
+        .map((part) => part.trim())
         .filter(Boolean),
     ),
   );
-  return parts.join(", ") || "Chưa cập nhật khu vực công khai";
+  return parts.length > 0 ? parts.join(", ") : "Chưa cập nhật khu vực công khai";
 }
 
 export function formatScheduleSummary(slots: ReadonlyArray<ScheduleSlot>): string {

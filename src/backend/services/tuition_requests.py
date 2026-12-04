@@ -15,13 +15,14 @@ from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_validation import (
     compute_four_week_estimate,
     format_hhmm,
+    resolve_request_durations,
     validate_and_normalize_create_payload,
 )
 
 REQUEST_SELECT = (
     "id,user_id,publication_key,title,subject,additional_subjects,grade,budget,"
     "price_unit,learning_mode,status,recruitment_paused_at,recruitment_pause_reason,"
-    "schedule_type,sessions_per_week,session_minutes,public_street,district,public_area,"
+    "schedule_type,sessions_per_week,session_minutes,lesson_durations_minutes,public_street,district,public_area,"
     "student_information,tutor_requirements,student_notes,closure_reason,closed_at,created_at"
 )
 
@@ -87,14 +88,22 @@ async def _hydrate_owned_requests(
     hydrated: list[OwnedTuitionRequest] = []
     for row in rows:
         req_id = str(row["id"])
-        slots = slots_by_req.get(req_id, [])
+        raw_slots = slots_by_req.get(req_id, [])
+        lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
+            schedule_type=str(row["schedule_type"]),
+            sessions_per_week=int(row["sessions_per_week"]),
+            slots=raw_slots,
+            stored_durations=row.get("lesson_durations_minutes"),
+            stored_session_minutes=row.get("session_minutes"),
+        )
         estimate = compute_four_week_estimate(
             budget=float(row["budget"]),
             price_unit=str(row["price_unit"]),
             sessions_per_week=int(row["sessions_per_week"]),
-            session_minutes=row.get("session_minutes"),
+            session_minutes=common_minutes,
             schedule_type=str(row["schedule_type"]),
-            slots=slots,
+            slots=canonical_slots,
+            lesson_durations_minutes=lesson_durations,
         )
         hydrated.append(
             OwnedTuitionRequest(
@@ -112,7 +121,8 @@ async def _hydrate_owned_requests(
                 full_address=private_by_req.get(req_id, ""),
                 schedule_type=row["schedule_type"],
                 sessions_per_week=int(row["sessions_per_week"]),
-                session_minutes=row.get("session_minutes"),
+                session_minutes=common_minutes,
+                lesson_durations_minutes=lesson_durations,
                 budget=float(row["budget"]),
                 price_unit=row["price_unit"],
                 four_week_estimate_vnd=estimate,
@@ -125,7 +135,7 @@ async def _hydrate_owned_requests(
                 student_information=row.get("student_information") or "",
                 tutor_requirements=row.get("tutor_requirements") or "",
                 student_notes=row.get("student_notes") or "",
-                schedule_slots=slots,
+                schedule_slots=canonical_slots,
                 application_count=app_counts.get(req_id, 0),
             )
         )
@@ -206,7 +216,8 @@ async def publish_tuition_request(
             "price_unit": "session",
             "schedule_type": payload.schedule_type,
             "sessions_per_week": payload.sessions_per_week,
-            "session_minutes": payload.session_minutes,
+            "session_minutes": normalized.session_minutes,
+            "lesson_durations_minutes": normalized.lesson_durations_minutes,
             "learning_mode": payload.learning_mode,
             "public_street": normalized.public_street,
             "district": normalized.district,

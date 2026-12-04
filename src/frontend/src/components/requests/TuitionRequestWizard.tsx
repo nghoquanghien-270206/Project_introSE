@@ -27,12 +27,13 @@ import {
   type LearningMode,
 } from "@/lib/tuition/constants";
 import {
-  addMinutesToHhmm,
+  commonDurationSummary,
   computeFourWeekEstimateFromDraft,
   computeSlotDurationMinutes,
   createInitialWizardDraft,
+  extractDraftLessonDurations,
   extractSelectedSlots,
-  formatDurationMinutes,
+  formatLessonDurations,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
   parseAdditionalSubjects,
@@ -177,25 +178,45 @@ function WizardBody() {
   };
 
   const updateField = <K extends keyof RequestWizardDraft>(key: K, value: RequestWizardDraft[K]) => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
+    setDraft((prev) => {
+      if (key === "sessionsPerWeek" && typeof value === "string") {
+        const count = Number(value);
+        const targetLen = Number.isInteger(count) && count >= 1 && count <= 7 ? count : prev.flexibleLessonDurations.length;
+        const nextDurations = Array.from({ length: targetLen }, (_, idx) => prev.flexibleLessonDurations[idx] ?? "");
+        return { ...prev, sessionsPerWeek: value, flexibleLessonDurations: nextDurations };
+      }
+      return { ...prev, [key]: value };
+    });
     setErrors((prev) => {
-      if (!prev[key] && !prev.schedule) return prev;
+      if (!prev[key] && !prev.schedule && !prev.flexibleLessonDurations) return prev;
       const next = { ...prev };
       delete next[key];
-      if (key === "sessionMinutes" || key === "scheduleType" || key === "sessionsPerWeek") {
+      if (key === "scheduleType" || key === "sessionsPerWeek" || key === "flexibleLessonDurations") {
         delete next.schedule;
+        delete next.flexibleLessonDurations;
       }
       return next;
     });
   };
 
+  const updateFlexibleLessonDuration = (index: number, value: string) => {
+    setDraft((prev) => {
+      const nextDurations = [...prev.flexibleLessonDurations];
+      nextDurations[index] = value;
+      return { ...prev, flexibleLessonDurations: nextDurations };
+    });
+    setErrors((prev) => {
+      if (!prev.flexibleLessonDurations && !prev.schedule) return prev;
+      const next = { ...prev };
+      delete next.flexibleLessonDurations;
+      delete next.schedule;
+      return next;
+    });
+  };
+
   const toggleDay = (day: DayOfWeek, checked: boolean) => {
-    const durationNum = Number(draft.sessionMinutes) > 0 ? Number(draft.sessionMinutes) : 90;
     const defaultStart = draft.scheduleType === "fixed" ? "18:30" : "18:00";
-    const defaultEnd =
-      draft.scheduleType === "fixed"
-        ? addMinutesToHhmm(defaultStart, durationNum) || "20:00"
-        : "21:00";
+    const defaultEnd = draft.scheduleType === "fixed" ? "20:00" : "21:00";
 
     setDraft((prev) => {
       const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
@@ -220,13 +241,6 @@ function WizardBody() {
       const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
       const current = prev[targetKey][day] || { start_time: "18:30", end_time: "20:00" };
       const updated = { ...current, [field]: value };
-      if (prev.scheduleType === "fixed" && field === "start_time") {
-        const dur = Number(prev.sessionMinutes);
-        const autoEnd = dur > 0 ? addMinutesToHhmm(value, dur) : "";
-        if (autoEnd) {
-          updated.end_time = autoEnd;
-        }
-      }
       return {
         ...prev,
         [targetKey]: {
@@ -283,10 +297,11 @@ function WizardBody() {
       return;
     }
 
-    const durationMinutes = Number(draft.sessionMinutes);
     const slots = extractSelectedSlots(draft);
     const sessionsPerWeek =
       draft.scheduleType === "fixed" ? slots.length : Number(draft.sessionsPerWeek);
+    const lessonDurations = extractDraftLessonDurations(draft);
+    const commonMinutes = commonDurationSummary(lessonDurations);
     const version = operationVersion.current;
     const accountId = profile?.id;
     const stillCurrent = () => mounted.current && operationVersion.current === version && identity.current.id === accountId && identity.current.mode === "learner";
@@ -307,7 +322,8 @@ function WizardBody() {
         full_address: draft.learningMode === "in_person" ? draft.fullAddress.trim() : "",
         schedule_type: draft.scheduleType,
         sessions_per_week: sessionsPerWeek,
-        session_minutes: durationMinutes,
+        session_minutes: commonMinutes,
+        lesson_durations_minutes: draft.scheduleType === "flexible" ? lessonDurations : null,
         budget: Number(draft.budget),
         price_unit: "session",
         student_information: draft.studentInformation.trim(),
@@ -586,7 +602,7 @@ function WizardBody() {
                 </select>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 sm:col-span-2">
                 <label htmlFor="req-budget" className="block text-sm font-bold text-ink">
                   Học phí/buổi (₫/buổi) <span className="text-[#8a242b]" aria-hidden="true">*</span>
                 </label>
@@ -602,33 +618,9 @@ function WizardBody() {
                   className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
                 <p className="text-sm text-muted">
-                  Đơn vị cố định cho yêu cầu mới là theo buổi (₫/buổi); không áp mức sàn 100.000 ₫.
+                  Một mức học phí/buổi áp dụng chung cho lớp; thời lượng từng buổi sẽ được thiết lập ở Bước 2.
                 </p>
                 {errors.budget && <p className="text-sm text-[#8a242b]">{errors.budget}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="req-sessionMinutes" className="block text-sm font-bold text-ink">
-                  Thời lượng/buổi (phút) <span className="text-[#8a242b]" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="req-sessionMinutes"
-                  type="number"
-                  min={1}
-                  max={1440}
-                  step={5}
-                  value={draft.sessionMinutes}
-                  onChange={(e) => updateField("sessionMinutes", e.target.value)}
-                  aria-invalid={Boolean(errors.sessionMinutes)}
-                  placeholder="Ví dụ: 90"
-                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
-                />
-                <p className="text-sm text-muted">
-                  Mọi buổi trong cùng yêu cầu dùng chung một thời lượng/buổi này.
-                </p>
-                {errors.sessionMinutes && (
-                  <p className="text-sm text-[#8a242b]">{errors.sessionMinutes}</p>
-                )}
               </div>
             </div>
 
@@ -806,37 +798,24 @@ function WizardBody() {
                   {Number(draft.budget) > 0 ? `${formatVnd(Number(draft.budget))}/buổi` : "Chưa nhập"}
                 </p>
               </div>
-              <div className="space-y-1">
-                <label htmlFor="req-sessionMinutes-step2" className="block text-sm font-bold text-muted uppercase tracking-wider">
-                  Thời lượng/buổi đồng nhất (phút)
-                </label>
-                <input
-                  id="req-sessionMinutes-step2"
-                  type="number"
-                  min={1}
-                  max={1440}
-                  step={5}
-                  value={draft.sessionMinutes}
-                  onChange={(e) => updateField("sessionMinutes", e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-sm font-bold"
-                />
+              <div>
+                <p className="text-sm font-bold text-muted uppercase tracking-wider">Thời lượng từng buổi</p>
+                <p className="text-base font-bold text-ink mt-1">
+                  {formatLessonDurations(estimateSummary.lessonDurations, estimateSummary.commonMinutes)}
+                </p>
               </div>
             </div>
 
             {draft.scheduleType === "fixed" ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted">
-                  Chọn từ <strong>1 đến 7 ngày/tuần</strong> cho lịch học chính thức. Thứ và giờ bắt đầu mỗi ngày có thể khác nhau, nhưng mọi buổi đều phải có thời lượng đúng{" "}
-                  <strong>{formatDurationMinutes(Number(draft.sessionMinutes))}</strong>. Không cần nhập lịch rảnh hay đặt lịch học thử ở đây.
+                  Chọn từ <strong>1 đến 7 ngày/tuần</strong> cho lịch học chính thức. Mỗi buổi có thể có giờ bắt đầu và thời lượng riêng độc lập. Không cần nhập lịch rảnh hay đặt lịch học thử ở đây.
                 </p>
                 <div className="space-y-3">
                   {DAY_OPTIONS.map((day) => {
                     const slot = currentSlotsMap[day.value];
                     const checked = Boolean(slot);
                     const dur = slot ? computeSlotDurationMinutes(slot) : null;
-                    const expectedDur = Number(draft.sessionMinutes);
-                    const durationMismatch =
-                      checked && dur !== null && expectedDur > 0 && dur !== expectedDur;
 
                     return (
                       <div
@@ -871,9 +850,7 @@ function WizardBody() {
                           <label htmlFor={`end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                             Kết thúc · {day.label}
                             {checked && dur !== null && (
-                              <span className={durationMismatch ? "text-[#8a242b] ml-1" : "text-[#21573f] ml-1"}>
-                                ({dur} phút)
-                              </span>
+                              <span className="text-[#21573f] ml-1">({dur} phút)</span>
                             )}
                           </label>
                           <input
@@ -882,7 +859,7 @@ function WizardBody() {
                             inputMode="numeric"
                             placeholder="HH:mm"
                             disabled={!checked}
-                            value={slot?.end_time ?? addMinutesToHhmm("18:30", expectedDur || 90)}
+                            value={slot?.end_time ?? "20:00"}
                             onChange={(e) => updateSlotTime(day.value, "end_time", e.target.value)}
                             className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
                           />
@@ -895,7 +872,7 @@ function WizardBody() {
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-muted">
-                  Chọn các khung giờ rảnh trong tuần (tối thiểu 1 ngày) và số buổi học dự kiến mỗi tuần (1–7 buổi/tuần). Các khung giờ rảnh chỉ để xếp lịch phù hợp, không tính toàn bộ thành số buổi phải trả tiền.
+                  Nhập số buổi dự kiến mỗi tuần (1–7), thời lượng riêng cho từng buổi và các khung giờ rảnh trong tuần. Khung giờ rảnh chỉ để xếp lịch phù hợp, không tính toàn bộ thành số buổi phải trả tiền.
                 </p>
 
                 <div className="space-y-2 max-w-[280px]">
@@ -915,6 +892,45 @@ function WizardBody() {
                   />
                   {errors.sessionsPerWeek && (
                     <p className="text-sm text-[#8a242b]">{errors.sessionsPerWeek}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2" id="req-flexibleLessonDurations">
+                  <p className="text-sm font-bold text-ink">
+                    Thời lượng dự kiến cho từng buổi (phút) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {Array.from(
+                      {
+                        length:
+                          Number.isInteger(Number(draft.sessionsPerWeek)) &&
+                          Number(draft.sessionsPerWeek) >= 1 &&
+                          Number(draft.sessionsPerWeek) <= 7
+                            ? Number(draft.sessionsPerWeek)
+                            : 1,
+                      },
+                      (_, idx) => (
+                        <div key={idx} className="space-y-1">
+                          <label htmlFor={`flex-duration-${idx}`} className="block text-sm font-bold text-muted">
+                            Buổi {idx + 1} (phút)
+                          </label>
+                          <input
+                            id={`flex-duration-${idx}`}
+                            type="number"
+                            min={1}
+                            max={1440}
+                            step={5}
+                            placeholder="Ví dụ: 90"
+                            value={draft.flexibleLessonDurations[idx] ?? ""}
+                            onChange={(e) => updateFlexibleLessonDuration(idx, e.target.value)}
+                            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-sm font-bold"
+                          />
+                        </div>
+                      ),
+                    )}
+                  </div>
+                  {errors.flexibleLessonDurations && (
+                    <p className="text-sm text-[#8a242b]">{errors.flexibleLessonDurations}</p>
                   )}
                 </div>
 
@@ -996,8 +1012,8 @@ function WizardBody() {
               </strong>
               <p className="text-muted">
                 {estimateSummary.estimateVnd !== null
-                  ? `${formatVnd(estimateSummary.budget)}/buổi × ${estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần · ${formatDurationMinutes(estimateSummary.sessionMinutes)}.`
-                  : "Nhập học phí/buổi, thời lượng/buổi và lịch học để tính ước tính 4 tuần."}
+                  ? `${formatVnd(estimateSummary.budget)}/buổi × ${estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần · ${formatLessonDurations(estimateSummary.lessonDurations, estimateSummary.commonMinutes)}.`
+                  : "Nhập học phí/buổi, thời lượng từng buổi và lịch học để tính ước tính 4 tuần."}
               </p>
             </div>
           </div>
@@ -1013,7 +1029,7 @@ function WizardBody() {
                 {estimateSummary.estimateVnd !== null ? formatVnd(estimateSummary.estimateVnd) : "Chưa tính"}
               </strong>
               <p>
-                {formatVnd(estimateSummary.budget)}/buổi · {formatDurationMinutes(estimateSummary.sessionMinutes)} · {estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần.
+                {formatVnd(estimateSummary.budget)}/buổi · {formatLessonDurations(estimateSummary.lessonDurations, estimateSummary.commonMinutes)} · {estimateSummary.sessionsPerWeek} buổi/tuần × 4 tuần.
               </p>
             </div>
 
@@ -1032,7 +1048,7 @@ function WizardBody() {
               <div>
                 <dt className="text-muted">Học phí/buổi & Thời lượng/buổi</dt>
                 <dd className="font-bold text-accent mt-0.5">
-                  {formatVnd(Number(draft.budget))}/buổi · {formatDurationMinutes(Number(draft.sessionMinutes))}
+                  {formatVnd(Number(draft.budget))}/buổi · {formatLessonDurations(estimateSummary.lessonDurations, estimateSummary.commonMinutes)}
                 </dd>
               </div>
               <div>

@@ -224,7 +224,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);
   });
 
-  test("preserves 3-step in-memory draft across Next/Back, locks uniform session_minutes, renders Học phí/buổi + Thời lượng/buổi + disclaimer, resets on unmount and discards via Dialog", async () => {
+  test("preserves 3-step in-memory draft across Next/Back, supports independent per-lesson fixed durations (60, 90), renders Học phí/buổi + Thời lượng + disclaimer, resets on unmount and discards via Dialog", async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(<TuitionRequestWizard />);
 
@@ -234,13 +234,11 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     // Must not render trial availability / trial slot inputs
     expect(screen.queryByText(/Đặt học thử/i)).toBeNull();
 
-    // Fill Step 1
+    // Fill Step 1 (no forced common session_minutes field)
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Toán 12 luyện thi");
     await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
     await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
-    await user.clear(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i));
-    await user.type(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i), "90");
     await user.type(screen.getByLabelText(/Tên đường \(công khai\)/i), "Nguyễn Văn Cừ");
     await user.type(screen.getByLabelText(/Quận \/ Huyện \(công khai\)/i), "Quận 5");
     await user.type(screen.getByLabelText(/Địa chỉ học riêng tư/i), "123/4 Nguyễn Văn Cừ bí mật");
@@ -251,35 +249,35 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
 
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
-    // Step 2: check 2 days with differing start times; end_time auto-locks to +90m
+    // Step 2: check 2 days with independent durations (60m + 90m)
     expect(screen.getByRole("heading", { name: "Lịch học chính thức" })).toBeInTheDocument();
     const tuesdayCheckbox = screen.getByRole("checkbox", { name: "Thứ 3" });
     const thursdayCheckbox = screen.getByRole("checkbox", { name: "Thứ 5" });
     await user.click(tuesdayCheckbox);
     await user.click(thursdayCheckbox);
 
+    // Set Tuesday 18:30–19:30 (60m) and Thursday 19:00–20:30 (90m) independently
+    const endTue = screen.getByLabelText(/Kết thúc · Thứ 3/i) as HTMLInputElement;
+    await user.clear(endTue);
+    await user.type(endTue, "19:30");
+
     const startThu = screen.getByLabelText("Bắt đầu · Thứ 5") as HTMLInputElement;
     const endThu = screen.getByLabelText(/Kết thúc · Thứ 5/i) as HTMLInputElement;
     await user.clear(startThu);
     await user.type(startThu, "19:00");
-    expect(endThu.value).toBe("20:30");
+    await user.clear(endThu);
+    await user.type(endThu, "20:30");
 
-    // Verify simultaneous Học phí/buổi + Thời lượng/buổi + 4-week estimate disclaimer
+    // Verify simultaneous Học phí/buổi + per-lesson "60, 90 phút" + 4-week count-based estimate disclaimer
     expect(screen.getAllByText(/250\.000 ₫\/buổi/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/60, 90 phút/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Ước tính 4 tuần \(không phải hóa đơn tháng thực tế\)/)).toBeInTheDocument();
     expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
 
-    // Manually breaking fixed duration to mismatch 90m is rejected without silent substitution
-    await user.clear(endThu);
-    await user.type(endThu, "20:00");
-    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
-    expect(screen.getAllByText(/chưa khớp 90 phút\/buổi/i).length).toBeGreaterThanOrEqual(1);
-
-    // Fix back to 20:30 -> advance to Step 3 -> go Back preserves draft
-    await user.clear(endThu);
-    await user.type(endThu, "20:30");
+    // Advance to Step 3 cleanly with variable 60/90 fixed durations
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(screen.getByRole("heading", { name: "Kiểm tra yêu cầu trước khi đăng" })).toBeInTheDocument();
+    expect(screen.getAllByText(/60, 90 phút/).length).toBeGreaterThanOrEqual(1);
 
     // Trigger discard confirmation Dialog and discard cleanly
     await user.click(screen.getByRole("button", { name: "Hủy" }));
@@ -291,6 +289,53 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     unmount();
     render(<TuitionRequestWizard />);
     expect((screen.getByLabelText(/Tiêu đề yêu cầu học/i) as HTMLInputElement).value).toBe("");
+  });
+
+  test("flexible Step 2 rejects 90+90 into separated 120+60 and accepts exact subset packing 90,75,45,30,30,30 into 150+150", async () => {
+    const user = userEvent.setup();
+    render(<TuitionRequestWizard />);
+
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Lý 10 linh hoạt");
+    await user.type(screen.getByLabelText(/Môn học chính/i), "Vật lý");
+    await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_10");
+    await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
+    await user.type(screen.getByLabelText(/Học phí\/buổi/i), "200000");
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+
+    await user.click(screen.getByRole("button", { name: "Giờ rảnh linh hoạt" }));
+    // Enter 2 lessons: 90 and 90; windows Monday 18:00-20:00 (120m) + Wednesday 18:00-19:00 (60m)
+    await user.type(screen.getByLabelText("Buổi 1 (phút)"), "90");
+    await user.type(screen.getByLabelText("Buổi 2 (phút)"), "90");
+    await user.click(screen.getByRole("checkbox", { name: "Thứ 2" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thứ 4" }));
+    const monEnd = document.getElementById("flex-end-monday") as HTMLInputElement;
+    const wedEnd = document.getElementById("flex-end-wednesday") as HTMLInputElement;
+    await user.clear(monEnd);
+    await user.type(monEnd, "20:00");
+    await user.clear(wedEnd);
+    await user.type(wedEnd, "19:00");
+
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getAllByText(/không thể xếp đủ toàn bộ các buổi học/i).length).toBeGreaterThanOrEqual(1);
+
+    // Switch to 6 lessons [90,75,45,30,30,30] into 150+150 (18:00-20:30 each) -> succeeds!
+    const sessionsInput = screen.getByLabelText(/Số buổi học mỗi tuần/i);
+    await user.clear(sessionsInput);
+    await user.type(sessionsInput, "6");
+    const targets = ["90", "75", "45", "30", "30", "30"];
+    for (let i = 0; i < targets.length; i++) {
+      const inp = screen.getByLabelText(`Buổi ${i + 1} (phút)`);
+      await user.clear(inp);
+      await user.type(inp, targets[i]);
+    }
+    await user.clear(monEnd);
+    await user.type(monEnd, "20:30");
+    await user.clear(wedEnd);
+    await user.type(wedEnd, "20:30");
+
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getByRole("heading", { name: "Kiểm tra yêu cầu trước khi đăng" })).toBeInTheDocument();
+    expect(screen.getAllByText(/90, 75, 45, 30, 30, 30 phút/).length).toBeGreaterThanOrEqual(1);
   });
 
   test("MyRequestsList renders all 4 lifecycle statuses, preserves legacy 'hour' as ₫/giờ, enforces close reason, and keeps single-<main> parity", async () => {

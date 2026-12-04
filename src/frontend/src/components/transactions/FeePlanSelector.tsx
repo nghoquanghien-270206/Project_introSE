@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
-import { formatVnd, formatVnDateTimeIct, formatDurationMinutesVi } from "@/lib/formatters";
+import { formatVnd, formatVnDateTimeIct } from "@/lib/formatters";
+import { formatLessonDurations } from "@/lib/tuition/formatters";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +28,14 @@ interface PlansResponse {
     tuition_amount_vnd: number;
     tuition_unit: "hour" | "session";
     sessions_per_week: number;
-    session_duration_minutes: number;
+    session_duration_minutes: number | null;
+    lesson_terms?: {
+      version: number;
+      schedule_type: "fixed" | "flexible";
+      sessions_per_week: number;
+      lesson_durations_minutes: number[];
+      schedule_slots: Array<{ day_of_week: string; start_time: string; end_time: string }>;
+    } | null;
     slot_durations_minutes: number[];
     monthly_tuition_vnd: number;
     quote_changed: boolean;
@@ -87,6 +95,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           expected_monthly_vnd: data.quote.monthly_tuition_vnd,
           expected_fee_vnd:
             data.offers.find((o) => o.payment_plan === selectedPlan)?.fee_due_vnd ?? data.engagement.fee_due_vnd,
+          expected_lesson_terms: data.quote.lesson_terms ?? undefined,
         },
       });
       pushToast("Đã ghi nhận phương án phí nhận lớp.", "success");
@@ -169,7 +178,12 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           </div>
           <div>
             <span className="text-[var(--muted)]">Thời lượng buổi học: </span>
-            <strong>{formatDurationMinutesVi(data.quote.session_duration_minutes)}</strong>
+            <strong>
+              {formatLessonDurations(
+                data.quote.lesson_terms?.lesson_durations_minutes,
+                data.quote.session_duration_minutes,
+              )}
+            </strong>
           </div>
           <div>
             <span className="text-[var(--muted)]">Học phí 4 tuần tạm tính: </span>

@@ -111,18 +111,17 @@ describe("T028: MyApplicationsList", () => {
     authState.profile.active_role = "tutor";
   });
 
-  test("engagement identifier does not enable unintegrated schedule/payment navigation", async () => {
+  test("engagement identifier without server status does not enable a handoff", async () => {
     const selected = { ...makeApp("selected-engagement", "selected", "available"), engagement_id: "existing-engagement" };
     fetchMyApplicationsMock.mockResolvedValue([selected]);
     render(<MyApplicationsList />);
     await waitFor(() => expect(screen.getByText("Lớp selected-engagement")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Thông báo lịch học" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Thanh toán" })).toBeDisabled();
-    expect(screen.getByText(/chỉ bàn giao, chưa tích hợp/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Xem kết nối lớp học" })).toBeNull();
+    expect(screen.getByText(/Chưa có kết nối lớp học khả dụng/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Thanh toán" })).toBeNull();
   });
 
-  test("renders all mutually exclusive badges, conditional handoffs ONLY on selected, legacy hour units, and withdraw Dialog", async () => {
+  test("renders all mutually exclusive badges, safe missing-engagement handling, legacy hour units, and withdraw Dialog", async () => {
     const apps: TutorApplicationItem[] = [
       makeApp("pending", "pending", "available", "session"),
       makeApp("selected", "selected", "available", "hour"),
@@ -149,9 +148,10 @@ describe("T028: MyApplicationsList", () => {
     expect(screen.getAllByText(/200\.000 ₫\/giờ/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Đã có gia sư nhận")).toBeInTheDocument();
 
-    // Handoff buttons ("Thông báo lịch học", "Thanh toán") appear ONLY on 'selected' card (1 pair)
-    expect(screen.getAllByRole("button", { name: "Thông báo lịch học" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Thanh toán" })).toHaveLength(1);
+    // Missing engagements never grant transaction or direct financial/report actions.
+    expect(screen.queryByRole("link", { name: "Xem kết nối lớp học" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thông báo lịch học" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thanh toán" })).toBeNull();
 
     const pendingArticle = screen.getByText("Lớp pending").closest("article")!;
     expect(within(pendingArticle).queryByRole("button", { name: "Thanh toán" })).toBeNull();
@@ -166,4 +166,41 @@ describe("T028: MyApplicationsList", () => {
       expect(withdrawApplicationMock).toHaveBeenCalledWith("pending");
     });
   });
+
+  test.each(["selected", "trial_scheduled", "assigned"] as const)("%s offers read-only navigation for every known noncancelled engagement status", async (status) => {
+    const states = ["selected", "awaiting_payment", "trial_pending", "awaiting_postpaid_fee", "assigned", "disputed"];
+    fetchMyApplicationsMock.mockResolvedValue(states.map((engagement_status) => ({
+      ...makeApp(engagement_status, status, "available"), engagement_id: `eng-${engagement_status}`, engagement_status,
+    })));
+    render(<MyApplicationsList />);
+    const links = await screen.findAllByRole("link", { name: "Xem kết nối lớp học" });
+    expect(links).toHaveLength(states.length);
+    states.forEach((state, i) => expect(links[i]).toHaveAttribute("href", `/transactions/eng-${state}`));
+    expect(screen.queryByRole("button", { name: "Thanh toán" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thông báo lịch học" })).toBeNull();
+    const network = vi.fn();
+    vi.stubGlobal("fetch", network);
+    links[0].addEventListener("click", (event) => event.preventDefault());
+    await userEvent.setup().click(links[0]);
+    expect(network).not.toHaveBeenCalled();
+    expect(withdrawApplicationMock).not.toHaveBeenCalled();
+    expect(fetchMyApplicationsMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  test.each([
+    ["selected", null, "selected"], ["selected", "", "selected"], ["selected", "   ", "assigned"],
+    ["selected", "eng", null], ["selected", "eng", "cancelled"], ["selected", "eng", "future_unknown"],
+    ["trial_scheduled", "eng", "cancelled"], ["assigned", "eng", "cancelled"],
+    ["pending", "eng", "assigned"], ["withdrawn", "eng", "selected"], ["closed_unselected", "eng", "assigned"],
+  ] as const)("no handoff for stale or incomplete state %s / %s / %s", async (status, engagement_id, engagement_status) => {
+    fetchMyApplicationsMock.mockResolvedValue([{ ...makeApp("stale", status, "available"), engagement_id, engagement_status }]);
+    render(<MyApplicationsList />);
+    await screen.findByText("Lớp stale");
+    expect(screen.queryByRole("link", { name: "Xem kết nối lớp học" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thanh toán" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thông báo lịch học" })).toBeNull();
+    expect(withdrawApplicationMock).not.toHaveBeenCalled();
+  });
+
 });

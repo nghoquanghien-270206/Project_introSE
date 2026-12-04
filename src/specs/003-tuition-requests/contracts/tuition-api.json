@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Tuition Request & Tutor Search API Contract",
-    "version": "1.3.0",
-    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input; non-rate public tutor search extensions over Nhân's routers/tutor_profiles.py). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Per 2026-12-02 scope closure replacing F1, Tutor pricing filter/sort is dropped from UC-12/UC-13 and public_tutors keeps zero pricing, while Q1:B (uniform session_minutes), Q2:B (4-week session estimate), Q3:A ('session' on new writes, strict 'hour' preservation on reads), and F6 (apply unit matches target class unit) remain enforced."
+    "version": "1.4.0-draft",
+    "description": "FastAPI BFF contract over Supabase PostgREST/RPCs for UC-12 through UC-16 (Tuition Request & Search owned by Anh Võ, including UC-14 official schedule input; non-rate public tutor search extensions over Nhân's routers/tutor_profiles.py). External schedule reporting for accepted classes (UC-17a Thông báo lịch học, forms & APIs) is owned by Nguyễn Thúy Hiền, and Tutor Calendar (UC-11) is owned by Nguyễn Trần Trọng Nhân; Tuition endpoints only expose application status, handoff identifiers (engagement_id/engagement_status), and read-only externally written states. Per 2026-12-02 scope closure replacing F1, Tutor pricing filter/sort is dropped from UC-12/UC-13 and public_tutors keeps zero pricing, while Q1:B refined (per-lesson durations with truthful nullable common summaries), Q2:B (4-week session estimate), Q3:A ('session' on new writes, strict 'hour' preservation on reads), and F6 (apply unit matches target class unit) remain enforced."
   },
   "paths": {
     "/api/tutors": {
@@ -91,7 +91,7 @@
     "/api/requests": {
       "post": {
         "operationId": "createTuitionRequest",
-        "summary": "UC-14 Publish a new official tuition request (explicitly passes price_unit='session' & uniform session_minutes to publish_tuition_request RPC)",
+        "summary": "UC-14 Publish a new official tuition request (explicit session price, fixed per-slot durations or flexible expected lessons; variable-lesson extension pending)",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -224,7 +224,7 @@
         "responses": {
           "200": {
             "description": "Tutor applications",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/ClassApplicationSummary" } } }, "required": ["items"] } } }
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/TutorApplicationItem" } } }, "required": ["items"] } } }
           }
         }
       }
@@ -335,8 +335,10 @@
         }
       },
       "CreateTuitionRequestPayload": {
+        "description": "Planned variable-lesson contract. Fixed: derive durations from each slot, forbid a non-null independent vector, and check any explicit scalar against all slots. Flexible: require a length-count-matching vector or explicit scalar-only uniform compatibility input; conflicting scalar/list is 422. Exact contiguous packing/non-overlap is enforced by server and DB, not inferred from this schema. One class session price applies to every lesson.",
         "type": "object",
-        "required": ["publication_key", "title", "subject", "grade", "learning_mode", "schedule_type", "sessions_per_week", "session_minutes", "budget", "price_unit", "schedule_slots"],
+        "required": ["publication_key", "title", "subject", "grade", "learning_mode", "schedule_type", "sessions_per_week", "budget", "price_unit", "schedule_slots"],
+        "allOf": [{"if": {"properties": {"schedule_type": {"const": "fixed"}}}, "then": {"properties": {"lesson_durations_minutes": {"type": "null"}}}, "else": {"anyOf": [{"required": ["lesson_durations_minutes"], "properties": {"lesson_durations_minutes": {"type": "array", "minItems": 1}}}, {"required": ["session_minutes"], "properties": {"session_minutes": {"type": "integer", "minimum": 1}}}]}}],
         "properties": {
           "publication_key": { "type": "string", "format": "uuid", "description": "Client-generated idempotency UUID mapped to tuition_requests.publication_key for Outcome Unknown recovery." },
           "title": { "type": "string", "minLength": 5, "maxLength": 200 },
@@ -350,13 +352,14 @@
           "full_address": { "type": "string", "maxLength": 1000, "default": "", "description": "Stored in tuition_request_private_details ONLY; required non-empty when learning_mode='in_person'; NEVER returned in PublicClassSummary/PublicClassDetail." },
           "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
           "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
-          "session_minutes": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "Uniform Thời lượng/buổi required for BOTH fixed and flexible; all fixed schedule_slots must share this exact duration." },
+          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Optional truthful common summary for per-session data: non-null only if all lesson durations equal; null for variable durations. Legacy scalar-only flexible input expands to N equal expected lessons. Never an average/default agreement." },
+          "lesson_durations_minutes": { "$ref": "#/components/schemas/LessonDurationVector", "minItems": 1, "description": "Flexible create input only (fixed omits/nulls this and derives from slots); read DTOs return the complete canonical vector for both modes. Legacy incomplete reads may return empty. New variable reads never omit actual terms." },
           "budget": { "type": "number", "exclusiveMinimum": 0, "description": "Học phí/buổi (VND) when price_unit='session'." },
           "price_unit": { "type": "string", "const": "session" },
           "student_information": { "type": "string", "maxLength": 1000, "default": "" },
           "tutor_requirements": { "type": "string", "maxLength": 1000, "default": "" },
           "student_notes": { "type": "string", "maxLength": 1000, "default": "" },
-          "schedule_slots": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
+          "schedule_slots": { "type": "array", "minItems": 1, "maxItems": 28, "items": { "$ref": "#/components/schemas/ScheduleSlot" } }
         }
       },
       "PublicClassSummary": {
@@ -375,7 +378,8 @@
           "public_area": { "type": "string" },
           "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
           "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
-          "session_minutes": { "type": ["integer", "null"], "description": "Thời lượng/buổi (nullable only on legacy records)." },
+          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Optional truthful common summary for per-session data: non-null only if all lesson durations equal; null for variable durations. Legacy scalar-only flexible input expands to N equal expected lessons. Never an average/default agreement." },
+          "lesson_durations_minutes": { "$ref": "#/components/schemas/LessonDurationVector", "description": "Flexible create input only (fixed omits/nulls this and derives from slots); read DTOs return the complete canonical vector for both modes. Legacy incomplete reads may return empty. New variable reads never omit actual terms." },
           "budget": { "type": "number" },
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"], "description": "Estimated 4-week total from tuition_monthly_estimate (budget * sessions_per_week * 4 for 'session')." },
@@ -405,7 +409,8 @@
           "public_area": { "type": "string" },
           "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
           "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
-          "session_minutes": { "type": ["integer", "null"] },
+          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Optional truthful common summary for per-session data: non-null only if all lesson durations equal; null for variable durations. Legacy scalar-only flexible input expands to N equal expected lessons. Never an average/default agreement." },
+          "lesson_durations_minutes": { "$ref": "#/components/schemas/LessonDurationVector", "description": "Flexible create input only (fixed omits/nulls this and derives from slots); read DTOs return the complete canonical vector for both modes. Legacy incomplete reads may return empty. New variable reads never omit actual terms." },
           "budget": { "type": "number" },
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"] },
@@ -447,7 +452,8 @@
           "full_address": { "type": "string", "description": "Owner-private field from tuition_request_private_details; NEVER included in PublicClassSummary/PublicClassDetail." },
           "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
           "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
-          "session_minutes": { "type": ["integer", "null"] },
+          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Optional truthful common summary for per-session data: non-null only if all lesson durations equal; null for variable durations. Legacy scalar-only flexible input expands to N equal expected lessons. Never an average/default agreement." },
+          "lesson_durations_minutes": { "$ref": "#/components/schemas/LessonDurationVector", "description": "Flexible create input only (fixed omits/nulls this and derives from slots); read DTOs return the complete canonical vector for both modes. Legacy incomplete reads may return empty. New variable reads never omit actual terms." },
           "budget": { "type": "number" },
           "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
           "four_week_estimate_vnd": { "type": ["number", "null"] },
@@ -502,6 +508,277 @@
           "closed_by_assignment_id": { "type": ["string", "null"], "format": "uuid", "description": "Tracks assignment that closed reserve application for selective restoration (20261129110000)." }
         }
       },
+      "TutorApplicationItem": {
+        "description": "Existing authenticated list DTO. A nonblank engagement_id plus a known noncancelled engagement_status permits only read-only navigation to /transactions/{engagementId} for selected/trial_scheduled/assigned applications. Missing, cancelled or unknown values grant no link. Payment/report eligibility is rechecked by the destination and backend ownership/RLS; opening the link performs no mutation.",
+        "allOf": [
+          { "$ref": "#/components/schemas/ClassApplicationSummary" },
+          {
+            "type": "object",
+            "required": ["can_withdraw", "engagement_id", "engagement_status", "class_summary"],
+            "properties": {
+              "can_withdraw": { "type": "boolean" },
+              "engagement_id": { "type": ["string", "null"], "format": "uuid" },
+              "engagement_status": { "type": ["string", "null"], "description": "Navigation allowlist: selected, awaiting_payment, trial_pending, awaiting_postpaid_fee, assigned, disputed. Cancelled, unknown and null states are ineligible. This is not a payment/report permission." },
+              "class_summary": { "$ref": "#/components/schemas/ApplicationClassContext" }
+            }
+          }
+        ]
+      },
+      "ApplicationClassContext": {
+        "type": "object",
+        "required": ["title", "subject", "additional_subjects", "grade", "learning_mode", "public_street", "district", "public_area", "schedule_type", "sessions_per_week", "session_minutes", "budget", "price_unit", "four_week_estimate_vnd", "status"],
+        "properties": {
+          "title": { "type": "string" },
+          "subject": { "type": "string" },
+          "additional_subjects": { "type": "array", "items": { "type": "string" } },
+          "grade": { "$ref": "#/components/schemas/GradeLevel" },
+          "learning_mode": { "$ref": "#/components/schemas/LearningMode" },
+          "public_street": { "type": "string" },
+          "district": { "type": "string" },
+          "public_area": { "type": "string" },
+          "schedule_type": { "$ref": "#/components/schemas/ScheduleType" },
+          "sessions_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "session_minutes": { "type": ["integer", "null"], "minimum": 1, "maximum": 1440, "description": "Optional truthful common summary for per-session data: non-null only if all lesson durations equal; null for variable durations. Legacy scalar-only flexible input expands to N equal expected lessons. Never an average/default agreement." },
+          "lesson_durations_minutes": { "$ref": "#/components/schemas/LessonDurationVector", "description": "Flexible create input only (fixed omits/nulls this and derives from slots); read DTOs return the complete canonical vector for both modes. Legacy incomplete reads may return empty. New variable reads never omit actual terms." },
+          "budget": { "type": "number" },
+          "price_unit": { "$ref": "#/components/schemas/PriceUnit" },
+          "four_week_estimate_vnd": { "type": ["number", "null"] },
+          "status": { "$ref": "#/components/schemas/TuitionStatus" },
+          "recruitment_paused": { "type": "boolean" }
+        }
+      },
+      "LessonDurationVector": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "minItems": 0,
+        "maxItems": 7,
+        "items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "description": "New explicit flexible input is nonempty and length == sessions_per_week; fixed input omits/nulls it. Read vector order is canonical fixed weekday/start/end or flexible intended ordinal. Empty/null is only incomplete legacy/read compatibility, not a valid new flexible agreement."
+      },
+      "LessonTerms": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "schedule_type",
+          "sessions_per_week",
+          "lesson_durations_minutes",
+          "schedule_slots"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1
+          },
+          "schedule_type": {
+            "$ref": "#/components/schemas/ScheduleType"
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "lesson_durations_minutes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440
+            }
+          },
+          "schedule_slots": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 28,
+            "items": {
+              "$ref": "#/components/schemas/ScheduleSlot"
+            }
+          }
+        },
+        "description": "Planned canonical CE/quote/obligation terms. Fixed slots are actual lessons ordered Monday-Sunday/start/end; flexible slots are availability and the duration list retains intended-lesson order. Validate positive ranges/non-overlap and exact packing. New per-session snapshot required; legacy snapshots may be null without rewriting history."
+      },
+      "DurationAwarePlanCommit": {
+        "type": "object",
+        "required": [
+          "operation_id",
+          "payment_plan",
+          "expected_monthly_vnd",
+          "expected_fee_vnd"
+        ],
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payment_plan": {
+            "type": "string",
+            "enum": [
+              "prepaid",
+              "postpaid"
+            ]
+          },
+          "expected_monthly_vnd": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "expected_fee_vnd": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_lesson_terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Additive target for existing POST /api/transactions/{engagement_id}/plans. Variable per-session commit requires expected_lesson_terms; SQL atomically compares canonical source terms even for fee-unchanged duration edits. Old valid uniform/hourly clients retain the five-argument RPC. All existing monetary, ownership, payout, deadline, operation-id and open/paid locks remain."
+      },
+      "DurationAwareQuoteFields": {
+        "type": "object",
+        "properties": {
+          "lesson_terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LessonTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_duration_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "slot_durations_minutes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "quote_changed": {
+            "type": "boolean"
+          }
+        },
+        "description": "Additive target for existing transaction detail/plan quote and report context. Null common duration is valid; full new terms are required for new variable classes. Legacy fixed slot_durations_minutes keeps its old meaning; flexible windows are never lesson lengths. No average/90/scalar fallback for new per-session terms. Include scheduling terms in quote_changed."
+      },
+      "DurationAwareWeeklySlot": {
+        "type": "object",
+        "required": [
+          "weekday",
+          "start_time",
+          "end_time"
+        ],
+        "properties": {
+          "weekday": {
+            "type": "string",
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ]
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)(:00)?$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):(00|15|30|45)(:00)?$"
+          }
+        },
+        "description": "Existing/pending reporting wire shape. Array index binds intended lesson; actual end-start equals its duration and is contained in same-day availability, without overlap. Same weekday may repeat. Normalize persisted/read calendar key to day_of_week; do not relax quarter-hour controls."
+      },
+      "DurationAwareReportFields": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekly_slots": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/DurationAwareWeeklySlot"
+            }
+          },
+          "weekly_weekdays": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "first_trial_lesson_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 6
+          },
+          "first_trial_start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "first_trial_end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Target extension of existing POST /api/bookings/engagements/{engagement_id}/schedule-report. Variable flexible terms require one actual indexed range per intended lesson; postpaid variable trial requires a valid lesson index and matching actual duration. Dates remain independently coordinated; preserve timezone/grid/deadline/contact/duplicate gates. Legacy valid uniform weekday-only reports remain readable/compatible without fabricated actual times."
+      },
+      "CandidateQueueDurationFields": {
+        "type": "object",
+        "properties": {
+          "request_lesson_durations_minutes": {
+            "$ref": "#/components/schemas/LessonDurationVector"
+          },
+          "request_session_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1440
+          }
+        },
+        "description": "Additive duration fields on the existing candidate queue DTO; preserve all existing request/application fields and owner-only gates."
+      },
       "CandidateSelectionResult": {
         "type": "object",
         "required": ["request_id", "application_id", "status"],
@@ -514,5 +791,21 @@
         }
       }
     }
+  },
+  "x-duration-integration-status": {
+    "status": "design-only; new runtime/migration/tests pending",
+    "existing_routes": [
+      "GET /api/transactions/{engagement_id}/plans",
+      "POST /api/transactions/{engagement_id}/plans",
+      "GET /api/bookings/engagements/{engagement_id}/schedule-report",
+      "POST /api/bookings/engagements/{engagement_id}/schedule-report"
+    ],
+    "sql_compatibility": [
+      "Preserve publish_tuition_request(uuid,jsonb,jsonb,text)",
+      "Preserve ensure_engagement_for_application(uuid)",
+      "Preserve commit_engagement_plan(uuid,uuid,text,bigint,bigint)",
+      "Plan distinct commit_engagement_plan_with_terms(uuid,uuid,text,bigint,bigint,jsonb)"
+    ],
+    "financial_policy": "Unchanged session count formula, hourly legacy math, rates/dates/deposit/rounding/insurance/privacy gates; explicit existing actions only."
   }
 }

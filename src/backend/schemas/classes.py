@@ -31,6 +31,7 @@ class PublicClassSummary(BaseModel):
     schedule_type: ScheduleType
     sessions_per_week: int = Field(ge=1, le=7)
     session_minutes: int | None = None
+    lesson_durations_minutes: list[int] = Field(default_factory=list)
     budget: float
     price_unit: PriceUnit
     four_week_estimate_vnd: float | None = None

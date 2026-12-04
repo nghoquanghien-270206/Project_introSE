@@ -18,7 +18,7 @@ import {
   type TutorApplicationItem,
 } from "@/lib/tuition/constants";
 import {
-  formatDurationMinutes,
+  formatLessonDurations,
   formatPublicClassLocation,
   formatTuitionRate,
   formatVnd,
@@ -49,6 +49,18 @@ function getApplicationBadge(item: TutorApplicationItem): {
     return { label: "Đã có gia sư nhận", tone: "danger" };
   }
   return APPLICATION_STATUS_META[item.status];
+}
+
+// Navigation affordance only. The destination rechecks ownership and action eligibility.
+const KNOWN_ACTIVE_ENGAGEMENT_STATUSES = new Set([
+  "selected", "awaiting_payment", "trial_pending", "awaiting_postpaid_fee", "assigned", "disputed",
+]);
+function engagementHref(item: TutorApplicationItem): string | null {
+  if (!["selected", "trial_scheduled", "assigned"].includes(item.status)
+    || !item.engagement_id?.trim()
+    || !item.engagement_status
+    || !KNOWN_ACTIVE_ENGAGEMENT_STATUSES.has(item.engagement_status)) return null;
+  return `/transactions/${encodeURIComponent(item.engagement_id)}`;
 }
 
 function ApplicationsListBody() {
@@ -198,7 +210,7 @@ function ApplicationsListBody() {
               role="tab"
               aria-selected={active}
               onClick={() => setStatusFilter(tab.value)}
-              className={`min-h-[40px] px-4 rounded-full text-sm font-bold border transition-colors ${
+              className={`min-h-[44px] px-4 rounded-full text-sm font-bold border transition-colors ${
                 active
                   ? "bg-accent text-white border-accent"
                   : "bg-surface text-ink border-line hover:bg-soft"
@@ -259,6 +271,7 @@ function ApplicationsListBody() {
             const shortCode = `REQ-${item.request_id.slice(0, 6).toUpperCase()}`;
             const classCanOpen = cls.status === "available" || cls.status === "in_trial";
             const handoffDescId = `application-handoff-${item.id}`;
+            const handoffHref = engagementHref(item);
 
             return (
               <article
@@ -294,7 +307,7 @@ function ApplicationsListBody() {
                   <div>
                     <span className="text-sm font-bold text-muted block">Thời lượng &amp; số buổi</span>
                     <strong className="text-ink">
-                      {cls.sessions_per_week} buổi/tuần · {formatDurationMinutes(cls.session_minutes)}
+                      {cls.sessions_per_week} buổi/tuần · {formatLessonDurations(cls.lesson_durations_minutes, cls.session_minutes)}
                     </strong>
                   </div>
                   <div>
@@ -340,37 +353,13 @@ function ApplicationsListBody() {
                   </p>
                 )}
 
-                {item.status === "selected" && (
-                  <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 space-y-2 text-sm text-[#21573f]">
-                    <p className="font-bold">
-                      Người học đã chọn bạn. Lớp chưa được giao; các bước thông báo lịch học và thanh toán phí kết nối được xử lý tại phân hệ Thanh toán / Insurance.
-                    </p>
-                    {item.engagement_id && (
-                      <p className="text-xs">
-                        Mã phiên kết nối ghi nhận từ máy chủ: <code>{item.engagement_id}</code>
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled
-                        aria-describedby={handoffDescId}
-                        className="shared-button secondary opacity-60 cursor-not-allowed"
-                      >
-                        Thông báo lịch học
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        aria-describedby={handoffDescId}
-                        className="shared-button opacity-60 cursor-not-allowed"
-                      >
-                        Thanh toán
-                      </button>
-                    </div>
-                    <p id={handoffDescId} className="text-sm">
-                      Hai thao tác này thuộc phân hệ Thanh toán &amp; Quản lý lịch học thử (chỉ bàn giao, chưa tích hợp trong phân hệ Tuition).
-                    </p>
+                {["selected", "trial_scheduled", "assigned"].includes(item.status) && (
+                  <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm space-y-3">
+                    {item.status === "selected" && <p>Người học đã chọn bạn. Việc chọn chưa xác nhận giao lớp hoặc thanh toán.</p>}
+                    {handoffHref ? <>
+                      <Link href={handoffHref} aria-describedby={handoffDescId} className="shared-button secondary">Xem kết nối lớp học</Link>
+                      <p id={handoffDescId}>Mở trang để xem trạng thái và các bước khả dụng. Việc mở trang không thực hiện thanh toán hoặc thay đổi lịch học.</p>
+                    </> : <p>Chưa có kết nối lớp học khả dụng. Vui lòng tải lại danh sách để kiểm tra.</p>}
                   </div>
                 )}
 

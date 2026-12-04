@@ -53,7 +53,8 @@ export interface CreateTuitionRequestPayload {
   full_address: string;
   schedule_type: ScheduleType;
   sessions_per_week: number;
-  session_minutes: number;
+  session_minutes?: number | null;
+  lesson_durations_minutes?: number[] | null;
   budget: number;
   price_unit: "session";
   student_information: string;
@@ -78,6 +79,7 @@ export interface OwnedTuitionRequest {
   schedule_type: ScheduleType;
   sessions_per_week: number;
   session_minutes: number | null;
+  lesson_durations_minutes?: number[];
   budget: number;
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
@@ -221,6 +223,7 @@ export interface PublicClassSummary {
   schedule_type: ScheduleType;
   sessions_per_week: number;
   session_minutes: number | null;
+  lesson_durations_minutes?: number[];
   budget: number;
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
@@ -317,6 +320,7 @@ export interface ApplicationClassContext {
   schedule_type: ScheduleType;
   sessions_per_week: number;
   session_minutes: number | null;
+  lesson_durations_minutes?: number[];
   budget: number;
   price_unit: PriceUnit;
   four_week_estimate_vnd: number | null;
@@ -369,6 +373,7 @@ export interface CandidateQueueResponse {
   request_schedule_type: ScheduleType;
   request_sessions_per_week: number;
   request_session_minutes: number | null;
+  request_lesson_durations_minutes?: number[];
   request_budget: number;
   request_price_unit: PriceUnit;
   request_four_week_estimate_vnd: number | null;

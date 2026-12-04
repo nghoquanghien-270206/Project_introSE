@@ -37,7 +37,8 @@ class CreateTuitionRequestPayload(BaseModel):
     full_address: str = Field(default="", max_length=1000)
     schedule_type: ScheduleType
     sessions_per_week: int = Field(ge=1, le=7)
-    session_minutes: int = Field(ge=1, le=1440)
+    session_minutes: int | None = Field(default=None, ge=1, le=1440)
+    lesson_durations_minutes: list[int] | None = Field(default=None, max_length=7)
     budget: float = Field(gt=0)
     price_unit: CreatePriceUnit = "session"
     student_information: str = Field(default="", max_length=1000)
@@ -70,6 +71,7 @@ class OwnedTuitionRequest(BaseModel):
     schedule_type: ScheduleType
     sessions_per_week: int = Field(ge=1, le=7)
     session_minutes: int | None = None
+    lesson_durations_minutes: list[int] = Field(default_factory=list)
     budget: float
     price_unit: PriceUnit
     four_week_estimate_vnd: float | None = None

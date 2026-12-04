@@ -20,7 +20,7 @@ import {
   type TuitionStatus,
 } from "@/lib/tuition/constants";
 import {
-  formatDurationMinutes,
+  formatLessonDurations,
   formatTuitionRate,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
@@ -266,7 +266,7 @@ function RequestsListBody() {
                   <div>
                     <span className="block text-sm font-bold text-muted">Thời lượng/buổi</span>
                     <strong className="text-ink font-bold">
-                      {formatDurationMinutes(item.session_minutes)}
+                      {formatLessonDurations(item.lesson_durations_minutes, item.session_minutes)}
                     </strong>
                   </div>
                   <div>
