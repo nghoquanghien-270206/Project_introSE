@@ -2,20 +2,20 @@
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
 **Date**: 2026-11-29<br>
-**Prerequisites**: Completed `specs/001-authentication` foundation and 7 baseline SQL migrations (`20261116090000`–`20261128090000`), plus Migration 8 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`) once implemented.
+**Prerequisites**: Completed `specs/001-authentication` foundation and 7 baseline SQL migrations (`20261116090000`–`20261128090000`), plus the complete ordered migration chain listed in `src/supabase/migrations/README.md`; do not stop at Migration 8.
 
 ---
 
 ## 1. Local Setup (No Secrets Committed)
 
-1. **Database**: Ensure migrations `1` through `8` execute cleanly in ascending timestamp order on local/dev PostgreSQL (`supabase/migrations/`).
+1. **Database**: Apply every required migration in the official timestamp order from `src/supabase/migrations/README.md` to a fresh local/dev database. Check the hosted staging migration ledger separately before deploying updated backend code.
 2. **PGlite Test Tooling** *(matching `x2_rls_access_control_audit.md`)*:
    ```powershell
    npm install --prefix C:\tmp\tb-pglite @electric-sql/pglite
    $env:NODE_PATH = "C:\tmp\tb-pglite\node_modules"
    ```
 3. **Backend (`src/backend/`)**:
-   - Copy `.env.example` to `.env` and populate `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_PROVIDER_MODE=sandbox` (for local verification; `sepay`/`vietqr` + `PAYMENT_WEBHOOK_SECRET` for staging), `EMAIL_PROVIDER=disabled` (or `resend`/`smtp`), and `CRON_SECRET`.
+   - Copy `.env.example` to `.env` and populate `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_PROVIDER_MODE=sandbox` (for local verification; `sepay` + `PAYMENT_WEBHOOK_SECRET` for live inbound payment verification; use `sandbox` for staging until SePay credentials and webhook delivery are verified), `EMAIL_PROVIDER=disabled` (or `resend`/`smtp`), and `CRON_SECRET`.
    - Install & run: `uvicorn main:app --reload --port 8000`
 4. **Frontend (`src/frontend/`)**:
    - Copy `.env.example` to `.env.local` (`NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
@@ -65,17 +65,17 @@
   - `schedule_reports` persistence → `public.tutor_schedule_overview` (`UC-11` contract output verified via PGlite & API).
   - Learner `POST /api/bookings/engagements/{id}/reopen` & Admin `22-A5` consent reopening → `reopen_engagement_recruitment` → `tuition_requests.status = 'available'` & reserve restoration.
   - X5 `email_notifications` deduplicated row insertion & independent retry without repeating financial operations.
-- **Requires sibling feature branches for live UI navigation integration** (feature-owned handoffs audited; existing shared Header still prefetches missing sibling pages):
+- **Cross-module navigation checks** (confirm the current `main` routes and access guards before a staging demo):
   - `UC-16` Learner selection UI (`/requests`, `/applications`),
   - Tutor Payout Account verification UI (`/tutor/profile`),
   - Admin Tutor Verification tab (`/admin?view=verification`).
 
 ---
 
-## 3. Latest Verification Record (2026-11-29)
+## 3. Historical Local Verification Record (2026-11-29)
 
 - **PGlite RLS + Migration 1–8 (`node --test supabase/tests/rls_x2_audit.test.mjs`)**: 9/9 passed (`fail: 0`).
-- **Backend FastAPI + Money + Webhooks + Arbitration Suite (`python -u -m unittest ... -v`)**: 29/29 passed (`OK`) using `PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`, and mocked Supabase HTTP transport (`MockTransport`). Production SePay/VietQR and Resend/SMTP adapters remain unprovisioned until environment secrets are populated.
+- **Backend FastAPI + Money + Webhooks + Arbitration Suite (`python -u -m unittest ... -v`)**: 29/29 passed (`OK`) using `PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`, and mocked Supabase HTTP transport (`MockTransport`). Live SePay webhook/reconciliation and Resend/SMTP delivery require separate staging credential and event checks; passing mocked tests does not prove a live send or transfer.
 - **Frontend Build & Type Check (`npm --prefix frontend run build`)**: Compiled cleanly (`exit code 0`), covering all new routes (`/bookings`, `/bookings/[engagementId]/schedule-report`, `/transactions`, `/transactions/[engagementId]`, `/transactions/[engagementId]/plans`, `/transactions/[engagementId]/pay`, `/transactions/[engagementId]/continue`, `/transactions/[engagementId]/insurance`, `/support/new`, `/support/tickets/[ticketId]`, `/admin`, `/admin/disputes/[caseId]`).
 - **Frontend Utility Unit Tests (`node --test frontend/scripts/test-insurance-ui.test.mjs`)**: 4/4 passed (`fail: 0`).
 - **Headless Playwright UI Verification (`node frontend/scripts/verify-insurance-ui.mjs`)**: Passed (`exit code 0`) with mocked browser API/Supabase routes across `390 px`, `768 px`, `1,024 px`, `1,440 px`, `200%` text zoom, `prefers-reduced-motion: reduce`, `ScheduleReportForm` keyboard combobox navigation, `InsuranceEstimatorView` `1,000 VND` calculation, and `/admin` fail-closed middleware redirect (`-> /`). Header `<Link>` prefetches to unbuilt sibling routes (`/requests`, `/applications`, `/messages`) remain isolated to sibling feature branches and are explicitly filtered in QA logs.
@@ -109,7 +109,7 @@ Remaining integration acceptance (does not mean local mocks proved these):
 - Full cross-module end-to-end acceptance and production deployment remain subsequent work.
 
 
-## PR #69 review snapshot — 2026-11-30
+## Historical PR #69 review snapshot — 2026-11-30
 
 This snapshot replaces the old Insurance HTTP handlers with the current transactions/bookings/support/admin implementation. The three unapplied legacy/retirement SQL files have been removed. PGlite replays the nine SQL files in this branch and asserts obsolete RPC signatures do not exist. Coordinate Migration 9 from PR #68 before the Insurance extension (Migration 10).
 

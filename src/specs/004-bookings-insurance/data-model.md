@@ -3,7 +3,7 @@
 **Feature Directory**: `specs/004-bookings-insurance`<br>
 **Branch**: `feat/managament-insurance-implement`<br>
 **Date**: 2026-11-29<br>
-**Author**: Spec Kit Draft | **Reviewer**: Pending Review | **Editor**: Spec Kit Draft
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 
 ---
 

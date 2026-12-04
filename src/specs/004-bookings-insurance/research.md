@@ -3,7 +3,7 @@
 **Feature Directory**: `specs/004-bookings-insurance`<br>
 **Branch**: `feat/managament-insurance-implement`<br>
 **Date**: 2026-11-29<br>
-**Author**: Spec Kit Draft | **Reviewer**: Pending Review | **Editor**: Spec Kit Draft
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 
 ---
 
@@ -52,8 +52,8 @@
   - `round_final_vnd_to_thousand(raw_amount: Decimal) -> int`: `int((raw_amount / Decimal(1000)).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * 1000)` with clamping `[0, max_bound]`.
   - Examples verified: `612,500 -> 613,000`; `100,499 -> 100,000`; `100,500 -> 101,000`.
 
-### Decision 5: Inbound Payment Gateway Abstraction (VietQR / SePay) & Reconcile-Before-Expire Pattern
-- **Decision**: Define `PaymentProviderAdapter` in `backend/services/payment_provider.py` supporting `sepay`, `vietqr`, and `sandbox` (local dev & deterministic test fixture only; blocked when `APP_ENV=production`).
+### Decision 5: SePay Inbound Reconciliation, VietQR Presentation & Reconcile-Before-Expire Pattern
+- **Decision**: Define `PaymentProviderAdapter` in `backend/services/payment_provider.py` supporting the agreed `sepay` inbound provider, a retained `vietqr` adapter mode, and `sandbox` for local deterministic tests only (blocked when `APP_ENV=production`). VietQR names the QR image/payment standard; SePay is the selected incoming-transfer reconciliation provider.
   - Webhook verifies signature/token (`PAYMENT_WEBHOOK_SECRET`), extracts `provider_transaction_id`, `reference`, `amount_vnd`, and `bank_completed_at` (evaluating `Asia/Ho_Chi_Minh` pilot dates `2026-12-01T00:00:00+07:00` <= `bank_completed_at` < `2027-02-01T00:00:00+07:00`).
   - Deadline expiry sweeps (`initial_payment_open_due_at`, `payment_due_at`, `continuation_due_at`, `return_due_at` overdue flags) **must** check `payment_ledger`, invoke `lookup_transfer_by_reference()` when uncertain, and check active `trial_dispute`/`deposit` tickets before finalizing `expired` or `cancelled`. Note that `awaiting_postpaid_fee` only cancels/forfeits once `continuation_due_at` (`first_trial_end_at + 24h`) has elapsed AND no active 15m QR or pending transfer remains (`FR-012`, `FR-014`).
 - **Rationale**: Prevents false cancellations when a Tutor opens an early QR inside the 24h continuation window or while a `trial_dispute` ticket is under review.

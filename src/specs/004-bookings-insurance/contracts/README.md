@@ -2,6 +2,7 @@
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
 **Date**: 2026-11-29<br>
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển<br>
 **Files in `contracts/`**:
 1. [`openapi.json`](openapi.json) — OpenAPI 3.1 REST & Webhook specification for FastAPI backend endpoints (`/api/bookings/*`, `/api/transactions/*`, `/api/payments/*`, `/api/support/*`, `/api/admin/*`, `/api/internal/*`).
 2. [`ui-routes-and-states.md`](ui-routes-and-states.md) — Frontend route map, role-visibility matrix, shared layout/motion tokens, Vietnamese label mappings, and interactive state contracts.

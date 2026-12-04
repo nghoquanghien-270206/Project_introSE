@@ -100,8 +100,8 @@ This section describes all specific modifications to the [Vision Document](requi
   - From 01/02/2027, new commitments use 35% prepaid only. Valid deposits paid during the launch period retain their postpaid terms even if the first lesson occurs later.
   - Prepaid full payment releases contact details and assigns the class without a trial.
   - A verified postpaid deposit releases contact details but does not assign the class. The first trial lesson has normal tuition.
-  - The deposit is not deducted from the full 35% brokerage fee. Refund it automatically within 24 hours from verification of timely full fee receipt.
-  - Parent-fault cases and genuinely late transfers require administrator arbitration rather than an ordinary automatic deposit refund.
+  - The deposit is not deducted from the full 35% brokerage fee. After verification of timely full fee receipt, record the deposit-return obligation and its 24-hour deadline; the Administrator transfers the amount manually and records the transfer reference and private proof before marking it completed.
+  - Parent-fault cases and genuinely late transfers require administrator arbitration rather than the ordinary deposit-return process.
 - **Reason:** Define fee eligibility over time, protect contact access, and distinguish deposit handling from brokerage charges.
 
 ### 3.6. Direct Coordination, Initial Schedule Reporting & Calendar Viewing

@@ -9,7 +9,7 @@
 
 | Route | Screen Title (Vietnamese) | Permitted Role / Mode | API Endpoints Used | Prototype Reference |
 | :--- | :--- | :--- | :--- | :--- |
-| `/bookings` | **Lịch học** | Learner (`learner` mode) or Verified Tutor (`tutor` mode) | `GET /api/bookings/overview` (`tutor_schedule_overview` `UC-11`, Learner engagements, paused reopen items, support tickets), `POST /api/bookings/engagements/{id}/reopen` | `prototype-tutor-profile-and-schedule.html`, `prototype-schedule-report.html` |
+| `/bookings` | **Lịch học** (Learner) / **Lịch dạy** (Verified Tutor) | Learner (`learner` mode) or Verified Tutor (`tutor` mode) | `GET /api/bookings/overview` (`tutor_schedule_overview` `UC-11`, Learner engagements, paused reopen items, support tickets), `POST /api/bookings/engagements/{id}/reopen` | `prototype-tutor-profile-and-schedule.html`, `prototype-schedule-report.html` |
 | `/bookings/[engagementId]/schedule-report` | **Thông báo lịch học** | Verified Tutor (`tutor` mode) owning engagement | `GET / POST /api/bookings/engagements/{id}/schedule-report` | `prototype-schedule-report.html` |
 | `/transactions` | **Giao dịch** | Verified Tutor (`tutor` mode) | `GET /api/transactions?type=&status=&search=&page=` | `prototype-insurance.html` (`TX-01`..`TX-12`) |
 | `/transactions/[engagementId]` | **Chi tiết giao dịch** | Verified Tutor (`tutor` mode) owning engagement | `GET /api/transactions/{id}` (includes `proof_signed_url` for completed refunds), `GET /api/payments/sessions/{sid}/status` | `prototype-insurance.html` (`18-B3`, `18-B7`..`B9`, `18-A*`) |

@@ -279,7 +279,7 @@
     },
     "/api/webhooks/payments/{provider}": {
       "post": {
-        "summary": "Inbound bank/VietQR/SePay webhook reconciliation (idempotent on provider_transaction_id)",
+        "summary": "SePay inbound bank-transfer webhook reconciliation for payment QR sessions (idempotent on provider_transaction_id)",
         "security": [{ "WebhookSecret": [] }],
         "responses": { "200": { "description": "Processed or idempotently ignored" }, "401": { "description": "Invalid webhook signature" } }
       }

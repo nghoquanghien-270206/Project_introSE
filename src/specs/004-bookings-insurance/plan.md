@@ -1,7 +1,7 @@
 # Implementation Plan: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Branch**: `feat/managament-insurance-implement` | **Date**: 2026-11-29 | **Spec**: [spec.md](spec.md)<br>
-**Author**: Spec Kit Draft | **Reviewer**: Pending Review | **Editor**: Spec Kit Draft<br>
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Input**: Feature specification from [specs/004-bookings-insurance/spec.md](spec.md)
 
 ---
@@ -12,7 +12,7 @@ Implement the complete backend, database extension, and frontend experience for 
 
 Key technical pillars:
 1. **Strict Multi-Tier & Privilege Isolation**: User/Admin endpoints execute under Supabase User-JWT + PostgreSQL RLS (`CurrentAccount` / `Authenticated`); multi-table/stateful actions execute via atomic `SECURITY DEFINER` RPCs (`FOR UPDATE` locking + UUID `operation_id` idempotency across tickets, claims, arbitrations, payouts, deposit refunds, and payment exceptions); `SUPABASE_SERVICE_ROLE_KEY` is strictly isolated to inbound payment webhooks, deadline-sweep/notification workers, provider lookup, and authorized private-storage signed-URL mediation (including Tutor access to Admin payout `proof_storage_path`).
-2. **Deterministic Financial & Time-Window Engine**: Exact `Decimal` calculation in `bigint` VND (including unequal fixed hourly slot snapshots) with half-up rounding to `1,000 VND` on final payable/refundable amounts, dated launch policy (`01/12/2026–31/01/2027` `UTC+7`), separate `100,000 VND` Postpaid deposit (requiring a `verified` `tutor_payout_accounts` record on both plan commit and `postpaid_deposit` QR generation), 15-minute VietQR sessions separated from 24-hour opening/continuation deadlines, reconcile-before-expire sweeps, and manual Admin payout completion requiring `transfer_reference` + private `insurance-evidence` proof.
+2. **Deterministic Financial & Time-Window Engine**: Exact `Decimal` calculation in `bigint` VND (including unequal fixed hourly slot snapshots) with half-up rounding to `1,000 VND` on final payable/refundable amounts, dated launch policy (`01/12/2026–31/01/2027` `UTC+7`), separate `100,000 VND` Postpaid deposit (requiring a `verified` `tutor_payout_accounts` record on both plan commit and `postpaid_deposit` QR generation), 15-minute payment QR sessions reconciled through SePay separated from 24-hour opening/continuation deadlines, reconcile-before-expire sweeps, and manual Admin payout completion requiring `transfer_reference` + private `insurance-evidence` proof.
 3. **Additive Schema Extension (Migration 8)**: Resolves the `19-A1` pre-start insurance schema gap (`official_start_date` / `coverage_end_at` nullable when `claim_kind = 'pre_start'` and `sessions_taught = 0`), enforces single submitted `schedule_reports` (`17a-A6`), adds `payment_exception_dispositions` for standalone `18-A6`/`18-A10` Admin review, adds `recruitment_paused_at` (`FR-013`) and `closed_by_assignment_id` (`22-A5`) for safe Learner-consented reopening (`UC-16`), and seals `22-A3` concurrent Admin locks across all outcomes (`reject` / `no_payout` included).
 4. **Shared UI/UX & Accessible Motion**: Reuses `Header`, `PrivateArea`, `SignInRequired`, `Dialog`, `Alert`, `Bridge Sans` (400/700), and shared tokens in `globals.css`; isolates shared participant support entry at `/support/new` cleanly away from `/transactions*` Tutor-only guards; adds missing shared primitives once in `components/ui/`; implements all Vietnamese screens, interactive states, keyboard listbox navigation, and `120–200 ms` / `180–300 ms` CSS transitions honoring `prefers-reduced-motion: reduce`.
 
@@ -22,14 +22,14 @@ Key technical pillars:
 
 - **Language/Version**: Python 3.12+ (FastAPI Backend), TypeScript 5.6 / Node.js 20+ (Next.js 15 Frontend), PostgreSQL 15+ (Supabase).
 - **Primary Dependencies**:
-  - *Backend*: `fastapi>=0.115,<1`, `httpx>=0.28,<1`, `python-dotenv>=1,<2`, `uvicorn>=0.34,<1`, Python stdlib `decimal`, `hmac`, `hashlib`, `zoneinfo` (`Asia/Ho_Chi_Minh`). Optional provider SDKs are avoided where lightweight `httpx` REST calls suffice (SePay/VietQR, Resend/SMTP via `smtplib`/`httpx`).
+  - *Backend*: `fastapi>=0.115,<1`, `httpx>=0.28,<1`, `python-dotenv>=1,<2`, `uvicorn>=0.34,<1`, Python stdlib `decimal`, `hmac`, `hashlib`, `zoneinfo` (`Asia/Ho_Chi_Minh`). Optional provider SDKs are avoided where lightweight `httpx` REST calls suffice (SePay inbound reconciliation, VietQR QR display, and Resend/SMTP via `smtplib`/`httpx`).
   - *Frontend*: `next@^15.0.3`, `react@^19.0.0`, `tailwindcss@^3.4.15`, `lucide-react@^0.460.0`, `zod@^3.23.8`, `react-hook-form@^7.53.2`, `@hookform/resolvers@^3.9.1`, `@supabase/ssr@^0.5.2`, `@supabase/supabase-js@^2.46.1`, `clsx`, `tailwind-merge`, plus `playwright` (`devDependencies`) for headless browser QA (`T047`). No third-party animation library required (pure CSS transitions/keyframes in `globals.css`).
 - **Storage**: Supabase PostgreSQL (11 baseline Insurance tables + `payment_exception_dispositions` + `email_notifications`, `tutor_schedule_overview`, `get_released_engagement_contact()`), Supabase Private Object Storage bucket `insurance-evidence` (`public = false`, `10 MB`, `PDF`/`PNG`/`JPG`).
 - **Testing**:
   - Backend: `python -m unittest discover -s backend/tests -v` using `httpx.MockTransport`
   - Database/RLS: `NODE_PATH=<pglite_node_modules> node --test supabase/tests/rls_x2_audit.test.mjs` (extended with Migration 8 tests on `@electric-sql/pglite`)
   - Frontend: `npm run build` + `node --test frontend/scripts/test-insurance-ui.test.mjs` + Playwright headless browser verification (`frontend/scripts/verify-insurance-ui.mjs` at `390/768/1,024/1,440 px`, `200%` zoom, keyboard, `prefers-reduced-motion`).
-- **Target Platform**: Linux server / Railway or Vercel (FastAPI + Next.js 15), Supabase Managed Cloud.
+- **Target Platform**: Two Vercel staging projects (`tutorbridge-web` for Next.js 15 and `tutorbridge-api` for FastAPI), Supabase Managed Cloud.
 - **Project Type**: Decoupled multi-tier web application (`backend/` + `frontend/` + `supabase/`).
 - **Performance & Timing Goals**: Page/API reads `< 2s`; webhook reconciliation idempotent and `< 1s`; email notifications dispatched within `1 minute` (`NFR-07`); UI controls respond in `120–200 ms` and dialogs/content transitions in `180–300 ms` without blocking input.
 - **Constraints**:
@@ -58,7 +58,7 @@ Key technical pillars:
 ### Documented Governance Alignments (Carried from `spec.md` §Contradictions Resolved)
 
 1. **Manual Outbound Disbursement & Dated Pilot Window (Principle IV)**: Per PA4 team decisions (`pa4_insurance_schema_proposal.md`, `x1_shared_database_schema.md`, `b3_cloud_and_third_party_services.md`), all outbound refunds (`deposit_refunds`, `payouts`, `payment_exception_dispositions`) are executed manually by Admin and require `transfer_reference` + private `insurance-evidence` proof rather than automated bank payout integration; commission eligibility enforces the `01/12/2026–31/01/2027` (`UTC+7`) pilot with `100,000 VND` Postpaid deposit and `35%` Prepaid post-pilot.
-2. **Schedule Reporting Without In-App Trial Booking Wizard (Principle II & V)**: Per `insurance-specifications.md` and `pa4_insurance_schema_proposal.md`, Tutor and Learner coordinate directly after contact release; `UC-17a` records Tutor-reported weekly weekdays (and Postpaid first-trial timestamps) without a Learner in-app confirmation step.
+2. **Schedule Reporting Without In-App Trial Booking Wizard (Principle II & V)**: Per `insurance-specifications.md` and `pa4_insurance_schema_proposal.md`, Tutor and Learner coordinate directly after contact release; `UC-17a` records Tutor-reported weekly weekdays and agreed start/end times for flexible classes (plus Postpaid first-trial timestamps) without a Learner in-app confirmation step.
 
 ---
 
@@ -104,7 +104,7 @@ backend/
 │   ├── money.py                         [NEW: Decimal VND monthly tuition, unequal fixed slot snapshot, fee & insurance rounding]
 │   ├── supabase_client.py               [NEW: User-JWT PostgREST/RPC helper]
 │   ├── privileged_supabase.py           [NEW: Isolated service_role client for webhooks/workers/signed-URLs only]
-│   ├── payment_provider.py              [NEW: VietQR/SePay/Sandbox adapter & webhook signature check]
+│   ├── payment_provider.py              [IMPLEMENTED: SePay reconciliation, VietQR QR presentation, sandbox, and webhook signature check]
 │   ├── notifications.py                 [NEW: X5 email_notifications deduplication & Resend/SMTP/disabled sender]
 │   └── deadline_sweep.py                [NEW: Reconcile-before-expire 15m/24h/overdue sweep logic]
 ├── routers/
@@ -179,10 +179,10 @@ frontend/
 
 Add to `src/backend/.env.example`:
 - `SUPABASE_SERVICE_ROLE_KEY=` *(Isolated strictly for payment webhooks, deadline/email workers, provider reconciliation lookup, and authorized private-evidence signed URLs; never used in User/Admin CRUD endpoints.)*
-- `PAYMENT_PROVIDER_MODE=sandbox` *(Values: `sepay`, `vietqr`, or `sandbox` for local/test only)*
+- `PAYMENT_PROVIDER_MODE=sandbox` *(Use `sepay` for the agreed live inbound-payment integration; `sandbox` is for local/test. The adapter also contains a `vietqr` mode, but that is not the selected production provider.)*
 - `PAYMENT_WEBHOOK_SECRET=CHANGE_ME_WEBHOOK_SECRET`
-- `SEPAY_API_BASE_URL=https://my.sepay.vn/userapi` *(or `VIETQR_API_BASE_URL`)*
-- `SEPAY_API_TOKEN=` *(or `VIETQR_*`)*
+- `SEPAY_API_BASE_URL=https://my.sepay.vn/userapi`
+- `SEPAY_API_TOKEN=`
 - `VIETQR_BANK_BIN=` / `VIETQR_ACCOUNT_NO=` / `VIETQR_ACCOUNT_NAME=`
 - `EMAIL_PROVIDER=disabled` *(Values: `resend`, `smtp`, `disabled`)*
 - `EMAIL_FROM=no-reply@tutorbridge.example`
@@ -191,8 +191,8 @@ Add to `src/backend/.env.example`:
 
 ### 2. Integration & Missing Production Credentials Disclosure
 
-- **Payment Webhook & Provider Lookup (`VietQR` / `SePay`)**: Currently absent from `src/backend/` (`b3_cloud_and_third_party_services.md`). Plan defines `PaymentProviderAdapter` with real `sepay` / `vietqr` HTTP adapters and a `sandbox` adapter gated off when `APP_ENV=production`. Until merchant credentials (`SEPAY_API_TOKEN`, `PAYMENT_WEBHOOK_SECRET`, bank account details) are provisioned in deployment env, automated tests verify reconciliation logic against `MockTransport` / `sandbox` without claiming live bank integration is deployed.
-- **Email Delivery (`X5`)**: `email_notifications` table exists; `NotificationService` implements real `resend` / `smtp` adapters plus `disabled` log-only mode for local dev/CI tests.
+- **Payment Webhook & Provider Lookup (SePay)**: `backend/services/payment_provider.py` and `backend/routers/payments.py` implement SePay inbound reconciliation and QR presentation using the bank-account/VietQR image format. The adapter also retains `vietqr` and local `sandbox` modes; sandbox is blocked when `APP_ENV=production`. Until merchant credentials (`SEPAY_API_TOKEN`, `PAYMENT_WEBHOOK_SECRET`, bank account details) are provisioned in deployment env, automated tests verify reconciliation logic against `MockTransport` / `sandbox` without claiming live bank integration is deployed.
+- **Email Delivery (`X5`)**: `email_notifications` and `backend/services/notifications.py` provide deduplicated outbox, Resend/SMTP adapters, failed-delivery logging and retry. `EMAIL_PROVIDER=disabled` records pending notifications without sending; live delivery still needs staging provider configuration and event-level verification.
 
 ### 3. Verification Matrix Mapped to Acceptance Criteria
 
