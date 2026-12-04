@@ -14,6 +14,7 @@ import {
   formatAssistantGender,
   formatUnsupportedPrefillNotice,
   getInitials,
+  shouldHideAssistantWidget,
   validateAssistantMessage,
   type AssistantContext,
   type AssistantHandoff,
@@ -45,7 +46,7 @@ const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
 const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
 
 export function TutorSearchAssistantWidget() {
-  const { mode } = useAuth();
+  const { mode, isAdmin, isLoading } = useAuth();
   const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
@@ -93,8 +94,8 @@ export function TutorSearchAssistantWidget() {
     return () => ctrl.abort();
   }, []);
 
-  // Hide floating launcher and panel completely in Tutor Mode and Admin pages
-  if (mode === "tutor" || pathname?.startsWith("/admin")) {
+  // Hide floating launcher and panel while auth is loading, for Admins, in Tutor Mode, and on Tutor/Admin workspace routes
+  if (shouldHideAssistantWidget({ isLoading, isAdmin, mode, pathname })) {
     return null;
   }
 

@@ -7,6 +7,7 @@ import time
 import unicodedata
 from collections import deque
 from threading import Lock
+from typing import Literal
 
 from schemas.ai_assistant import ApplicantGroupValue, GradeLevel
 
@@ -123,6 +124,15 @@ UNFILTERED_PREF_RE = re.compile(
 
 GRADE_NUMBER_RE = re.compile(r"\b(?:lop|khoi|grade[_\s]*)\s*(1[0-2]|[1-9])\b")
 
+SOCIAL_GREETING_RE = re.compile(
+    r"(?:(?:xin\s+)?chao(?:\s+(?:ban|shop|ad|admin|tro\s+ly|bot|tutorbridge|moi\s+nguoi|buoi\s+(?:sang|chieu|toi)))?|hello|hi|hey|alo|helo|chao\s+nhe|chao\s+nha)(?:\s+(?:ban|nhe|nha|a|oi))*"
+)
+SOCIAL_THANKS_RE = re.compile(
+    r"(?:(?:xin\s+)?(?:cam\s+on(?:\s+(?:ban|tro\s+ly|nhieu|ban\s+nhieu))?|thanks?|thank\s+you|tks|ty)|"
+    r"(?:ok|oke|okay|da|vang|roi|duoc\s+roi|hieu\s+roi|minh\s+hieu\s+roi|da\s+hieu|tot\s+qua)"
+    r"(?:\s+(?:cam\s+on(?:\s+ban)?|minh\s+hieu\s+roi|hieu\s+roi|ban|nhe|nha|a))?)(?:\s+(?:ban|nhieu|nha|nhe|a|lam))*"
+)
+
 
 def strip_accents(text: str) -> str:
     normalized = unicodedata.normalize("NFD", text)
@@ -133,7 +143,7 @@ def strip_accents(text: str) -> str:
 def validate_message_length(raw: str) -> tuple[str | None, str | None]:
     trimmed = raw.strip()
     if len(trimmed) < MIN_MESSAGE_LENGTH:
-        return None, "Bạn vui lòng nhập ít nhất 2 ký tự (ví dụ: Tìm sinh viên dạy Toán lớp 9 hoặc hỏi về chính sách bảo hiểm)."
+        return None, "Bạn vui lòng nhập từ 2 đến 500 ký tự nhé."
     if len(trimmed) > MAX_MESSAGE_LENGTH:
         return None, "Tin nhắn tối đa 500 ký tự. Bạn vui lòng rút gọn nội dung cần hỏi nhé."
     return trimmed, None
@@ -159,6 +169,20 @@ def detect_forbidden_domain(text: str) -> bool:
     return any(term in ascii_lower for term in FORBIDDEN_DOMAIN_TERMS)
 
 
+def detect_social_turn(text: str) -> Literal["greeting", "thanks"] | None:
+    """Detect standalone short greetings or brief acknowledgements without search criteria."""
+    cleaned = strip_accents(text)
+    cleaned = re.sub(r"[!?,.;:~()\"']+", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned or len(cleaned) > 48:
+        return None
+    if SOCIAL_GREETING_RE.fullmatch(cleaned):
+        return "greeting"
+    if SOCIAL_THANKS_RE.fullmatch(cleaned):
+        return "thanks"
+    return None
+
+
 def normalize_subject(raw: str | None) -> str | None:
     """Normalize common Vietnamese subject aliases while preserving valid custom subject strings."""
     if not raw or not raw.strip():
@@ -167,9 +191,9 @@ def normalize_subject(raw: str | None) -> str | None:
     cleaned = strip_accents(trimmed)
     if cleaned in SUBJECT_ALIASES:
         return SUBJECT_ALIASES[cleaned]
-    for alias, canonical in sorted(SUBJECT_ALIASES.items(), key=lambda kv: -len(kv[0])):
-        if re.search(rf"\b{re.escape(alias)}\b", cleaned):
-            return canonical
+    cleaned_no_prefix = re.sub(r"^mon\s+", "", cleaned)
+    if cleaned_no_prefix in SUBJECT_ALIASES:
+        return SUBJECT_ALIASES[cleaned_no_prefix]
     return trimmed
 
 
@@ -288,6 +312,29 @@ def parse_teaching_area(
     return trimmed, False, False
 
 
+def has_hard_area_ambiguity(raw: str | None) -> bool:
+    """Return True only when user text expresses genuine area vagueness or conflicting HCMC districts."""
+    if not raw or not raw.strip():
+        return False
+    trimmed = re.sub(r"\s+", " ", raw.strip())[:80]
+    cleaned = strip_accents(trimmed).replace(".", " ")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if CLEAR_AREA_RE.search(cleaned):
+        return False
+    if VAGUE_AREA_RE.search(cleaned):
+        return True
+    matched: set[str] = set()
+    for m in NUMBERED_DISTRICT_RE.finditer(strip_accents(trimmed)):
+        num = int(m.group(1))
+        if num < 1 or num > 12:
+            return True
+        matched.add(f"Quận {num}")
+    for key in sorted(NAMED_AREAS, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(key)}\b", cleaned):
+            matched.add(NAMED_AREAS[key])
+    return len(matched) > 1
+
+
 def area_matches_list(target_area: str, teaching_areas: list[str]) -> bool:
     """Match normalized target_area against public_tutors.teaching_areas."""
     norm_target, _, _ = parse_teaching_area(target_area, from_user_text=False)
@@ -312,14 +359,20 @@ def grade_matches_levels(grade_level: str, approved_grade_levels: list[str]) -> 
     m = re.fullmatch(r"grade_(\d+)", target_norm)
     if m:
         num = int(m.group(1))
-        vn_label = f"lop {num}"
-        if any(vn_label in tok for tok in level_tokens):
+        vn_re = re.compile(rf"\blop\s+{num}(?!\d)")
+        if any(vn_re.search(tok) for tok in level_tokens):
             return True
-        if 1 <= num <= 5 and any("tieu hoc" in tok or "cap 1" in tok for tok in level_tokens):
+        if 1 <= num <= 5 and any(
+            "tieu hoc" in tok or re.search(r"\bcap\s+1(?!\d)", tok) for tok in level_tokens
+        ):
             return True
-        if 6 <= num <= 9 and any("thcs" in tok or "cap 2" in tok for tok in level_tokens):
+        if 6 <= num <= 9 and any(
+            "thcs" in tok or re.search(r"\bcap\s+2(?!\d)", tok) for tok in level_tokens
+        ):
             return True
-        if 10 <= num <= 12 and any("thpt" in tok or "cap 3" in tok for tok in level_tokens):
+        if 10 <= num <= 12 and any(
+            "thpt" in tok or re.search(r"\bcap\s+3(?!\d)", tok) for tok in level_tokens
+        ):
             return True
     if target_norm == "university" and any("dai hoc" in tok or "cao dang" in tok for tok in level_tokens):
         return True
@@ -329,9 +382,9 @@ def grade_matches_levels(grade_level: str, approved_grade_levels: list[str]) -> 
 
 
 def subject_matches_list(target_subject: str, approved_subjects: list[str]) -> bool:
-    norm_target = strip_accents(target_subject)
+    norm_target = strip_accents(normalize_subject(target_subject) or target_subject)
     return any(
-        norm_target in strip_accents(sub) or strip_accents(sub) in norm_target
+        strip_accents(normalize_subject(sub) or sub) == norm_target
         for sub in approved_subjects
         if sub
     )

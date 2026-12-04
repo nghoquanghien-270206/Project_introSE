@@ -12,10 +12,12 @@ paths:
   /api/ai/assistant:
     post:
       summary: Process a single Guest or Learner assistant turn
+      description: >
+        Public Zone A read-only endpoint executed independently of caller JWT validation so
+        missing, stale, or expired session tokens never fail turns with 401 and trigger zero
+        unnecessary authentication roundtrips.
       operationId: chatWithAssistant
-      security:
-        - {}
-        - BearerAuth: []
+      security: []
       requestBody:
         required: true
         content:
@@ -66,12 +68,6 @@ paths:
                 $ref: '#/components/schemas/AssistantErrorResponse'
 
 components:
-  securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-
   schemas:
     GradeLevel:
       type: string
@@ -140,6 +136,10 @@ components:
           type: string
           maxLength: 20
           nullable: true
+          description: >
+            Optional YYYY-MM-DD override for local/test effective-date policy checks; ignored in
+            production environments (APP_ENV=production or VERCEL_ENV=production), where current
+            Asia/Ho_Chi_Minh date is always used.
 
     TutorCard:
       type: object
@@ -175,6 +175,8 @@ components:
         filter_url:
           type: string
           nullable: true
+          description: Directory filter URL preselecting subject, grade (canonical GradeLevel value), and area.
+          example: /tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5
         subject:
           type: string
           nullable: true
@@ -198,9 +200,14 @@ components:
           items:
             type: string
           default: []
+          description: Active criteria not automatically preselected on /tutors (only applicant_groups).
+          example:
+            - "Nhóm gia sư: Sinh viên"
         support_url:
           type: string
           nullable: true
+          description: Direct support channel route for policy fallback or personal refund inquiries.
+          example: /support/new
 
     AssistantChatResponse:
       type: object

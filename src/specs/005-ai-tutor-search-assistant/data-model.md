@@ -7,7 +7,7 @@
 | Zone | Relation / Source | Access Mode | Purpose & Security Boundary |
 | --- | --- | --- | --- |
 | Zone A (Public) | `public.public_tutors` | `SELECT` via anon/publishable key (complete paginated scan) | Only `verification_status = 'verified' AND is_public = true`. Columns read: `profile_id`, `display_name`, `avatar_url`, `approved_applicant_group`, `approved_gender`, `approved_subjects`, `approved_grade_levels`, `teaching_areas`. (`approved_bio` and pricing fields are excluded from AI context.) |
-| Zone A (Static) | `docs/policies/learner-public-policy-catalogue.md` | Local file read (server-only) | Single reviewed public policy catalogue with `id`, `topic`, `title`, `source`, `section`, `effective_date`, `effective_from`, `effective_until`, `version`, `body`. Metadata stays server-side for logging/audit only. |
+| Zone A (Static) | `src/backend/data/learner-public-policy-catalogue.md` (runtime-bundled copy kept strictly synchronized with `docs/policies/learner-public-policy-catalogue.md`) | Local file read (server-only) | Single reviewed public policy catalogue with `id`, `topic`, `title`, `source`, `section`, `effective_date`, `effective_from`, `effective_until`, `version`, `body`. Metadata stays server-side for logging/audit only. |
 | Zone C (Forbidden) | Private user, tutor, payment, booking, and admin tables/buckets | **None** | Completely unregistered in assistant tools; zero access. |
 
 ---
@@ -17,15 +17,15 @@
 ### `AssistantContext` (Transient Browser-Tab State)
 - `subject: string | null` (`max_length=60`) — normalized subject (e.g., `"Toán"`, `"Tiếng Anh"`, or valid custom subject).
 - `grade: string | null` (`max_length=60`) — display grade label (`"Lớp 1"`–`"Lớp 12"`, `"Đại học / Cao đẳng"`, `"Khác"`).
-- `grade_level: GradeLevel | null` — canonical enum (`grade_1`..`grade_12`, `university`, `other`) used for DB filtering and `/tutors?subject=&grade_level=` handoff.
+- `grade_level: GradeLevel | null` — canonical enum (`grade_1`..`grade_12`, `university`, `other`) used for DB filtering and `/tutors?subject=&grade=&area=` handoff (passing the `grade_level` enum value as the `grade` query param).
 - `applicant_groups: list[ApplicantGroupValue]` (`max_length=2`, items in `{"student", "professional"}`) — required criterion; empty list means clarification is required (omitted NEVER defaults to both).
-- `teaching_area: string | null` (`max_length=80`) — optional normalized public teaching area (e.g., `"Quận 5"`, `"Bình Thạnh"`); `null` means unrestricted by area.
+- `teaching_area: string | null` (`max_length=80`) — optional normalized public teaching area accepting HCMC aliases (e.g., `"Quận 5"`, `"Bình Thạnh"`) as well as concrete non-HCMC Vietnamese areas (e.g., `"Quận Cầu Giấy"`, `"Hà Nội"`), passed via `?area=` on `/tutors`; `null` means unrestricted by area.
 - **Lifecycle**: Stored only in React state for the active tab; replaced when new explicit values are supplied; `teaching_area` cleared independently via **Bỏ lọc khu vực**; all criteria cleared via **Bắt đầu lại** or closing the tab; never persisted in the database.
 
 ### `AssistantChatRequest`
 - `message: string` — trimmed length MUST be `2..500` characters; MUST NOT contain Vietnamese phone numbers, email addresses, or 12-digit CCCD numbers.
 - `context: AssistantContext | null` — optional current tab context.
-- `reference_date: string | null` (`max_length=20`, `YYYY-MM-DD`) — optional date override for effective-date policy checks (defaults to current Vietnam date `Asia/Ho_Chi_Minh`).
+- `reference_date: string | null` (`max_length=20`, `YYYY-MM-DD`) — optional development/test-only date override for effective-date policy checks; **ignored in production** (`APP_ENV=production` or `VERCEL_ENV=production`), where the server always uses current Vietnam date (`Asia/Ho_Chi_Minh`).
 
 ### `IntentClassifierOutput` (Structured Gemini JSON Schema)
 - `intent`: `"tutor_search" | "policy_answer" | "clarify" | "out_of_scope"`
@@ -66,17 +66,17 @@
 
 ### `PolicyVerificationOutcome` (Server-Only Output Verifier Result)
 - `verified_answer: str | None` — sanitized plain-Vietnamese answer passing length and metadata-leak checks (`None` if rejected).
-- `rejection_reason: "unconfirmed" | "empty" | "metadata_leak" | None` — internal trace reason when rejected (`status` maps cleanly to `"policy_not_found"` with `/support` handoff).
+- `rejection_reason: "unconfirmed" | "empty" | "metadata_leak" | None` — internal trace reason when rejected (`status` maps cleanly to `"policy_not_found"` with `/support/new` handoff).
 
 ### `AssistantHandoff`
-- `filter_url: string | null` (`/tutors?subject=...&grade_level=...`)
+- `filter_url: string | null` (`/tutors?subject=...&grade=...&area=...`, omitting empty params; `/tutors` when none are set)
 - `subject: string | null`
 - `grade: string | null`
 - `grade_level: string | null`
 - `applicant_groups: list[ApplicantGroupValue]`
 - `teaching_area: string | null`
-- `unsupported_prefill_criteria: list[str]` — human-readable labels for active criteria not automatically preselected on `/tutors` (e.g., `applicant_groups`, `teaching_area`).
-- `support_url: string | null`
+- `unsupported_prefill_criteria: list[str]` — human-readable labels for active criteria not automatically preselected on `/tutors` (**only `applicant_groups`**, since `subject`, `grade`, and `teaching_area` are all preselected via `?subject=`, `?grade=`, and `?area=`).
+- `support_url: string | null` (`/support/new` when populated for policy fallback or personal refund handoff, otherwise `null`)
 
 ### `AssistantChatResponse`
 - `intent`: `"tutor_search" | "policy_answer" | "clarify" | "out_of_scope"`

@@ -6,6 +6,7 @@ import {
   formatAssistantGender,
   formatUnsupportedPrefillNotice,
   getInitials,
+  shouldHideAssistantWidget,
   validateAssistantMessage,
   type AssistantTutorCard,
 } from "../types.ts";
@@ -85,10 +86,21 @@ test("formatAssistantApplicantGroup and formatAssistantGender match Vietnamese l
 
 test("buildFilterHandoffUrl and formatUnsupportedPrefillNotice handle criteria transparently", () => {
   assert.equal(
-    buildFilterHandoffUrl({ subject: "Toán", grade_level: "grade_9" }),
-    "/tutors?subject=To%C3%A1n&grade_level=grade_9"
+    buildFilterHandoffUrl({
+      subject: "Toán",
+      grade_level: "grade_9",
+      teaching_area: "Quận 5",
+    }),
+    "/tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5"
   );
-  assert.equal(formatUnsupportedPrefillNotice({ subject: "Toán", grade_level: "grade_9" }), null);
+  assert.equal(
+    formatUnsupportedPrefillNotice({
+      subject: "Toán",
+      grade_level: "grade_9",
+      teaching_area: "Quận 5",
+    }),
+    null
+  );
 
   const notice = formatUnsupportedPrefillNotice({
     subject: "Toán",
@@ -98,7 +110,39 @@ test("buildFilterHandoffUrl and formatUnsupportedPrefillNotice handle criteria t
   });
   assert.ok(notice);
   assert.match(notice, /Sinh viên/);
-  assert.match(notice, /Quận 5/);
+  assert.doesNotMatch(notice, /Quận 5/);
+});
+
+test("shouldHideAssistantWidget hides loading, admin, tutor mode, and workspace routes", () => {
+  const hiddenCases = [
+    { isLoading: true, isAdmin: false, mode: "learner" as const, pathname: "/" },
+    { isLoading: false, isAdmin: true, mode: "learner" as const, pathname: "/tutors" },
+    { isLoading: false, isAdmin: false, mode: "tutor" as const, pathname: "/" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/admin" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/admin/disputes" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutor" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutor/profile" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/schedule" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/schedule/123" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/applications" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/transactions" },
+  ];
+  for (const c of hiddenCases) {
+    assert.equal(shouldHideAssistantWidget(c), true, `Expected hidden for ${c.pathname}`);
+  }
+
+  for (const path of ["/", "/tutors", "/tutors/11111111-1111-4111-8111-111111111111"]) {
+    assert.equal(
+      shouldHideAssistantWidget({
+        isLoading: false,
+        isAdmin: false,
+        mode: "learner",
+        pathname: path,
+      }),
+      false,
+      `Expected visible for ${path}`
+    );
+  }
 });
 
 test("createLatestRequestController aborts superseded requests", () => {

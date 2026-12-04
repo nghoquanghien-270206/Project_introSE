@@ -18,6 +18,11 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from main import app  # noqa: E402
 from services.ai_assistant import RATE_LIMITER, TOOL_REGISTRY  # noqa: E402
+from services.ai_guardrails import (  # noqa: E402
+    grade_matches_levels,
+    normalize_subject,
+    subject_matches_list,
+)
 from services.mcp_assistant_tools import (  # noqa: E402
     ParameterInjectionError,
     ToolNotAllowedError,
@@ -161,6 +166,18 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 200,
                 json={"candidates": [{"content": {"parts": [{"text": "not json"}]}}]},
             )
+        if self.gemini_mode == "non_stop":
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {
+                            "finishReason": "MAX_TOKENS",
+                            "content": {"parts": [{"text": '{"intent":"tutor_search"}'}]},
+                        }
+                    ]
+                },
+            )
 
         raw_prompt = body["contents"][0]["parts"][0]["text"]
         raw_lower = raw_prompt.lower()
@@ -193,6 +210,16 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             if self.policy_synth_mode == "metadata_leak":
                 synth_out = {
                     "answer": "Theo learner-public-policy-catalogue.md (PA4-v2), phí kết nối gia sư là 30% học phí tháng.",
+                    "grounded": True,
+                    "cannot_confirm": False,
+                }
+                return httpx.Response(
+                    200,
+                    json={"candidates": [{"content": {"parts": [{"text": json.dumps(synth_out)}]}}]},
+                )
+            if self.policy_synth_mode == "greeting_leak":
+                synth_out = {
+                    "answer": "Chào bạn, trong giai đoạn 01/12/2026 đến 31/01/2027 phí kết nối áp dụng riêng cho gia sư nhận lớp là trả trước 30% hoặc trả sau 35%.",
                     "grounded": True,
                     "cannot_confirm": False,
                 }
@@ -288,6 +315,8 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 if ("tiếng anh" in user_text or "anh văn" in user_text)
                 else "Toán"
                 if "toán" in user_text
+                else "Lý"
+                if ("vật lý" in user_text or "môn lý" in user_text or "dạy lý" in user_text)
                 else None
             )
             grade = (
@@ -299,6 +328,8 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 if "lớp 9" in user_text
                 else "lớp 6"
                 if "lớp 6" in user_text
+                else "lớp 1"
+                if "lớp 1" in user_text
                 else None
             )
             groups = (
@@ -321,6 +352,8 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 if "quận 3" in user_text
                 else "Quận 7"
                 if "quận 7" in user_text
+                else "Quận Cầu Giấy"
+                if "cầu giấy" in user_text
                 else None
             )
             out = _base_out(
@@ -368,7 +401,10 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(self.gemini_calls), 0)
 
     async def test_multiturn_three_criteria_clarify_and_combined_pool(self) -> None:
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "gemini-3.6-flash"}):
+        with patch.dict(
+            os.environ,
+            {"GEMINI_API_KEY": "test-key", "GEMINI_CHAT_MODEL": "", "GEMINI_MODEL": ""},
+        ):
             turn1 = await self.client.post("/api/ai/assistant", json={"message": "Tìm gia sư Toán"})
             self.assertEqual(turn1.status_code, 200)
             d1 = turn1.json()
@@ -407,7 +443,8 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("nổi bật", d3["reply"])
             self.assertNotIn("·", d3["reply"])
             self.assertIn("subject=To%C3%A1n", d3["handoff"]["filter_url"])
-            self.assertIn("grade_level=grade_9", d3["handoff"]["filter_url"])
+            self.assertIn("grade=grade_9", d3["handoff"]["filter_url"])
+            self.assertNotIn("grade_level=", d3["handoff"]["filter_url"])
             self.assertTrue(any("Nhóm gia sư" in item for item in d3["handoff"]["unsupported_prefill_criteria"]))
 
             # Verify teaching_areas is selected and approved_bio is never selected
@@ -472,7 +509,8 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 "aaaa1111-1111-4111-8111-111111111111",
                 "aaaa5555-5555-4555-8555-555555555555",
             } for t in d2["tutors"]))
-            self.assertIn("Khu vực: Quận 5", d2["handoff"]["unsupported_prefill_criteria"])
+            self.assertIn("area=Qu%E1%BA%ADn+5", d2["handoff"]["filter_url"])
+            self.assertEqual(d2["handoff"]["unsupported_prefill_criteria"], ["Nhóm gia sư: Sinh viên"])
 
             # District 5 alias also normalizes to Quận 5
             d5_res = await self.client.post(
@@ -587,7 +625,10 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["tutors"][0]["gender"], "prefer_not_to_say")
 
     async def test_policy_answers_hide_internal_sources_handle_dates_and_conflict(self) -> None:
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+        with patch.dict(
+            os.environ,
+            {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": ""},
+        ):
             pilot = await self.client.post(
                 "/api/ai/assistant",
                 json={"message": "Phí môi giới áp dụng thế nào?", "reference_date": "2026-12-15"},
@@ -615,7 +656,7 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(refund_calc.status_code, 200)
             self.assertIn("chưa thể tự tính", refund_calc.json()["reply"])
-            self.assertEqual(refund_calc.json()["handoff"]["support_url"], "/support")
+            self.assertEqual(refund_calc.json()["handoff"]["support_url"], "/support/new")
 
         # Version conflict check on policy catalogue
         conflicting_entries = (
@@ -743,7 +784,7 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_policy_harness_learner_tuition_vs_tutor_fee_disambiguation(self) -> None:
         load_policy_entries.cache_clear()
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": ""}):
             for question in (
                 "Phí gia sư bên này như thế nào?",
                 "Ý của tôi là phí để thuê gia sư bên này như thế nào?",
@@ -775,7 +816,7 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("phù hợp nhất", catalogue_text)
 
     async def test_policy_harness_output_verifier_blocks_unconfirmed_ungrounded_and_metadata_leaks(self) -> None:
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": ""}):
             for mode in ("cannot_confirm", "ungrounded", "metadata_leak"):
                 self.policy_synth_mode = mode
                 res = await self.client.post(
@@ -786,7 +827,7 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 data = res.json()
                 self.assertEqual(data["intent"], "policy_answer")
                 self.assertEqual(data["status"], "policy_not_found")
-                self.assertEqual(data["handoff"]["support_url"], "/support")
+                self.assertEqual(data["handoff"]["support_url"], "/support/new")
                 self.assertIn("chưa có đủ thông tin đã xác nhận", data["reply"])
                 self.assertNotIn("PA4-v2", data["reply"])
                 self.assertNotIn("learner-public-policy-catalogue", data["reply"])
@@ -808,6 +849,186 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(res.status_code, expected_status)
                 self.assertEqual(res.json()["code"], expected_code)
                 self.assertEqual(res.json()["criteria"]["subject"], "Toán")
+
+    def test_bundled_policy_catalogue_sync_and_vision_ssot(self) -> None:
+        docs_catalogue = BACKEND_ROOT.parent.parent / "docs" / "policies" / "learner-public-policy-catalogue.md"
+        self.assertEqual(POLICY_FILE_PATH.resolve(), (BACKEND_ROOT / "data" / "learner-public-policy-catalogue.md").resolve())
+        self.assertTrue(POLICY_FILE_PATH.exists())
+        self.assertTrue(docs_catalogue.exists())
+        self.assertEqual(
+            POLICY_FILE_PATH.read_bytes(),
+            docs_catalogue.read_bytes(),
+        )
+        catalogue_text = POLICY_FILE_PATH.read_text(encoding="utf-8")
+        self.assertNotIn("mỗi giờ", catalogue_text)
+        self.assertNotIn("hoàn tự động", catalogue_text)
+        self.assertNotIn("phù hợp nhất", catalogue_text)
+        self.assertIn("chuyển khoản hoàn cọc thủ công", catalogue_text)
+        self.assertIn("từ ngày dạy buổi học đầu tiên có tính phí", catalogue_text)
+        self.assertIn("hoàn 100% phí môi giới", catalogue_text)
+        self.assertIn("tùy chọn", catalogue_text)
+
+    async def test_non_hcmc_area_and_exact_subject_grade_matching(self) -> None:
+        self.custom_tutor_rows = [
+            {
+                "profile_id": "eeee1111-1111-4111-8111-111111111111",
+                "display_name": "Lê Minh Quân",
+                "avatar_url": None,
+                "approved_applicant_group": "student",
+                "approved_gender": "male",
+                "approved_subjects": ["Toán"],
+                "approved_grade_levels": ["grade_9"],
+                "teaching_areas": ["Quận Cầu Giấy"],
+            },
+            {
+                "profile_id": "eeee2222-2222-4222-8222-222222222222",
+                "display_name": "Phạm Thu Hằng",
+                "avatar_url": None,
+                "approved_applicant_group": "student",
+                "approved_gender": "female",
+                "approved_subjects": ["Địa lý"],
+                "approved_grade_levels": ["Lớp 10", "Lớp 11", "Lớp 12"],
+                "teaching_areas": ["Quận Cầu Giấy"],
+            },
+            {
+                "profile_id": "eeee3333-3333-4333-8333-333333333333",
+                "display_name": "Ngô Đức Thành",
+                "avatar_url": None,
+                "approved_applicant_group": "student",
+                "approved_gender": "male",
+                "approved_subjects": ["Vật lý"],
+                "approved_grade_levels": ["Lớp 1"],
+                "teaching_areas": ["Quận Cầu Giấy"],
+            },
+        ]
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Tìm sinh viên dạy Toán lớp 9 tại Quận Cầu Giấy"},
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertEqual(data["status"], "ok")
+            self.assertEqual(data["criteria"]["teaching_area"], "Quận Cầu Giấy")
+            self.assertEqual(data["displayed_count"], 1)
+            self.assertEqual(data["tutors"][0]["profile_id"], "eeee1111-1111-4111-8111-111111111111")
+
+            # Subject alias matching ("Lý" != "Địa lý") and grade matching ("Lớp 1" != "Lớp 10/11/12")
+            phys_res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Tìm sinh viên dạy môn Lý lớp 1 tại Quận Cầu Giấy"},
+            )
+            self.assertEqual(phys_res.status_code, 200)
+            p_data = phys_res.json()
+            self.assertEqual(p_data["status"], "ok")
+            self.assertEqual(p_data["displayed_count"], 1)
+            self.assertEqual(p_data["tutors"][0]["profile_id"], "eeee3333-3333-4333-8333-333333333333")
+
+        self.assertEqual(normalize_subject("môn Lý"), "Vật lý")
+        self.assertEqual(normalize_subject("Tâm lý học"), "Tâm lý học")
+        self.assertFalse(subject_matches_list("Lý", ["Địa lý"]))
+        self.assertTrue(subject_matches_list("Lý", ["Vật lý"]))
+        self.assertFalse(grade_matches_levels("grade_1", ["Lớp 10", "Lớp 11", "Lớp 12"]))
+        self.assertTrue(grade_matches_levels("grade_1", ["Lớp 1"]))
+
+    async def test_public_endpoint_tolerates_stale_jwt_model_fallback_finish_reason_and_prod_date_lock(self) -> None:
+        # Stale/expired JWT on public endpoint still returns 200 and executes zero auth HTTP roundtrips
+        with patch.dict(
+            os.environ,
+            {"GEMINI_API_KEY": "test-key", "GEMINI_CHAT_MODEL": "", "GEMINI_MODEL": "gemini-3.6-flash"},
+        ):
+            res = await self.client.post(
+                "/api/ai/assistant",
+                headers={"Authorization": "Bearer invalid.expired.token"},
+                json={"message": "Tìm sinh viên dạy Toán lớp 9"},
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertTrue(self.gemini_urls[0].endswith("/models/gemini-3.6-flash:generateContent"))
+            self.assertFalse(any("/auth/" in q for q in self.supa_queries))
+
+            # Non-STOP finishReason fails closed with 502 AI_BAD_RESPONSE
+            self.gemini_mode = "non_stop"
+            stop_res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Tìm sinh viên dạy Toán lớp 9"},
+            )
+            self.assertEqual(stop_res.status_code, 502)
+            self.assertEqual(stop_res.json()["code"], "AI_BAD_RESPONSE")
+
+        # Production lock ignores client reference_date override (APP_ENV / VERCEL_ENV == production)
+        self.gemini_mode = "auto"
+        for prod_env in (
+            {"GEMINI_API_KEY": "test-key", "APP_ENV": "production", "VERCEL_ENV": ""},
+            {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": "production"},
+        ):
+            with patch.dict(os.environ, prod_env), patch(
+                "services.policy_catalogue.current_vietnam_date",
+                return_value=date(2026, 12, 15),
+            ):
+                res = await self.client.post(
+                    "/api/ai/assistant",
+                    json={"message": "Phí môi giới áp dụng thế nào?", "reference_date": "2027-02-15"},
+                )
+                self.assertEqual(res.status_code, 200)
+                self.assertIn("30%", res.json()["reply"])
+
+    async def test_conversational_greetings_thanks_and_non_repetitive_out_of_scope(self) -> None:
+        ctx = {
+            "subject": "Toán",
+            "grade": "Lớp 9",
+            "grade_level": "grade_9",
+            "applicant_groups": ["student"],
+            "teaching_area": "Quận 5",
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            fail_closed = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Xin chào", "context": ctx},
+            )
+            self.assertEqual(fail_closed.status_code, 503)
+            self.assertEqual(fail_closed.json()["code"], "AI_UNAVAILABLE")
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": ""}):
+            short_res = await self.client.post("/api/ai/assistant", json={"message": "a"})
+            self.assertEqual(short_res.status_code, 422)
+            self.assertEqual(short_res.json()["message"], "Bạn vui lòng nhập từ 2 đến 500 ký tự nhé.")
+            self.assertNotIn("ví dụ:", short_res.json()["message"].lower())
+
+            for social_msg in ("Xin chào", "Cảm ơn bạn nhé"):
+                self.gemini_calls.clear()
+                self.supa_queries.clear()
+                res = await self.client.post(
+                    "/api/ai/assistant",
+                    json={"message": social_msg, "context": ctx},
+                )
+                self.assertEqual(res.status_code, 200)
+                data = res.json()
+                self.assertEqual(data["intent"], "clarify")
+                self.assertEqual(data["status"], "clarify")
+                self.assertEqual(data["criteria"], ctx)
+                self.assertEqual(len(self.gemini_calls), 0)
+                self.assertEqual(len(self.supa_queries), 0)
+                self.assertNotIn("ví dụ:", data["reply"].lower())
+                self.assertNotIn("hãy gõ", data["reply"].lower())
+
+            off_res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Hôm nay thời tiết thế nào?"},
+            )
+            self.assertEqual(off_res.status_code, 200)
+            off_reply = off_res.json()["reply"]
+            self.assertNotIn("ví dụ:", off_reply.lower())
+            self.assertNotIn('"Tìm sinh viên', off_reply)
+
+            self.policy_synth_mode = "greeting_leak"
+            direct_res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": "Phí môi giới áp dụng thế nào?", "reference_date": "2026-12-15"},
+            )
+            self.assertEqual(direct_res.status_code, 200)
+            direct_reply = direct_res.json()["reply"]
+            self.assertFalse(direct_reply.startswith("Chào bạn"))
+            self.assertTrue(direct_reply.startswith("Trong giai đoạn"))
 
 
 if __name__ == "__main__":

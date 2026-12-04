@@ -28,8 +28,10 @@ from services.ai_guardrails import (
     detect_forbidden_domain,
     detect_pii,
     detect_prompt_injection,
+    detect_social_turn,
     detect_unfiltered_preferences,
     extract_applicant_groups_from_text,
+    has_hard_area_ambiguity,
     normalize_applicant_groups,
     normalize_grade,
     normalize_subject,
@@ -51,6 +53,24 @@ RATE_LIMITER = AssistantRateLimiter(max_requests=20, window_seconds=60)
 PERSONAL_REFUND_CALC_RE = re.compile(
     r"(?:tinh\s+(?:giup|ho|dum|thu).{0,30}(?:hoan|tien)|hoan\s+(?:lai\s+)?bao\s+nhieu)"
 )
+LEADING_GREETING_RE = re.compile(
+    r"^\s*(?:xin\s+)?ch[aà]o\s+b[aạ]n(?:\s+nh[eéaà])?(?:[!.,:;\-–—\s]+)",
+    re.IGNORECASE,
+)
+
+
+def _is_production_env() -> bool:
+    return (
+        os.getenv("APP_ENV", "").strip().lower() == "production"
+        or os.getenv("VERCEL_ENV", "").strip().lower() == "production"
+    )
+
+
+def _strip_leading_greeting(text: str) -> str:
+    stripped = LEADING_GREETING_RE.sub("", text, count=1).strip()
+    if not stripped:
+        return text.strip()
+    return stripped[0].upper() + stripped[1:]
 
 
 class AssistantServiceError(Exception):
@@ -72,7 +92,11 @@ class AssistantServiceError(Exception):
 
 def _gemini_config(criteria: AssistantContext) -> tuple[str, str]:
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = (os.getenv("GEMINI_CHAT_MODEL") or DEFAULT_GEMINI_CHAT_MODEL).strip()
+    model = (
+        os.getenv("GEMINI_CHAT_MODEL", "").strip()
+        or os.getenv("GEMINI_MODEL", "").strip()
+        or DEFAULT_GEMINI_CHAT_MODEL
+    )
     if not key:
         raise AssistantServiceError(
             503,
@@ -90,12 +114,18 @@ def _gemini_config(criteria: AssistantContext) -> tuple[str, str]:
     return key, model
 
 
-def _build_filter_url(subject: str | None, grade_level: str | None) -> str:
+def _build_filter_url(
+    subject: str | None,
+    grade_level: str | None,
+    teaching_area: str | None = None,
+) -> str:
     params: dict[str, str] = {}
     if subject:
         params["subject"] = subject
     if grade_level:
-        params["grade_level"] = grade_level
+        params["grade"] = grade_level
+    if teaching_area:
+        params["area"] = teaching_area
     return f"/tutors?{urlencode(params)}" if params else "/tutors"
 
 
@@ -110,11 +140,9 @@ def _build_handoff(
         unsupported.append(f"Nhóm gia sư: {label}")
     elif len(criteria.applicant_groups) == 2:
         unsupported.append("Nhóm gia sư: Sinh viên hoặc Giáo viên")
-    if criteria.teaching_area:
-        unsupported.append(f"Khu vực: {criteria.teaching_area}")
 
     return AssistantHandoff(
-        filter_url=_build_filter_url(criteria.subject, criteria.grade_level),
+        filter_url=_build_filter_url(criteria.subject, criteria.grade_level, criteria.teaching_area),
         subject=criteria.subject,
         grade=criteria.grade,
         grade_level=criteria.grade_level,
@@ -262,6 +290,21 @@ async def _post_gemini_json(
 
     try:
         candidate = res.json()["candidates"][0]
+        finish_reason = candidate.get("finishReason")
+        if finish_reason is not None and finish_reason != "STOP":
+            logger.warning(
+                "AI assistant Gemini non-STOP finishReason trace_id=%s stage=%s finish_reason=%s model=%s",
+                trace_id,
+                stage,
+                finish_reason,
+                model,
+            )
+            raise AssistantServiceError(
+                502,
+                "AI_BAD_RESPONSE",
+                "Mình chưa nhận được phản hồi hợp lệ để xử lý tiếp. Bạn thử lại hoặc bấm Dùng bộ lọc nhé.",
+                context,
+            )
         return "".join(
             part.get("text", "")
             for part in candidate["content"]["parts"]
@@ -305,7 +348,7 @@ async def _classify_with_gemini(
         "3) teaching_area: khu vực/quận dạy (tùy chọn). Nếu muốn bỏ lọc khu vực thì đặt clear_teaching_area=true. "
         "Nếu khu vực mơ hồ hoặc nêu nhiều quận xung đột thì đặt area_ambiguous=true. "
         "4) has_unfiltered_preferences=true CHỈ khi nhắc giờ học, buổi học, hình thức online/trực tiếp hoặc học phí/ngân sách (KHÔNG bật cho khu vực/quận). "
-        "5) Nếu intent='out_of_scope', điền rejection_reason là 1 câu tiếng Việt thân thiện (xưng mình-bạn) giải thích vì sao nằm ngoài hỗ trợ."
+        "5) Nếu intent='out_of_scope', điền rejection_reason là 1-2 câu tiếng Việt thân thiện (xưng mình-bạn) giải thích ngắn gọn vì sao câu hỏi nằm ngoài hỗ trợ và nhắc tự nhiên rằng mình giúp tìm gia sư hoặc giải đáp chính sách TutorBridge (không dùng 'hãy gõ...' hay trích dẫn câu lệnh mẫu)."
     )
     user_payload = (
         f"Ngữ cảnh hiện tại: subject={context.subject!r}, grade={context.grade!r}, "
@@ -352,7 +395,7 @@ async def _synthesize_policy_with_gemini(
         "không có bảng giá học phí cố định mà tự đề xuất và thỏa thuận trực tiếp với gia sư; "
         "tách bạch phần đó với phí kết nối áp dụng riêng cho gia sư khi nhận lớp. "
         "2) Giữ chính xác mọi mốc thời gian, tỷ lệ % và số tiền có trong trích đoạn; không tự bịa bảng giá, ngoại lệ hay tính tiền hoàn cá nhân. "
-        "3) Văn bản thuần, không dùng ký hiệu Markdown (** hoặc `), không nhắc tên tài liệu, đường dẫn, mã mục, phiên bản hay nguồn nội bộ. "
+        "3) Văn bản thuần, mở đầu trực tiếp vào nội dung giải đáp chính sách (KHÔNG mở đầu bằng lời chào lặp lại như 'Chào bạn' và KHÔNG thêm câu chỉ dẫn người dùng phải gõ lệnh gì tiếp theo), không dùng ký hiệu Markdown (** hoặc `), không nhắc tên tài liệu, đường dẫn, mã mục, phiên bản hay nguồn nội bộ. "
         "4) Nếu trích đoạn không đủ căn cứ để trả lời an toàn, đặt grounded=false và cannot_confirm=true. "
         "Chỉ trả về JSON hợp lệ khớp schema: "
         "{answer: string, grounded: boolean, cannot_confirm: boolean}."
@@ -386,7 +429,7 @@ async def handle_assistant_chat(
     payload: AssistantChatRequest,
     *,
     supabase: httpx.AsyncClient | None,
-    auth: AuthContext | None,
+    auth: AuthContext | None = None,
     client_ip: str = "unknown",
     gemini_client: httpx.AsyncClient | None = None,
 ) -> AssistantChatResponse:
@@ -454,6 +497,38 @@ async def handle_assistant_chat(
             handoff=_build_handoff(base_criteria),
         )
 
+    _gemini_config(base_criteria)
+    social_kind = detect_social_turn(trimmed)
+    if social_kind == "greeting":
+        has_context = any(
+            [
+                base_criteria.subject,
+                base_criteria.grade_level,
+                base_criteria.applicant_groups,
+                base_criteria.teaching_area,
+            ]
+        )
+        greeting_reply = (
+            "Chào bạn, mình vẫn đang giữ các tiêu chí tìm gia sư bạn đã chọn; bạn muốn bổ sung thông tin gì thêm hoặc hỏi chính sách nào của TutorBridge không?"
+            if has_context
+            else "Chào bạn, bạn đang cần tìm gia sư cho môn học, khối lớp nào hay muốn hỏi về chính sách nào của TutorBridge nhỉ?"
+        )
+        return AssistantChatResponse(
+            intent="clarify",
+            status="clarify",
+            reply=greeting_reply,
+            criteria=base_criteria,
+            handoff=_build_handoff(base_criteria),
+        )
+    if social_kind == "thanks":
+        return AssistantChatResponse(
+            intent="clarify",
+            status="clarify",
+            reply="Không có gì đâu bạn, khi nào cần tìm thêm gia sư hoặc hỏi chính sách TutorBridge thì cứ nhắn mình nhé.",
+            criteria=base_criteria,
+            handoff=_build_handoff(base_criteria),
+        )
+
     classified = await _classify_with_gemini(
         trimmed, base_criteria, trace_id=trace_id, gemini_client=gemini_client
     )
@@ -461,16 +536,11 @@ async def handle_assistant_chat(
     if classified.intent == "out_of_scope":
         raw_reason = sanitize_output_text(classified.rejection_reason or "").strip()
         if raw_reason:
-            reply = (
-                f"{raw_reason.rstrip('.')}. "
-                'Mình có thể giúp bạn tìm gia sư (ví dụ: "Tìm sinh viên dạy Toán lớp 9") '
-                'hoặc giải đáp chính sách TutorBridge (ví dụ: "Phí môi giới áp dụng thế nào?").'
-            )
+            reply = f"{raw_reason.rstrip('.')}."
         else:
             reply = (
-                "Câu hỏi này nằm ngoài phần mình có thể hỗ trợ. "
-                'Mình có thể giúp bạn tìm gia sư (ví dụ: "Tìm sinh viên dạy Toán lớp 9") '
-                'hoặc giải đáp chính sách TutorBridge (ví dụ: "Bảo hiểm lớp học 30 ngày tính thế nào?").'
+                "Câu hỏi này nằm ngoài phạm vi mình hỗ trợ; mình có thể giúp bạn tìm gia sư theo môn, "
+                "lớp hoặc giải đáp các chính sách công khai của TutorBridge nhé."
             )
         return AssistantChatResponse(
             intent="out_of_scope",
@@ -515,7 +585,7 @@ async def handle_assistant_chat(
         area_ambiguous = False
         if classified.clear_teaching_area or text_clear or gem_clear:
             next_area = None
-        elif text_ambig:
+        elif text_ambig and (not gem_area or has_hard_area_ambiguity(trimmed)):
             next_area = prev_area
             area_ambiguous = True
         elif gem_area:
@@ -550,7 +620,7 @@ async def handle_assistant_chat(
             return AssistantChatResponse(
                 intent="clarify",
                 status="clarify",
-                reply="Bạn muốn tìm ở quận hoặc khu vực cụ thể nào nhỉ? Nếu không cần lọc theo nơi dạy, bạn có thể bấm hoặc nhắn 'Bỏ lọc khu vực' nhé.",
+                reply="Bạn muốn tìm gia sư ở quận hoặc khu vực cụ thể nào nhỉ? Nếu không cần giới hạn nơi dạy, bạn có thể bấm nút Bỏ lọc khu vực bên dưới nhé.",
                 criteria=next_criteria,
                 unfiltered_preferences_note=pref_note,
                 handoff=handoff,
@@ -645,7 +715,7 @@ async def handle_assistant_chat(
 
     # policy_answer
     ref_date_str: str | None = None
-    if payload.reference_date:
+    if payload.reference_date and not _is_production_env():
         try:
             date.fromisoformat(payload.reference_date.strip())
             ref_date_str = payload.reference_date.strip()
@@ -660,7 +730,7 @@ async def handle_assistant_chat(
         supabase=supabase,
     )
 
-    handoff = _build_handoff(base_criteria, support_url="/support")
+    handoff = _build_handoff(base_criteria, support_url="/support/new")
 
     if is_personal_refund_calc:
         if policy_result.entries:
@@ -674,7 +744,7 @@ async def handle_assistant_chat(
             status="ok" if policy_result.entries else "policy_not_found",
             reply=(
                 "Mình chưa thể tự tính hay xác nhận số tiền hoàn cho từng lớp học cụ thể được. "
-                "Bạn vui lòng gửi yêu cầu kèm minh chứng tại kênh Hỗ trợ để được kiểm tra theo chính sách bảo hiểm 30 ngày nhé."
+                "Bạn có thể gửi yêu cầu tại kênh Hỗ trợ (đính kèm minh chứng nếu có) để quản trị viên kiểm tra theo chính sách bảo hiểm 30 ngày nhé."
             ),
             criteria=base_criteria,
             handoff=handoff,
@@ -719,8 +789,9 @@ async def handle_assistant_chat(
         trace_id=trace_id,
         gemini_client=gemini_client,
     )
+    cleaned_synth_answer = _strip_leading_greeting(synthesized.answer)
     verified_reply, reject_reason = verify_policy_synthesis_output(
-        synthesized.answer,
+        cleaned_synth_answer,
         grounded=synthesized.grounded,
         cannot_confirm=synthesized.cannot_confirm,
     )

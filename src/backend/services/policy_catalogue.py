@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from services.ai_guardrails import strip_accents
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
-POLICY_FILE_PATH = Path(__file__).resolve().parents[3] / "docs" / "policies" / "learner-public-policy-catalogue.md"
+POLICY_FILE_PATH = Path(__file__).resolve().parents[1] / "data" / "learner-public-policy-catalogue.md"
 
 BLOCK_RE = re.compile(
     r"<!--\s*policy:start\s*-->(.*?)<!--\s*policy:body\s*-->(.*?)<!--\s*policy:end\s*-->",

@@ -158,7 +158,8 @@ export function getInitials(name: string): string {
 export function buildFilterHandoffUrl(criteria: AssistantContext | null | undefined): string {
   const sp = new URLSearchParams();
   if (criteria?.subject) sp.set("subject", criteria.subject);
-  if (criteria?.grade_level) sp.set("grade_level", criteria.grade_level);
+  if (criteria?.grade_level) sp.set("grade", criteria.grade_level);
+  if (criteria?.teaching_area) sp.set("area", criteria.teaching_area);
   const qs = sp.toString();
   return qs ? `/tutors?${qs}` : "/tutors";
 }
@@ -167,19 +168,37 @@ export function formatUnsupportedPrefillNotice(
   criteria: AssistantContext | null | undefined
 ): string | null {
   if (!criteria) return null;
-  const unsupported: string[] = [];
-  if (criteria.applicant_groups && criteria.applicant_groups.length > 0) {
-    const label =
-      criteria.applicant_groups.length === 2
-        ? "Sinh viên hoặc Giáo viên"
-        : criteria.applicant_groups[0] === "student"
-          ? "Sinh viên"
-          : "Giáo viên";
-    unsupported.push(`nhóm gia sư (${label})`);
+  if (!criteria.applicant_groups || criteria.applicant_groups.length === 0) {
+    return null;
   }
-  if (criteria.teaching_area) {
-    unsupported.push(`khu vực (${criteria.teaching_area})`);
+  const label =
+    criteria.applicant_groups.length === 2
+      ? "Sinh viên hoặc Giáo viên"
+      : criteria.applicant_groups[0] === "student"
+        ? "Sinh viên"
+        : "Giáo viên";
+  return `Dùng bộ lọc đã điền sẵn môn, lớp và khu vực; sang trang danh sách bạn nhớ kiểm tra thêm nhóm gia sư (${label}) nhé.`;
+}
+
+const HIDDEN_ROUTE_PREFIXES = [
+  "/admin",
+  "/tutor",
+  "/tutors/schedule",
+  "/applications",
+  "/transactions",
+] as const;
+
+export function shouldHideAssistantWidget(params: {
+  isLoading: boolean;
+  isAdmin: boolean;
+  mode: "learner" | "tutor";
+  pathname: string | null | undefined;
+}): boolean {
+  if (params.isLoading || params.isAdmin || params.mode === "tutor") {
+    return true;
   }
-  if (unsupported.length === 0) return null;
-  return `Dùng bộ lọc chỉ điền sẵn môn và lớp; sang trang danh sách bạn nhớ kiểm tra hoặc chọn thêm ${unsupported.join(" và ")} nhé.`;
+  const path = params.pathname || "";
+  return HIDDEN_ROUTE_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+  );
 }

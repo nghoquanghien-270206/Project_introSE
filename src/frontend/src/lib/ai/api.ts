@@ -1,4 +1,3 @@
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type {
   AssistantChatRequest,
   AssistantChatResponse,
@@ -27,25 +26,11 @@ function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
 }
 
-async function getOptionalAccessToken(): Promise<string | null> {
-  if (!isSupabaseConfigured) return null;
-  try {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function sendAssistantMessage(
   payload: AssistantChatRequest,
   options?: { signal?: AbortSignal }
 ): Promise<AssistantChatResponse> {
   const headers = new Headers({ "Content-Type": "application/json" });
-  const token = await getOptionalAccessToken();
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
 
   let response: Response;
   try {
