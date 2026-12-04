@@ -35,7 +35,7 @@ const HANDOFFS = {
 type ProtectedEntry = (typeof HANDOFFS)[keyof typeof HANDOFFS];
 
 const QUICK_SUBJECTS = ["Toán", "Ngữ văn", "Tiếng Anh", "Vật lý", "Hóa học", "Sinh học", "Tin học"];
-const QUICK_AREAS = ["Quận 1", "Quận 3", "Quận 5", "Bình Thạnh", "TP. Thủ Đức", "Online"];
+const QUICK_AREAS = ["Quận 1", "Quận 3", "Quận 5", "Bình Thạnh", "TP. Thủ Đức"];
 
 function getInitials(name: string): string {
   const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
