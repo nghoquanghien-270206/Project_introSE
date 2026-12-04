@@ -4,7 +4,6 @@ This directory contains architecture specifications, system models, and UI desig
 - Software architecture documents and system flow diagrams.
 - Database ERD, schemas, and design specifications.
 - UI/UX design tokens and interface mockups.
-- [B4 - C4 Level 1: System Context Diagram & Explanation](architecture/b4_c4_level1_system_context.md): TutorBridge's logical system boundary, including managed Supabase services; external identity, payment, AI, email, and cron integrations; payment webhook direction; and User-JWT/service-role access boundaries. Implementation evidence and unverified live/E2E behavior are identified separately.
 
 ## Use-case specifications & prototypes
 
@@ -15,6 +14,7 @@ This directory contains architecture specifications, system models, and UI desig
 
 - [B1 - Frontend technology stack inventory](architecture/b1_frontend_tech_stack.md)
 - [B3 - Cloud and third-party services inventory](architecture/b3_cloud_and_third_party_services.md)
+- [B4 - C4 Level 1: System Context Diagram & Explanation](architecture/b4_c4_level1_system_context.md)
 
 ## Shared UI/UX review
 
