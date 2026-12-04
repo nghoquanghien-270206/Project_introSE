@@ -9,7 +9,6 @@ import { useAuth } from "@/context/AuthContext";
 import {
   GraduationCap,
   CheckCircle2,
-  ShieldCheck,
   Search,
   Star,
   RotateCcw,
@@ -695,17 +694,17 @@ function HomeContent() {
                         </p>
                       </div>
 
-                      {/* Footer: Verification Badge & Real Navigation Actions */}
+                      {/* Footer: Sample Preview Notice & Tutor Directory Link */}
                       <div className="pt-3 border-t border-[#ded6ca] flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Đã xác minh CCCD & hồ sơ
+                        <span className="text-[11px] font-medium text-muted">
+                          Hồ sơ giới thiệu (mẫu)
                         </span>
 
                         <Link
                           href="/tutors"
                           className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors shrink-0"
                         >
-                          Xem hồ sơ
+                          Tìm gia sư
                         </Link>
                       </div>
                     </article>
