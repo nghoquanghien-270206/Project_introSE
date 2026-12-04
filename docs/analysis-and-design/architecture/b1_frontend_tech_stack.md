@@ -18,7 +18,7 @@ The inventory distinguishes the following evidence levels:
 | Evidence level | Meaning in this document |
 | --- | --- |
 | Baseline implementation | Present in the committed baseline identified above. |
-| Deployment not evidenced | No verified public frontend URL or deployment record was found in the inspected repository scope. A framework dependency or a successful build does not establish hosting. |
+| Staging deployment | Vercel now serves the frontend and FastAPI backend from separate projects. Public endpoint reachability has been checked; full D2/X8 workflow verification remains pending. This updates the deployment status after the dated source baseline above. |
 
 The version table below records dependency ranges from [package.json](../../../src/frontend/package.json) and exact resolutions from [package-lock.json](../../../src/frontend/package-lock.json). A lockfile version is not a claim about the version installed on every developer's machine.
 
@@ -157,18 +157,18 @@ For this B1 task, package/configuration/imports, route files and documentation l
 
 ## 6. Frontend Deployment Inventory
 
-The baseline contains local Next.js run configuration at `http://localhost:3000`; see the npm scripts above and the backend [.env.example](../../../src/backend/.env.example). This URL describes local configuration, not proof of a running process. No public frontend deployment has been verified by this inventory.
+The baseline contains local Next.js run configuration at `http://localhost:3000`; see the npm scripts above and the backend [.env.example](../../../src/backend/.env.example). The current staging frontend is deployed at `https://tutorbridge-web-chi.vercel.app` (Vercel project `tutorbridge-web`, root `src/frontend`); the FastAPI staging backend is at `https://tutorbridge-api-lake.vercel.app` (Vercel project `tutorbridge-api`, root `src/backend`). Both public endpoints responded during the 02/12/2026 documentation check. This reachability check does not establish that authentication, payment, or all user flows pass D2/X8 acceptance.
 
-Hosting and service planning are recorded separately in [B3](b3_cloud_and_third_party_services.md) and [Changes.md, Section C](../../Changes.md#4-section-c-pa4-architecture-and-integration-updates). They are not counted as implemented frontend technologies here.
+The earlier Cloudflare Pages/Railway hosting proposal has been superseded by the two Vercel staging projects. [B3](b3_cloud_and_third_party_services.md) still describes the older source snapshot and needs a separate update. For payments, the frontend displays a VietQR-style transfer code and reads payment state through FastAPI; SePay is the backend candidate for incoming-transfer notifications and reconciliation. A displayed QR never proves receipt, and live SePay webhook operation has not been verified by this inventory.
 
 ## 7. Review and Final Synchronization
 
-This inventory is ready for B1 peer review against the dated source snapshot. Requested reviewers are Võ and Nhân; their approval has not been asserted. A missing public deployment is explicitly documented, not replaced with a planned technology.
+This inventory records the dated source snapshot plus the later Vercel staging deployment update. Requested reviewers are Võ and Nhân; their approval has not been asserted. Public endpoint reachability is separate from D2/X8 workflow verification.
 
 Before final PA4 submission:
 
 - Update the source baseline and dependency inventory only after additional implementation has merged; verify versions against that commit.
 - Recheck Tutor/Tuition/AI routes after branch integration and remove obsolete route/dependency notes.
 - Resolve or document the shadcn/ui wording and direct Supabase data/Storage paths with the shared architecture owners.
-- Add verified frontend deployment evidence if a staging/public instance is delivered, and reconcile it with B3/D1/D2/X6.
+- Reconcile Vercel staging evidence and deployed commits with B3/D1/D2/X8 after the deployment checks.
 - Retain review metadata and distinguish source inspection, mocked browser QA and live integration results.
