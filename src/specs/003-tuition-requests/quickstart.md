@@ -164,6 +164,6 @@ These results do not establish shared Supabase acceptance, review, merge, notifi
 - From `backend`: `python -m unittest discover -s tests -t .` — 82/82 passed.
 - From `frontend`: `node node_modules/vitest/vitest.mjs run` — 56/56 passed, including all six existing-application statuses and the trial-status filter; `npm run test:unit` — 9/9 passed; lifecycle cleanup tests — 3/3 passed.
 - PGlite replay of `rls_x2_audit.test.mjs`, `tuition_db_rules_hardening.test.mjs` and `tuition_rls_and_invariants.test.mjs` — 20/20 passed. Shared migrations and external payment/schedule runtime were unchanged.
-- TypeScript `--noEmit --incremental false` and isolated production build (`TUITION_NEXT_DIST_DIR=.next/pr84-final-build`) passed (27/27 pages); invocation-scoped cleanup restored the original Next config bytes.
+- TypeScript `--noEmit --incremental false` and isolated production build (`TUITION_NEXT_DIST_DIR=.next/tuition-final-build`) passed (27/27 pages); invocation-scoped cleanup restored the original Next config bytes.
 - All 68 task IDs resolve; 30 relative Markdown links/anchors resolve; the four application/viewer response schemas match the runtime models and JSON schema references resolve.
 - Shared Supabase/live acceptance remains pending under T009, T049 and T050.
