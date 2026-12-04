@@ -1,6 +1,6 @@
 # D2 - Deployment Verification & Read-Only Staging Smoke Test (`X6`)
 
-**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Ức Nguyễn Anh Võ
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Task IDs:** `D2` (Deployment Verification against [d1_deployment_diagram.md](d1_deployment_diagram.md)) & `X6` (Staging Smoke Test — Read-Only Pass)<br/>
 > **Historical Verification Window:** `02/12/2026 09:50–09:53 ICT` (`2026-12-02T02:50–02:53Z`)<br/>
@@ -18,8 +18,8 @@
 ## 1. Executive Summary (`D2` Review & `X6` Scope)
 
 - **Overall `D2` / `X6` status:**
-  - **D2 (Deployment Verification):** The infrastructure/configuration comparison and `4` staging screenshots are ready for review. Vercel availability, public OpenAPI access, web-to-API CORS, and anonymous access rejection passed the recorded checks. The deployed commit SHA, source branch, and internal environment settings remain **unverified** because Vercel Dashboard access was unavailable.
-  - **X6 (Staging Smoke Test):** **Only the public/read-only portion was completed** against the staging version served at `02/12/2026 09:50–09:53 ICT`. **Authenticated E2E scenarios** and **integrated Tuition workflows** (`/classes`, `/requests*`, `/applications`, extended `/tutors`, and CORS `DELETE`) **were not verified** on staging.
+  - **D2 (Deployment Verification):** The infrastructure/configuration comparison and `8` staging screenshots (`4` historical screenshots from `02/12/2026` in Section 4 plus `4` fresh screenshots and `1` JSON log from `04/12/2026` in Section 5.1) are ready for review. Vercel availability, public OpenAPI access, web-to-API CORS, and anonymous access rejection passed the recorded checks. The deployed commit SHA, source branch, and internal environment settings remain **unverified** because Vercel Dashboard access was unavailable.
+  - **X6 (Staging Smoke Test):** **Only the public/read-only portion was completed** against the staging version served at `02/12/2026 09:50–09:53 ICT`, and a follow-up public/read-only recheck at `04/12/2026 19:08 ICT` (Section 5) confirmed the same missing Tuition routes. **Authenticated E2E scenarios** and **integrated Tuition workflows** (`/classes`, `/requests*`, `/applications`, extended `/tutors`, and CORS `DELETE`) **were not verified** on staging.
 - **Infrastructure, CORS & public access (`PASS`):** Both `tutorbridge-web` and `tutorbridge-api` served HTTPS through Vercel (`server: Vercel`). Browser requests from `/tutors` and `/tutors/{id}` reached `https://tutorbridge-api-lake.vercel.app/api/tutors*` directly and received `200 OK` with `Access-Control-Allow-Origin: https://tutorbridge-web-chi.vercel.app`. Responses contained `2` public tutor profiles from Supabase without private contact fields. No console errors, JavaScript exceptions, or horizontal overflow were observed in the recorded checks at `1440x900` and `390x844`.
 - **Anonymous access controls (`PASS`):** All `7/7` private API endpoints tested rejected Guest requests with HTTP `401`. `/account/settings` and `/admin` returned `307` redirects. A CORS preflight from an unapproved origin (`https://evil.example.com`) returned `400` without `Access-Control-Allow-Origin`.
 - **Observed routes & DOM (`NOT RUN` for integrated Tuition workflows):** `/openapi.json` (`53` paths), the `OPTIONS` method list (`GET, PATCH, POST, OPTIONS`), the DOM on `/` and `/tutors`, and HTTP `404` responses from `/classes`, `/requests*`, `/applications`, `/api/classes`, `/api/requests/mine`, and `/api/applications/mine` showed that **the observed staging deployment did not expose the Tuition routes, extended filters, or CORS `DELETE` support at the time of testing**. This is a limitation of the deployment tested, not evidence of a defect in the local Tuition implementation. Its deployed SHA and source branch were not inferred.
@@ -114,3 +114,8 @@ This recheck did not re-run the seven historical anonymous private-endpoint chec
 - [Tutor directory, desktop](../../images/pa4-evidences/d2_refresh_20261204_tutors.png)
 - [Tutor directory, mobile](../../images/pa4-evidences/d2_refresh_20261204_tutors_mobile.png)
 - [Public Tutor detail, desktop](../../images/pa4-evidences/d2_refresh_20261204_tutor_detail.png)
+
+### 5.2. Discrepancies vs. `D1` & Requested Actions for Quang Hiển
+
+1. **Staging Deployment Behind Latest `main` (`D1` §3):** `D1` states that pushes to `main` trigger automatic build and deploy, yet at `04/12/2026 19:08 ICT` (after Tuition source integration on `main`), `tutorbridge-web` still served the pre-Tuition build (`/classes` returned `404` and `/tutors` still rendered `mainCount=2` nested `<main>`), while `tutorbridge-api` still exposed `53` OpenAPI paths without `/api/classes*`, `/api/requests*`, `/api/applications*`, or CORS `DELETE`. **Action requested:** Inspect Vercel deployment/build logs for `tutorbridge-web` and `tutorbridge-api` and redeploy both projects from the latest `main`.
+2. **Outdated Metadata in [d1_deployment_diagram.md](d1_deployment_diagram.md):** Update the `01/12/2026` deployment date, update `24+ Tables` to `25 Tables` (`13` SQL migrations), add `Firefox` to supported browsers (to match Vision §3.3 / NFR-13), and verify the `Next.js 15.5.29` version label against `package.json`/`package-lock.json` and `B1`.
