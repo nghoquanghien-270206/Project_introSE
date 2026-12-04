@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 import httpx
 
 from dependencies.auth import AuthContext
+from schemas.tuition_common import normalize_area_name, normalize_subject_name
 from schemas.tutor_profiles import (
     AdminApproveRequest,
     AdminDecisionResponse,
@@ -867,6 +868,24 @@ async def reject_revision(
 # ============================================================================
 # UC-10: Public Discovery & Verified Tutor Mixed-Save Profile Management
 # ============================================================================
+_AREA_VARIANT_GROUPS: dict[str, tuple[str, ...]] = {
+    "Thủ Đức": ("Thủ Đức", "TP. Thủ Đức", "TP Thủ Đức", "Thành phố Thủ Đức"),
+}
+
+
+def _sanitize_postgrest_text(raw: str) -> str:
+    cleaned = (
+        raw.strip()
+        .replace("*", "")
+        .replace("%", "")
+        .replace("_", "")
+        .replace(",", " ")
+        .replace("(", " ")
+        .replace(")", " ")
+    )
+    return " ".join(cleaned.split())
+
+
 async def list_public_tutors(
     client: httpx.AsyncClient,
     *,
@@ -874,9 +893,10 @@ async def list_public_tutors(
     grade_level: str | None = None,
     teaching_format: str | None = None,
     teaching_area: str | None = None,
+    school: str | None = None,
     gender: str | None = None,
     q: str | None = None,
-    limit: int = 20,
+    limit: int = 10,
     offset: int = 0,
 ) -> PublicTutorListResponse:
     params: dict[str, str] = {
@@ -884,6 +904,7 @@ async def list_public_tutors(
         "limit": str(limit),
         "offset": str(offset),
     }
+    or_groups: list[str] = []
     if gender:
         params["approved_gender"] = f"eq.{gender}"
     if teaching_format:
@@ -891,24 +912,41 @@ async def list_public_tutors(
     if grade_level:
         params["approved_grade_levels"] = f"cs.{{{grade_level}}}"
     if subject and subject.strip():
-        params["approved_subjects"] = f"cs.{{{json.dumps(subject.strip(), ensure_ascii=False)}}}"
+        norm_subject = normalize_subject_name(subject)
+        if norm_subject:
+            params["approved_subjects"] = f"cs.{{{json.dumps(norm_subject, ensure_ascii=False)}}}"
     if teaching_area and teaching_area.strip():
-        params["teaching_areas"] = f"cs.{{{json.dumps(teaching_area.strip(), ensure_ascii=False)}}}"
+        norm_area = normalize_area_name(teaching_area)
+        if norm_area.lower() == "online":
+            if teaching_format and teaching_format != "online":
+                return PublicTutorListResponse(items=[], total=0, limit=limit, offset=offset)
+            params["teaching_formats"] = "cs.{online}"
+        elif norm_area:
+            variants = _AREA_VARIANT_GROUPS.get(norm_area)
+            if variants:
+                area_clauses = ",".join(
+                    f"teaching_areas.cs.{{{json.dumps(variant, ensure_ascii=False)}}}"
+                    for variant in variants
+                )
+                or_groups.append(f"({area_clauses})")
+            else:
+                params["teaching_areas"] = f"cs.{{{json.dumps(norm_area, ensure_ascii=False)}}}"
+    if school and school.strip():
+        clean_school = _sanitize_postgrest_text(school)
+        if clean_school:
+            params["approved_institution"] = f"ilike.*{clean_school}*"
     if q and q.strip():
-        clean_q = (
-            q.strip()
-            .replace("*", "")
-            .replace("%", "")
-            .replace("_", "")
-            .replace(",", " ")
-            .replace("(", " ")
-            .replace(")", " ")
-            .strip()
-        )
+        clean_q = _sanitize_postgrest_text(q)
         if clean_q:
-            params["or"] = (
+            or_groups.append(
                 f"(display_name.ilike.*{clean_q}*,approved_institution.ilike.*{clean_q}*,approved_bio.ilike.*{clean_q}*)"
             )
+
+    if len(or_groups) == 1:
+        params["or"] = or_groups[0]
+    elif len(or_groups) > 1:
+        nested_ors = ",".join(f"or{group}" for group in or_groups)
+        params["and"] = f"({nested_ors})"
 
     try:
         res = await client.get(

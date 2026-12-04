@@ -38,7 +38,7 @@ export function StatusBadge({
   return (
     <span
       style={styles[tone]}
-      className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[14px] font-bold leading-5"
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[14px] font-bold leading-5"
     >
       {tone === "pending" && <span aria-hidden="true" className="tutor-pending-dot" />}
       <span>{label}</span>

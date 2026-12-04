@@ -2,7 +2,6 @@
   "date": "2026-11-21",
   "owner": "Ức Nguyễn Anh Võ",
   "source": "prototype_tuition_request_search.html",
-  "baselineCommit": "4ec8642",
   "notes": [
     "All screenshots are real browser captures of the local in-memory prototype.",
     "Reviewer fixtures are hidden in evidence; no real authentication, payment or email.",
@@ -58,7 +57,7 @@
   "screenshots": [
     {
       "file": "home_guest.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=home&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=home&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1791,
@@ -96,7 +95,7 @@
     },
     {
       "file": "request_validation_errors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-errors&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=request-errors&capture=1",
       "fullPage": true,
       "width": 1440,
       "height": 1591,
@@ -107,15 +106,17 @@
     },
     {
       "file": "search_filter_tutors.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=search&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=search",
       "fullPage": true,
       "width": 1440,
-      "height": 2746,
+      "height": 2823,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case search",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "search_sort_salary_asc.png",
@@ -182,19 +183,21 @@
     },
     {
       "file": "tutor_profile_modal.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=profile&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=profile",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case profile",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "trial_coordination_handoff.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=profile#/tutors/tutor-1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&scene=profile#/tutors/tutor-1",
       "fullPage": false,
       "width": 1440,
       "height": 1000,
@@ -204,20 +207,21 @@
     },
     {
       "file": "request_information.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-adult#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
       "fullPage": true,
       "width": 1440,
-      "height": 1939,
+      "height": 1873,
       "interaction": "Open the scoped PA3 case request-adult",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "post_tuition_request_schedule.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
       "fullPage": true,
       "width": 1440,
       "height": 1723,
@@ -225,12 +229,14 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-fixed",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "schedule_fixed_2_sessions.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1%2C3#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=1%2C3#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -241,7 +247,7 @@
     },
     {
       "file": "schedule_fixed_1_session.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=2#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=2#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -252,7 +258,7 @@
     },
     {
       "file": "schedule_fixed_3_sessions.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=0%2C2%2C4#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&days=0%2C2%2C4#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1786,
@@ -263,7 +269,7 @@
     },
     {
       "file": "request_review.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
       "fullPage": true,
       "width": 1440,
       "height": 1394,
@@ -271,9 +277,10 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -287,7 +294,7 @@
     },
     {
       "file": "schedule_flexible_slots.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible&slots=4#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=2&schedule=flexible&slots=4#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1812,
@@ -327,19 +334,21 @@
     },
     {
       "file": "candidate_applications_queue.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue-trial&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue-trial",
       "fullPage": true,
       "width": 1440,
       "height": 1195,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "candidate_confirm_assigned.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&state=assigned#/requests/REQ-104/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&state=assigned#/requests/REQ-104/applications",
       "fullPage": true,
       "width": 1440,
       "height": 1299,
@@ -349,7 +358,7 @@
     },
     {
       "file": "request_load_failure.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=error#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=error#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1399,
@@ -360,20 +369,21 @@
     },
     {
       "file": "tutor_mode_class_board.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
       "fullPage": true,
       "width": 1440,
       "height": 1307,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "tutor_apply_confirmation.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
       "fullPage": false,
       "width": 1440,
       "height": 1000,
@@ -383,16 +393,17 @@
     },
     {
       "file": "tutor_applications.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "Current PA3 separate application status labels and colors"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "account_menu.png",
@@ -423,7 +434,7 @@
     },
     {
       "file": "calendar_view_tutor.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/calendar",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/calendar",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
@@ -541,7 +552,7 @@
     },
     {
       "file": "schedule_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-fixed&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-fixed",
       "fullPage": true,
       "width": 390,
       "height": 2393,
@@ -549,12 +560,14 @@
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-fixed",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "request_outcome_unknown.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&step=3&state=unknown-unresolved#/requests/new",
       "fullPage": true,
       "width": 1440,
       "height": 1443,
@@ -629,19 +642,21 @@
     },
     {
       "file": "request_published.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-published&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-published",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-published",
       "scope": "PA3 specification mockup: four owned feature areas only",
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "candidate_selection_payment_notice.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?case=queue&capture=1",
       "fullPage": false,
       "interaction": "Open the candidate selection confirmation.",
       "width": 1440,
@@ -654,148 +669,164 @@
     },
     {
       "file": "search_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=adult&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=adult",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2917,
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "height": 2791,
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "my_requests_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=request-published&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=my-requests",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-published",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 999,
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "height": 844,
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "request_information_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-adult#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2756,
-      "referencedByCurrentPa3Spec": true,
+      "height": 2617,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "request_review_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review#/requests/new",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2045,
-      "referencedByCurrentPa3Spec": true,
+      "height": 2024,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "candidate_queue_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?case=queue-trial&capture=1",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=queue",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1420,
-      "referencedByCurrentPa3Spec": true,
-      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs."
+      "height": 1699,
+      "referencedByCurrentPa3Spec": false,
+      "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
+      "referencedByCurrentPa4Spec": true,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
     },
     {
       "file": "class_board_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 3231,
-      "referencedByCurrentPa3Spec": true,
+      "height": 3287,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "Current PA3 public class field update"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "applications_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied",
       "fullPage": true,
       "interaction": "Open the scoped PA3 case tutor-applied",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
       "height": 844,
-      "referencedByCurrentPa3Spec": true,
+      "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "Current PA3 separate application status labels and colors"
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "class_details_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-201",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-201",
       "fullPage": true,
       "width": 1440,
       "height": 1120,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 public class field update"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "class_details_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor#/classes/CLS-202",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-202",
       "fullPage": true,
       "width": 390,
-      "height": 1763,
+      "height": 1793,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 public class field update"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "applications_selected_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 separate application status labels and colors"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "applications_selected_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected",
       "fullPage": true,
       "width": 390,
       "height": 906,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 separate application status labels and colors"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "applications_assigned_mobile.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
       "fullPage": true,
       "width": 390,
       "height": 844,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 class taken by another tutor; current application closed"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     },
     {
       "file": "applications_assigned_desktop.png",
-      "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+      "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned",
       "fullPage": true,
       "width": 1440,
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "referencedByCurrentPa3Spec": true,
-      "evidenceStatus": "Current PA3 class taken by another tutor; current application closed"
+      "referencedByCurrentPa3Spec": false,
+      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
+      "referencedByCurrentPa4Spec": true
     }
   ],
   "pa3ScopedVerification": {
@@ -1610,22 +1641,22 @@
     "shots": [
       {
         "file": "tutor_applications.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "width": 1440
       },
       {
         "file": "applications_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "width": 390
       },
       {
         "file": "applications_selected_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "width": 1440
       },
       {
         "file": "applications_selected_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "width": 390
       }
     ],
@@ -1645,7 +1676,7 @@
     "shots": [
       {
         "file": "applications_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "status": "Đang chờ",
         "color": {
           "text": "Đang chờ",
@@ -1656,7 +1687,7 @@
       },
       {
         "file": "tutor_applications.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-applied#/applications",
         "status": "Đang chờ",
         "color": {
           "text": "Đang chờ",
@@ -1667,7 +1698,7 @@
       },
       {
         "file": "applications_selected_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "status": "Đã được chọn",
         "color": {
           "text": "Đã được chọn",
@@ -1678,7 +1709,7 @@
       },
       {
         "file": "applications_selected_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-selected#/applications",
         "status": "Đã được chọn",
         "color": {
           "text": "Đã được chọn",
@@ -1689,7 +1720,7 @@
       },
       {
         "file": "applications_assigned_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
         "status": "Lớp đã được giao",
         "color": {
           "text": "Lớp đã được giao",
@@ -1700,7 +1731,7 @@
       },
       {
         "file": "applications_assigned_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications",
         "status": "Lớp đã được giao",
         "color": {
           "text": "Lớp đã được giao",
@@ -1727,11 +1758,11 @@
     "shots": [
       {
         "file": "applications_assigned_mobile.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
       },
       {
         "file": "applications_assigned_desktop.png",
-        "url": "file:///D:/Hk1(3)/IntroSE/Project_introSE/docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
+        "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-assigned#/applications"
       }
     ],
     "runtimeErrors": [],
@@ -1740,6 +1771,278 @@
       "Waiting and Selected labels remain unchanged.",
       "Class details agree with the recruitment-closed result and offer no new application.",
       "No horizontal overflow at 390/768/1024/1440 px."
+    ]
+  },
+  "pa4Refresh": {
+    "date": "2026-12-03",
+    "scope": "Local fixture prototype aligned with PA4 tuition specifications; not live Supabase acceptance",
+    "captures": [
+      {
+        "file": "search_filter_tutors.png",
+        "params": {
+          "case": "search"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "search_mobile.png",
+        "params": {
+          "case": "adult"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_profile_modal.png",
+        "params": {
+          "case": "profile"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_published.png",
+        "params": {
+          "case": "request-published"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "my_requests_mobile.png",
+        "params": {
+          "case": "my-requests"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_information.png",
+        "params": {
+          "role": "learner",
+          "sample": "1",
+          "view": "/requests/new"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_information_mobile.png",
+        "params": {
+          "role": "learner",
+          "sample": "1",
+          "view": "/requests/new"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "post_tuition_request_schedule.png",
+        "params": {
+          "case": "request-fixed"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "schedule_mobile.png",
+        "params": {
+          "case": "request-fixed"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_review.png",
+        "params": {
+          "case": "request-review"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_review_mobile.png",
+        "params": {
+          "case": "request-review"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "candidate_applications_queue.png",
+        "params": {
+          "case": "queue-trial"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "candidate_queue_mobile.png",
+        "params": {
+          "case": "queue"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_mode_class_board.png",
+        "params": {
+          "case": "tutor-board"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_board_mobile.png",
+        "params": {
+          "case": "tutor-board"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_details_desktop.png",
+        "params": {
+          "role": "tutor",
+          "view": "/classes/CLS-201"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_details_mobile.png",
+        "params": {
+          "role": "tutor",
+          "view": "/classes/CLS-202"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_applications.png",
+        "params": {
+          "case": "tutor-applied"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_mobile.png",
+        "params": {
+          "case": "tutor-applied"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_selected_desktop.png",
+        "params": {
+          "case": "tutor-selected"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_selected_mobile.png",
+        "params": {
+          "case": "tutor-selected"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_assigned_desktop.png",
+        "params": {
+          "case": "tutor-assigned"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_assigned_mobile.png",
+        "params": {
+          "case": "tutor-assigned"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      }
+    ],
+    "checks": [
+      "No tutor pricing or fabricated reviews",
+      "New request uses session unit only",
+      "Unequal fixed durations rejected",
+      "No horizontal overflow in referenced desktop/mobile captures",
+      "No browser exceptions"
     ]
   }
 }

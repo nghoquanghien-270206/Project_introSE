@@ -22,9 +22,13 @@
   </main>
   <script>
     const tutors = {
-      'minh-khoi': ['Nguyễn Minh Khôi', 'Sinh viên · Toán · lớp 6–9'],
-      'ngoc-ha': ['Trần Ngọc Hà', 'Giáo viên · Toán · lớp 8–10'],
-      'gia-bao': ['Lê Gia Bảo', 'Sinh viên · Tiếng Anh · lớp 6–9']
+      'minh-khoi': ['Nguyễn Minh Khôi', 'Sinh viên · Toán · lớp 6–9 · Quận 5, Quận 10'],
+      'ngoc-ha': ['Trần Ngọc Hà', 'Giáo viên · Toán · lớp 8–10 · Quận 5, Quận 3'],
+      'gia-bao': ['Lê Gia Bảo', 'Sinh viên · Tiếng Anh · lớp 6–9 · Quận 5'],
+      'hoang-nam': ['Phạm Hoàng Nam', 'Sinh viên · Toán · lớp 8–9 · Quận 3'],
+      'thu-trang': ['Võ Thu Trang', 'Sinh viên · Toán · lớp 6–9 · Quận 5'],
+      'quoc-huy': ['Đặng Quốc Huy', 'Giáo viên · Toán · lớp 9–10 · Quận 10'],
+      'mai-lan': ['Bùi Mai Lan', 'Giáo viên · Toán · lớp 8–9 · Bình Thạnh']
     };
     const tutor = tutors[new URLSearchParams(location.search).get('tutor')];
     document.getElementById('tutor-name').textContent = tutor ? tutor[0] : 'Không tìm thấy gia sư';
