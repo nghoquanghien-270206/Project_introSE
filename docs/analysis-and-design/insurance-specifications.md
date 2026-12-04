@@ -142,10 +142,10 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 </details>
 
-## UC-18 / FEE-01 · Settle Brokerage Fee via Bank Transfer
+## UC-18 / FEE-01 · Settle Brokerage Fee via SePay
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
 
-**Actors:** Verified Tutor, Learner, authorized Administrator for exceptions, and inbound payment/reconciliation provider. VietQR supplies the transfer QR/reference for display; SePay is the proposed provider for incoming-transfer notifications and reconciliation. A QR image alone does not execute or verify a transfer. Outgoing refunds remain separate Admin-confirmed transfers unless a payout integration is explicitly configured and verified.
+**Actors:** Verified Tutor, Learner, authorized Administrator for exceptions, and SePay for incoming payment QR codes and reconciliation. SePay supplies the inbound QR using TutorBridge's configured receiving bank account, amount and payment reference, with webhook notifications and transaction lookup for reconciliation. A QR image alone does not execute or verify a transfer; Administrators handle outgoing returns separately.
 
 **Description:** The selected Tutor settles the applicable brokerage fee. During the launch promotion, postpaid requires a separate deposit before contact release, then continuation confirmation and opening of the full 35% fee QR by the reported trial end plus 24 hours. Every opened payment session has a full 15 minutes from QR creation. The Learner pays no brokerage fee.
 
@@ -317,7 +317,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 2. Contact the parent/Learner and review evidence or an Admin parent-contact record. Verify whether the first session was delivered, when lessons stopped, actual taught sessions, cause and whether the Learner wants a replacement. Record contact attempts and their outcome. Optional insurance photos are not an independent eligibility condition; parent-fault deposit return needs evidence or a contact record and Admin verification.
 3. Decide the relevant branch: **insurance** uses UC-19 with the actual official-lesson count, including the first paid lesson; **Learner-caused deposit return** authorizes the full still-held/otherwise owed 100.000 VND once after verification; **Tutor-caused refusal/default** retains the deposit forfeiture and reason; **late transfer** records whether the fee can be accepted for continued teaching or must be handled as an unapplied/refundable amount. Keep these financial lines distinct. A deposit forfeiture can be reversed for subsequently verified learner causation; a Tutor's unilateral refusal or late transfer alone is not learner causation.
 4. For a positive authorized refund, review its type, amount, source payment and verified payout account, enter the reason and approve. Record reviewer, time and decision; show **Đã duyệt · Chờ chuyển tiền**. If a late-transfer exception restores continuation, first record the learner's agreement and verify that the match is still available and no incompatible replacement assignment exists. Preserve the original lateness, deadlines and prior cancellation in the audit; do not rewrite the bank timestamp or silently restore the class.
-5. Execute the approved outward transfer using the configured payout integration, reconcile its result and store the reference before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Notify the parties and show the saved financial disposition. Generating a VietQR or scheduling a transfer is not completion of a refund.
+5. Execute the approved outward transfer using the configured payout integration, reconcile its result and store the reference before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Notify the parties and show the saved financial disposition. Generating a SePay QR or scheduling a transfer is not completion of a refund.
 
 **Alternative flows**
 
@@ -344,7 +344,7 @@ For a failed normal deposit return, inspect the existing UC-18 obligation and pa
 
 Open [prototype-insurance.html](prototype-insurance.html) directly in a browser. Its Tutor entry is **Giao dịch** → transaction detail → **Bảo hiểm lớp học** → request → review → ticket. Admin decisions use **Tranh chấp và hoàn phí**. No server, npm installation or login account is needed for this documentation prototype; keep it beside the existing `shared-ui/` directory so the team's stylesheet and bundled fonts load.
 
-The footer's **Công cụ xem prototype** selector opens each case below. A case link sets that fixture directly. Service outcomes are explicitly simulated in reviewer controls; clicking an end-user payment check does not itself prove receipt. Screenshots hide reviewer controls. All names, evidence, bank references and amounts are fictional; the payment-code illustration is deliberately non-payable and is not a genuine bank VietQR. No real payment, notification, stored claim or provider call occurs.
+The footer's **Công cụ xem prototype** selector opens each case below. A case link sets that fixture directly. Service outcomes are explicitly simulated in reviewer controls; clicking an end-user payment check does not itself prove receipt. Screenshots hide reviewer controls. All names, evidence, bank references and amounts are fictional; the payment-code illustration is deliberately non-payable and is not a genuine bank transfer QR. No real payment, notification, stored claim or provider call occurs.
 
 ### Frontend alignment and validation
 
