@@ -215,7 +215,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
           <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2">
             <h2 className="text-[20px] font-bold text-[var(--ink)]">Đánh giá từ người học</h2>
             <p className="text-[14px] text-[var(--muted)]">
-              Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá chỉ hiển thị sau khi có buổi học hoàn tất được ghi nhận.
+              Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá xác thực chỉ hiển thị từ các lớp học đã được phân công chính thức.
             </p>
           </div>
 

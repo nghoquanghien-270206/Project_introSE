@@ -42,7 +42,7 @@
    - Supported non-rate filters: `q`, `subject`, `grade_level` (14 options), `gender`, `school`, `teaching_area`, `teaching_format`, with removable chips, reset control, `10` cards/page, and preserved URL/scroll context.
 
 5. **Honest Gender & Review Fallbacks**:
-   - When `approved_gender` is missing, null or undisclosed, show a neutral label (*Chưa công khai* / omit filter match honestly).
+   - When `approved_gender` is missing or null, show "Chưa cung cấp"; for `prefer_not_to_say`, show "Không muốn chia sẻ" (and omit undisclosed values from explicit gender filter matches honestly).
    - Never display fake star ratings or review counts; show an honest notice (*Chưa có đánh giá xác thực*).
 
 6. **HTML Structure & Shared Typography Compliance**:

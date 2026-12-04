@@ -48,7 +48,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 2 | Start a new request and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. |
 | 3 | Enter tuition amount (`Học phí/buổi`), teaching format and location. | Require a positive per-session amount (`Học phí/buổi`, `'session'` / `₫/buổi`) for all new requests; there is no fixed 100,000 VND floor, and Tutor hourly/per-session pricing filters are out of scope. Historical `'hour'` records remain readable as `₫/giờ` without silent conversion or automatic closure. For in-person learning, collect public street name, district and optional area separately from the private full address. Online requests display their online format instead of a physical address. |
 | 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
-| 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week monthly estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
+| 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week tuition estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
 | 6 | Explicitly confirm publishing. | Register one Available request in the target system and make only its public fields visible on the Class Board. In PA3, demonstrate this using an in-memory sample record only. |
 | 7 | Return to the request list. | Show the published result and provide access to received applications through UC-REQ-03. |
 
@@ -131,7 +131,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Step | User action | Required system behavior |
 | --- | --- | --- |
 | 1 | Open search. | Show public verified tutors (`<= 10` per page), filters and deterministic default ordering over persisted public attributes. |
-| 2 | Choose keyword (`q`), subject, grade, public gender (`approved_gender`), school/training institution, area/district, and teaching format. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, and Other - Working adults / Additional learning. Display neutral `"Chưa cung cấp"` when public gender is undisclosed (`null` or `prefer_not_to_say`) and never read private applicant gender. |
+| 2 | Choose keyword (`q`), subject, grade, public gender (`approved_gender`), school/training institution, area/district, and teaching format. | Combine the selected criteria; provide 14 distinct levels: Grades 1–12 individually, University, and Other - Working adults / Additional learning. Display `"Chưa cung cấp"` when public gender is absent (`null`) and `"Không muốn chia sẻ"` for `prefer_not_to_say`, and never read private applicant gender. |
 | 3 | *(Updated PA4 Scope — Non-Rate Search)* | Tutor pricing filtering, sorting, and public Tutor pricing/duration display are **dropped** from `UC-12`/`UC-13` (matching `20261130100000_deprecate_tutor_desired_hourly_rate.sql`, which removed `hourly_rate_vnd` from `public.public_tutors`); do not synthesize rates or price tiers. |
 | 4 | Browse results and pages. | Show at most ten results per page and meaningful empty/loading/failure states. |
 | 5 | Open a profile and return. | Invoke UC-SRCH-02 and retain filters, ordering and list/scroll position. |
@@ -148,7 +148,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Precondition:** The selected profile is public and administratively verified.
 
-**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`, or `"Chưa cung cấp"` if undisclosed), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
+**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`; `"Chưa cung cấp"` when absent, `"Không muốn chia sẻ"` for `prefer_not_to_say`), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
 
 **Alternative flows:** A missing, hidden or inactive profile produces a clear unavailable state with a route back. Loading and failure states must not present private records as public.
 
