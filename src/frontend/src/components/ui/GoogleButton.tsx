@@ -1,12 +1,14 @@
 "use client";
 import React, { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface GoogleButtonProps {
   onClick?: () => void | Promise<void>;
   disabled?: boolean;
+  className?: string;
 }
 
-export function GoogleButton({ onClick, disabled }: GoogleButtonProps) {
+export function GoogleButton({ onClick, disabled, className }: GoogleButtonProps) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -18,7 +20,7 @@ export function GoogleButton({ onClick, disabled }: GoogleButtonProps) {
       }}
       disabled={disabled || busy}
       aria-busy={busy}
-      className="shared-button secondary disabled:opacity-70 disabled:cursor-wait"
+      className={cn("shared-button secondary disabled:opacity-70 disabled:cursor-wait", className)}
     >
       <svg className="w-[19px] h-[19px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <path
