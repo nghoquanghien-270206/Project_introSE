@@ -5,7 +5,6 @@ This directory contains architecture specifications, system models, and UI desig
 - Database ERD, schemas, and design specifications.
 - UI/UX design tokens and interface mockups.
 
-
 ## Use-case specifications & prototypes
 
 - [Direct In-App Messaging (UC-20 / CHAT-01)](direct_messaging_specifications.md) · [Interactive prototype](prototype-direct-messaging.html)
@@ -15,6 +14,7 @@ This directory contains architecture specifications, system models, and UI desig
 
 - [B1 - Frontend technology stack inventory](architecture/b1_frontend_tech_stack.md)
 - [B3 - Cloud and third-party services inventory](architecture/b3_cloud_and_third_party_services.md)
+- [B4 - C4 Level 1: System Context Diagram & Explanation](architecture/b4_c4_level1_system_context.md)
 
 ## Shared UI/UX review
 
