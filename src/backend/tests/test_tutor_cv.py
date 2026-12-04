@@ -26,6 +26,7 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
             ("quota_full", 429),
             ("quota_in_progress", 409),
             ("update_denied", 503),
+            ("provider_crash", 503),
             ("learner", 403),
         ]:
             calls = []
@@ -58,12 +59,12 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                 raise AssertionError(req)
 
             async with httpx.AsyncClient(base_url="https://db.test", transport=httpx.MockTransport(db)) as client:
-                request = NS(app=NS(state=NS(supabase=client)))
+                request = NS(app=NS(state=NS(supabase=client, supabase_privileged=client)))
                 auth = AuthContext(
                     user=NS(id=uid, is_tutor=True, active_role="learner" if case == "learner" else "tutor", display_name="Tutor", avatar_url=""),
                     access_token="test",
                 )
-                provider = AsyncMock(return_value=(card, "test-model"))
+                provider = AsyncMock(side_effect=RuntimeError("provider failure")) if case == "provider_crash" else AsyncMock(return_value=(card, "test-model"))
                 with self.subTest(case=case), patch("routers.tutor_cv.gemini_config", return_value=("test-key", "test-model")), patch(
                     "routers.tutor_cv.generate_cv_with_gemini", provider
                 ):
@@ -77,6 +78,12 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                         self.assertNotIn("hourly_rate", result.model_dump_json())
                     if case in {"learner", "database_down", "no_profile", "pending", "quota_full", "quota_unavailable", "quota_in_progress"}:
                         provider.assert_not_awaited()
+                    if case == "update_denied":
+                        self.assertEqual(len([call for call in calls if call.method == "PATCH"]), 2)
+                        self.assertTrue(all(call.url.params["status"] == "eq.pending" for call in calls if call.method == "PATCH"))
+                    if case == "provider_crash":
+                        patches = [json.loads(call.content) for call in calls if call.method == "PATCH"]
+                        self.assertEqual(patches, [{"status": "failed", "error_code": "500"}])
 
     async def test_failed_ai_call_marks_failed_and_quota_counts_only_succeeded_rows(self):
         uid = UUID("00000000-0000-4000-8000-000000000005")
@@ -106,10 +113,10 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                 )
                 return httpx.Response(200, json=[{"id": gid_failed}])
             if req.method == "GET" and req.url.path == "/rest/v1/tutor_ai_cv_generations":
+                self.assertEqual(req.url.params["status"], "in.(succeeded,applied)")
                 return httpx.Response(
                     200,
                     json=[
-                        *stored_rows,
                         {
                             "id": gid_ok,
                             "status": "succeeded",
@@ -117,19 +124,12 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                             "generated_output": card.model_dump(),
                             "created_at": "2026-12-04T09:05:00Z",
                         },
-                        {
-                            "id": "33333333-3333-4333-8333-333333333333",
-                            "status": "pending",
-                            "input_context": {"quota_policy": "three-templates-v1", "layout_id": "burgundy-header"},
-                            "generated_output": None,
-                            "created_at": "2026-12-04T09:06:00Z",
-                        },
                     ],
                 )
             raise AssertionError(req)
 
         async with httpx.AsyncClient(base_url="https://db.test", transport=httpx.MockTransport(db)) as client:
-            request = NS(app=NS(state=NS(supabase=client)))
+            request = NS(app=NS(state=NS(supabase=client, supabase_privileged=client)))
             auth = AuthContext(
                 user=NS(id=uid, is_tutor=True, active_role="tutor", display_name="Tutor", avatar_url=""),
                 access_token="test",
@@ -151,3 +151,25 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(quota["latest_layout"], "blue-columns")
             self.assertEqual(len(quota["generations"]), 1)
             self.assertEqual(quota["generations"][0]["generation_id"], gid_ok)
+
+    async def test_quota_rejects_unverified_tutor_and_handles_database_disconnect(self):
+        uid = UUID("00000000-0000-4000-8000-000000000005")
+        auth = AuthContext(
+            user=NS(id=uid, is_tutor=True, active_role="tutor", display_name="Tutor", avatar_url=""),
+            access_token="test",
+        )
+        for case, expected in [("suspended", 403), ("profile_network", 503), ("quota_network", 503)]:
+            def db(req):
+                if req.url.path == "/rest/v1/tutor_profiles":
+                    if case == "profile_network":
+                        raise httpx.ConnectError("offline")
+                    return httpx.Response(200, json=[{"id": str(uid), "verification_status": "suspended" if case == "suspended" else "verified"}])
+                if req.url.path == "/rest/v1/tutor_ai_cv_generations":
+                    self.assertEqual(req.url.params["status"], "in.(succeeded,applied)")
+                    raise httpx.ConnectError("offline")
+                raise AssertionError(req)
+            async with httpx.AsyncClient(base_url="https://db.test", transport=httpx.MockTransport(db)) as client:
+                request = NS(app=NS(state=NS(supabase=client)))
+                with self.subTest(case=case), self.assertRaises(HTTPException) as caught:
+                    await read_cv_quota(request, auth, Response())
+                self.assertEqual(caught.exception.status_code, expected)

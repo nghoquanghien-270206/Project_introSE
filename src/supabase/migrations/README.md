@@ -27,7 +27,7 @@ Migration 9 (`20261129100000`), Migration 10 (`20261129110000`), and Migration 1
 
 ## CV generation quota
 
-Apply `20261201090000_limit_tutor_cv_generations.sql` and `20261204120000_count_only_succeeded_cv_generations.sql` after the existing Tutor/Insurance migrations. They reserve up to three **successful** AI CV generations (`status IN ('succeeded', 'applied')`) per account using an advisory transaction lock on `tutor_ai_cv_generations`, with one unused layout per successful result. Failed provider attempts and stale abandoned pending requests (`> 150s`) never deduct quota or lock layouts. Historical rows without `three-templates-v1` are excluded. Verified in isolated PGlite via `src/supabase/tests/cv_generation_quota.test.mjs`.
+Apply `20261201090000_limit_tutor_cv_generations.sql` and `20261204120000_count_only_succeeded_cv_generations.sql` after the existing Tutor/Insurance migrations and before deploying the matching backend. They reserve up to three **successful** AI CV generations (`status IN ('succeeded', 'applied')`) per account using an advisory transaction lock, with one unused layout per successful result. Browser JWTs can read their own history but cannot insert or update generation rows; the verified Tutor reserves through the RPC, and FastAPI finalizes through its isolated service-role client. A database trigger enforces one-way pending transitions and a successful-output object. Failed provider attempts and stale abandoned pending requests (`> 150s`) never deduct quota or lock layouts. Historical rows without `three-templates-v1` are excluded. Verified in PGlite via `src/supabase/tests/cv_generation_quota.test.mjs`.
 
 ## Tuition schedule & price-unit hardening
 

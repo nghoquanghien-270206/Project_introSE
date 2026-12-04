@@ -1,17 +1,21 @@
 """Authenticated CV-only generation endpoint; no chatbot routes."""
 from datetime import datetime, timezone
+import asyncio
+import logging
 from uuid import UUID
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from dependencies.auth import Authenticated
-from schemas.tutor_cv import TutorCvImageResponse
+from schemas.tutor_cv import TutorCvImageResponse, TutorCvQuotaResponse
 from services.tutor_cv import build_tutor_cv_card
 from services.gemini_cv import PROMPT_VERSION, generate_cv_with_gemini, gemini_config
+from services.privileged_supabase import get_service_role_key, privileged_client
 
 router = APIRouter(prefix="/api/ai", tags=["Tutor CV"])
 
 ALLOWED_CV_LAYOUTS = {"charcoal-sidebar", "blue-columns", "burgundy-header"}
 SUCCEEDED_STATUSES = {"succeeded", "applied"}
+logger = logging.getLogger(__name__)
 
 
 def _user_headers(token: str, extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -21,11 +25,14 @@ def _user_headers(token: str, extra: dict[str, str] | None = None) -> dict[str, 
 async def _load_verified_tutor_profile(
     client: httpx.AsyncClient, headers: dict[str, str], user_id: UUID
 ) -> dict:
-    prof_res = await client.get(
-        "/rest/v1/tutor_profiles",
-        headers=headers,
-        params={"account_id": f"eq.{user_id}", "select": "*", "limit": "1"},
-    )
+    try:
+        prof_res = await client.get(
+            "/rest/v1/tutor_profiles",
+            headers=headers,
+            params={"account_id": f"eq.{user_id}", "select": "*", "limit": "1"},
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không thể kiểm tra hồ sơ gia sư.") from error
     if not prof_res.is_success:
         raise HTTPException(503, "Không thể kiểm tra hồ sơ gia sư.")
     rows = prof_res.json()
@@ -36,21 +43,23 @@ async def _load_verified_tutor_profile(
 
 
 async def _mark_generation_failed(
-    client: httpx.AsyncClient,
-    headers: dict[str, str],
+    request: Request,
     generation_id: UUID,
     user_id: UUID,
     error_code: str,
 ) -> None:
     try:
-        await client.patch(
-            "/rest/v1/tutor_ai_cv_generations",
-            headers=headers,
-            params={"id": f"eq.{generation_id}", "account_id": f"eq.{user_id}"},
-            json={"status": "failed", "error_code": error_code},
-        )
-    except httpx.RequestError:
-        pass
+        async with privileged_client(request) as client:
+            result = await client.patch(
+                "/rest/v1/tutor_ai_cv_generations",
+                headers={"Prefer": "return=representation"},
+                params={"id": f"eq.{generation_id}", "account_id": f"eq.{user_id}", "status": "eq.pending"},
+                json={"status": "failed", "error_code": error_code},
+            )
+            if not result.is_success:
+                logger.warning("Could not mark CV generation %s failed: HTTP %s", generation_id, result.status_code)
+    except (httpx.RequestError, HTTPException) as error:
+        logger.warning("Could not mark CV generation %s failed: %s", generation_id, error)
 
 
 @router.post("/tutor-cv/generate", response_model=TutorCvImageResponse)
@@ -72,6 +81,8 @@ async def generate_tutor_cv_image_data(
     client: httpx.AsyncClient = request.app.state.supabase
     headers = _user_headers(auth.access_token)
     profile_row = await _load_verified_tutor_profile(client, headers, user.id)
+    if getattr(request.app.state, "supabase_privileged", None) is None:
+        get_service_role_key()  # Fail before reserving or calling Gemini if server writes are unavailable.
 
     cv_card = build_tutor_cv_card(
         display_name=user.display_name,
@@ -81,20 +92,22 @@ async def generate_tutor_cv_image_data(
     )
 
     _, model_name = gemini_config()
-    reservation = await client.post(
-        "/rest/v1/rpc/reserve_tutor_cv_generation",
-        headers=headers,
-        json={
-            "p_profile_id": str(profile_row["id"]),
-            "p_model_name": model_name,
-            "p_prompt_version": PROMPT_VERSION,
-            "p_raw_notes": f"{cv_card.institution} | {', '.join(cv_card.subjects)} | {cv_card.bio_summary}"[:4800],
-            "p_input_context": {
-                "subjects": cv_card.subjects,
-                "grade_levels": cv_card.grade_levels_display,
+    try:
+        reservation = await client.post(
+            "/rest/v1/rpc/reserve_tutor_cv_generation",
+            headers=headers,
+            json={
+                "p_profile_id": str(profile_row["id"]),
+                "p_model_name": model_name,
+                "p_prompt_version": PROMPT_VERSION,
+                "p_raw_notes": f"{cv_card.institution} | {', '.join(cv_card.subjects)} | {cv_card.bio_summary}"[:4800],
+                "p_input_context": {"subjects": cv_card.subjects, "grade_levels": cv_card.grade_levels_display},
             },
-        },
-    )
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Chưa kiểm tra được số lượt tạo CV. Vui lòng thử lại sau.") from error
+    if reservation.status_code == 403:
+        raise HTTPException(403, "Hồ sơ gia sư cần được xác minh trước khi tạo CV.")
     if reservation.status_code == 409:
         raise HTTPException(409, "Đang có yêu cầu tạo ảnh CV khác đang xử lý. Vui lòng đợi giây lát.")
     if reservation.status_code == 429:
@@ -112,21 +125,30 @@ async def generate_tutor_cv_image_data(
             cv_card, model_name = await generate_cv_with_gemini(cv_card, gemini_client)
     except HTTPException as error:
         # Failed generations are marked 'failed' for audit only and never consume a successful quota slot.
-        await _mark_generation_failed(client, headers, generation_id, user.id, str(error.status_code))
+        await _mark_generation_failed(request, generation_id, user.id, str(error.status_code))
+        raise
+    except asyncio.CancelledError:
+        await asyncio.shield(_mark_generation_failed(request, generation_id, user.id, "499"))
         raise
     except Exception:
-        await _mark_generation_failed(client, headers, generation_id, user.id, "500")
+        await _mark_generation_failed(request, generation_id, user.id, "500")
         raise HTTPException(503, "Dịch vụ AI tạo CV tạm thời gặp sự cố. Lượt tạo của bạn không bị trừ.") from None
 
-    completed = await client.patch(
-        "/rest/v1/tutor_ai_cv_generations",
-        headers=_user_headers(auth.access_token, {"Prefer": "return=representation"}),
-        params={"id": f"eq.{generation_id}", "account_id": f"eq.{user.id}"},
-        json={"generated_output": cv_card.model_dump(), "status": "succeeded"},
-    )
-    if not completed.is_success or not completed.json():
-        await _mark_generation_failed(client, headers, generation_id, user.id, "503")
-        raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV. Lượt tạo của bạn không bị trừ.")
+    try:
+        async with privileged_client(request) as write_client:
+            completed = await write_client.patch(
+                "/rest/v1/tutor_ai_cv_generations",
+                headers={"Prefer": "return=representation"},
+                params={"id": f"eq.{generation_id}", "account_id": f"eq.{user.id}", "status": "eq.pending"},
+                json={"generated_output": cv_card.model_dump(), "status": "succeeded"},
+            )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV. Vui lòng tải lại để kiểm tra.") from error
+    if not completed.is_success:
+        await _mark_generation_failed(request, generation_id, user.id, "503")
+        raise HTTPException(503, "Không thể lưu kết quả CV. Vui lòng kiểm tra lại số lượt.")
+    if not completed.json():
+        raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV. Vui lòng tải lại để kiểm tra.")
 
     return TutorCvImageResponse(
         generation_id=generation_id,
@@ -140,7 +162,7 @@ async def generate_tutor_cv_image_data(
     )
 
 
-@router.get("/tutor-cv/quota")
+@router.get("/tutor-cv/quota", response_model=TutorCvQuotaResponse)
 async def read_cv_quota(request: Request, auth: Authenticated, response: Response):
     response.headers["Cache-Control"] = "private, no-store"
     if not auth.user.is_tutor or auth.user.active_role != "tutor":
@@ -150,28 +172,30 @@ async def read_cv_quota(request: Request, auth: Authenticated, response: Respons
     headers = _user_headers(auth.access_token)
     await _load_verified_tutor_profile(client, headers, auth.user.id)
 
-    result = await client.get(
-        "/rest/v1/tutor_ai_cv_generations",
-        headers=headers,
-        params={
-            "account_id": f"eq.{auth.user.id}",
-            "input_context->>quota_policy": "eq.three-templates-v1",
-            "select": "id,status,input_context,generated_output,created_at",
-            "order": "created_at.asc",
-        },
-    )
+    try:
+        result = await client.get(
+            "/rest/v1/tutor_ai_cv_generations",
+            headers=headers,
+            params={
+                "account_id": f"eq.{auth.user.id}",
+                "input_context->>quota_policy": "eq.three-templates-v1",
+                "status": "in.(succeeded,applied)",
+                "select": "id,status,input_context,generated_output,created_at",
+                "order": "created_at.asc",
+            },
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Chưa tải được số lượt tạo CV.") from error
     if not result.is_success or not isinstance(result.json(), list):
         raise HTTPException(503, "Chưa tải được số lượt tạo CV.")
 
     rows = result.json()
-    # Count ONLY successful generations ('succeeded' or 'applied') with persisted CV output.
-    succeeded_rows = [
-        row
-        for row in rows
-        if row.get("status") in SUCCEEDED_STATUSES
-        and isinstance(row.get("generated_output"), dict)
-        and (row.get("input_context") or {}).get("layout_id") in ALLOWED_CV_LAYOUTS
-    ]
+    if any(row.get("status") not in SUCCEEDED_STATUSES or not isinstance(row.get("generated_output"), dict)
+           or not isinstance(row.get("input_context"), dict)
+           or row["input_context"].get("layout_id") not in ALLOWED_CV_LAYOUTS for row in rows):
+        logger.error("Inconsistent successful CV generation row for account %s", auth.user.id)
+        raise HTTPException(503, "Dữ liệu số lượt tạo CV chưa đồng bộ. Vui lòng thử lại sau.")
+    succeeded_rows = rows
     used = min(3, len(succeeded_rows))
     generations = [
         {

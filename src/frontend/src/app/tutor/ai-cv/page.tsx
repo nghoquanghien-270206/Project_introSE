@@ -47,14 +47,19 @@ export default function TutorAiCvPage() {
 
 function TutorAiCvContent() {
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
   const generatingRef = useRef(false);
   const refreshQuota = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw new Error("Vui lòng đăng nhập lại.");
     const base = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
     const response = await fetch(`${base}/api/ai/tutor-cv/quota`, {headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
-    if (!response.ok) throw new Error("Chưa tải được số lượt tạo CV.");
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      throw new Error(typeof failure?.detail === "string" ? failure.detail : "Chưa tải được số lượt tạo CV.");
+    }
     const quota = await response.json();
+    setQuotaError(null);
     setRemaining(quota.remaining);
     return quota;
   }, []);
@@ -162,12 +167,13 @@ function TutorAiCvContent() {
   useEffect(() => {
     let live = true;
     setRemaining(null);
+    setQuotaError(null);
     if (!user || mode !== "tutor") return;
     void refreshQuota().then(async quota => {
       if (!live || !quota.latest_cv || !CV_LAYOUTS.includes(quota.latest_layout)) return;
       await document.fonts.ready;
       if (live) setCvImageUrl(renderCvPng(quota.latest_cv, quota.latest_layout));
-    }).catch(error => {if(live) setFeedback({text:error.message,kind:"error"});});
+    }).catch(error => {if(live) {setQuotaError(error.message); setFeedback({text:error.message,kind:"error"});}});
     return () => {live=false;};
   }, [user?.id, mode, refreshQuota]);
 
@@ -395,7 +401,7 @@ function TutorAiCvContent() {
               </div>
 
               <p className="mt-4 text-sm text-muted" role="status">
-                {remaining === null ? "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV thành công. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV thành công. Mỗi lượt dùng một mẫu khác nhau (lỗi AI không bị trừ lượt).`}
+                {remaining === null ? quotaError || "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV thành công. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV thành công. Mỗi lượt dùng một mẫu khác nhau (lỗi AI không bị trừ lượt).`}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
