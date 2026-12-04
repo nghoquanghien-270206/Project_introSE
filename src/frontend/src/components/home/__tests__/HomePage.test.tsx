@@ -28,76 +28,81 @@ const cls = (id: number, price_unit = "session") => ({ id: `request-${id}`, titl
 
 describe("PA4 real homepage", () => {
   beforeEach(() => {
-    vi.clearAllMocks(); query = ""; auth.user = null; auth.profile = null; auth.isLoading = false;
+    vi.clearAllMocks(); query = ""; auth.user = null; auth.profile = null; auth.isLoading = false; auth.mode = "learner";
     tutors.mockResolvedValue({ items: [], total: 0 }); classes.mockResolvedValue({ items: [], total: 0 });
   });
 
-  test("Trust Bar states four noninteractive commitments and includes other qualified applicants", () => {
-    auth.isLoading = true;
+  test("Hero quick search routes selected filters directly into real /tutors directory without textbox inputs", async () => {
+    const user = userEvent.setup();
     render(<HomePage />);
-    const trust = screen.getByRole("region", { name: "Cam kết của TutorBridge" });
-    expect(within(trust).getAllByRole("listitem")).toHaveLength(4);
-    expect(within(trust).getByRole("heading", { name: "Xác minh danh tính và hồ sơ" })).toBeInTheDocument();
-    expect(trust).toHaveTextContent("hai mặt CCCD");
-    expect(trust).toHaveTextContent("thẻ học sinh/sinh viên hoặc xác nhận đang học");
-    expect(trust).toHaveTextContent("bằng cấp, chứng chỉ hoặc xác nhận công việc");
-    expect(within(trust).getByRole("heading", { name: "Bảo hiểm lớp học 30 ngày" })).toBeInTheDocument();
-    expect(trust).toHaveTextContent("các buổi đã dạy");
-    expect(within(trust).getByRole("heading", { name: "Một tài khoản, hai vai trò" })).toBeInTheDocument();
-    expect(trust).toHaveTextContent("sau khi hồ sơ gia sư được phê duyệt");
-    expect(within(trust).getByRole("heading", { name: "Trợ lý AI thông minh 24/7" })).toBeInTheDocument();
-    expect(trust.querySelector("a, button, input, [tabindex]")).toBeNull();
-    expect(screen.getByText(/các ứng viên đủ năng lực khác có thể nộp hồ sơ/)).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Môn học"), "Toán");
+    await user.selectOptions(screen.getByLabelText("Cấp học"), "grade_9");
+    await user.selectOptions(screen.getByLabelText("Khu vực"), "Quận 5");
+    await user.selectOptions(screen.getByLabelText("Hình thức"), "online");
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    expect(push).toHaveBeenCalledWith("/tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5&format=online");
     expect(replace).not.toHaveBeenCalled();
   });
 
-  test("public previews load during auth resolution, remain bounded and route using public IDs", async () => {
+  test("public previews load during auth resolution, remain bounded, support 2-tab switching and route using public IDs", async () => {
+    const user = userEvent.setup();
     auth.isLoading = true;
-    tutors.mockResolvedValue({ items: [1,2,3,4].map(tutor) });
-    classes.mockResolvedValue({ items: [cls(1), cls(2, "hour"), cls(3), cls(4)] });
+    tutors.mockResolvedValue({ items: [1, 2, 3, 4, 5, 6, 7].map(tutor) });
+    classes.mockResolvedValue({ items: [cls(1), cls(2, "hour"), cls(3), cls(4), cls(5), cls(6), cls(7)] });
     const { container } = render(<HomePage />);
-    await screen.findByText("Public Tutor 1"); await screen.findByText("Public Class 1");
-    expect(tutors).toHaveBeenCalledWith({ limit: 3, offset: 0 });
-    expect(classes).toHaveBeenCalledWith({ page: 1, page_size: 3 });
-    expect(screen.queryByText("Public Tutor 4")).toBeNull(); expect(screen.queryByText("Public Class 4")).toBeNull();
-    expect(screen.getByRole("link", { name: /Public Tutor 1/ })).toHaveAttribute("href", "/tutors/profile-1");
-    expect(screen.getByRole("link", { name: /Public Class 1/ })).toHaveAttribute("href", "/classes/request-1");
+    await screen.findByText("Public Tutor 1");
+    expect(tutors).toHaveBeenCalledWith({ limit: 6, offset: 0 });
+    expect(classes).toHaveBeenCalledWith({ page: 1, page_size: 6 });
+    expect(screen.queryByText("Public Tutor 7")).toBeNull();
+    expect(screen.getByRole("link", { name: "Public Tutor 1" })).toHaveAttribute("href", "/tutors/profile-1");
     expect(screen.getByRole("link", { name: "Tìm gia sư" })).toHaveAttribute("href", "/tutors");
-    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/classes");
     expect(screen.getByRole("button", { name: "Đăng yêu cầu học" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Trở thành gia sư" })).toBeDisabled();
+
     const tutorSection = screen.getByRole("region", { name: "Gia sư đã xác minh" });
     expect(tutorSection.textContent).not.toMatch(/₫|đánh giá:|4[.,]9|Đặt học thử/);
-    expect(within(tutorSection).getAllByText("Chưa có đánh giá xác thực")).toHaveLength(3);
-    expect(screen.getByText("200.000 ₫/giờ")).toBeInTheDocument();
+    expect(within(tutorSection).getAllByText("Chưa có đánh giá xác thực")).toHaveLength(6);
     expect(screen.queryByRole("button", { name: /Ứng tuyển|học thử/ })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(container.querySelectorAll("main")).toHaveLength(0);
+
+    // Switch to Classes tab and verify real class cards & legacy hour rate
+    await user.click(screen.getByRole("button", { name: /Lớp học đang tuyển \(6\)/ }));
+    await screen.findByText("Public Class 1");
+    expect(screen.queryByText("Public Class 7")).toBeNull();
+    expect(screen.getByRole("link", { name: "Public Class 1" })).toHaveAttribute("href", "/classes/request-1");
+    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/classes");
+    expect(screen.getByText("200.000 ₫/giờ")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ứng tuyển|học thử/ })).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
 
   test("explicit loading and empty states contain no fallback people", async () => {
+    const user = userEvent.setup();
     let resolve!: (value: unknown) => void;
     tutors.mockReturnValue(new Promise((done) => { resolve = done; }));
     render(<HomePage />);
     expect(screen.getByText("Đang tải gia sư...")).toBeInTheDocument();
-    await screen.findByText("Chưa có lớp học công khai.");
     await act(async () => resolve({ items: [] }));
     await screen.findByText("Chưa có gia sư công khai.");
+    await user.click(screen.getByRole("button", { name: /Lớp học đang tuyển/ }));
+    await screen.findByText("Chưa có lớp học công khai.");
     expect(screen.queryByText(/Nguyễn Minh Anh|Trần Bảo Ngọc|Public Tutor/)).toBeNull();
   });
 
   test("independent API failure is recoverable and never falls back to fixtures", async () => {
+    const user = userEvent.setup();
     tutors.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ items: [tutor(1)] });
     classes.mockResolvedValue({ items: [cls(1)] });
     render(<HomePage />);
-    await screen.findByText("Public Class 1");
     const section = screen.getByRole("region", { name: "Gia sư đã xác minh" });
     expect(await within(section).findByRole("alert")).toHaveTextContent("Không tải được gia sư.");
-    await userEvent.setup().click(within(section).getByRole("button", { name: "Thử lại" }));
+    await user.click(within(section).getByRole("button", { name: "Thử lại" }));
     await screen.findByText("Public Tutor 1");
     expect(classes).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: /Lớp học đang tuyển \(1\)/ }));
+    await screen.findByText("Public Class 1");
   });
 
   test.each([["Đăng yêu cầu học", "/requests/new"], ["Trở thành gia sư", "/tutor/profile"]])("Guest %s uses shared SignInRequired and preserves destination", async (name, destination) => {
@@ -137,12 +142,14 @@ describe("PA4 real homepage", () => {
   });
 
   test("class error/retry remains separate from tutors", async () => {
+    const user = userEvent.setup();
     classes.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ items: [] });
     tutors.mockResolvedValue({ items: [tutor(1)] }); render(<HomePage />);
     await screen.findByText("Public Tutor 1");
+    await user.click(screen.getByRole("button", { name: /Lớp học đang tuyển/ }));
     const section = screen.getByRole("region", { name: "Lớp học đang tuyển" });
     expect(await within(section).findByRole("alert")).toHaveTextContent("Không tải được lớp học.");
-    await userEvent.setup().click(within(section).getByRole("button", { name: "Thử lại" }));
+    await user.click(within(section).getByRole("button", { name: "Thử lại" }));
     await screen.findByText("Chưa có lớp học công khai."); expect(tutors).toHaveBeenCalledTimes(1);
   });
 });

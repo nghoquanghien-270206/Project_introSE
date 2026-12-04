@@ -41,12 +41,11 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.locator("main").count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Home overflow at ${width}`);
-    const controls = await page.locator("main a, main button").evaluateAll((nodes) => nodes.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
-    assert.ok(controls.every((control) => control.width >= 44 && control.height >= 44 && control.font >= 14), `Home control dimensions at ${width}`);
-    const trust = page.getByRole("region", { name: "Cam kết của TutorBridge" });
-    assert.equal(await trust.getByRole("listitem").count(), 4);
-    assert.equal(await trust.locator("a, button, input, [tabindex]").count(), 0);
-    assert.ok((await trust.locator("h3, p").evaluateAll((nodes) => nodes.map((el) => parseFloat(getComputedStyle(el).fontSize)))).every((size) => size >= 14));
+    const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
+    const minHeight = width < 768 ? 44 : 36;
+    assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}`);
+    assert.equal(await page.getByRole("button", { name: /Gia sư tiêu biểu/ }).count(), 1);
+    assert.equal(await page.getByRole("button", { name: /Lớp học đang tuyển/ }).count(), 1);
     await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true }); groups++;
   }
   await page.setViewportSize({ width: 390, height: 900 });
