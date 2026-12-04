@@ -3,12 +3,16 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require(process.env.QA_MODULES
-  ? path.join(process.env.QA_MODULES, 'playwright-core')
-  : path.resolve(__dirname, '../../src/frontend/node_modules/playwright-core'));
 
-const docDir = __dirname;
-const outDir = path.resolve(docDir, '../images/direct-messaging');
+const repoRoot = path.resolve(__dirname, '../../..');
+const localPlaywright = path.resolve(__dirname, '../node_modules/playwright-core');
+const playwrightPath = process.env.QA_MODULES
+  ? path.join(process.env.QA_MODULES, 'playwright-core')
+  : localPlaywright;
+const { chromium } = require(playwrightPath);
+
+const docDir = path.join(repoRoot, 'docs/analysis-and-design');
+const outDir = path.join(repoRoot, 'docs/images/direct-messaging');
 const capture = process.argv.includes('--capture');
 
 (async () => {
