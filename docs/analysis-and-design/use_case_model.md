@@ -128,7 +128,7 @@ The table covers **26 top-level Use Cases**, plus the listed scheduling and conf
 
 ## 4. High-Level System Use-Case Model
 
-The system boundary groups four subsystems. Guests browse public content and authenticate (and may access `UC-24` via the public search extension from `UC-12` shown in §5.3 for public tutor discovery and public policy answers only, with `Learner` as primary actor); Learners seek tutoring and manage class requests; Tutor Applicants submit credentials; verified Tutors apply for classes, manage teaching activities and generate CV images in Tutor Mode; Administrators audit credentials and manage tutor suspension (`UC-09`), monitor incoming payments (`UC-18`), handle disputes and complete manual refunds (`UC-22`). Email, SePay for incoming payments, and Gemini provide the external services shown in the diagram.
+The system boundary groups four subsystems. Guests browse public content and authenticate (and may access `UC-24` via the public search extension from `UC-12` shown in §5.3 for public tutor discovery and public policy answers only, with `Learner` as primary actor); Learners seek tutoring and manage class requests; Tutor Applicants submit credentials; verified Tutors apply for classes, manage teaching activities and generate CV images in Tutor Mode; Administrators audit credentials and manage tutor suspension (`UC-09`), monitor incoming payments and execute ordinary manual deposit returns (`UC-18`), handle disputes and complete manual refunds (`UC-22`). Email, SePay for incoming payments, and Gemini provide the external services shown in the diagram.
 
 ```mermaid
 flowchart LR
@@ -219,7 +219,7 @@ flowchart LR
     A --- UC02
     A --- UC03
     A --- UC09
-    A --- UC18
+    A ---|Monitor & manual deposit return| UC18
     A --- UC22
 
     %% External associations
@@ -344,7 +344,7 @@ flowchart LR
     ActorTutor["Verified Tutor"]
     ActorAdmin["Administrator"]
 
-    subgraph SubsystemTutor ["Boundary: Tutor Module"]
+    subgraph SubsystemTutor ["Boundary: Tutor Onboarding, Verification & Schedule"]
         UC07(["UC-07 (TUT-01): Submit Application"])
         UC07_Upload(["Upload Both CCCD Sides + Group Evidence; Experience Evidence if Declared"]):::included
         UC08(["UC-08 (TUT-02): Track Verification Status"])
