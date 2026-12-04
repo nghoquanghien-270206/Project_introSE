@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { ScheduleReportForm, type ScheduleReportContext } from "./ScheduleReportForm";
+import { ScheduleReportForm, type ScheduleReportContext, type ScheduleReportSubmission, type SubmittedScheduleReport } from "./ScheduleReportForm";
 
 export function ScheduleReportPreview({ paymentPlan = "postpaid", scheduleType = "flexible" }: {
   paymentPlan?: "prepaid" | "postpaid";
   scheduleType?: "fixed" | "flexible";
 }) {
   const transport = useMemo(() => {
-    let submitted: Record<string, unknown> | null = null;
+    let submitted: SubmittedScheduleReport | null = null;
     return {
       load: async (): Promise<ScheduleReportContext> => ({
         engagement: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", payment_plan: paymentPlan, status: "trial_pending" },
@@ -25,8 +25,8 @@ export function ScheduleReportPreview({ paymentPlan = "postpaid", scheduleType =
         report_due_at: new Date(Date.now() + 86400000).toISOString(),
         is_overdue: false, submitted_report: submitted,
       }),
-      submit: async (_id: string, body: Record<string, unknown>) => {
-        submitted = { ...body, id: "report-1", reported_at: new Date().toISOString() };
+      submit: async (_id: string, body: ScheduleReportSubmission) => {
+        submitted = { ...body, reported_at: new Date().toISOString() };
         return { report: submitted };
       },
     };

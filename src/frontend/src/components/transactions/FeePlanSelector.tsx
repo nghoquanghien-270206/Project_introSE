@@ -242,11 +242,6 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
                         : formatVnd(offer.fee_due_vnd)}
                     </strong>
                   </div>
-                  <p className="text-[14px] text-[var(--muted)]">
-                    {offer.payment_plan === "postpaid"
-                      ? "Khoản cọc 100.000 ₫ là khoản tách biệt để giữ chỗ và mở liên hệ người học, KHÔNG trừ vào phí 35% sau buổi đầu tiên."
-                      : "Không có giai đoạn học thử; hệ thống mở khóa thông tin liên hệ ngay sau khi đối soát đủ phí môi giới."}
-                  </p>
                   {offer.disabled_reason ? (
                     <p className="text-[14px] font-bold text-[var(--error)]">{offer.disabled_reason}</p>
                   ) : null}
