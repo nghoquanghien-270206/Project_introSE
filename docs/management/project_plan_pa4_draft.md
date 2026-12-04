@@ -179,11 +179,11 @@ Software projects always face uncertainties, especially for a student team balan
 * **Mitigation:** All tasks on Notion are broken down into clear, manageable units with a single author and a dedicated peer reviewer, and we run two quick 15-minute Scrum check-ins every week to detect blockers early.  
 * **Contingency:** Under our Team Contract, any member who cannot finish a task must notify the group at least 24 hours in advance. The Team Leader will immediately reallocate high-priority tasks to other members so our submission stays on track.
 
-#### 3. Third-Party API Rate Limits and Quotas (Gemini AI & Supabase Free Tier)
+#### 3. Third-Party API Rate Limits and Quotas (AI Service & Supabase Free Tier)
 
-* **Description:** During classroom demos or testing sessions, our backend might hit Google Gemini Pro rate limits (requests per minute) or run into free-tier storage restrictions on Supabase, causing application errors.  
-* **Mitigation:** We use Google AI Studio API with strict input length limits, cache frequent search responses on the backend, and validate requests before calling the LLM to save API quota. We also set up automatic retries to handle temporary network errors.  
-* **Contingency:** We built a backup plan into the UI. If the Gemini AI service is temporarily slow or unreachable, the application smoothly switches back to normal dropdown search filters so users can still find tutors without any crashes.
+* **Description:** During classroom demos or testing, the configured AI provider may impose request or token limits, and Supabase free-tier quotas may interrupt storage or database operations.
+* **Mitigation:** Validate and limit input before AI calls, enforce the CV generation quota, and monitor provider usage. Apply caching or bounded retries only where implemented and verified; record their coverage in the relevant tests.
+* **Contingency:** If AI tutor search is unavailable, offer the ordinary tutor search and filters. Show a clear error for other affected actions and allow users to retry when the service recovers.
 
 #### 4. Git Merge Conflicts and Technical Debt
 
@@ -411,6 +411,8 @@ The table below continues the Sprint 3 task register for PA4. It uses the same c
 | **T4-40** | Carryover T3-26 — Managing and Insurance frontend | Frontend Dev | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
 | **T4-41** | Carryover T3-27 — Managing and Insurance backend | Backend Dev | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
 | **T4-42** | Carryover T3-28 — Verify Managing and Insurance end to end | Testing / QA | Nguyễn Thúy Hiền | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-43** | PA3 feedback — Standardize `src/specs/001-authentication/tasks.md` in English and align Database/Setup guidance in `src/README.md` and `src/backend/README.md` (merged PR #98) | Documentation / Setup | Nguyễn Hồ Quang Hiển | Nguyễn Trần Trọng Nhân | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
+| **T4-44** | Align `constitution.md` with the Vision Document as the source of truth (merged PR #101) | Governance / Docs | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | 05/12/2026 (sprint target) | **Pending verification** |
 
 **Implementation carryover from Sprint 3:** Tuition Request and Search (database, frontend and backend) stays with Võ; Tutor Profile and Schedule stays with Nhân; Managing and Insurance stays with Thúy Hiền. Quang Hiển owns shared schema, access control and integration. These assignments continue the `Rolled over to Sprint 4` rows above without changing their PA3 statuses.
 
@@ -445,7 +447,7 @@ To finish all 9 functional groups and 2 AI features before the final demo in Spr
 | :---: | :---: | :---: | :---- | :---- |
 | **Build 0** | **Sprint 2 - PA2** | **06/11/2026** | Interactive HTML Prototype showing screen layouts, buttons, and student or tutor views. | Test user flow and show UI to the teacher. |
 | **Build 1** | **Sprint 3 - PA3** | **20/11/2026** | Alpha build with full-stack Authentication; other modules had specifications, prototypes and preliminary scaffolding, with implementation carried into Sprint 4. | Test core web flow and record YouTube demo video. |
-| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build with AI Smart Consultant, AI CV Assistant, and Email OTP notification service, deployed to Vercel staging. | Test AI prompts, check email notifications, and record 2 demo videos. |
+| **Build 2** | **Sprint 4 - PA4** | **04/12/2026** | Beta build targeting Tuition Request & Search and Managing & Insurance, plus the AI Smart Consultant, PNG Tutor CV generation, and business email notification service on Vercel staging. | Test the two functional groups, AI prompts and business notifications; record 2 demo videos. |
 | **Build 3** | **Sprint 5 - PA5 Week 1** | **12/12/2026** | Release Candidate with all 9 functional groups and AI features connected together. | Run 50 test cases, log bugs, and fix broken flows. |
 | **Build 4** | **Sprint 5 - PA5 Week 2** | **18/12/2026** | Final production build with all bugs fixed and ready data. | Run the 15-minute live demo in class. |
 
@@ -466,7 +468,7 @@ We follow clear rules on Notion and GitHub so all team members in our team know 
 ### 4.3.2. Git Rules
 
 1. Never commit to main: Main branch is only for clean, working code.  
-2. Use feature branches: We create branches like feat/* for code, docs/* for reports, and fix/* for bugs.  
+2. Use dedicated branches: Use `feat/*` for features, `docs/*` for documentation, `fix/*` for fixes, `test/*` for tests, `refactor/*` for refactoring, and `chore/*` for maintenance.
 3. Review before merge: Code and shared documents like constitution.md must have at least 1 review comment on GitHub before merging into main.  
 4. Personal notes: Simple personal notes or quick tool settings do not need blocking review.
 
