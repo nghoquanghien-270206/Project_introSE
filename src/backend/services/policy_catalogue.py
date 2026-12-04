@@ -1,4 +1,4 @@
-"""Curated public policy catalogue loader and date-versioned search (Zone A)."""
+"""Curated public policy catalogue loader and date-versioned search (server-only audit metadata)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from schemas.ai_assistant import PolicyCitation
 from services.ai_guardrails import strip_accents
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -19,6 +18,7 @@ BLOCK_RE = re.compile(
     r"<!--\s*policy:start\s*-->(.*?)<!--\s*policy:body\s*-->(.*?)<!--\s*policy:end\s*-->",
     re.DOTALL,
 )
+FEE_GENERAL_RE = re.compile(r"\b(?:phi|hoc phi|gia|chi phi|thue|mien phi|tra phi|tien)\b")
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,12 @@ class PolicyEntry:
     version: str
     keywords: tuple[str, ...]
     body: str
+
+
+@dataclass(frozen=True)
+class PolicySearchResult:
+    entries: tuple[PolicyEntry, ...]
+    conflict: bool = False
 
 
 def _parse_iso_date(raw: str) -> date | None:
@@ -71,7 +77,7 @@ def load_policy_entries(path: Path = POLICY_FILE_PATH) -> tuple[PolicyEntry, ...
                 effective_date=meta["effective_date"],
                 effective_from=_parse_iso_date(meta.get("effective_from", "")),
                 effective_until=_parse_iso_date(meta.get("effective_until", "")),
-                version=meta.get("version", "PA4-v1"),
+                version=meta.get("version", "PA4-v2"),
                 keywords=keywords,
                 body=body_raw.strip(),
             )
@@ -95,18 +101,23 @@ def search_policy_catalogue(
     topic: str | None,
     query: str,
     as_of_date: date | None = None,
-) -> list[PolicyCitation]:
+    *,
+    entries: tuple[PolicyEntry, ...] | None = None,
+    max_results: int = 3,
+) -> PolicySearchResult:
     target_date = as_of_date or current_vietnam_date()
-    entries = load_policy_entries()
-    if not entries:
-        return []
+    pool = entries if entries is not None else load_policy_entries()
+    if not pool:
+        return PolicySearchResult(entries=(), conflict=False)
+
+    active_entries = [entry for entry in pool if _is_active_on(entry, target_date)]
+    if not active_entries:
+        return PolicySearchResult(entries=(), conflict=False)
 
     norm_query = strip_accents(query)
     scored: list[tuple[int, PolicyEntry]] = []
 
-    for entry in entries:
-        if not _is_active_on(entry, target_date):
-            continue
+    for entry in active_entries:
         score = 0
         if topic and topic != "other" and entry.topic == topic:
             score += 6
@@ -120,17 +131,38 @@ def search_policy_catalogue(
 
     scored.sort(key=lambda item: -item[0])
     if not scored or scored[0][0] < 2:
-        return []
+        return PolicySearchResult(entries=(), conflict=False)
 
-    return [
-        PolicyCitation(
-            id=entry.id,
-            title=entry.title,
-            source=entry.source,
-            section=entry.section,
-            effective_date=entry.effective_date,
-            version=entry.version,
-            excerpt=entry.body,
-        )
-        for _, entry in scored[:2]
-    ]
+    selected: list[PolicyEntry] = []
+    seen_topics: set[str] = set()
+    limit = max(1, max_results)
+    for score, entry in scored:
+        if score < 2:
+            break
+        if entry.topic in seen_topics:
+            continue
+        selected.append(entry)
+        seen_topics.add(entry.topic)
+        if len(selected) >= limit:
+            break
+
+    # Pair learner-tuition and tutor-fee excerpts on general fee/tuition questions
+    if len(selected) < limit and (
+        FEE_GENERAL_RE.search(norm_query) or topic in ("fee_plans", "class_posting_and_tuition")
+    ):
+        for complementary_topic in ("class_posting_and_tuition", "fee_plans"):
+            if len(selected) >= limit:
+                break
+            if complementary_topic not in seen_topics:
+                pair = [e for e in active_entries if e.topic == complementary_topic]
+                if pair:
+                    selected.append(pair[0])
+                    seen_topics.add(complementary_topic)
+
+    # Reject if multiple active entries share any selected topic on target_date
+    for selected_topic in seen_topics:
+        active_for_topic = [e for e in active_entries if e.topic == selected_topic]
+        if len(active_for_topic) > 1:
+            return PolicySearchResult(entries=(), conflict=True)
+
+    return PolicySearchResult(entries=tuple(selected[:limit]), conflict=False)

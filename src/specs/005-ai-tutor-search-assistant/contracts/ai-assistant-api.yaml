@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: TutorBridge AI Tutor Search & Policy Assistant API (UC-24 / AI-01)
-  version: 1.0.0
+  version: 2.0.0
   description: >
-    Read-only Guest and Learner-mode AI assistant endpoint with 3-zone MCP tool
-    partitioning, strict pre-LLM PII/length validation, deterministic DB tutor
-    rendering (max 2 tiles per turn), and curated policy citation.
+    Read-only Guest and Learner-mode AI assistant endpoint with Zone A public MCP tools,
+    strict pre-LLM PII/length validation, 3 required search criteria + optional teaching area,
+    unranked random selection of up to 3 distinct verified tutors across the complete dataset,
+    and customer-facing policy answers with internal-only audit metadata.
 
 paths:
   /api/ai/assistant:
@@ -23,7 +24,7 @@ paths:
               $ref: '#/components/schemas/AssistantChatRequest'
       responses:
         '200':
-          description: Structured assistant turn outcome (including clarify, auth_required, role_forbidden, no_results, policy_not_found, out_of_scope)
+          description: Structured assistant turn outcome (ok, clarify, no_results, policy_not_found, out_of_scope)
           headers:
             Cache-Control:
               schema:
@@ -52,7 +53,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssistantErrorResponse'
         '503':
-          description: Gemini service not configured or unreachable (no silent local fallback)
+          description: Gemini service or tutor dataset query unavailable (no silent local fallback or false zero results)
           content:
             application/json:
               schema:
@@ -63,26 +64,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssistantErrorResponse'
-
-  /api/ai/assistant/tools:
-    get:
-      summary: List read-only MCP assistant tools available for the current caller role
-      operationId: listAssistantTools
-      security:
-        - {}
-        - BearerAuth: []
-      responses:
-        '200':
-          description: Role-scoped MCP tool manifest (never includes Tutor Mode or Admin tools)
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-                example: private, no-store
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/McpToolManifestResponse'
 
 components:
   securitySchemes:
@@ -110,6 +91,12 @@ components:
         - university
         - other
 
+    ApplicantGroup:
+      type: string
+      enum:
+        - student
+        - professional
+
     AssistantContext:
       type: object
       additionalProperties: false
@@ -124,6 +111,16 @@ components:
           nullable: true
         grade_level:
           $ref: '#/components/schemas/GradeLevel'
+          nullable: true
+        applicant_groups:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ApplicantGroup'
+          default: []
+        teaching_area:
+          type: string
+          maxLength: 80
           nullable: true
 
     AssistantChatRequest:
@@ -165,52 +162,11 @@ components:
           enum: [male, female, other, prefer_not_to_say]
           nullable: true
         applicant_group:
-          type: string
-          enum: [student, professional]
+          $ref: '#/components/schemas/ApplicantGroup'
           nullable: true
         profile_url:
           type: string
           example: /tutors/11111111-1111-4111-8111-111111111111
-
-    PolicyCitation:
-      type: object
-      description: Server audit metadata for grounded policy answers (not rendered as internal document names in customer chat UI).
-      additionalProperties: false
-      required: [id, title, source, section, effective_date, version, excerpt]
-      properties:
-        id:
-          type: string
-        title:
-          type: string
-        source:
-          type: string
-        section:
-          type: string
-        effective_date:
-          type: string
-        version:
-          type: string
-        excerpt:
-          type: string
-
-    LearnerStatusItem:
-      type: object
-      additionalProperties: false
-      required: [kind, id, title, status, summary, href]
-      properties:
-        kind:
-          type: string
-          enum: [tuition_request, engagement, support_ticket]
-        id:
-          type: string
-        title:
-          type: string
-        status:
-          type: string
-        summary:
-          type: string
-        href:
-          type: string
 
     AssistantHandoff:
       type: object
@@ -228,24 +184,32 @@ components:
         grade_level:
           type: string
           nullable: true
-        support_url:
+        applicant_groups:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ApplicantGroup'
+          default: []
+        teaching_area:
           type: string
           nullable: true
-        sign_in_required:
-          type: boolean
-          default: false
-        sign_in_url:
+        unsupported_prefill_criteria:
+          type: array
+          items:
+            type: string
+          default: []
+        support_url:
           type: string
           nullable: true
 
     AssistantChatResponse:
       type: object
       additionalProperties: false
-      required: [intent, status, reply, criteria, result_count, tutors, policy_citations, learner_items, handoff, tools_invoked]
+      required: [intent, status, reply, criteria, displayed_count, tutors, handoff, tools_invoked]
       properties:
         intent:
           type: string
-          enum: [tutor_search, policy_answer, learner_status_lookup, clarify, out_of_scope]
+          enum: [tutor_search, policy_answer, clarify, out_of_scope]
         status:
           type: string
           enum:
@@ -253,36 +217,23 @@ components:
             - clarify
             - no_results
             - policy_not_found
-            - validation_error
-            - blocked
             - out_of_scope
-            - auth_required
-            - role_forbidden
-            - service_unavailable
-            - rate_limited
         reply:
           type: string
         criteria:
           $ref: '#/components/schemas/AssistantContext'
-        result_count:
+        displayed_count:
           type: integer
           minimum: 0
+          maximum: 3
         unfiltered_preferences_note:
           type: string
           nullable: true
         tutors:
           type: array
-          maxItems: 2
+          maxItems: 3
           items:
             $ref: '#/components/schemas/TutorCard'
-        policy_citations:
-          type: array
-          items:
-            $ref: '#/components/schemas/PolicyCitation'
-        learner_items:
-          type: array
-          items:
-            $ref: '#/components/schemas/LearnerStatusItem'
         handoff:
           $ref: '#/components/schemas/AssistantHandoff'
         tools_invoked:
@@ -302,32 +253,3 @@ components:
         criteria:
           $ref: '#/components/schemas/AssistantContext'
           nullable: true
-
-    McpToolManifestItem:
-      type: object
-      additionalProperties: false
-      required: [name, zone, description, input_schema]
-      properties:
-        name:
-          type: string
-        zone:
-          type: string
-          enum: [public, learner_session]
-        description:
-          type: string
-        input_schema:
-          type: object
-          additionalProperties: true
-
-    McpToolManifestResponse:
-      type: object
-      additionalProperties: false
-      required: [role_scope, tools]
-      properties:
-        role_scope:
-          type: string
-          enum: [guest, learner, non_learner_restricted]
-        tools:
-          type: array
-          items:
-            $ref: '#/components/schemas/McpToolManifestItem'

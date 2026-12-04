@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildFilterHandoffUrl,
-  buildLoginHandoffUrl,
   formatAssistantApplicantGroup,
   formatAssistantGender,
+  formatUnsupportedPrefillNotice,
   getInitials,
   validateAssistantMessage,
   type AssistantTutorCard,
@@ -30,7 +30,7 @@ test("validateAssistantMessage rejects empty, 1-char, >500-char, and specific PI
   assert.equal(followUp.trimmed, "lớp 9");
 });
 
-test("post-migration tutor display dataset formats 4 required fields and caps at 2 tiles", () => {
+test("tutor display dataset formats 4 required fields and supports up to 3 tiles", () => {
   const dataset: AssistantTutorCard[] = [
     {
       profile_id: "11111111-1111-4111-8111-111111111111",
@@ -56,12 +56,21 @@ test("post-migration tutor display dataset formats 4 required fields and caps at
       applicant_group: "student",
       profile_url: "/tutors/33333333-3333-4333-8333-333333333333",
     },
+    {
+      profile_id: "44444444-4444-4444-8444-444444444444",
+      display_name: "Võ Thu Trang",
+      avatar_url: null,
+      gender: "female",
+      applicant_group: "student",
+      profile_url: "/tutors/44444444-4444-4444-8444-444444444444",
+    },
   ];
-  const visible = dataset.slice(0, 2);
-  assert.equal(visible.length, 2);
+  const visible = dataset.slice(0, 3);
+  assert.equal(visible.length, 3);
   assert.equal(getInitials(visible[1].display_name), "TH");
   assert.equal(formatAssistantGender(visible[0].gender), "Nam");
   assert.equal(formatAssistantApplicantGroup(visible[0].applicant_group), "Sinh viên");
+  assert.equal(formatAssistantGender(visible[2].gender), "Chưa cung cấp");
 });
 
 test("formatAssistantApplicantGroup and formatAssistantGender match Vietnamese labels", () => {
@@ -74,13 +83,22 @@ test("formatAssistantApplicantGroup and formatAssistantGender match Vietnamese l
   assert.equal(formatAssistantGender(null), "Chưa cung cấp");
 });
 
-test("buildFilterHandoffUrl and buildLoginHandoffUrl encode query params safely", () => {
+test("buildFilterHandoffUrl and formatUnsupportedPrefillNotice handle criteria transparently", () => {
   assert.equal(
     buildFilterHandoffUrl({ subject: "Toán", grade_level: "grade_9" }),
     "/tutors?subject=To%C3%A1n&grade_level=grade_9"
   );
-  assert.equal(buildLoginHandoffUrl("/tutors/abc"), "/sign-in?next=%2Ftutors%2Fabc");
-  assert.equal(buildLoginHandoffUrl("https://evil.example"), "/sign-in?next=%2F");
+  assert.equal(formatUnsupportedPrefillNotice({ subject: "Toán", grade_level: "grade_9" }), null);
+
+  const notice = formatUnsupportedPrefillNotice({
+    subject: "Toán",
+    grade_level: "grade_9",
+    applicant_groups: ["student"],
+    teaching_area: "Quận 5",
+  });
+  assert.ok(notice);
+  assert.match(notice, /Sinh viên/);
+  assert.match(notice, /Quận 5/);
 });
 
 test("createLatestRequestController aborts superseded requests", () => {

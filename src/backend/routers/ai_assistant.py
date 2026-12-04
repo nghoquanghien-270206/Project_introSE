@@ -1,4 +1,4 @@
-"""API endpoints for the Guest/Learner MCP AI Tutor Search & Policy Assistant (UC-24)."""
+"""API endpoint for the Guest/Learner AI Tutor Search & Policy Assistant (UC-24)."""
 
 from __future__ import annotations
 
@@ -13,9 +13,8 @@ from schemas.ai_assistant import (
     AssistantChatRequest,
     AssistantChatResponse,
     AssistantErrorResponse,
-    McpToolManifestResponse,
 )
-from services.ai_assistant import TOOL_REGISTRY, AssistantServiceError, handle_assistant_chat
+from services.ai_assistant import AssistantServiceError, handle_assistant_chat
 
 router = APIRouter(prefix="/api/ai", tags=["AI Assistant"])
 
@@ -37,17 +36,6 @@ async def get_optional_auth_context(
 OptionalAuth = Annotated[AuthContext | None, Depends(get_optional_auth_context)]
 
 
-@router.get("/assistant/tools", response_model=McpToolManifestResponse)
-async def list_assistant_tools(
-    response: Response,
-    auth: OptionalAuth,
-) -> McpToolManifestResponse:
-    """Return read-only MCP tool definitions permitted for the caller's session role."""
-    response.headers["Cache-Control"] = "private, no-store"
-    role_scope, tools = TOOL_REGISTRY.list_tools_for(auth)
-    return McpToolManifestResponse(role_scope=role_scope, tools=tools)  # type: ignore[arg-type]
-
-
 @router.post(
     "/assistant",
     response_model=AssistantChatResponse,
@@ -65,7 +53,7 @@ async def assistant_chat(
     response: Response,
     auth: OptionalAuth,
 ) -> AssistantChatResponse | JSONResponse:
-    """Process a natural-language Tutor Search, Policy Q&A, or Learner lookup turn."""
+    """Process a natural-language Tutor Search or Public Policy Q&A turn."""
     response.headers["Cache-Control"] = "private, no-store"
     supabase = getattr(request.app.state, "supabase", None)
     gemini_client = getattr(request.app.state, "gemini_client", None)

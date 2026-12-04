@@ -10,15 +10,14 @@ import { createLatestRequestController, isAbortError } from "@/lib/tutors/reques
 import { AssistantApiError, sendAssistantMessage } from "@/lib/ai/api";
 import {
   buildFilterHandoffUrl,
-  buildLoginHandoffUrl,
   formatAssistantApplicantGroup,
   formatAssistantGender,
+  formatUnsupportedPrefillNotice,
   getInitials,
   validateAssistantMessage,
   type AssistantContext,
   type AssistantHandoff,
   type AssistantTutorCard,
-  type LearnerStatusItem,
 } from "@/lib/ai/types";
 import "./assistant-motion.css";
 
@@ -28,12 +27,11 @@ interface ChatTranscriptMessage {
   text: string;
   tutors?: AssistantTutorCard[];
   unfilteredNote?: string | null;
-  learnerItems?: LearnerStatusItem[];
   handoff?: AssistantHandoff;
 }
 
 const QUICK_PROMPTS = [
-  { label: "Toán lớp 9", prompt: "Toán lớp 9" },
+  { label: "Tìm sinh viên dạy Toán lớp 9", prompt: "Tìm sinh viên dạy Toán lớp 9" },
   { label: "Tiếng Anh lớp 6", prompt: "Tiếng Anh lớp 6" },
   { label: "Phí môi giới áp dụng thế nào?", prompt: "Phí môi giới áp dụng thế nào?" },
 ];
@@ -41,7 +39,7 @@ const QUICK_PROMPTS = [
 const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Chào bạn! Bạn đang tìm gia sư cho môn học và khối lớp nào, hoặc cần hỏi chính sách gì?",
+  text: "Chào bạn! Bạn muốn gia sư là sinh viên, giáo viên hay cả hai? Bạn cần học môn nào, lớp mấy, hoặc muốn hỏi chính sách gì?",
 };
 
 const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
@@ -62,12 +60,24 @@ export function TutorSearchAssistantWidget() {
   const requestCtrlRef = useRef(createLatestRequestController());
   const logRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
   }, [messages, open, sending]);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      inputRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -83,12 +93,13 @@ export function TutorSearchAssistantWidget() {
     return () => ctrl.abort();
   }, []);
 
-  // Clarified Q2: hide floating launcher and panel completely in Tutor Mode and Admin pages
+  // Hide floating launcher and panel completely in Tutor Mode and Admin pages
   if (mode === "tutor" || pathname?.startsWith("/admin")) {
     return null;
   }
 
   const filterHandoffUrl = buildFilterHandoffUrl(context);
+  const prefillNotice = formatUnsupportedPrefillNotice(context);
 
   const submitQuery = async (rawText: string, { appendUser = true }: { appendUser?: boolean } = {}) => {
     const { trimmed, error } = validateAssistantMessage(rawText);
@@ -129,7 +140,6 @@ export function TutorSearchAssistantWidget() {
           text: res.reply,
           tutors: res.tutors,
           unfilteredNote: res.unfiltered_preferences_note,
-          learnerItems: res.learner_items,
           handoff: res.handoff,
         },
       ]);
@@ -141,7 +151,7 @@ export function TutorSearchAssistantWidget() {
         }
         setStatusError(err.message);
       } else {
-        setStatusError("Trợ lý tạm thời không phản hồi. Bạn có thể bấm Thử lại hoặc Dùng bộ lọc.");
+        setStatusError("Mình chưa xử lý được yêu cầu lúc này. Bạn thử lại sau một chút nhé, hoặc bấm Dùng bộ lọc để tiếp tục tìm gia sư.");
       }
       setLastFailedText(trimmed);
       setInput(trimmed);
@@ -166,12 +176,14 @@ export function TutorSearchAssistantWidget() {
     setInputError(null);
     setStatusError(null);
     setLastFailedText(null);
+    inputRef.current?.focus();
   };
 
   return (
     <>
       {!open && (
         <button
+          ref={launcherRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-controls="tutor-assistant-widget"
@@ -229,7 +241,7 @@ export function TutorSearchAssistantWidget() {
 
                 {msg.tutors && msg.tutors.length > 0 && (
                   <div className="mt-2.5 space-y-2">
-                    {msg.tutors.slice(0, 2).map((tutor) => (
+                    {msg.tutors.slice(0, 3).map((tutor) => (
                       <Link
                         key={tutor.profile_id}
                         href={tutor.profile_url}
@@ -254,37 +266,6 @@ export function TutorSearchAssistantWidget() {
                         </div>
                       </Link>
                     ))}
-                  </div>
-                )}
-
-                {msg.learnerItems && msg.learnerItems.length > 0 && (
-                  <div className="mt-2 space-y-1.5">
-                    {msg.learnerItems.map((item) => (
-                      <Link
-                        key={`${item.kind}-${item.id}`}
-                        href={item.href}
-                        onClick={() => setOpen(false)}
-                        className="block rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-2 text-[12px] hover:border-[var(--accent)]"
-                      >
-                        <span className="block font-bold text-[#304aa5] underline">{item.title}</span>
-                        <span className="text-[var(--muted)]">
-                          {item.status}
-                          {item.summary ? ` · ${item.summary}` : ""}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                {msg.handoff?.sign_in_required && (
-                  <div className="mt-2 pt-1">
-                    <Link
-                      href={buildLoginHandoffUrl(pathname)}
-                      onClick={() => setOpen(false)}
-                      className="inline-flex min-h-[36px] items-center rounded-lg bg-[#344ba7] px-3 py-1.5 text-[12px] font-bold text-white hover:bg-[#293b85]"
-                    >
-                      Đăng nhập
-                    </Link>
                   </div>
                 )}
 
@@ -338,7 +319,7 @@ export function TutorSearchAssistantWidget() {
                   if (inputError) setInputError(null);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     void submitQuery(input, { appendUser: true });
                   }
@@ -393,7 +374,13 @@ export function TutorSearchAssistantWidget() {
               </div>
             )}
 
-            <div className="flex items-center justify-between text-[12px]">
+            {prefillNotice && (
+              <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
+                {prefillNotice}
+              </p>
+            )}
+
+            <div className="flex items-center justify-between gap-2 text-[12px]">
               <Link
                 href={filterHandoffUrl}
                 onClick={() => setOpen(false)}
@@ -401,13 +388,25 @@ export function TutorSearchAssistantWidget() {
               >
                 Dùng bộ lọc
               </Link>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="font-bold text-[#304aa5] underline"
-              >
-                Bắt đầu lại
-              </button>
+              <div className="flex items-center gap-3">
+                {context.teaching_area && (
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void submitQuery("Bỏ lọc khu vực", { appendUser: true })}
+                    className="font-bold text-[#304aa5] underline disabled:opacity-50"
+                  >
+                    Bỏ lọc khu vực
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="font-bold text-[#304aa5] underline"
+                >
+                  Bắt đầu lại
+                </button>
+              </div>
             </div>
           </div>
         </section>

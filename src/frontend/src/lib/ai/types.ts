@@ -21,6 +21,8 @@ export interface AssistantContext {
   subject?: string | null;
   grade?: string | null;
   grade_level?: AssistantGradeLevel | null;
+  applicant_groups?: AssistantApplicantGroup[];
+  teaching_area?: string | null;
 }
 
 export interface AssistantChatRequest {
@@ -38,39 +40,20 @@ export interface AssistantTutorCard {
   profile_url: string;
 }
 
-export interface PolicyCitation {
-  id: string;
-  title: string;
-  source: string;
-  section: string;
-  effective_date: string;
-  version: string;
-  excerpt: string;
-}
-
-export interface LearnerStatusItem {
-  kind: "tuition_request" | "engagement" | "support_ticket";
-  id: string;
-  title: string;
-  status: string;
-  summary: string;
-  href: string;
-}
-
 export interface AssistantHandoff {
   filter_url?: string | null;
   subject?: string | null;
   grade?: string | null;
   grade_level?: string | null;
+  applicant_groups?: AssistantApplicantGroup[];
+  teaching_area?: string | null;
+  unsupported_prefill_criteria?: string[];
   support_url?: string | null;
-  sign_in_required: boolean;
-  sign_in_url?: string | null;
 }
 
 export type AssistantIntent =
   | "tutor_search"
   | "policy_answer"
-  | "learner_status_lookup"
   | "clarify"
   | "out_of_scope";
 
@@ -79,20 +62,16 @@ export type AssistantStatus =
   | "clarify"
   | "no_results"
   | "policy_not_found"
-  | "out_of_scope"
-  | "auth_required"
-  | "role_forbidden";
+  | "out_of_scope";
 
 export interface AssistantChatResponse {
   intent: AssistantIntent;
   status: AssistantStatus;
   reply: string;
   criteria: AssistantContext;
-  result_count: number;
+  displayed_count: number;
   unfiltered_preferences_note?: string | null;
   tutors: AssistantTutorCard[];
-  policy_citations: PolicyCitation[];
-  learner_items: LearnerStatusItem[];
   handoff: AssistantHandoff;
   tools_invoked: string[];
 }
@@ -122,32 +101,32 @@ export function validateAssistantMessage(raw: string): {
   if (trimmed.length < 2) {
     return {
       trimmed: null,
-      error: "Hãy nhập từ 2 đến 500 ký tự.",
+      error: "Bạn vui lòng nhập từ 2 đến 500 ký tự nhé.",
     };
   }
   if (trimmed.length > 500) {
     return {
       trimmed: null,
-      error: "Tin nhắn tối đa 500 ký tự. Vui lòng rút gọn nội dung cần hỏi.",
+      error: "Tin nhắn tối đa 500 ký tự. Bạn vui lòng rút gọn nội dung cần hỏi nhé.",
     };
   }
   const piiKind = hasPrivateIdentifier(trimmed);
   if (piiKind === "phone") {
     return {
       trimmed: null,
-      error: "Tin nhắn bị từ chối vì chứa số điện thoại cá nhân. Vui lòng xóa số điện thoại trước khi gửi.",
+      error: "Bạn vui lòng xóa số điện thoại cá nhân trước khi gửi tin nhắn cho mình nhé.",
     };
   }
   if (piiKind === "email") {
     return {
       trimmed: null,
-      error: "Tin nhắn bị từ chối vì chứa địa chỉ email cá nhân. Vui lòng xóa email trước khi gửi.",
+      error: "Bạn vui lòng xóa địa chỉ email cá nhân trước khi gửi tin nhắn cho mình nhé.",
     };
   }
   if (piiKind === "cccd") {
     return {
       trimmed: null,
-      error: "Tin nhắn bị từ chối vì chứa số CCCD 12 chữ số. Vui lòng xóa số CCCD trước khi gửi.",
+      error: "Bạn vui lòng xóa số CCCD 12 chữ số trước khi gửi tin nhắn cho mình nhé.",
     };
   }
   return { trimmed, error: null };
@@ -184,10 +163,23 @@ export function buildFilterHandoffUrl(criteria: AssistantContext | null | undefi
   return qs ? `/tutors?${qs}` : "/tutors";
 }
 
-export function buildLoginHandoffUrl(currentPath: string | null | undefined): string {
-  const safePath =
-    currentPath && currentPath.startsWith("/") && !currentPath.startsWith("//")
-      ? currentPath
-      : "/";
-  return `/sign-in?next=${encodeURIComponent(safePath)}`;
+export function formatUnsupportedPrefillNotice(
+  criteria: AssistantContext | null | undefined
+): string | null {
+  if (!criteria) return null;
+  const unsupported: string[] = [];
+  if (criteria.applicant_groups && criteria.applicant_groups.length > 0) {
+    const label =
+      criteria.applicant_groups.length === 2
+        ? "Sinh viên hoặc Giáo viên"
+        : criteria.applicant_groups[0] === "student"
+          ? "Sinh viên"
+          : "Giáo viên";
+    unsupported.push(`nhóm gia sư (${label})`);
+  }
+  if (criteria.teaching_area) {
+    unsupported.push(`khu vực (${criteria.teaching_area})`);
+  }
+  if (unsupported.length === 0) return null;
+  return `Dùng bộ lọc chỉ điền sẵn môn và lớp; sang trang danh sách bạn nhớ kiểm tra hoặc chọn thêm ${unsupported.join(" và ")} nhé.`;
 }

@@ -8,7 +8,7 @@ import unicodedata
 from collections import deque
 from threading import Lock
 
-from schemas.ai_assistant import GradeLevel
+from schemas.ai_assistant import ApplicantGroupValue, GradeLevel
 
 MIN_MESSAGE_LENGTH = 2
 MAX_MESSAGE_LENGTH = 500
@@ -90,10 +90,35 @@ SUBJECT_ALIASES: dict[str, str] = {
     "khoa hoc tu nhien": "Khoa học tự nhiên",
 }
 
+NAMED_AREAS: dict[str, str] = {
+    "binh thanh": "Bình Thạnh",
+    "phu nhuan": "Phú Nhuận",
+    "tan binh": "Tân Bình",
+    "tan phu": "Tân Phú",
+    "go vap": "Gò Vấp",
+    "binh tan": "Bình Tân",
+    "tp thu duc": "TP. Thủ Đức",
+    "thu duc": "TP. Thủ Đức",
+    "binh chanh": "Bình Chánh",
+    "nha be": "Nhà Bè",
+    "hoc mon": "Hóc Môn",
+    "cu chi": "Củ Chi",
+    "can gio": "Cần Giờ",
+}
+
+CLEAR_AREA_RE = re.compile(
+    r"\b(?:bo loc khu vuc|xoa loc khu vuc|khong gioi han khu vuc|khong loc khu vuc|moi khu vuc|khu vuc nao cung duoc)\b"
+)
+VAGUE_AREA_RE = re.compile(
+    r"\b(?:gan nha|gan day|khu vuc gan|quan nao do|trung tam thanh pho|noi thanh|ngoai thanh|khu vuc nao)\b"
+)
+NUMBERED_DISTRICT_RE = re.compile(r"\b(?:quan|district|q\.?)\s*(\d{1,2})\b")
+BARE_AREA_WORD_RE = re.compile(r"\b(?:quan|district|huyen|khu vuc)\b")
+
+# Note: Teaching area is a supported optional filter in UC-24 and is NEVER flagged here.
 UNFILTERED_PREF_RE = re.compile(
-    r"(buoi toi|buoi sang|buoi chieu|cuoi tuan|thu \d|chu nhat|"
-    r"quan \d+|binh thanh|thu duc|go vap|tan binh|ha noi|ho chi minh|tphcm|"
-    r"truc tuyen|online|truc tiep|offline|tai nha|ngan sach|gia re|duoi \d+|trieu|nghin|vnd)"
+    r"\b(?:buoi toi|buoi sang|buoi chieu|cuoi tuan|thu \d|chu nhat|"
+    r"truc tuyen|online|truc tiep|offline|tai nha|ngan sach|hoc phi|gia re|duoi \d+|trieu|nghin|vnd)\b"
 )
 
 GRADE_NUMBER_RE = re.compile(r"\b(?:lop|khoi|grade[_\s]*)\s*(1[0-2]|[1-9])\b")
@@ -108,9 +133,9 @@ def strip_accents(text: str) -> str:
 def validate_message_length(raw: str) -> tuple[str | None, str | None]:
     trimmed = raw.strip()
     if len(trimmed) < MIN_MESSAGE_LENGTH:
-        return None, "Vui lòng nhập ít nhất 2 ký tự (ví dụ: Toán lớp 9 hoặc hỏi về chính sách bảo hiểm)."
+        return None, "Bạn vui lòng nhập ít nhất 2 ký tự (ví dụ: Tìm sinh viên dạy Toán lớp 9 hoặc hỏi về chính sách bảo hiểm)."
     if len(trimmed) > MAX_MESSAGE_LENGTH:
-        return None, "Tin nhắn tối đa 500 ký tự. Vui lòng rút gọn nội dung cần hỏi."
+        return None, "Tin nhắn tối đa 500 ký tự. Bạn vui lòng rút gọn nội dung cần hỏi nhé."
     return trimmed, None
 
 
@@ -145,7 +170,6 @@ def normalize_subject(raw: str | None) -> str | None:
     for alias, canonical in sorted(SUBJECT_ALIASES.items(), key=lambda kv: -len(kv[0])):
         if re.search(rf"\b{re.escape(alias)}\b", cleaned):
             return canonical
-    # Preserve valid custom subjects (e.g., IELTS, Piano, Vẽ) outside the common list
     return trimmed
 
 
@@ -166,6 +190,116 @@ def normalize_grade(raw: str | None) -> tuple[str | None, GradeLevel | None]:
     if ascii_lower in ("khac", "other"):
         return "Khác", "other"
     return None, None
+
+
+def extract_applicant_groups_from_text(text: str) -> list[ApplicantGroupValue]:
+    """Extract explicit applicant-group selection from Vietnamese/English text."""
+    cleaned = strip_accents(text)
+    if re.search(r"\b(?:ca hai|ca 2|khong phan biet|loai nao cung duoc|nhom nao cung duoc|deu duoc)\b", cleaned):
+        return ["student", "professional"]
+    has_student = bool(re.search(r"\b(?:sinh vien|student)\b", cleaned))
+    has_teacher = bool(re.search(r"\b(?:giao vien|giang vien|professional|teacher)\b", cleaned))
+    if has_student and has_teacher:
+        if re.search(r"\b(?:va|hoac|hay|lan|deu)\b", cleaned):
+            return ["student", "professional"]
+        return []
+    if has_student:
+        return ["student"]
+    if has_teacher:
+        return ["professional"]
+    return []
+
+
+def normalize_applicant_groups(raw: list[str] | str | None) -> list[ApplicantGroupValue]:
+    """Normalize applicant group list into canonical ordered subset of ['student', 'professional']."""
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        return extract_applicant_groups_from_text(raw)
+    found: set[ApplicantGroupValue] = set()
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        cleaned = strip_accents(item.strip())
+        if cleaned in ("student", "sinh vien"):
+            found.add("student")
+        elif cleaned in ("professional", "giao vien", "giang vien", "teacher"):
+            found.add("professional")
+        elif cleaned in ("both", "ca hai", "ca 2"):
+            found.update(("student", "professional"))
+    ordered: list[ApplicantGroupValue] = []
+    if "student" in found:
+        ordered.append("student")
+    if "professional" in found:
+        ordered.append("professional")
+    return ordered
+
+
+def parse_teaching_area(
+    raw: str | None,
+    *,
+    from_user_text: bool = False,
+) -> tuple[str | None, bool, bool]:
+    """Parse teaching area into (normalized_area, clear_requested, is_ambiguous)."""
+    if not raw or not raw.strip():
+        return None, False, False
+
+    trimmed = re.sub(r"\s+", " ", raw.strip())[:80]
+    cleaned = strip_accents(trimmed).replace(".", " ")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    if CLEAR_AREA_RE.search(cleaned):
+        return None, True, False
+
+    if VAGUE_AREA_RE.search(cleaned):
+        return None, False, True
+
+    matched: list[str] = []
+    seen: set[str] = set()
+
+    for m in NUMBERED_DISTRICT_RE.finditer(strip_accents(trimmed)):
+        num = int(m.group(1))
+        if num < 1 or num > 12:
+            return None, False, True
+        label = f"Quận {num}"
+        if label not in seen:
+            seen.add(label)
+            matched.append(label)
+
+    for key in sorted(NAMED_AREAS, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(key)}\b", cleaned):
+            label = NAMED_AREAS[key]
+            if label not in seen:
+                seen.add(label)
+                matched.append(label)
+
+    if len(matched) > 1:
+        return None, False, True
+    if len(matched) == 1:
+        return matched[0], False, False
+
+    if from_user_text:
+        if BARE_AREA_WORD_RE.search(cleaned):
+            return None, False, True
+        return None, False, False
+
+    if cleaned in ("quan", "district", "huyen", "khu vuc", "area"):
+        return None, False, True
+    return trimmed, False, False
+
+
+def area_matches_list(target_area: str, teaching_areas: list[str]) -> bool:
+    """Match normalized target_area against public_tutors.teaching_areas."""
+    norm_target, _, _ = parse_teaching_area(target_area, from_user_text=False)
+    target_key = strip_accents(norm_target or target_area).replace(".", "")
+    for item in teaching_areas:
+        if not item:
+            continue
+        norm_item, _, _ = parse_teaching_area(item, from_user_text=False)
+        item_key = strip_accents(norm_item or item).replace(".", "")
+        if item_key == target_key:
+            return True
+    return False
 
 
 def grade_matches_levels(grade_level: str, approved_grade_levels: list[str]) -> bool:
@@ -207,6 +341,12 @@ def detect_unfiltered_preferences(text: str) -> bool:
     return bool(UNFILTERED_PREF_RE.search(strip_accents(text)))
 
 
+def strip_markdown_syntax(text: str) -> str:
+    """Remove raw Markdown emphasis/code markers for plain-text chat bubbles."""
+    cleaned = text.replace("**", "").replace("`", "")
+    return cleaned.strip()
+
+
 def sanitize_output_text(text: str) -> str:
     cleaned = HTML_TAG_RE.sub("", text)
     cleaned = EMAIL_RE.sub("[đã ẩn email]", cleaned)
@@ -214,7 +354,37 @@ def sanitize_output_text(text: str) -> str:
     cleaned = VN_PHONE_RE.sub("[đã ẩn số điện thoại]", cleaned)
     cleaned = JWT_RE.sub("[đã ẩn token]", cleaned)
     cleaned = AUTH_HEADER_RE.sub("[đã ẩn thông tin xác thực]", cleaned)
-    return cleaned.strip()
+    return strip_markdown_syntax(cleaned)
+
+
+INTERNAL_METADATA_LEAK_RE = re.compile(
+    r"(?i)(?:learner-public-policy-catalogue|"
+    r"\b[a-z0-9_-]+\.md\b|"
+    r"\bPA4-v\d+\b|"
+    r"Vision\s*§|"
+    r"M[uụ]c\s+5\.1\.|"
+    r"\beffective_from\b|"
+    r"\beffective_until\b|"
+    r"policy:(?:start|body|end)|"
+    r"\bsource\s*:)"
+)
+
+
+def verify_policy_synthesis_output(
+    answer: str,
+    *,
+    grounded: bool,
+    cannot_confirm: bool,
+) -> tuple[str | None, str | None]:
+    """Verify synthesized policy prose is grounded, non-empty, and free of internal metadata."""
+    if cannot_confirm or not grounded:
+        return None, "unconfirmed"
+    cleaned = sanitize_output_text(answer).strip()
+    if len(cleaned) < 10:
+        return None, "empty"
+    if INTERNAL_METADATA_LEAK_RE.search(cleaned):
+        return None, "metadata_leak"
+    return cleaned, None
 
 
 class AssistantRateLimiter:
