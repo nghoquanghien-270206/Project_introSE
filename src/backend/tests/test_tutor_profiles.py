@@ -1094,3 +1094,66 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(bad_supp.status_code, 422, bad_supp.text)
         self.assertEqual(bad_supp.json()["detail"]["code"], "CREDENTIAL_METADATA_MISMATCH")
         self.assertEqual(self.rpc_calls, [])
+
+    async def test_public_tutors_aliases_school_grade_and_privacy_isolation(self):
+        self._seed_verified_profile(tutor_mode=True)
+        self.profiles[0]["approved_gender"] = "prefer_not_to_say"
+
+        # Subject & area alias normalization ("Toán học" -> "Toán", "TP. Thủ Đức" -> variants) + school + grade_level=other + q
+        res = await self.local.get(
+            "/api/tutors",
+            params={
+                "subject": "Toán học",
+                "grade_level": "other",
+                "school": "KHTN%",
+                "teaching_area": "TP. Thủ Đức",
+                "q": "Nguyen",
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertEqual(body["limit"], 10)
+        self.assertEqual(len(body["items"]), 1)
+        item = body["items"][0]
+        self.assertEqual(item["profile_id"], str(PROFILE_ID))
+        self.assertEqual(item["approved_gender"], "prefer_not_to_say")
+        self.assertNotIn("hourly_rate_vnd", item)
+        self.assertNotIn("application_phone", item)
+        self.assertNotIn("application_email", item)
+
+        pg_req = [r for r in self.requests if r.url.path == "/rest/v1/public_tutors"][-1]
+        self.assertEqual(pg_req.url.params["limit"], "10")
+        self.assertEqual(pg_req.url.params["approved_subjects"], 'cs.{"Toán"}')
+        self.assertEqual(pg_req.url.params["approved_grade_levels"], "cs.{other}")
+        self.assertEqual(pg_req.url.params["approved_institution"], "ilike.*KHTN*")
+        self.assertIn('teaching_areas.cs.{"Thủ Đức"}', pg_req.url.params["and"])
+        self.assertIn('teaching_areas.cs.{"TP. Thủ Đức"}', pg_req.url.params["and"])
+        self.assertIn("display_name.ilike.*Nguyen*", pg_req.url.params["and"])
+
+        # teaching_area=Online maps to online teaching format; conflicting in_person returns empty cleanly
+        online_res = await self.local.get("/api/tutors", params={"teaching_area": "Online"})
+        self.assertEqual(online_res.status_code, 200)
+        pg_online = [r for r in self.requests if r.url.path == "/rest/v1/public_tutors"][-1]
+        self.assertEqual(pg_online.url.params["teaching_formats"], "cs.{online}")
+
+        conflict_res = await self.local.get(
+            "/api/tutors",
+            params={"teaching_area": "Online", "teaching_format": "in_person"},
+        )
+        self.assertEqual(conflict_res.status_code, 200)
+        self.assertEqual(conflict_res.json()["total"], 0)
+        self.assertEqual(conflict_res.json()["items"], [])
+
+        # Invalid grade enum rejected cleanly
+        bad_grade = await self.local.get("/api/tutors", params={"grade_level": "grade_99"})
+        self.assertEqual(bad_grade.status_code, 422)
+
+        # Public detail endpoint omits private & hourly_rate_vnd fields
+        detail_res = await self.local.get(f"/api/tutors/{PROFILE_ID}")
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        detail = detail_res.json()
+        self.assertEqual(detail["profile_id"], str(PROFILE_ID))
+        self.assertNotIn("hourly_rate_vnd", detail)
+        self.assertNotIn("application_phone", detail)
+        self.assertNotIn("application_email", detail)
+

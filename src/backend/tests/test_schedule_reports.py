@@ -154,9 +154,7 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(bad_dur.status_code, 422)
 
-        # FR-007: Overdue (> 24h) still PERMITS submission & notifies Learner without auto-cancellation!
-        self.paid_at = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
-        ok_res = await self.client.post(
+        missing_slots = await self.client.post(
             f"/api/bookings/engagements/{ENG_ID}/schedule-report",
             headers={"Authorization": "Bearer tok"},
             json={
@@ -166,8 +164,48 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
                 "first_trial_end_at": "2026-12-08T19:30:00+07:00",
             },
         )
+        self.assertEqual(missing_slots.status_code, 422)
+
+        # FR-007: Overdue (> 24h) still PERMITS submission & notifies Learner without auto-cancellation!
+        self.paid_at = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+        weekly_slots = [
+            {"weekday": "tuesday", "start_time": "18:00", "end_time": "19:30"},
+            {"weekday": "thursday", "start_time": "18:00", "end_time": "19:30"},
+            {"weekday": "saturday", "start_time": "09:00", "end_time": "10:30"},
+        ]
+        saved_slots = [{"day_of_week": slot["weekday"], **slot} for slot in weekly_slots]
+        off_grid = await self.client.post(
+            f"/api/bookings/engagements/{ENG_ID}/schedule-report",
+            headers={"Authorization": "Bearer tok"},
+            json={
+                "operation_id": "11111111-1111-4111-8111-111111111111",
+                "weekly_weekdays": ["tuesday", "thursday", "saturday"],
+                "weekly_slots": [{**weekly_slots[0], "start_time": "18:17"}, *weekly_slots[1:]],
+                "first_trial_start_at": "2026-12-08T18:00:00+07:00",
+                "first_trial_end_at": "2026-12-08T19:30:00+07:00",
+            },
+        )
+        self.assertEqual(off_grid.status_code, 422)
+        ok_res = await self.client.post(
+            f"/api/bookings/engagements/{ENG_ID}/schedule-report",
+            headers={"Authorization": "Bearer tok"},
+            json={
+                "operation_id": "11111111-1111-4111-8111-111111111111",
+                "weekly_weekdays": ["tuesday", "thursday", "saturday"],
+                "weekly_slots": weekly_slots,
+                "first_trial_start_at": "2026-12-08T18:00:00+07:00",
+                "first_trial_end_at": "2026-12-08T19:30:00+07:00",
+            },
+        )
         self.assertEqual(ok_res.status_code, 201)
         self.assertTrue(ok_res.json()["is_overdue"])
+        self.assertEqual(ok_res.json()["report"]["weekly_slots"], saved_slots)
+        context = await self.client.get(
+            f"/api/bookings/engagements/{ENG_ID}/schedule-report",
+            headers={"Authorization": "Bearer tok"},
+        )
+        self.assertEqual(context.status_code, 200)
+        self.assertEqual(context.json()["submitted_report"]["weekly_slots"], saved_slots)
         self.assertEqual(len(self.emails), 1)
         self.assertEqual(self.emails[0]["template_key"], "schedule_report_submitted")
 
@@ -194,6 +232,11 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
                     headers={"Authorization": "Bearer tok"},
                     json={"operation_id": "99999999-1111-4111-8111-111111111111",
                           "weekly_weekdays": ["tuesday", "thursday", "saturday"] if schedule_type == "flexible" else None,
+                          "weekly_slots": [
+                              {"weekday": "tuesday", "start_time": "18:00", "end_time": "19:30"},
+                              {"weekday": "thursday", "start_time": "18:00", "end_time": "19:30"},
+                              {"weekday": "saturday", "start_time": "09:00", "end_time": "10:30"},
+                          ] if schedule_type == "flexible" else None,
                           "first_trial_start_at": "2026-12-06T18:00:00+07:00",
                           "first_trial_end_at": "2026-12-06T19:30:00+07:00"},
                 )

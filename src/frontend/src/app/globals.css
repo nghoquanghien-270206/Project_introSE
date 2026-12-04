@@ -61,6 +61,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Hide Microsoft Edge native password reveal/clear icons so PasswordInput never renders duplicate eyes */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 /* Prototype Orbit Rings */
 .orbit-ring {
   position: absolute;

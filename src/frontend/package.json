@@ -6,7 +6,15 @@
     "dev": "next dev --turbo",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:unit": "node --import ./src/lib/tuition/__tests__/ts-resolve-register.mjs --test ./src/lib/tuition/__tests__/tuitionValidation.test.mts",
+    "test:components": "vitest run",
+    "test:prototype": "node ./scripts/verify-pa4-prototype.mjs",
+    "test:home-integration": "node ./scripts/verify-home-integration.mjs",
+    "test:history-proof": "node ./scripts/probe-wizard-history.mjs",
+    "test:wizard-navigation": "node ./scripts/verify-wizard-navigation.mjs",
+    "test:e2e": "node ./scripts/verify-tuition-m1-m3.mjs",
+    "test:e2e:m4": "node ./scripts/verify-tuition-m4.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -22,13 +30,19 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^22.9.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "autoprefixer": "^10.4.20",
+    "jsdom": "^31.0.1",
     "postcss": "^8.4.49",
     "playwright": "^1.52.0",
     "tailwindcss": "^3.4.15",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^5.1.2"
   }
 }

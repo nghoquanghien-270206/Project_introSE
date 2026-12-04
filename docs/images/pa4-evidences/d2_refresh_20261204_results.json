@@ -1,0 +1,130 @@
+{
+  "started": "2026-12-04T12:08:19.422Z",
+  "requests": [
+    {
+      "path": "/openapi.json",
+      "status": 200,
+      "path_count": 53,
+      "tuition_paths": []
+    },
+    {
+      "path": "/api/tutors?limit=1",
+      "status": 200,
+      "public_items": 1
+    },
+    {
+      "path": "/api/classes",
+      "status": 404
+    },
+    {
+      "path": "/api/requests/mine",
+      "status": 404
+    },
+    {
+      "path": "/api/applications/mine",
+      "status": 404
+    },
+    {
+      "method": "OPTIONS",
+      "origin": "https://tutorbridge-web-chi.vercel.app",
+      "status": 400,
+      "acao": "https://tutorbridge-web-chi.vercel.app",
+      "methods": "GET, PATCH, POST, OPTIONS"
+    },
+    {
+      "method": "OPTIONS",
+      "origin": "https://evil.example.com",
+      "status": 400,
+      "acao": null,
+      "methods": "GET, PATCH, POST, OPTIONS"
+    }
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "width": 1440,
+      "height": 900,
+      "actual_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 200,
+      "h1": [
+        "Đúng gia sưVững từng bước"
+      ],
+      "main_count": 1,
+      "overflow": false,
+      "page_errors": [],
+      "screenshot": "d2_refresh_20261204_home.png"
+    },
+    {
+      "path": "/tutors",
+      "width": 1440,
+      "height": 900,
+      "actual_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 200,
+      "h1": [
+        "Danh sách gia sư đã xác minh"
+      ],
+      "main_count": 2,
+      "overflow": false,
+      "page_errors": [],
+      "screenshot": "d2_refresh_20261204_tutors.png"
+    },
+    {
+      "path": "/tutors",
+      "width": 390,
+      "height": 844,
+      "actual_viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "h1": [
+        "Danh sách gia sư đã xác minh"
+      ],
+      "main_count": 2,
+      "overflow": false,
+      "page_errors": [],
+      "screenshot": "d2_refresh_20261204_tutors_mobile.png"
+    },
+    {
+      "path": "/tutors/128d01a0-0594-47f6-9fba-708f90c805e7",
+      "width": 1440,
+      "height": 900,
+      "actual_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 200,
+      "h1": [
+        "Gia sư Test 1 (PR84)"
+      ],
+      "main_count": 2,
+      "overflow": false,
+      "page_errors": [],
+      "screenshot": "d2_refresh_20261204_tutor_detail.png"
+    },
+    {
+      "path": "/classes",
+      "width": 1440,
+      "height": 900,
+      "actual_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": 404,
+      "h1": [
+        "404"
+      ],
+      "main_count": 1,
+      "overflow": false,
+      "page_errors": []
+    }
+  ],
+  "deployed_sha": "unverified",
+  "finished": "2026-12-04T12:08:37.905Z"
+}
