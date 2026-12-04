@@ -67,9 +67,10 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 |---|---|
 | Public | **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Only published fields are public. |
 | Learner | **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. |
-| Tutor | **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch học**, **Tin nhắn**, **Giao dịch**. Put **Hồ sơ gia sư** under **Tài khoản**. |
+| Tutor | **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Put **Hồ sơ gia sư** under **Tài khoản**. |
 | Admin | **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions. |
 
+- Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens (such as Tutor Profile) that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học**.
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.
 - The shared navigation configuration owns labels, destinations, visibility and active-state matching. Features must reuse it rather than copy a header or invent another path for the same screen.
 - Mark the active link visually and with `aria-current="page"` by its actual destination, not a shared page renderer or a loosely matched URL. Account settings and verification status are separate destinations from public Tutor profiles and Learner requests; leave unrelated main navigation unselected. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
@@ -132,6 +133,8 @@ Define the values once as shared CSS tokens in `src/frontend/src/app/globals.css
 | `--shadow-panel` | `0 2px 8px #1d29430d` | Raised panel |
 | `--shadow-overlay` | `0 12px 32px #1d294326` | Menus and dialogs |
 | `--focus-ring` | `0 0 0 3px #214aa559` | Visible keyboard focus; retain a contrasting outline |
+| `--motion-fast` / `--motion-base` / `--motion-slow` | `150ms` / `200ms` / `280ms` | Micro-interaction durations (hover/press, enter/exit, progress transitions) |
+| `--ease-standard` | `cubic-bezier(0.22, 1, 0.36, 1)` | Shared deceleration easing curve for subtle UI motion |
 
 Color alone must not encode status. Use text and, where useful, an icon. Verify contrast for each actual foreground/background pairing, including disabled and warning variants.
 
@@ -257,7 +260,7 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 | Ready | Current recorded data and authorized actions. |
 | Loading | Stable page structure plus an indicator in the affected area, such as **Đang tải hồ sơ…**. Do not show a sample record as the user's real record. |
 | Submitting | Context-specific **Đang gửi…** or **Đang lưu…** and duplicate-action protection. |
-| Empty | Name the missing object, such as **Bạn chưa gửi hồ sơ gia sư** or **Bạn chưa có lịch học**; offer an authorized next action. Do not use **Bạn chưa có yêu cầu nào** for every module. |
+| Empty | Name the missing object, such as **Bạn chưa gửi hồ sơ gia sư**, **Bạn chưa có lịch học** (Learner) or **Bạn chưa có lịch dạy** (Tutor); offer an authorized next action. Do not use **Bạn chưa có yêu cầu nào** for every module. |
 | No matching results | Keep filters visible and offer individual removal or clear-all. |
 | Validation error | A specific correction next to the field; summary/focus behavior as described above. |
 | Outcome unknown | Connection loss after sending does not prove failure. Show **Chưa xác định được kết quả gửi**, preserve safe input and the operation reference, and offer **Kiểm tra trạng thái** before another submission. Do not label this as failed or successful without evidence. |
@@ -328,7 +331,25 @@ Use the existing frontend's **Yêu cầu đăng nhập** modal interaction as th
 
 ![Component reference: Bị từ chối and Cần bổ sung have distinct labels and semantic variants; no additional Tutor workflow is defined.](../images/shared-ui-ux/29-status-labels.png)
 
-## 12. Shared Ownership and Merge Review
+## 12. Micro-Animations and Reduced Motion
+
+Micro-animations provide subtle state feedback and spatial continuity without slowing down tasks or introducing decorative distraction. Every feature must follow these shared motion rules and tokens (section 5):
+
+| Interaction | Properties | Duration & easing | Guidance |
+|---|---|---|---|
+| Hover / focus-visible on buttons, nav links, segmented controls | `background-color`, `border-color`, `color`, `box-shadow` | `var(--motion-fast)` (`150ms`) `ease` | Crisp color/border feedback; never resize controls or shift neighbors. |
+| Button press feedback (`:active:not(:disabled)`) | `transform: scale(0.98)` | `120ms`–`150ms` `var(--ease-standard)` | Subtle tactile acknowledgement; disabled and busy buttons do not scale. |
+| Interactive card hover (listing/clickable cards) | `transform: translateY(-2px)`, `box-shadow`, `border-color` | `var(--motion-base)` (`200ms`) `var(--ease-standard)` | Apply only to clickable/interactive cards, not static containers or modal panels. |
+| View, multi-step form, or list item entrance | `opacity`, `transform: translateY(6px..8px)` | `var(--motion-base)` (`180ms`–`210ms`) `var(--ease-standard)` | Enter immediately without blocking input, focus management, or navigation. |
+| Dialog, dropdown, and toast entrance | `opacity`, subtle `transform` (`scale(0.98)` / `translateY(4px)`) | `var(--motion-fast)`–`var(--motion-base)` (`150ms`–`200ms`) | Never delay `Escape` dismissal, backdrop removal, or focus restoration. |
+| Progress bar fill & loading states | `transform: scaleX(...)` (`--motion-slow` `280ms`); `spin` (`800ms linear infinite`); skeleton shimmer (`1.4s`–`1.8s ease-in-out infinite`) | Shared tokens | Keep loading button width/height fixed (section 6); avoid jarring flashes. |
+
+- **GPU-composited properties only:** Animate only `transform`, `opacity`, color/border/shadow transitions, and skeleton `background-position`. Do not animate layout-triggering properties (`width`, `height`, `top`, `left`, `margin`, `padding`) or cause reflow during interaction.
+- **No stacking-context traps:** Never leave a persistent `transform`, `filter`, or `backdrop-filter` on `<main>`, outer layout wrappers, or ancestor containers of fixed overlays; modals and toasts must remain in the root portal (section 8).
+- **Mandatory `prefers-reduced-motion` support:** Wrap all animations and transitions with `@media (prefers-reduced-motion: reduce)` so keyframe animations are disabled (`animation: none !important`), transitions are removed (`transition: none !important`), hover/press transforms reset to `none`, and smooth scrolling falls back to `scroll-behavior: auto !important`.
+- **Restraint and accessibility:** Keep functional UI transitions at or below `300ms`. Do not add infinite decorative bounces/pulses to static buttons or headings, and never rely on motion alone to convey errors, status changes, or required actions.
+
+## 13. Shared Ownership and Merge Review
 
 - Nguyễn Trần Trọng Nhân maintains the shared UI/UX contract; the reviewer named above reviews changes to it. Shared component/layout changes must be described and reviewed with their affected screens, rather than hidden inside an unrelated feature change.
 - Keep this document, shared tokens, component contracts and approved shared prototypes aligned. When an existing implementation differs, record and migrate it explicitly; its current behavior is not automatically a new standard. Resolve a contradiction before introducing a feature-specific override.

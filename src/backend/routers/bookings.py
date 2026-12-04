@@ -259,6 +259,7 @@ async def submit_schedule_report(
                 raise HTTPException(422, "Thời lượng mỗi buổi hàng tuần phải khớp thời lượng lớp đã thỏa thuận.")
         weekly_slots = [
             {
+                "day_of_week": slot.weekday,
                 "weekday": slot.weekday,
                 "start_time": slot.start_time.strftime("%H:%M"),
                 "end_time": slot.end_time.strftime("%H:%M"),

@@ -1,6 +1,8 @@
 # UC-25 — AI Tutor CV Image Specification
 
-**Author / Editor:** Nguyễn Thúy Hiền · **Implementation owner:** Nguyễn Nhân
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
+
+**Implementation owner:** Nguyễn Nhân
 
 Aligned with the [Vision Document](../requirements/vision_document.md) and [Use-Case Model](use_case_model.md).
 
