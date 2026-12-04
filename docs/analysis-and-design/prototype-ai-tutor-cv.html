@@ -111,7 +111,6 @@
           <button class="button" id="previous-cv" type="button" disabled>← Xem bản trước</button>
           <button class="button" id="next-cv" type="button" disabled>Xem bản sau →</button>
           <button class="button primary" id="download" type="button" disabled>Tải ảnh CV (PNG)</button>
-          <button class="button" id="discard" type="button" disabled>Ẩn bản xem trước</button>
         </div>
       </section>
     </div>
@@ -140,7 +139,6 @@
       $('previous-cv').disabled = index === 0;
       $('next-cv').disabled = index === generatedImages.length - 1;
       $('download').disabled = false;
-      $('discard').disabled = false;
       $('draft-badge').textContent = 'Ảnh CV đã sẵn sàng';
     }
 
@@ -282,13 +280,7 @@
       $('draft-badge').textContent = 'Đã tải ảnh CV';
       message($('draft-status'), `Đã tải ảnh CV bản ${currentImageIndex + 1} về máy.`, 'success');
     });
-    $('discard').addEventListener('click', () => {
-      $('image-wrap').hidden = true;
-      $('empty').hidden = false;
-      $('empty').textContent = 'Ảnh CV đã được lưu. Bạn vẫn có thể tải bản đang chọn bên dưới.';
-      $('discard').disabled = true;
-      message($('draft-status'), 'Tải lại ảnh CV không dùng thêm lượt tạo.', 'info');
-    });
+
 
     function setRoleMode(isTutor) {
       $('tutor-mode').setAttribute('aria-pressed', String(isTutor));
