@@ -5,7 +5,7 @@
 > **Task ID:** `C2` (C4 Level 3 component input for Tuition)<br/>
 > **Updated:** 04/12/2026<br/>
 > **Source Scope:** Integrated Tuition Request, Class Board, and non-rate Tutor Search implementation on `main`, aligned with `src/specs/003-tuition-requests` and 13 SQL migrations through `20261202150000_harden_tuition_schedule_and_unit_rules.sql`. Merging into `main` and passing local tests do not verify staging deployment or live authenticated flows.<br/>
-> **Ownership:** Anh Võ owns `UC-12`–`UC-16` search extensions, tuition requests, applications, and candidate selection. Trọng Nhân owns Tutor onboarding, profile verification, and `UC-11` teaching calendar. Thúy Hiền owns `UC-17a` schedule reporting, fee settlement, insurance, and `UC-25` AI CV generation.
+> **Ownership:** Quang Hiển owns Authentication and shared shell/layout (`UC-01`–`UC-06`, `UC-26`). Anh Võ owns `UC-12`–`UC-16` search extensions, tuition requests, applications, and candidate selection. Trọng Nhân owns Tutor onboarding, profile verification, and `UC-11` teaching calendar. Thúy Hiền owns `UC-17a` schedule reporting, fee settlement, insurance, and `UC-25` AI CV generation.
 
 ---
 
@@ -13,7 +13,7 @@
 
 At C4 Level 2, the **Tuition Request & Tutor Search** module spans three runtime containers without introducing any separate infrastructure node:
 
-1. **Web Frontend Container (`Next.js 15` App Router — `src/frontend`):** Serves public Tuition routes (`/classes`, `/classes/[id]`), inherited Tutor routes (`/tutors`, `/tutors/[id]`) with Tuition search/UI extensions, and authenticated workspace routes (`/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`). Reuses navigation (`Header.tsx`, `navigation.ts`), authentication (`AuthContext`, `PrivateArea`, `lib/supabase.ts`), and shared UI primitives (`Dialog`, `AvatarImage`, `ErrorSummary`, `globals.css` tokens / `shared-button`).
+1. **Web Frontend Container (`Next.js 15` App Router — `src/frontend`):** Serves public Tuition routes (`/classes`, `/classes/[id]`), inherited Tutor routes (`/tutors`, `/tutors/[id]`) with Tuition search/UI extensions, and authenticated workspace routes (`/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`). Reuses navigation (`Header.tsx`, `navigation.ts`), authentication (`AuthContext`, `PrivateArea`, `SignInRequired`, `lib/supabase.ts`), and shared UI primitives (`Dialog`, `AvatarImage`, `globals.css` tokens / `shared-button`).
 2. **Backend API Container (`FastAPI` — `src/backend`):** `main.py` configures `CORSMiddleware` (`GET, PATCH, POST, DELETE, OPTIONS`), manages `httpx.AsyncClient` (`app.state.supabase`), and mounts the three Tuition routers (`tuition_requests.py`, `classes.py`, `applications.py`) alongside the inherited `tutor_profiles.py` router (owned by Nhân; Tuition extends `GET /api/tutors` and `list_public_tutors`/`get_public_tutor_detail`). Tuition uses shared guards from `dependencies/auth.py` (**`LearnerAccount`**, **`VerifiedTutorAccount`**, **`Authenticated`**) and its own **`services/supabase_proxy.py`** (`auth_headers`, `raise_for_supabase_error`, no `service_role`). These are distinct from Tutor's `services/tutor_credentials.py` and Bookings/Insurance's `services/supabase_client.py` / `services/privileged_supabase.py`.
 3. **Database & Auth Container (`Supabase PostgreSQL / PostgREST / GoTrue`):** Enforces ownership through RLS and four atomic Tuition `SECURITY DEFINER` RPCs (`publish_tuition_request`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`), supplies public Tutor/Auth views (`public_tutors`, `public_tutor_identities`), and exposes downstream state from Hiền's module (`class_engagements`, `get_released_engagement_contact`).
 
@@ -34,8 +34,8 @@ flowchart TB
         subgraph Shell["Shared Navigation, Auth & UI"]
             HDR["Header.tsx & navigation.ts<br/>(/tutors, /classes, /tutors/schedule, role nav)"]
             AUTH_CTX["context/AuthContext.tsx & lib/supabase.ts<br/>(Session JWT, profile, role mode)"]
-            AUTH_GUARD["components/auth/PrivateArea.tsx<br/>(Route & active_role guard)"]
-            UI_SHARED["components/ui/*<br/>Dialog, AvatarImage, ErrorSummary,<br/>app/globals.css shared-button"]
+            AUTH_GUARD["components/auth/PrivateArea.tsx &<br/>SignInRequired.tsx<br/>(Route, sign-in & active_role guards)"]
+            UI_SHARED["components/ui/*<br/>Dialog, AvatarImage,<br/>app/globals.css shared-button"]
         end
 
         subgraph Routes["App Router Pages (src/app)"]
@@ -50,9 +50,9 @@ flowchart TB
             COMP_TUTOR["PublicTutorDirectory.tsx &<br/>PublicTutorDetail.tsx & StatusBadge.tsx<br/>(Inherited base + Tuition filters/URL/scroll/return context)"]
         end
 
-        subgraph TuitionViews["Tuition Feature UI (src/components/{requests,classes,applications})"]
+        subgraph TuitionViews["Tuition Feature UI (src/components/{home,requests,classes,applications})"]
             COMP_HOME["HomeMarketplace.tsx<br/>(Bounded public previews, Trust Bar,<br/>protected entry via SignInRequired)"]
-            COMP_WIZ["TuitionRequestWizard.tsx<br/>(3-step UC-14 wizard, fixed/flexible<br/>schedule, ErrorSummary focus, idempotent key)"]
+            COMP_WIZ["TuitionRequestWizard.tsx<br/>(3-step UC-14 wizard, fixed/flexible<br/>schedule, inline focusable error summary, idempotent key)"]
             COMP_MYREQ["MyRequestsList.tsx<br/>(Owned requests, close dialog,<br/>/bookings reopen link)"]
             COMP_QUEUE["CandidateQueueView.tsx<br/>(UC-16 queue, reserves, select dialog,<br/>from=applications back to /tutors/id, /bookings link)"]
             COMP_BOARD["PublicClassBoard.tsx &<br/>PublicClassDetail.tsx<br/>(UC-15 class search/filter & Tutor apply)"]
@@ -61,7 +61,7 @@ flowchart TB
 
         subgraph Clients["Domain Helpers & API Clients"]
             LEAVE_GUARD["useWizardLeaveGuard.ts + wizardLeaveGuard.ts<br/>(In-memory draft leave confirmation;<br/>Navigation API recovery / warning fallback)"]
-            LIB_TUITION["lib/tuition/{api,constants,formatters}.ts<br/>(TuitionApiError, normalizeSubject/Area,<br/>4-week estimate, leak checks, fetch client)"]
+            LIB_TUITION["lib/tuition/{api,constants,formatters}.ts<br/>(TuitionApiError, normalizeSubject/Area,<br/>4-week estimate, schedule/unit helpers, fetch client)"]
             LIB_TUTORS["lib/tutors/{api,types,requestRace}.ts<br/>(listPublicTutors, getPublicTutorDetail,<br/>AbortController race guard)"]
         end
 
@@ -84,7 +84,7 @@ flowchart TB
     RT_REQ --> COMP_WIZ & COMP_MYREQ & COMP_QUEUE
     RT_APP --> COMP_APPS
 
-    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_APPS --> AUTH_GUARD
+    COMP_HOME & COMP_BOARD & COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_APPS --> AUTH_GUARD
     COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_BOARD & COMP_APPS --> AUTH_CTX
     COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_BOARD & COMP_APPS --> UI_SHARED
     COMP_TUTOR --> UI_SHARED
@@ -105,11 +105,11 @@ flowchart TB
 | Component | Source File(s) | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
 | **Shared Navigation Shell** | `components/navigation/Header.tsx`, `navigation.ts` | Shared + Tuition nav wiring | Routes Guest/Learner `Find Tutors` → `/tutors` and `Class Board` → `/classes`, preserves Tutor `Teaching Calendar` → `/tutors/schedule` (`UC-11`), and computes `isNavItemActive` for `aria-current="page"`. |
-| **Shared Auth & UI Primitives** | `context/AuthContext.tsx`, `lib/supabase.ts`, `components/auth/PrivateArea.tsx`, `components/ui/{Dialog,AvatarImage,ErrorSummary}.tsx` | Shared (`main`) | `PrivateArea` enforces sign-in & active role guard across `/requests*` and `/applications`; `Dialog` backs close/apply/withdraw/select confirmations; `AvatarImage` renders verified tutor photos; `ErrorSummary` links jump & focus invalid fields in `TuitionRequestWizard`. |
+| **Shared Auth & UI Primitives** | `context/AuthContext.tsx`, `lib/supabase.ts`, `components/auth/{PrivateArea,SignInRequired}.tsx`, `components/ui/{Dialog,AvatarImage}.tsx` | Shared (`main`) | `PrivateArea` enforces sign-in and active role guards across `/requests*` and `/applications`; `SignInRequired` guards protected entry points from `HomeMarketplace` and `PublicClassDetail`; `Dialog` backs close/apply/withdraw/select confirmations; `AvatarImage` renders verified tutor photos. |
 | **Tutor App Router & Search UI** | `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `components/tutors/{PublicTutorDirectory,PublicTutorDetail,StatusBadge}.tsx` | Base: Nhân; Extended: Tuition | Removes nested `<main>` (keeping root `layout.tsx` `<main>`). Extends directory with `q`, `subject`, `grade`, `gender`, `school`, `area`, `format` filters, `10`/page pagination, URL/scroll restoration, `latestFiltersRef` race protection, neutral gender & non-synthesized review states, and `from=applications&requestId=...` queue return context. |
 | **Homepage Marketplace** | `app/page.tsx`, `components/home/HomeMarketplace.tsx` | Võ | Loads up to three public Tutor and class previews independently of auth resolution, with loading, error, retry, and empty states. Links real public IDs to profile and class detail pages, displays four static Trust Bar commitments, and preserves `/tutor/profile` or `/requests/new` redirects on protected entry points without local demo publishing or in-app trial booking. |
 | **Wizard Leave Guard** | `lib/tuition/useWizardLeaveGuard.ts`, `lib/tuition/wizardLeaveGuard.ts` | Võ | Protects unsaved in-memory drafts during same-tab navigation and browser history changes: cancelling retains form data and focus, while confirming allows a single exit. When the browser lacks Navigation API support, the form stays editable with a status notice and standard link/`beforeunload` protection. |
-| **TuitionRequestWizard** | `app/requests/new/page.tsx`, `components/requests/TuitionRequestWizard.tsx` | Võ | `UC-14` 3-step Learner wizard supporting `fixed` slots matching `session_minutes` and `flexible` availability windows, client and server contact-leak checks, 4-week tuition estimates (`price_unit = "session"`), `publication_key` idempotent recovery, and `ErrorSummary` field focus. |
+| **TuitionRequestWizard** | `app/requests/new/page.tsx`, `components/requests/TuitionRequestWizard.tsx` | Võ | `UC-14` 3-step Learner wizard supporting `fixed` slots matching `session_minutes` and `flexible` availability windows, public/private address separation, 4-week tuition estimates (`price_unit = "session"`), `publication_key` idempotent recovery, and an inline focusable error summary (`errorSummaryRef`). |
 | **MyRequestsList** | `app/requests/page.tsx`, `components/requests/MyRequestsList.tsx` | Võ | Lists Learner-owned requests, triggers closure via `Dialog` (`PATCH /api/requests/{id}/close`), and links eligible post-match reopen cases to Hiền's `/bookings`. |
 | **CandidateQueueView** | `app/requests/[id]/applications/page.tsx`, `components/requests/CandidateQueueView.tsx` | Võ | `UC-16` owner candidate queue showing selected and `pending` reserve applicants, links applicant profiles via `/tutors/[id]?from=applications&requestId=...`, confirms selection (`POST /api/requests/{id}/select`), displays released contacts returned by the Insurance RPC, and links to `/bookings` (`UC-17a`). |
 | **PublicClassBoard & PublicClassDetail** | `app/classes/page.tsx`, `app/classes/[id]/page.tsx`, `components/classes/{PublicClassBoard,PublicClassDetail}.tsx` | Võ | `UC-15` public board (`/classes`) and class detail (`/classes/[id]`) with privacy filtering, viewer eligibility evaluation (`GET /api/classes/{id}/viewer-state`), and verified Tutor apply dialog (`POST /api/classes/{id}/apply`). |
@@ -195,7 +195,7 @@ flowchart TB
 | Component | Source File | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
 | **FastAPI App & Auth Guards** | `main.py`, `dependencies/auth.py` | Shared (`main`) | Initializes shared `app.state.supabase` (`SUPABASE_URL` + publishable/anon key), enables `DELETE` in CORS, and resolves typed guards from caller Bearer JWT: **`LearnerAccount`** (`require_learner_context`: `active_role == 'learner'`), **`VerifiedTutorAccount`** (`require_verified_tutor_context`: `is_tutor=true`, `active_role='tutor'`, verified `tutor_profiles`), and **`Authenticated`** (`get_auth_context`, setting `Cache-Control: private, no-store`). |
-| **Tuition Supabase Proxy & Validation** | `services/supabase_proxy.py`, `services/tuition_validation.py` | Võ | `supabase_proxy.py` provides **`auth_headers()`** (User Bearer JWT, zero `service_role`) and **`raise_for_supabase_error()`** (`SUPABASE_ERROR_MAP` mapping PostgREST/RPC errors cleanly to HTTP `401`/`403`/`404`/`409`/`422`/`503`). `tuition_validation.py` validates `fixed`/`flexible` duration parity, leak checks, and 4-week estimates. Distinct from Tutor's `services/tutor_credentials.py` and Insurance's `services/supabase_client.py` + `services/privileged_supabase.py`. |
+| **Tuition Supabase Proxy & Validation** | `services/supabase_proxy.py`, `services/tuition_validation.py` | Võ | `supabase_proxy.py` provides **`auth_headers()`** (User Bearer JWT, zero `service_role`) and **`raise_for_supabase_error()`** (`SUPABASE_ERROR_MAP` mapping PostgREST/RPC errors cleanly to HTTP `401`/`403`/`404`/`409`/`422`/`503`). `tuition_validation.py` validates `fixed`/`flexible` schedule and unit rules, public/private address separation, and 4-week estimates. Distinct from Tutor's `services/tutor_credentials.py` and Insurance's `services/supabase_client.py` + `services/privileged_supabase.py`. |
 | **Tuition Requests Router & Services** | `routers/tuition_requests.py`, `services/tuition_requests.py`, `services/candidate_queue.py`, `schemas/{tuition_requests,candidate_queue,tuition_common}.py` | Võ | Injects **`LearnerAccount`** on all endpoints for `UC-14` (`POST /api/requests`, `GET /mine`, `GET /by-publication/{key}`, `PATCH /{id}/close`) and `UC-16` (`GET /{id}/applications`, `POST /{id}/select`). Calls `supabase_proxy.py` and joins `public_tutors`, `public_tutor_identities`, `class_engagements`, and `get_released_engagement_contact` without leaking private Tutor credentials or un-released contacts. |
 | **Classes & Apply Router & Service** | `routers/classes.py`, `services/classes.py`, `schemas/classes.py` | Võ | Handles `UC-15` public board (`GET /api/classes`, `GET /api/classes/{id}`), eligibility precheck (`GET /{id}/viewer-state` using **`Authenticated`**), and application submission (`POST /{id}/apply` using **`VerifiedTutorAccount`**, matching `proposed_rate_unit` to class `price_unit`) via `supabase_proxy.py`. |
 | **Applications Router & Service** | `routers/applications.py`, `services/applications.py`, `schemas/applications.py` | Võ | Injects **`Authenticated`** + service-level `require_tutor_mode` (`is_tutor` & `active_role == 'tutor'`) and sets `private, no-store` for `GET /api/applications/mine` (hydrating `class_engagements` read-only) and `DELETE /api/applications/{id}` (`withdraw_tuition_application`) via `supabase_proxy.py`. |
@@ -208,11 +208,11 @@ flowchart TB
 | Database Object | Type | Ownership & Migration Baseline | Purpose in Tuition Module |
 | :--- | :---: | :--- | :--- |
 | `public.public_tutors`, `public.public_tutor_identities` | Security-Barrier Views | Tutor / Auth (`20261116090000`, `20261129100000`, `20261130100000`) | Supplies approved public tutor directory cards, profile details (with `approved_gender` and deprecated/omitted desired rate per `main`), and candidate names/avatars. |
-| `public.tuition_requests`, `public.tuition_request_private_details`, `public.availability_slots` | RLS Tables | Tuition (`20261126091000`, `20261128090000`) | Stores public class request metadata (`needs_spec_review = false` gate), owner-only `full_address`, and Learner official `fixed`/`flexible` schedule slots. |
-| `public.class_applications` | RLS Table | Tuition (`20261126091000`, `20261129110000`) | Stores one application per `(request_id, tutor_id)`, enforces partial unique `applications_one_active_candidate`, and links cleanly to Insurance `class_engagements`. |
+| `public.tuition_requests`, `public.tuition_request_private_details`, `public.availability_slots` | RLS Tables | Tuition (`20261126091000`, `20261128090000`, `20261202150000`) | Stores public class request metadata (`needs_spec_review = false` gate), owner-only `full_address`, and Learner official `fixed`/`flexible` schedule slots. |
+| `public.class_applications` | RLS Table | Tuition (`20261126091000`, `20261129110000`, `20261202150000`) | Stores one application per `(request_id, tutor_id)`, enforces partial unique `applications_one_active_candidate`, and links cleanly to Insurance `class_engagements`. |
 | `public.tuition_request_events` | Outbox Table | Tuition (`20261126091000`) | Records domain events (`tuition_request_published`, `candidate_selected`, etc.) for `X5` email notifications (`email_notifications` deduplication). |
 | `public.tutor_profiles`, `public.class_engagements`, `get_released_engagement_contact()` | External Tables / RPC | Tutor (`Nhân`) & Insurance (`Hiền`) | Read-only checks for Tutor verification eligibility (`classes.py`), engagement status hydration (`applications.py`, `candidate_queue.py`), and post-settlement contact release (`candidate_queue.py`). |
-| `publish_tuition_request()`, `select_tuition_candidate()`, `withdraw_tuition_application()`, `close_tuition_request()` | `SECURITY DEFINER` RPCs | Tuition (`20261126091000`, `20261129110000`) | Executes atomic request publishing (`publication_key` idempotency), candidate selection + conflict validation (`guard_tuition_application`), withdrawal, and recruitment closure with caller JWT context. |
+| `publish_tuition_request()`, `select_tuition_candidate()`, `withdraw_tuition_application()`, `close_tuition_request()` | `SECURITY DEFINER` RPCs | Tuition (`20261126091000`, `20261129110000`, `20261202150000`) | Executes atomic request publishing (`publication_key` idempotency), candidate selection + conflict validation (`guard_tuition_application`), withdrawal, and recruitment closure with caller JWT context. |
 
 ---
 
