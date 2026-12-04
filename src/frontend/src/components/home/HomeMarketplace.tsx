@@ -3,104 +3,331 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, GraduationCap, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Clock,
+  GraduationCap,
+  MapPin,
+  Search,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
+import { AvatarImage } from "@/components/ui/AvatarImage";
 import { useAuth } from "@/context/AuthContext";
 import { listPublicTutors } from "@/lib/tutors/api";
-import type { PublicTutorSummary } from "@/lib/tutors/types";
+import { GRADE_LEVEL_OPTIONS, type PublicTutorSummary } from "@/lib/tutors/types";
 import { fetchPublicClasses } from "@/lib/tuition/api";
 import { GRADE_LABEL_BY_VALUE, type PublicClassSummary } from "@/lib/tuition/constants";
-import { formatDurationMinutes, formatPublicClassLocation, formatTuitionRate, formatVnd, FOUR_WEEK_ESTIMATE_DISCLAIMER } from "@/lib/tuition/formatters";
+import {
+  formatDurationMinutes,
+  formatPublicClassLocation,
+  formatTuitionRate,
+  formatVnd,
+  FOUR_WEEK_ESTIMATE_DISCLAIMER,
+} from "@/lib/tuition/formatters";
 
-const PREVIEW_LIMIT = 3;
-const loadTutors = () => listPublicTutors({ limit: PREVIEW_LIMIT, offset: 0 });
-const loadClasses = () => fetchPublicClasses({ page: 1, page_size: PREVIEW_LIMIT });
+const PREVIEW_LIMIT = 6;
 const HANDOFFS = {
   "post-class": { next: "/requests/new", action: "đăng yêu cầu học" },
   "tutor-onboard": { next: "/tutor/profile", action: "đăng ký làm gia sư" },
 };
 type ProtectedEntry = (typeof HANDOFFS)[keyof typeof HANDOFFS];
 
-// Each public preview owns its loading/error/retry state, independently of auth.
-function FeaturedSection<T>({ title, noun, href, browseLabel, load, renderCard }: {
-  title: string; noun: string; href: string; browseLabel: string;
-  load: () => Promise<{ items: T[] }>; renderCard: (item: T) => React.ReactNode;
-}) {
-  const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setError(false); setItems([]);
-    load().then((result) => { if (active) setItems(result.items.slice(0, PREVIEW_LIMIT)); })
-      .catch(() => { if (active) setError(true); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [load, attempt]);
+const QUICK_SUBJECTS = ["Toán", "Ngữ văn", "Tiếng Anh", "Vật lý", "Hóa học", "Sinh học", "Tin học"];
+const QUICK_AREAS = ["Quận 1", "Quận 3", "Quận 5", "Bình Thạnh", "TP. Thủ Đức", "Online"];
+
+function getInitials(name: string): string {
+  const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
+  if (words.length === 0) return "GS";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
+}
+
+function formatCompactSubjects(subjects: string[]): string {
+  if (subjects.length === 0) return "Chưa cập nhật môn";
+  if (subjects.length <= 2) return subjects.join(", ");
+  return `${subjects.slice(0, 2).join(", ")} +${subjects.length - 2}`;
+}
+
+function formatCompactGrades(grades: PublicTutorSummary["approved_grade_levels"]): string {
+  if (grades.length === 0) return "Chưa cập nhật lớp";
+  const nums = grades
+    .map((g) => {
+      const m = /^grade_(\d+)$/.exec(g);
+      return m ? Number(m[1]) : null;
+    })
+    .filter((n): n is number => n !== null)
+    .sort((a, b) => a - b);
+
+  if (nums.length === grades.length && nums.length >= 2) {
+    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+    if (isContiguous) return `Lớp ${nums[0]}–${nums[nums.length - 1]}`;
+  }
+
+  const labels = grades.map((g) => GRADE_LABEL_BY_VALUE[g] || g);
+  if (labels.length <= 2) return labels.join(", ");
+  return `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
+}
+
+function formatCompactLocation(
+  formats: PublicTutorSummary["teaching_formats"],
+  areas: string[]
+): string {
+  const hasOnline = formats.includes("online");
+  const hasInPerson = formats.includes("in_person");
+  if (areas.length > 0) {
+    const areaLabel = areas.length <= 2 ? areas.join(", ") : `${areas[0]} +${areas.length - 1}`;
+    return hasOnline ? `${areaLabel} · Online` : areaLabel;
+  }
+  if (hasOnline && hasInPerson) return "Online · Tại nhà";
+  if (hasOnline) return "Online";
+  if (hasInPerson) return "Tại nhà";
+  return "Chưa cập nhật";
+}
+
+function TutorCard({ tutor }: { tutor: PublicTutorSummary }) {
+  const displayName = tutor.display_name.trim() || "Gia sư đã xác minh";
+  const subjectsText = formatCompactSubjects(tutor.approved_subjects);
+  const gradesText = formatCompactGrades(tutor.approved_grade_levels);
+  const locationText = formatCompactLocation(tutor.teaching_formats, tutor.teaching_areas);
+  const profileHref = `/tutors/${encodeURIComponent(tutor.profile_id)}`;
+
   return (
-    <section aria-label={title} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold text-ink">{title}</h2>
-        <Link href={href} className="shared-button secondary">{browseLabel}<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
-      </div>
-      {loading ? <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm">Đang tải {noun}...</p>
-        : error ? <div role="alert" className="rounded-2xl border border-line bg-surface p-6 text-sm space-y-3">
-          <p>Không tải được {noun}.</p><button type="button" className="shared-button secondary" onClick={() => setAttempt((value) => value + 1)}>Thử lại</button>
+    <article className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[#ded6ca] border-t-4 border-t-accent bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
+      <div className="space-y-3">
+        {/* Header: Identity matching original Vercel compact card */}
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-accent/15 bg-sage text-sm font-bold text-accent"
+          >
+            <AvatarImage
+              src={tutor.avatar_url}
+              alt=""
+              fallback={getInitials(displayName)}
+            />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-sm sm:text-base font-bold leading-snug text-ink">
+              <Link
+                href={profileHref}
+                className="text-ink underline-offset-4 hover:text-accent hover:underline"
+              >
+                {displayName}
+              </Link>
+            </h3>
+            <p className="truncate text-xs text-muted">
+              {tutor.approved_institution || "Chưa cung cấp cơ sở đào tạo"}
+            </p>
+          </div>
         </div>
-        : items.length === 0 ? <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm">Chưa có {noun} công khai.</p>
-        : <div className="grid gap-4 md:grid-cols-3">{items.map(renderCard)}</div>}
-    </section>
+
+        {/* Compact single-line metadata chips (matching Vercel proportions) */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="rounded-md bg-soft px-2 py-0.5 font-bold text-ink">
+            {subjectsText} · {gradesText}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-soft px-2 py-0.5 text-muted">
+            <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <span>{locationText}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-bg)] px-2 py-0.5 font-bold text-success">
+            <ShieldCheck aria-hidden="true" className="h-3 w-3 shrink-0" />
+            Đã xác minh
+          </span>
+        </div>
+
+        {tutor.approved_bio && (
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted">{tutor.approved_bio}</p>
+        )}
+      </div>
+
+      {/* Compact Footer */}
+      <div className="flex items-center justify-between gap-2 border-t border-[#ded6ca] pt-3">
+        <span className="text-xs text-muted">Chưa có đánh giá xác thực</span>
+        <Link
+          href={profileHref}
+          className="inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+        >
+          Xem hồ sơ
+        </Link>
+      </div>
+    </article>
   );
 }
 
-function tutorCard(tutor: PublicTutorSummary) {
-  return <article key={tutor.profile_id} className="rounded-2xl border border-[#d5bf87] bg-surface p-5 space-y-3 break-words">
-    <p className="text-sm text-[#214aa5] flex items-center gap-2"><ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0" />Hồ sơ đã xác minh</p>
-    <h3 className="text-xl font-bold"><Link href={`/tutors/${encodeURIComponent(tutor.profile_id)}`} className="inline-flex min-h-[44px] items-center text-[#214aa5] underline underline-offset-4">{tutor.display_name}</Link></h3>
-    <p className="text-sm">{tutor.approved_institution || "Chưa cung cấp cơ sở đào tạo"}</p>
-    <p className="text-sm">{tutor.approved_subjects.join(", ") || "Chưa cung cấp môn dạy"}</p>
-    <p className="text-sm">{tutor.approved_grade_levels.map((grade) => GRADE_LABEL_BY_VALUE[grade]).join(", ") || "Chưa cung cấp cấp học"}</p>
-    <p className="text-sm">{tutor.teaching_formats.map((format) => format === "online" ? "Dạy trực tuyến" : "Dạy trực tiếp").join(", ") || "Chưa cung cấp hình thức dạy"}{tutor.teaching_areas.length > 0 ? ` · ${tutor.teaching_areas.join(", ")}` : ""}</p>
-    <p className="text-sm text-muted">Chưa có đánh giá xác thực</p>
-  </article>;
-}
+function ClassCard({ cls }: { cls: PublicClassSummary }) {
+  const classHref = `/classes/${encodeURIComponent(cls.id)}`;
 
-function classCard(cls: PublicClassSummary) {
-  return <article key={cls.id} className="rounded-2xl border border-line bg-surface p-5 space-y-3 break-words">
-    <p className="text-sm text-[#214aa5]">{cls.recruitment_paused ? "Tạm dừng tuyển" : "Đang tuyển gia sư"}</p>
-    <h3 className="text-xl font-bold"><Link href={`/classes/${encodeURIComponent(cls.id)}`} className="inline-flex min-h-[44px] items-center text-[#214aa5] underline underline-offset-4">{cls.title}</Link></h3>
-    <p className="text-sm">{[cls.subject, ...cls.additional_subjects].join(", ")} · {GRADE_LABEL_BY_VALUE[cls.grade]}</p>
-    <p className="text-sm">{formatPublicClassLocation(cls)}</p>
-    <dl className="text-sm space-y-2">
-      <div><dt>{cls.price_unit === "hour" ? "Học phí (lớp cũ theo giờ)" : "Học phí/buổi"}</dt><dd className="font-bold">{formatTuitionRate(cls.budget, cls.price_unit)}</dd></div>
-      <div><dt>Thời lượng/buổi</dt><dd>{formatDurationMinutes(cls.session_minutes)} · {cls.sessions_per_week} buổi/tuần</dd></div>
-    </dl>
-    {cls.four_week_estimate_vnd !== null && <p className="text-sm text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}: {formatVnd(cls.four_week_estimate_vnd)}</p>}
-    <p className="text-sm text-muted">Xem thông tin và điều kiện ứng tuyển tại trang lớp học.</p>
-  </article>;
+  return (
+    <article className="flex flex-col justify-between gap-4 rounded-2xl border border-[#ded6ca] bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold uppercase tracking-wider text-accent">
+              {[cls.subject, ...cls.additional_subjects].join(", ")} · {GRADE_LABEL_BY_VALUE[cls.grade]}
+            </p>
+            <h3 className="mt-0.5 text-base font-bold leading-snug text-ink">
+              <Link
+                href={classHref}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center text-ink underline-offset-4 hover:text-accent hover:underline"
+              >
+                {cls.title}
+              </Link>
+            </h3>
+          </div>
+          <span
+            className={
+              cls.recruitment_paused
+                ? "inline-flex shrink-0 items-center rounded-full border border-[var(--warning-line)] bg-[var(--warning-bg)] px-3 py-1 text-sm font-bold text-warning"
+                : "inline-flex shrink-0 items-center rounded-full border border-gold-line bg-[#fff7dc] px-3 py-1 text-sm font-bold text-warning"
+            }
+          >
+            {cls.recruitment_paused ? "Tạm dừng tuyển" : "Đang tuyển gia sư"}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-soft px-2.5 py-1 text-muted">
+            <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>{formatPublicClassLocation(cls)}</span>
+          </span>
+          <span className="rounded-md bg-soft px-2.5 py-1 font-bold text-ink">
+            {cls.sessions_per_week} buổi / tuần
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-soft px-2.5 py-1 text-muted">
+            <Clock aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>{formatDurationMinutes(cls.session_minutes)} / buổi</span>
+          </span>
+        </div>
+
+        {cls.four_week_estimate_vnd !== null && (
+          <p className="text-sm text-muted">
+            {FOUR_WEEK_ESTIMATE_DISCLAIMER}:{" "}
+            <strong className="font-bold text-ink">{formatVnd(cls.four_week_estimate_vnd)}</strong>
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ded6ca] pt-3">
+        <div>
+          <span className="text-xs text-muted">
+            {cls.price_unit === "hour" ? "Học phí (lớp cũ): " : "Học phí: "}
+          </span>
+          <strong className="text-sm sm:text-base font-bold text-accent">
+            {formatTuitionRate(cls.budget, cls.price_unit)}
+          </strong>
+        </div>
+        <Link
+          href={classHref}
+          className="inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+        >
+          Xem chi tiết
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 export function HomeMarketplace() {
-  const { user, profile, isLoading } = useAuth();
+  const { user, profile, mode, isLoading } = useAuth();
   const router = useRouter();
   const query = useSearchParams();
   const action = query.get("action");
   const view = query.get("view");
+
+  const [activeTab, setActiveTab] = useState<"tutors" | "classes">(
+    mode === "tutor" ? "classes" : "tutors"
+  );
   const [prompt, setPrompt] = useState<ProtectedEntry | null>(null);
+
+  // Real API preview states (independent so one failure never breaks the other)
+  const [tutors, setTutors] = useState<PublicTutorSummary[]>([]);
+  const [tutorsLoading, setTutorsLoading] = useState(true);
+  const [tutorsError, setTutorsError] = useState(false);
+  const [tutorsAttempt, setTutorsAttempt] = useState(0);
+
+  const [classes, setClasses] = useState<PublicClassSummary[]>([]);
+  const [classesLoading, setClassesLoading] = useState(true);
+  const [classesError, setClassesError] = useState(false);
+  const [classesAttempt, setClassesAttempt] = useState(0);
+
+  // Hero quick-search filters -> route to real /tutors directory
+  const [subject, setSubject] = useState("");
+  const [grade, setGrade] = useState("");
+  const [area, setArea] = useState("");
+  const [format, setFormat] = useState("");
+
   const handledLegacy = useRef<string | null>(null);
   const signedIn = Boolean(user || profile);
+
+  useEffect(() => {
+    let active = true;
+    setTutorsLoading(true);
+    setTutorsError(false);
+    setTutors([]);
+    listPublicTutors({ limit: PREVIEW_LIMIT, offset: 0 })
+      .then((result) => {
+        if (active) setTutors(result.items.slice(0, PREVIEW_LIMIT));
+      })
+      .catch(() => {
+        if (active) setTutorsError(true);
+      })
+      .finally(() => {
+        if (active) setTutorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tutorsAttempt]);
+
+  useEffect(() => {
+    let active = true;
+    setClassesLoading(true);
+    setClassesError(false);
+    setClasses([]);
+    fetchPublicClasses({ page: 1, page_size: PREVIEW_LIMIT })
+      .then((result) => {
+        if (active) setClasses(result.items.slice(0, PREVIEW_LIMIT));
+      })
+      .catch(() => {
+        if (active) setClassesError(true);
+      })
+      .finally(() => {
+        if (active) setClassesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [classesAttempt]);
+
   const openProtected = (entry: ProtectedEntry) => {
     if (isLoading) return;
     if (signedIn) router.push(entry.next);
     else setPrompt(entry);
   };
 
+  const handleQuickSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (subject) params.set("subject", subject);
+    if (grade) params.set("grade", grade);
+    if (area) params.set("area", area);
+    if (format) params.set("format", format);
+    const qs = params.toString();
+    router.push(qs ? `/tutors?${qs}` : "/tutors");
+  };
+
   useEffect(() => {
     const key = `${action || ""}:${view || ""}`;
     if (handledLegacy.current === key) return;
     // Old demo IDs must never become application submissions or real record IDs.
-    if (action === "apply-class") { handledLegacy.current = key; router.replace("/classes"); return; }
+    if (action === "apply-class") {
+      handledLegacy.current = key;
+      router.replace("/classes");
+      return;
+    }
     const entry = action === "post-class" || action === "tutor-onboard" ? HANDOFFS[action] : null;
     if (entry) {
       if (isLoading) return;
@@ -109,52 +336,297 @@ export function HomeMarketplace() {
       else setPrompt(entry);
       return;
     }
-    if (view === "tutors" || view === "classes") { handledLegacy.current = key; router.replace(`/${view}`); }
+    if (view === "tutors" || view === "classes") {
+      handledLegacy.current = key;
+      router.replace(`/${view}`);
+    }
   }, [action, view, isLoading, signedIn, router]);
 
   // Session transitions close any obsolete guest prompt without submitting anything.
-  useEffect(() => { if (signedIn || isLoading) setPrompt(null); }, [signedIn, isLoading]);
+  useEffect(() => {
+    if (signedIn || isLoading) setPrompt(null);
+  }, [signedIn, isLoading]);
 
-  return <div className="py-6 space-y-10">
-    <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-[28px] border border-[#d5bf87] bg-[#fff3c4] px-5 py-12 sm:px-10 sm:py-16 text-center">
-      <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-      <div className="relative space-y-5 max-w-3xl mx-auto">
-        <p className="text-sm font-bold tracking-wide text-[#214aa5]">Học 1 kèm 1 · TP. Hồ Chí Minh</p>
-        <h1 id="hero-title" className="text-3xl sm:text-5xl font-bold leading-tight text-ink">Đúng gia sư<br /><span className="text-[#214aa5]">Vững từng bước</span></h1>
-        <p className="text-base text-ink">Khám phá hồ sơ đã xác minh và nhu cầu học thực tế. Kết nối từ một yêu cầu học rõ ràng.</p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <button type="button" className="shared-button" disabled={isLoading} onClick={() => openProtected(HANDOFFS["post-class"])}>Đăng yêu cầu học</button>
-          <button type="button" className="shared-button secondary" disabled={isLoading} onClick={() => openProtected(HANDOFFS["tutor-onboard"])}><GraduationCap aria-hidden="true" className="h-5 w-5" />Trở thành gia sư</button>
+  const currentCount = activeTab === "tutors" ? tutors.length : classes.length;
+
+  return (
+    <div className="space-y-8 pb-12 pt-3">
+      {/* 1. Hero Section + Integrated Search Stage (Original Vercel Proportions) */}
+      <section
+        aria-labelledby="hero-title"
+        className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-gold-line bg-warm px-4 pt-8 pb-6 sm:px-8 sm:pt-10 sm:pb-8 text-center shadow-[0_10px_30px_rgba(48,32,24,0.06)]"
+      >
+        <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+        <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
+
+        <div className="relative z-10 mx-auto max-w-2xl space-y-3 sm:space-y-4">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
+            Học 1 kèm 1 · TP. Hồ Chí Minh
+          </p>
+
+          <h1
+            id="hero-title"
+            className="break-words text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-ink"
+          >
+            Đúng gia sư
+            <br />
+            <span className="text-accent">Vững từng bước</span>
+          </h1>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => openProtected(HANDOFFS["post-class"])}
+              className="shared-button px-6 py-2.5 text-sm sm:text-base shadow-sm"
+            >
+              <Send aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Đăng yêu cầu học
+            </button>
+
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => openProtected(HANDOFFS["tutor-onboard"])}
+              className="shared-button secondary border-gold-line px-6 py-2.5 text-sm sm:text-base"
+            >
+              <GraduationCap aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
+              Trở thành gia sư
+            </button>
+          </div>
+
+          {isLoading && (
+            <p role="status" className="text-sm text-ink">
+              Đang kiểm tra phiên đăng nhập. Bạn vẫn có thể xem gia sư và lớp học.
+            </p>
+          )}
         </div>
-        {isLoading && <p role="status" className="text-sm">Đang kiểm tra phiên đăng nhập. Bạn vẫn có thể xem gia sư và lớp học.</p>}
-        <p className="text-sm text-muted">Học sinh, sinh viên, giáo viên, người đi làm và các ứng viên đủ năng lực khác có thể nộp hồ sơ. Hồ sơ cần được quản trị viên phê duyệt trước khi công khai và sử dụng chế độ Gia sư.</p>
-      </div>
-    </section>
-    <section aria-label="Cam kết của TutorBridge" className="space-y-4">
-      <h2 className="text-xl font-bold text-ink">Cam kết của TutorBridge</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
-        <li className="rounded-2xl border border-[#d5bf87] bg-[#fff9e6] p-5 space-y-2">
-          <h3 className="font-bold text-[#214aa5]">Xác minh danh tính và hồ sơ</h3>
-          <p>Xác minh hai mặt CCCD và minh chứng theo nhóm: thẻ học sinh/sinh viên hoặc xác nhận đang học cùng minh chứng học tập; bằng cấp, chứng chỉ hoặc xác nhận công việc cho các nhóm còn lại.</p>
-        </li>
-        <li className="rounded-2xl border border-[#d5bf87] bg-[#fff9e6] p-5 space-y-2">
-          <h3 className="font-bold text-[#214aa5]">Bảo hiểm lớp học 30 ngày</h3>
-          <p>Mức hoàn phí căn cứ các buổi đã dạy và chính sách bảo hiểm lớp học trong 30 ngày.</p>
-        </li>
-        <li className="rounded-2xl border border-[#d5bf87] bg-[#fff9e6] p-5 space-y-2">
-          <h3 className="font-bold text-[#214aa5]">Một tài khoản, hai vai trò</h3>
-          <p>Sử dụng chế độ Người học và Gia sư trên cùng tài khoản sau khi hồ sơ gia sư được phê duyệt.</p>
-        </li>
-        <li className="rounded-2xl border border-[#d5bf87] bg-[#fff9e6] p-5 space-y-2">
-          <h3 className="font-bold text-[#214aa5]">Trợ lý AI thông minh 24/7</h3>
-          <p>Hỗ trợ tìm gia sư và tạo ảnh CV từ hồ sơ đã được duyệt bằng AI.</p>
-        </li>
-      </ul>
-    </section>
-    <div id="market" className="space-y-10">
-      <FeaturedSection title="Gia sư đã xác minh" noun="gia sư" href="/tutors" browseLabel="Tìm gia sư" load={loadTutors} renderCard={tutorCard} />
-      <FeaturedSection title="Lớp học đang tuyển" noun="lớp học" href="/classes" browseLabel="Bảng tin lớp" load={loadClasses} renderCard={classCard} />
+
+        {/* Integrated Search Stage Box (.search-stage) */}
+        <form
+          onSubmit={handleQuickSearch}
+          aria-label="Tìm nhanh gia sư"
+          className="relative z-10 mx-auto mt-6 sm:mt-8 max-w-4xl rounded-2xl border border-gold-line bg-surface p-3.5 sm:p-4 text-left shadow-[0_10px_26px_rgba(34,34,34,0.08)]"
+        >
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="min-w-0">
+              <label htmlFor="home-subject" className="mb-1 block text-sm font-bold text-muted">
+                Môn học
+              </label>
+              <select
+                id="home-subject"
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="">Tất cả môn</option>
+                {QUICK_SUBJECTS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label htmlFor="home-grade" className="mb-1 block text-sm font-bold text-muted">
+                Cấp học
+              </label>
+              <select
+                id="home-grade"
+                value={grade}
+                onChange={(event) => setGrade(event.target.value)}
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="">Tất cả lớp</option>
+                {GRADE_LEVEL_OPTIONS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label htmlFor="home-area" className="mb-1 block text-sm font-bold text-muted">
+                Khu vực
+              </label>
+              <select
+                id="home-area"
+                value={area}
+                onChange={(event) => setArea(event.target.value)}
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="">Toàn TP.HCM</option>
+                {QUICK_AREAS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label htmlFor="home-format" className="mb-1 block text-sm font-bold text-muted">
+                Hình thức
+              </label>
+              <select
+                id="home-format"
+                value={format}
+                onChange={(event) => setFormat(event.target.value)}
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="">Tất cả</option>
+                <option value="in_person">Dạy trực tiếp</option>
+                <option value="online">Dạy trực tuyến</option>
+              </select>
+            </div>
+
+            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+              <button
+                type="submit"
+                className="inline-flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-accent-hover"
+              >
+                <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
+                Tìm kiếm
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      {/* 2. Sàn xem trước gia sư & lớp học (Original 2-Tab Editorial Layout + Real API Data) */}
+      <section
+        id="market"
+        aria-label={activeTab === "tutors" ? "Gia sư đã xác minh" : "Lớp học đang tuyển"}
+        className="space-y-6 pt-2"
+      >
+        <div className="flex flex-col justify-between gap-4 border-b border-[#ded6ca] pb-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-widest text-accent">
+              01 / Khám phá TutorBridge
+            </p>
+            <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              {activeTab === "tutors" ? "Gia sư nổi bật" : "Bảng tin lớp học đang mở"}
+            </h2>
+          </div>
+
+          {/* 2-Tab Selector matching original Vercel homepage */}
+          <div
+            role="group"
+            aria-label="Chọn danh sách khám phá"
+            className="inline-flex flex-wrap gap-1 self-start rounded-xl border border-[#ded6ca] bg-[#eee6d8] p-1 sm:self-auto"
+          >
+            <button
+              type="button"
+              aria-pressed={activeTab === "tutors"}
+              onClick={() => setActiveTab("tutors")}
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${
+                activeTab === "tutors"
+                  ? "bg-accent text-white shadow-sm"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Gia sư tiêu biểu ({tutors.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "classes"}
+              onClick={() => setActiveTab("classes")}
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${
+                activeTab === "classes"
+                  ? "bg-accent text-white shadow-sm"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              Lớp học đang tuyển ({classes.length})
+            </button>
+          </div>
+        </div>
+
+        {/* Result Summary & Full-Page Directory Link */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="font-bold text-ink">
+            Đang hiển thị {currentCount} kết quả
+          </span>
+          <Link
+            href={activeTab === "tutors" ? "/tutors" : "/classes"}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 font-bold text-accent hover:underline"
+          >
+            {activeTab === "tutors" ? "Tìm gia sư" : "Bảng tin lớp"}
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+          </Link>
+        </div>
+
+        {/* Active Tab Content (Real Data Only, Independent Error/Retry States) */}
+        {activeTab === "tutors" ? (
+          tutorsLoading ? (
+            <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+              Đang tải gia sư...
+            </p>
+          ) : tutorsError ? (
+            <div
+              role="alert"
+              className="space-y-3 rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-ink"
+            >
+              <p>Không tải được gia sư.</p>
+              <button
+                type="button"
+                className="shared-button secondary"
+                onClick={() => setTutorsAttempt((value) => value + 1)}
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : tutors.length === 0 ? (
+            <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+              Chưa có gia sư công khai.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {tutors.map((tutor) => (
+                <TutorCard key={tutor.profile_id} tutor={tutor} />
+              ))}
+            </div>
+          )
+        ) : classesLoading ? (
+          <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+            Đang tải lớp học...
+          </p>
+        ) : classesError ? (
+          <div
+            role="alert"
+            className="space-y-3 rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-ink"
+          >
+            <p>Không tải được lớp học.</p>
+            <button
+              type="button"
+              className="shared-button secondary"
+              onClick={() => setClassesAttempt((value) => value + 1)}
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : classes.length === 0 ? (
+          <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+            Chưa có lớp học công khai.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {classes.map((cls) => (
+              <ClassCard key={cls.id} cls={cls} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {prompt && (
+        <SignInRequired
+          action={prompt.action}
+          next={prompt.next}
+          onClose={() => setPrompt(null)}
+        />
+      )}
     </div>
-    {prompt && <SignInRequired action={prompt.action} next={prompt.next} onClose={() => setPrompt(null)} />}
-  </div>;
+  );
 }
