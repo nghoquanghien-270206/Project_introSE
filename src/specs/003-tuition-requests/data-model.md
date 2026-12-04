@@ -1,7 +1,7 @@
 # Data Model: Tuition Request & Tutor Search (`003-tuition-requests`)
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
-**Principle**: Reuse existing shared migrations (through Migration 13) without editing applied migrations or silently rewriting historical rows. Existing schema/RPC signatures, units and security boundaries remain authoritative.
+**Principle**: Do NOT create feature-local DDL migrations or modify shared schema in this phase. All entities below map to existing Supabase tables/views/RPCs or clearly separated pending owner contracts.
 
 ---
 
@@ -11,9 +11,9 @@
 profiles.id (account_id)
   ├──< tutor_profiles (profile_id, account_id) ──> public.public_tutors (approved public read projection)
   ├──< tuition_requests (user_id = account_id)
-  │       ├──< Official Schedule Slots (fixed | flexible; 1–7 lessons/week; each lesson has its own duration)
+  │       ├──< Official Schedule Slots (fixed | flexible; >= 1 day/week; uniform session_minutes)
   │       └──< class_applications (tutor_id = account_id)
-  │               └──> select_tuition_candidate() ──> class_engagements (tuition_unit, lesson_terms, nullable truthful summary)
+  │               └──> select_tuition_candidate() ──> class_engagements (tuition_unit, session_duration_minutes)
   └──< get_released_engagement_contact() (post-selection contact release)
 ```
 
@@ -29,7 +29,7 @@ profiles.id (account_id)
 |---|---|---|---|
 | `profile_id`, `account_id` | Available (`public.public_tutors`) | Active | Keep `profile_id` vs `account_id` distinct. |
 | `approved_subjects`, `approved_grade_levels`, `approved_institution`, `teaching_areas`, `teaching_formats`, `approved_bio`, `approved_teaching_methods`, experience | Available (`public.public_tutors`) | Active (`school`, 14 `GradeLevel`s, normalized `subject`/`area` aliases) | Public-only fields; never read private `tutor_applications` fields. |
-| `approved_gender` | Present publicly (`'male' \| 'female' \| 'other' \| 'prefer_not_to_say' \| null`) | Active | Never query private `tutor_applications.gender`; display `"Chưa cung cấp"` when null or `prefer_not_to_say`. |
+| `approved_gender` | Present publicly (`'male' \| 'female' \| 'other' \| 'prefer_not_to_say' \| null`) | Active | Never query private `tutor_applications.gender`; display `"Chưa cung cấp"` when null and `"Không muốn chia sẻ"` for `prefer_not_to_say`. |
 | Tutor rate / pricing duration (`hourly_rate_vnd`, `session_rate_vnd`, `session_minutes`, `rate_unit`) | **Removed** from `public.public_tutors`  | **Excluded capability:** Dropped Tutor price filter/sort from `UC-12`/`UC-13`; do **NOT** re-add pricing or pricing duration into `public_tutors` | Rate-free Tutor discovery/profile; zero fabricated prices or hourly-to-session conversion.  |
 | Verified ratings / reviews | **Absent** | Out of scope (`UC-23`) | Display `"Chưa có đánh giá xác thực"`; zero synthetic scores or counts. |
 
@@ -38,7 +38,7 @@ profiles.id (account_id)
 ### 2.2 `TuitionRequest` & `OfficialScheduleSlot` (`UC-14`, `UC-15`, `UC-16`)
 
 1. **DB Schema Mapping & Public/Private Split (`tuition_requests` + `tuition_request_private_details` + `availability_slots`)**:
-   - **Public fields (`tuition_requests` & `availability_slots`, returned in `PublicClassSummary`/`PublicClassDetail`)**: `id`, `title` (`5..200`), `subject` (`2..100`), `additional_subjects` (`text[]`), `grade` (`'grade_1'..'grade_12' | 'university' | 'other'`), `learning_mode` (`'in_person' | 'online'`), `public_street`, `district`, `public_area`, `schedule_type` (`'fixed' | 'flexible'`), `sessions_per_week` (`1..7`), `lesson_durations_minutes` (canonical read vector), `session_minutes` (nullable truthful common summary for per-session data), `budget` (`> 0`), `price_unit`, `four_week_estimate_vnd` (from `tuition_monthly_estimate(id)`), `status` (`'available' | 'in_trial' | 'assigned' | 'cancelled'`), derived boolean `recruitment_paused` (`recruitment_paused_at is not null`), `student_information` (`<= 1000`), `tutor_requirements` (`<= 1000`), `student_notes` (`<= 1000`), `created_at`, and `schedule_slots` (`day_of_week`: `'monday'..'sunday'`, `start_time`, `end_time`).
+   - **Public fields (`tuition_requests` & `availability_slots`, returned in `PublicClassSummary`/`PublicClassDetail`)**: `id`, `title` (`5..200`), `subject` (`2..100`), `additional_subjects` (`text[]`), `grade` (`'grade_1'..'grade_12' | 'university' | 'other'`), `learning_mode` (`'in_person' | 'online'`), `public_street`, `district`, `public_area`, `schedule_type` (`'fixed' | 'flexible'`), `sessions_per_week` (`1..7`), `session_minutes` (`1..1440`), `budget` (`> 0`), `price_unit`, `four_week_estimate_vnd` (from `tuition_monthly_estimate(id)`), `status` (`'available' | 'in_trial' | 'assigned' | 'cancelled'`), derived boolean `recruitment_paused` (`recruitment_paused_at is not null`), `student_information` (`<= 1000`), `tutor_requirements` (`<= 1000`), `student_notes` (`<= 1000`), `created_at`, and `schedule_slots` (`day_of_week`: `'monday'..'sunday'`, `start_time`, `end_time`).
    - **Private / Owner-only fields**: `user_id` (`profiles.id` / `profiles.id`), `publication_key` (`uuid` idempotency key), `recruitment_paused_at`, `recruitment_pause_reason` , `closure_reason`, `closed_at`, and `tuition_request_private_details.full_address` (`<= 1000`). Returned ONLY to the owner via `OwnedTuitionRequest` (or to an assigned tutor via `get_released_engagement_contact()` once `contact_released_at` is set) — NEVER projected in public endpoints or responses.
 
 2. **Billing Unit & Terminology (`Q3: A`)**:
@@ -47,11 +47,11 @@ profiles.id (account_id)
    - **Form Draft**: Ephemeral 3-step client in-memory state ONLY. Zero backend draft status/table/RPC.
    - **No Trial Availability in Tuition**: The request wizard stores no trial-availability slots or bookings. Downstream postpaid first-trial reporting and externally recorded trial statuses remain real.
 
-3. **Per-Lesson Duration (Q1: B refined by the current decision)**:
-   - `fixed`: authoritative durations are the positive differences of each `schedule_slots` start/end range. Order by weekday Monday–Sunday, start, then end. Do not store a second authoritative duration array for fixed requests.
-   - `flexible`: persist `tuition_requests.lesson_durations_minutes integer[] NULL`; a new explicit vector has exactly `sessions_per_week` entries (1–7), each an integer in the existing positive 1..1440 domain. It describes intended lessons, not availability-window lengths. Old scalar-only clients normalize to N equal expected durations; new clients send the vector.
-   - New `session_minutes` is optional: scalar-only flexible input expands to N lessons; with explicit per-lesson data, a supplied non-null scalar must equal every duration. Fixed input omits/nulls the vector and derives durations from slots. Fixed variable input must omit/null its scalar. Read common = that duration only when all agree, else null. No first/average/default value.
-   - Preserve minute-precision publication and positive/non-overlap constraints. The existing 1440 upper bound is retained; no new lower bound or requirement to divide by 15 is added.
+3. **Uniform Session Duration (`Q1: B`)**:
+   - **`session_minutes`** (`Thời lượng/buổi`, positive integer; downstream `class_engagements.session_duration_minutes` requires `1..1440`) is **required** for **both** `fixed` and `flexible` requests.
+   - **`fixed` mode**: Weekdays (`day_of_week`) and start times may differ across chosen days, **but every slot MUST have identical `(end_time - start_time) == session_minutes`**. Unequal daily slot durations are rejected (`422`); never infer duration from the first slot, average, or a default fallback.
+   - **`flexible` mode**: `sessions_per_week` (`1..7`) represents intended weekly sessions, while selectable availability windows denote when sessions can occur and must have window length sufficient for `session_minutes` per `validate_tuition_schedule`.
+   - Do NOT invent custom duration floors or caps beyond positive integers / DB constraints.
 
 4. **4-Week Cost Estimate Formula (`Q2: B`)**:
    - **For `price_unit = 'session'`**:
@@ -62,11 +62,11 @@ profiles.id (account_id)
    - **For legacy `price_unit = 'hour'`**: Preserve existing DB `tuition_monthly_estimate(p_request)` output and display strictly alongside `₫/giờ` without unit mixing.
    - **Labeling rule**: Always render `four_week_estimate_vnd` explicitly as **“Ước tính 4 tuần (không phải hóa đơn tháng thực tế)”** (4-week estimate, not an actual monthly invoice), alongside both `Học phí/buổi` and `Thời lượng/buổi`.
 
-5. **Data-Layer Readiness**:
-   - Old-policy migration-13 replay checked equal fixed durations and scalar defaults/parity. Its null-scalar probes are historical measurements, not the new implementation objective.
-   - T009 now verifies per-lesson normalization, exact flexible packing, truthful nullable summaries, legacy compatibility, cross-module snapshots and shared live readiness. It stays open. A new forward migration supersedes equality for per-session classes; migration 13 and the old-12 replay remain unchanged historical baselines.
-   - No existing row is rewritten. Old hourly numeric amounts/units and SQL estimate formulas stay intact. Incomplete legacy data stays readable with an explicit unavailable-terms state; never fill a missing agreement from a default 90 or an average.
-
+5. **Direct Data-Layer Enforcement Limits**:
+   - Public visibility/RLS, recruitment-pause rules and contact release remain owned by the shared data layer. A cancelled or unreleased engagement must not expose private contacts.
+   - Migration 13 (`20261202150000_harden_tuition_schedule_and_unit_rules.sql`) enforces equal fixed-slot durations, per-session defaults/publication fallback and application rate-unit parity while preserving legacy hourly records. API creation requires positive `session_minutes`; legacy read DTOs remain nullable. Local SQL replay does not establish shared Supabase state. T009 and T049–T050 remain open for live verification; this feature introduces no additional migration or cross-module adapter.
+   - Flexible validation uses sum(floor(window_minutes / session_minutes)) >= sessions_per_week. One wide window can hold multiple sessions; this is valid and is not a data-layer defect.
+   - Preserve nullable legacy read metadata and historical hourly records. Verify Migration 13 on the agreed shared environment before closing T009.
 
 ---
 

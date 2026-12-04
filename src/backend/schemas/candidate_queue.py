@@ -41,7 +41,6 @@ class CandidateQueueApplicant(BaseModel):
     tutor_school: str | None = None
     tutor_subjects: list[str] = Field(default_factory=list)
     tutor_areas: list[str] = Field(default_factory=list)
-    tutor_hourly_rate_vnd: int | None = None
     note: str = ""
     proposed_rate: float | None = None
     proposed_rate_unit: PriceUnit | None = None

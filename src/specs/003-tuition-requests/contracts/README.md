@@ -13,7 +13,7 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 | Capability | Shared interface status | Current contract rule |
 |---|---|---|
 | Public profile basics (`profile_id`, `account_id`, subjects, grade levels, areas, school) | **Present** (`public.public_tutors`) | Use `profile_id` for `/tutors/{profile_id}`; use `account_id` for tuition ownership/applications. |
-| Public `gender` (`approved_gender`) | **Present** | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display neutral label when null or `prefer_not_to_say`. |
+| Public `gender` (`approved_gender`) | **Present** | Never query private `tutor_applications.gender`. Expose nullable `approved_gender`; display `"Chưa cung cấp"` when null and `"Không muốn chia sẻ"` for `prefer_not_to_say`. |
 | Tutor rate / pricing duration on `public_tutors` (`UC-12`/`UC-13`) | **Not exposed** | **Excluded capability:** Dropped Tutor price filter/sort requirement in `UC-12`/`UC-13`. Do **NOT** re-add pricing or pricing duration into `public_tutors` or fabricate rates. |
 | Verified ratings / reviews | **Missing** | Out of scope (`UC-23`). Never synthesize scores/review counts; show honest unrated state. |
 
@@ -34,18 +34,21 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 
 ---
 
-## 3. Per-Lesson Duration & 4-Week Estimate (Q1: B refined, Q2: B unchanged)
+## 3. Uniform Duration & 4-Week Estimate Contract (`Q1: B`, `Q2: B`)
 
-Fixed actual durations are derived from each slot; flexible expected durations are an ordered vector distinct from availability windows. Every intended lesson must fit contiguously without overlap; exact packing replaces common-duration division. A common scalar is optional and non-null only when truthful for all per-session lessons. Old uniform payloads remain accepted through explicit normalization; existing hourly amounts/units and estimates remain unchanged.
-
-New per-session engagement snapshots, quotes, explicit plan refresh and first-trial reporting use the same full lesson terms. See [data-model.md](../data-model.md#5-planned-compatibility-contract) and [plan.md](../plan.md#forward-migration-plan). Financial formulas, rates, dates, rounding, contact/assignment and operation-id gates are preserved. No request or handoff action auto-commits payment or schedule state.
+- **`session_minutes` required for both modes**:
+  - For `schedule_mode = "fixed"`, FastAPI validates that every slot satisfies `(end_time - start_time) == session_minutes`. The shared Migration 13 validator rejects unequal fixed slots and checks every populated session_minutes against the slots; nullable legacy reads do not authorize unequal durations.
+  - For `schedule_mode = "flexible"`, FastAPI validates `session_minutes > 0` and delegates capacity checking to `validate_tuition_schedule(p_request)`.
+- **`four_week_estimate_vnd`**:
+  - Calculated as `budget * sessions_per_week * 4` when `price_unit = "session"` (matching `tuition_monthly_estimate(p_request)`).
+  - Applies identically to `fixed` (count of official slots) and `flexible` (intended `sessions_per_week`, never selectable window count).
 
 ---
 
 ## 4. Shared Data Access & Unverified Enforcement
 
 - Reuse existing Tutor endpoints/pages; do not duplicate routes or alter UC-11. Feature requests use forwarded user JWTs and RLS. Public discovery never reads private applicant fields.
-- **Old-policy evidence:** migration-13 replay verified uniform fixed enforcement; null-summary probes measured its former gap. T009 now tracks per-lesson validation, snapshot/report compatibility and live readiness. New-rule enforcement requires a forward migration after 13, leaving all applied migrations untouched. No new-policy verification is claimed.
+- Migration 13 (`20261202150000_harden_tuition_schedule_and_unit_rules.sql`) enforces equal fixed-slot durations, per-session defaults/publication fallback and application rate-unit parity while preserving legacy hourly records. API creation requires positive `session_minutes`; legacy read DTOs remain nullable. Local SQL replay does not establish shared Supabase state. T009 and T049–T050 remain open for live verification; this feature introduces no additional migration or cross-module adapter.
 
 ---
 
@@ -53,14 +56,8 @@ New per-session engagement snapshots, quotes, explicit plan refresh and first-tr
 
 | Capability | Owner | Boundary & Contract Rule in This Feature |
 |---|---|---|
-| **Official learning schedule entry in request creation (`UC-14`, `/requests/new`)** | **Anh Võ (Tuition)** | Owned here (`fixed`/`flexible` 1–7 lessons/week, independent actual/expected durations, zero trial-slot selection). |
+| **Official learning schedule entry in request creation (`UC-14`, `/requests/new`)** | **Anh Võ (Tuition)** | Owned here (`fixed`/`flexible` >= 1 day/week, uniform `session_minutes`, zero trial-slot selection). |
 | **Schedule reporting and fee/payment actions (UC-17a / UC-18)** | **Nguyễn Thúy Hiền** | Tuition offers only the conditional read-only `/transactions/{engagementId}` handoff in the UI contract; destination guard and backend/RLS decide all plan/payment/report actions. No contact release or engagement creation here. Postpaid trial reporting remains external. |
 | **Viewing Tutor teaching calendar (`UC-11`, `Lịch dạy` `/tutors/schedule`)** | **Nguyễn Trần Trọng Nhân** | **Owned externally by Nhân.** Preserved untouched on Tutor navigation; out of Tuition scope. |
 
 Homepage uses only bounded existing public DTOs and real routes; shared SignInRequired protects guest entry to onboarding/request creation. Constitution v1.1.0 alignment is verified; local checks do not satisfy live acceptance or official DoD.
-
-## 6. Planned Cross-Module Adapters
-
-`tuition-api.json` records additive request/read fields plus explicit integration schemas for existing quote/plan/report routes; these describe a target contract, not implemented endpoints or a transfer of module ownership. Keep old SQL publication/ensure/commit signatures. A distinctly named duration-aware commit adapter compares complete expected terms atomically; legacy uniform/hourly clients retain the existing entry point. No overload ambiguity, common-duration fabrication or silent historical conversion.
-
-Pending quarter-hour reporting details require minimal reconciliation of scalar equality, multiple same-day lessons and `weekday`→`day_of_week` wire keys. Preserve the report grid and all workflow gates. Valid publication does not guarantee a non-grid duration can be reported; expose that exact limit, do not invent a new duration policy. Earlier passing runs prove the prior policy only; new tests/tasks are planned before runtime changes.

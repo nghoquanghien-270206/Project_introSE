@@ -14,6 +14,7 @@ import {
   TuitionApiError,
 } from "@/lib/tuition/api";
 import {
+  APPLICATION_STATUS_META,
   DAY_LABEL_BY_VALUE,
   GRADE_LABEL_BY_VALUE,
   TUITION_STATUS_META,
@@ -30,10 +31,11 @@ import {
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
 } from "@/lib/tuition/formatters";
 
-const BADGE_CLASSES: Record<"success" | "warning" | "neutral", string> = {
+const BADGE_CLASSES: Record<"success" | "warning" | "neutral" | "danger", string> = {
   success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
   warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
   neutral: "bg-soft text-muted border-line",
+  danger: "bg-[#fff0ef] text-[#8a242b] border-[#edc6c2]",
 };
 
 interface PublicClassDetailProps {
@@ -423,13 +425,13 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           )}
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "already_applied" && existingApp && (
-            <div className="rounded-xl border border-emerald-200 bg-[#e9f5ed] p-4 space-y-2 text-[#21573f]">
+            <div className={`rounded-xl border p-4 space-y-2 ${BADGE_CLASSES[APPLICATION_STATUS_META[existingApp.status].tone]}`}>
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Đã gửi đơn ứng tuyển
               </div>
               <p className="text-sm">
-                Đơn của bạn đang ở trạng thái <strong>Đang chờ</strong> để người học xem xét. Mỗi gia sư chỉ gửi 1 đơn cho mỗi lớp.
+                Đơn của bạn đang ở trạng thái <strong>{APPLICATION_STATUS_META[existingApp.status].label}</strong>. Mỗi gia sư chỉ gửi 1 đơn cho mỗi lớp.
               </p>
               {existingApp.proposed_rate !== null && existingApp.proposed_rate_unit && (
                 <p className="text-sm font-bold">
@@ -492,7 +494,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2">
               <p className="font-bold">Hồ sơ gia sư chưa đủ điều kiện ứng tuyển</p>
               <p className="text-sm">
-                Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh (verified)</strong> mới được phép gửi đơn ứng tuyển lớp học.
+                Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh</strong> mới được phép gửi đơn ứng tuyển lớp học.
               </p>
             </div>
           )}
@@ -563,7 +565,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             />
             <p className="text-sm text-muted">
               Đơn vị đề xuất được khóa theo đơn vị của lớp (
-              <strong>{detail.price_unit === "session" ? "theo buổi — session" : "theo giờ cũ — hour"}</strong>
+              <strong>{detail.price_unit === "session" ? "theo buổi" : "theo giờ (lớp cũ)"}</strong>
               ), không quy đổi ngầm.
             </p>
           </div>

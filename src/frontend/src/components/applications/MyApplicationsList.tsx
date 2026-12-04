@@ -36,6 +36,7 @@ const FILTER_TABS: ReadonlyArray<{ value: "all" | ApplicationStatus; label: stri
   { value: "all", label: "Tất cả" },
   { value: "pending", label: "Đang chờ" },
   { value: "selected", label: "Đã được chọn" },
+  { value: "trial_scheduled", label: "Đang học thử" },
   { value: "assigned", label: "Đã nhận lớp" },
   { value: "closed_unselected", label: "Đã đóng" },
   { value: "withdrawn", label: "Đã rút đơn" },

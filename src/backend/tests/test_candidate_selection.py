@@ -261,7 +261,7 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first["tutor_id"], str(TUTOR_A_ID))
         self.assertEqual(first["tutor_profile_id"], str(TUTOR_A_PROFILE_ID))
         self.assertEqual(first["tutor_school"], "ĐH Bách Khoa TP.HCM")
-        self.assertIsNone(first["tutor_hourly_rate_vnd"])
+        self.assertNotIn("tutor_hourly_rate_vnd", first)
 
         # Select Tutor A via void RPC -> nullable engagement_id stays None until downstream UC-18
         sel_resp = await self.local.post(

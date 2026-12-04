@@ -10,7 +10,7 @@
 
 ## 2. Billing, Schedule & Public Data
 
-- **Decision:** New requests use one per-session price with independent per-lesson durations (equal durations remain valid). Four-week estimate = budget × sessions_per_week × 4. Legacy hourly requests/applications keep their stored unit; proposed rates match the target class unit. Flexible schedules require exact contiguous packing of all intended duration entries; neither total minutes nor window count proves feasibility.
+- **Decision:** New requests use per-session tuition and uniform duration. Four-week estimate = budget × sessions_per_week × 4. Legacy hourly requests/applications keep their stored unit; proposed rates match the target class unit. Flexible schedules use total window capacity, not the number of windows as billable lessons.
 - **Rationale:** Keep displayed amounts, stored units and allowed schedules consistent without converting historical data.
 - **Alternatives rejected:** Inferred/average fixed duration, silent hourly conversion, extra billable lessons from flexible windows, and trial-slot booking controls.
 - **Data boundary:** Public class cards/details include all public schedule/context fields; private full address and contact details remain owner/release-gated. Public Tutor discovery has approved gender and no rates, price filters, fabricated reviews or private applicant fields.
@@ -34,7 +34,7 @@
 - **Decision:** Use Navigation API entry keys/indexes without adding history entries. Cancel a cancelable traverse in the navigate event before the URL changes; verify defaultPrevented rather than assuming cancellation succeeded. Confirm uses traverseTo with a one-shot bypass. A post-traversal recovery path captures popstate before Next, restores the original entry, and defers confirmation until recovery finishes; failed recovery never authorizes an exit.
 - **Rationale:** popstate is post-traversal and cannot be canceled with preventDefault. A duplicate sentinel entry violates the accepted no-duplicate-history requirement.
 - **Alternatives rejected:** Pages Router beforePopState in an App Router feature, assuming all navigate events are cancelable, and blind history.go calls with unknown target/direction.
-- **Proof boundary:** The isolated history proof and real Edge/App Router suite passed: desktop/mobile header exits, Back/Forward cancel and confirm after re-entry, rapid attempts, unchanged history length and forward stack. The additional cancelability-property override is an adversarial metadata test, not proof of genuinely noncancelable browser traversal. Missing capability and failed noncancelable recovery are unit-tested; recovery across other engines and genuine noncancelable browser-UI traversal remain unverified. Without required Navigation API methods, the editable form is unavailable. No universal browser or mobile-warning claim is made.
+- **Proof boundary:** The isolated history proof and real Edge/App Router suite passed: desktop/mobile header exits, Back/Forward cancel and confirm after re-entry, rapid attempts, unchanged history length and forward stack. The additional cancelability-property override is an adversarial metadata test, not proof of genuinely noncancelable browser traversal. Missing capability and failed noncancelable recovery are unit-tested; recovery across other engines and genuine noncancelable browser-UI traversal remain unverified. When required Navigation API methods are missing, the form stays editable and shows a role="status" warning; history protection is limited and is not claimed verified across browsers. No universal browser or mobile-warning claim is made.
 - **Document exits:** Native beforeunload remains for reload, close and cross-document transitions where supported; do not promise custom warning text.
 
 ## 6. Authentication & Publication Safety
@@ -45,7 +45,7 @@
 
 ## 7. Data-Layer Verification Limits
 
-- **Old-policy evidence:** Migration-13 replay proved the previous uniform-duration policy and its null-scalar limit. No run yet proves variable-duration support. T009 is reclassified to per-lesson integrity/compatibility/live readiness; one new forward migration is necessary for the newly authorized rule, without editing prior migrations.
+- **Decision:** Migration 13 (`20261202150000_harden_tuition_schedule_and_unit_rules.sql`) enforces equal fixed-slot durations, per-session defaults/publication fallback and application rate-unit parity while preserving legacy hourly records. API creation requires positive `session_minutes`; legacy read DTOs remain nullable. Local SQL replay does not establish shared Supabase state. T009 and T049–T050 remain open for live verification; this feature introduces no additional migration or cross-module adapter.
 - **Rationale:** The old-12 replay intentionally measures historical gaps; only the dedicated latest-migration test proves the hardening above. Application validation does not establish shared live SQL state.
 - **Alternatives rejected:** Declaring DB success from DTO validation, weakening RLS, or altering financial/contact-release contracts.
 

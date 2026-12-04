@@ -26,11 +26,12 @@
    - Always label new per-session tuition on `/requests*`, `/classes*`, `/applications` as **`Học phí/buổi`** (e.g., `200.000 ₫/buổi`).
    - Legacy `'hour'` data (on historical `tuition_requests` or `class_applications`) MUST display strictly as **`₫/giờ`** with an honest unit badge — NEVER converted numerically or relabeled as `₫/buổi`; applications match the target class's stored unit (`F6`).
 
-2. **Simultaneous Fee + Per-Lesson Duration Display (Q1: B refined)**:
-   - Display the single class `Học phí/buổi` alongside actual fixed or expected flexible durations (`Thời lượng từng buổi`, e.g. `Buổi 1: 60 phút · Buổi 2: 90 phút`). A valid variable-duration class must not show “Chưa có” because its common summary is null.
-   - In Step 2, fixed rows have independent editable start/end times; derive each duration and the lesson count, validate positive non-overlapping ranges, and accept equal or different lengths. Remove the common end-time lock; no default/first/average value constitutes an agreement.
-   - Flexible rows separately collect intended count (1..7), one expected duration per lesson and availability windows. Require exact contiguous packing of all lessons; show clear field errors without counting windows as purchases or discarding valid input. Multiple non-overlapping lessons can fit the same day/window.
-   - Wizard review, owned requests, board/detail/apply dialog, applications, candidate queue and homepage preview use the same per-lesson formatter. Show a common duration only when truthful; legacy hourly units/values stay unchanged. Preserve leave guard, publication reconciliation, guest prompt and responsive size contracts.
+2. **Simultaneous Fee + Duration Display (`Q1: B`)**:
+   - Every Tuition Request card, detail page, and Step 3 confirmation summary displays BOTH **`Học phí/buổi`** AND **`Thời lượng/buổi`** (e.g., `90 phút/buổi`).
+   - Step 2 (`/requests/new`):
+     - User picks `fixed` (`Lịch cố định`) or `flexible` (`Lịch linh hoạt`), `sessions_per_week` (`1..7`, allowing from **1 ngày/tuần**), and one uniform **`Thời lượng/buổi`** (`session_minutes`).
+     - In `fixed`: weekdays and start times may vary across selected days, **but end time automatically locks to `start_time + session_minutes`** (or validation rejects any slot whose duration != `session_minutes`).
+     - In `flexible`: learner specifies intended `sessions_per_week` (`1..7`) + selectable time windows + uniform `session_minutes`. UI clearly states windows are scheduling availability, not extra payable sessions.
 
 3. **4-Week Estimate Disclaimer (`Q2: B`)**:
    - Displayed total uses `Học phí/buổi × sessions/week × 4` for both `fixed` and `flexible`.

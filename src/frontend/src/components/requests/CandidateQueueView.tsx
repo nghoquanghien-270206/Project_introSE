@@ -283,14 +283,14 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
       ) : queue.has_active_selection && selectedApplicant ? (
         <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-sm text-blue-950 space-y-1">
           <strong className="block">
-            Đã chọn {selectedApplicant.tutor_display_name} (chờ phân hệ Thanh toán / Insurance)
+            Đã chọn {selectedApplicant.tutor_display_name} · Chờ gia sư hoàn tất các bước nhận lớp
           </strong>
           <p>
             Các ứng viên còn lại vẫn được giữ ở trạng thái Đang chờ (dự phòng). Lựa chọn này chưa tự giao lớp hay mở khóa thông tin liên hệ riêng tư.
           </p>
           {queue.engagement_id && (
             <p className="text-xs">
-              Mã phiên kết nối: <code>{queue.engagement_id}</code> ({queue.engagement_status})
+              Mã phiên kết nối: <code>{queue.engagement_id}</code>
             </p>
           )}
         </div>
@@ -386,12 +386,6 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
                               queue.request_price_unit === "session" ? "₫/buổi" : "₫/giờ"
                             })`}
                       </span>
-                      {applicant.tutor_hourly_rate_vnd !== null && (
-                        <span className="text-sm text-muted">
-                          Học phí tham khảo hồ sơ (theo giờ cũ):{" "}
-                          {formatTuitionRate(applicant.tutor_hourly_rate_vnd, "hour")}
-                        </span>
-                      )}
                     </div>
                     {applicant.note && (
                       <p className="text-sm text-ink rounded-lg bg-soft px-3 py-2 mt-1">
@@ -540,14 +534,6 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
                   {profileModalApplicant.tutor_areas.join(", ") || "Chưa công khai"}
                 </dd>
               </div>
-              {profileModalApplicant.tutor_hourly_rate_vnd !== null && (
-                <div>
-                  <dt className="text-sm font-bold text-muted">Học phí công khai (lớp/hồ sơ cũ theo giờ)</dt>
-                  <dd className="font-bold text-ink">
-                    {formatTuitionRate(profileModalApplicant.tutor_hourly_rate_vnd, "hour")}
-                  </dd>
-                </div>
-              )}
               <div>
                 <dt className="text-sm font-bold text-muted">Đánh giá</dt>
                 <dd className="text-muted">Chưa có đánh giá xác thực</dd>

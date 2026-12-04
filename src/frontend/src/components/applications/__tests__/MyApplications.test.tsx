@@ -203,4 +203,20 @@ describe("T028: MyApplicationsList", () => {
     expect(withdrawApplicationMock).not.toHaveBeenCalled();
   });
 
+  test("trial tab counts and filters trial-scheduled applications without losing other states", async () => {
+    fetchMyApplicationsMock.mockResolvedValue([
+      makeApp("waiting-filter", "pending", "available"),
+      makeApp("trial-filter", "trial_scheduled", "in_trial"),
+    ]);
+    render(<MyApplicationsList />);
+    await screen.findByText("Lớp waiting-filter");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Đang học thử (1)" }));
+    expect(screen.getByText("Lớp trial-filter")).toBeInTheDocument();
+    expect(screen.queryByText("Lớp waiting-filter")).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Tất cả (2)" }));
+    expect(screen.getByText("Lớp waiting-filter")).toBeInTheDocument();
+    expect(screen.getByText("Lớp trial-filter")).toBeInTheDocument();
+  });
+
 });

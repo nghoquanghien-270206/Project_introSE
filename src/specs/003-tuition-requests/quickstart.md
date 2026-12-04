@@ -12,7 +12,7 @@
 
 | Tier | Scope & Mechanism | When to Run | Pass Criteria |
 |---|---|---|---|
-| **Tier 1: Mocked Unit & Component Tests** | Backend `unittest` with `httpx.MockTransport` for Supabase REST/RPC responses; Frontend component & Playwright/RTL tests with mocked FastAPI responses | Every milestone slice (offline-safe) | Validates schemas, `price_unit='session'` enforcement, equal `fixed` duration rejection (`422`), unit non-conversion, and `Header`/layout single-`<main>` structure. **Does NOT prove real SQL/RLS.** |
+| **Tier 1: Mocked Unit & Component Tests** | Backend `unittest` with `httpx.MockTransport` for Supabase REST/RPC responses; Frontend component & Playwright/RTL tests with mocked FastAPI responses | Every milestone slice (offline-safe) | Validates schemas, `price_unit='session'` enforcement, unequal `fixed` duration rejection (`422`), unit non-conversion, and `Header`/layout single-`<main>` structure. **Does NOT prove real SQL/RLS.** |
 | **Tier 2: Isolated PGlite / Local Postgres RLS Replay** | Replay the ordered shared migration set from `src/supabase/migrations/` in an isolated ephemeral DB | Before marking Backend milestones complete | Confirms `publish_tuition_request`, `validate_tuition_schedule`, `tuition_monthly_estimate`, `guard_tuition_application`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`, and `20261128090000` RLS hardening (`slots_read`, `applications_insert`, `get_released_engagement_contact`). **The old-12 suite measures historical gaps; the dedicated migration-13 suite verifies hardening separately. Null fixed session_minutes remains a measured gap. No live Supabase claim.** |
 | **Tier 3A: Live / Preview Acceptance (`M1–M3`: `UC-14`–`UC-16`)** | Run the agreed local/preview application against shared dev using approved test identities and prefixed test records; verify data-layer readiness first | After environment/data prerequisites are verified | Verifies end-to-end real Auth/PostgREST/RLS persistence, owner isolation, private data boundaries, and reserve retention using only `[TEST-TUITION]` data. **Mock/PGlite runs do NOT satisfy Tier 3.** |
 | **Tier 3B: Live / Preview Verification (`M4`: `UC-12`–`UC-13` non-rate)** | Verify `/tutors` & `/tutors/[id]` against preview staging + visual comparison with `prototype_tuition_request_search.html` & `shared-ui-ux-guidelines.md` | On the agreed running application | Single `<main>`, `profile_id` routing, normalized filters (`q`, `subject`, `grade_level`, `gender`, `school`, `teaching_area`, `teaching_format`), honest `Chưa có đánh giá xác thực`, and zero Tutor pricing. |
@@ -43,7 +43,7 @@
 
 5. **T5 — `UC-12` & `UC-13` Non-Rate Public Tutor Search (`2026-12-02` Scope Closure Replacing `F1`)**:
    - Filter `/tutors` using `q`, `subject`, 14 `grade_level` choices (`other` distinct), `gender` (`approved_gender`), `school` (`approved_institution`), `teaching_area` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `teaching_format` (`in_person`/`online`), checking `10` cards/page pagination and URL/scroll preservation on `← Quay lại kết quả`.
-   - Confirm Tutor cards and `/tutors/[id]` render zero pricing filters/fields (within the non-rate scope), show `"Chưa cung cấp"` when undisclosed, and display `"Chưa có đánh giá xác thực"` instead of fabricated stars/reviews.
+   - Confirm Tutor cards and `/tutors/[id]` render zero pricing filters/fields (within the non-rate scope), show `"Chưa cung cấp"` when absent and `"Không muốn chia sẻ"` for `prefer_not_to_say`, and display `"Chưa có đánh giá xác thực"` instead of fabricated stars/reviews.
    - Confirm returning from `/requests/[id]/applications` preserves queue context and never renders nested `<main>`.
 
 6. **T6 — Auth & Chrome Parity**:
@@ -90,7 +90,7 @@
 
 > **Live acceptance remains unverified.** Use the agreed running local/preview application and shared development project only with the provisioned test identities and the approved test-data naming/cleanup boundary. Do not create extra Auth accounts or delete shared data.
 >
-> One verified Learner and two verified Tutors have been provided; account validity has not yet been exercised in this acceptance run. Local migration-13 hardening is replayed, with a remaining null fixed-duration gap. Verify shared data-layer readiness independently before declaring T009 complete. Every test class must use the agreed [TEST-TUITION] prefix. Record environment details with execution evidence rather than assuming local fixtures prove live behavior.
+> One verified Learner and two verified Tutors have been provided; account validity has not yet been exercised in this acceptance run. Local migration-13 hardening has been replayed. Verify the shared data-layer readiness and authenticated flow independently before declaring T009 complete; nullable legacy read metadata is not permission for unequal slot durations. Every test class must use the agreed [TEST-TUITION] prefix. Record environment details with execution evidence rather than assuming local fixtures prove live behavior.
 
 ### End-to-End Acceptance Scenario (`UC-14` → `UC-15` → `UC-16` Scope Only)
 
@@ -124,7 +124,7 @@ $env:TUITION_NEXT_DIST_DIR = '.next/wizard-build'
 npm run build
 ```
 
-Local results: history capability proof passed; 12 browser regression groups, 21 component tests and 9 validation tests passed; TypeScript and isolated production build passed. Existing M1–M3 publication/application flows and M4 responsive/keyboard checks also passed. No shared Supabase writes are used by these fixture checks. Missing Navigation API capability keeps the editable form unavailable; native warnings and genuine noncancelable recovery are not claimed universally supported.
+Local results: history capability proof passed; 12 browser regression groups, 21 component tests and 9 validation tests passed; TypeScript and isolated production build passed. Existing M1–M3 publication/application flows and M4 responsive/keyboard checks also passed. No shared Supabase writes are used by these fixture checks. Missing Navigation API capability keeps the form editable with a role="status" warning and limited history protection; native warnings and genuine noncancelable recovery are not claimed universally supported.
 ## 6. PA4 Homepage and Handoff Regressions
 
 1. Run the home/application component suites before complete checks. Confirm public API bounds (three per list), independent loading/empty/error/retry states, profile_id/class routes, guest destinations, auth-loading safety and safe legacy URLs. Never substitute fixtures in runtime UI.
@@ -141,11 +141,11 @@ npm --prefix frontend run test:home-integration
 
 - Before UI implementation, targeted regressions: 24 failed / 5 passed against the old behavior. After correction: 29/29 passed; complete frontend domain 9/9, components 48/48, TypeScript and isolated production build passed (`TUITION_NEXT_DIST_DIR=.next/pa4-integration-build`).
 - Relevant backend authentication/Tuition/public Tutor unittest: 48/48 passed with mocked transports.
-- Existing dedicated latest-migration hardening suite: 7/7 passed, including added assertions recording the remaining null fixed-duration gap. Combined latest hardening + old-12 invariants + X2 audit: 20/20 passed locally. Old-12 success alone does not prove migration 13.
+- Existing dedicated latest-migration hardening suite: 7/7 passed, including assertions recording nullable legacy fixed-duration metadata. Combined latest hardening + old-12 invariants + X2 audit: 20/20 passed locally. Old-12 success alone does not prove migration 13.
 - Existing M1–M3 and M4 Edge suites also passed, preserving publication, applications, reserve retention, withdrawal and responsive/keyboard flows.
 - New Edge homepage/handoff: nine groups passed; images/log under ignored `frontend/.next/home-integration-results`. Four widths and 200% text passed; mobile/desktop screenshots inspected locally.
 
-Local replay of `20261202150000_harden_tuition_schedule_and_unit_rules.sql` through `tuition_db_rules_hardening.test.mjs` confirms session defaults/publication fallback, unequal fixed-slot rejection, proposed-unit parity on insert/update, legacy hourly preservation and controlled reserve reopening. Fixed requests can still persist null `session_minutes` through direct INSERT and authenticated RPC; equality is checked against the duration only when non-null. T009 remains open for this constraint gap and shared-Supabase live verification. No competing migration is introduced.
+Migration 13 (`20261202150000_harden_tuition_schedule_and_unit_rules.sql`) enforces equal fixed-slot durations, per-session defaults/publication fallback and application rate-unit parity while preserving legacy hourly records. API creation requires positive `session_minutes`; legacy read DTOs remain nullable. Local SQL replay does not establish shared Supabase state. T009 and T049–T050 remain open for live verification; this feature introduces no additional migration or cross-module adapter.
 
 These results do not establish shared Supabase acceptance, review, merge, notification delivery or official feature DoD. T009, T049 and T050 remain open.
 
@@ -158,3 +158,12 @@ These results do not establish shared Supabase acceptance, review, merge, notifi
 - `npm --prefix frontend run test:home-integration`: all nine Edge groups passed with the existing assertions retained and additional noninteractive Trust Bar, four-commitment and >=14px checks at 390/768/1024/1440px. The runner captures original config bytes before starting Next and restores after awaited fixture shutdown in finally; unrelated edits are preserved with an explicit conflict error.
 - SHA-256 before and after Edge was identical for both files: `next-env.d.ts` = `85AE5AEE75F011967CF2D25CBC342F62D69314E9D925F7F4AA3456FC2CFFCCA6`; `tsconfig.json` = `83D292A6930A317EA31EF48E220097D2CA10C6C505F41D5954795ACEF48CA3B9`. No manual post-Edge cleanup was used.
 - Focused logs: `%TEMP%/tuition-review-home.log`, `tuition-review-tsc.log`, `tuition-review-build.log`, `tuition-review-edge.log`, `tuition-review-config-hashes.log`. No unchanged backend/DB or legacy browser suite was rerun. T009, T049 and T050 remain open; no live or official DoD completion is claimed.
+
+### Uniform Contract and Application Status Verification (2026-12-04)
+
+- From `backend`: `python -m unittest discover -s tests -t .` — 82/82 passed.
+- From `frontend`: `node node_modules/vitest/vitest.mjs run` — 56/56 passed, including all six existing-application statuses and the trial-status filter; `npm run test:unit` — 9/9 passed; lifecycle cleanup tests — 3/3 passed.
+- PGlite replay of `rls_x2_audit.test.mjs`, `tuition_db_rules_hardening.test.mjs` and `tuition_rls_and_invariants.test.mjs` — 20/20 passed. Shared migrations and external payment/schedule runtime were unchanged.
+- TypeScript `--noEmit --incremental false` and isolated production build (`TUITION_NEXT_DIST_DIR=.next/pr84-final-build`) passed (27/27 pages); invocation-scoped cleanup restored the original Next config bytes.
+- All 68 task IDs resolve; 30 relative Markdown links/anchors resolve; the four application/viewer response schemas match the runtime models and JSON schema references resolve.
+- Shared Supabase/live acceptance remains pending under T009, T049 and T050.

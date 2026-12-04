@@ -76,8 +76,8 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
 | 1 | Select Fixed Schedule or Flexible Availability. | Keep the two meanings explicit. |
-| 2a | For a fixed schedule, choose `1`–`7` weekly days and start/end times (`HH:mm`). | Record each recurring lesson independently; derive sessions/week and each duration from its own positive start/end range. Equal or different durations are valid (e.g. Monday 60, Thursday 90); validate non-overlap without a common/average/default duration. |
-| 2b | For flexible availability, choose preferred weekly windows, intended lessons/week (`1`–`7`) and an expected duration for each intended lesson. | Verify all intended lessons fit contiguously without overlap using exact packing; keep windows separate from payable lessons and do not bill unused time. |
+| 2a | For a fixed schedule, choose `1`–`7` weekly days and start/end times (`HH:mm`). | Record the desired recurring lessons; derive `sessions/week` and enforce one **uniform session duration (`Thời lượng/buổi`)** across all selected days in the request (weekdays and start times may vary; unequal daily durations are rejected rather than approximated). |
+| 2b | For flexible availability, choose preferred weekly windows (`>= 1` day/week), intended sessions/week (`1`–`7`), and uniform `Thời lượng/buổi`. | Verify windows can accommodate intended sessions while keeping available windows separate from payable lessons; unused windows are not additional lessons. |
 | 3 | Inspect the tuition estimate. | Compute the 4-week estimate as `Học phí/buổi × sessions/week × 4` for both fixed and flexible schedules (never counting flexible windows as payable sessions), labeled explicitly as an estimate alongside both `Học phí/buổi` and `Thời lượng/buổi`. |
 | 4 | Continue to review. | Attach the valid schedule and tuition basis to the request; create no calendar appointment or trial. |
 
@@ -180,8 +180,8 @@ The board card and detail screen use the same public request data. The reference
 | Teaching subjects | Main subject and any additional subjects declared for this request; show all of them. |
 | Grade / level | One of Grades 1–12, University, or Other - Working adults / Additional learning, matching the request form and search levels. |
 | Public location | For in-person learning, street name, district and optional general area only. Never display house/building/apartment numbers or the private full address. For online learning, display Online. |
-| Tuition | The Learner's exact amount and stored unit: `VND/session` (`₫/buổi`) for new requests, or preserved `VND/hour` (`₫/giờ`) for historical legacy hourly records — displayed together with the actual/expected duration of each lesson. Never silently convert between `₫/buổi` and `₫/giờ` or mix units in filters; Tutor application proposed rates MUST match the target class's stored billing unit (`F6`). |
-| Lesson frequency and duration | Lessons per week (`1`–`7`) and individual actual/expected durations. Fixed durations come from each start/end range; flexible intended durations are separate from windows and must pack contiguously without overlap. A common summary is nullable and shown only when all lesson durations agree. |
+| Tuition | The Learner's exact amount and stored unit: `VND/session` (`₫/buổi`) for new requests, or preserved `VND/hour` (`₫/giờ`) for historical legacy hourly records — displayed together with uniform `Thời lượng/buổi`. Never silently convert between `₫/buổi` and `₫/giờ` or mix units in filters; Tutor application proposed rates MUST match the target class's stored billing unit (`F6`). |
+| Lesson frequency and duration | Sessions per week (`1`–`7`) and uniform `Thời lượng/buổi` (minutes per session). Even when Fixed Schedule days and start times vary, all sessions share the same `session_minutes`; for flexible requests, intended frequency/duration stays distinct from selectable availability windows. |
 | Time preferences | Explicit Fixed Schedule or Flexible Availability label, weekly days and HH:mm start/end ranges. Availability windows are possibilities, not all purchased lessons. |
 | Student information | Voluntarily supplied public learning context, such as school level, current proficiency or working-adult status. Show Not provided when omitted. |
 | Tutor requirements | Public desired qualifications, experience or teaching approach. Show No additional requirements when omitted. |
@@ -241,7 +241,7 @@ Search includes independent grade levels, school/area/format filters, public gen
 
 ### 4.2. My Tuition Requests
 
-The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. These historical illustrations use the former per-session uniform-duration form and four-week estimate. The current design in Section 6.5 allows different per-lesson durations; updated runtime/visual evidence is pending. Only historical hourly records retain their original hourly unit. Wizard drafts stay in memory and reset on reload.
+The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. New requests use per-session tuition, uniform session duration and a four-week estimate. Only historical hourly records retain their original hourly unit. Wizard drafts stay in memory and reset on reload.
 
 **Desktop - owned request list**
 
@@ -352,7 +352,7 @@ The feature documents, contracts and verification commands are maintained under 
 - [Verification Quickstart (`quickstart.md`)](../../src/specs/003-tuition-requests/quickstart.md) & [E6 Demo Script (`demo-script-e6.md`)](../../src/specs/003-tuition-requests/demo-script-e6.md)
 
 ### 6.2. Current Functional Rules
-1. **Public gender**: Public tutor profiles expose `approved_gender`. Undisclosed values use `"Chưa cung cấp"`. Private applicant gender must never be queried for discovery.
+1. **Public gender**: Public tutor profiles expose `approved_gender`. Absent values use `"Chưa cung cấp"`; `prefer_not_to_say` uses `"Không muốn chia sẻ"`. Private applicant gender must never be queried for discovery.
 2. **Tutor discovery**: UC-12/UC-13 exclude tutor pricing fields, price filters and price sorting. Display an honest empty-review state until verified review data is available.
 3. **Tuition units and schedules**: New requests use one class price per session (`VND/session`) and a uniform session duration across 1–7 weekly lessons. Fixed and flexible schedules describe official learning preferences without trial-slot booking. Legacy hourly records retain their stored unit; an application's proposed unit must match its target class.
 4. **Shared UI & Typography Conformance**: Production routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`) reuse `Header.tsx`, `navigation.ts`, `SignInRequired.tsx` (including guest apply in `PublicClassDetail`), `PrivateArea.tsx`, `Dialog.tsx`, real `Bridge Sans` weights (`400`/`700`), and `>= 14 px` labels/actions/statuses/progress steps per [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md).

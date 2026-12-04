@@ -312,4 +312,58 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeNull();
   });
+  test.each([
+    ["pending", "Đang chờ"],
+    ["selected", "Đã được chọn"],
+    ["trial_scheduled", "Đang học thử"],
+    ["assigned", "Đã nhận lớp"],
+    ["withdrawn", "Đã rút đơn"],
+    ["closed_unselected", "Đã đóng"],
+  ] as const)("existing %s application displays its actual status", async (status, label) => {
+    const classDetail: PublicClassDetailType = {
+      id: "cls-session",
+      title: "Lớp Toán 12 chuyên đề",
+      subject: "Toán",
+      additional_subjects: ["Vật lý"],
+      grade: "grade_12",
+      learning_mode: "in_person",
+      public_street: "Nguyễn Văn Cừ",
+      district: "Quận 5",
+      public_area: "TP.HCM",
+      schedule_type: "fixed",
+      sessions_per_week: 2,
+      session_minutes: 90,
+      budget: 250000,
+      price_unit: "session",
+      four_week_estimate_vnd: 2000000,
+      status: "available",
+      created_at: "2026-11-30T08:00:00Z",
+      student_information: "Học sinh chăm học.",
+      tutor_requirements: "Gia sư vững kiến thức.",
+      student_notes: "Ôn thi đại học.",
+      schedule_slots: [{ day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" }],
+    };
+    authState.user = { id: "tutor-1", email: "tutor@test.local" };
+    authState.profile = { id: "tutor-1", email: "tutor@test.local", display_name: "Gia sư Lan", is_tutor: true, active_role: "tutor" };
+    authState.mode = "tutor";
+    authState.isTutor = true;
+    fetchPublicClassDetailMock.mockResolvedValue(classDetail);
+    fetchClassViewerStateMock.mockResolvedValue({
+      can_apply: false, reason: "already_applied", message: "Đã có đơn ứng tuyển.",
+      existing_application: {
+        id: "existing-app", request_id: classDetail.id, tutor_id: "tutor-1",
+        tutor_profile_id: null, tutor_display_name: "Gia sư Lan", note: "",
+        proposed_rate: null, proposed_rate_unit: null, status,
+        applied_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T09:00:00Z",
+        selected_at: null, closed_by_assignment_id: null,
+      },
+    });
+    render(<PublicClassDetail classId={classDetail.id} />);
+    const notice = await screen.findByText(/Đơn của bạn đang ở trạng thái/);
+    expect(notice).toHaveTextContent(label);
+    if (status !== "pending") expect(notice).not.toHaveTextContent("Đang chờ");
+    expect(screen.queryByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeNull();
+    expect(applyToClassMock).not.toHaveBeenCalled();
+  });
+
 });

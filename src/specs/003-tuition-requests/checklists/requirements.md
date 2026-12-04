@@ -1,5 +1,7 @@
 # Specification Quality Checklist: Tuition Request, Tutor Search & Class Applications
 
+**Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân, Nguyễn Hồ Quang Hiển | **Editor:** Ức Nguyễn Anh Võ
+
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-11-29
 **Feature**: [spec.md](../spec.md)
@@ -31,6 +33,6 @@
 
 ## Notes
 
-- Functional scope is clarified: non-rate Tutor discovery, per-session requests with uniform duration, exact legacy units, and guarded same-tab/browser-history exits.
-- Passing specification checks do not mean implementation or governance is complete. T001 remains the unresolved constitution conflict; T009, T031 and T049–T050 retain their database, navigation-integration and live-verification gaps.
-- The planned navigation correction requires new local regression evidence. Existing tests and fixture images do not establish the new Back/Forward behavior.
+- Current scope uses one uniform session duration, per-session new requests, preserved legacy hourly reads, and guarded wizard exits with a warning fallback when Navigation API support is absent.
+- T001 is aligned with Constitution v1.1.0. T031 provides only the conditional read-only transaction handoff; payment and schedule workflows remain owned by their modules.
+- T009 and T049–T050 remain open for shared-Supabase/live acceptance. Checked quality items do not establish peer approval, merge or official feature DoD.

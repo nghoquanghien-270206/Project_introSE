@@ -229,7 +229,6 @@ async def get_request_candidate_queue(
                 tutor_school=(pt or {}).get("approved_institution"),
                 tutor_subjects=list((pt or {}).get("approved_subjects") or []),
                 tutor_areas=list((pt or {}).get("teaching_areas") or []),
-                tutor_hourly_rate_vnd=(pt or {}).get("hourly_rate_vnd"),
                 note=a.get("note") or "",
                 proposed_rate=(
                     float(a["proposed_rate"]) if a.get("proposed_rate") is not None else None

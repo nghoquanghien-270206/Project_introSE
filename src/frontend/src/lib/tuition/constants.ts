@@ -350,7 +350,6 @@ export interface CandidateQueueApplicant {
   tutor_school: string | null;
   tutor_subjects: string[];
   tutor_areas: string[];
-  tutor_hourly_rate_vnd: number | null;
   note: string;
   proposed_rate: number | null;
   proposed_rate_unit: PriceUnit | null;
