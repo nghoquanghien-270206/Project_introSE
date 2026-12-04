@@ -10,7 +10,10 @@ const { chromium } = require("playwright");
 const output = path.join(root, "docs/images/schedule-report");
 const prototype = `file:///${path.join(root, "docs/analysis-and-design/prototype-schedule-report.html").replaceAll("\\", "/")}`;
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.CHROME_EXECUTABLE_PATH ? { executablePath: process.env.CHROME_EXECUTABLE_PATH } : {}),
+});
 try {
   async function open({ plan = "postpaid", mode = "flexible", sessions = 2 } = {}, mobile = false) {
     const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, deviceScaleFactor: 1 });

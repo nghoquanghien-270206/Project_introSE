@@ -11,6 +11,28 @@ import { Button } from "@/components/ui/Button";
 import { ErrorSummary, type ValidationErrorItem } from "@/components/ui/ErrorSummary";
 import { useToast } from "@/components/ui/ToastHost";
 
+export interface WeeklyScheduleSlot {
+  weekday: string;
+  start_time: string;
+  end_time: string;
+}
+
+export interface ScheduleReportSubmission {
+  operation_id: string;
+  weekly_weekdays?: string[];
+  weekly_slots?: WeeklyScheduleSlot[];
+  first_trial_start_at?: string;
+  first_trial_end_at?: string;
+}
+
+export interface SubmittedScheduleReport {
+  reported_at: string;
+  weekly_weekdays?: string[] | null;
+  weekly_slots?: WeeklyScheduleSlot[] | null;
+  first_trial_start_at?: string | null;
+  first_trial_end_at?: string | null;
+}
+
 export interface ScheduleReportContext {
   engagement: Record<string, any>;
   class_title: string;
@@ -25,7 +47,7 @@ export interface ScheduleReportContext {
   paid_at: string | null;
   report_due_at: string | null;
   is_overdue: boolean;
-  submitted_report: Record<string, any> | null;
+  submitted_report: SubmittedScheduleReport | null;
 }
 
 const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value);
@@ -232,7 +254,7 @@ function WeekdayCombobox({
 
 type ScheduleTransport = {
   load: (id: string) => Promise<ScheduleReportContext>;
-  submit: (id: string, body: Record<string, unknown>) => Promise<unknown>;
+  submit: (id: string, body: ScheduleReportSubmission) => Promise<unknown>;
 };
 const scheduleApi: ScheduleTransport = {
   load: (id) => apiFetch(`/api/bookings/engagements/${id}/schedule-report`),
@@ -478,7 +500,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
           ) : null}
           {Array.isArray(ctx.submitted_report.weekly_slots) ? (
             <ul className="list-disc pl-5 text-[14px]">
-              {ctx.submitted_report.weekly_slots.map((slot: { weekday: string; start_time: string; end_time: string }, idx: number) => (
+              {ctx.submitted_report.weekly_slots.map((slot, idx) => (
                 <li key={idx}>{formatWeekdayVi(slot.weekday)}: {slot.start_time}–{slot.end_time}</li>
               ))}
             </ul>

@@ -257,7 +257,14 @@ async def submit_schedule_report(
             minutes = (slot.end_time.hour * 60 + slot.end_time.minute) - (slot.start_time.hour * 60 + slot.start_time.minute)
             if minutes != duration_minutes:
                 raise HTTPException(422, "Thời lượng mỗi buổi hàng tuần phải khớp thời lượng lớp đã thỏa thuận.")
-        weekly_slots = [slot.model_dump(mode="json") for slot in payload.weekly_slots]
+        weekly_slots = [
+            {
+                "weekday": slot.weekday,
+                "start_time": slot.start_time.strftime("%H:%M"),
+                "end_time": slot.end_time.strftime("%H:%M"),
+            }
+            for slot in payload.weekly_slots
+        ]
     elif payload.weekly_slots is not None:
         raise HTTPException(422, "Chỉ lớp có lịch linh hoạt cần nhập giờ học hàng tuần.")
 
