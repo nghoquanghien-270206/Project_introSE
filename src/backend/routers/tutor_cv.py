@@ -7,16 +7,58 @@ from dependencies.auth import Authenticated
 from schemas.tutor_cv import TutorCvImageResponse
 from services.tutor_cv import build_tutor_cv_card
 from services.gemini_cv import PROMPT_VERSION, generate_cv_with_gemini, gemini_config
+
 router = APIRouter(prefix="/api/ai", tags=["Tutor CV"])
-def _user_headers(token, extra=None):
+
+ALLOWED_CV_LAYOUTS = {"charcoal-sidebar", "blue-columns", "burgundy-header"}
+SUCCEEDED_STATUSES = {"succeeded", "applied"}
+
+
+def _user_headers(token: str, extra: dict[str, str] | None = None) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", **(extra or {})}
+
+
+async def _load_verified_tutor_profile(
+    client: httpx.AsyncClient, headers: dict[str, str], user_id: UUID
+) -> dict:
+    prof_res = await client.get(
+        "/rest/v1/tutor_profiles",
+        headers=headers,
+        params={"account_id": f"eq.{user_id}", "select": "*", "limit": "1"},
+    )
+    if not prof_res.is_success:
+        raise HTTPException(503, "Không thể kiểm tra hồ sơ gia sư.")
+    rows = prof_res.json()
+    profile_row = rows[0] if isinstance(rows, list) and rows else None
+    if profile_row is None or profile_row.get("verification_status") != "verified":
+        raise HTTPException(403, "Hồ sơ gia sư cần được xác minh trước khi tạo CV.")
+    return profile_row
+
+
+async def _mark_generation_failed(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    generation_id: UUID,
+    user_id: UUID,
+    error_code: str,
+) -> None:
+    try:
+        await client.patch(
+            "/rest/v1/tutor_ai_cv_generations",
+            headers=headers,
+            params={"id": f"eq.{generation_id}", "account_id": f"eq.{user_id}"},
+            json={"status": "failed", "error_code": error_code},
+        )
+    except httpx.RequestError:
+        pass
+
 
 @router.post("/tutor-cv/generate", response_model=TutorCvImageResponse)
 async def generate_tutor_cv_image_data(
     request: Request, auth: Authenticated, response: Response
 ) -> TutorCvImageResponse:
-    """Read the authenticated tutor's profile from Nhân's module (tutor_profiles/tutor_applications),
-    log into tutor_ai_cv_generations, and return structured CV card data for PNG image rendering.
+    """Read the authenticated verified tutor's approved profile (tutor_profiles),
+    reserve a slot, call Gemini, persist succeeded output, and never consume quota on failed calls.
     """
     response.headers["Cache-Control"] = "private, no-store"
     user = auth.user
@@ -29,63 +71,53 @@ async def generate_tutor_cv_image_data(
 
     client: httpx.AsyncClient = request.app.state.supabase
     headers = _user_headers(auth.access_token)
-
-    profile_row: dict | None = None
-    app_row: dict | None = None
-
-    # 1. Read verified tutor_profiles (Nhân's schema)
-    prof_res = await client.get(
-        "/rest/v1/tutor_profiles",
-        headers=headers,
-        params={"account_id": f"eq.{user.id}", "select": "*", "limit": "1"},
-    )
-    if not prof_res.is_success:
-        raise HTTPException(503, "Không thể kiểm tra hồ sơ gia sư.")
-    if prof_res.is_success:
-        rows = prof_res.json()
-        if isinstance(rows, list) and rows:
-            profile_row = rows[0]
-
-    if profile_row is None or profile_row.get("verification_status") != "verified":
-        raise HTTPException(403, "Hồ sơ gia sư cần được xác minh trước khi tạo CV.")
-
-    source_context = "profile_edit" if profile_row is not None else "onboarding"
-    source_record = profile_row if profile_row is not None else app_row
-    assert source_record is not None
+    profile_row = await _load_verified_tutor_profile(client, headers, user.id)
 
     cv_card = build_tutor_cv_card(
         display_name=user.display_name,
         avatar_url=user.avatar_url,
-        record=source_record,
-        source_context=source_context,
+        record=profile_row,
+        source_context="profile_edit",
     )
 
     _, model_name = gemini_config()
     reservation = await client.post(
-        "/rest/v1/rpc/reserve_tutor_cv_generation", headers=headers,
-        json={"p_profile_id": str(profile_row["id"]), "p_model_name": model_name,
-              "p_prompt_version": PROMPT_VERSION,
-              "p_raw_notes": f"{cv_card.institution} | {', '.join(cv_card.subjects)} | {cv_card.bio_summary}"[:4800],
-              "p_input_context": {"subjects": cv_card.subjects, "grade_levels": cv_card.grade_levels_display}},
+        "/rest/v1/rpc/reserve_tutor_cv_generation",
+        headers=headers,
+        json={
+            "p_profile_id": str(profile_row["id"]),
+            "p_model_name": model_name,
+            "p_prompt_version": PROMPT_VERSION,
+            "p_raw_notes": f"{cv_card.institution} | {', '.join(cv_card.subjects)} | {cv_card.bio_summary}"[:4800],
+            "p_input_context": {
+                "subjects": cv_card.subjects,
+                "grade_levels": cv_card.grade_levels_display,
+            },
+        },
     )
+    if reservation.status_code == 409:
+        raise HTTPException(409, "Đang có yêu cầu tạo ảnh CV khác đang xử lý. Vui lòng đợi giây lát.")
     if reservation.status_code == 429:
-        raise HTTPException(429, "Bạn đã dùng đủ 3 lượt tạo CV. Không thể tạo thêm.")
+        raise HTTPException(429, "Bạn đã dùng đủ 3 lượt tạo CV thành công. Không thể tạo thêm.")
     if not reservation.is_success:
-        # Fail closed: no Gemini call if the quota migration is missing or unavailable.
         raise HTTPException(503, "Chưa kiểm tra được số lượt tạo CV. Vui lòng thử lại sau.")
+
     slot = reservation.json()
-    if not isinstance(slot, dict) or slot.get("layout_id") not in {"charcoal-sidebar", "blue-columns", "burgundy-header"}:
+    if not isinstance(slot, dict) or slot.get("layout_id") not in ALLOWED_CV_LAYOUTS:
         raise HTTPException(503, "Chưa xác nhận được lượt tạo CV.")
     generation_id = UUID(slot["generation_id"])
+
     try:
         async with httpx.AsyncClient() as gemini_client:
             cv_card, model_name = await generate_cv_with_gemini(cv_card, gemini_client)
     except HTTPException as error:
-        # Never release an attempted call: a timed-out provider may have consumed tokens.
-        await client.patch("/rest/v1/tutor_ai_cv_generations", headers=headers,
-            params={"id": f"eq.{generation_id}", "account_id": f"eq.{user.id}"},
-            json={"status": "failed", "error_code": str(error.status_code)})
+        # Failed generations are marked 'failed' for audit only and never consume a successful quota slot.
+        await _mark_generation_failed(client, headers, generation_id, user.id, str(error.status_code))
         raise
+    except Exception:
+        await _mark_generation_failed(client, headers, generation_id, user.id, "500")
+        raise HTTPException(503, "Dịch vụ AI tạo CV tạm thời gặp sự cố. Lượt tạo của bạn không bị trừ.") from None
+
     completed = await client.patch(
         "/rest/v1/tutor_ai_cv_generations",
         headers=_user_headers(auth.access_token, {"Prefer": "return=representation"}),
@@ -93,7 +125,8 @@ async def generate_tutor_cv_image_data(
         json={"generated_output": cv_card.model_dump(), "status": "succeeded"},
     )
     if not completed.is_success or not completed.json():
-        raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV.")
+        await _mark_generation_failed(client, headers, generation_id, user.id, "503")
+        raise HTTPException(503, "Chưa xác nhận được kết quả lưu CV. Lượt tạo của bạn không bị trừ.")
 
     return TutorCvImageResponse(
         generation_id=generation_id,
@@ -112,14 +145,49 @@ async def read_cv_quota(request: Request, auth: Authenticated, response: Respons
     response.headers["Cache-Control"] = "private, no-store"
     if not auth.user.is_tutor or auth.user.active_role != "tutor":
         raise HTTPException(403, "Yêu cầu chế độ Gia sư.")
-    result = await request.app.state.supabase.get("/rest/v1/tutor_ai_cv_generations",
-        headers=_user_headers(auth.access_token),
-        params={"account_id": f"eq.{auth.user.id}", "input_context->>quota_policy": "eq.three-templates-v1",
-                "select": "id,status,input_context,generated_output", "order": "created_at.asc"})
+
+    client: httpx.AsyncClient = request.app.state.supabase
+    headers = _user_headers(auth.access_token)
+    await _load_verified_tutor_profile(client, headers, auth.user.id)
+
+    result = await client.get(
+        "/rest/v1/tutor_ai_cv_generations",
+        headers=headers,
+        params={
+            "account_id": f"eq.{auth.user.id}",
+            "input_context->>quota_policy": "eq.three-templates-v1",
+            "select": "id,status,input_context,generated_output,created_at",
+            "order": "created_at.asc",
+        },
+    )
     if not result.is_success or not isinstance(result.json(), list):
         raise HTTPException(503, "Chưa tải được số lượt tạo CV.")
+
     rows = result.json()
-    latest = next((row for row in reversed(rows) if row.get("status") == "succeeded" and row.get("generated_output")), None)
-    return {"used": len(rows), "remaining": max(0, 3-len(rows)), "limit": 3,
-            "latest_cv": latest["generated_output"] if latest else None,
-            "latest_layout": latest["input_context"].get("layout_id") if latest else None}
+    # Count ONLY successful generations ('succeeded' or 'applied') with persisted CV output.
+    succeeded_rows = [
+        row
+        for row in rows
+        if row.get("status") in SUCCEEDED_STATUSES
+        and isinstance(row.get("generated_output"), dict)
+        and (row.get("input_context") or {}).get("layout_id") in ALLOWED_CV_LAYOUTS
+    ]
+    used = min(3, len(succeeded_rows))
+    generations = [
+        {
+            "generation_id": row.get("id"),
+            "layout_id": (row.get("input_context") or {}).get("layout_id"),
+            "cv_card": row.get("generated_output"),
+            "created_at": row.get("created_at"),
+        }
+        for row in succeeded_rows
+    ]
+    latest = succeeded_rows[-1] if succeeded_rows else None
+    return {
+        "used": used,
+        "remaining": max(0, 3 - used),
+        "limit": 3,
+        "latest_cv": latest["generated_output"] if latest else None,
+        "latest_layout": (latest.get("input_context") or {}).get("layout_id") if latest else None,
+        "generations": generations,
+    }

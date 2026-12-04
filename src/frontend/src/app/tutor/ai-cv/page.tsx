@@ -395,7 +395,7 @@ function TutorAiCvContent() {
               </div>
 
               <p className="mt-4 text-sm text-muted" role="status">
-                {remaining === null ? "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV. Mỗi lượt dùng một mẫu khác nhau.`}
+                {remaining === null ? "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV thành công. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV thành công. Mỗi lượt dùng một mẫu khác nhau (lỗi AI không bị trừ lượt).`}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
