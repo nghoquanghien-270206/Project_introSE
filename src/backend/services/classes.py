@@ -23,15 +23,11 @@ from schemas.tuition_common import (
 )
 from schemas.tuition_requests import ScheduleSlotPayload
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
-from services.tuition_validation import (
-    compute_four_week_estimate,
-    format_hhmm,
-    resolve_request_durations,
-)
+from services.tuition_validation import compute_four_week_estimate, format_hhmm
 
 PUBLIC_CLASS_SUMMARY_SELECT = (
     "id,title,subject,additional_subjects,grade,learning_mode,public_street,"
-    "district,public_area,schedule_type,sessions_per_week,session_minutes,lesson_durations_minutes,"
+    "district,public_area,schedule_type,sessions_per_week,session_minutes,"
     "budget,price_unit,status,recruitment_paused_at,created_at,"
     "student_information,tutor_requirements,student_notes"
 )
@@ -192,21 +188,13 @@ async def list_open_classes(
     items: list[PublicClassSummary] = []
     for row in page_rows:
         req_id = str(row["id"])
-        lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
-            schedule_type=str(row["schedule_type"]),
-            sessions_per_week=int(row["sessions_per_week"]),
-            slots=slots_by_req.get(req_id, []),
-            stored_durations=row.get("lesson_durations_minutes"),
-            stored_session_minutes=row.get("session_minutes"),
-        )
         estimate = compute_four_week_estimate(
             budget=float(row["budget"]),
             price_unit=str(row["price_unit"]),
             sessions_per_week=int(row["sessions_per_week"]),
-            session_minutes=common_minutes,
+            session_minutes=row.get("session_minutes"),
             schedule_type=str(row["schedule_type"]),
-            slots=canonical_slots,
-            lesson_durations_minutes=lesson_durations,
+            slots=slots_by_req.get(req_id, []),
         )
         items.append(
             PublicClassSummary(
@@ -221,8 +209,7 @@ async def list_open_classes(
                 public_area=row.get("public_area") or "",
                 schedule_type=row["schedule_type"],
                 sessions_per_week=int(row["sessions_per_week"]),
-                session_minutes=common_minutes,
-                lesson_durations_minutes=lesson_durations,
+                session_minutes=row.get("session_minutes"),
                 budget=float(row["budget"]),
                 price_unit=row["price_unit"],
                 four_week_estimate_vnd=estimate,
@@ -231,7 +218,7 @@ async def list_open_classes(
                 student_information=row.get("student_information") or "",
                 tutor_requirements=row.get("tutor_requirements") or "",
                 student_notes=row.get("student_notes") or "",
-                schedule_slots=canonical_slots,
+                schedule_slots=slots_by_req.get(req_id, []),
             )
         )
 
@@ -293,22 +280,13 @@ async def get_open_class_detail(
         for slot in slots_resp.json()
     ]
 
-    lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
-        schedule_type=str(row["schedule_type"]),
-        sessions_per_week=int(row["sessions_per_week"]),
-        slots=slots,
-        stored_durations=row.get("lesson_durations_minutes"),
-        stored_session_minutes=row.get("session_minutes"),
-    )
-
     estimate = compute_four_week_estimate(
         budget=float(row["budget"]),
         price_unit=str(row["price_unit"]),
         sessions_per_week=int(row["sessions_per_week"]),
-        session_minutes=common_minutes,
+        session_minutes=row.get("session_minutes"),
         schedule_type=str(row["schedule_type"]),
-        slots=canonical_slots,
-        lesson_durations_minutes=lesson_durations,
+        slots=slots,
     )
 
     return PublicClassDetail(
@@ -323,8 +301,7 @@ async def get_open_class_detail(
         public_area=row.get("public_area") or "",
         schedule_type=row["schedule_type"],
         sessions_per_week=int(row["sessions_per_week"]),
-        session_minutes=common_minutes,
-        lesson_durations_minutes=lesson_durations,
+        session_minutes=row.get("session_minutes"),
         budget=float(row["budget"]),
         price_unit=row["price_unit"],
         four_week_estimate_vnd=estimate,
@@ -334,7 +311,7 @@ async def get_open_class_detail(
         student_information=row.get("student_information") or "",
         tutor_requirements=row.get("tutor_requirements") or "",
         student_notes=row.get("student_notes") or "",
-        schedule_slots=canonical_slots,
+        schedule_slots=slots,
     )
 
 

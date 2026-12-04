@@ -14,11 +14,7 @@ from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_requests import REQUEST_SELECT, require_learner_mode
-from services.tuition_validation import (
-    compute_four_week_estimate,
-    format_hhmm,
-    resolve_request_durations,
-)
+from services.tuition_validation import compute_four_week_estimate, format_hhmm
 
 
 async def _fetch_released_contact_if_any(
@@ -249,22 +245,13 @@ async def get_request_candidate_queue(
     engagement_row = await _fetch_active_engagement(client, auth, request_id)
     released_contact = await _fetch_released_contact_if_any(client, auth, engagement_row)
 
-    lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
-        schedule_type=str(req_row["schedule_type"]),
-        sessions_per_week=int(req_row["sessions_per_week"]),
-        slots=slots,
-        stored_durations=req_row.get("lesson_durations_minutes"),
-        stored_session_minutes=req_row.get("session_minutes"),
-    )
-
     estimate = compute_four_week_estimate(
         budget=float(req_row["budget"]),
         price_unit=str(req_row["price_unit"]),
         sessions_per_week=int(req_row["sessions_per_week"]),
-        session_minutes=common_minutes,
+        session_minutes=req_row.get("session_minutes"),
         schedule_type=str(req_row["schedule_type"]),
-        slots=canonical_slots,
-        lesson_durations_minutes=lesson_durations,
+        slots=slots,
     )
 
     return CandidateQueueResponse(
@@ -275,8 +262,7 @@ async def get_request_candidate_queue(
         request_learning_mode=req_row["learning_mode"],
         request_schedule_type=req_row["schedule_type"],
         request_sessions_per_week=int(req_row["sessions_per_week"]),
-        request_session_minutes=common_minutes,
-        request_lesson_durations_minutes=lesson_durations,
+        request_session_minutes=req_row.get("session_minutes"),
         request_budget=float(req_row["budget"]),
         request_price_unit=req_row["price_unit"],
         request_four_week_estimate_vnd=estimate,
@@ -284,7 +270,7 @@ async def get_request_candidate_queue(
         request_recruitment_paused_at=req_row.get("recruitment_paused_at"),
         request_recruitment_pause_reason=req_row.get("recruitment_pause_reason") or "",
         request_public_location=_format_public_location(req_row),
-        request_schedule_slots=canonical_slots,
+        request_schedule_slots=slots,
         has_active_selection=active_selection_app_id is not None,
         selected_application_id=active_selection_app_id,
         engagement_id=UUID(str(engagement_row["id"])) if engagement_row else None,

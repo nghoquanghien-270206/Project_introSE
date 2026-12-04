@@ -62,7 +62,6 @@ class CandidateQueueResponse(BaseModel):
     request_schedule_type: ScheduleType
     request_sessions_per_week: int = Field(ge=1, le=7)
     request_session_minutes: int | None = None
-    request_lesson_durations_minutes: list[int] = Field(default_factory=list)
     request_budget: float
     request_price_unit: PriceUnit
     request_four_week_estimate_vnd: float | None = None

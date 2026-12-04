@@ -30,15 +30,9 @@ from services.money import (
     is_within_launch_window_ict,
     to_ict,
 )
-from schemas.tuition_requests import ScheduleSlotPayload
 from services.notifications import enqueue_notification
 from services.privileged_supabase import create_signed_evidence_url
 from services.supabase_client import user_rest_get, user_rpc
-from services.tuition_validation import (
-    build_canonical_lesson_terms,
-    format_hhmm,
-    resolve_request_durations,
-)
 
 router = APIRouter(prefix="/api/transactions", tags=["Transactions & Insurance"])
 
@@ -59,7 +53,7 @@ async def _fetch_live_tuition_quote(
     request: Request,
     token: str,
     req_id: str,
-) -> tuple[dict[str, Any], list[int], int, dict[str, Any] | None, int | None]:
+) -> tuple[dict[str, Any], list[int], int]:
     reqs = await user_rest_get(request, token, "tuition_requests", {"id": f"eq.{req_id}", "limit": "1"})
     if not reqs:
         raise HTTPException(404, "Không tìm thấy lớp học nguồn.")
@@ -70,38 +64,22 @@ async def _fetch_live_tuition_quote(
         "availability_slots",
         {"request_id": f"eq.{req_id}", "select": "day_of_week,start_time,end_time"},
     )
-    slot_payloads = [
-        ScheduleSlotPayload(
-            day_of_week=s["day_of_week"],
-            start_time=format_hhmm(str(s["start_time"])),
-            end_time=format_hhmm(str(s["end_time"])),
-        )
-        for s in slots
-    ]
-    lesson_durations, common_minutes, canonical_slots = resolve_request_durations(
-        schedule_type=str(tr.get("schedule_type") or "fixed"),
-        sessions_per_week=int(tr["sessions_per_week"]),
-        slots=slot_payloads,
-        stored_durations=tr.get("lesson_durations_minutes"),
-        stored_session_minutes=tr.get("session_minutes"),
-    )
-    lesson_terms = build_canonical_lesson_terms(
-        schedule_type=str(tr.get("schedule_type") or "fixed"),
-        sessions_per_week=int(tr["sessions_per_week"]),
-        slots=canonical_slots,
-        stored_durations=tr.get("lesson_durations_minutes"),
-        stored_session_minutes=tr.get("session_minutes"),
-    )
-    fixed_minutes: list[int] | None = lesson_durations if tr.get("schedule_type") == "fixed" and lesson_durations else None
+    fixed_minutes: list[int] | None = None
+    if tr.get("schedule_type") == "fixed" and slots:
+        fixed_minutes = []
+        for s in slots:
+            sh, sm = (int(x) for x in str(s["start_time"]).split(":")[:2])
+            eh, em = (int(x) for x in str(s["end_time"]).split(":")[:2])
+            fixed_minutes.append((eh * 60 + em) - (sh * 60 + sm))
 
     monthly = calculate_monthly_tuition_vnd(
         int(round(float(tr["budget"]))),
         tr["price_unit"],
         int(tr["sessions_per_week"]),
-        common_minutes if tr["price_unit"] == "session" else tr.get("session_minutes"),
+        tr.get("session_minutes"),
         fixed_slot_minutes=fixed_minutes,
     )
-    return tr, fixed_minutes or [], monthly, lesson_terms, common_minutes
+    return tr, fixed_minutes or [], monthly
 
 
 @router.get("")
@@ -254,9 +232,7 @@ async def get_transaction_detail(
     request: Request,
 ) -> dict[str, Any]:
     ce = await _fetch_owned_engagement(request, context.access_token, context.user.id, engagement_id)
-    tr, slot_durations, _, live_lesson_terms, live_common_minutes = await _fetch_live_tuition_quote(
-        request, context.access_token, ce["tuition_request_id"]
-    )
+    tr, slot_durations, _ = await _fetch_live_tuition_quote(request, context.access_token, ce["tuition_request_id"])
 
     obligations = await user_rest_get(
         request,
@@ -366,9 +342,7 @@ async def get_transaction_detail(
             "grade": tr["grade"],
             "schedule_type": tr["schedule_type"],
             "sessions_per_week": tr["sessions_per_week"],
-            "session_minutes": live_common_minutes,
-            "lesson_durations_minutes": (live_lesson_terms or {}).get("lesson_durations_minutes", []),
-            "lesson_terms": live_lesson_terms,
+            "session_minutes": tr.get("session_minutes"),
             "slot_durations_minutes": slot_durations,
             "district": tr.get("district", ""),
         },
@@ -392,7 +366,7 @@ async def get_fee_plans(
     request: Request,
 ) -> dict[str, Any]:
     ce = await _fetch_owned_engagement(request, context.access_token, context.user.id, engagement_id)
-    tr, slot_durations, live_monthly_vnd, live_lesson_terms, live_common_minutes = await _fetch_live_tuition_quote(
+    tr, slot_durations, live_monthly_vnd = await _fetch_live_tuition_quote(
         request, context.access_token, ce["tuition_request_id"]
     )
     payout_accounts = await user_rest_get(
@@ -408,21 +382,11 @@ async def get_fee_plans(
     prepaid_fee = calculate_brokerage_fee_vnd(live_monthly_vnd, prepaid_rate)
     postpaid_fee = calculate_brokerage_fee_vnd(live_monthly_vnd, STANDARD_RATE)
 
-    ce_terms = ce.get("lesson_terms")
-    terms_changed = (
-        ce_terms is not None and live_lesson_terms is not None and ce_terms != live_lesson_terms
-    ) or (
-        ce_terms is None
-        and tr["price_unit"] == "session"
-        and live_lesson_terms is not None
-        and ce.get("session_duration_minutes") != live_common_minutes
-    )
     quote_changed = (
         int(ce["monthly_tuition_vnd"]) != live_monthly_vnd
         or int(round(float(tr["budget"]))) != int(ce["tuition_amount_vnd"])
         or tr["price_unit"] != ce["tuition_unit"]
         or int(tr["sessions_per_week"]) != int(ce["sessions_per_week"])
-        or terms_changed
     )
 
     selected_at = datetime.fromisoformat(ce["selected_at"].replace("Z", "+00:00"))
@@ -463,8 +427,7 @@ async def get_fee_plans(
             "tuition_amount_vnd": int(round(float(tr["budget"]))),
             "tuition_unit": tr["price_unit"],
             "sessions_per_week": int(tr["sessions_per_week"]),
-            "session_duration_minutes": live_common_minutes,
-            "lesson_terms": live_lesson_terms,
+            "session_duration_minutes": tr.get("session_minutes") or ce["session_duration_minutes"],
             "slot_durations_minutes": slot_durations,
             "monthly_tuition_vnd": live_monthly_vnd,
             "quote_changed": quote_changed,
@@ -495,20 +458,6 @@ async def commit_fee_plan(
     context: VerifiedTutorAccount,
     request: Request,
 ) -> dict[str, Any]:
-    if payload.expected_lesson_terms is not None:
-        return await user_rpc(
-            request,
-            context.access_token,
-            "commit_engagement_plan_with_terms",
-            {
-                "p_engagement_id": str(engagement_id),
-                "p_operation_id": str(payload.operation_id),
-                "p_payment_plan": payload.payment_plan,
-                "p_expected_monthly_vnd": payload.expected_monthly_vnd,
-                "p_expected_fee_vnd": payload.expected_fee_vnd,
-                "p_expected_lesson_terms": payload.expected_lesson_terms,
-            },
-        )
     return await user_rpc(
         request,
         context.access_token,

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
@@ -14,14 +13,6 @@ from dependencies.auth import Authenticated, LearnerAccount, VerifiedTutorAccoun
 from schemas.insurance import ReopenRecruitmentRequest, ScheduleReportCreate
 from services.notifications import enqueue_notification
 from services.supabase_client import user_rest_get, user_rest_insert, user_rpc
-from services.tuition_validation import (
-    WEEKDAY_ORDER,
-    coalesce_same_day_windows,
-    common_duration_summary,
-    format_hhmm,
-    parse_hhmm_minutes,
-    windows_fit_lessons_exact,
-)
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings & Schedule Reports"])
 ICT = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -180,64 +171,11 @@ async def _build_schedule_report_context(
     plan = ce["payment_plan"]
     applicable_case = f"{plan}_{schedule_type}"
 
-    lesson_terms = ce.get("lesson_terms")
-    if isinstance(lesson_terms, dict) and isinstance(lesson_terms.get("lesson_durations_minutes"), list):
-        lesson_durations = [int(m) for m in lesson_terms["lesson_durations_minutes"]]
-        term_slots = list(lesson_terms.get("schedule_slots") or [])
-    else:
-        term_slots = [
-            {
-                "day_of_week": s["day_of_week"],
-                "start_time": format_hhmm(str(s["start_time"])),
-                "end_time": format_hhmm(str(s["end_time"])),
-            }
-            for s in slots
-        ]
-        if ce.get("session_duration_minutes") is not None:
-            lesson_durations = [int(ce["session_duration_minutes"])] * int(ce["sessions_per_week"])
-        else:
-            lesson_durations = []
-
-    raw_ce_scalar = ce.get("session_duration_minutes")
-    common_duration = (
-        common_duration_summary(lesson_durations)
-        if lesson_durations
-        else (int(raw_ce_scalar) if raw_ce_scalar is not None else None)
-    )
-
     available_weekdays: list[str] = []
-    for s in term_slots or slots:
-        day = s.get("day_of_week") or s.get("weekday")
-        if day and day not in available_weekdays:
+    for s in slots:
+        day = s["day_of_week"]
+        if day not in available_weekdays:
             available_weekdays.append(day)
-
-    report_grid_incompatible_reason: str | None = None
-    if applicable_case != "prepaid_fixed" and lesson_durations:
-        non_quarter = [d for d in lesson_durations if d % 15 != 0]
-        if non_quarter:
-            report_grid_incompatible_reason = (
-                f"Thời lượng {non_quarter[0]} phút không tương thích lưới báo cáo 15 phút (00/15/30/45)."
-            )
-        elif schedule_type == "flexible" and term_slots:
-            by_day_raw: dict[str, list[tuple[int, int]]] = defaultdict(list)
-            for s in term_slots:
-                d = s.get("day_of_week") or s.get("weekday")
-                if d:
-                    by_day_raw[d].append(
-                        (parse_hhmm_minutes(str(s["start_time"])), parse_hhmm_minutes(str(s["end_time"])))
-                    )
-            coalesced = coalesce_same_day_windows(by_day_raw)
-            grid_caps: list[int] = []
-            for ranges in coalesced.values():
-                for start_m, end_m in ranges:
-                    aligned_start = ((start_m + 14) // 15) * 15
-                    aligned_end = (end_m // 15) * 15
-                    if aligned_end > aligned_start:
-                        grid_caps.append(aligned_end - aligned_start)
-            if not windows_fit_lessons_exact(lesson_durations, grid_caps):
-                report_grid_incompatible_reason = (
-                    "Các khung giờ rảnh hiện tại không thể xếp đủ buổi học theo lưới báo cáo 15 phút."
-                )
 
     paid_anchor_iso = matched_ledger[0]["reconciled_at"] if matched_ledger else ce.get("contact_released_at")
     due_at_iso: str | None = None
@@ -255,10 +193,7 @@ async def _build_schedule_report_context(
         "payment_plan": plan,
         "applicable_case": applicable_case,
         "sessions_per_week": int(ce["sessions_per_week"]),
-        "session_duration_minutes": common_duration,
-        "lesson_durations_minutes": lesson_durations,
-        "lesson_terms": lesson_terms,
-        "report_grid_incompatible_reason": report_grid_incompatible_reason,
+        "session_duration_minutes": int(ce["session_duration_minutes"]),
         "available_weekdays": available_weekdays,
         "posted_slots": slots,
         "contact_released": ce.get("contact_released_at") is not None,
@@ -302,78 +237,13 @@ async def submit_schedule_report(
     sessions_per_week = ctx["sessions_per_week"]
     available_weekdays = ctx["available_weekdays"]
     duration_minutes = ctx["session_duration_minutes"]
-    lesson_durations: list[int] = ctx["lesson_durations_minutes"]
-    is_variable = len(set(lesson_durations)) > 1
 
-    if ctx.get("report_grid_incompatible_reason"):
-        raise HTTPException(422, ctx["report_grid_incompatible_reason"])
-
-    persisted_weekly_slots: list[dict[str, str]] | None = None
     if case in ("prepaid_flexible", "postpaid_flexible"):
-        if payload.weekly_slots is not None:
-            if len(payload.weekly_slots) != sessions_per_week:
-                raise HTTPException(422, f"Vui lòng nhập đủ {sessions_per_week} buổi học theo đúng thỏa thuận.")
-            if lesson_durations and len(lesson_durations) != sessions_per_week:
-                raise HTTPException(422, "Thỏa thuận thời lượng của lớp chưa đầy đủ để báo cáo lịch.")
-
-            source_slots = (
-                (ctx.get("lesson_terms") or {}).get("schedule_slots")
-                or ctx.get("posted_slots")
-                or []
-            )
-            by_day_avail: dict[str, list[tuple[int, int]]] = defaultdict(list)
-            for s in source_slots:
-                d = s.get("day_of_week") or s.get("weekday")
-                if d:
-                    by_day_avail[d].append(
-                        (parse_hhmm_minutes(str(s["start_time"])), parse_hhmm_minutes(str(s["end_time"])))
-                    )
-            coalesced_avail = coalesce_same_day_windows(by_day_avail)
-
-            placed_by_day: dict[str, list[tuple[int, int]]] = defaultdict(list)
-            persisted_weekly_slots = []
-            for idx, item in enumerate(payload.weekly_slots):
-                day = item.resolved_day
-                start_m = parse_hhmm_minutes(item.start_time)
-                end_m = parse_hhmm_minutes(item.end_time)
-                actual_dur = end_m - start_m
-                expected_dur = lesson_durations[idx] if lesson_durations else duration_minutes
-                if expected_dur is None or actual_dur != expected_dur:
-                    raise HTTPException(
-                        422,
-                        f"Buổi {idx + 1}: thời lượng ({actual_dur} phút) phải khớp thỏa thuận ({expected_dur} phút).",
-                    )
-                if not any(a_start <= start_m and end_m <= a_end for a_start, a_end in coalesced_avail.get(day, [])):
-                    raise HTTPException(
-                        422,
-                        f"Buổi {idx + 1} phải nằm trọn trong khung giờ rảnh đã công bố của người học.",
-                    )
-                for prev_s, prev_e in placed_by_day[day]:
-                    if start_m < prev_e and prev_s < end_m:
-                        raise HTTPException(422, "Các buổi học trong cùng một ngày không được trùng nhau.")
-                placed_by_day[day].append((start_m, end_m))
-                persisted_weekly_slots.append(
-                    {
-                        "day_of_week": day,
-                        "start_time": format_hhmm(item.start_time),
-                        "end_time": format_hhmm(item.end_time),
-                    }
-                )
-            agreed_weekdays = sorted(
-                {slot["day_of_week"] for slot in persisted_weekly_slots},
-                key=lambda d: WEEKDAY_ORDER.get(d, 99),
-            )
-        else:
-            if is_variable:
-                raise HTTPException(
-                    422,
-                    "Lớp có thời lượng từng buổi khác nhau bắt buộc khai báo khung giờ cụ thể cho từng buổi học.",
-                )
-            if not payload.weekly_weekdays or len(payload.weekly_weekdays) != sessions_per_week:
-                raise HTTPException(422, f"Vui lòng chọn đủ {sessions_per_week} thứ khác nhau trong tuần.")
-            if any(day not in available_weekdays for day in payload.weekly_weekdays):
-                raise HTTPException(422, "Thứ được chọn phải nằm trong khung thời gian rảnh của người học.")
-            agreed_weekdays = payload.weekly_weekdays
+        if not payload.weekly_weekdays or len(payload.weekly_weekdays) != sessions_per_week:
+            raise HTTPException(422, f"Vui lòng chọn đủ {sessions_per_week} thứ khác nhau trong tuần.")
+        if any(day not in available_weekdays for day in payload.weekly_weekdays):
+            raise HTTPException(422, "Thứ được chọn phải nằm trong khung thời gian rảnh của người học.")
+        agreed_weekdays = payload.weekly_weekdays
     else:
         agreed_weekdays = available_weekdays
 
@@ -389,29 +259,8 @@ async def submit_schedule_report(
         if not payload.first_trial_start_at or not payload.first_trial_end_at:
             raise HTTPException(422, "Phương án Trả sau bắt buộc nhập ngày và giờ buổi học đầu tiên.")
         actual_minutes = int(round((payload.first_trial_end_at - payload.first_trial_start_at).total_seconds() / 60))
-        if is_variable:
-            if payload.first_trial_lesson_index is None:
-                raise HTTPException(
-                    422,
-                    "Lớp có thời lượng khác nhau giữa các buổi bắt buộc chọn buổi học tương ứng cho buổi đầu tiên.",
-                )
-            if payload.first_trial_lesson_index >= len(lesson_durations):
-                raise HTTPException(422, "Chỉ số buổi học đầu tiên vượt quá số buổi mỗi tuần của lớp.")
-            expected_trial_minutes = lesson_durations[payload.first_trial_lesson_index]
-        elif payload.first_trial_lesson_index is not None:
-            if not lesson_durations or payload.first_trial_lesson_index >= len(lesson_durations):
-                raise HTTPException(422, "Chỉ số buổi học đầu tiên không hợp lệ.")
-            expected_trial_minutes = lesson_durations[payload.first_trial_lesson_index]
-        else:
-            if duration_minutes is None:
-                raise HTTPException(422, "Chưa có thỏa thuận thời lượng hợp lệ cho buổi học đầu tiên.")
-            expected_trial_minutes = duration_minutes
-
-        if actual_minutes != expected_trial_minutes:
-            raise HTTPException(
-                422,
-                f"Thời lượng buổi đầu tiên ({actual_minutes} phút) phải khớp thời lượng đã thỏa thuận ({expected_trial_minutes} phút).",
-            )
+        if actual_minutes != duration_minutes:
+            raise HTTPException(422, f"Thời lượng buổi đầu tiên ({actual_minutes} phút) phải khớp thời lượng đã thỏa thuận ({duration_minutes} phút).")
 
     due_at = ctx["report_due_at"] or (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
 
@@ -425,10 +274,6 @@ async def submit_schedule_report(
         "due_at": due_at,
         "status": "submitted",
     }
-    if persisted_weekly_slots is not None:
-        insert_body["weekly_slots"] = persisted_weekly_slots
-    if payload.first_trial_lesson_index is not None:
-        insert_body["first_trial_lesson_index"] = payload.first_trial_lesson_index
     created = await user_rest_insert(request, context.access_token, "schedule_reports", insert_body)
     row = created[0] if isinstance(created, list) and created else created
 

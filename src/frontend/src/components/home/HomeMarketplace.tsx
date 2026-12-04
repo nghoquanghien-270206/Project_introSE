@@ -10,7 +10,7 @@ import { listPublicTutors } from "@/lib/tutors/api";
 import type { PublicTutorSummary } from "@/lib/tutors/types";
 import { fetchPublicClasses } from "@/lib/tuition/api";
 import { GRADE_LABEL_BY_VALUE, type PublicClassSummary } from "@/lib/tuition/constants";
-import { formatLessonDurations, formatPublicClassLocation, formatTuitionRate, formatVnd, FOUR_WEEK_ESTIMATE_DISCLAIMER } from "@/lib/tuition/formatters";
+import { formatDurationMinutes, formatPublicClassLocation, formatTuitionRate, formatVnd, FOUR_WEEK_ESTIMATE_DISCLAIMER } from "@/lib/tuition/formatters";
 
 const PREVIEW_LIMIT = 3;
 const loadTutors = () => listPublicTutors({ limit: PREVIEW_LIMIT, offset: 0 });
@@ -74,7 +74,7 @@ function classCard(cls: PublicClassSummary) {
     <p className="text-sm">{formatPublicClassLocation(cls)}</p>
     <dl className="text-sm space-y-2">
       <div><dt>{cls.price_unit === "hour" ? "Học phí (lớp cũ theo giờ)" : "Học phí/buổi"}</dt><dd className="font-bold">{formatTuitionRate(cls.budget, cls.price_unit)}</dd></div>
-      <div><dt>Thời lượng/buổi</dt><dd>{formatLessonDurations(cls.lesson_durations_minutes, cls.session_minutes)} · {cls.sessions_per_week} buổi/tuần</dd></div>
+      <div><dt>Thời lượng/buổi</dt><dd>{formatDurationMinutes(cls.session_minutes)} · {cls.sessions_per_week} buổi/tuần</dd></div>
     </dl>
     {cls.four_week_estimate_vnd !== null && <p className="text-sm text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}: {formatVnd(cls.four_week_estimate_vnd)}</p>}
     <p className="text-sm text-muted">Xem thông tin và điều kiện ứng tuyển tại trang lớp học.</p>
@@ -115,7 +115,7 @@ export function HomeMarketplace() {
   // Session transitions close any obsolete guest prompt without submitting anything.
   useEffect(() => { if (signedIn || isLoading) setPrompt(null); }, [signedIn, isLoading]);
 
-  return <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8 space-y-10">
+  return <div className="py-6 space-y-10">
     <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-[28px] border border-[#d5bf87] bg-[#fff3c4] px-5 py-12 sm:px-10 sm:py-16 text-center">
       <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
       <div className="relative space-y-5 max-w-3xl mx-auto">

@@ -18,7 +18,7 @@ import {
   type TutorApplicationItem,
 } from "@/lib/tuition/constants";
 import {
-  formatLessonDurations,
+  formatDurationMinutes,
   formatPublicClassLocation,
   formatTuitionRate,
   formatVnd,
@@ -307,7 +307,7 @@ function ApplicationsListBody() {
                   <div>
                     <span className="text-sm font-bold text-muted block">Thời lượng &amp; số buổi</span>
                     <strong className="text-ink">
-                      {cls.sessions_per_week} buổi/tuần · {formatLessonDurations(cls.lesson_durations_minutes, cls.session_minutes)}
+                      {cls.sessions_per_week} buổi/tuần · {formatDurationMinutes(cls.session_minutes)}
                     </strong>
                   </div>
                   <div>

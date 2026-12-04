@@ -22,7 +22,7 @@ import {
   type PublicClassDetail as PublicClassDetailType,
 } from "@/lib/tuition/constants";
 import {
-  formatLessonDurations,
+  formatDurationMinutes,
   formatPublicClassLocation,
   formatScheduleSummary,
   formatTuitionRate,
@@ -306,7 +306,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <div>
               <dt className="text-sm font-bold text-muted">Thời lượng &amp; số buổi</dt>
               <dd className="mt-0.5 font-bold text-ink">
-                {detail.sessions_per_week} buổi/tuần · {formatLessonDurations(detail.lesson_durations_minutes, detail.session_minutes)}
+                {detail.sessions_per_week} buổi/tuần · {formatDurationMinutes(detail.session_minutes)}
               </dd>
             </div>
             {detail.four_week_estimate_vnd !== null && (
@@ -544,7 +544,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           <div className="rounded-lg border border-line bg-soft px-3.5 py-2.5 text-sm text-ink">
             Mức học phí yêu cầu của lớp:{" "}
             <strong>{formatTuitionRate(detail.budget, detail.price_unit)}</strong>
-            {(detail.lesson_durations_minutes?.length || detail.session_minutes) ? ` · ${formatLessonDurations(detail.lesson_durations_minutes, detail.session_minutes)}` : ""}
+            {detail.session_minutes ? ` · ${formatDurationMinutes(detail.session_minutes)}` : ""}
           </div>
 
           <div className="space-y-1">

@@ -18,7 +18,7 @@ import {
   type CandidateQueueResponse,
 } from "@/lib/tuition/constants";
 import {
-  formatLessonDurations,
+  formatDurationMinutes,
   formatScheduleSummary,
   formatTuitionRate,
   formatVnd,
@@ -228,7 +228,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
               {formatTuitionRate(queue.request_budget, queue.request_price_unit)}
             </strong>{" "}
             · {queue.request_sessions_per_week} buổi/tuần ·{" "}
-            {formatLessonDurations(queue.request_lesson_durations_minutes, queue.request_session_minutes)}
+            {formatDurationMinutes(queue.request_session_minutes)}
           </span>
           {queue.request_four_week_estimate_vnd !== null && (
             <span className="text-muted">

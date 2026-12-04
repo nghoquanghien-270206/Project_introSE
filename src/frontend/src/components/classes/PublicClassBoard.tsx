@@ -17,7 +17,7 @@ import {
   type ScheduleType,
 } from "@/lib/tuition/constants";
 import {
-  formatLessonDurations,
+  formatDurationMinutes,
   formatPublicClassLocation,
   formatScheduleSummary,
   formatTuitionRate,
@@ -445,7 +445,7 @@ function ClassBoardContent() {
                         <div>
                           <dt className="text-sm font-bold text-muted">Thời lượng &amp; số buổi</dt>
                           <dd className="font-normal text-ink">
-                            {item.sessions_per_week} buổi/tuần · {formatLessonDurations(item.lesson_durations_minutes, item.session_minutes)}
+                            {item.sessions_per_week} buổi/tuần · {formatDurationMinutes(item.session_minutes)}
                           </dd>
                         </div>
                         <div className="sm:col-span-2">

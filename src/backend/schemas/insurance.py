@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -11,37 +11,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 WeekdayCode = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
-class WeeklySlotReportItem(BaseModel):
-    weekday: WeekdayCode | None = None
-    day_of_week: WeekdayCode | None = None
-    start_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    end_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-
-    @model_validator(mode="after")
-    def check_weekday_and_range(self) -> "WeeklySlotReportItem":
-        if self.weekday is None and self.day_of_week is None:
-            raise ValueError("Mỗi buổi học cần có thứ trong tuần (weekday hoặc day_of_week).")
-        if self.weekday is not None and self.day_of_week is not None and self.weekday != self.day_of_week:
-            raise ValueError("weekday và day_of_week không khớp nhau.")
-        sh, sm = (int(p) for p in self.start_time.split(":"))
-        eh, em = (int(p) for p in self.end_time.split(":"))
-        if sm % 15 != 0 or em % 15 != 0:
-            raise ValueError("Giờ học trong báo cáo phải nằm trên lưới 15 phút (00, 15, 30, 45).")
-        if (eh * 60 + em) <= (sh * 60 + sm):
-            raise ValueError("Giờ kết thúc phải sau giờ bắt đầu.")
-        return self
-
-    @property
-    def resolved_day(self) -> WeekdayCode:
-        assert self.day_of_week is not None or self.weekday is not None
-        return self.day_of_week or self.weekday  # type: ignore[return-value]
-
-
 class ScheduleReportCreate(BaseModel):
     operation_id: UUID
     weekly_weekdays: list[WeekdayCode] | None = None
-    weekly_slots: list[WeeklySlotReportItem] | None = None
-    first_trial_lesson_index: int | None = Field(default=None, ge=0, le=6)
     first_trial_start_at: datetime | None = None
     first_trial_end_at: datetime | None = None
 
@@ -74,7 +46,6 @@ class PlanCommitRequest(BaseModel):
     payment_plan: Literal["prepaid", "postpaid"]
     expected_monthly_vnd: int = Field(gt=0)
     expected_fee_vnd: int = Field(ge=0)
-    expected_lesson_terms: dict[str, Any] | None = None
 
 
 class ContinuePostpaidRequest(BaseModel):

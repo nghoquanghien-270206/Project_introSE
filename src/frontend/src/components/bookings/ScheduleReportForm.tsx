@@ -4,8 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, ChevronDown, CheckCircle2, AlertTriangle } from "lucide-react";
 import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
-import { formatVnDate, formatVnDateTimeIct, formatWeekdayVi } from "@/lib/formatters";
-import { formatLessonDurations, parseHhmmToMinutes } from "@/lib/tuition/formatters";
+import { formatDurationMinutesVi, formatVnDate, formatVnDateTimeIct, formatWeekdayVi } from "@/lib/formatters";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -19,16 +18,7 @@ export interface ScheduleReportContext {
   payment_plan: "prepaid" | "postpaid";
   applicable_case: "prepaid_fixed" | "prepaid_flexible" | "postpaid_fixed" | "postpaid_flexible";
   sessions_per_week: number;
-  session_duration_minutes: number | null;
-  lesson_durations_minutes?: number[];
-  lesson_terms?: {
-    version: number;
-    schedule_type: "fixed" | "flexible";
-    sessions_per_week: number;
-    lesson_durations_minutes: number[];
-    schedule_slots: Array<{ day_of_week: string; start_time: string; end_time: string }>;
-  } | null;
-  report_grid_incompatible_reason?: string | null;
+  session_duration_minutes: number;
   available_weekdays: string[];
   posted_slots: { day_of_week: string; start_time: string; end_time: string }[];
   contact_released: boolean;
@@ -256,8 +246,6 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   const [errorMessage, setErrorMessage] = useState("");
 
   const [weekdays, setWeekdays] = useState<string[]>([]);
-  const [weeklySlots, setWeeklySlots] = useState<Array<{ weekday: string; start_time: string; end_time: string }>>([]);
-  const [trialLessonIndex, setTrialLessonIndex] = useState<number>(0);
   const [trialDate, setTrialDate] = useState("");
   const [trialStartTime, setTrialStartTime] = useState("");
   const [trialEndTime, setTrialEndTime] = useState("");
@@ -273,10 +261,6 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
       const res = await transport.load(engagementId);
       setCtx(res);
       setWeekdays(Array.from({ length: res.sessions_per_week }, () => ""));
-      setWeeklySlots(
-        Array.from({ length: res.sessions_per_week }, () => ({ weekday: "", start_time: "", end_time: "" })),
-      );
-      setTrialLessonIndex(0);
       if (res.submitted_report) {
         setStep("submitted");
       }
@@ -313,66 +297,18 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   const needsWeekdays = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
   const needsTrial = ctx.applicable_case === "postpaid_fixed" || ctx.applicable_case === "postpaid_flexible";
-  const lessonDurations =
-    ctx.lesson_durations_minutes && ctx.lesson_durations_minutes.length > 0
-      ? ctx.lesson_durations_minutes
-      : ctx.session_duration_minutes
-        ? Array.from({ length: ctx.sessions_per_week }, () => ctx.session_duration_minutes as number)
-        : [];
-  const isVariableDurations = new Set(lessonDurations).size > 1;
-  const expectedTrialMinutes = isVariableDurations
-    ? (lessonDurations[trialLessonIndex] ?? null)
-    : (ctx.session_duration_minutes ?? lessonDurations[0] ?? null);
 
   const validateBeforeReview = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];
-    if (ctx.report_grid_incompatible_reason) {
-      errs.push({ fieldId: "report-grid-incompatible", message: ctx.report_grid_incompatible_reason });
-      return errs;
-    }
     if (needsWeekdays) {
-      if (isVariableDurations) {
-        const placedByDay = new Map<string, Array<[number, number]>>();
-        weeklySlots.forEach((slot, idx) => {
-          if (!slot.weekday) {
-            errs.push({ fieldId: `slot-day-${idx}`, message: `Vui lòng chọn thứ cho Buổi thứ ${idx + 1}.` });
-          }
-          if (!slot.start_time || !slot.end_time) {
-            errs.push({ fieldId: `slot-start-${idx}`, message: `Vui lòng chọn đủ giờ bắt đầu và kết thúc cho Buổi thứ ${idx + 1}.` });
-            return;
-          }
-          const startMin = parseHhmmToMinutes(slot.start_time);
-          const endMin = parseHhmmToMinutes(slot.end_time);
-          const expectedMin = lessonDurations[idx];
-          if (startMin === null || endMin === null || endMin <= startMin) {
-            errs.push({ fieldId: `slot-end-${idx}`, message: `Buổi thứ ${idx + 1}: giờ kết thúc phải sau giờ bắt đầu.` });
-            return;
-          }
-          if (expectedMin && endMin - startMin !== expectedMin) {
-            errs.push({
-              fieldId: `slot-end-${idx}`,
-              message: `Buổi thứ ${idx + 1}: thời lượng (${endMin - startMin} phút) phải khớp thỏa thuận (${expectedMin} phút).`,
-            });
-          }
-          if (slot.weekday) {
-            const list = placedByDay.get(slot.weekday) || [];
-            if (list.some(([ps, pe]) => startMin < pe && ps < endMin)) {
-              errs.push({ fieldId: `slot-start-${idx}`, message: `Buổi thứ ${idx + 1} bị trùng giờ với buổi khác cùng ngày.` });
-            }
-            list.push([startMin, endMin]);
-            placedByDay.set(slot.weekday, list);
-          }
-        });
-      } else {
-        weekdays.forEach((d, idx) => {
-          if (!d) {
-            errs.push({ fieldId: `weekday-${idx}`, message: `Vui lòng chọn thứ cho Buổi thứ ${idx + 1}.` });
-          }
-        });
-        const chosen = weekdays.filter(Boolean);
-        if (new Set(chosen).size !== chosen.length) {
-          errs.push({ fieldId: "weekday-0", message: "Mỗi buổi học hàng tuần phải là một thứ khác nhau." });
+      weekdays.forEach((d, idx) => {
+        if (!d) {
+          errs.push({ fieldId: `weekday-${idx}`, message: `Vui lòng chọn thứ cho Buổi thứ ${idx + 1}.` });
         }
+      });
+      const chosen = weekdays.filter(Boolean);
+      if (new Set(chosen).size !== chosen.length) {
+        errs.push({ fieldId: "weekday-0", message: "Mỗi buổi học hàng tuần phải là một thứ khác nhau." });
       }
     }
     if (needsTrial) {
@@ -395,13 +331,14 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
             errs.push({ fieldId: "trial-end", message: "Giờ kết thúc phải sau giờ bắt đầu." });
           } else {
             const diffMin = Math.round((endDt.getTime() - startDt.getTime()) / 60000);
-            if (expectedTrialMinutes === null || diffMin !== expectedTrialMinutes) {
+            if (diffMin !== ctx.session_duration_minutes) {
               errs.push({
                 fieldId: "trial-end",
-                message: `Thời lượng buổi đầu (${diffMin} phút) phải khớp thời lượng đã thỏa thuận (${expectedTrialMinutes ?? "chưa xác định"} phút).`,
+                message: `Thời lượng buổi đầu (${diffMin} phút) phải khớp thời lượng đã thỏa thuận (${ctx.session_duration_minutes} phút).`,
               });
             }
           }
+
         }
       }
     }
@@ -423,12 +360,10 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
     setErrorMessage("");
     try {
       await transport.submit(engagementId, {
-        operation_id: opId,
-        weekly_weekdays: needsWeekdays && !isVariableDurations ? weekdays : undefined,
-        weekly_slots: needsWeekdays && isVariableDurations ? weeklySlots : undefined,
-        first_trial_lesson_index: needsTrial && isVariableDurations ? trialLessonIndex : undefined,
-        first_trial_start_at: needsTrial ? `${trialDate}T${trialStartTime}:00+07:00` : undefined,
-        first_trial_end_at: needsTrial ? `${trialDate}T${trialEndTime}:00+07:00` : undefined,
+          operation_id: opId,
+          weekly_weekdays: needsWeekdays ? weekdays : undefined,
+          first_trial_start_at: needsTrial ? `${trialDate}T${trialStartTime}:00+07:00` : undefined,
+          first_trial_end_at: needsTrial ? `${trialDate}T${trialEndTime}:00+07:00` : undefined,
       });
       pushToast("Đã ghi nhận thông báo lịch học và gửi thông báo cho người học.", "success");
       await load();
@@ -472,13 +407,8 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
           </Badge>
         </div>
         <p className="text-[14px] text-[var(--muted)]">
-          Thời lượng mỗi buổi theo thỏa thuận: <strong>{formatLessonDurations(lessonDurations, ctx.session_duration_minutes)}</strong> ({ctx.sessions_per_week} buổi/tuần).
+          Thời lượng mỗi buổi theo thỏa thuận: <strong>{formatDurationMinutesVi(ctx.session_duration_minutes)}</strong> ({ctx.sessions_per_week} buổi/tuần).
         </p>
-        {ctx.report_grid_incompatible_reason ? (
-          <p id="report-grid-incompatible" role="alert" className="text-[14px] font-bold text-[var(--error)]">
-            {ctx.report_grid_incompatible_reason}
-          </p>
-        ) : null}
       </Card>
 
       {!ctx.contact_released && ctx.applicable_case !== "prepaid_fixed" ? (
@@ -543,17 +473,11 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
           <h2 className="text-lg font-bold text-[var(--ink)]">Kiểm tra thông tin trước khi gửi</h2>
           {needsWeekdays ? (
             <div>
-              <p className="text-[14px] text-[var(--muted)]">Lịch chính thức hàng tuần</p>
+              <p className="text-[14px] text-[var(--muted)]">Lịch chính thức hàng tuần (các thứ đã chọn)</p>
               <ul className="mt-1.5 list-disc pl-5 text-[15px] font-bold">
-                {isVariableDurations
-                  ? weeklySlots.map((slot, i) => (
-                      <li key={i}>
-                        Buổi thứ {i + 1} ({lessonDurations[i]} phút): {formatWeekdayVi(slot.weekday)} · {slot.start_time} – {slot.end_time}
-                      </li>
-                    ))
-                  : weekdays.map((d, i) => (
-                      <li key={i}>Buổi thứ {i + 1}: {formatWeekdayVi(d)}</li>
-                    ))}
+                {weekdays.map((d, i) => (
+                  <li key={i}>Buổi thứ {i + 1}: {formatWeekdayVi(d)}</li>
+                ))}
               </ul>
             </div>
           ) : null}
@@ -600,85 +524,25 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                 </p>
               </div>
               <div className="space-y-3">
-                {isVariableDurations
-                  ? weeklySlots.map((slot, idx) => (
-                      <div key={idx} className="rounded-[var(--radius-card)] border border-[var(--line)] p-3.5 space-y-2.5">
-                        <p className="text-[14px] font-bold text-[var(--ink)]">
-                          Buổi thứ {idx + 1} ({lessonDurations[idx]} phút)
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                          <div>
-                            <label htmlFor={`slot-day-${idx}`} className="block text-[14px] font-bold mb-1">
-                              Thứ
-                            </label>
-                            <select
-                              id={`slot-day-${idx}`}
-                              value={slot.weekday}
-                              onChange={(e) =>
-                                setWeeklySlots((prev) =>
-                                  prev.map((s, i) => (i === idx ? { ...s, weekday: e.target.value } : s)),
-                                )
-                              }
-                              className="w-full min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-4 text-[15px]"
-                            >
-                              <option value="">Chọn thứ</option>
-                              {ctx.available_weekdays.map((day) => (
-                                <option key={day} value={day}>
-                                  {formatWeekdayVi(day)}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label htmlFor={`slot-start-${idx}`} className="block text-[14px] font-bold mb-1">
-                              Giờ bắt đầu
-                            </label>
-                            <Time24Select
-                              id={`slot-start-${idx}`}
-                              value={slot.start_time}
-                              onChange={(next) =>
-                                setWeeklySlots((prev) =>
-                                  prev.map((s, i) => (i === idx ? { ...s, start_time: next } : s)),
-                                )
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor={`slot-end-${idx}`} className="block text-[14px] font-bold mb-1">
-                              Giờ kết thúc
-                            </label>
-                            <Time24Select
-                              id={`slot-end-${idx}`}
-                              value={slot.end_time}
-                              onChange={(next) =>
-                                setWeeklySlots((prev) =>
-                                  prev.map((s, i) => (i === idx ? { ...s, end_time: next } : s)),
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  : weekdays.map((day, idx) => {
-                      const chosenElsewhere = new Set(weekdays.filter((d, i) => d && i !== idx));
-                      const err = validationErrors.find((e) => e.fieldId === `weekday-${idx}`)?.message;
-                      return (
-                        <WeekdayCombobox
-                          key={idx}
-                          id={`weekday-${idx}`}
-                          label={`Buổi thứ ${idx + 1}`}
-                          value={day}
-                          options={ctx.available_weekdays}
-                          selectedElsewhere={chosenElsewhere}
-                          onChange={(next) => {
-                            setWeekdays((prev) => prev.map((v, i) => (i === idx ? next : v)));
-                            setValidationErrors((prev) => prev.filter((e) => e.fieldId !== `weekday-${idx}`));
-                          }}
-                          error={err}
-                        />
-                      );
-                    })}
+                {weekdays.map((day, idx) => {
+                  const chosenElsewhere = new Set(weekdays.filter((d, i) => d && i !== idx));
+                  const err = validationErrors.find((e) => e.fieldId === `weekday-${idx}`)?.message;
+                  return (
+                    <WeekdayCombobox
+                      key={idx}
+                      id={`weekday-${idx}`}
+                      label={`Buổi thứ ${idx + 1}`}
+                      value={day}
+                      options={ctx.available_weekdays}
+                      selectedElsewhere={chosenElsewhere}
+                      onChange={(next) => {
+                        setWeekdays((prev) => prev.map((v, i) => (i === idx ? next : v)));
+                        setValidationErrors((prev) => prev.filter((e) => e.fieldId !== `weekday-${idx}`));
+                      }}
+                      error={err}
+                    />
+                  );
+                })}
               </div>
             </section>
           ) : (
@@ -701,28 +565,9 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                   {needsWeekdays ? "2. Buổi dạy đầu tiên" : "2. Thời gian buổi dạy đầu tiên"}
                 </h2>
                 <p className="text-[14px] text-[var(--muted)]">
-                  Thời lượng buổi đầu phải bằng {expectedTrialMinutes ? `${expectedTrialMinutes} phút` : formatLessonDurations(lessonDurations, ctx.session_duration_minutes)}. Ngày buổi đầu được khai báo riêng với lịch học hàng tuần.
+                  Thời lượng buổi đầu phải bằng {formatDurationMinutesVi(ctx.session_duration_minutes)} Ngày buổi đầu được khai báo riêng với lịch học hàng tuần.
                 </p>
               </div>
-              {isVariableDurations ? (
-                <div className="space-y-1.5 max-w-[320px]">
-                  <label htmlFor="trial-lesson-index" className="block text-[14px] font-bold">
-                    Chọn buổi tương ứng cho buổi đầu tiên <span className="text-[var(--error)]">*</span>
-                  </label>
-                  <select
-                    id="trial-lesson-index"
-                    value={trialLessonIndex}
-                    onChange={(e) => setTrialLessonIndex(Number(e.target.value))}
-                    className="w-full min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-4 text-[15px]"
-                  >
-                    {lessonDurations.map((dur, idx) => (
-                      <option key={idx} value={idx}>
-                        Buổi {idx + 1} ({dur} phút)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
                   <label htmlFor="trial-date" className="block text-[14px] font-bold">
