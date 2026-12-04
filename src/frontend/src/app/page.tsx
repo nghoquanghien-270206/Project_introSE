@@ -8,39 +8,31 @@ import { SignInRequired } from "@/components/auth/SignInRequired";
 import { useAuth } from "@/context/AuthContext";
 import {
   GraduationCap,
-  BookOpen,
-  Calendar,
   CheckCircle2,
   ShieldCheck,
-  Users,
   Search,
   Star,
-  ArrowRight,
-  Filter,
   RotateCcw,
-  Sparkles,
-  Lock,
   Clock,
   MapPin,
   X,
   Send,
-  BadgeCheck,
-  Loader2,
 } from "lucide-react";
+
+type TutorGroup = "Sinh viên" | "Giáo viên" | "Người đi làm";
 
 interface TutorItem {
   id: string;
   name: string;
   initials: string;
+  tutorGroup: TutorGroup;
   school: string;
   subject: string;
   grade: string;
   district: string;
-  rate: number;
   score: string;
   reviews: number;
-  gpa: string;
-  slots: string[];
+  highlight: string;
   bio: string;
 }
 
@@ -62,90 +54,84 @@ const INITIAL_TUTORS: TutorItem[] = [
     id: "tutor-1",
     name: "Nguyễn Minh Anh",
     initials: "MA",
+    tutorGroup: "Sinh viên",
     school: "ĐH Sư phạm TP.HCM",
     subject: "Toán",
     grade: "Lớp 9",
     district: "Quận 5",
-    rate: 180000,
     score: "4.9",
     reviews: 24,
-    gpa: "3.8",
-    slots: ["Tối thứ 3", "Tối thứ 5"],
+    highlight: "GPA 3.8",
     bio: "Củng cố kiến thức nền và luyện từng dạng bài cho kỳ thi vào lớp 10.",
   },
   {
     id: "tutor-2",
     name: "Trần Bảo Ngọc",
     initials: "BN",
-    school: "ĐH KHXH&NV TP.HCM",
+    tutorGroup: "Giáo viên",
+    school: "Giáo viên THPT · ĐH KHXH&NV",
     subject: "Tiếng Anh",
     grade: "Lớp 12",
     district: "Bình Thạnh",
-    rate: 220000,
     score: "5.0",
     reviews: 18,
-    gpa: "3.7",
-    slots: ["Tối thứ 5", "Sáng thứ 7"],
+    highlight: "IELTS 8.0",
     bio: "Luyện đọc hiểu, ngữ pháp và chiến thuật làm bài theo năng lực.",
   },
   {
     id: "tutor-3",
     name: "Lê Đức Huy",
     initials: "ĐH",
+    tutorGroup: "Sinh viên",
     school: "ĐH Bách khoa TP.HCM",
     subject: "Vật lý",
     grade: "Lớp 12",
     district: "Thủ Đức",
-    rate: 200000,
     score: "4.9",
     reviews: 21,
-    gpa: "3.8",
-    slots: ["Tối thứ 3", "Sáng thứ 7"],
+    highlight: "GPA 3.8",
     bio: "Giải thích hiện tượng bằng ví dụ trực quan trước khi luyện đề.",
   },
   {
     id: "tutor-4",
     name: "Phạm Thu Hà",
     initials: "TH",
-    school: "ĐH Sư phạm TP.HCM",
+    tutorGroup: "Giáo viên",
+    school: "Cử nhân Sư phạm Ngữ văn",
     subject: "Ngữ văn",
     grade: "Lớp 9",
     district: "Quận 1",
-    rate: 170000,
     score: "4.8",
     reviews: 14,
-    gpa: "3.6",
-    slots: ["Sáng chủ nhật"],
+    highlight: "5 năm KN",
     bio: "Luyện lập dàn ý, viết đoạn nghị luận và đọc hiểu văn bản.",
   },
   {
     id: "tutor-5",
     name: "Võ Nhật Nam",
     initials: "NN",
-    school: "ĐH Khoa học Tự nhiên",
+    tutorGroup: "Người đi làm",
+    school: "Kỹ sư Hóa · ĐH KHTN TP.HCM",
     subject: "Hóa học",
     grade: "Lớp 10",
     district: "Quận 5",
-    rate: 190000,
     score: "4.8",
     reviews: 12,
-    gpa: "3.7",
-    slots: ["Tối thứ 3", "Sáng chủ nhật"],
+    highlight: "Cử nhân Hóa",
     bio: "Nắm bản chất phản ứng hóa học qua sơ đồ và bài tập ứng dụng.",
   },
   {
     id: "tutor-6",
     name: "Đỗ Khánh Linh",
     initials: "KL",
+    tutorGroup: "Sinh viên",
     school: "ĐH Bách khoa TP.HCM",
     subject: "Toán",
     grade: "Lớp 12",
     district: "Thủ Đức",
-    rate: 240000,
     score: "4.9",
     reviews: 17,
-    gpa: "3.9",
-    slots: ["Tối thứ 5", "Sáng chủ nhật"],
+    highlight: "GPA 3.9",
     bio: "Ôn theo chuyên đề với lộ trình riêng và bài tập sau mỗi buổi.",
   },
 ];
@@ -172,7 +158,7 @@ const INITIAL_CLASSES: ClassItem[] = [
     rate: 230000,
     weekly: 2,
     slots: ["Sáng thứ 7"],
-    bio: "Ưu tiên gia sư sinh viên ĐH Ngoại thương hoặc Sư phạm có chứng chỉ IELTS.",
+    bio: "Ưu tiên gia sư sinh viên hoặc giáo viên có chứng chỉ IELTS và kinh nghiệm ôn thi THPT.",
     status: "open",
   },
   {
@@ -228,35 +214,13 @@ function HomeContent() {
   const [subjectFilter, setSubjectFilter] = useState<string>("");
   const [gradeFilter, setGradeFilter] = useState<string>("");
   const [districtFilter, setDistrictFilter] = useState<string>("");
+  const [tutorGroupFilter, setTutorGroupFilter] = useState<string>("");
   const [budgetFilter, setBudgetFilter] = useState<string>("");
 
   // Modals state
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalAction, setAuthModalAction] = useState<string>("");
   const [authModalDestination, setAuthModalDestination] = useState<string>("/");
-
-  // Tutor Onboarding Modal state
-  const [showTutorOnboardModal, setShowTutorOnboardModal] = useState<boolean>(false);
-  const [onboardSubmitted, setOnboardSubmitted] = useState<boolean>(false);
-  const [onboardName, setOnboardName] = useState<string>("");
-  const [onboardSchool, setOnboardSchool] = useState<string>("ĐH Sư phạm TP.HCM");
-  const [onboardGpa, setOnboardGpa] = useState<string>("3.85");
-  const [onboardRate, setOnboardRate] = useState<string>("180000");
-  const [onboardSubject, setOnboardSubject] = useState<string>("Toán");
-  const [onboardGrade, setOnboardGrade] = useState<string>("Lớp 9");
-  const [onboardDistrict, setOnboardDistrict] = useState<string>("Quận 5");
-  const [onboardBio, setOnboardBio] = useState<string>("Sinh viên năm 3 có kinh nghiệm ôn thi chuyển cấp.");
-  const [studentCardFile, setStudentCardFile] = useState<string>("");
-
-  useEffect(() => {
-    const handleOpenOnboard = () => setShowTutorOnboardModal(true);
-    window.addEventListener("open-tutor-onboard", handleOpenOnboard);
-    return () => window.removeEventListener("open-tutor-onboard", handleOpenOnboard);
-  }, []);
-
-  const [bookingTutor, setBookingTutor] = useState<TutorItem | null>(null);
-  const [bookingSuccess, setBookingSuccess] = useState<boolean>(false);
-  const [bookingSlot, setBookingSlot] = useState<string>("");
 
   const [showPostClassModal, setShowPostClassModal] = useState<boolean>(false);
   const [postClassSuccess, setPostClassSuccess] = useState<boolean>(false);
@@ -269,6 +233,12 @@ function HomeContent() {
   const [applyingClass, setApplyingClass] = useState<ClassItem | null>(null);
   const [pendingApplyClass, setPendingApplyClass] = useState<ClassItem | null>(null);
   const [applySuccess, setApplySuccess] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleOpenOnboard = () => router.push("/tutor/profile");
+    window.addEventListener("open-tutor-onboard", handleOpenOnboard);
+    return () => window.removeEventListener("open-tutor-onboard", handleOpenOnboard);
+  }, [router]);
 
   const clearActionParams = useCallback(() => {
     const nextParams = new URLSearchParams(query.toString());
@@ -294,16 +264,7 @@ function HomeContent() {
       setShowPostClassModal(true);
       clearActionParams();
     } else if (action === "tutor-onboard") {
-      setShowTutorOnboardModal(true);
-      clearActionParams();
-    } else if (action === "book-trial") {
-      const tutorId = query.get("tutorId");
-      const found = tutors.find((t) => t.id === tutorId);
-      if (found) {
-        setBookingTutor(found);
-        setBookingSlot(found.slots[0] || "");
-      }
-      clearActionParams();
+      router.push("/tutor/profile");
     } else if (action === "apply-class") {
       setActiveTab("classes");
       const classId = query.get("classId");
@@ -321,18 +282,18 @@ function HomeContent() {
     } else {
       clearActionParams();
     }
-  }, [isLoading, signedIn, profile, query, isTutorMode, tutors, classes, clearActionParams]);
+  }, [isLoading, signedIn, profile, query, isTutorMode, classes, clearActionParams, router]);
 
-  // Currency formatter
+  // Currency formatter (used exclusively for Learner Tuition Requests / Class Board)
   const formatMoney = (val: number) =>
     new Intl.NumberFormat("vi-VN").format(val) + " đ";
 
-  // Filter logic
+  // Filter logic (Tutor search intentionally omits pricing per Vision §5.1.2–§5.1.3)
   const filteredTutors = tutors.filter((t) => {
     if (subjectFilter && t.subject !== subjectFilter) return false;
     if (gradeFilter && t.grade !== gradeFilter) return false;
     if (districtFilter && t.district !== districtFilter) return false;
-    if (budgetFilter && t.rate > Number(budgetFilter)) return false;
+    if (tutorGroupFilter && t.tutorGroup !== tutorGroupFilter) return false;
     return true;
   });
 
@@ -362,8 +323,16 @@ function HomeContent() {
     setSubjectFilter("");
     setGradeFilter("");
     setDistrictFilter("");
+    setTutorGroupFilter("");
     setBudgetFilter("");
   };
+
+  const hasActiveFilters = Boolean(
+    subjectFilter ||
+      gradeFilter ||
+      districtFilter ||
+      (activeTab === "tutors" ? tutorGroupFilter : budgetFilter)
+  );
 
   const handleCreateClass = (e: React.FormEvent) => {
     e.preventDefault();
@@ -450,8 +419,8 @@ function HomeContent() {
               onClick={() =>
                 handleActionClick(
                   "đăng ký làm gia sư",
-                  "/?action=tutor-onboard",
-                  () => setShowTutorOnboardModal(true)
+                  "/tutor/profile",
+                  () => router.push("/tutor/profile")
                 )
               }
               className="px-6 py-2.5 rounded-full border border-[#d5bf87] bg-white text-ink font-bold text-sm sm:text-base hover:bg-[#f3eae0] transition-colors inline-flex items-center gap-2"
@@ -516,21 +485,39 @@ function HomeContent() {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-muted mb-1">
-                  Ngân sách / buổi
-                </label>
-                <select
-                  value={budgetFilter}
-                  onChange={(e) => setBudgetFilter(e.target.value)}
-                  className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-[#d5bf87] bg-[#fffdf6] text-ink focus:border-[#214aa5] focus:outline-none"
-                >
-                  <option value="">Mọi mức phí</option>
-                  <option value="180000">Đến 180.000 đ</option>
-                  <option value="200000">Đến 200.000 đ</option>
-                  <option value="250000">Đến 250.000 đ</option>
-                </select>
-              </div>
+              {activeTab === "tutors" ? (
+                <div>
+                  <label className="block text-[11px] font-bold text-muted mb-1">
+                    Nhóm gia sư
+                  </label>
+                  <select
+                    value={tutorGroupFilter}
+                    onChange={(e) => setTutorGroupFilter(e.target.value)}
+                    className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-[#d5bf87] bg-[#fffdf6] text-ink focus:border-[#214aa5] focus:outline-none"
+                  >
+                    <option value="">Tất cả nhóm</option>
+                    <option value="Sinh viên">Học sinh / Sinh viên</option>
+                    <option value="Giáo viên">Giáo viên</option>
+                    <option value="Người đi làm">Người đi làm / Khác</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-[11px] font-bold text-muted mb-1">
+                    Học phí / buổi
+                  </label>
+                  <select
+                    value={budgetFilter}
+                    onChange={(e) => setBudgetFilter(e.target.value)}
+                    className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-[#d5bf87] bg-[#fffdf6] text-ink focus:border-[#214aa5] focus:outline-none"
+                  >
+                    <option value="">Mọi mức học phí</option>
+                    <option value="200000">Đến 200.000 đ</option>
+                    <option value="230000">Đến 230.000 đ</option>
+                    <option value="250000">Đến 250.000 đ</option>
+                  </select>
+                </div>
+              )}
 
               <div className="col-span-2 lg:col-span-1 flex items-center gap-2">
                 <a
@@ -539,7 +526,7 @@ function HomeContent() {
                 >
                   <Search className="w-3.5 h-3.5" /> Tìm kiếm
                 </a>
-                {(subjectFilter || gradeFilter || districtFilter || budgetFilter) && (
+                {hasActiveFilters && (
                   <button
                     type="button"
                     onClick={resetFilters}
@@ -555,7 +542,7 @@ function HomeContent() {
         </div>
       </section>
 
-      {/* 3. Sàn xem trước lớp học & gia sư mẫu (Marketplace Preview) */}
+      {/* 2. Sàn xem trước lớp học & gia sư tiêu biểu (Marketplace Preview) */}
       <section id="market" className="space-y-6 pt-2" aria-labelledby="section-title">
         {/* Editorial Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#ded6ca] pb-4">
@@ -571,7 +558,7 @@ function HomeContent() {
             </h2>
             {activeTab !== "tutors" && (
               <p className="text-xs sm:text-sm text-muted mt-1">
-                Danh sách các lớp học cần gia sư kèm cặp, xem mức thù lao và lịch học trước khi nhận lớp.
+                Danh sách các yêu cầu tìm gia sư đang mở, hiển thị học phí theo buổi và lịch học dự kiến trước khi ứng tuyển.
               </p>
             )}
           </div>
@@ -611,9 +598,17 @@ function HomeContent() {
             <span className="font-bold text-ink">
               Đang hiển thị {activeTab === "tutors" ? filteredTutors.length : filteredClasses.length} kết quả
             </span>
-            {(subjectFilter || gradeFilter || districtFilter || budgetFilter) && (
+            {hasActiveFilters && (
               <span className="inline-flex items-center gap-1.5 text-xs text-[#214aa5] bg-[#e5edf8] px-2.5 py-1 rounded-full font-semibold">
-                Đang lọc: {[subjectFilter, gradeFilter, districtFilter, budgetFilter && `Dưới ${formatMoney(Number(budgetFilter))}`].filter(Boolean).join(" · ")}
+                Đang lọc:{" "}
+                {[
+                  subjectFilter,
+                  gradeFilter,
+                  districtFilter,
+                  activeTab === "tutors" ? tutorGroupFilter : budgetFilter && `Đến ${formatMoney(Number(budgetFilter))}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 <button
                   type="button"
                   onClick={resetFilters}
@@ -626,7 +621,7 @@ function HomeContent() {
             )}
           </div>
 
-          {(subjectFilter || gradeFilter || districtFilter || budgetFilter) && (
+          {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
@@ -680,17 +675,17 @@ function HomeContent() {
                           </span>
                         </div>
 
-                        {/* Chips / Metadata */}
-                        <div className="flex flex-nowrap items-center gap-1 text-[11px] overflow-hidden">
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-ink whitespace-nowrap truncate">
+                        {/* Chips / Metadata (no tutor pricing per Vision §5.1.2–§5.1.3) */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="px-2 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-ink">
                             {t.subject} · {t.grade}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-muted inline-flex items-center gap-1 whitespace-nowrap truncate">
+                          <span className="px-2 py-0.5 rounded-md bg-[#edf0f8] font-semibold text-muted inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3 shrink-0" />
-                            <span className="truncate">{t.district}</span>
+                            <span>{t.district}</span>
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                            <CheckCircle2 className="w-3 h-3 shrink-0" /> GPA {t.gpa}
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3 shrink-0" /> {t.tutorGroup} · {t.highlight}
                           </span>
                         </div>
 
@@ -698,39 +693,20 @@ function HomeContent() {
                         <p className="text-xs text-muted leading-relaxed line-clamp-2">
                           {t.bio}
                         </p>
-
-                        {/* Slots */}
-                        <div className="text-[11px] text-muted flex items-center gap-1.5">
-                          <Clock className="w-3 h-3 text-[#214aa5]" />
-                          <span>Lịch rảnh: {t.slots.join(", ")}</span>
-                        </div>
                       </div>
 
-                      {/* Footer: Rate & Action Button */}
-                      <div className="pt-3 border-t border-[#ded6ca] flex items-center justify-between">
-                        <div>
-                          <strong className="text-sm font-extrabold text-ink">
-                            {formatMoney(t.rate)}
-                          </strong>
-                          <span className="text-[11px] text-muted"> / buổi</span>
-                        </div>
+                      {/* Footer: Verification Badge & Real Navigation Actions */}
+                      <div className="pt-3 border-t border-[#ded6ca] flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Đã xác minh CCCD & hồ sơ
+                        </span>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleActionClick(
-                              "đặt lịch học thử",
-                              `/?action=book-trial&tutorId=${encodeURIComponent(t.id)}`,
-                              () => {
-                                setBookingTutor(t);
-                                setBookingSlot(t.slots[0]);
-                              }
-                            )
-                          }
-                          className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
+                        <Link
+                          href="/tutors"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors shrink-0"
                         >
-                          Đặt học thử
-                        </button>
+                          Xem hồ sơ
+                        </Link>
                       </div>
                     </article>
                   );
@@ -821,7 +797,7 @@ function HomeContent() {
 
                       <div className="pt-3 border-t border-[#ded6ca] flex items-center justify-between">
                         <div>
-                          <span className="text-[11px] text-muted">Thù lao: </span>
+                          <span className="text-[11px] text-muted">Học phí: </span>
                           <strong className="text-sm font-extrabold text-[#214aa5]">
                             {formatMoney(c.rate)}
                           </strong>
@@ -845,7 +821,7 @@ function HomeContent() {
                                 "ứng tuyển nhận lớp",
                                 `/?view=classes&action=apply-class&classId=${encodeURIComponent(c.id)}#market`,
                                 () => {
-                                  alert("Bạn cần chuyển sang Tutor Mode để ứng tuyển lớp học.");
+                                  setPendingApplyClass(c);
                                 }
                               )
                             }
@@ -874,549 +850,193 @@ function HomeContent() {
         />
       )}
 
-      {/* 2. Đặt lịch học thử Modal (Learner Mode) */}
-      {bookingTutor && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
-          <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#ded6ca] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
-              <h2 className="text-lg font-bold text-ink">Đặt lịch học thử 1 kèm 1</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingTutor(null);
-                  setBookingSuccess(false);
-                }}
-                className="text-muted hover:text-ink"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {bookingSuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="text-lg font-bold text-ink">Đã gửi yêu cầu học thử!</h3>
-                <p className="text-xs text-muted max-w-sm mx-auto">
-                  Gia sư <strong>{bookingTutor.name}</strong> đã nhận được thông báo và sẽ liên hệ xác nhận trong vòng 24 giờ.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBookingTutor(null);
-                    setBookingSuccess(false);
-                  }}
-                  className="px-5 py-2 rounded-xl bg-[#214aa5] text-white text-xs font-bold"
-                >
-                  Hoàn tất
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setBookingSuccess(true);
-                }}
-                className="space-y-4 text-xs"
-              >
-                <div className="p-3 bg-[#fbf4e8] rounded-xl flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#e5edf8] text-[#214aa5] font-bold grid place-items-center">
-                    {bookingTutor.initials}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-ink text-sm">{bookingTutor.name}</h4>
-                    <p className="text-muted">{bookingTutor.school} · {bookingTutor.subject}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-ink mb-1">
-                    Chọn khung giờ học thử mong muốn
-                  </label>
-                  <select
-                    value={bookingSlot}
-                    onChange={(e) => setBookingSlot(e.target.value)}
-                    className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                  >
-                    {bookingTutor.slots.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-ink mb-1">
-                    Ghi chú mục tiêu hoặc nội dung cần gia sư hỗ trợ
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Ví dụ: Ôn tập chương hình học, kiểm tra năng lực đầu vào..."
-                    className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    defaultValue="Em muốn củng cố bài tập và chuẩn bị bài thi định kỳ sắp tới."
-                  />
-                </div>
-
-                <div className="p-3 bg-[#e5edf8] text-[#214aa5] rounded-xl text-[11px] leading-relaxed">
-                  Buổi học thử 60 phút được bảo hiểm miễn phí 100%. Phụ huynh và học viên không phải thanh toán bất kỳ khoản phí nào nếu chưa hài lòng.
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
-                  >
-                    Gửi yêu cầu đặt lịch
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingTutor(null)}
-                    className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-        </ModalPortal>
-      )}
-
-      {/* 3. Đăng yêu cầu tìm gia sư Modal (Learner Mode) */}
+      {/* Đăng yêu cầu tìm gia sư Modal (Learner Mode) */}
       {showPostClassModal && (
         <ModalPortal>
           <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
             <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#ded6ca] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
-              <h2 className="text-lg font-bold text-ink">Đăng yêu cầu tìm gia sư mới</h2>
-              <button
-                type="button"
-                onClick={() => setShowPostClassModal(false)}
-                className="text-muted hover:text-ink"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {postClassSuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="text-lg font-bold text-ink">Đã đăng yêu cầu thành công!</h3>
-                <p className="text-xs text-muted max-w-sm mx-auto">
-                  Lớp học của bạn đã được thêm vào bảng tin. Các gia sư phù hợp sẽ ứng tuyển sớm nhất.
-                </p>
+              <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
+                <h2 className="text-lg font-bold text-ink">Đăng yêu cầu tìm gia sư mới</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowPostClassModal(false)}
+                  className="text-muted hover:text-ink"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-            ) : (
-              <form onSubmit={handleCreateClass} className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-ink mb-1">Môn học</label>
-                    <select
-                      value={newClassSubject}
-                      onChange={(e) => setNewClassSubject(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    >
-                      <option value="Toán">Toán</option>
-                      <option value="Ngữ văn">Ngữ văn</option>
-                      <option value="Tiếng Anh">Tiếng Anh</option>
-                      <option value="Vật lý">Vật lý</option>
-                      <option value="Hóa học">Hóa học</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-ink mb-1">Cấp lớp</label>
-                    <select
-                      value={newClassGrade}
-                      onChange={(e) => setNewClassGrade(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    >
-                      <option value="Lớp 9">Lớp 9</option>
-                      <option value="Lớp 10">Lớp 10</option>
-                      <option value="Lớp 12">Lớp 12</option>
-                    </select>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-ink mb-1">Khu vực</label>
-                    <select
-                      value={newClassDistrict}
-                      onChange={(e) => setNewClassDistrict(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    >
-                      <option value="Quận 1">Quận 1</option>
-                      <option value="Quận 5">Quận 5</option>
-                      <option value="Bình Thạnh">Bình Thạnh</option>
-                      <option value="Thủ Đức">Thủ Đức</option>
-                    </select>
+              {postClassSuccess ? (
+                <div className="text-center py-6 space-y-3">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <h3 className="text-lg font-bold text-ink">Đã đăng yêu cầu thành công!</h3>
+                  <p className="text-xs text-muted max-w-sm mx-auto">
+                    Lớp học của bạn đã được thêm vào bảng tin. Các gia sư phù hợp sẽ ứng tuyển sớm nhất.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleCreateClass} className="space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-ink mb-1">Môn học</label>
+                      <select
+                        value={newClassSubject}
+                        onChange={(e) => setNewClassSubject(e.target.value)}
+                        className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      >
+                        <option value="Toán">Toán</option>
+                        <option value="Ngữ văn">Ngữ văn</option>
+                        <option value="Tiếng Anh">Tiếng Anh</option>
+                        <option value="Vật lý">Vật lý</option>
+                        <option value="Hóa học">Hóa học</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-ink mb-1">Cấp lớp</label>
+                      <select
+                        value={newClassGrade}
+                        onChange={(e) => setNewClassGrade(e.target.value)}
+                        className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      >
+                        <option value="Lớp 9">Lớp 9</option>
+                        <option value="Lớp 10">Lớp 10</option>
+                        <option value="Lớp 12">Lớp 12</option>
+                      </select>
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-ink mb-1">Khu vực</label>
+                      <select
+                        value={newClassDistrict}
+                        onChange={(e) => setNewClassDistrict(e.target.value)}
+                        className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      >
+                        <option value="Quận 1">Quận 1</option>
+                        <option value="Quận 5">Quận 5</option>
+                        <option value="Bình Thạnh">Bình Thạnh</option>
+                        <option value="Thủ Đức">Thủ Đức</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-ink mb-1">Học phí đề xuất / buổi</label>
+                      <input
+                        type="number"
+                        step={10000}
+                        value={newClassRate}
+                        onChange={(e) => setNewClassRate(e.target.value)}
+                        className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block font-bold text-ink mb-1">Thù lao đề xuất / buổi</label>
-                    <input
-                      type="number"
-                      step={10000}
-                      value={newClassRate}
-                      onChange={(e) => setNewClassRate(e.target.value)}
+                    <label className="block font-bold text-ink mb-1">
+                      Mô tả yêu cầu và lịch học mong muốn
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={newClassBio}
+                      onChange={(e) => setNewClassBio(e.target.value)}
+                      placeholder="Ví dụ: Cần gia sư hỗ trợ học kỳ 2, tuần 2 buổi vào tối thứ 3 và thứ 5..."
                       className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      required
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block font-bold text-ink mb-1">
-                    Mô tả yêu cầu và lịch học mong muốn
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={newClassBio}
-                    onChange={(e) => setNewClassBio(e.target.value)}
-                    placeholder="Ví dụ: Cần gia sư hỗ trợ học kỳ 2, tuần 2 buổi vào tối thứ 3 và thứ 5..."
-                    className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    required
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
-                  >
-                    Đăng lớp lên bảng tin
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowPostClassModal(false)}
-                    className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </form>
-            )}
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      type="submit"
+                      className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
+                    >
+                      Đăng lớp lên bảng tin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPostClassModal(false)}
+                      className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
-        </div>
         </ModalPortal>
       )}
 
-      {/* 4. Ứng tuyển nhận lớp Modal (Tutor Mode) */}
+      {/* Ứng tuyển nhận lớp Modal (Tutor Mode) */}
       {applyingClass && (
         <ModalPortal>
           <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4">
             <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#ded6ca] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
-              <h2 className="text-lg font-bold text-ink">Xác nhận ứng tuyển nhận lớp</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setApplyingClass(null);
-                  setApplySuccess(false);
-                }}
-                className="text-muted hover:text-ink"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {applySuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="text-lg font-bold text-ink">Ứng tuyển thành công!</h3>
-                <p className="text-xs text-muted max-w-sm mx-auto">
-                  Hồ sơ gia sư của bạn đã được chuyển tới phụ huynh/học viên của lớp{" "}
-                  <strong>{applyingClass.name}</strong>.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 text-xs">
-                <div className="p-3 bg-[#fbf4e8] rounded-xl space-y-1.5 border border-[#d5bf87]/50">
-                  <h4 className="font-bold text-ink text-sm">{applyingClass.name}</h4>
-                  <p className="text-muted">{applyingClass.district} · {applyingClass.weekly} buổi/tuần</p>
-                  <p className="text-xs text-ink font-semibold">
-                    Thù lao: <span className="text-[#214aa5] font-bold">{formatMoney(applyingClass.rate)}</span> / buổi
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-ink mb-1">
-                    Lời nhắn gửi phụ huynh / học viên (tùy chọn)
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Giới thiệu kinh nghiệm dạy môn này và điểm mạnh của bạn..."
-                    className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    defaultValue="Chào phụ huynh, em là sinh viên ĐHQG chuyên ngành liên quan, đã có kinh nghiệm kèm học sinh thi đậu vào lớp chọn."
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyClass(applyingClass)}
-                    className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
-                  >
-                    Gửi hồ sơ ứng tuyển
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setApplyingClass(null)}
-                    className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
-                  >
-                    Đóng
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        </ModalPortal>
-      )}
-
-      {/* 6. Modal Đăng ký xét duyệt làm Gia sư (Tutor Onboarding) */}
-      {showTutorOnboardModal && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[100] bg-[#1d2943]/60 backdrop-blur-sm grid place-items-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[#ded6ca] space-y-5 my-8">
-            <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
-              <div className="flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-[#214aa5]" />
-                <h2 className="text-lg font-bold text-ink">Hồ sơ gia sư & Xác thực thẻ sinh viên</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowTutorOnboardModal(false);
-                  setOnboardSubmitted(false);
-                }}
-                className="text-muted hover:text-ink"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {onboardSubmitted ? (
-              <div className="space-y-4 py-2">
-                <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-sm">
-                    <Clock className="w-4 h-4 text-amber-600" />
-                    Hồ sơ đang chờ Quản trị viên xét duyệt
-                  </div>
-                  <p className="text-xs leading-relaxed text-amber-800">
-                    Cảm ơn bạn đã nộp hồ sơ gia sư! Ảnh thẻ sinh viên và bảng điểm của bạn đã được chuyển vào hàng đợi đối chiếu. Bạn có thể kiểm tra trạng thái tại đây.
-                  </p>
-                </div>
-
-                <div className="p-4 bg-[#f8fafc] rounded-xl border border-slate-200 text-xs space-y-2 text-slate-700">
-                  <div className="font-bold text-ink text-sm">Thông tin đăng ký:</div>
-                  <div>• Trường: <strong className="text-ink">{onboardSchool}</strong></div>
-                  <div>• GPA: <strong className="text-ink">{onboardGpa} / 4.0</strong></div>
-                  <div>• Môn dạy: <strong className="text-ink">{onboardSubject} ({onboardGrade})</strong></div>
-                  <div>• Mức phí mong muốn: <strong className="text-ink">{formatMoney(Number(onboardRate))} / buổi</strong></div>
-                  <div>• Thẻ sinh viên: <span className="text-emerald-700 font-bold">✓ Đã đính kèm tệp minh chứng ({studentCardFile || "the_sinh_vien.png"})</span></div>
-                </div>
-
-                {/* Trạng thái xét duyệt thực tế */}
-                <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                  <div className="font-bold flex items-center gap-1.5 mb-1 text-amber-900">
-                    <Clock className="w-4 h-4 text-amber-700" /> Trạng thái: Đang chờ xét duyệt
-                  </div>
-                  <p className="text-amber-800 text-[11px] leading-relaxed">
-                    Hồ sơ và thẻ sinh viên của bạn đã được chuyển đến ban quản trị. Quá trình đối chiếu thông tin thường mất tối đa 24 giờ làm việc. Bạn sẽ được mở quyền giảng dạy ngay sau khi xét duyệt hoàn tất.
-                  </p>
-                </div>
-
+              <div className="flex items-center justify-between border-b border-[#ded6ca] pb-3">
+                <h2 className="text-lg font-bold text-ink">Xác nhận ứng tuyển nhận lớp</h2>
                 <button
                   type="button"
                   onClick={() => {
-                    setShowTutorOnboardModal(false);
-                    setOnboardSubmitted(false);
+                    setApplyingClass(null);
+                    setApplySuccess(false);
                   }}
-                  className="w-full py-2 rounded-xl border border-[#ded6ca] text-muted text-xs font-bold hover:bg-slate-50"
+                  className="text-muted hover:text-ink"
                 >
-                  Đóng cửa sổ
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setOnboardSubmitted(true);
-                  try {
-                    if (typeof window !== "undefined") {
-                      const existing = JSON.parse(localStorage.getItem("tb_pending_tutor_applications") || "[]");
-                      const newApp = {
-                        id: `APP-2026-${Date.now().toString().slice(-3)}`,
-                        name: onboardName || profile?.display_name || "Gia sư mới",
-                        email: profile?.email || "tutor.demo@example.test",
-                        phone: profile?.contact_phone || "0903140019",
-                        school: onboardSchool,
-                        major: "Sư phạm & Khoa học Ứng dụng",
-                        gpa: onboardGpa,
-                        rate: Number(onboardRate) || 180000,
-                        subject: onboardSubject,
-                        grade: onboardGrade,
-                        district: onboardDistrict,
-                        availability: "Tối T2, T4, T6",
-                        experience: onboardBio,
-                        bio: onboardBio,
-                        studentIdNumber: "22" + Math.floor(100000 + Math.random() * 900000),
-                        appliedAt: new Date().toLocaleDateString("vi-VN") + " " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-                        status: "pending",
-                        isCurrentUser: true,
-                      };
-                      localStorage.setItem("tb_pending_tutor_applications", JSON.stringify([newApp, ...existing]));
-                    }
-                  } catch {}
-                }}
-                className="space-y-4 text-xs"
-              >
-                <div className="p-3 bg-[#e5edf8] rounded-xl text-[#214aa5] leading-relaxed">
-                  Trở thành gia sư TutorBridge để nhận lớp dạy kèm, hưởng bảo hiểm buổi học 30 ngày và đối soát thù lao minh bạch.
+
+              {applySuccess ? (
+                <div className="text-center py-6 space-y-3">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <h3 className="text-lg font-bold text-ink">Ứng tuyển thành công!</h3>
+                  <p className="text-xs text-muted max-w-sm mx-auto">
+                    Hồ sơ gia sư của bạn đã được chuyển tới phụ huynh/học viên của lớp{" "}
+                    <strong>{applyingClass.name}</strong>.
+                  </p>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-ink mb-1">
-                      Họ và tên gia sư
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nguyễn Văn A"
-                      defaultValue={profile?.display_name || "Quang Hiển"}
-                      onChange={(e) => setOnboardName(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    />
+              ) : (
+                <div className="space-y-4 text-xs">
+                  <div className="p-3 bg-[#fbf4e8] rounded-xl space-y-1.5 border border-[#d5bf87]/50">
+                    <h4 className="font-bold text-ink text-sm">{applyingClass.name}</h4>
+                    <p className="text-muted">{applyingClass.district} · {applyingClass.weekly} buổi/tuần</p>
+                    <p className="text-xs text-ink font-semibold">
+                      Học phí: <span className="text-[#214aa5] font-bold">{formatMoney(applyingClass.rate)}</span> / buổi
+                    </p>
                   </div>
 
                   <div>
                     <label className="block font-bold text-ink mb-1">
-                      Trường Đại học & Khoa
+                      Lời nhắn gửi phụ huynh / học viên (tùy chọn)
                     </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="ĐH Sư phạm TP.HCM"
-                      value={onboardSchool}
-                      onChange={(e) => setOnboardSchool(e.target.value)}
+                    <textarea
+                      rows={3}
+                      placeholder="Giới thiệu kinh nghiệm dạy môn này và điểm mạnh của bạn..."
                       className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      defaultValue="Chào phụ huynh, tôi đã có kinh nghiệm kèm học sinh theo sát chương trình và mục tiêu đề ra."
                     />
                   </div>
 
-                  <div>
-                    <label className="block font-bold text-ink mb-1">
-                      Điểm GPA (thang 4)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      max="4"
-                      required
-                      placeholder="3.85"
-                      value={onboardGpa}
-                      onChange={(e) => setOnboardGpa(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-ink mb-1">
-                      Học phí đề xuất / buổi (đ)
-                    </label>
-                    <input
-                      type="number"
-                      step="10000"
-                      min="50000"
-                      required
-                      placeholder="180000"
-                      value={onboardRate}
-                      onChange={(e) => setOnboardRate(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-ink mb-1">
-                      Môn dạy chính
-                    </label>
-                    <select
-                      value={onboardSubject}
-                      onChange={(e) => setOnboardSubject(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                  <div className="flex gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleApplyClass(applyingClass)}
+                      className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors"
                     >
-                      <option value="Toán">Toán</option>
-                      <option value="Tiếng Anh">Tiếng Anh</option>
-                      <option value="Ngữ văn">Ngữ văn</option>
-                      <option value="Vật lý">Vật lý</option>
-                      <option value="Hóa học">Hóa học</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-ink mb-1">
-                      Cấp học nhận dạy
-                    </label>
-                    <select
-                      value={onboardGrade}
-                      onChange={(e) => setOnboardGrade(e.target.value)}
-                      className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
+                      Gửi hồ sơ ứng tuyển
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setApplyingClass(null)}
+                      className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
                     >
-                      <option value="Lớp 9">Lớp 9</option>
-                      <option value="Lớp 10">Lớp 10</option>
-                      <option value="Lớp 12">Lớp 12</option>
-                    </select>
+                      Đóng
+                    </button>
                   </div>
                 </div>
-
-                <div className="space-y-1">
-                  <label className="block font-bold text-ink">
-                    Ảnh thẻ sinh viên (Mặt trước có mã số SV & Tên trường) <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    required
-                    onChange={(e) => setStudentCardFile(e.target.files?.[0]?.name || "the_sinh_vien.png")}
-                    className="w-full p-2 rounded-lg border border-dashed border-[#214aa5] bg-blue-50/50 text-xs text-ink file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-[#214aa5] file:text-white hover:file:bg-[#16387d]"
-                  />
-                  <p className="text-[11px] text-muted">Hỗ trợ định dạng JPG, PNG, PDF tối đa 10MB.</p>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-ink mb-1">
-                    Kinh nghiệm & Giới thiệu bản thân
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={onboardBio}
-                    onChange={(e) => setOnboardBio(e.target.value)}
-                    placeholder="Mô tả kinh nghiệm dạy học hoặc thành tích học tập..."
-                    className="w-full p-2.5 rounded-lg border border-[#ded6ca] bg-white font-medium"
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-[#214aa5] text-white font-bold text-xs hover:bg-[#16387d] transition-colors shadow-sm flex items-center justify-center gap-1.5"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Gửi hồ sơ xét duyệt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowTutorOnboardModal(false)}
-                    className="px-4 py-2.5 rounded-xl border border-[#ded6ca] text-muted font-bold"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </form>
-            )}
+              )}
+            </div>
           </div>
-        </div>
         </ModalPortal>
       )}
     </div>
