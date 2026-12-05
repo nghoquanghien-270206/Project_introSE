@@ -440,7 +440,7 @@ async def select_candidate_for_request(
             params={
                 "id": f"eq.{application_id}",
                 "request_id": f"eq.{request_id}",
-                "select": "id,status,tutor_id",
+                "select": "id,status",
                 "limit": "1",
             },
         )

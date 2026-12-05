@@ -9,7 +9,7 @@
 --   3. Require applicant Tutor to have both profiles.is_tutor = true and
 --      tutor_profiles.verification_status = 'verified' (blocks suspended/unverified tutors).
 --   4. Preserve Learner ownership (tuition_requests.user_id), Pending reserve pool,
---      Selected vs. Assigned distinction, and candidate_selected outbox payload
+--      Selected vs. Assigned distinction, and candidate_selected audit event payload
 --      (with selected_by_admin_id audit field).
 
 create or replace function public.select_tuition_candidate(p_application uuid) returns void

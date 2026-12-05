@@ -117,8 +117,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 * **Cancel selection confirmation:** Leave the queue unchanged.
 * **Stale state / concurrent selection / paused recruitment:** Reject duplicate active selections or selections on paused/closed requests (`409` / DB exception), refresh the latest queue state, and never create two simultaneous selections.
 * **Ineligible applicant (withdrawn, non-pending, or unverified/suspended Tutor):** Reject selection at backend and database levels.
-* **Reopening after cancellation/dispute:** If the owning workflow cancels/reopens recruitment, preserve remaining `Pending` candidates without emailing reserves so an Administrator can select another candidate without recreating the request.
-* **Notification failure:** Email delivery failure is recorded and retried independently via the X5 outbox; it never rolls back or repeats selection, assignment, or payment.
+* **Reopening after cancellation/dispute:** If the owning workflow cancels/reopens recruitment, preserve remaining `Pending` candidates so an Administrator can select another candidate without recreating the request.
 
 **Postconditions:** One candidate is `selected` (with `candidate_selected` logged internally in `tuition_request_events`) or the queue remains unchanged. Request ownership (`user_id`), Tutor identity, and downstream payment/insurance workflows remain unchanged. Selection never changes the class directly to `Assigned`.
 
