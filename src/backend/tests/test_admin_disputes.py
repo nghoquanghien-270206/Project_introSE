@@ -15,7 +15,10 @@ if str(BACKEND_ROOT) not in sys.path:
 from main import app  # noqa: E402
 
 ADMIN_ID = UUID("00000000-0000-4000-8000-000000000001")
+LEARNER_ID = UUID("00000000-0000-4000-8000-000000000002")
 TUTOR_ID = UUID("00000000-0000-4000-8000-000000000005")
+TUTOR_PROFILE_ID = UUID("11111111-1111-4111-8111-000000000005")
+REFERRAL_ID = UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 TKT_ID = UUID("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 DR_ID = UUID("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
 LED_ID = UUID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
@@ -27,6 +30,8 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.is_admin = True
         self.ticket_status = "open"
         self.dr_status = "rejected"
+        self.suspension_referral: dict | None = None
+        self.referral_query_headers: list[dict[str, str]] = []
         self.supa = httpx.AsyncClient(
             base_url="https://supabase.example.test",
             transport=httpx.MockTransport(self._mock_supabase),
@@ -57,6 +62,18 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
                 "category": "insurance", "description": "Stop class", "status": self.ticket_status,
                 "created_at": "2026-12-10T00:00:00Z",
             }])
+        if path == "/rest/v1/class_engagements":
+            return httpx.Response(200, json=[{
+                "id": "eng-1",
+                "tutor_id": str(TUTOR_ID),
+                "learner_id": str(LEARNER_ID),
+                "status": "disputed",
+                "monthly_tuition_vnd": 2_400_000,
+                "fee_due_vnd": 720_000,
+            }])
+        if path == "/rest/v1/tutor_suspension_referrals":
+            self.referral_query_headers.append(dict(req.headers))
+            return httpx.Response(200, json=[self.suspension_referral] if self.suspension_referral else [])
         if path == "/rest/v1/insurance_claims":
             return httpx.Response(200, json=[{"id": "cl-1", "ticket_id": str(TKT_ID), "calculated_refund_vnd": 613_000}])
         if path == "/rest/v1/payment_ledger":
@@ -170,6 +187,55 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(ok_comp.status_code, 200)
         self.assertEqual(ok_comp.json()["status"], "completed")
+
+    async def test_dispute_detail_returns_null_suspension_referral_when_unreferred(self):
+        r = await self.client.get(f"/api/admin/disputes/{TKT_ID}", headers={"Authorization": "Bearer admin-jwt"})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertIsNone(body["suspension_referral"])
+        self.assertEqual(body["engagement"]["tutor_id"], str(TUTOR_ID))
+        self.assertEqual(len(self.referral_query_headers), 1)
+        self.assertEqual(self.referral_query_headers[0].get("authorization"), "Bearer admin-jwt")
+
+    async def test_dispute_detail_returns_suspension_referral_summary_when_present(self):
+        self.suspension_referral = {
+            "id": str(REFERRAL_ID),
+            "tutor_profile_id": str(TUTOR_PROFILE_ID),
+            "account_id": str(TUTOR_ID),
+            "source_ticket_id": str(TKT_ID),
+            "reason_summary": "Gia su thu phi ngoai hop dong va tu y nghi day khong bao truoc.",
+            "status": "pending",
+            "referred_by": str(ADMIN_ID),
+            "referred_at": "2026-12-05T10:00:00Z",
+            "decided_at": None,
+            "decision_note": None,
+            "review_version": 1,
+            "last_decision_op_id": None,
+        }
+        r = await self.client.get(f"/api/admin/disputes/{TKT_ID}", headers={"Authorization": "Bearer admin-jwt"})
+        self.assertEqual(r.status_code, 200)
+        summary = r.json()["suspension_referral"]
+        self.assertEqual(
+            summary,
+            {
+                "id": str(REFERRAL_ID),
+                "tutor_profile_id": str(TUTOR_PROFILE_ID),
+                "account_id": str(TUTOR_ID),
+                "source_ticket_id": str(TKT_ID),
+                "reason_summary": "Gia su thu phi ngoai hop dong va tu y nghi day khong bao truoc.",
+                "status": "pending",
+                "referred_at": "2026-12-05T10:00:00Z",
+                "decided_at": None,
+                "decision_note": None,
+                "review_version": 1,
+            },
+        )
+        self.assertEqual(self.referral_query_headers[-1].get("authorization"), "Bearer admin-jwt")
+
+    async def test_dispute_detail_rejects_non_admin_with_403(self):
+        self.is_admin = False
+        r = await self.client.get(f"/api/admin/disputes/{TKT_ID}", headers={"Authorization": "Bearer learner-jwt"})
+        self.assertEqual(r.status_code, 403)
 
 
 if __name__ == "__main__":
