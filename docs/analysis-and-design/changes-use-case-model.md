@@ -78,17 +78,15 @@ This section records the subsequent PA4 checklist reconciliation, separately fro
 | UC-09 review email | Retain saved initial/revision decision emails and distinguish Admin approval from email confirmation. | Tutor/X5 owners align specification and implementation. |
 | UC-15 eligibility | Model states Guest read-only browsing and verified, non-suspended Tutor Mode application. Explicit wording in Tuition §2.6 is deferred; Spec Kit FR-014 remains unchanged. | Verify authorization in the implementation independently. |
 
-### 5.2. Admin Candidate Selection Transfer (UC-16)
-
-Candidate selection (`UC-16`) has been transferred from Learner to Administrator across [Use-Case Model](use_case_model.md), [Tuition Specification](tuition_request_search_specifications.md), and this single PA3-to-PA4 change log (retaining the submitted PA3 model as the sole comparison baseline):
-- Learners create tuition requests (`UC-14`) and track request/applicant outcomes read-only; they cannot select candidates.
-- Administrators inspect open requests, candidate queues, and public tutor profiles (`UC-13`) in the Admin Portal and select one verified, non-suspended Tutor (`UC-16`, distinct from `UC-09` onboarding verification/suspension).
-- Preserves `Selected` vs. `Assigned`, Pending reserve pool, Learner request ownership, Tutor identity, selected-Tutor payment-request email (`selection + 24h`), and reserve closing/emailing strictly after verified full prepaid fee or full 35% postpaid fee settlement records `Assigned` (never at selection, deposit, trial, expiry, or reopening).
-- Spec Kit `src/specs/003-tuition-requests/spec.md` is intentionally kept untouched pending team confirmation.
-
-
 ### 5.1. Review reconciliation: assignment mail and UC-09.2
 
 - Reserve mail is sent only on verified assignment: full prepaid fee, or full 35% postpaid fee after the trial. Selection, deposit, trial teaching, expiry and reopening produce no reserve email. The selected Tutor still receives the payment request and relevant expiry notice.
 - UC-09.2 covers both Admin suspension and reinstatement, permission/current-state checks, audit metadata, UC-08 status and email after either saved decision, aligned with the Tutor specification. Delivery failure does not reverse moderation.
 - Section 3.2 links the Insurance specification. The single change log retains submitted PA3 as its comparison baseline; UC-10 pricing removal is traced to the Tutor specification. Actor hierarchy changes in §2.2 are included in the comparison scope.
+
+### 5.2. Admin Candidate Selection Transfer (UC-16)
+
+Candidate selection (`UC-16`) has been transferred from Learner to Administrator across [Use-Case Model](use_case_model.md), [Tuition Specification](tuition_request_search_specifications.md), [Tuition Spec Kit](../../src/specs/003-tuition-requests/spec.md), and this single PA3-to-PA4 change log (retaining the submitted PA3 model as the sole comparison baseline):
+- Learners create tuition requests (`UC-14`) and track request/applicant outcomes read-only; they cannot select candidates.
+- Administrators inspect open requests, candidate queues, and public tutor profiles (`UC-13`) in the Admin Portal (`/admin?view=selections`) and select one verified, non-suspended Tutor (`UC-16`, distinct from `UC-09` onboarding verification/suspension).
+- Preserves `Selected` vs. `Assigned`, Pending reserve pool, Learner request ownership (`user_id`), Tutor identity, and internal `candidate_selected` audit event logging in `tuition_request_events` without adding business email delivery in PA4 runtime (only Auth OTP / password-reset emails remain active).

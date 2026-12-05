@@ -107,7 +107,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 1 | Open the Candidate Selection view in the Admin Portal (`/admin?view=selections`). | List tuition requests with their status, schedule/tuition basis, and applicant counts; allow opening a specific request's applicant queue. |
 | 2 | Open a request's applicant queue and inspect candidates. | Show applicant names, public qualifications, proposed rates, recorded statuses, and public profile links (`UC-SRCH-02` / `UC-13`) preserving Admin queue return context. |
 | 3 | Choose one eligible `pending` applicant. | Ask for explicit confirmation; explain that selection records `Selected` (not `Assigned`), keeps other applicants `Pending` in reserve, and opens the 24-hour payment window for the selected Tutor. |
-| 4 | Confirm selection. | Enforce Admin authorization in API, service, and database RPC (`select_tuition_candidate`); record `selected` status and `candidate_selected` event, keep other applications `Pending` in reserve, and enqueue the selected-Tutor payment-opening email (`selection + 24h`) without emailing reserve applicants. |
+| 4 | Confirm selection. | Enforce Admin authorization in API, service, and database RPC (`select_tuition_candidate`); record `selected` status and the internal `candidate_selected` audit event in `tuition_request_events`, and keep other applications `Pending` in reserve. |
 | 5 | Track subsequent lifecycle updates (Admin & Learner read-only view). | Display externally recorded status (`In_Trial` / `Assigned`). For prepaid classes, reserve applicants are closed (`closed_unselected`) and emailed only after verified full prepaid fee settlement records `Assigned`. For postpaid classes, reserves stay `Pending` through deposit payment and trial teaching, and are closed and emailed only after verified full 35% fee settlement records `Assigned`. |
 
 #### Alternative & Exception Flows
@@ -120,7 +120,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 * **Reopening after cancellation/dispute:** If the owning workflow cancels/reopens recruitment, preserve remaining `Pending` candidates without emailing reserves so an Administrator can select another candidate without recreating the request.
 * **Notification failure:** Email delivery failure is recorded and retried independently via the X5 outbox; it never rolls back or repeats selection, assignment, or payment.
 
-**Postconditions:** One candidate is `selected` (with payment-opening email enqueued for that Tutor only) or the queue remains unchanged. Request ownership (`user_id`), Tutor identity, and downstream payment/insurance workflows remain unchanged. Selection never changes the class directly to `Assigned`.
+**Postconditions:** One candidate is `selected` (with `candidate_selected` logged internally in `tuition_request_events`) or the queue remains unchanged. Request ownership (`user_id`), Tutor identity, and downstream payment/insurance workflows remain unchanged. Selection never changes the class directly to `Assigned`.
 
 **Special requirements:** `Pending`, `Selected`, `In_Trial`, and `Assigned` states must be distinguishable in words. No reserve email is sent at selection, deposit payment, trial teaching, selection expiry, or reopening.
 
