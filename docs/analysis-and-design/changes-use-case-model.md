@@ -54,7 +54,7 @@
 
 The reviewed rule retains selected-Tutor payment requests and reserve assignment notices from PA3. Earlier proposed reserve emails at selection, expiry and reopening are removed: prepaid reserves are emailed only after verified full prepaid fee settlement; postpaid reserves only after verified full 35% fee settlement, never during the trial.
 
-The detailed Tuition email and audit-logging contract is tracked in [Tuition specification](tuition_request_search_specifications.md); module owners synchronize the [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), [Insurance specification](insurance-specifications.md) and shared notification contracts within their respective specifications. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; it does not certify completed SMTP delivery, deployment or live acceptance.
+The detailed Tuition audit-logging and governance contracts are synchronized in [Tuition specification](tuition_request_search_specifications.md), [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), and [Insurance specification](insurance-specifications.md). **PA4 runtime email boundary:** on finalized `main`, live outbound email delivery is active solely via Supabase Auth for 6-digit registration OTP and password reset; business-event notifications (`UC-09`/`UC-09.2` and `UC-17a`/`18`/`21`/`22`) record deduplicated pending outbox rows in `public.email_notifications` with `EMAIL_PROVIDER=disabled`, while `UC-16` logs internal `tuition_request_events` without enqueuing business emails. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; live SMTP/Resend business email activation and authenticated staging acceptance remain post-PA4 operational tasks.
 
 ## 4. Retained Rules and Submission Scope
 
@@ -68,15 +68,15 @@ The detailed Tuition email and audit-logging contract is tracked in [Tuition spe
 
 This section records the subsequent PA4 checklist reconciliation, separately from the submitted-PA3 comparison in Sections 1–4.
 
-| Checklist item | Documentation update | Remaining owner / verification |
+| Checklist item | Documentation & finalized PA4 status | Remaining post-PA4 / operational verification |
 | --- | --- | --- |
-| UC-16 selected-Tutor email contract | Model records the notification boundary. Detailed payload, four-week estimate, quote/recipient ownership, Insurance links and retry contract are deferred to the separate Tuition specification update. | Insurance/X5 owners validate eligible plan/amount rendering and live delivery; no runtime change is claimed. |
-| Matching-class alerts | Model overview/Subsystem 3 link publication to Email Service and state matching eligibility/privacy. Detailed Tuition specification alignment is deferred. | Peer-review the requirement and verify X5 implementation, deduplication and actual delivery. |
-| UC-17a report/overdue emails | Model states saved-report email to Learner and deadline-qualified reminder to the responsible Tutor, excluding prepaid fixed duplicate reports; overview and Subsystem 4 show Email Service relationships. | Schedule/Email owners align their specifications and implementation. |
-| UC-18 expiry email | Retain confirmed-expiry notices and the separation from unresolved reconciliation, assignment and authorized reopening. | Payment/X5 owners verify actual event delivery. |
-| UC-21 ticket acceptance email | Model includes email to the submitting participant after durable ticket acceptance; no refund approval is implied. | Support/X5 owners align specification and implementation. |
-| UC-09 review email | Retain saved initial/revision decision emails and distinguish Admin approval from email confirmation. | Tutor/X5 owners align specification and implementation. |
-| UC-15 eligibility | Model states Guest read-only browsing and verified, non-suspended Tutor Mode application. Explicit wording in Tuition §2.6 is deferred; Spec Kit FR-014 remains unchanged. | Verify authorization in the implementation independently. |
+| UC-16 selected-Tutor email contract | Model records the target notification boundary; Tuition specification and Spec Kit `003` are updated for Administrator `UC-16` selection and internal `tuition_request_events` audit logging (no business email enqueued in PA4 runtime). | Activate live `X5` business email dispatch and validate eligible plan/amount rendering post-PA4. |
+| Matching-class alerts | Model overview/Subsystem 3 link publication to Email Service and state matching eligibility/privacy as a target model requirement; live matching-class email dispatch is not enabled in PA4 runtime (`EMAIL_PROVIDER=disabled`). | Implement and verify `X5` matching-alert delivery and deduplication post-PA4. |
+| UC-17a report/overdue emails | Synchronized in Insurance specification and wired into backend `public.email_notifications` outbox (`EMAIL_PROVIDER=disabled` on `main`, excluding prepaid fixed duplicate reports). | Enable live `X5` SMTP/Resend delivery and verify live sending post-PA4. |
+| UC-18 expiry email | Synchronized in Insurance specification and backend outbox (`EMAIL_PROVIDER=disabled` on `main`), preserving confirmed-expiry separation from unresolved reconciliation, assignment, and authorized reopening. | Enable live `X5` delivery and verify against live SePay reconciliation post-PA4. |
+| UC-21 ticket acceptance email | Synchronized in Insurance specification and backend outbox (`EMAIL_PROVIDER=disabled` on `main`) after durable ticket acceptance without implying refund approval. | Enable live `X5` delivery and verify recipient resolution post-PA4. |
+| UC-09 review email | Synchronized in Tutor specification (`UC-09`, `UC-09.1`, `UC-09.2`) and backend outbox (`EMAIL_PROVIDER=disabled` on `main`), keeping `UC-08` authoritative regardless of email delivery. | Enable live `X5` delivery and verify live notifications post-PA4. |
+| UC-15 eligibility | Synchronized across Use-Case Model, Tuition §2.6, Spec Kit `FR-014`, backend `classes.py`, and Migrations #13/#15 for Guest read-only Class Board browsing and verified, non-suspended Tutor Mode application enforcement. | Authenticated end-to-end staging acceptance remains separate operational verification. |
 
 ### 5.1. Review reconciliation: assignment mail and UC-09.2
 
