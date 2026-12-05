@@ -1,7 +1,7 @@
 # Specification Quality Checklist: AI Tutor Search & Policy Assistant (`005-ai-tutor-search-assistant`)
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
-**Feature**: [spec.md](spec.md)
+**Feature**: [spec.md](../spec.md)
 
 ## Content Quality
 

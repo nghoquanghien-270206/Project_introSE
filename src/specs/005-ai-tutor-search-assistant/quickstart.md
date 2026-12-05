@@ -50,7 +50,7 @@ npm --prefix frontend run build
    - Ask `"Tính giúp mình tiền hoàn nếu học 3 buổi"` → verify refusal to compute personal refund + link to `/support/new`.
    - Simulate unconfirmed/ungrounded/metadata-leaking synthesis output or conflicting policy versions → verify clean `policy_not_found` fallback directing to `/support/new` without exposing internal documents or conflict details.
 3. **Role Hiding, Token Resilience & Guardrails**:
-   - Verify the floating launcher/panel is completely hidden while auth state is loading (`isLoading`), for System Administrators (`isAdmin`), in Tutor Mode, and on `/admin`, `/tutor/*`, `/tutors/schedule`, `/applications`, and `/transactions`, while remaining visible for Guests and Learners on `/` and `/tutors`.
+   - Verify the floating launcher/panel is completely hidden while auth state is loading (`isLoading`), for System Administrators (`isAdmin`), in Tutor Mode, and on `/admin`, `/tutor/*`, `/tutors/schedule`, `/tutors/register`, `/verification-status`, `/applications`, and `/transactions`, while remaining visible for Guests and Learners on `/` and `/tutors`.
    - Send a `POST /api/ai/assistant` request carrying a stale or expired `Authorization: Bearer expired.jwt.token` header → verify the public turn succeeds with `200 OK` (no `401`).
    - Submit `"a"` (1 char) or `"0901234567"` → blocked client-side before network call; server also rejects with `422` using concise `"Bạn vui lòng nhập từ 2 đến 500 ký tự nhé."` without stuffed example commands.
    - Submit standalone `"Xin chào"` or `"Cảm ơn bạn nhé"` while search criteria are active → returns a brief 1-sentence `clarify` reply preserving active tab criteria without re-running tutor search; unsetting `GEMINI_API_KEY` still fails closed (`503`).
