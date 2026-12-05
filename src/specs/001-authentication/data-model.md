@@ -50,6 +50,7 @@
 +-------------------------------------------------------------+
 | id                  UUID                                    |
 | display_name        TEXT                                    |
+| avatar_url          TEXT (added in 20261123180000)          |
 +-------------------------------------------------------------+
 ```
 
@@ -162,7 +163,7 @@ AS
 REVOKE ALL ON public.public_tutor_identities FROM public, anon, authenticated;
 GRANT SELECT ON public.public_tutor_identities TO anon, authenticated;
 ```
-- **Privacy Enforcement**: Contact phone numbers and email addresses are omitted completely from this projection.
+- **Privacy Enforcement**: Contact phone numbers and email addresses are omitted completely from this projection. Migration `20261123180000_fix_account_profiles_and_storage.sql` extends this view to include `avatar_url` alongside `id` and `display_name`.
 - **Filtering**: Only profiles with `is_tutor = true` appear in the view.
 
 ---
@@ -211,6 +212,6 @@ All subsequent functional modules integrate with the Authentication & Identity f
 
 | Module | Schema Reference | Purpose | Governance Rule |
 | :--- | :--- | :--- | :--- |
-| **Tutor Profile (Trọng Nhân)** | `tutor_profiles.account_id REFERENCES public.profiles(id)` | Links academic details, CV, and rates to verified account | Must verify `is_tutor = true` before creating public tutor listing |
-| **Tuition Requests (Anh Võ)** | `tuition_requests.learner_id REFERENCES public.profiles(id)` | Tracks learner ownership of class listings | Created strictly under `active_role = 'learner'` context |
-| **Trial Bookings (Thúy Hiền)** | `bookings.learner_id`, `bookings.tutor_id REFERENCES public.profiles(id)` | Enforces dual-party participant identities in escrow & calendar | Verified against `CurrentAccount.id` on booking creation |
+| **Tutor Profile (Trọng Nhân)** | `tutor_profiles.account_id REFERENCES public.profiles(id)` | Links verified tutor profile, academic/professional credentials, schedule, and AI CV generations to the account | Must verify `is_tutor = true` before creating or publishing a verified public tutor listing (no tutor-set hourly rates per PA4 Vision) |
+| **Tuition Requests (Anh Võ)** | `tuition_requests.user_id REFERENCES public.profiles(id)` | Tracks learner ownership of class listings | Created strictly under `active_role = 'learner'` context |
+| **Class Managing, Payments & 30-Day Insurance (Thúy Hiền)** | `class_engagements.learner_id`, `class_engagements.tutor_id REFERENCES public.profiles(id)` | Enforces dual-party participant identities across payment plans, schedules, and 30-day insurance claims | Verified against `CurrentAccount.id` and participant ownership rules |

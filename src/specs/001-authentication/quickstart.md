@@ -2,7 +2,7 @@
 
 **Feature**: `001-authentication` | **Scope**: QH-03 Verification  
 **Author**: Nguyễn Hồ Quang Hiển | **Reviewer**: Ức Nguyễn Anh Võ | **Editor**: Nguyễn Hồ Quang Hiển  
-**References**: `src/backend/test_auth.py`, `src/supabase/migrations/20261116090000_create_account_profiles.sql`, `src/specs/001-authentication/spec.md`
+**References**: `src/backend/tests/test_auth.py`, `src/supabase/migrations/20261116090000_create_account_profiles.sql`, `src/specs/001-authentication/spec.md`
 
 ---
 
@@ -10,9 +10,9 @@
 
 | Tier | Environment & Tooling | Scope Verified | Status | Evidence |
 | :--- | :--- | :--- | :---: | :--- |
-| **Tier 1: Local Mock API** | Python 3.12, `httpx.MockTransport`, `unittest` (`test_auth.py`) | Bearer token parsing, email verification gate, 1:1 profile resolution, fail-closed error handling. | **PASSED** | 4/4 tests passed (0.384s). No live network or database required. |
-| **Tier 2: Local / Embedded DB** | Local / Embedded PostgreSQL, Supabase CLI (`supabase db reset --local`) | SQL DDL syntax, `profiles` schema, trigger `on_auth_user_created`, `profiles_authorized_role` check constraint, column grants, and RLS policies. | **PASSED** | Draft migration `20261116090000_create_account_profiles.sql` validated on embedded PostgreSQL. |
-| **Tier 3: Remote Cloud Dev** | Remote Supabase Dev project, `supabase db push --dry-run`, live 2 accounts | Migration history diff, live Email OTP delivery, cross-account RLS isolation, anti-self-promotion, and mode switching. | **PENDING** | Chờ lệnh phê duyệt chính thức trước khi dry-run và áp dụng lên remote Supabase dev. |
+| **Tier 1: Local Mock API** | Python 3.12, `httpx.MockTransport`, `unittest` (`src/backend/tests/test_auth.py`) | Bearer token parsing, email verification gate, 1:1 profile resolution, profile/role mutations, CORS hardening, fail-closed error handling. | **PASSED** | 12/12 tests passed (expanded in PA4 from the initial 4/4 baseline). No live network or database required. |
+| **Tier 2: Local / Embedded DB** | Local / Embedded PostgreSQL, Supabase CLI (`supabase db reset --local`) | SQL DDL syntax, `profiles` schema, trigger `on_auth_user_created`, `profiles_authorized_role` check constraint, column grants, and RLS policies. | **PASSED** | Migration `20261116090000_create_account_profiles.sql` validated on embedded PostgreSQL. |
+| **Tier 3: Remote Cloud Dev** | Remote Supabase Dev project (`tutorbridge-pa3-dev`), `supabase db push --dry-run`, live 2 accounts | Migration history diff, live Email OTP delivery, cross-account RLS isolation, anti-self-promotion, and mode switching. | **COMPLETED** | Verified across T008–T018 on `tutorbridge-pa3-dev` (formal live browser/cloud acceptance for T007/T028 tracked in `tasks.md`). |
 
 ---
 
@@ -29,7 +29,7 @@
 - **Environment Configuration**: Copy `.env.example` to `.env` in `src/backend`:
   ```dotenv
   SUPABASE_URL=https://<your-project>.supabase.co
-  SUPABASE_ANON_KEY=<your-anon-or-publishable-key>
+  SUPABASE_PUBLISHABLE_KEY=<your-publishable-or-legacy-anon-key>
   FRONTEND_ORIGIN=http://localhost:3000
   ```
 
@@ -43,13 +43,13 @@ The backend contract includes mock-transport unit tests that verify token valida
 Using `uv`:
 ```powershell
 cd D:\1-Project_introSE\src
-uv run --python 3.12 --with-requirements backend\requirements.txt python -m unittest discover -s backend -p "test_*.py"
+uv run --python 3.12 --with-requirements backend\requirements.txt python -m unittest discover -s backend\tests -p "test_auth.py" -v
 ```
 
 Or using an active virtual environment with Python 3.12:
 ```powershell
 cd D:\1-Project_introSE\src\backend
-python -m unittest test_auth.py
+python -m unittest discover -s tests -p "test_auth.py" -v
 ```
 
 ### Test Results:

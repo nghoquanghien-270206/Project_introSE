@@ -1,6 +1,6 @@
 # FastAPI Authentication Dependency Contract
 
-**Module**: `backend.auth` | **Feature**: `001-authentication`  
+**Module**: `dependencies.auth` (`src/backend/dependencies/auth.py`) | **Feature**: `001-authentication`  
 **Author**: Nguyễn Hồ Quang Hiển | **Reviewer**: Ức Nguyễn Anh Võ | **Editor**: Nguyễn Hồ Quang Hiển
 
 ---
@@ -15,11 +15,11 @@ The backend authentication contract provides reusable FastAPI dependencies that 
 
 ### 2.1. `CurrentAccount`
 - **Type**: `Annotated[CurrentUser, Depends(get_current_user)]`
-- **Use Case**: Used by protected endpoints across all feature modules (Tutor Onboarding, Class Requests, Trial Bookings) to authenticate the caller and determine identity and active mode.
+- **Use Case**: Used by protected endpoints across all feature modules (Tutor Onboarding, Tuition Requests, Class Managing / Payments & 30-Day Insurance) to authenticate the caller and determine identity and active mode.
 - **Example Usage**:
   ```python
-  from fastapi import APIRouter, Depends
-  from auth import CurrentAccount, CurrentUser
+  from fastapi import APIRouter
+  from dependencies.auth import CurrentAccount, CurrentUser
 
   router = APIRouter()
 
@@ -74,6 +74,6 @@ Use `public.profiles(id)` for foreign keys to an account and the verified `Curre
 | --- | --- |
 | Nguyễn Trần Trọng Nhân | Link `tutor_profiles.account_id` to `public.profiles(id)`. Read `is_tutor` for approval and use the caller ID to scope profile and schedule operations. |
 | Ức Nguyễn Anh Võ | Link the account that owns each tuition request to `public.profiles(id)`. Set ownership from the authenticated caller and validate Learner permissions before writing. |
-| Nguyễn Thúy Hiền | Link booking participants and audit actors to `public.profiles(id)`. Check participant ownership and domain permissions before modifying bookings, escrow or insurance data. |
+| Nguyễn Thúy Hiền | Link engagement participants and audit actors to `public.profiles(id)`. Check participant ownership and domain permissions before modifying class engagements, schedules, payments, or 30-day insurance data. |
 
 `active_role` is the selected workspace. Check `is_tutor` for tutor eligibility and `is_admin` for administrator actions. The account identity returned by `GET /api/auth/me` is scoped to the caller.
