@@ -16,7 +16,7 @@ Sprint 4 (PA4, 24/11–05/12/2026) delivered Build 2 of **TutorBridge**, unifyin
         * Implemented and merged the Tutor Onboarding, Academic Verification & Schedule module (`UC-07`–`UC-11`), including approved public gender publication and non-admin field isolation.
         * Implemented and merged `UC-09.2` Tutor Suspension & Reinstatement (Migration #16, Admin referral queue from `UC-22`, and PGlite RLS/RPC verification).
         * Implemented and merged `X3`: Consult AI Smart Search Assistant (`UC-24`) across frontend and backend with tutoring-domain guardrails and unit tests.
-        * Completed and merged `B2` (Backend, Database, Authentication & Storage Inventory), `C3` (Tutor C4 Level 3 Component Map), Tutor/AI specification changelogs, Scrum consolidation (`F2`), and PA4 documentation consistency review (`F3`).
+        * Completed and merged `B2` (Backend, Database, Authentication & Storage Inventory), `C3` (Tutor C4 Level 3 Component Map), Tutor/AI specification changelogs, Scrum consolidation (`F2`), PA4 documentation consistency review (`F3`), and recorded the narrated AI Chatbot demo video (`E7`).
 
     * To-do Tasks (Sprint 5 / PA5):
         * Support cross-module end-to-end integration testing, real-time messaging (`UC-20`) / verified review (`UC-23`) convergence, and final release readiness checks.
@@ -40,12 +40,13 @@ Sprint 4 (PA4, 24/11–05/12/2026) delivered Build 2 of **TutorBridge**, unifyin
     * Completed tasks:
         * Implemented and merged the Managing & Insurance module (`UC-17a`–`UC-22`) across database, backend, and frontend, including 15-minute schedule-reporting slots, SePay-only fee settlement rules, and `UC-22` → `UC-09.2` suspension referral integration.
         * Implemented and merged `X4`: AI Tutor CV Generator (`UC-25`) with succeeded-only quota enforcement (Migration #14).
-        * Completed and merged `B1` (Frontend Tech Stack Inventory), `C4` (Insurance C4 Level 3 Component Map), `E2` (Insurance Spec Kit alignment), `UC-20` & `UC-23` specifications/prototypes, revised `Project Plan`, `Changes.md`, consolidated PA4 AI usage logs (`F1`), and narrated demo (`E7`).
+        * Completed and merged `B1` (Frontend Tech Stack Inventory), `C4` (Insurance C4 Level 3 Component Map), `E2` (Insurance Spec Kit alignment), `UC-20` & `UC-23` specifications/prototypes, revised `Project Plan`, `Changes.md`, and consolidated PA4 AI usage logs (`F1`).
 
     * To-do Tasks (Sprint 5 / PA5):
         * Wire the frontend `/transactions` handoff to `POST /api/transactions/from-application/{application_id}`, complete full SePay live end-to-end verification, and maintain PA5 Project Plan and AI usage logs.
 
     * Issues/Obstacles:
+        * Local file/environment issues blocked recording `E7`, requiring reassignment of the narrated AI Chatbot demo video to Trọng Nhân before submission.
         * Balancing parallel architecture, Spec Kit, AI CV, and Insurance deliverables while adapting to the team's decision to restrict PA4 email runtime strictly to Auth OTP and password reset required iterative specification updates.
 
 * Ức Nguyễn Anh Võ
