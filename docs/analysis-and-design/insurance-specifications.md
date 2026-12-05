@@ -317,25 +317,25 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 2. Contact the parent/Learner and review evidence or an Admin parent-contact record. Verify whether the first session was delivered, when lessons stopped, actual taught sessions, cause and whether the Learner wants a replacement. Record contact attempts and their outcome. Optional insurance photos are not an independent eligibility condition; parent-fault deposit return needs evidence or a contact record and Admin verification.
 3. Decide the relevant branch: **insurance** uses UC-19 with the actual official-lesson count, including the first paid lesson; **Learner-caused deposit return** authorizes the full still-held/otherwise owed 100.000 VND once after verification; **Tutor-caused refusal/default** retains the deposit forfeiture and reason; **late transfer** records whether the fee can be accepted for continued teaching or must be handled as an unapplied/refundable amount. Keep these financial lines distinct. A deposit forfeiture can be reversed for subsequently verified learner causation; a Tutor's unilateral refusal or late transfer alone is not learner causation.
 4. For a positive authorized refund, review its type, amount, source payment and verified payout account, enter the reason and approve. Record reviewer, time and decision; show **Đã duyệt · Chờ chuyển tiền**. If a late-transfer exception restores continuation, first record the learner's agreement and verify that the match is still available and no incompatible replacement assignment exists. Preserve the original lateness, deadlines and prior cancellation in the audit; do not rewrite the bank timestamp or silently restore the class.
-5. Execute the approved outward transfer using the configured payout integration, reconcile its result and store the reference before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Notify the parties and show the saved financial disposition. Generating a SePay QR or scheduling a transfer is not completion of a refund.
+5. The Administrator transfers the approved refund or deposit return manually to the verified payout account, then records the bank transfer reference and private proof before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Notify the parties and show the saved financial disposition. Generating a SePay QR, approving a claim or scheduling work does not prove that an outgoing transfer was completed.
 
 **Alternative flows**
 
 - **22-A1 · More information is needed (steps 2–3).** Record missing facts and request clarification. If the center cannot contact the parent, retain **Chờ thẩm định** and its contact attempts. Do not reject ordinary insurance just for lacking an optional photo. Parent-fault deposit return requires evidence or an Admin parent-contact record plus verified cause, not necessarily an uploaded image in every case.
 - **22-A2 · Reject or resolve without a transfer (steps 3–4).** Record the reason and notify the parties. Show **Bị từ chối** for an actual rejection, with its saved participant-facing reason; do not use **Cần bổ sung** for a final rejection. Examples include a confirmed stop outside coverage or a case that falls outside the insurance policy. If the verified calculation is zero, explain that no transfer is due with **Đã xử lý · Không phát sinh hoàn tiền**, rather than claiming a completed transfer.
 - **22-A3 · Another Administrator acts first or data changes (step 4).** Reload the latest ticket and recalculate where needed. Prevent duplicate decisions and transfers.
-- **22-A4 · Transfer fails or is unconfirmed (step 5).** Keep the transfer pending or show the recorded failure without labeling it refunded. Reconcile the existing attempt before retrying so a delayed success cannot lead to a second transfer.
+- **22-A4 · Transfer fails or is unconfirmed (step 5).** Keep the transfer pending or show the recorded failure without labeling it refunded. The Administrator checks the existing bank transfer attempt before retrying so a delayed success cannot lead to a second transfer.
 - **22-A5 · Reopen class and reactivate reserve pool (after step 2).** If the former assignment can be closed and the learner agrees to reopen recruitment, record the consent and hand off to UC-16. UC-16 restores eligible reserve applications without a new submission. A default, missed deadline, Tutor refusal or claim does not itself reopen recruitment. Cancel only the affected Tutor's assignment, retain the learner's posting/history and let the learner choose whether to recruit again. Reopening and any late-payment reinstatement must be coordinated so two Tutors cannot hold the same exclusive assignment. The reopening decision is separate from the refund outcome.
 - **22-A6 · Notification fails (step 5).** Keep the saved decision and transaction status visible and retry the notification without repeating the payment.
 - **22-A7 · Queue load fails or Admin access is lost.** Show retry for a read failure and withhold protected data/actions when session or permission has been lost. Retain the authoritative ticket state on the server; do not keep private queue/detail content visible to an unauthorized session. Return through the shared sign-in/access flow and recheck the current record before any decision.
 
-**Postconditions:** Store the result and decision history. A refund is final only after successful transfer reconciliation. If authorized reopening took place, the class and reserve applications follow the recorded state in UC-16.
+**Postconditions:** Store the result and decision history. A refund is final only after the Administrator verifies the completed bank transfer and records its reference and private proof. If authorized reopening took place, the class and reserve applications follow the recorded state in UC-16.
 
 **Special requirements:** Keep learner contact notes and submitted evidence private. The external transfer is conditional on approval and a positive amount. Maintain a record of approval, transfer attempts and notification results (NFR-07 and NFR-11).
 
 For a failed normal deposit return, inspect the existing UC-18 obligation and payout attempt; do not create another 100.000 VND entitlement. For a verified Learner-caused event established after a default/forfeiture, record an explicit reversal and at most one deposit return. A late-payment review must state both the money's disposition and whether the assignment remains canceled or is reinstated with learner's agreement. Escalating a delayed payout never authorizes claiming that the original refund deadline was met when it was not.
 
-**Interface behavior:** Reuse the Admin shell, shared filters/table components and detail-return behavior. Queue rows show record type, class/Tutor, text status and relevant amount; compare records in a labeled scroll region on small screens without moving the whole page sideways. Separate the participant-facing decision reason from private internal verification notes. Decision review identifies source transaction, verified amount, evidence and payout destination; approval, outward transfer and recruitment reopening have separate permitted actions and feedback. Pending transfers stay **Đã duyệt · Chờ chuyển tiền** until reconciled. A processed record reopens with the saved result/reason/history and no new decision form unless an existing use-case transition expressly permits one. If another Admin acts first, retain safe unsent notes, load the latest record and ask for review before a still-eligible action; do not silently overwrite the decision or repeat the transfer. The learner's reopening choice and any late-payment exception remain explicit recorded decisions, not checkbox defaults.
+**Interface behavior:** Reuse the Admin shell, shared filters/table components and detail-return behavior. Queue rows show record type, class/Tutor, text status and relevant amount; compare records in a labeled scroll region on small screens without moving the whole page sideways. Separate the participant-facing decision reason from private internal verification notes. Decision review identifies source transaction, verified amount, evidence and payout destination; approval, outward transfer and recruitment reopening have separate permitted actions and feedback. Pending transfers stay **Đã duyệt · Chờ chuyển tiền** until the Administrator verifies the bank transfer and saves its reference and private proof. A processed record reopens with the saved result/reason/history and no new decision form unless an existing use-case transition expressly permits one. If another Admin acts first, retain safe unsent notes, load the latest record and ask for review before a still-eligible action; do not silently overwrite the decision or repeat the transfer. The learner's reopening choice and any late-payment exception remain explicit recorded decisions, not checkbox defaults.
 
 **Prototype captures required:** Typed Admin queue and detail; learner contact/evidence and replacement preference; separate deposit and insurance amounts; late bank receipt versus on-time receipt reconciled late; late-payment decision with learner's agreement where reinstated; calculation review; approval pending transfer; refunded receipt; forfeiture/reversal audit; clarification/rejection; failed or uncertain payout and learner-authorized reopening handoff.
 
@@ -350,7 +350,7 @@ The footer's **Công cụ xem prototype** selector opens each case below. A case
 
 - Uses the team's existing `shared-ui/shared.css` and local Bridge Sans regular/bold assets unchanged. The supplied standards and all 32 shared reference images were reviewed.
 - Uses the shared role-specific header, navigation, tokens, typography, controls, badges, alerts, dialogs, form widths and responsive behavior. Financial data and actions are withheld for unauthenticated or unauthorized fixtures.
-- Review before submission, attachment validation/preview, safe retry, distinct pending/unknown/failed/refunded states, and separate approval versus payout reconciliation are demonstrated.
+- Review before submission, attachment validation/preview, safe retry, distinct pending/unknown/failed/refunded states, and separate approval versus Admin-confirmed transfer completion are demonstrated.
 - Captured **107 cases and 214 PNGs** directly from this HTML's original scenario implementation: desktop width 1,440 px and mobile width 390 px. The HTML and affected captures are revised with this specification to align payment opening, session expiry, assignment and evidence handling.
 - Coverage includes every named alternative in UC-18/19/21/22, their basic flows and common access/loading/error states. This is a finite inventory, not every possible combination of user, browser and service timing.
 - Automated checks passed for interaction flows, font loading, missing images, JavaScript errors, horizontal overflow at the captured widths, representative 768/1,024 px layouts and 200% text enlargement of the insurance detail.
@@ -2105,19 +2105,19 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 </details>
 
 <details>
-<summary><strong>22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới</strong></summary>
+<summary><strong>22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới</strong></summary>
 
-**Source:** UC-22 special requirements. **Caption:** Hoàn cọc tự động chậm: không tạo quyền hoàn mới.
+**Source:** UC-22 special requirements. **Caption:** Chuyển hoàn cọc chậm: không tạo quyền hoàn mới.
 
 [Open this scenario](prototype-insurance.html?case=22-R3)
 
 **Desktop**
 
-[![22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới — Desktop](../images/insurance/uc22-r3-desktop.png)](../images/insurance/uc22-r3-desktop.png)
+[![22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới — Desktop](../images/insurance/uc22-r3-desktop.png)](../images/insurance/uc22-r3-desktop.png)
 
 **Mobile**
 
-[![22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới — Mobile](../images/insurance/uc22-r3-mobile.png)](../images/insurance/uc22-r3-mobile.png)
+[![22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới — Mobile](../images/insurance/uc22-r3-mobile.png)](../images/insurance/uc22-r3-mobile.png)
 
 </details>
 
