@@ -8,7 +8,7 @@ This document specifies only Anh Võ's four feature areas. Public tutor profiles
 | Feature area | Included use cases and screens |
 | --- | --- |
 | Tutor Search | UC-SRCH-01 / UC-12: search and non-rate filters; UC-SRCH-02 / UC-13: public tutor details with an honest review fallback. |
-| My Tuition Requests | UC-REQ-01 / UC-14: request list and creation; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: candidate selection and reserve display. |
+| My Tuition Requests & Admin Candidate Queue | UC-REQ-01 / UC-14: Learner request list, creation, and read-only status tracking; UC-REQ-02 / UC-14a–b: fixed schedule or flexible availability; UC-REQ-03 / UC-16: Administrator candidate selection and reserve display (distinct from UC-09 tutor verification). |
 | Class Board | CLASS-01 / UC-15: browse public requests, inspect class details and submit a tutor application. |
 | My Applications | CLASS-01 / UC-15: inspect the tutor's submitted applications and their recorded statuses. |
 
@@ -50,7 +50,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 4 | Enter public student information, tutor requirements and learning goals, then invoke UC-REQ-02. | Preserve the entered information and collect the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
 | 5 | Continue to the review step. | Display subject/level, unit and amount, frequency/duration, four-week tuition estimate, public location, private address, student information, tutor requirements, learning goals and all selected ranges. |
 | 6 | Explicitly confirm publishing. | Register one Available request in the target system and make only its public fields visible on the Class Board. In PA3, demonstrate this using an in-memory sample record only. |
-| 7 | Return to the request list. | Show the published result and provide access to received applications through UC-REQ-03. |
+| 7 | Return to the request list. | Show the published result and allow the Learner to track request status and read-only applicant counts while Administrators manage candidate selection under UC-REQ-03. |
 
 #### Alternative & Exception Flows
 
@@ -94,31 +94,35 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 ### 2.3. UC-REQ-03 - Manage Candidate Queue & Reserve Applications
 
-**System ID:** UC-16. **Primary actor:** Learner. **Secondary actor:** Applicant Tutor. **Purpose:** Inspect applications for an owned request, select one candidate and understand reserve status.
+**System ID:** UC-16. **Primary actor:** Administrator (`is_admin = true`). **Secondary actors:** Learner (request owner, read-only status tracking), Applicant Tutor. **Purpose:** Review open class requests and applicant profiles in the Admin Portal, select one eligible Verified Tutor candidate, and preserve remaining applicants in reserve.
 
-**Preconditions:** The request belongs to the Learner and has received applications. The record's current status allows the action being offered.
+> **Boundary vs. `UC-09`:** `UC-09` governs Administrator verification of Tutor onboarding credentials (granting `Verified` status) and Tutor suspension/reinstatement. `UC-16` governs Administrator selection of one already-verified, non-suspended Tutor applicant for a specific open tuition request. The Learner remains the owner of the tuition request (`user_id`) and tracks outcomes in My Tuition Requests without directly selecting a tutor.
+
+**Preconditions:** The actor is an authenticated Administrator (`is_admin = true`) accessing the Admin Portal candidate queue. The target tuition request is `available`, not paused (`recruitment_paused_at IS NULL`), has no active `selected`/`trial_scheduled`/`assigned` application, and the chosen applicant is a verified, non-suspended Tutor with a `pending` application.
 
 #### Basic Flow
 
-| Step | Learner action | Required system behavior |
+| Step | Administrator action | Required system behavior |
 | --- | --- | --- |
-| 1 | Open the applications for an owned request. | Show applicant names, public qualifications, rates, recorded statuses and profile links. |
-| 2 | Inspect an applicant. | Open the public profile through UC-SRCH-02 and preserve queue context for return. |
-| 3 | Choose one eligible applicant. | Ask for confirmation; explain that selection does not itself assign the class. |
-| 4 | Confirm selection. | Record the selected candidate and keep other applications Pending in reserve; identify the selection event for the next owning workflow. |
-| 5 | Reopen the queue later. | Display the externally recorded class/application status. While In_Trial, reserves stay Pending; after official Assigned is received, display closed reserve applications and the assignment-notification outcome. |
+| 1 | Open the Candidate Selection view in the Admin Portal (`/admin?view=selections`). | List tuition requests with their status, schedule/tuition basis, and applicant counts; allow opening a specific request's applicant queue. |
+| 2 | Open a request's applicant queue and inspect candidates. | Show applicant names, public qualifications, proposed rates, recorded statuses, and public profile links (`UC-SRCH-02` / `UC-13`) preserving Admin queue return context. |
+| 3 | Choose one eligible `pending` applicant. | Ask for explicit confirmation; explain that selection records `Selected` (not `Assigned`), keeps other applicants `Pending` in reserve, and opens the 24-hour payment window for the selected Tutor. |
+| 4 | Confirm selection. | Enforce Admin authorization in API, service, and database RPC (`select_tuition_candidate`); record `selected` status and `candidate_selected` event, keep other applications `Pending` in reserve, and enqueue the selected-Tutor payment-opening email (`selection + 24h`) without emailing reserve applicants. |
+| 5 | Track subsequent lifecycle updates (Admin & Learner read-only view). | Display externally recorded status (`In_Trial` / `Assigned`). For prepaid classes, reserve applicants are closed (`closed_unselected`) and emailed only after verified full prepaid fee settlement records `Assigned`. For postpaid classes, reserves stay `Pending` through deposit payment and trial teaching, and are closed and emailed only after verified full 35% fee settlement records `Assigned`. |
 
 #### Alternative & Exception Flows
 
-* No applications: show an appropriate empty state.
-* Cancel selection confirmation: leave the queue unchanged.
-* Another process changes the record: show the latest status and re-evaluate eligible actions before another selection.
-* If the owning workflow cancels/reopens recruitment, preserve remaining Pending candidates so the Learner can choose another without recreating the request.
-* Closing the whole request is handled through My Requests, not a substitute for trial cancellation or financial arbitration.
+* **Unauthorized actor (Guest, Learner, or Tutor):** Reject selection API and database RPC calls (`401`/`403` and DB exception `'Administrator privileges required'`). Learner views show read-only status tracking without selection controls.
+* **No applications:** Show an appropriate empty state.
+* **Cancel selection confirmation:** Leave the queue unchanged.
+* **Stale state / concurrent selection / paused recruitment:** Reject duplicate active selections or selections on paused/closed requests (`409` / DB exception), refresh the latest queue state, and never create two simultaneous selections.
+* **Ineligible applicant (withdrawn, non-pending, or unverified/suspended Tutor):** Reject selection at backend and database levels.
+* **Reopening after cancellation/dispute:** If the owning workflow cancels/reopens recruitment, preserve remaining `Pending` candidates without emailing reserves so an Administrator can select another candidate without recreating the request.
+* **Notification failure:** Email delivery failure is recorded and retried independently via the X5 outbox; it never rolls back or repeats selection, assignment, or payment.
 
-**Postconditions:** One candidate is selected or the queue remains unchanged. Selection never changes the class directly to Assigned. Notification delivery, trial coordination, schedule reporting, payment verification and refunds are external to this use case.
+**Postconditions:** One candidate is `selected` (with payment-opening email enqueued for that Tutor only) or the queue remains unchanged. Request ownership (`user_id`), Tutor identity, and downstream payment/insurance workflows remain unchanged. Selection never changes the class directly to `Assigned`.
 
-**Special requirements:** Pending, selected, In_Trial and Assigned views must be distinguishable in words. In_Trial/Assigned in the prototype are supplied fixture states only; the Learner has no button that performs payment or official assignment.
+**Special requirements:** `Pending`, `Selected`, `In_Trial`, and `Assigned` states must be distinguishable in words. No reserve email is sent at selection, deposit payment, trial teaching, selection expiry, or reopening.
 
 ### 2.4. UC-SRCH-01 - Search & Filter Tutors
 
@@ -158,7 +162,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **System ID:** UC-15. **Primary actor:** Verified Tutor. **Purpose:** Discover an open request, apply once, and inspect the submitted application.
 
-**Preconditions:** Browsing uses public class fields. Submitting requires an authenticated, verified Tutor supplied by other modules and a request still accepting applications.
+**Preconditions:** Browsing uses public class fields (read-only for Guests). Submitting requires an authenticated, verified, non-suspended Tutor in Tutor Mode supplied by other modules and a request still accepting applications.
 
 #### Basic Flow
 
@@ -168,7 +172,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | 2 | Open class details. | Show the same public field values as the board card and an application action; preserve address/contact privacy. |
 | 3 | Choose Apply to Class. | Show a confirmation with the request identity; state that application is not assignment. |
 | 4 | Confirm application. | Register one Pending application for this Tutor/request pair in the target system; PA3 demonstrates it only in memory. |
-| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. Display exactly one application status: Waiting (yellow), Selected (green), or Class Taken by Another Tutor (red). Learner selection changes the displayed status to Selected; only external confirmation that another Tutor received the class shows Class Taken by Another Tutor; this closes the current applicant's consideration and never claims that this applicant received the class. For Selected, show Schedule Reporting and Payment entries beside View Class. |
+| 5 | Open My Applications. | Show the submitted application once, its request link and recorded status. Display exactly one application status: Waiting (yellow), Selected (green), or Class Taken by Another Tutor (red). Administrator selection changes the displayed status to Selected; only verified full fee settlement confirming that another Tutor received the class (`Assigned`) closes pending reserves and shows Class Taken by Another Tutor; this closes the current applicant's consideration and never claims that this applicant received the class. For eligible active engagements, show the conditional read-only transaction link beside View Class. |
 | 6 | Return to the same class. | Display that the application already exists instead of offering an unqualified duplicate submission. |
 
 #### Public Class Listing Field Contract
@@ -210,9 +214,9 @@ flowchart TD
     New --> Schedule["Fixed schedule or flexible availability"]
     Schedule --> Review["Review details and tuition basis"]
     Review -->|Explicit publish| Requests
-    Requests --> Queue["Candidate applications and reserve"]
+    Requests -->|Learner read-only tracking| Queue["Admin Portal: Candidate applications & reserve queue"]
     Queue --> Profile
-    Queue -->|Confirm candidate only| Selected["Selected; not officially Assigned"]
+    Queue -->|Admin confirms one Verified Tutor| Selected["Selected; not officially Assigned"]
     Board["Class Board"] --> Details["Public class details"]
     Details -->|Confirm application| Applications["My Applications: recorded application status"]
     Applications --> Details
