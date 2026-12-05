@@ -61,6 +61,7 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
             ("database_down", 503),
             ("no_profile", 403),
             ("pending", 403),
+            ("suspended", 403),
             ("quota_unavailable", 503),
             ("quota_full", 429),
             ("quota_in_progress", 409),
@@ -78,7 +79,21 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                         return httpx.Response(500)
                     if case == "no_profile":
                         return httpx.Response(200, json=[])
-                    return httpx.Response(200, json=[{**row, "verification_status": "pending" if case == "pending" else "verified"}])
+                    return httpx.Response(
+                        200,
+                        json=[
+                            {
+                                **row,
+                                "verification_status": (
+                                    "pending"
+                                    if case == "pending"
+                                    else "suspended"
+                                    if case == "suspended"
+                                    else "verified"
+                                ),
+                            }
+                        ],
+                    )
                 if req.method == "POST":
                     self.assertEqual(req.url.path, "/rest/v1/rpc/reserve_tutor_cv_generation")
                     body = json.loads(req.content)
@@ -115,7 +130,7 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
                         result = await generate_tutor_cv_image_data(request, auth, Response())
                         self.assertEqual(str(result.generation_id), gid)
                         self.assertNotIn("hourly_rate", result.model_dump_json())
-                    if case in {"learner", "database_down", "no_profile", "pending", "quota_full", "quota_unavailable", "quota_in_progress"}:
+                    if case in {"learner", "database_down", "no_profile", "pending", "suspended", "quota_full", "quota_unavailable", "quota_in_progress"}:
                         provider.assert_not_awaited()
                     if case == "update_denied":
                         self.assertEqual(len([call for call in calls if call.method == "PATCH"]), 2)

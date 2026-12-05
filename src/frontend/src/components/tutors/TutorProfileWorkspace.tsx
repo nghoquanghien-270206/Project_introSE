@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   checkOperationStatus,
   getMyTutorProfile,
+  getVerificationStatus,
   saveMyTutorProfile,
   supplementRevisionCredentials,
 } from "@/lib/tutors/api";
@@ -30,6 +31,7 @@ import {
   type GradeLevel,
   type MyTutorProfileResponse,
   type TeachingFormat,
+  type VerificationStatusResponse,
 } from "@/lib/tutors/types";
 import { Edit3, ExternalLink, FilePlus2, RotateCcw, Sparkles } from "lucide-react";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
@@ -66,6 +68,7 @@ export function TutorProfileWorkspace() {
   const accountId = authProfile?.id || user?.id || "";
 
   const [data, setData] = useState<MyTutorProfileResponse | null>(null);
+  const [suspendedInfo, setSuspendedInfo] = useState<VerificationStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -94,7 +97,19 @@ export function TutorProfileWorkspace() {
 
   const load = async () => {
     if (!isTutor) {
-      setLoading(false);
+      if (!accountId) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
+        const vs = await getVerificationStatus();
+        setSuspendedInfo(vs);
+      } catch {
+        setSuspendedInfo(null);
+      } finally {
+        setLoading(false);
+      }
       return;
     }
     setLoading(true);
@@ -213,6 +228,45 @@ export function TutorProfileWorkspace() {
     const approvedSet = new Set(data.profile.approved_subjects);
     return editor.proposed_subjects.filter((s) => !approvedSet.has(s));
   }, [data, editor]);
+
+  const isAccountSuspended =
+    data?.profile.verification_status === "suspended" ||
+    suspendedInfo?.tutor_profile?.verification_status === "suspended" ||
+    suspendedInfo?.suspension?.verification_status === "suspended";
+
+  if (isAccountSuspended) {
+    const reasonText =
+      data?.profile.suspended_reason ||
+      suspendedInfo?.suspension?.suspended_reason ||
+      suspendedInfo?.tutor_profile?.suspended_reason;
+    return (
+      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+            Tài khoản gia sư đang bị tạm ngưng
+          </h1>
+          <StatusBadge tone="suspended" label="Tạm ngưng" />
+        </div>
+        <p className="text-[16px] text-[var(--muted)]">
+          Các công cụ chỉnh sửa hồ sơ, tạo CV bằng AI và hiển thị công khai hiện đang tạm khóa trong thời gian hồ sơ gia sư bị tạm ngưng.
+        </p>
+        {reasonText && (
+          <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-1">
+            <p className="text-[12px] font-bold text-[var(--error)]">Lý do tạm ngưng</p>
+            <p className="text-[14px] text-[var(--ink)]">{reasonText}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link href="/verification-status" className="shared-button tutor-btn-press">
+            Xem trạng thái xác minh
+          </Link>
+          <Link href="/tutors/register" className="shared-button secondary tutor-btn-press">
+            Nộp lại hồ sơ gia sư
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   if (!isTutor) {
     return (

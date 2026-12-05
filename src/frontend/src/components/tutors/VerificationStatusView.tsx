@@ -89,6 +89,12 @@ export function VerificationStatusView() {
 
   const app: ApplicationRecord | null = data.current_verification;
   const rev: RevisionRecord | null = data.update_revision;
+  const supp = data.suspension;
+  const isSuspended =
+    data.tutor_profile?.verification_status === "suspended" ||
+    supp?.verification_status === "suspended";
+  const suspendedReason = supp?.suspended_reason || data.tutor_profile?.suspended_reason;
+  const suspendedAt = supp?.suspended_at || data.tutor_profile?.suspended_at;
 
   return (
     <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
@@ -129,12 +135,36 @@ export function VerificationStatusView() {
               </div>
               {data.is_verified_tutor ? (
                 <StatusBadge tone="approved" label="Đã xác minh" />
+              ) : isSuspended ? (
+                <StatusBadge tone="suspended" label="Tạm ngưng" />
               ) : app ? (
                 mapStatusBadge(app.status, false)
               ) : (
                 <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
               )}
             </div>
+
+            {isSuspended && (
+              <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2.5">
+                <p className="text-[16px] font-bold text-[var(--error)]">
+                  Hồ sơ gia sư đang tạm ngưng
+                </p>
+                <p className="text-[14px] text-[var(--ink)]">
+                  Quyền chuyển sang chế độ Gia sư, nhận lớp mới và hiển thị công khai trên hệ thống hiện đang tạm dừng
+                  {suspendedAt ? ` từ ${formatDateTimeVn(suspendedAt)}` : ""}
+                  {supp?.suspended_by_display ? ` (${supp.suspended_by_display})` : ""}.
+                </p>
+                <div className="rounded-lg border border-[var(--error-line)] bg-[var(--surface)] p-3 space-y-1">
+                  <p className="text-[12px] font-bold text-[var(--muted)]">Lý do tạm ngưng</p>
+                  <p className="text-[14px] text-[var(--ink)]">
+                    {suspendedReason || "Chưa có lý do chi tiết."}
+                  </p>
+                </div>
+                <p className="text-[12px] text-[var(--muted)]">
+                  Thông báo tạm ngưng đã được gửi tới email tài khoản đã xác thực (không đính kèm giấy tờ cá nhân). Bạn vẫn có thể nộp lại hồ sơ mới để được xem xét lại hoặc chờ Quản trị viên gỡ tạm ngưng.
+                </p>
+              </div>
+            )}
 
             {app?.status === "pending" && !data.is_verified_tutor && (
               <p className="text-[16px] text-[var(--muted)]">
@@ -152,7 +182,7 @@ export function VerificationStatusView() {
               </p>
             )}
 
-            {app?.status === "rejected" && !data.is_verified_tutor && (
+            {app?.status === "rejected" && !data.is_verified_tutor && !isSuspended && (
               <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2">
                 <p className="text-[14px] font-bold text-[var(--error)]">
                   Lý do từ chối {app.reviewed_at ? `(${formatDateTimeVn(app.reviewed_at)})` : ""}
@@ -174,9 +204,9 @@ export function VerificationStatusView() {
                   {showAppReceipt ? "Ẩn hồ sơ đã gửi" : "Xem hồ sơ đã gửi"}
                 </button>
               )}
-              {app?.status === "rejected" && !data.is_verified_tutor && (
+              {((app?.status === "rejected" && !data.is_verified_tutor) || isSuspended) && (
                 <Link href="/tutors/register" className="shared-button tutor-btn-press">
-                  Chỉnh sửa và gửi lại
+                  {isSuspended ? "Nộp lại hồ sơ gia sư" : "Chỉnh sửa và gửi lại"}
                 </Link>
               )}
               {data.is_verified_tutor && (

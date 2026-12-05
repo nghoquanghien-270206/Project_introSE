@@ -1,8 +1,7 @@
 # Quickstart & End-to-End Validation Guide: Tutor Onboarding, Verification & Schedule (`002-tutor-profiles`)
 
 **Feature Directory**: `specs/002-tutor-profiles`  
-**Branch**: `feat/tutor-onboarding-academic-verify-schedule`  
-**Date**: 2026-11-27  
+**Date**: 2026-12-05  
 **Author**: Nguyễn Trần Trọng Nhân · **Reviewer**: Nguyễn Thúy Hiền · **Editor**: Nguyễn Trần Trọng Nhân  
 
 References: [spec.md](spec.md) · [data-model.md](data-model.md) · [contracts/README.md](contracts/README.md) · [contracts/tutor-api.yaml](contracts/tutor-api.yaml)
@@ -11,7 +10,7 @@ References: [spec.md](spec.md) · [data-model.md](data-model.md) · [contracts/R
 
 ## 1. Prerequisites
 
-- **Supabase dev/local project** with the 6 merged X1 migrations applied (`20261116090000` through `20261126092000`) plus the additive migration `src/supabase/migrations/20261127090000_tutor_workflow_helpers_and_x2_policies.sql`.
+- **Supabase dev/local project** with the 14 existing baseline migrations applied (`20261116090000` through `20261204120000`) plus planned additive Migration `#15` (`YYYYMMDDHHMMSS_tutor_suspension_management.sql`).
 - **Backend environment (`src/backend/.env`)**: copied from `src/backend/.env.example` with `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`), and `FRONTEND_ORIGIN=http://localhost:3000` (no service-role key required).
 - **Frontend environment (`src/frontend/.env.local`)**: configured with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or publishable key), and `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`.
 - **Test accounts**:
@@ -76,7 +75,7 @@ npm run dev
 ### Scenario C — UC-10: Two-Tier Mixed Save, Continue-Editing & Public Discovery
 1. Sign in as newly verified Account A, switch to **Gia sư** mode, and open `/tutor/profile` → confirm read-only account name with link to `/account/settings` and zero avatar/name editor.
 2. In one save, change teaching formats/areas (`Online` → `Online + Trực tiếp`, `Quận 1`) AND add a new subject (`Vật lý`) + edit strengths → confirm `/tutors` & `/tutors/[id]` immediately show `Trực tiếp · Quận 1` (without any desired hourly tuition field) while keeping the old subject list; `/verification-status` shows **Xác minh hiện tại: Đã xác minh** separately from **Yêu cầu cập nhật: Đang chờ duyệt**.
-3. Reopen **Chỉnh sửa hồ sơ** → confirm banner **Bạn đang chỉnh tiếp bản chờ duyệt** with `Vật lý` retained; supplement `new_subject_proof` (confirming `review_version` increments); then perform an immediate-only area save (`Quận 3`) → confirm pending revision & evidence remain intact; verify **Tạo CV bằng AI** opens the integration-pending dialog without altering saved profile data.
+3. Reopen **Chỉnh sửa hồ sơ** → confirm banner **Bạn đang chỉnh tiếp bản chờ duyệt** with `Vật lý` retained; supplement `new_subject_proof` (confirming `review_version` increments); then perform an immediate-only area save (`Quận 3`) → confirm pending revision & evidence remain intact; verify **Tạo CV bằng AI** navigates to `/tutor/ai-cv` without altering saved profile data.
 4. As Admin (Account B), approve the revision → confirm `/tutors/[id]` now displays `Vật lý` and updated strengths while preserving `Quận 3` (never rolled back to `Quận 1`).
 
 ### Scenario D — UC-11: Read-Only Tutor Schedule & Minute-Level Overlap Splitting
@@ -89,3 +88,10 @@ npm run dev
 1. Verify zero UC codes (`UC-07`..`UC-11`), API paths, or mock labels appear in any customer-facing screen.
 2. Check Vietnamese diacritics (`Đ`, `đ`, `₫`), Bridge Sans 400/700, contrast ≥ 4.5:1, keyboard Tab/Escape focus trapping in dialogs, and mobile ≥ 44 × 44 px hit targets at `390`, `768`, `1024`, and `1440 px` plus 200% zoom.
 3. Simulate network drop during submit/save → verify **Chưa xác định được kết quả** blocks blind duplicate submit and **Kiểm tra trạng thái** reconciles via `/api/tutors/operations/{operation_id}`.
+
+### Scenario F — UC-09.2: Suspension Referrals, Suspension, Reinstatement & Confirmed-Email Privacy
+1. As Admin, `POST /api/tutors/admin/suspension-referrals` with `{ source_ticket_id, tutor_account_id, reason_summary }` → returns `201` (`deduplicated: false`), keeps tutor `verified` and public, and repeats for the same pending `source_ticket_id` return `200` (`deduplicated: true`).
+2. Navigate to `/admin?view=verification&referralId=<id>` → confirm **Hồ sơ đề xuất tạm ngưng** opens directly, displays dispute link `/admin/disputes/<source_ticket_id>?kind=ticket`, and does not expose pending referrals on `/verification-status` or `/tutors`.
+3. Test **Không tạm ngưng** (`Xác nhận không tạm ngưng` with optional internal note) → referral closes as `dismissed`, tutor stays `verified` and public, and a second referral on that decided ticket returns `409`.
+4. Test **Tạm ngưng gia sư** with blank reason → inline error keeps dialog open; submit valid reason → atomically sets `suspended`, hides public profile, sets `is_tutor = false` / `active_role = 'learner'`, blocks `UC-10`/`UC-11`/`UC-15`/`UC-25`/revision approval, renders `UC-08` `2g` (**Tạm ngưng**), displays **Tài khoản gia sư đang bị tạm ngưng** on `/tutor/profile` & `/tutors/schedule`, and enqueues `tutor_profile_suspended` to confirmed account email only with zero private attachments.
+5. Reinstate via **Gỡ tạm ngưng** with internal note → restores `verified`, public profile visibility, and Tutor Mode eligibility while keeping internal notes hidden from public Learners.

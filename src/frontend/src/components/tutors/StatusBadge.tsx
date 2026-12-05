@@ -3,7 +3,7 @@
 import React from "react";
 import "./tutor-motion.css";
 
-export type BadgeTone = "pending" | "approved" | "rejected" | "neutral";
+export type BadgeTone = "pending" | "approved" | "rejected" | "suspended" | "neutral";
 
 export function StatusBadge({
   tone,
@@ -24,6 +24,11 @@ export function StatusBadge({
       borderColor: "var(--success-line)",
     },
     rejected: {
+      color: "var(--error)",
+      backgroundColor: "var(--error-bg)",
+      borderColor: "var(--error-line)",
+    },
+    suspended: {
       color: "var(--error)",
       backgroundColor: "var(--error-bg)",
       borderColor: "var(--error-line)",

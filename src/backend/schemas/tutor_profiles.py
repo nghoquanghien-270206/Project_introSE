@@ -42,6 +42,7 @@ CredentialCategory = Literal[
     "new_subject_proof",
 ]
 ReviewStatus = Literal["pending", "approved", "rejected"]
+TutorSuspensionReferralStatus = Literal["pending", "suspended", "dismissed"]
 RevisionKind = Literal["profile_update", "credential_update", "combined"]
 MimeType = Literal["application/pdf", "image/png", "image/jpeg"]
 MonitoringFilter = Literal["monitoring", "ended"]
@@ -320,8 +321,24 @@ class TutorProfileRecord(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
+    suspended_reason: str | None = None
+    suspended_at: datetime | None = None
+    suspended_by: UUID | None = None
+    reinstated_at: datetime | None = None
+    reinstated_by: UUID | None = None
+    suspension_version: int = 0
+    last_suspension_op_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class TutorSuspensionState(BaseModel):
+    verification_status: Literal["verified", "suspended"]
+    suspended_reason: str | None = None
+    suspended_at: datetime | None = None
+    suspended_by_display: str | None = None
+    reinstated_at: datetime | None = None
+    suspension_version: int = 0
 
 
 class VerificationStatusResponse(BaseModel):
@@ -330,12 +347,13 @@ class VerificationStatusResponse(BaseModel):
     current_verification: ApplicationRecord | None = None
     tutor_profile: TutorProfileRecord | None = None
     update_revision: RevisionRecord | None = None
+    suspension: TutorSuspensionState | None = None
 
 
 class OperationStatusResponse(BaseModel):
     operation_id: UUID
     state: Literal["recorded", "not_found"]
-    resource_type: Literal["application", "profile", "revision", "credential"] | None = None
+    resource_type: Literal["application", "profile", "revision", "credential", "referral"] | None = None
     resource_id: UUID | None = None
     status: str | None = None
     review_version: int | None = None
@@ -499,11 +517,140 @@ class AdminRejectRequest(BaseModel):
         return cleaned
 
 
+class AdminTutorProfileSummary(BaseModel):
+    id: UUID
+    account_id: UUID
+    account_display_name: str = ""
+    verification_status: Literal["verified", "suspended"]
+    is_public: bool = False
+    teaching_formats: list[TeachingFormat] = Field(default_factory=list)
+    teaching_areas: list[str] = Field(default_factory=list)
+    approved_applicant_group: ApplicantGroup
+    approved_gender: GenderOption | None = None
+    approved_institution: str
+    approved_academic_details: str
+    approved_subjects: list[str] = Field(default_factory=list)
+    approved_grade_levels: list[GradeLevel] = Field(default_factory=list)
+    approved_bio: str
+    approved_teaching_methods: str
+    approved_strengths: str = ""
+    approved_has_experience: bool = False
+    approved_experience_workplace: str | None = None
+    approved_experience_period: str | None = None
+    approved_experience_summary: str | None = None
+    suspended_reason: str | None = None
+    suspended_at: datetime | None = None
+    suspended_by_display: str | None = None
+    reinstated_at: datetime | None = None
+    reinstated_by_display: str | None = None
+    reinstated_note: str | None = None
+    suspension_version: int = 0
+    last_suspension_op_id: UUID | None = None
+    latest_application_id: UUID | None = None
+    has_pending_revision: bool = False
+
+
+class CreateSuspensionReferralRequest(BaseModel):
+    source_ticket_id: UUID
+    tutor_account_id: UUID
+    reason_summary: str
+
+    @field_validator("reason_summary")
+    @classmethod
+    def validate_reason_summary(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 10 or len(cleaned) > 1000:
+            raise ValueError("Tóm tắt lý do đề xuất tạm ngưng phải có từ 10 đến 1000 ký tự.")
+        return cleaned
+
+
+class AdminDismissReferralRequest(BaseModel):
+    review_version: Annotated[int, Field(ge=1)]
+    decision_operation_id: UUID
+    note: Annotated[str | None, Field(max_length=1000)] = None
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class TutorSuspensionReferralItem(BaseModel):
+    id: UUID
+    tutor_profile_id: UUID
+    account_id: UUID
+    tutor_display_name: str = ""
+    source_ticket_id: UUID
+    reason_summary: str
+    status: TutorSuspensionReferralStatus
+    referred_by_display: str | None = None
+    referred_at: datetime
+    decided_by_display: str | None = None
+    decided_at: datetime | None = None
+    decision_note: str | None = None
+    review_version: int
+    last_decision_op_id: UUID | None = None
+    deduplicated: bool | None = None
+
+
+class AdminSuspensionReferralDetailResponse(BaseModel):
+    referral: TutorSuspensionReferralItem
+    profile: AdminTutorProfileSummary
+    source_dispute_url: str
+
+
+class AdminSuspendTutorRequest(BaseModel):
+    reason: Annotated[str, Field(max_length=1000)]
+    suspension_version: Annotated[int, Field(ge=0)]
+    decision_operation_id: UUID
+    referral_id: UUID | None = None
+
+    @field_validator("reason")
+    @classmethod
+    def require_non_blank_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Vui lòng nhập lý do tạm ngưng hồ sơ gia sư.")
+        return cleaned
+
+
+class AdminReinstateTutorRequest(BaseModel):
+    note: Annotated[str | None, Field(max_length=1000)] = None
+    suspension_version: Annotated[int, Field(ge=0)]
+    decision_operation_id: UUID
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class AdminSuspensionDecisionResponse(BaseModel):
+    profile_id: UUID
+    verification_status: Literal["verified", "suspended"]
+    suspension_version: int
+    decision_operation_id: UUID
+    suspended_reason: str | None = None
+    suspended_at: datetime | None = None
+    reinstated_at: datetime | None = None
+    email_dispatched: bool = False
+
+
 class AdminQueueResponse(BaseModel):
     initial_applications: list[ApplicationRecord]
     profile_revisions: list[RevisionRecord]
+    suspended_profiles: list[AdminTutorProfileSummary] = Field(default_factory=list)
+    suspension_referrals: list[TutorSuspensionReferralItem] = Field(default_factory=list)
     initial_total: int = 0
     revision_total: int = 0
+    suspended_total: int = 0
+    referral_total: int = 0
     limit: int = 50
     offset: int = 0
 
@@ -520,6 +667,7 @@ class AdminDecisionResponse(BaseModel):
     status: ReviewStatus
     profile_id: UUID | None = None
     message: str
+    email_dispatched: bool = False
 
 
 class ScheduleOverlapWarning(BaseModel):
