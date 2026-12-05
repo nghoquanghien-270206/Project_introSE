@@ -11,14 +11,14 @@
 
 - **Backend (`src/backend/`)**: FastAPI now has Managing & Insurance routers, schemas, services, and local unit/contract tests. `money.py` retains historical `hour` calculation for legacy records; new PA4 requests use per-session tuition. Live SePay and email-provider operation require separate staging verification.
 - **Frontend (`src/frontend/`)**: Next.js now includes `/bookings`, transaction, support, and Admin Insurance screens with shared UI components and browser QA scripts. See `quickstart.md` for local verification evidence and its limits; sibling-owner routes and hosted workflows need integration checks.
-- **Database (`src/supabase/migrations/`)**: 7 migrations (`20261116090000`–`20261128090000`) are verified via PGlite (`rls_x2_audit.test.mjs`). All 11 Insurance tables, `email_notifications`, `tutor_schedule_overview`, `get_released_engagement_contact()`, and `insurance-evidence` private bucket exist.
+- **Database (`src/supabase/migrations/`)**: The initial 7-migration baseline (`20261116090000`–`20261128090000`) has been extended in the shared ordered chain in `src/supabase/migrations/README.md` (the Insurance extension is Migration 10), verified locally via PGlite (`rls_x2_audit.test.mjs`). All 11 Insurance tables, `email_notifications`, `tutor_schedule_overview`, `get_released_engagement_contact()`, and `insurance-evidence` private bucket exist.
 
 ---
 
 ## 2. Technical Decisions
 
 ### Decision 1: Resolving Pre-Start Insurance Claims (`19-A1`) Without Fabricating Dates & Single Active Schedule Report (`17a-A6`)
-- **Decision**: Introduce an additive SQL migration (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`) after Migration 7 that:
+- **Decision**: Introduce additive Migration 10 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`) after Migration 9 (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`) that:
   1. Adds `claim_kind text not null default 'in_coverage' check (claim_kind in ('in_coverage', 'pre_start'))` to `public.insurance_claims`.
   2. Drops `NOT NULL` on `insurance_claims.official_start_date` and `insurance_claims.coverage_end_at`.
   3. Replaces `insurance_claims_coverage_after_start` with a composite consistency check requiring `(claim_kind = 'pre_start' AND sessions_taught = 0 AND official_start_date IS NULL AND coverage_end_at IS NULL AND start_date_source = 'none') OR (claim_kind = 'in_coverage' AND official_start_date IS NOT NULL AND coverage_end_at IS NOT NULL AND coverage_end_at >= official_start_date::timestamptz AND start_date_source <> 'none')`.
@@ -46,7 +46,7 @@
     - When an `assigned` class terminates without Learner consent to reopen (`FR-031`), `record_arbitration_decision` closes the `assigned` application and updates `tuition_requests.status = 'cancelled'` (`closed_at = now()`) cleanly within the `SECURITY DEFINER` transaction without weakening `guard_tuition_application()` for direct client calls.
 - **Rationale**: Fulfils `FR-013`, `FR-031`, and `UC-22` (`22-A5`) deterministically with zero risk of reactivating previously disqualified/expired applicants.
 
-### Decision 4: Exact Integer `bigint` VND Math, Fixed Unequal Sessions & Final Half-Up `1,000 VND` Rounding
+### Decision 4: Exact Integer `bigint` VND Math, PA4 Per-Session Basis & Final Half-Up `1,000 VND` Rounding
 - **Decision**: Implement pure `Decimal` helper functions in `backend/services/money.py` (mirrored on frontend only for live preview display, always authoritative on backend):
   - `calculate_monthly_tuition_vnd(...) -> int`: for new PA4 requests, use `tuition_per_session_vnd * sessions_per_week * 4` with one uniform session duration; Migration 13 rejects unequal fixed slots. The retained `hour` and `fixed_slot_minutes` branches in `money.py` and its tests support historical records created before the PA4 rule. They do not authorize new hourly pricing or unequal fixed schedules. Verify historical source snapshots before calculating a legacy claim.
   - `round_final_vnd_to_thousand(raw_amount: Decimal) -> int`: `int((raw_amount / Decimal(1000)).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * 1000)` with clamping `[0, max_bound]`.

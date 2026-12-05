@@ -153,16 +153,16 @@ frontend/
 │   │   ├── navigation/                  [REUSE: Header, navigation.ts]
 │   │   ├── ui/
 │   │   │   ├── Alert.tsx, Dialog.tsx    [REUSE]
-│   │   │   ├── Button.tsx, Badge.tsx, Card.tsx, FormField.tsx, ErrorSummary.tsx, Stepper.tsx, Accordion.tsx, ToastHost.tsx [NEW shared primitives]
+│   │   │   ├── Button.tsx, Badge.tsx, Card.tsx, FormField.tsx, ErrorSummary.tsx, Stepper.tsx, Accordion.tsx, ToastHost.tsx [IMPLEMENTED: shared primitives]
 │   │   ├── bookings/
 │   │   │   ├── ScheduleReportForm.tsx   [IMPLEMENTED: UC-17a form + accessible weekday listbox]
 │   │   │   └── ReopenRecruitmentCard.tsx[IMPLEMENTED: Learner paused-class reopen action]
 │   │   ├── transactions/
-│   │   │   ├── TransactionListView.tsx, TransactionDetailView.tsx, FeePlanSelector.tsx, VietQrPaymentView.tsx, ContinuationPanel.tsx, InsuranceEstimatorView.tsx [NEW]
+│   │   │   ├── TransactionListView.tsx, TransactionDetailView.tsx, FeePlanSelector.tsx, VietQrPaymentView.tsx, ContinuationPanel.tsx, InsuranceEstimatorView.tsx [IMPLEMENTED]
 │   │   ├── support/
-│   │   │   └── TicketFormStepper.tsx, TicketDetailView.tsx, PrivateEvidenceUploader.tsx [NEW]
+│   │   │   └── TicketFormStepper.tsx, TicketDetailView.tsx, PrivateEvidenceUploader.tsx [IMPLEMENTED]
 │   │   └── admin/disputes/
-│   │       └── AdminDisputeQueue.tsx, AdminDisputeDetail.tsx, ManualPayoutModal.tsx [NEW]
+│   │       └── AdminDisputeQueue.tsx, AdminDisputeDetail.tsx, ManualPayoutModal.tsx [IMPLEMENTED]
 │   └── lib/
 │       ├── apiClient.ts                 [IMPLEMENTED: Bearer-JWT fetch + operation_id + session-generation guard]
 │       ├── formatters.ts                [IMPLEMENTED: DD/MM/YYYY, HH:mm (UTC+7), X.XXX ₫, VND rounding preview]
@@ -198,7 +198,7 @@ Add to `src/backend/.env.example`:
 
 | Test Layer | Tooling & Scope | Acceptance Criteria Covered |
 | :--- | :--- | :--- |
-| **PostgreSQL RLS & Triggers** | `NODE_PATH=<pglite_node_modules> node --test supabase/tests/rls_x2_audit.test.mjs` (PGlite 8-migration replay) | `SC-001` (PII cutoff on cancel, Tutor-only financial tables incl. `payment_exception_dispositions`, Admin User-JWT), `SC-003` (double payout/decision blocks, `22-A3` `reject`/`no_payout` lock, `17a-A6` single submitted schedule report, `closed_by_assignment_id` & `recruitment_paused_at`), `FR-019` (`pre_start` vs `in_coverage` CHECK constraints). |
+| **PostgreSQL RLS & Triggers** | `NODE_PATH=<pglite_node_modules> node --test supabase/tests/rls_x2_audit.test.mjs` (PGlite ordered migration replay through Migration 10) | `SC-001` (PII cutoff on cancel, Tutor-only financial tables incl. `payment_exception_dispositions`, Admin User-JWT), `SC-003` (double payout/decision blocks, `22-A3` `reject`/`no_payout` lock, `17a-A6` single submitted schedule report, `closed_by_assignment_id` & `recruitment_paused_at`), `FR-019` (`pre_start` vs `in_coverage` CHECK constraints). |
 | **Backend Unit & Contract** | `python -m unittest discover -s backend/tests -v` (`MockTransport`) | `SC-002` (PA4 per-session four-week math plus legacy hourly regression, `612,500 -> 613,000`, separate 100k deposit), `SC-004` (`23:59` QR 15m, delayed webhook `10:14`/`10:16`, early 15m expiry inside 24h continuation window, `01/02/2027` UTC+7 cutoff, 30-day `23:59` boundary, `FR-013` reconcile-before-cancel), `SC-005` (manual proof completion across `payout`, `deposit_refund`, `payment_exception`), `FR-018` (verified payout account gate on plan & QR open), `FR-019` (`19-A1` & rescheduled trial). |
 | **Frontend & Responsive/Motion QA** | `npm run build` + `node --test frontend/scripts/test-insurance-ui.test.mjs` + Playwright headless (`verify-insurance-ui.mjs` at `390/768/1,024/1,440 px`, `200%` zoom) | `SC-006` (Bridge Sans, tokens, zero horizontal overflow, keyboard listbox/dialog focus, `prefers-reduced-motion: reduce`, non-blocking transitions, zero UC IDs/dev notes), `SC-007` (happy path + validation + `outcome-unknown` status lookup + Learner `/support/new` access + Admin exception & manual payout flow). |
 
