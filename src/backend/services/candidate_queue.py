@@ -1,20 +1,26 @@
+import logging
 from uuid import UUID
 
 import httpx
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 
 from dependencies.auth import AuthContext
 from schemas.candidate_queue import (
+    AdminTuitionQueueItem,
     CandidateQueueApplicant,
     CandidateQueueResponse,
     CandidateSelectionResult,
     ReleasedEngagementContact,
 )
+from schemas.tuition_common import TuitionStatus
 from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT
+from services.notifications import enqueue_notification
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_requests import REQUEST_SELECT, require_learner_mode
 from services.tuition_validation import compute_four_week_estimate, format_hhmm
+
+logger = logging.getLogger(__name__)
 
 
 async def _fetch_released_contact_if_any(
@@ -96,24 +102,140 @@ def _format_public_location(row: dict) -> str:
     return ", ".join(parts) or "Chưa cập nhật khu vực công khai"
 
 
+async def list_admin_tuition_requests(
+    client: httpx.AsyncClient,
+    auth: AuthContext,
+    status_filter: TuitionStatus | None = None,
+) -> list[AdminTuitionQueueItem]:
+    if not auth.user.is_admin:
+        raise HTTPException(403, "Chỉ quản trị viên mới có quyền truy cập hàng đợi chọn gia sư.")
+
+    headers = auth_headers(auth.access_token)
+    params: dict[str, str] = {
+        "select": REQUEST_SELECT,
+        "order": "created_at.desc",
+        "limit": "100",
+    }
+    if status_filter is not None:
+        params["status"] = f"eq.{status_filter}"
+
+    try:
+        req_resp = await client.get("/rest/v1/tuition_requests", headers=headers, params=params)
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không kết nối được tới danh sách lớp học.") from error
+
+    if not req_resp.is_success:
+        raise_for_supabase_error(req_resp, fallback_detail="Không tải được danh sách lớp học.")
+
+    req_rows = req_resp.json()
+    if not isinstance(req_rows, list) or not req_rows:
+        return []
+
+    req_ids = [str(r["id"]) for r in req_rows]
+    id_filter = f"in.({','.join(req_ids)})"
+
+    slots_by_req: dict[str, list[ScheduleSlotPayload]] = {}
+    apps_by_req: dict[str, list[dict]] = {}
+    try:
+        slots_resp = await client.get(
+            "/rest/v1/availability_slots",
+            headers=headers,
+            params={
+                "request_id": id_filter,
+                "select": "request_id,day_of_week,start_time,end_time",
+                "order": "day_of_week.asc,start_time.asc",
+            },
+        )
+        if slots_resp.is_success and isinstance(slots_resp.json(), list):
+            for s in slots_resp.json():
+                slots_by_req.setdefault(str(s["request_id"]), []).append(
+                    ScheduleSlotPayload(
+                        day_of_week=s["day_of_week"],
+                        start_time=format_hhmm(s["start_time"]),
+                        end_time=format_hhmm(s["end_time"]),
+                    )
+                )
+
+        apps_resp = await client.get(
+            "/rest/v1/class_applications",
+            headers=headers,
+            params={
+                "request_id": id_filter,
+                "select": "id,request_id,status",
+            },
+        )
+        if apps_resp.is_success and isinstance(apps_resp.json(), list):
+            for a in apps_resp.json():
+                apps_by_req.setdefault(str(a["request_id"]), []).append(a)
+    except httpx.RequestError:
+        pass
+
+    items: list[AdminTuitionQueueItem] = []
+    for row in req_rows:
+        rid = str(row["id"])
+        slots = slots_by_req.get(rid, [])
+        apps = apps_by_req.get(rid, [])
+        estimate = compute_four_week_estimate(
+            budget=float(row["budget"]),
+            price_unit=str(row["price_unit"]),
+            sessions_per_week=int(row["sessions_per_week"]),
+            session_minutes=row.get("session_minutes"),
+            schedule_type=str(row["schedule_type"]),
+            slots=slots,
+        )
+        pending_count = sum(1 for a in apps if a.get("status") == "pending")
+        has_active = any(
+            a.get("status") in ("selected", "trial_scheduled", "assigned") for a in apps
+        )
+        items.append(
+            AdminTuitionQueueItem(
+                id=row["id"],
+                user_id=row["user_id"],
+                title=row["title"],
+                subject=row["subject"],
+                grade=row["grade"],
+                learning_mode=row["learning_mode"],
+                schedule_type=row["schedule_type"],
+                sessions_per_week=int(row["sessions_per_week"]),
+                session_minutes=row.get("session_minutes"),
+                budget=float(row["budget"]),
+                price_unit=row["price_unit"],
+                four_week_estimate_vnd=estimate,
+                status=row["status"],
+                recruitment_paused_at=row.get("recruitment_paused_at"),
+                recruitment_pause_reason=row.get("recruitment_pause_reason") or "",
+                public_location=_format_public_location(row),
+                application_count=len(apps),
+                pending_count=pending_count,
+                has_active_selection=has_active,
+                created_at=row["created_at"],
+            )
+        )
+    return items
+
+
 async def get_request_candidate_queue(
     client: httpx.AsyncClient,
     auth: AuthContext,
     request_id: UUID,
 ) -> CandidateQueueResponse:
-    require_learner_mode(auth)
+    if not auth.user.is_admin:
+        require_learner_mode(auth)
     headers = auth_headers(auth.access_token)
+
+    req_params: dict[str, str] = {
+        "id": f"eq.{request_id}",
+        "select": REQUEST_SELECT,
+        "limit": "1",
+    }
+    if not auth.user.is_admin:
+        req_params["user_id"] = f"eq.{auth.user.id}"
 
     try:
         req_resp = await client.get(
             "/rest/v1/tuition_requests",
             headers=headers,
-            params={
-                "id": f"eq.{request_id}",
-                "user_id": f"eq.{auth.user.id}",
-                "select": REQUEST_SELECT,
-                "limit": "1",
-            },
+            params=req_params,
         )
     except httpx.RequestError as error:
         raise HTTPException(503, "Không kết nối được tới thông tin yêu cầu học.") from error
@@ -123,7 +245,12 @@ async def get_request_candidate_queue(
 
     req_rows = req_resp.json()
     if not req_rows:
-        raise HTTPException(404, "Không tìm thấy yêu cầu học thuộc quyền sở hữu của bạn.")
+        raise HTTPException(
+            404,
+            "Không tìm thấy yêu cầu học."
+            if auth.user.is_admin
+            else "Không tìm thấy yêu cầu học thuộc quyền sở hữu của bạn.",
+        )
     req_row = req_rows[0]
 
     try:
@@ -284,8 +411,10 @@ async def select_candidate_for_request(
     auth: AuthContext,
     request_id: UUID,
     application_id: UUID,
+    http_request: Request | None = None,
 ) -> CandidateSelectionResult:
-    require_learner_mode(auth)
+    if not auth.user.is_admin:
+        raise HTTPException(403, "Chỉ quản trị viên mới có quyền chọn gia sư cho lớp học.")
     headers = auth_headers(auth.access_token)
 
     try:
@@ -294,7 +423,6 @@ async def select_candidate_for_request(
             headers=headers,
             params={
                 "id": f"eq.{request_id}",
-                "user_id": f"eq.{auth.user.id}",
                 "select": "id,status,needs_spec_review,recruitment_paused_at,recruitment_pause_reason",
                 "limit": "1",
             },
@@ -305,7 +433,7 @@ async def select_candidate_for_request(
             params={
                 "id": f"eq.{application_id}",
                 "request_id": f"eq.{request_id}",
-                "select": "id,status",
+                "select": "id,status,tutor_id",
                 "limit": "1",
             },
         )
@@ -322,15 +450,17 @@ async def select_candidate_for_request(
 
     req_rows = req_resp.json()
     if not req_rows:
-        raise HTTPException(404, "Không tìm thấy yêu cầu học thuộc quyền sở hữu của bạn.")
+        raise HTTPException(404, "Không tìm thấy yêu cầu học.")
     if req_rows[0].get("recruitment_paused_at") is not None:
         raise HTTPException(
             409,
-            "Yêu cầu học đang tạm dừng tuyển gia sư. Vui lòng mở lại tuyển ở mục Lịch học trước khi chọn ứng viên.",
+            "Yêu cầu học đang tạm dừng tuyển gia sư. Vui lòng mở lại tuyển trước khi chọn ứng viên.",
         )
     app_rows = app_resp.json()
     if not app_rows:
         raise HTTPException(404, "Không tìm thấy đơn ứng tuyển thuộc yêu cầu học này.")
+
+    selected_tutor_id = app_rows[0].get("tutor_id")
 
     try:
         rpc_resp = await client.post(
@@ -354,6 +484,25 @@ async def select_candidate_for_request(
             rpc_resp,
             fallback_detail="Không thể chọn ứng viên này ở trạng thái hiện tại.",
         )
+
+    # Best-effort payment-opening email to the selected Tutor only (never reserve applicants;
+    # delivery failures must never roll back or repeat selection).
+    if selected_tutor_id:
+        try:
+            await enqueue_notification(
+                http_request,
+                source_event_type="candidate_selected",
+                source_event_id=application_id,
+                recipient_id=selected_tutor_id,
+                recipient_email=f"tutor-{selected_tutor_id}@tutorbridge.local",
+                template_key="candidate_selected_payment_request",
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Selected-tutor payment email enqueue skipped/failed for application %s: %s",
+                application_id,
+                exc,
+            )
 
     engagement_row = await _fetch_active_engagement(
         client, auth, request_id, selected_application_id=application_id

@@ -10,8 +10,11 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
+from unittest.mock import AsyncMock, patch
+
 from main import app
 
+ADMIN_ID = UUID("00000000-1234-4123-8123-000000000001")
 OWNER_ID = UUID("11111111-1234-4123-8123-111111111111")
 OTHER_USER_ID = UUID("99999999-1234-4123-8123-999999999999")
 TUTOR_A_ID = UUID("22222222-1234-4123-8123-222222222221")
@@ -26,8 +29,10 @@ ENGAGEMENT_ID = UUID("eeee0001-1234-4123-8123-000000000001")
 
 class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.user_id = OWNER_ID
+        self.user_id = ADMIN_ID
         self.active_role = "learner"
+        self.is_admin = True
+        self.is_tutor = False
         self.engagements: list[dict] = []
         self.simulate_rpc_503 = False
         self.simulate_concurrent_conflict = False
@@ -123,12 +128,12 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                 json=[
                     {
                         "id": str(self.user_id),
-                        "display_name": "Người học An",
+                        "display_name": "Quản trị viên" if self.is_admin else "Người học An",
                         "contact_phone": "0901234567",
                         "avatar_url": "",
                         "is_parent": True,
-                        "is_tutor": False,
-                        "is_admin": False,
+                        "is_tutor": self.is_tutor,
+                        "is_admin": self.is_admin,
                         "active_role": self.active_role,
                     }
                 ],
@@ -136,9 +141,10 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
 
         if path == "/rest/v1/tuition_requests":
             params = request.url.params
-            uid = params.get("user_id", "").removeprefix("eq.")
-            if self.request_row["user_id"] != uid:
-                return httpx.Response(200, json=[])
+            if "user_id" in params:
+                uid = params.get("user_id", "").removeprefix("eq.")
+                if self.request_row["user_id"] != uid:
+                    return httpx.Response(200, json=[])
             return httpx.Response(200, json=[self.request_row])
 
         if path == "/rest/v1/availability_slots":
@@ -146,11 +152,13 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                 200,
                 json=[
                     {
+                        "request_id": str(REQUEST_ID),
                         "day_of_week": "tuesday",
                         "start_time": "18:30:00",
                         "end_time": "20:00:00",
                     },
                     {
+                        "request_id": str(REQUEST_ID),
                         "day_of_week": "thursday",
                         "start_time": "19:00:00",
                         "end_time": "20:30:00",
@@ -244,7 +252,17 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
 
         return httpx.Response(404, json={"message": f"Unhandled {path}"})
 
-    async def test_queue_separates_profile_vs_account_id_and_leaves_reserve_pending(self):
+    async def test_admin_queue_selects_candidate_enqueues_selected_tutor_email_and_leaves_reserve_pending(self):
+        # Admin lists open queue
+        admin_list = await self.local.get(
+            "/api/requests/admin/queue?status=available",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(admin_list.status_code, 200)
+        self.assertEqual(len(admin_list.json()["items"]), 1)
+        self.assertEqual(admin_list.json()["items"][0]["user_id"], str(OWNER_ID))
+        self.assertEqual(admin_list.json()["items"][0]["application_count"], 2)
+
         queue_resp = await self.local.get(
             f"/api/requests/{REQUEST_ID}/applications",
             headers={"Authorization": "Bearer verified"},
@@ -263,13 +281,25 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first["tutor_school"], "ĐH Bách Khoa TP.HCM")
         self.assertNotIn("tutor_hourly_rate_vnd", first)
 
-        # Select Tutor A via void RPC -> nullable engagement_id stays None until downstream UC-18
-        sel_resp = await self.local.post(
-            f"/api/requests/{REQUEST_ID}/select",
-            headers={"Authorization": "Bearer verified"},
-            json={"application_id": str(APP_A_ID)},
-        )
-        self.assertEqual(sel_resp.status_code, 200)
+        # Admin selects Tutor A -> enqueues payment email ONLY for Tutor A (never Tutor B),
+        # and even if email delivery raises, selection still succeeds without repeating RPC.
+        with patch(
+            "services.candidate_queue.enqueue_notification",
+            new=AsyncMock(side_effect=RuntimeError("SMTP unavailable")),
+        ) as mock_enqueue:
+            sel_resp = await self.local.post(
+                f"/api/requests/{REQUEST_ID}/select",
+                headers={"Authorization": "Bearer verified"},
+                json={"application_id": str(APP_A_ID)},
+            )
+            self.assertEqual(sel_resp.status_code, 200)
+            self.assertEqual(mock_enqueue.await_count, 1)
+            _, kwargs = mock_enqueue.call_args
+            self.assertEqual(kwargs["source_event_type"], "candidate_selected")
+            self.assertEqual(kwargs["source_event_id"], APP_A_ID)
+            self.assertEqual(kwargs["recipient_id"], str(TUTOR_A_ID))
+            self.assertEqual(kwargs["template_key"], "candidate_selected_payment_request")
+
         sel_data = sel_resp.json()
         self.assertEqual(sel_data["status"], "selected")
         self.assertIsNone(sel_data["engagement_id"])
@@ -293,6 +323,50 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(dup_resp.status_code, 409)
 
+    async def test_guest_learner_and_tutor_cannot_select_or_access_admin_queue(self):
+        # 1. Guest (no Bearer token) -> 401
+        guest_sel = await self.local.post(
+            f"/api/requests/{REQUEST_ID}/select",
+            json={"application_id": str(APP_A_ID)},
+        )
+        self.assertEqual(guest_sel.status_code, 401)
+        guest_queue = await self.local.get("/api/requests/admin/queue")
+        self.assertEqual(guest_queue.status_code, 401)
+
+        # 2. Learner owner (is_admin=False) -> 403 on select & admin queue
+        self.user_id = OWNER_ID
+        self.is_admin = False
+        self.is_tutor = False
+        self.active_role = "learner"
+        learner_sel = await self.local.post(
+            f"/api/requests/{REQUEST_ID}/select",
+            headers={"Authorization": "Bearer verified"},
+            json={"application_id": str(APP_A_ID)},
+        )
+        self.assertEqual(learner_sel.status_code, 403)
+        learner_admin_q = await self.local.get(
+            "/api/requests/admin/queue",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(learner_admin_q.status_code, 403)
+
+        # 3. Verified Tutor (is_admin=False) -> 403 on select & admin queue
+        self.user_id = TUTOR_A_ID
+        self.is_admin = False
+        self.is_tutor = True
+        self.active_role = "tutor"
+        tutor_sel = await self.local.post(
+            f"/api/requests/{REQUEST_ID}/select",
+            headers={"Authorization": "Bearer verified"},
+            json={"application_id": str(APP_A_ID)},
+        )
+        self.assertEqual(tutor_sel.status_code, 403)
+        tutor_admin_q = await self.local.get(
+            "/api/requests/admin/queue",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(tutor_admin_q.status_code, 403)
+
     async def test_select_uncertain_503_non_owner_404_and_released_contact_only_when_released(self):
         self.simulate_rpc_503 = True
         uncertain = await self.local.post(
@@ -302,16 +376,19 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(uncertain.status_code, 503)
 
-        # Non-owner gets 404
+        # Non-owner Learner gets 404 on read-only applications endpoint
         self.user_id = OTHER_USER_ID
+        self.is_admin = False
+        self.active_role = "learner"
         other_resp = await self.local.get(
             f"/api/requests/{REQUEST_ID}/applications",
             headers={"Authorization": "Bearer verified"},
         )
         self.assertEqual(other_resp.status_code, 404)
 
-        # Owner sees released_contact strictly when engagement has non-null contact_released_at and is not cancelled
+        # Owner Learner sees released_contact strictly when engagement has non-null contact_released_at and is not cancelled
         self.user_id = OWNER_ID
+        self.is_admin = False
         self.engagements.append(
             {
                 "id": str(ENGAGEMENT_ID),
@@ -328,7 +405,10 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(released.json()["engagement_id"], str(ENGAGEMENT_ID))
         self.assertIsNotNone(released.json()["released_contact"])
 
-        # Paused request blocks candidate selection with 409 Conflict
+        # Paused request blocks Admin candidate selection with 409 Conflict
+        self.user_id = ADMIN_ID
+        self.is_admin = True
+        self.simulate_rpc_503 = False
         self.applications[0]["status"] = "pending"
         self.request_row["recruitment_paused_at"] = "2026-12-01T00:00:00Z"
         self.request_row["recruitment_pause_reason"] = "Pre-start insurance dispute"

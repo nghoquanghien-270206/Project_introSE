@@ -91,3 +91,34 @@ class CandidateSelectionResult(BaseModel):
     status: Literal["selected"] = "selected"
     engagement_id: UUID | None = None
     released_contact: ReleasedEngagementContact | None = None
+
+
+class AdminTuitionQueueItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID
+    user_id: UUID
+    title: str
+    subject: str
+    grade: GradeLevel
+    learning_mode: LearningMode
+    schedule_type: ScheduleType
+    sessions_per_week: int = Field(ge=1, le=7)
+    session_minutes: int | None = None
+    budget: float
+    price_unit: PriceUnit
+    four_week_estimate_vnd: float | None = None
+    status: TuitionStatus
+    recruitment_paused_at: str | None = None
+    recruitment_pause_reason: str = ""
+    public_location: str
+    application_count: int = 0
+    pending_count: int = 0
+    has_active_selection: bool = False
+    created_at: str
+
+
+class AdminTuitionQueueListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminTuitionQueueItem]
