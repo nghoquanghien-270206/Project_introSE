@@ -1,5 +1,6 @@
 # Specification Quality Checklist: Managing, Fee Settlement & 30-Day Class Insurance
 
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 **Purpose**: Validate specification completeness and quality before proceeding to planning<br>
 **Created**: 2026-11-29<br>
 **Feature**: [spec.md](../spec.md)

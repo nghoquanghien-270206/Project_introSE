@@ -1,8 +1,9 @@
 # Quickstart & Validation Guide: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Date**: 2026-11-29<br>
-**Prerequisites**: Completed `specs/001-authentication` foundation and 7 baseline SQL migrations (`20261116090000`–`20261128090000`), plus the complete ordered migration chain listed in `src/supabase/migrations/README.md`; do not stop at Migration 8.
+**Prerequisites**: Completed `specs/001-authentication` foundation and the complete ordered migration chain listed in `src/supabase/migrations/README.md` (the Insurance extension is Migration 10); confirm the staging ledger separately.
 
 ---
 
@@ -43,7 +44,7 @@
 ### Scenario B — Backend Business Logic & Webhook Contract Suite
 - **Command**: `python -m unittest discover -s backend/tests -t backend -v` (the explicit top-level avoids collision with the legacy `backend/test_auth.py` shim).
 - **Verifies**:
-  - **Math & Rounding**: `200,000 × 2 × 2 × 4 = 3,200,000 ₫`; unequal fixed hourly slots summed per week × 4; `612,500 -> 613,000 ₫`; `100,499 -> 100,000 ₫`; `100,500 -> 101,000 ₫`.
+  - **Math & Rounding**: `400,000/session × 2 sessions/week × 4 = 3,200,000 ₫`; retained hourly/unequal-slot tests cover legacy records only; `612,500 -> 613,000 ₫`; `100,499 -> 100,000 ₫`; `100,500 -> 101,000 ₫`.
   - **Deadlines**: QR opened at `23:59` of 24h window gets full 15m; bank completion at `10:14` reconciled at `10:16` succeeds on time; `initial_payment_open_due_at` sweep does NOT cancel while a 15m QR session or pending lookup is active, and cancels + pauses (`recruitment_paused_at`) without auto-reopening once confirmed unpaid; early 15m QR expiry inside active 24h `continuation_due_at` keeps `awaiting_postpaid_fee` open; active `trial_dispute` ticket blocks `18-A4` forfeiture.
   - **Verified Payout Gate (`FR-018`)**: Both Postpaid plan commit (`POST /plans`) and `postpaid_deposit` QR generation (`POST /sessions`) without a `verified` `tutor_payout_accounts` row return `409`.
   - **Idempotency & Admin Exceptions**: Duplicate webhook (`provider_transaction_id`), duplicate `operation_id` across plans/continuation/tickets/supplements/decisions/manual payouts (`payout`, `deposit_refund`, `payment_exception`), concurrent Admin `reject`/`no_payout` conflict (`22-A3`), and standalone `payment_ledger` exception disposition (`18-A6`, `18-A10`) behave deterministically.
@@ -74,7 +75,7 @@
 
 ## 3. Historical Local Verification Record (2026-11-29)
 
-- **PGlite RLS + Migration 1–8 (`node --test supabase/tests/rls_x2_audit.test.mjs`)**: 9/9 passed (`fail: 0`).
+- **Historical PGlite RLS/migration test (`node --test supabase/tests/rls_x2_audit.test.mjs`)**: 9/9 passed (`fail: 0`).
 - **Backend FastAPI + Money + Webhooks + Arbitration Suite (`python -u -m unittest ... -v`)**: 29/29 passed (`OK`) using `PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`, and mocked Supabase HTTP transport (`MockTransport`). Live SePay webhook/reconciliation and Resend/SMTP delivery require separate staging credential and event checks; passing mocked tests does not prove a live send or transfer.
 - **Frontend Build & Type Check (`npm --prefix frontend run build`)**: Compiled cleanly (`exit code 0`), covering all new routes (`/bookings`, `/bookings/[engagementId]/schedule-report`, `/transactions`, `/transactions/[engagementId]`, `/transactions/[engagementId]/plans`, `/transactions/[engagementId]/pay`, `/transactions/[engagementId]/continue`, `/transactions/[engagementId]/insurance`, `/support/new`, `/support/tickets/[ticketId]`, `/admin`, `/admin/disputes/[caseId]`).
 - **Frontend Utility Unit Tests (`node --test frontend/scripts/test-insurance-ui.test.mjs`)**: 4/4 passed (`fail: 0`).
@@ -88,7 +89,7 @@ All commands below run from `src/` unless noted. No shared Supabase changes, rea
 | Task | Evidence and scope | Result |
 | --- | --- | --- |
 | T047 | Browser-mocked participant UI: all 12 route/role cases at 390/768/1024/1440px, plus 200% root text size on every case; loaded Bridge Sans; no horizontal overflow; 44px control bounds; computed reduced motion; keyboard selection; held-pending plan POST button dimensions; Admin denial redirect only | PASS |
-| T048 | Actual Migration 1–8 replay: selection/engagement, pause and consent reopen, selective reserve restoration; single submitted report and its weekdays visible in tutor_schedule_overview; duplicate X5 outbox key rejected. API MockTransport verifies both verified-account gates. Source audit traces notifications to the outbox and retry worker; no financial RPC is called by notification delivery | PASS within feature-owned contracts |
+| T048 | Historical local migration replay: selection/engagement, pause and consent reopen, selective reserve restoration; single submitted report and its weekdays visible in tutor_schedule_overview; duplicate X5 outbox key rejected. API MockTransport verifies both verified-account gates. Source audit traces notifications to the outbox and retry worker; no financial RPC is called by notification delivery | PASS within feature-owned contracts |
 | T049 | PGlite 9/9; backend 29/29; utility 4/4; Next production build/type check exit 0; extended Playwright exit 0 | PASS for runnable local suite |
 
 Correct backend discovery command: `python -m unittest discover -s backend/tests -t backend -v`. Without `-t backend`, the legacy `backend/test_auth.py` shim collides with the test module during discovery.

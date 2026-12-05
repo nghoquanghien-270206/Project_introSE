@@ -4,10 +4,10 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 
 # Tasks: Managing, Fee Settlement & 30-Day Class Insurance
 
-**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển<br>
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Input**: Design documents from `specs/004-bookings-insurance/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`)<br>
-**Branch**: `feat/managament-insurance-implement` (keep current branch; do not mix AI module scope)<br>
-**Prerequisites**: `specs/001-authentication` Auth/Header foundation and 7 baseline SQL migrations (`20261116090000`–`20261128090000`)
+**Branch**: `feat/management-insurance-implement` (keep current branch; do not mix AI module scope)<br>
+**Prerequisites**: `specs/001-authentication` Auth/Header foundation and the ordered SQL migration chain in `src/supabase/migrations/README.md`
 
 ## Format: `[ID] [P?] [Story?] Description with exact file path`
 
@@ -26,32 +26,32 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 
 ---
 
-## Phase 2: Foundational (Blocking Prerequisites — DB Migration 8, Shared Backend Core & Shared UI/Motion Shell)
+## Phase 2: Foundational (Blocking Prerequisites — DB Migration 10, Shared Backend Core & Shared UI/Motion Shell)
 
 **Purpose**: Establish database schema extensions, exact financial math, privilege boundaries, X5 email service, and shared UI/motion primitives required before any User Story (`US1`–`US6`).
 
-**⚠️ CRITICAL**: No User Story work begins until this phase completes and Migration 8 + unit/PGlite gates pass.
+**⚠️ CRITICAL**: No User Story work begins until this phase completes and Migration 10 + unit/PGlite gates pass.
 
-### Database Extension (Migration 8 — Preserves Migrations 1–7 Unchanged)
+### Database Extension (Migration 10 — Runs after Migrations 1–9)
 
-- [x] T003 Author additive Migration 8 `supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql` strictly after `20261128090000_harden_x2_rls_policies.sql`:
+- [x] T003 Author additive Migration 10 `supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql` strictly after Migration 9 (`20261129100000_tutor_workflow_helpers_gender_and_guard.sql`):
   - Alter `public.insurance_claims`: add `claim_kind` (`in_coverage`/`pre_start`), `start_date_source` (`tutor_declared`/`trial_report`/`admin_verified`/`none`), drop `NOT NULL` on `official_start_date` and `coverage_end_at`, replace `insurance_claims_coverage_after_start`, add `UNIQUE (engagement_id)`, and grant Admin User-JWT `UPDATE (status, official_start_date, coverage_end_at, sessions_taught, calculated_refund_vnd, start_date_source, updated_at)` blocked by trigger once `arbitration_decisions` exists (`FR-019`, `FR-020`, `FR-022`).
   - Add `CREATE UNIQUE INDEX schedule_reports_one_submitted_per_engagement ON public.schedule_reports (engagement_id) WHERE status = 'submitted'` (`17a-A6`, `FR-006`).
   - Add `public.payment_exception_dispositions` (`ledger_id UNIQUE`, `disposition`, `learner_consent_recorded`, `approved_refund_vnd`, `payout_account_id`, `status`, `transfer_reference UNIQUE`, `proof_storage_path`, `processed_by`, `completed_at`, `operation_id`, immutability & proof triggers, `X2-DB-05` Tutor Mode SELECT + Admin SELECT) (`18-A6`, `18-A10`, `FR-028`, `FR-029`).
   - Add `recruitment_paused_at` / `recruitment_pause_reason` on `public.tuition_requests` (checked by `select_tuition_candidate()` and `applications_insert` RLS), add `closed_by_assignment_id` on `public.class_applications` + update `record_tuition_application_result()` so post-assignment closure tracks the triggering assignment (`FR-013`, `22-A5`, `FR-031`).
   - Add nullable UUID `operation_id` (`commit_operation_id`/`continuation_operation_id` on `class_engagements`, `operation_id` on `payment_obligations`, `payment_sessions`, `support_tickets`, `arbitration_decisions`, `payouts`, `deposit_refunds`, `payment_exception_dispositions`) with unique partial indexes and updated column `GRANT`s (`21-A3`, `22-A3`, `22-A4`).
   - Create atomic `SECURITY DEFINER` RPCs (`SET search_path = ''`, `auth.uid()` caller/role/ownership validation, `FOR UPDATE` locking, explicit `REVOKE ALL` / `GRANT EXECUTE`, never disabling triggers for clients): `ensure_engagement_for_application`, `commit_engagement_plan`, `confirm_postpaid_continuation`, `submit_support_ticket`, `submit_insurance_claim`, `record_arbitration_decision` (locking `support_tickets` `FOR UPDATE` for ALL outcomes incl. `reject`/`no_payout` and handling `assigned -> cancelled` non-reopen termination), `review_deposit_refund`, `resolve_payment_exception`, `complete_manual_disbursement`, and `reopen_engagement_recruitment`.
-- [x] T004 Update `supabase/migrations/README.md` documenting Migration 8 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`) in the shared migration order (depends on T003)
+- [x] T004 Update `supabase/migrations/README.md` documenting Migration 10 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`) in the shared migration order (depends on T003)
 - [x] T005 Extend PGlite role-matrix test suite in `supabase/tests/rls_x2_audit.test.mjs` to replay all 8 migrations (via `@electric-sql/pglite` `NODE_PATH`) and verify: `insurance_claims` `pre_start` (`NULL` dates, `sessions_taught = 0`) vs `in_coverage` constraints, rejection of fabricated `pre_start` dates, `schedule_reports` duplicate `submitted` block (`17a-A6`), `recruitment_paused_at` blocking selection until reopen, `closed_by_assignment_id` selective reserve restoration (`22-A5`), `SECURITY DEFINER` caller/mode/ownership rejection, `UNIQUE(engagement_id)` claim lock, idempotent `operation_id` incl. `deposit_refunds`, concurrent `reject`/`no_payout`/`approve_*` `22-A3` lock, `payment_exception_dispositions` `X2-DB-05` RLS & completed proof immutability, and anti-double-payout triggers (`SC-001`, `SC-003`, `FR-019`) (depends on T003)
 
 ### Shared Backend Core
 
-- [x] T006 [P] Implement exact integer VND math & half-up `1,000 VND` rounding module (`calculate_monthly_tuition_vnd` incl. unequal fixed hourly `slot_durations_minutes` + `session_duration_minutes` average snapshot, `derive_tuition_per_session_vnd`, `round_final_vnd_to_thousand`, `calculate_brokerage_fee_vnd`, `calculate_insurance_refund_vnd`, `is_within_launch_window_ict`, `calculate_coverage_end_ict`) using `decimal.Decimal` and `ZoneInfo("Asia/Ho_Chi_Minh")` in `backend/services/money.py` (`FR-008`, `FR-009`, `FR-020`, `FR-021`, `SC-002`, `SC-004`)
+- [x] T006 [P] Implement exact integer VND math & half-up `1,000 VND` rounding module (`calculate_monthly_tuition_vnd` with PA4 per-session pricing and retained legacy hourly/slot-duration compatibility, `derive_tuition_per_session_vnd`, `round_final_vnd_to_thousand`, `calculate_brokerage_fee_vnd`, `calculate_insurance_refund_vnd`, `is_within_launch_window_ict`, `calculate_coverage_end_ict`) using `decimal.Decimal` and `ZoneInfo("Asia/Ho_Chi_Minh")` in `backend/services/money.py` (`FR-008`, `FR-009`, `FR-020`, `FR-021`, `SC-002`, `SC-004`)
 - [x] T007 [P] Implement User-JWT PostgREST/RPC client in `backend/services/supabase_client.py` and strictly isolated `service_role` privileged helper (`SUPABASE_SERVICE_ROLE_KEY`, used only by webhook, deadline/email workers, provider reconciliation lookup, and signed-URL generation) in `backend/services/privileged_supabase.py` (`FR-033`, `SC-001`)
 - [x] T008 [P] Extend `backend/dependencies/auth.py` with `VerifiedTutorAccount` (`is_tutor = true`, `active_role = 'tutor'`, verified status), `LearnerAccount` (`active_role = 'learner'`), and `AdminAccount` (`is_admin = true`) preserving `Cache-Control: private, no-store` and upstream `401`/`403` mapping (`FR-001`, `FR-027`, `FR-033`)
 - [x] T009 [P] Define Pydantic v2 request/response schemas (`ScheduleReportCreate`, `ReopenRecruitmentRequest`, `PlanCommitRequest`, `ContinuePostpaidRequest`, `OpenQrRequest`, `InsuranceEstimateQuery`, `InsuranceClaimSubmit`, `SupportTicketCreate`, `SupportTicketSupplementRequest`, `ArbitrationDecisionRequest`, `DepositRefundReviewRequest`, `PaymentExceptionResolveRequest`, `ManualPayoutCompleteRequest`) and `UTC+7` validators in `backend/schemas/insurance.py` aligned with `contracts/openapi.json`
 - [x] T010 Implement shared X5 transactional email service in `backend/services/notifications.py` inserting into `public.email_notifications` via `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`, supporting real `resend` / `smtp` adapters plus `disabled` log-only mode for dev/tests, and exposing idempotent retry (`attempt_count`, `last_error`) without re-running financial transitions (`FR-032`, `18-A13`, `22-A6`) (depends on T007, T009)
-- [x] T011 Write unit test suite for money rounding (`612,500 -> 613,000`, `100,499 -> 100,000`, `100,500 -> 101,000`, negative clamp), 4-week tuition formulas incl. unequal fixed hourly sessions, launch window `01/12/2026–01/02/2027` (`UTC+7`) boundary, and 30-day `23:59:59+07:00` coverage boundaries in `backend/tests/test_money_and_policy.py` (depends on T006)
+- [x] T011 Write unit test suite for money rounding (`612,500 -> 613,000`, `100,499 -> 100,000`, `100,500 -> 101,000`, negative clamp), 4-week tuition formulas for PA4 per-session pricing plus legacy hourly regression, launch window `01/12/2026–01/02/2027` (`UTC+7`) boundary, and 30-day `23:59:59+07:00` coverage boundaries in `backend/tests/test_money_and_policy.py` (depends on T006)
 
 ### Shared Frontend Shell, UI Primitives & Motion Foundation
 
@@ -61,7 +61,7 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 - [x] T015 [P] Build shared UI primitives once in `frontend/src/components/ui/`: `Button.tsx` (preserving resting width/height via `.submit-action` grid cell during `Đang gửi…`/`Đang lưu…`), `Badge.tsx` (`14 px` semantic variants), `Card.tsx`, `FormField.tsx`, `ErrorSummary.tsx`, `Stepper.tsx`, `Accordion.tsx`, and `ToastHost.tsx` (`FR-034`, `FR-036`, `FR-037`, `FR-038`)
 - [x] T016 Wire skip-link `<a className="skip" href="#main">`, `id="main" tabIndex={-1}`, and global `ToastProvider` / `ToastHost` into `frontend/src/app/layout.tsx` without duplicating header/footer/containers (`FR-034`, `FR-036`) (depends on T012, T015)
 
-**Checkpoint**: Migration 8 passes PGlite audit (`rls_x2_audit.test.mjs`), `test_money_and_policy.py` passes, and shared frontend shell builds cleanly (`npm run build`).
+**Checkpoint**: Migration 10 passes PGlite audit (`rls_x2_audit.test.mjs`), `test_money_and_policy.py` passes, and shared frontend shell builds cleanly (`npm run build`).
 
 ---
 
@@ -161,7 +161,7 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 
 ### Backend (`US5`)
 
-- [x] T041 [US5] Implement `backend/routers/admin_disputes.py` (`GET /api/admin/transactions`, unified `GET /api/admin/disputes`, `GET /api/admin/disputes/{ticket_id}`, `POST /api/admin/disputes/{ticket_id}/decisions`, `GET /api/admin/deposit-refunds/{deposit_refund_id}`, `POST /api/admin/deposit-refunds/{deposit_refund_id}/review`, `GET /api/admin/payment-exceptions/{ledger_id}`, `POST /api/admin/payment-exceptions/{ledger_id}/resolve`, `POST /api/admin/payouts/{payout_kind}/{payout_id}/complete` for `payout` | `deposit_refund` | `payment_exception`) invoking Migration 8 `SECURITY DEFINER` RPCs with `operation_id` and register router in `backend/main.py` (`FR-027`–`FR-032`) (depends on T003, T006, T007, T008, T009, T010)
+- [x] T041 [US5] Implement `backend/routers/admin_disputes.py` (`GET /api/admin/transactions`, unified `GET /api/admin/disputes`, `GET /api/admin/disputes/{ticket_id}`, `POST /api/admin/disputes/{ticket_id}/decisions`, `GET /api/admin/deposit-refunds/{deposit_refund_id}`, `POST /api/admin/deposit-refunds/{deposit_refund_id}/review`, `GET /api/admin/payment-exceptions/{ledger_id}`, `POST /api/admin/payment-exceptions/{ledger_id}/resolve`, `POST /api/admin/payouts/{payout_kind}/{payout_id}/complete` for `payout` | `deposit_refund` | `payment_exception`) invoking Migration 10 `SECURITY DEFINER` RPCs with `operation_id` and register router in `backend/main.py` (`FR-027`–`FR-032`) (depends on T003, T006, T007, T008, T009, T010)
 - [x] T042 [US5] Write Admin arbitration, exception & manual payout tests in `backend/tests/test_admin_disputes.py` covering: non-Admin `403`, `/api/admin/transactions` monitor pagination/filter, Prepaid declared start-date verification & Postpaid rescheduled trial verification, `19-A1` `100%` pre-start approval keeping `class_engagements.official_start_date` `NULL` & terminating `tuition_requests` cleanly when Learner declines reopening, `22-A1` clarification without rejecting photo-less insurance, `22-A2b` `0 ₫` `no_payout`, `22-A3` concurrent Admin conflict `409` across `approve_*`, `reject`, and `no_payout`, `22-A4` missing proof/reference completion rejection & `deposit_refunds` `operation_id` retry, `22-R2` forfeiture reversal & double-deposit-refund block, `22-A5` selective `closed_by_assignment_id` reopen blocked without Learner consent, and standalone `18-A6`/`18-A10` `payment_exception_dispositions` refund vs Learner-consented reinstatement (`FR-019`, `FR-027`–`FR-031`, `SC-003`, `SC-005`) (depends on T041)
 
 ### Frontend (`US5`)
@@ -198,7 +198,7 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 3. **User Story Phases (Phases 3–7)**: All depend on Phase 2 completion:
    - **US1 (`T017`–`T028`, P1 MVP)**: Core fee, SePay-reconciled payment QR, deposit, contact release, and deadline sweeps.
    - **US2 (`T029`–`T032`, P1)**: Schedule reporting (`UC-17a`) & `/bookings`; integrates with `US1` contact release (`contact_released_at`), `ReopenRecruitmentCard` (`T028`), and Learner ticket entries (`US4`). Backend `T029`–`T030` can run in parallel after Phase 2.
-   - **US3 (`T033`–`T035`, P2)**: 30-day insurance (`UC-19`); builds on `transactions.py` (`T019`) and `T003` Migration 8.
+   - **US3 (`T033`–`T035`, P2)**: 30-day insurance (`UC-19`); builds on `transactions.py` (`T019`) and `T003` Migration 10.
    - **US4 (`T036`–`T040`, P2)**: Typed support tickets & private evidence (`UC-21`); `/support/new` serves both Learners (`US2`) and Tutors (`US1`/`US3`).
    - **US5 (`T041`–`T044`, P2)**: Admin transaction monitor, dispute arbitration, standalone exception/deposit review, and manual payouts (`UC-22`); builds on `US3`/`US4` claim & exception models and reuses `PrivateEvidenceUploader` (`T038`).
 4. **Phase 8 (`US6` & Cross-Story QA — `T045`–`T049`, P3)**: `T045` runs after `T013`–`T014`; `T046`–`T049` run once `US1`–`US5` are complete.
@@ -213,7 +213,7 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 
 ### Suggested MVP Scope
 
-- Complete **Phase 1 + Phase 2 + Phase 3 (`US1`) + Phase 4 (`US2`)**: delivers the complete P1 end-to-end journey (candidate selection → fee plan / verified payout check / SePay-reconciled 15-minute payment QR → contact release → `UC-17a` schedule reporting → Postpaid trial continuation), fully backed by Migration 8, PGlite RLS tests, and FastAPI contract tests.
+- Complete **Phase 1 + Phase 2 + Phase 3 (`US1`) + Phase 4 (`US2`)**: delivers the complete P1 end-to-end journey (candidate selection → fee plan / verified payout check / SePay-reconciled 15-minute payment QR → contact release → `UC-17a` schedule reporting → Postpaid trial continuation), fully backed by Migration 10, PGlite RLS tests, and FastAPI contract tests.
 - Incrementally deliver **Phase 5 (`US3`) → Phase 6 (`US4`) → Phase 7 (`US5`) → Phase 8 (`US6` & Cross-Story QA)** to complete 30-day insurance, typed dispute tickets, Admin manual payout/exception arbitration, and full responsive/motion verification.
 
 ---

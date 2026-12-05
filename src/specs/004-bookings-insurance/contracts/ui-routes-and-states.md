@@ -1,6 +1,7 @@
 # Frontend UI Routes, Role Access, States & Motion Contract
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Date**: 2026-11-29
 
 ---

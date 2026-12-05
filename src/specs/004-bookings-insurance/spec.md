@@ -1,21 +1,21 @@
 # Feature Specification: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Target Feature Branch**: `feat/managament-insurance-implement` *(Specify executed on current repository branch without switching or creating `005-*`)*<br>
+**Target Feature Branch**: `feat/management-insurance-implement` *(Specify executed on current repository branch without switching or creating `005-*`)*<br>
 **Created**: 2026-11-29<br>
-**Status**: Clarified — Ready for Planning<br>
+**Status**: Implemented locally; live provider and staging end-to-end verification pending<br>
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền<br>
-**Input**: Recreate the TutorBridge PA4 Managing & Insurance specification (`UC-17a`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, `insurance-specifications.md`, `pa4_insurance_schema_proposal.md`, `x1_shared_database_schema.md`, `x2_rls_access_control_audit.md`, `shared-ui-ux-guidelines.md`, `use_case_model.md`, `vision_document.md`, HTML prototypes, and the deployed 7-migration chain in `src/supabase/migrations/`.
+**Input**: TutorBridge PA4 Managing & Insurance requirements (`UC-17a`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, the linked requirements and design documents, HTML prototypes, and the ordered migration chain in `src/supabase/migrations/README.md`.
 
 ---
 
 ## Reference Sources & Verification Summary
 
 All listed reference artifacts were verified in the workspace prior to drafting this specification:
-- **Governance & Requirements**: [constitution.md](../../.specify/memory/constitution.md), [vision_document.md](../../../../docs/requirements/vision_document.md) (§5.1.3–5.1.7, §5.2.2), [use_case_model.md](../../../../docs/analysis-and-design/use_case_model.md) (§3, §5.4).
-- **Feature & Schema Specifications**: [insurance-specifications.md](../../../../docs/analysis-and-design/insurance-specifications.md), [pa4_insurance_schema_proposal.md](../../../../docs/analysis-and-design/pa4_insurance_schema_proposal.md), [x1_shared_database_schema.md](../../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md), [x2_rls_access_control_audit.md](../../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md), [tuition_request_search_specifications.md](../../../../docs/analysis-and-design/tuition_request_search_specifications.md) (UC-16 handoff), [tutor-profile-academic-verification-and-schedule-specifications.md](../../../../docs/analysis-and-design/tutor-profile-academic-verification-and-schedule-specifications.md) (UC-11 handoff).
-- **UI/UX & Prototypes**: [shared-ui-ux-guidelines.md](../../../../docs/analysis-and-design/shared-ui-ux-guidelines.md), [shared-ui/README.md](../../../../docs/analysis-and-design/shared-ui/README.md), [prototype-shared-ui-ux.html](../../../../docs/analysis-and-design/prototype-shared-ui-ux.html) (with `shared-ui/shared.css` and `shared-ui/shared.js`), [prototype-schedule-report.html](../../../../docs/analysis-and-design/prototype-schedule-report.html), [prototype-insurance.html](../../../../docs/analysis-and-design/prototype-insurance.html).
-- **Deployed Migrations (7 files, UTC ascending)**: `20261116090000` through `20261128090000` in `src/supabase/migrations/`. Note: `src/specs/005-database-foundation/spec.md` referenced in `pa4_insurance_schema_proposal.md` does not exist on `main`; it has been superseded by the deployed X1/X2 migrations. Existing Managing & Insurance code folders (`src/frontend/src/app/bookings/`, `src/frontend/src/components/bookings/`, `src/backend/services/`) currently contain `.gitkeep` placeholders only; `src/frontend/src/components/navigation/navigation.ts` already defines the shared `/bookings`, `/transactions`, and `/admin` routes.
+- **Governance & Requirements**: [constitution.md](../../.specify/memory/constitution.md), [vision_document.md](../../../docs/requirements/vision_document.md) (§5.1.3–5.1.7, §5.2.2), [use_case_model.md](../../../docs/analysis-and-design/use_case_model.md) (§3, §5.4).
+- **Feature & Schema Specifications**: [insurance-specifications.md](../../../docs/analysis-and-design/insurance-specifications.md), [pa4_insurance_schema_proposal.md](../../../docs/analysis-and-design/pa4_insurance_schema_proposal.md), [x1_shared_database_schema.md](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md), [x2_rls_access_control_audit.md](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md), [tuition_request_search_specifications.md](../../../docs/analysis-and-design/tuition_request_search_specifications.md) (UC-16 handoff), [tutor-profile-academic-verification-and-schedule-specifications.md](../../../docs/analysis-and-design/tutor-profile-academic-verification-and-schedule-specifications.md) (UC-11 handoff).
+- **UI/UX & Prototypes**: [shared-ui-ux-guidelines.md](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md), [shared-ui/README.md](../../../docs/analysis-and-design/shared-ui/README.md), [prototype-shared-ui-ux.html](../../../docs/analysis-and-design/prototype-shared-ui-ux.html) (with `shared-ui/shared.css` and `shared-ui/shared.js`), [prototype-schedule-report.html](../../../docs/analysis-and-design/prototype-schedule-report.html), [prototype-insurance.html](../../../docs/analysis-and-design/prototype-insurance.html).
+- **Implementation baseline**: Read the current ordered migration list in `src/supabase/migrations/README.md`; the Insurance extension `20261129110000_extend_insurance_for_prestart_and_rpcs.sql` is Migration 10. Managing & Insurance routes, services, and tests now exist in `src/frontend/` and `src/backend/`; the local/mock verification history and remaining staging limits are recorded in [quickstart.md](quickstart.md). This does not assert that every hosted workflow has been verified.
 
 ---
 
@@ -44,7 +44,7 @@ Each payment QR session reconciled through SePay has a fixed **15-minute** windo
 **Preconditions**:
 - The Tutor is authenticated, verified (`is_tutor = true`, `verification_status = 'verified'`), and operating in `Tutor Mode` (`active_role = 'tutor'`).
 - The Learner selected this Tutor's application in UC-16 (`selected_at` recorded; reserve applications remain `Pending`).
-- The tuition request records the agreed amount and pricing unit (`hour` or `session`), `sessions_per_week`, and the agreed duration needed for fee calculation. Fixed schedules may have different slot durations; their exact durations are snapshotted for the quote.
+- The tuition request records the agreed tuition per session (`session`), `sessions_per_week`, and one uniform `session_duration_minutes`. Fixed schedule slots with unequal durations are rejected under the PA4 rule.
 - For Postpaid selection, the Tutor MUST already have at least one verified `tutor_payout_accounts` record (`verification_status = 'verified'`) as enforced in `FR-018`.
 
 **Main Flow (Prepaid & Postpaid Initial Payment + Post-Trial Continuation)**:
@@ -71,7 +71,7 @@ Each payment QR session reconciled through SePay has a fixed **15-minute** windo
 **Independent Test**: Can be tested independently by taking a selected application through Prepaid (30% pilot & 35% post-pilot) and Postpaid (100k deposit -> trial report -> 35% full fee) payment sessions, verifying contact locking before reconciliation, 15-minute expiry boundaries, delayed-reconciliation timeliness, exception handling, and idempotent webhook replay.
 
 **Acceptance Scenarios**:
-1. **Given** a Tutor selected on `02/12/2026` for a class priced at `200,000 VND/hour × 2 hours/session × 2 sessions/week`, **When** they open fee plans, **Then** the system displays monthly tuition `3,200,000 ₫`, Prepaid `30%` (`960,000 ₫`), Postpaid `35%` (`1,120,000 ₫`) with separate `100,000 ₫` deposit, and keeps Learner phone/address locked.
+1. **Given** a Tutor selected on `02/12/2026` for a class priced at `400,000 VND/session × 2 sessions/week`, with one uniform agreed session duration, **When** they open fee plans, **Then** the system displays a four-week tuition estimate of `3,200,000 ₫`, Prepaid `30%` (`960,000 ₫`), Postpaid `35%` (`1,120,000 ₫`) with separate `100,000 ₫` deposit, and keeps Learner phone/address locked.
 2. **Given** a Tutor opens a deposit or fee QR at `23:59` of their 24-hour opening window (`18:59` when deadline is `19:00`), **When** the QR is created, **Then** the session receives a full 15 minutes (`payment_due_at = qr_created_at + 15m`), and reopening the screen does not reset the timer.
 3. **Given** a QR session from `10:00` to `10:15` where the bank records full transfer completion at `10:14` and the webhook reconciles at `10:16`, **When** reconciliation completes, **Then** the payment is accepted as on-time, `bank_completed_at` and `payment_reconciled_at` are both shown distinctly in transaction details, and the match progresses normally.
 4. **Given** a verified `100,000 VND` Postpaid deposit received on `31/01/2027` (`UTC+7`) for a trial ending on `03/02/2027`, **When** the Tutor opens continuation after `01/02/2027`, **Then** the engagement preserves its grandfathered Postpaid `35%` plan.
@@ -146,7 +146,7 @@ When an assigned class stops early due to Learner-side reasons, a verified Tutor
    - Where an `official_start_date` has been declared or verified, displays the inclusive coverage end (`official_start_date + 30 calendar days` at `23:59`, `UTC+7`).
 2. The Tutor selects either that the class stopped before any lesson (`sessions_taught = 0`, pre-start branch `19-A1`) or enters/confirms the actual first-lesson date (when Prepaid or rescheduled), actual class stop date (`DD/MM/YYYY`), reason, and non-negative integer count of actual official lessons taught (`sessions_taught`).
 3. When lessons have been taught (`sessions_taught >= 1`), the system validates that both the stop date and current submission timestamp (`UTC+7`) fall on or before the coverage deadline (before `00:00` on `official_start_date + 31 calendar days`), and computes the preliminary estimate:
-   - Intermediate calculation: `raw_refund = fee_paid_vnd - (commission_rate * tuition_per_session_vnd * sessions_taught)` using exact decimal arithmetic. Convert an hourly price using the agreed duration; Admin verifies the actual taught-slot sum for unequal fixed slots.
+   - Intermediate calculation: `raw_refund = fee_paid_vnd - (commission_rate * tuition_per_session_vnd * sessions_taught)` using exact decimal arithmetic and the agreed tuition per session. New PA4 requests have one uniform session duration; unequal fixed slots are rejected.
    - Final rounding & clamping: Round `raw_refund` to the nearest `1,000 VND` (remainder `>= 500` rounds up, `< 500` rounds down), bounded within `[0, fee_paid_vnd]`. (E.g., `700,000 - (0.35 * 250,000 * 1) = 612,500` → **`613,000 ₫`**).
 4. The system labels the figure **Ước tính hoàn phí · Chưa được duyệt** alongside the formula and verified payout account summary. Selecting **Gửi yêu cầu hoàn phí** transitions into the prelinked `UC-21` ticket flow with category `insurance`.
 
@@ -312,7 +312,7 @@ Every screen in Managing & Insurance (**Lịch học / Thông báo lịch học*
 
 #### Fee Policy, SePay Settlement & Contact Release (`UC-18` & `UC-16` / `UC-17b` / `UC-17c`)
 
-- **FR-008**: System MUST compute 4-week monthly tuition in `bigint` VND as `price_per_session * sessions_per_week * 4` (for `session` unit), `price_per_hour * (session_duration_minutes / 60) * sessions_per_week * 4` (for equal `hour` unit), or `price_per_hour * total_scheduled_hours_per_week * 4` (for unequal fixed sessions), and compute brokerage fees using exact decimal rate multiplication with final half-up rounding to `1,000 VND` (`>= 500` rounds up, `< 500` rounds down).
+- **FR-008**: For new PA4 requests, system MUST accept tuition per session with one uniform session duration, reject unequal fixed schedule slot durations, and compute the four-week tuition estimate in `bigint` VND as `tuition_per_session_vnd * sessions_per_week * 4`. Compute brokerage fees using exact decimal rate multiplication with final half-up rounding to `1,000 VND` (`>= 500` rounds up, `< 500` rounds down). Historical `hour` records are handled only as legacy compatibility, as documented in [research.md](research.md).
 - **FR-009**: System MUST enforce dated fee-plan eligibility in `Asia/Ho_Chi_Minh` (`UTC+7`):
   - From `2026-12-01 00:00:00+07:00` inclusive to `2027-02-01 00:00:00+07:00` exclusive: offer **Prepaid 30%** (`0.3000`) and **Postpaid 35%** (`0.3500`) with a separate `100,000 VND` deposit (`postpaid_deposit`).
   - From `2027-02-01 00:00:00+07:00` onward: new commitments offer **Prepaid 35%** (`0.3500`) only.

@@ -1,6 +1,6 @@
 # SpecKit: Managing, Schedule Reporting, Payments, Insurance and Support
 
-**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 **Scope:** UC-17a/b/c, UC-18, UC-19, UC-21 and UC-22, including the UC-11/UC-16 handoffs. AI search/CV, direct chat and ratings belong to separate feature work.
 
 ## Source documents

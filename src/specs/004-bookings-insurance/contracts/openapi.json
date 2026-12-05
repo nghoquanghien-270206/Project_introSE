@@ -24,6 +24,15 @@
           "existing_id": { "type": "string", "format": "uuid" }
         }
       },
+      "WeeklySlot": {
+        "type": "object",
+        "required": ["weekday", "start_time", "end_time"],
+        "properties": {
+          "weekday": { "type": "string", "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+          "start_time": { "type": "string", "format": "time", "description": "24-hour local clock time on a 15-minute boundary" },
+          "end_time": { "type": "string", "format": "time", "description": "After start_time and on a 15-minute boundary" }
+        }
+      },
       "ScheduleReportCreate": {
         "type": "object",
         "required": ["operation_id"],
@@ -36,6 +45,7 @@
               "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
             }
           },
+          "weekly_slots": { "type": "array", "items": { "$ref": "#/components/schemas/WeeklySlot" }, "description": "Required for flexible classes; one agreed time range for each weekly session" },
           "first_trial_start_at": { "type": "string", "format": "date-time" },
           "first_trial_end_at": { "type": "string", "format": "date-time" }
         }
@@ -199,7 +209,7 @@
         "responses": { "200": { "description": "Context loaded" }, "401": { "description": "Unauthorized" }, "403": { "description": "Wrong mode or not owner" } }
       },
       "post": {
-        "summary": "UC-17a: Submit initial weekly weekdays and/or postpaid first-trial timestamps",
+        "summary": "UC-17a: Submit initial weekly weekdays and time ranges for flexible classes and/or postpaid first-trial timestamps",
         "security": [{ "BearerAuth": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ScheduleReportCreate" } } } },
         "responses": { "201": { "description": "Schedule report saved" }, "409": { "description": "Already reported or cancelled (17a-A6)" }, "422": { "description": "Validation error" } }
@@ -264,7 +274,7 @@
     },
     "/api/payments/{engagement_id}/sessions": {
       "post": {
-        "summary": "UC-18: Open or retrieve active 15-minute VietQR session without resetting expiry (re-verifies FR-018 verified payout account before opening postpaid_deposit QR)",
+        "summary": "UC-18: Open or retrieve active 15-minute payment QR session without resetting expiry (re-verifies FR-018 verified payout account before opening postpaid_deposit QR)",
         "security": [{ "BearerAuth": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpenQrRequest" } } } },
         "responses": { "200": { "description": "QR session payload and payment_due_at" }, "409": { "description": "Opening deadline expired, unverified payout account (FR-018), or obligation settled" } }
@@ -340,7 +350,7 @@
     },
     "/api/admin/transactions": {
       "get": {
-        "summary": "UC-22 Admin Monitor: Paginated view of fee obligations, VietQR sessions, payment ledger settlements, exceptions, and deposit refunds for /admin?view=transactions",
+        "summary": "UC-22 Admin Monitor: Paginated view of fee obligations, payment QR sessions, payment ledger settlements, exceptions, and deposit refunds for /admin?view=transactions",
         "security": [{ "BearerAuth": [] }],
         "parameters": [
           { "name": "kind", "in": "query", "schema": { "type": "string", "enum": ["all", "prepaid_fee", "postpaid_deposit", "postpaid_fee", "deposit_refund", "exception"] } },
