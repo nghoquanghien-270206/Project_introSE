@@ -409,9 +409,10 @@ function CandidateQueueBody({
                               applicant.proposed_rate,
                               applicant.proposed_rate_unit,
                             )}`
-                          : `Đồng ý mức lớp (${
-                              queue.request_price_unit === "session" ? "₫/buổi" : "₫/giờ"
-                            })`}
+                          : `Đồng ý mức học phí của lớp (${formatTuitionRate(
+                              queue.request_budget,
+                              queue.request_price_unit,
+                            )})`}
                       </span>
                     </div>
                     {applicant.note && (

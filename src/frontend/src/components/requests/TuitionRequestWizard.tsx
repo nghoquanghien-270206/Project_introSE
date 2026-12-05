@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
+import { TimePicker24h } from "@/components/requests/TimePicker24h";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
 import { useWizardLeaveGuard } from "@/lib/tuition/useWizardLeaveGuard";
@@ -857,15 +858,11 @@ function WizardBody() {
                           <label htmlFor={`start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                             Bắt đầu · {day.label}
                           </label>
-                          <input
+                          <TimePicker24h
                             id={`start-${day.value}`}
-                            type="text"
-                            inputMode="numeric"
-                            placeholder="HH:mm"
                             disabled={!checked}
                             value={slot?.start_time ?? "18:30"}
-                            onChange={(e) => updateSlotTime(day.value, "start_time", e.target.value)}
-                            className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                            onChange={(next) => updateSlotTime(day.value, "start_time", next)}
                           />
                         </div>
                         <div>
@@ -877,15 +874,11 @@ function WizardBody() {
                               </span>
                             )}
                           </label>
-                          <input
+                          <TimePicker24h
                             id={`end-${day.value}`}
-                            type="text"
-                            inputMode="numeric"
-                            placeholder="HH:mm"
                             disabled={!checked}
                             value={slot?.end_time ?? addMinutesToHhmm("18:30", expectedDur || 90)}
-                            onChange={(e) => updateSlotTime(day.value, "end_time", e.target.value)}
-                            className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                            onChange={(next) => updateSlotTime(day.value, "end_time", next)}
                           />
                         </div>
                       </div>
@@ -939,28 +932,24 @@ function WizardBody() {
                             <label htmlFor={`flex-start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                               Từ
                             </label>
-                            <input
+                            <TimePicker24h
                               id={`flex-start-${day.value}`}
-                              type="text"
-                              inputMode="numeric"
                               disabled={!checked}
                               value={slot?.start_time ?? "18:00"}
-                              onChange={(e) => updateSlotTime(day.value, "start_time", e.target.value)}
-                              className="w-full min-h-[44px] px-2.5 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                              onChange={(next) => updateSlotTime(day.value, "start_time", next)}
+                              className="px-2.5"
                             />
                           </div>
                           <div>
                             <label htmlFor={`flex-end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
                               Đến
                             </label>
-                            <input
+                            <TimePicker24h
                               id={`flex-end-${day.value}`}
-                              type="text"
-                              inputMode="numeric"
                               disabled={!checked}
                               value={slot?.end_time ?? "21:00"}
-                              onChange={(e) => updateSlotTime(day.value, "end_time", e.target.value)}
-                              className="w-full min-h-[44px] px-2.5 rounded-lg border border-line bg-surface disabled:bg-soft text-sm"
+                              onChange={(next) => updateSlotTime(day.value, "end_time", next)}
+                              className="px-2.5"
                             />
                           </div>
                         </div>

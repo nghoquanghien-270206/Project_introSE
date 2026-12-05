@@ -316,7 +316,7 @@ function ApplicationsListBody() {
                     <strong className="text-ink">
                       {item.proposed_rate !== null && item.proposed_rate_unit
                         ? formatTuitionRate(item.proposed_rate, item.proposed_rate_unit)
-                        : `Theo mức lớp (${cls.price_unit === "session" ? "₫/buổi" : "₫/giờ"})`}
+                        : `Theo mức lớp (${formatTuitionRate(cls.budget, cls.price_unit)})`}
                     </strong>
                   </div>
                 </div>
@@ -356,7 +356,7 @@ function ApplicationsListBody() {
 
                 {["selected", "trial_scheduled", "assigned"].includes(item.status) && (
                   <div className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm space-y-3">
-                    {item.status === "selected" && <p>Người học đã chọn bạn. Việc chọn chưa xác nhận giao lớp hoặc thanh toán.</p>}
+                    {item.status === "selected" && <p>Quản trị viên đã chọn bạn cho lớp này. Việc chọn chưa xác nhận giao lớp hoặc thanh toán.</p>}
                     {handoffHref ? <>
                       <Link href={handoffHref} aria-describedby={handoffDescId} className="shared-button secondary">Xem kết nối lớp học</Link>
                       <p id={handoffDescId}>Mở trang để xem trạng thái và các bước khả dụng. Việc mở trang không thực hiện thanh toán hoặc thay đổi lịch học.</p>
