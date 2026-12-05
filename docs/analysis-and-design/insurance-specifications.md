@@ -553,17 +553,33 @@ These fresh local-fixture captures show the related screens at desktop (1,440 px
 
 ![Completed refund email — Mobile](../images/insurance/spec-clarification-22-e2-mobile.png)
 
-#### UC-22 → UC-09 — Severe-violation referral review
+#### UC-22 → UC-09.2 — Severe-violation referral form (before sending)
 
 [Open this scenario](prototype-insurance.html?case=22-A8)
 
+Requires a mandatory `10–1,000` character violation summary (`Tóm tắt căn cứ vi phạm`) and submits an Admin-only referral into **Hồ sơ đề xuất tạm ngưng · Xác minh gia sư** without suspending the Tutor.
+
 **Desktop**
 
-![Severe-violation referral review — Desktop](../images/insurance/spec-clarification-22-a8-desktop.png)
+![Severe-violation referral form — Desktop](../images/insurance/spec-clarification-22-a8-desktop.png)
 
 **Mobile**
 
-![Severe-violation referral review — Mobile](../images/insurance/spec-clarification-22-a8-mobile.png)
+![Severe-violation referral form — Mobile](../images/insurance/spec-clarification-22-a8-mobile.png)
+
+#### UC-22 → UC-09.2 — Persisted referral status & verification handoff (after sending)
+
+[Open this scenario](prototype-insurance.html?case=22-A8b)
+
+After sending, `YC-0142` persists the **Chờ xem xét tạm ngưng** status, sent summary, and timestamp while keeping the Tutor active until an Admin confirms suspension inside **Xác minh gia sư** via **Mở hồ sơ bên Xác minh gia sư**.
+
+**Desktop**
+
+![Persisted severe-violation referral status — Desktop](../images/insurance/spec-clarification-22-a8b-desktop.png)
+
+**Mobile**
+
+![Persisted severe-violation referral status — Mobile](../images/insurance/spec-clarification-22-a8b-mobile.png)
 
 Open [prototype-insurance.html](prototype-insurance.html) directly in a browser. Its Tutor entry is **Giao dịch** → transaction detail → **Bảo hiểm lớp học** → request → review → ticket. Admin decisions use **Tranh chấp và hoàn phí**. No server, npm installation or login account is needed for this documentation prototype; keep it beside the existing `shared-ui/` directory so the team's stylesheet and bundled fonts load.
 
@@ -574,7 +590,7 @@ The footer's **Công cụ xem prototype** selector opens each case below. A case
 - Uses the team's existing `shared-ui/shared.css` and local Bridge Sans regular/bold assets unchanged. The supplied standards and all 32 shared reference images were reviewed.
 - Uses the shared role-specific header, navigation, tokens, typography, controls, badges, alerts, dialogs, form widths and responsive behavior. Financial data and actions are withheld for unauthenticated or unauthorized fixtures.
 - Review before submission, attachment validation/preview, safe retry, distinct pending/unknown/failed/refunded states, and separate approval versus Admin-confirmed transfer completion are demonstrated.
-- The original catalog covers **107 cases and 214 PNGs** at desktop width 1,440 px and mobile width 390 px. Eight additional cases show email content and the UC-09 referral handoff; the affected captures above were refreshed from the revised HTML.
+- The original catalog covers **107 cases and 214 PNGs** at desktop width 1,440 px and mobile width 390 px. Nine additional cases show email content and the UC-09.2 referral handoff (before and after submission); the affected captures above and in the Admin/Claim catalog were refreshed from the revised HTML.
 - Coverage includes every named alternative in UC-18/19/21/22, their basic flows and common access/loading/error states. This is a finite inventory, not every possible combination of user, browser and service timing.
 - Automated checks passed for interaction flows, font loading, missing images, JavaScript errors, horizontal overflow at the captured widths, representative 768/1,024 px layouts and 200% text enlargement of the insurance detail.
 - Production identity, receipt timestamps, ownership, idempotency, durable storage and outbound payments require backend enforcement. This static prototype does not claim those integrations are implemented.
