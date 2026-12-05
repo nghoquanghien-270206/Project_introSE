@@ -1,4 +1,5 @@
 from uuid import UUID
+import logging
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -27,6 +28,11 @@ from services.tuition_requests import (
     publish_tuition_request,
 )
 from services.tuition_validation import TuitionValidationError
+from services.class_match_notifications import notify_matching_tutors
+from services.notifications import enqueue_notification
+from services.supabase_client import user_rest_get
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
@@ -39,7 +45,12 @@ async def create_tuition_request(
 ) -> OwnedTuitionRequest:
     client: httpx.AsyncClient = request.app.state.supabase
     try:
-        return await publish_tuition_request(client, auth, payload)
+        created = await publish_tuition_request(client, auth, payload)
+        try:
+            await notify_matching_tutors(request, created.model_dump(mode="json"))
+        except Exception:  # noqa: BLE001 - email never invalidates a published class
+            logger.exception("Class-match alert failed for tuition request %s", created.id)
+        return created
     except TuitionValidationError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -94,4 +105,16 @@ async def select_tuition_candidate_route(
     auth: LearnerAccount,
 ) -> CandidateSelectionResult:
     client: httpx.AsyncClient = request.app.state.supabase
-    return await select_candidate_for_request(client, auth, request_id, payload.application_id)
+    result = await select_candidate_for_request(client, auth, request_id, payload.application_id)
+    try:
+        applications = await user_rest_get(request, auth.access_token, "class_applications",
+            {"id": f"eq.{payload.application_id}", "select": "tutor_id", "limit": "1"})
+        if applications:
+            tutor_id = applications[0]["tutor_id"]
+            await enqueue_notification(request, source_event_type="candidate_selected",
+                source_event_id=payload.application_id, recipient_id=tutor_id,
+                recipient_email=f"tutor-{tutor_id}@tutorbridge.local", template_key="candidate_selected",
+                deliver_now=False)
+    except Exception:  # noqa: BLE001 - mail cannot undo a selected application
+        logger.exception("Candidate selected but email enqueue failed for %s", payload.application_id)
+    return result
