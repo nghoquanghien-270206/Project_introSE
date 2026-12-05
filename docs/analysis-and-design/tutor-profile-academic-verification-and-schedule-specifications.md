@@ -381,36 +381,49 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 **Actors** Authorized Administrator. The affected Tutor receives the recorded status in UC-08 and an email notification via the Email Service.
 
-**Description** This extension of UC-09 lets an Administrator suspend an active Verified Tutor or reinstate a currently suspended Tutor from the Admin verification area (`/admin`). It also receives serious-violation referrals escalated from `UC-22`; however, a dispute ticket or referral from `UC-22` does not automatically suspend the Tutor until an authorized Administrator reviews and confirms the suspension decision in `UC-09.2`. Suspending a Tutor immediately removes public profile visibility, revokes active Tutor Mode eligibility, blocks teaching profile edits (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions until reinstated or re-verified.
+**Description** This extension of UC-09 lets an Administrator suspend an active Verified Tutor or reinstate a currently suspended Tutor from the Admin verification area (`/admin`). It also includes a dedicated **Hồ sơ đề xuất tạm ngưng** referral queue receiving serious-violation referrals escalated from `UC-22`; however, a dispute ticket or referral from `UC-22` does not automatically suspend the Tutor until an authorized Administrator reviews the referral and explicitly confirms the suspension decision in `UC-09.2` (or closes the referral with **Không tạm ngưng** while preserving Verified status). Suspending a Tutor immediately removes public profile visibility, revokes active Tutor Mode eligibility, blocks teaching profile edits (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions until reinstated or re-verified.
 
-**Preconditions** The Administrator meets UC-09 access requirements and opens a Verified Tutor (`verified`) or currently Suspended Tutor (`suspended`) record in **Xác minh gia sư** (including cases referred for serious-violation review from `UC-22`).
+**Preconditions** The Administrator meets UC-09 access requirements and opens either a Verified Tutor (`verified`) or currently Suspended Tutor (`suspended`) record, or an Admin-only **Hồ sơ đề xuất tạm ngưng** referral item from `UC-22`, inside **Xác minh gia sư**.
 
 **Basic flow**
 
-1. From a Verified Tutor's detail view in **Xác minh gia sư**, the Administrator selects **Tạm ngưng gia sư**. TutorBridge opens a suspension dialog with a mandatory **Lý do tạm ngưng** field and explains the immediate effects (hiding the public profile, revoking Tutor Mode / blocking new class applications, and notifying the Tutor by email).
-2. The Administrator enters the suspension reason and selects **Xác nhận tạm ngưng**. TutorBridge rechecks Administrator permissions and the current Tutor profile state/version, atomically records status `suspended` (**Tạm ngưng**), the suspension reason, acting Administrator, and decision timestamp (`UTC+7`), hides the Tutor from public discovery (`UC-12`, `UC-13`, `UC-24`), revokes Tutor Mode eligibility (`is_tutor = false` and switches active mode to Learner), blocks teaching-profile mutations (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions.
-3. TutorBridge displays the saved **Tạm ngưng** status and audit details, updates UC-08 to show the suspension status and reason, and sends a suspension notification email via the Email Service.
+1. From a Verified Tutor's detail view in **Xác minh gia sư** (opened directly from the Tutor list or via **Xem đề xuất** in **Hồ sơ đề xuất tạm ngưng**), the Administrator selects **Tạm ngưng gia sư**. TutorBridge opens a suspension dialog with a mandatory **Lý do tạm ngưng** field and explains the immediate effects (hiding the public profile, revoking Tutor Mode / blocking new class applications, and notifying the Tutor via their confirmed account email address).
+2. The Administrator enters the suspension reason and selects **Xác nhận tạm ngưng**. TutorBridge rechecks Administrator permissions and the current Tutor profile state/version, atomically records status `suspended` (**Tạm ngưng**), the suspension reason, acting Administrator, and decision timestamp (`UTC+7`), closes any matching pending **Hồ sơ đề xuất tạm ngưng** referral as **Đã tạm ngưng**, hides the Tutor from public discovery (`UC-12`, `UC-13`, `UC-24`), revokes Tutor Mode eligibility (`is_tutor = false` and switches active mode to Learner), blocks teaching-profile mutations (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions.
+3. TutorBridge displays the saved **Tạm ngưng** status and audit details, updates UC-08 to show the suspension status and reason, and sends a suspension notification email to the Tutor's confirmed account email address via the Email Service without attaching CCCD or private documents.
 
 **Alternative flows**
 
-- **1a · Administrator cancels.** TutorBridge closes the suspension or reinstatement dialog without changing the Tutor's status.
-- **1b · Administrator reinstates a suspended Tutor.** From a **Tạm ngưng** Tutor's detail view, the Administrator selects **Gỡ tạm ngưng**. TutorBridge opens a reinstatement confirmation dialog with an optional **Ghi chú khôi phục** field explaining that the Tutor's last approved teaching profile will become publicly visible again and Tutor Mode eligibility will be restored. Upon confirmation (**Xác nhận gỡ tạm ngưng**), TutorBridge rechecks permissions and current state/version, atomically records `verified` (**Đã xác minh**), reviewer, timestamp (`UTC+7`), and optional note, restores public visibility and Tutor Mode eligibility, updates UC-08, and sends a reinstatement notification email via the Email Service. *(Re-application via UC-07 and re-approval via UC-09 also remains a valid path when updated credentials are required.)*
+- **1a · Administrator cancels.** TutorBridge closes the suspension, dismissal, or reinstatement dialog without changing the Tutor's status or closing a pending referral.
+- **1b · Administrator reinstates a suspended Tutor.** From a **Tạm ngưng** Tutor's detail view, the Administrator selects **Gỡ tạm ngưng**. TutorBridge opens a reinstatement confirmation dialog with an optional **Ghi chú khôi phục** field explaining that the Tutor's last approved teaching profile will become publicly visible again and Tutor Mode eligibility will be restored. Upon confirmation (**Xác nhận gỡ tạm ngưng**), TutorBridge rechecks permissions and current state/version, atomically records `verified` (**Đã xác minh**), reviewer, timestamp (`UTC+7`), and optional internal note, restores public visibility and Tutor Mode eligibility, updates UC-08, and sends a reinstatement notification email via the Email Service (without exposing internal notes or attaching private credentials). *(Re-application via UC-07 and re-approval via UC-09 also remains a valid path when updated credentials are required.)*
+- **1c · Administrator reviews a serious-violation referral from UC-22 (`Hồ sơ đề xuất tạm ngưng`).** From **Hồ sơ đề xuất tạm ngưng** in **Xác minh gia sư**, the Administrator opens **Xem đề xuất** to inspect the dispute source reference (`UC-22`), violation summary, and current Tutor profile without triggering any automatic suspension. The Administrator chooses either **Tạm ngưng gia sư** (continuing Basic Flow Steps 1–3) or **Không tạm ngưng**, optionally entering an internal **Ghi chú xử lý (tùy chọn)** and confirming (**Xác nhận không tạm ngưng**). Dismissing the referral closes it as **Không tạm ngưng**, keeps the Tutor **Đã xác minh** with public visibility intact, and sends no penalty email.
 - **2a · Suspension reason is blank.** TutorBridge displays an inline error beneath **Lý do tạm ngưng** and keeps the dialog open for correction.
 - **2b · Permission changes, state conflict, saving fails, or result is unknown.** The RBAC denial, optimistic-concurrency conflict check, retry handling, and uncertain-outcome reconciliation rules from UC-09 (`1b`, `1c`, `3b`, `3c`, `3d`) apply without recording an inconsistent transition.
 - **3a · Email notification delayed or failed.** The recorded **Tạm ngưng** or **Đã xác minh** status and reason remain saved and visible to the Tutor in UC-08; email delivery failure does not roll back the state change.
 
 **Postconditions**
 
-- **Success** Suspending hides the Tutor's public profile, revokes Tutor Mode access, blocks new class applications and pending-revision approvals, records the reason and audit details, and notifies the Tutor in UC-08 and by email. Reinstating restores **Đã xác minh** status, public visibility of the last approved teaching profile, and Tutor Mode eligibility, with audit details and email notification.
+- **Success** Suspending hides the Tutor's public profile, revokes Tutor Mode access, blocks new class applications and pending-revision approvals, records the reason and audit details, updates any linked **Hồ sơ đề xuất tạm ngưng** record, and notifies the Tutor in UC-08 and by confirmed account email. Dismissing a referral closes it as **Không tạm ngưng** while keeping the Tutor **Đã xác minh**. Reinstating restores **Đã xác minh** status, public visibility of the last approved teaching profile, and Tutor Mode eligibility, with audit details and confirmed-email notification.
 - **Failure** No status transition is recorded; TutorBridge retains the previous valid Tutor state.
 
 **Special requirements**
 
-- Enforce server-side Administrator RBAC before any suspension or reinstatement lookup or mutation; non-admin users must never view or trigger suspension actions.
-- Require a non-empty **Lý do tạm ngưng** when suspending a Tutor; store suspension and reinstatement audit metadata (`actor`, `timestamp`, `reason` / optional `note`) and synchronize profile visibility and active-role eligibility atomically.
-- Exclude suspended Tutors from public Tutor directory/detail views (`UC-12`, `UC-13`), AI Tutor search results (`UC-24`), Tutor Mode operations (`UC-10`, `UC-25`), and new class applications (`UC-15`), while never exposing internal suspension notes to public Learners. A serious-violation referral from `UC-22` requires an explicit Administrator decision in `UC-09.2` and never suspends a Tutor automatically.
+- Enforce server-side Administrator RBAC before any suspension, referral-queue, or reinstatement lookup or mutation; non-admin users and Learners must never view or trigger referral/suspension actions, and pending **Hồ sơ đề xuất tạm ngưng** items remain hidden from `UC-08` and public Learners prior to a confirmed suspension decision.
+- Require a non-empty **Lý do tạm ngưng** when suspending a Tutor; store suspension, referral-decision, and reinstatement audit metadata (`actor`, `timestamp`, `reason` / optional internal `note`) and synchronize profile visibility and active-role eligibility atomically.
+- Exclude suspended Tutors from public Tutor directory/detail views (`UC-12`, `UC-13`), AI Tutor search results (`UC-24`), Tutor Mode operations (`UC-10`, `UC-25`), and new class applications (`UC-15`), while never exposing internal suspension/reinstatement notes or private documents to public Learners. A serious-violation referral from `UC-22` requires an explicit Administrator decision in `UC-09.2` and never suspends a Tutor automatically.
 
 **Prototype screens**
+
+![Admin verification queue displaying Hồ sơ đề xuất tạm ngưng alongside application queue, desktop 1440 px](../images/tutor-profile-and-schedule/uc09-2-referral-queue-desktop.png)
+
+![Admin verification queue displaying Hồ sơ đề xuất tạm ngưng on mobile, 390 px](../images/tutor-profile-and-schedule/uc09-2-referral-queue-mobile.png)
+
+![Serious-violation referral detail showing dispute reference and Tạm ngưng gia sư / Không tạm ngưng actions, desktop 1440 px](../images/tutor-profile-and-schedule/uc09-2-referral-detail-desktop.png)
+
+![Serious-violation referral detail on mobile, 390 px](../images/tutor-profile-and-schedule/uc09-2-referral-detail-mobile.png)
+
+![Confirmation dialog for closing a referral without suspending the Tutor (Không tạm ngưng), alternative flow 1c](../images/tutor-profile-and-schedule/uc09-2-referral-dismiss-dialog.png)
+
+![Closed referral recorded as Không tạm ngưng while preserving Đã xác minh status, alternative flow 1c](../images/tutor-profile-and-schedule/uc09-2-referral-dismissed-state.png)
 
 ![Verified tutor detail in Admin Portal with Tạm ngưng gia sư action, basic flow step 1](../images/tutor-profile-and-schedule/uc09-2-suspend-action.png)
 
@@ -443,7 +456,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 - **1a · The profile cannot be loaded.** TutorBridge shows the error and offers **Thử lại**.
 - **1b · Session expires, or the account loses edit permission.** TutorBridge requests sign-in or denies access and stops further protected actions. Only a confirmed authorization rejection means the save made no change. If a save was already sent and its result is unknown, reconcile the saved result after valid access is restored before any explicit retry, following the shared uncertain-outcome rules; reauthentication does not automatically retry.
-- **1c · Tutor opens Tạo CV bằng AI.** Selecting the pre-wired **Tạo CV bằng AI** button on **Hồ sơ gia sư** hands off to the `UC-25` / `AI-02` integration point owned by the AI CV feature. In the local prototype, the button displays a Vietnamese integration-pending dialog without altering the saved profile or calling external AI services. This simulation does not demonstrate production AI integration.
+- **1c · Tutor opens Tạo CV bằng AI.** Selecting the **Tạo CV bằng AI** button on **Hồ sơ gia sư** navigates to the dedicated AI CV Generator workspace (`/tutor/ai-cv`, `UC-25` / `AI-02`) without altering the saved teaching profile. *(In the standalone local HTML prototype, the button opens a concise informational dialog explaining this handoff cleanly without calling Gemini.)*
 - **2a · Account identity is displayed.** Read the account display name from the shared account context. No Tutor form changes that name or the account avatar; do not supply an avatar-change button, upload, cropper or separate account editor in UC-10. Editing the name declared for CCCD verification through UC-07 changes only the application data.
 - **3a · A value is missing, invalid, or restricted.** TutorBridge shows a reason below the affected field and retains valid edits.
 - **3b · Tutor leaves with unsaved edits.** TutorBridge offers **Tiếp tục chỉnh sửa** or **Bỏ thay đổi**. Confirming discard returns to the saved profile.
@@ -504,33 +517,27 @@ Open `#/profile` and `#/profile/edit` in the Tutor HTML. Confirm that desired ho
 
 ![Tutor profile editor step 2 — optional gender, introduction, experience, methods and strengths without desired hourly tuition, desktop 1440 px](../images/tutor-profile-and-schedule/uc10-edit-profile-no-rate-desktop.png)
 
-### Earlier Tutor illustrations — historical, not the current UI contract
+### Synchronized UC-10 Walkthrough Captures
 
-The following images were captured before account/avatar editing and desired hourly tuition were removed from Tutor and before the **Tạo CV bằng AI** entry button was added. They are retained as historical assets only; any avatar-change action or desired hourly tuition visible in them is obsolete. Use the current HTML, screenshots above and rules above for implementation.
+All figures below reflect the current PA4 Tutor profile and revision workflow (without desired hourly tuition, with optional `Giới tính` editing and comparison, **Tạo CV bằng AI** on **Hồ sơ gia sư**, and **Lịch dạy** reached via the Tutor Mode header):
 
-**Prototype screens**
+![Edit subjects, levels, teaching formats and teaching areas in Step 1/3, basic flow step 2](../images/tutor-profile-and-schedule/uc10-edit-teaching-details.png)
 
-![Saved teaching profile with verified status and hourly rate, basic flow step 1](../images/tutor-profile-and-schedule/uc10-teaching-profile.png)
+![Updated teaching profile with saved confirmation after editing formats and areas, basic flow step 4](../images/tutor-profile-and-schedule/uc10-profile-saved.png)
 
-![Edit subjects, levels, formats and teaching areas, basic flow step 2](../images/tutor-profile-and-schedule/uc10-edit-teaching-details.png)
-
-![Edit hourly rate, introduction and teaching experience, basic flow step 3](../images/tutor-profile-and-schedule/uc10-edit-rate-experience.png)
-
-![Updated teaching profile and saved confirmation, basic flow step 4](../images/tutor-profile-and-schedule/uc10-profile-saved.png)
-
-![Invalid hourly rate is identified while other edits are retained, alternative flow 3a](../images/tutor-profile-and-schedule/uc10-profile-validation.png)
+![Validation error highlighting empty required teaching subjects while retaining other valid edits, alternative flow 3a](../images/tutor-profile-and-schedule/uc10-profile-validation.png)
 
 ![Confirm whether to continue editing or discard profile changes, alternative flow 3b](../images/tutor-profile-and-schedule/uc10-discard-profile-changes.png)
 
 ![Profile save failure preserves input and offers retry, alternative flow 3c](../images/tutor-profile-and-schedule/uc10-profile-save-error.png)
 
-![Administrator compares proposed profile changes with the approved version](../images/tutor-profile-and-schedule/uc10-update-admin-review.png)
+![Administrator compares proposed reviewed changes including optional gender against the published profile](../images/tutor-profile-and-schedule/uc10-update-admin-review.png)
 
-![Mixed save publishes the new rate while preserving the approved subject](../images/tutor-profile-and-schedule/uc10-mixed-save-pending.png)
+![Mixed save publishes updated teaching formats and areas immediately while keeping approved subjects and gender pending](../images/tutor-profile-and-schedule/uc10-mixed-save-pending.png)
 
 ![Tutor supplements new-subject evidence on the same pending revision](../images/tutor-profile-and-schedule/uc10-subject-evidence.png)
 
-![New subject appears after Admin approval, with the new rate retained](../images/tutor-profile-and-schedule/uc10-mixed-save-approved.png)
+![Newly approved subjects, optional gender and strengths appear after Admin approval while preserving updated formats and areas](../images/tutor-profile-and-schedule/uc10-mixed-save-approved.png)
 
 **Continue the same pending update — alternative flow 3d**
 
@@ -540,13 +547,13 @@ The following images were captured before account/avatar editing and desired hou
 
 ![Pending-update notice and retained subjects on mobile](../images/tutor-profile-and-schedule/uc10-continue-pending-mobile.png)
 
-![A later tuition-only save preserves the pending subject, strengths and previously submitted evidence](../images/tutor-profile-and-schedule/uc10-pending-preserved.png)
+![A later immediate-only teaching area save preserves the pending subject proposal, strengths and previously submitted evidence](../images/tutor-profile-and-schedule/uc10-pending-preserved.png)
 
 **Teaching information submitted with replacement credentials — UC-07 / UC-09 / UC-10**
 
-![Admin reviews the submitted teaching changes together with replacement credentials](../images/tutor-profile-and-schedule/uc10-credential-teaching-review.png)
+![Admin reviews submitted teaching changes together with replacement credentials](../images/tutor-profile-and-schedule/uc10-credential-teaching-review.png)
 
-![Approval publishes the teaching information submitted with credentials and keeps the latest tuition](../images/tutor-profile-and-schedule/uc10-credential-teaching-approved.png)
+![Approval publishes the teaching information and experience submitted with credentials while keeping latest immediate fields](../images/tutor-profile-and-schedule/uc10-credential-teaching-approved.png)
 
 **Mobile: approved credential and teaching update**
 
@@ -554,7 +561,7 @@ The following images were captured before account/avatar editing and desired hou
 
 **New profile without declared experience**
 
-![Approved new profile uses only the submitted information and shows no invented experience](../images/tutor-profile-and-schedule/uc10-no-experience-desktop.png)
+![Approved new profile displays only submitted fields and shows Chưa kê khai kinh nghiệm giảng dạy without hourly tuition](../images/tutor-profile-and-schedule/uc10-no-experience-desktop.png)
 
 **Mobile: experience not declared**
 
