@@ -148,7 +148,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Precondition:** The selected profile is public and administratively verified.
 
-**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`; `"Chưa cung cấp"` when absent, `"Không muốn chia sẻ"` for `prefer_not_to_say`), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing). Return to the originating list or candidate queue with its context. An eligible Learner may navigate to request creation (`/requests/new`) without submitting it automatically.
+**Basic flow:** Open a profile from search or the candidate queue (`profile_id` routing); display public biography, qualifications/verification badges, public gender (`approved_gender`; `"Chưa cung cấp"` when absent, `"Không muốn chia sẻ"` for `prefer_not_to_say`), subjects, exact supported levels, teaching area/format, and existing verified reviews (or honest `"Chưa có đánh giá xác thực"` when absent — with zero Tutor pricing). Return to the originating list or candidate queue with its context. Public profiles are read-only reference views and do not display a `Đăng yêu cầu học` button; request creation remains accessible independently from `/tutors`, the homepage, and navigation.
 
 **Alternative flows:** A missing, hidden or inactive profile produces a clear unavailable state with a route back. Loading and failure states must not present private records as public.
 
@@ -206,8 +206,7 @@ The shared shell remains complete: logo/home destination, Public/Learner/Tutor/A
 flowchart TD
     Search["Tutor Search: filters and results"] --> Profile["Public tutor details and review fallback"]
     Profile --> Search
-    Profile --> New["New tuition request"]
-    Requests["My Tuition Requests"] --> New
+    Requests["My Tuition Requests"] --> New["New tuition request"]
     New --> Schedule["Fixed schedule or flexible availability"]
     Schedule --> Review["Review details and tuition basis"]
     Review -->|Explicit publish| Requests
