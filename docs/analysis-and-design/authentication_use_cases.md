@@ -1,3 +1,4 @@
+<!-- File: authentication_use_cases.md (Canonical Use-Case Specification for Subsystem 1: Public Landing, Authentication & Account Management; filename retained from PA3 baseline for cross-reference continuity) -->
 # Public Landing Portal, Authentication and Account Use Cases
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
@@ -12,8 +13,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - One shared root layout owns the Header, outer content container and Footer. The sticky Header uses three groups, with the logo on the left, permitted area navigation in the center and identity controls on the right. Its baseline height is 76 px on desktop and 64 px in compact navigation. Containers include their 24 px desktop/tablet or 16 px mobile gutters within a maximum width of 1,200 px. Standard forms have a maximum width of 720 px.
 - The compact menu applies below 1,024 px and whenever desktop controls no longer fit. It exposes the same permitted actions, supports Escape, closes after navigation and restores focus when dismissed. Active links use their actual destination and `aria-current="page"`.
-- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in users see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger. Selected modes use `aria-pressed="true"`. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations.
-- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Each route independently checks its permissions.
+- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in Learners and Tutors see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger (selected modes use `aria-pressed="true"`). Administrators omit the dual-role switcher and see **Quản trị viên** and **Quản trị** (`/admin`) in the account menu instead of tutor onboarding links. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations for non-admin accounts.
+- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Administrators see **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Each route independently checks its permissions.
 - All page text and controls use the locally packaged **Bridge Sans** family, with its license and actual 400/700 weights. Shared tokens are `--paper: #fbf4e8`, `--surface: #ffffff`, `--ink: #1d2943`, `--muted: #46526a`, `--accent: #214aa5`, `--warning: #805400`, `--error: #8a242b`, `--line: #d4dbe8` and `--soft: #edf0f8`. The linked guidelines define the remaining semantic colors, radii and shadows. Required labels, statuses and step labels remain at least 14 px.
 - Customer-facing mode names are **Người học** and **Gia sư**. Technical values `learner` and `tutor` retain their meaning in API and database contracts. Forms use **Lưu**, **Hủy**, **Quay lại** and contextual submitting labels such as **Đang lưu…**. Show a recorded success only after confirmation and keep errors or follow-up instructions visible. Dates use `DD/MM/YYYY`, times use 24-hour `HH:mm`, and decision-relevant timestamps indicate UTC+7.
 - During session resolution, preserve identity-control space and withhold private content. Session expiry or an account change clears private drafts, selected files, temporary preview URLs and stale account state. Ignore late responses from a previous account.
@@ -36,8 +37,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 | --- | --- | --- | --- |
 | HOME-01 | Public Landing & Role-Based Entry | Visitor | Platform discovery, dual Hero CTAs, and authentication gateway |
 | AUTH-01 | Register | Visitor | Account creation and email OTP verification |
-| AUTH-02 | Sign in | Returning user, first-time Google user | Password and Google OAuth sign-in |
-| AUTH-03 | Sign out | Signed-in user | Session termination and cleanup |
+| AUTH-02 | Sign in | Returning user (Learner, Verified Tutor, Administrator), first-time Google user | Password and Google OAuth sign-in; Admin redirect to `/admin` |
+| AUTH-03 | Sign out | Signed-in user (Learner, Verified Tutor, Administrator) | Session termination and cleanup |
 | AUTH-04 | Recover password | Account owner with a password | Email-based password recovery and reset link |
 | AUTH-05 | Switch active mode | Verified tutor | Learner and Tutor modes on one account |
 | AUTH-06 | Manage account details | Signed-in user | Personal information, contact details and avatar |
@@ -116,7 +117,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-**Actors:** Returning user or first-time Google user, Google as an external identity provider.
+**Actors:** Returning user (Learner, Verified Tutor, or Administrator), first-time Google user, Google as an external identity provider.
 
 **Description:** Start a session with email and password or a Google account.
 
@@ -126,7 +127,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 1. The user selects the single **Đăng nhập** action in the shared Header or the contextual sign-in-required dialog, or opens the route directly. The sign-in page retains an allowed return destination where provided. The user enters email and password.
 2. The system submits and checks credentials and email verification.
-3. The system starts a session, restores an authorized mode and opens the permitted return destination or home page (see HOME-01). The Header updates its area navigation and identity controls after session resolution.
+3. The system starts a session, restores an authorized mode and opens the permitted return destination or the account's authorized default destination (home page `/` for Learners/Tutors, see HOME-01; or Admin Portal `/admin` for Administrators per branch 3c). The Header updates its area navigation and identity controls after session resolution.
 
 ### Alternative flows
 
@@ -138,7 +139,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - **1c · Google cancelled or failed.** Return to Sign In with feedback and allow another attempt.
 - **1d · Existing account needs confirmation.** Direct the user to verify ownership through an existing sign-in method before connecting identities. The identity-linking policy is a QH-03 design decision.
 - **3a · Previously active Tutor Mode is no longer allowed.** Continue in Learner Mode and display the current mode.
-- **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination. Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
+- **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination (`/` for Learners/Tutors or `/admin` for Administrators). Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
+- **3c · Authenticated administrator (`«extend»` Redirect to Admin Portal).** When an account with `is_admin = true` signs in with email and password without an explicit `next` return path (or opens `/sign-in` or `/register` while already authenticated without `next`), the system routes directly to the dedicated Admin Portal (`/admin`). The Header renders Admin area navigation (**Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**), omits the Learner/Tutor mode switcher, and provides **Quản trị** (`/admin`) in the account menu. Unauthenticated or non-admin requests to `/admin` or `/admin/*` are redirected to `/` (`307`) by middleware and withheld client-side.
 
 **Postconditions:** On success, an authenticated session exists for one account. Failed attempts leave the visitor signed out.
 
@@ -152,7 +154,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-**Actors:** Signed-in user.
+**Actors:** Signed-in user (Learner, Verified Tutor, or Administrator).
 
 **Description:** End the current session and return to the public application.
 
@@ -277,9 +279,9 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 - Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with the Shared UI/UX Guidelines.
-- Synced `HOME-01`, `AUTH-01`, `AUTH-02`, `AUTH-04`, and `AUTH-06` with PA4 production behavior: live-data 2-tab `HomeMarketplace` (no Trust Bar, no demo fixtures, no fake ratings, no tutor pricing), shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, and 10 MB avatar upload limit.
+- Synced `HOME-01`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, and `AUTH-06` with PA4 production behavior and `use_case_model.md`: live-data 2-tab `HomeMarketplace` (no Trust Bar, no demo fixtures, no fake ratings, no tutor pricing), `Administrator` actor and `/admin` redirect/guard on `AUTH-02`/`AUTH-03`, shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, and 10 MB avatar upload limit.
 - Removed all mock/demo privilege escalation code to enforce true role-based access control.
-- Confirmed module destinations with teammate owners: `/bookings`, `/requests`, `/classes`, `/tutors`, `/messages`, `/transactions`, `/tutor/profile`, `/verification-status`.
+- Confirmed module destinations with teammate owners: `/admin`, `/applications`, `/bookings`, `/requests`, `/classes`, `/tutors`, `/tutors/schedule`, `/messages`, `/transactions`, `/tutor/profile`, `/verification-status`.
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.
 - Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with bundled Bridge Sans typography and design tokens.
 - Validated TypeScript types (`npx tsc --noEmit`), Vitest suites (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and production build (`npm run build`) passing with zero errors.

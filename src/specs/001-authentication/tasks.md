@@ -156,5 +156,6 @@
 | **FR-013, FR-014**: Password Recovery & Anti-Enumeration | Full | T018, T022, T023, T028 | T018: PASS (Dev); full browser/cloud acceptance pending T028 |
 | **FR-015**: Safe Sign-Out | Full | T002, T026, T032 | UI & state cleanup: PASS (local); live token revocation pending T028 |
 | **FR-016**: Public Tutor Identity View (`public_tutor_identities`) | Full | T001, T005, T017 | PASS (Dev baseline evidence retained; exposes `id, display_name, avatar_url`) |
+| **FR-017**: Administrator Portal Redirect & `/admin/*` Guard | Full | T022, T027 | PASS (Implemented in `sign-in/page.tsx`, `middleware.ts`, `Header.tsx`, and `PrivateArea`) |
 | **SC-001 through SC-006**: Security & Access Criteria | Full | T004, T010-T017 | PASS (Unit tests & Dev RLS) |
 | **SC-007**: Reject Expired / Reused OTP & Recovery Tokens | Full | T018, T023 | T018: PASS (Dev 4/4 scenarios); T023: PASS (UI Build) |
