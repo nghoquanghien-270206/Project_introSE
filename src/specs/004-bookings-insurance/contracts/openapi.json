@@ -188,6 +188,33 @@
           "transfer_reference": { "type": "string", "minLength": 3, "maxLength": 120 },
           "proof_storage_path": { "type": "string", "minLength": 5 }
         }
+      },
+      "SuspensionReferralSummary": {
+        "type": "object",
+        "description": "Read-only summary of a UC-22 -> UC-09.2 suspension referral from sibling public.tutor_suspension_referrals deployed in Migration #16 (20261205180000_tutor_suspension_management.sql) (Admin-only).",
+        "required": ["id", "tutor_profile_id", "account_id", "source_ticket_id", "reason_summary", "status", "referred_at"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "tutor_profile_id": { "type": "string", "format": "uuid" },
+          "account_id": { "type": "string", "format": "uuid" },
+          "source_ticket_id": { "type": "string", "format": "uuid" },
+          "reason_summary": { "type": "string", "minLength": 10, "maxLength": 1000 },
+          "status": { "type": "string", "enum": ["pending", "suspended", "dismissed"] },
+          "referred_at": { "type": "string", "format": "date-time" },
+          "decided_at": { "type": ["string", "null"], "format": "date-time" },
+          "decision_note": { "type": ["string", "null"] },
+          "review_version": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "SuspensionReferralCreateRequest": {
+        "type": "object",
+        "description": "Sibling Tutor-module request contract consumed by UC-22 UI when calling POST /api/tutors/admin/suspension-referrals (owned by 002-tutor-profiles, Migration #16): returns flat TutorSuspensionReferralItem with 201 created (deduplicated: false), 200 pending repeat (deduplicated: true), 409 ALREADY_SUSPENDED / REFERRAL_ALREADY_DECIDED, or 422 REASON_SUMMARY_INVALID / INVALID_REFERRAL_TARGET.",
+        "required": ["source_ticket_id", "tutor_account_id", "reason_summary"],
+        "properties": {
+          "source_ticket_id": { "type": "string", "format": "uuid" },
+          "tutor_account_id": { "type": "string", "format": "uuid" },
+          "reason_summary": { "type": "string", "minLength": 10, "maxLength": 1000 }
+        }
       }
     }
   },
@@ -378,9 +405,30 @@
     },
     "/api/admin/disputes/{ticket_id}": {
       "get": {
-        "summary": "UC-22: Full Admin audit view for a support ticket (snapshots, deadlines, ledger timestamps, evidence signed URLs, payout destination)",
+        "summary": "UC-22: Full Admin audit view for a support ticket (snapshots, deadlines, ledger timestamps, evidence signed URLs, payout destination, and optional suspension_referral)",
+        "description": "Includes suspension_referral (null or SuspensionReferralSummary) sourced read-only from sibling public.tutor_suspension_referrals under Admin User-JWT RLS, deployed in Migration #16 (20261205180000_tutor_suspension_management.sql).",
         "security": [{ "BearerAuth": [] }],
-        "responses": { "200": { "description": "Admin dispute detail" }, "403": { "description": "Admin required" } }
+        "responses": {
+          "200": {
+            "description": "Admin dispute detail (includes nullable suspension_referral field using SuspensionReferralSummary schema)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suspension_referral": {
+                      "oneOf": [
+                        { "$ref": "#/components/schemas/SuspensionReferralSummary" },
+                        { "type": "null" }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "description": "Admin required" }
+        }
       }
     },
     "/api/admin/disputes/{ticket_id}/decisions": {

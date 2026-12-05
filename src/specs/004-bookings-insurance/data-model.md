@@ -156,3 +156,13 @@ stateDiagram-v2
     disputed --> assigned : Admin rejects / no_payout with continuation / consent reinstatement
     disputed --> cancelled : Admin terminates engagement (with/without refund; UC-16 reopen only on Learner consent)
 ```
+
+---
+
+## 4. Cross-Module Reference: `public.tutor_suspension_referrals` (Owned by Tutor Module `002-tutor-profiles`)
+
+*(Not owned or modified by `004-bookings-insurance` migrations; deployed by Tutor-module Migration #16 [`src/supabase/migrations/20261205180000_tutor_suspension_management.sql`](../../supabase/migrations/20261205180000_tutor_suspension_management.sql).)*
+
+- **Table**: `public.tutor_suspension_referrals`
+  - **Key columns**: `id` (`uuid` PK), `tutor_profile_id` (`uuid` FK → `public.tutor_profiles(id) ON DELETE RESTRICT`), `account_id` (`uuid` FK → `public.profiles(id) ON DELETE RESTRICT`, matching `class_engagements.tutor_id` / `tutor_profiles.account_id`), `source_ticket_id` (`uuid NOT NULL UNIQUE REFERENCES public.support_tickets(id) ON DELETE RESTRICT`), `reason_summary` (`text`, 10–1000 trimmed chars), `status` (`'pending' | 'suspended' | 'dismissed'`), `referred_by`, `referred_at`, `decided_by`, `decided_at`, `decision_note`, `review_version` (`integer >= 1`), `last_decision_op_id` (`uuid`).
+  - **Cross-table & RLS Boundary**: `public.create_tutor_suspension_referral(p_source_ticket_id, p_tutor_account_id, p_reason_summary)` validates `support_tickets.engagement_id -> class_engagements.tutor_id = p_tutor_account_id` (`422 INVALID_REFERRAL_TARGET` on mismatch). RLS permits `SELECT` strictly for Admin (`public.is_current_user_admin()`), keeping referrals completely hidden from Tutors (`UC-08`) and Learners prior to a confirmed suspension in `UC-09.2`. Consumed read-only by `GET /api/admin/disputes/{ticket_id}` (surfacing `suspension_referral` on ticket reload) and written exclusively through sibling `POST /api/tutors/admin/suspension-referrals` (`UC-09.2`).
