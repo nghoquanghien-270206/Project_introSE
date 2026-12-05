@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -262,11 +262,18 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     await user.click(tuesdayCheckbox);
     await user.click(thursdayCheckbox);
 
-    const startThu = screen.getByLabelText("Bắt đầu · Thứ 5") as HTMLInputElement;
-    const endThu = screen.getByLabelText(/Kết thúc · Thứ 5/i) as HTMLInputElement;
-    await user.clear(startThu);
-    await user.type(startThu, "19:00");
-    expect(endThu.value).toBe("20:30");
+    const pickTime = async (trigger: HTMLElement, hour: string, minute: string) => {
+      await user.click(trigger);
+      const dialog = screen.getByRole("dialog", { name: "Chọn giờ 24h" });
+      await user.click(within(dialog).getByRole("button", { name: `Chọn giờ ${hour}` }));
+      await user.click(within(dialog).getByRole("button", { name: `Chọn phút ${minute}` }));
+      await user.click(within(dialog).getByRole("button", { name: "Xong" }));
+    };
+
+    const startThu = screen.getByLabelText("Bắt đầu · Thứ 5");
+    const endThu = screen.getByLabelText(/Kết thúc · Thứ 5/i);
+    await pickTime(startThu, "19", "00");
+    expect(endThu).toHaveTextContent("20:30");
 
     // Verify simultaneous Học phí/buổi + Thời lượng/buổi + 4-week estimate disclaimer
     expect(screen.getAllByText(/250\.000 ₫\/buổi/).length).toBeGreaterThanOrEqual(1);
@@ -274,14 +281,12 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
 
     // Manually breaking fixed duration to mismatch 90m is rejected without silent substitution
-    await user.clear(endThu);
-    await user.type(endThu, "20:00");
+    await pickTime(endThu, "20", "00");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(screen.getAllByText(/chưa khớp 90 phút\/buổi/i).length).toBeGreaterThanOrEqual(1);
 
     // Fix back to 20:30 -> advance to Step 3 -> go Back preserves draft
-    await user.clear(endThu);
-    await user.type(endThu, "20:30");
+    await pickTime(endThu, "20", "30");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(screen.getByRole("heading", { name: "Kiểm tra yêu cầu trước khi đăng" })).toBeInTheDocument();
 
