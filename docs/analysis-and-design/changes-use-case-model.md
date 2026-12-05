@@ -53,14 +53,14 @@
 
 The reviewed rule retains selected-Tutor payment requests and reserve assignment notices from PA3. Earlier proposed reserve emails at selection, expiry and reopening are removed: prepaid reserves are emailed only after verified full prepaid fee settlement; postpaid reserves only after verified full 35% fee settlement, never during the trial.
 
-The Tuition Use-Case specification now contains the shared email handoff contract described in Section 5. Spec Kit files are outside this revision. After review, synchronize the [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), [Insurance specification](insurance-specifications.md) and X5 implementation with their responsible owners. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; it does not certify completed SMTP delivery, deployment or live acceptance.
+The detailed Tuition email handoff contract is deferred to a separate specification update; it is not included in this PR. Spec Kit files are outside this revision. After review, synchronize the [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), [Insurance specification](insurance-specifications.md) and X5 implementation with their responsible owners. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; it does not certify completed SMTP delivery, deployment or live acceptance.
 
 ## 4. Retained Rules and Submission Scope
 
 - PA3 already defines email/password sign-in, registration Email OTP, reset links, Admin routing, eligible dual-role switching, read-only calendar viewing, direct schedule coordination, fixed/flexible requests, selection distinct from assignment, reserve retention, dated fee plans, the separate deposit, and the 24-hour/15-minute payment windows. These are retained unless a specific refinement is identified above.
 - The comparison covers the submitted PA3 model and the revised PA4 model, including actor descriptions, inventory, overview, four subsystem diagrams and coverage. Module-specification links explain the PA4 requirements; they do not replace the archived PA3 model as the Before source.
 - These entries do not certify implementation, provider activation, deployment, live acceptance or video completion.
-- During PA4 packaging, consolidate this PA3-to-PA4 revision record into the submission Changes document alongside the reviewed Use-Case Model. This revision updates the Use-Case Model, this consolidated change log and the Tuition Use-Case specification. The shared Changes log, Vision, project plan, Constitution, Spec Kit files, other owners' specifications, archived submissions and runtime remain unchanged.
+- During PA4 packaging, consolidate this PA3-to-PA4 revision record into the submission Changes document alongside the reviewed Use-Case Model. This revision updates the Use-Case Model, this consolidated change log only. The shared Changes log, Vision, project plan, Constitution, the Tuition specification, Spec Kit files, other owners' specifications, archived submissions and runtime remain unchanged.
 
 
 ## 5. PA4 Specification-Gap Checklist Follow-up
@@ -69,13 +69,13 @@ This section records the subsequent PA4 checklist reconciliation, separately fro
 
 | Checklist item | Documentation update | Remaining owner / verification |
 | --- | --- | --- |
-| UC-16 selected-Tutor email contract | Tuition specification §2.7 defines the Shared Email Event Contract and links Insurance. Define the persisted selection envelope/payload, four-week estimate, quote/recipient ownership and independent retries. | Insurance/X5 owners validate eligible plan/amount rendering and live delivery; no runtime change is claimed. |
-| Matching-class alerts | Model overview/Subsystem 3 link publication to Email Service; the Tuition Use-Case specification defines verified/public/non-suspended matching, confirmed recipients, privacy, exclusions and non-mutating class links. | Peer-review the requirement and verify X5 implementation, deduplication and actual delivery. |
+| UC-16 selected-Tutor email contract | Model records the notification boundary. Detailed payload, four-week estimate, quote/recipient ownership, Insurance links and retry contract are deferred to the separate Tuition specification update. | Insurance/X5 owners validate eligible plan/amount rendering and live delivery; no runtime change is claimed. |
+| Matching-class alerts | Model overview/Subsystem 3 link publication to Email Service and state matching eligibility/privacy. Detailed Tuition specification alignment is deferred. | Peer-review the requirement and verify X5 implementation, deduplication and actual delivery. |
 | UC-17a report/overdue emails | Model states saved-report email to Learner and deadline-qualified reminder to the responsible Tutor, excluding prepaid fixed duplicate reports; overview and Subsystem 4 show Email Service relationships. | Schedule/Email owners align their specifications and implementation. |
 | UC-18 expiry email | Retain confirmed-expiry notices and the separation from unresolved reconciliation, assignment and authorized reopening. | Payment/X5 owners verify actual event delivery. |
 | UC-21 ticket acceptance email | Model includes email to the submitting participant after durable ticket acceptance; no refund approval is implied. | Support/X5 owners align specification and implementation. |
 | UC-09 review email | Retain saved initial/revision decision emails and distinguish Admin approval from email confirmation. | Tutor/X5 owners align specification and implementation. |
-| UC-15 eligibility | Tuition §2.6 explicitly states Guest read-only browsing and authenticated, verified, non-suspended Tutor Mode application; Spec Kit FR-014 is unchanged and any later alignment is outside this revision. | Verify authorization in the implementation independently. |
+| UC-15 eligibility | Model states Guest read-only browsing and verified, non-suspended Tutor Mode application. Explicit wording in Tuition §2.6 is deferred; Spec Kit FR-014 remains unchanged. | Verify authorization in the implementation independently. |
 
 ### Next implementation handoff: Admin candidate selection
 
