@@ -158,7 +158,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **System ID:** UC-15. **Primary actor:** Verified Tutor. **Purpose:** Discover an open request, apply once, and inspect the submitted application.
 
-**Preconditions:** Browsing uses public class fields. Submitting requires an authenticated, verified Tutor supplied by other modules and a request still accepting applications.
+**Preconditions:** Guests browse public class fields read-only. Applying requires an authenticated, verified, non-suspended Tutor in Tutor Mode and a request still accepting applications. Guests are guided through SignInRequired; signing in alone does not grant application eligibility.
 
 #### Basic Flow
 
@@ -195,6 +195,14 @@ No contact field or contact action appears in either the board card or the publi
 **Postconditions:** One logical Pending application exists, or the original state remains. Applying does not publish a class, collect a deposit, arrange a trial, perform payment or assign a class.
 
 **Special requirements:** Production authorization, duplicate-safe persistence, record-change handling and withdrawal delivery are PA4 implementation requirements. The mockup's account and records are fixtures, not evidence of backend permissions.
+
+### 2.7. Shared Email and Event Handoff (UC-14–UC-16)
+
+This section defines requirements for the shared X5 Email Service, not evidence that SMTP delivery or staging acceptance has completed. The [Tuition Spec Kit email contract](../../src/specs/003-tuition-requests/spec.md#shared-email-event-contract) defines the event envelope and retry rules. The [Insurance specification](insurance-specifications.md) owns fee-plan eligibility, payable amounts and payment deadlines; Tuition does not send financial receipts or verify payments.
+
+- On committed selection, Tuition records `candidate_selected`; X5 notifies the selected Tutor with the class ID, four-week estimate, eligible fee plans, payable amounts and payment-opening deadline. Other pending applicants receive no email upon selection, payment waiting, a postpaid deposit/trial, expiry or reopening. UC-18 supplies authoritative assignment outcomes: notify/close reserves only after verified full prepaid fee settlement, or verified full 35% postpaid fee settlement, records Assigned. Withdrawn/closed applications are excluded from assignment notices.
+- After a request is durably published and available for recruitment, X5 may enqueue `class_match_alert` for verified, public, non-suspended Tutors with confirmed email who match approved subjects, grades, teaching format and the district for in-person teaching. Exclude self-owned, paused and review-flagged requests. Use public/effective teaching areas, never a Tutor's private home address. The email links to the public class detail; it does not apply, reserve or assign a class.
+- X5 resolves confirmed recipient email server-side. Email addresses, credentials, private full addresses and payout records are not added to public Tuition DTOs. Matching/delivery failure does not roll back publication or selection; retry notification separately without repeating the business action. Deduplicated outbox records do not establish exactly-once SMTP delivery.
 
 ## 3. Screen Flow & Scoped Prototype
 
