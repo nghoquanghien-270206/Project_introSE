@@ -52,22 +52,30 @@ cd D:\1-Project_introSE\src\backend
 python -m unittest discover -s tests -p "test_auth.py" -v
 ```
 
-### Test Results:
+### Test Results (PA4 Verified Run — Expanded from 4/4 PA3 Baseline):
 ```text
-....
+............
 ----------------------------------------------------------------------
-Ran 4 tests in 0.103s
+Ran 12 tests in 0.378s
 
 OK
 ```
 
-#### Test Matrix:
+#### Test Matrix (`src/backend/tests/test_auth.py` — 12/12 PASS):
 | Test Method | Scenario Verified | Expected Result |
 | :--- | :--- | :--- |
-| `test_current_profile_and_no_token_in_output` | Valid bearer token for confirmed email | Status 200, matching profile JSON, `Cache-Control: private, no-store`, no token in body. |
-| `test_missing_invalid_and_unconfirmed_sessions` | Missing token, invalid token, or `email_confirmed_at = null` | Status 401 Unauthorized across all unverified variants. |
+| `test_current_profile_and_no_token_in_output` | Valid bearer token for confirmed email on `GET /api/auth/me` | Status 200, matching profile JSON (with `email`), `Cache-Control: private, no-store`, no token in body. |
+| `test_missing_invalid_and_unconfirmed_sessions` | Missing token, invalid/expired token, or `email_confirmed_at = null` | Status 401 Unauthorized across all unverified variants. |
 | `test_missing_profile` | Valid auth user but profile row missing | Status 409 Conflict. |
 | `test_mismatched_provider_profile_fails_closed` | Profile ID differs from authenticated token ID | Status 503 Service Unavailable (fails closed). |
+| `test_update_active_role_rejected_when_not_tutor` | `PATCH /api/account/role` requesting `active_role = "tutor"` while `is_tutor = false` | Status 403 Forbidden; `active_role` remains `"learner"`. |
+| `test_update_active_role_allowed_when_tutor` | `PATCH /api/account/role` requesting `active_role = "tutor"` while `is_tutor = true` | Status 200 OK; `active_role` updated to `"tutor"`. |
+| `test_update_profile_fields` | `PATCH /api/account/profile` with valid `display_name`, `contact_phone`, and HTTPS `avatar_url` | Status 200 OK with persisted profile fields returned. |
+| `test_update_profile_400_returns_safe_message_without_leaking_db_text` | Upstream 400 database constraint failure on `PATCH /api/account/profile` | Status 400 with sanitized `"Invalid profile update data."` and no leaked DB constraint name. |
+| `test_update_profile_rejects_unsafe_avatar_url_schemes_and_maps_401_403` | Unsafe `avatar_url` schemes (`javascript:`, `data:`, `http://`) and upstream 403/401 responses | Status 422 for unsafe URL schemes; upstream 403 and 401 mapped accurately. |
+| `test_parse_allowed_origins_supports_multiple_comma_separated_origins` | Default, blank, and comma-separated `FRONTEND_ORIGIN` values with trailing slashes/duplicates | Deduplicated, normalized origin list with trailing slashes stripped. |
+| `test_parse_allowed_origins_rejects_wildcard_and_malformed_origins` | Wildcard (`*`, subdomain wildcards), missing/non-HTTP schemes, paths, queries, or credentials | Raises `ValueError` (fails fast on unsafe CORS configuration). |
+| `test_cors_preflight_allows_configured_origin_and_rejects_unknown_origin` | `OPTIONS /api/account/profile` preflight from configured origin vs unknown external origin | Status 200 with allow-origin & allow-credentials headers for configured origin; Status 400 with no allow-origin header for unknown origin. |
 
 ---
 
@@ -85,10 +93,10 @@ supabase db reset --local
 
 ---
 
-## 5. Tier 3: Two-Account Verification Plan for Supabase Development (Pending)
+## 5. Tier 3: Two-Account Verification on Supabase Development (Completed — T008–T018)
 
-> [!IMPORTANT]
-> **Execution Gate**: This verification plan is executed on the development Supabase project **only after** `supabase db push --dry-run` passes and migration application is officially approved. **Do not run migration during this planning turn.**
+> [!NOTE]
+> **Execution Status (Completed for T008–T018; T007 & T028 Remain Pending)**: Remote dry-run (`T008`), Auth foundation migration `20261116090000_create_account_profiles.sql` (`T009`), and Scenarios 1–9 below (`T010`–`T018`) were executed and verified on the development Supabase project (`tutorbridge-pa3-dev`). Formal live cloud acceptance for Google OAuth (`T007`) and formal live browser/cloud end-to-end session acceptance (`T028`) remain **Pending** in [tasks.md](tasks.md).
 
 ### Test Accounts Setup
 - **Account A (Learner)**: `learner.test@tutorbridge.vn` (password-based user)
@@ -171,7 +179,7 @@ supabase db reset --local
 #### Scenario 7: Public Tutor Directory Privacy (US4)
 1. As an unauthenticated client (`anon` key), query `GET /rest/v1/public_tutor_identities`.
 2. **Verification**:
-   - Response contains Account B (`id` and `display_name`).
+   - Response contains Account B (`id`, `display_name`, and `avatar_url` following Migration `20261123180000`).
    - Account A is omitted (not a verified tutor).
    - Account B's contact phone number and email are not exposed.
 
