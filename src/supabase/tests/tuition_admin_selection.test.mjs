@@ -43,7 +43,7 @@ const ACTORS = {
   suspendedTutor: "00000000-0000-4000-8000-000000000015",
 };
 
-async function bootDb14() {
+async function bootDb15() {
   const db = new PGlite();
   await db.exec(`
     do $$ begin
@@ -147,7 +147,7 @@ async function asRole(db, role, userId, fn) {
 }
 
 test("Migration 15: Only Admin can select verified candidate; Guest/Learner/Tutor blocked; reserve & ownership preserved", async () => {
-  const db = await bootDb14();
+  const db = await bootDb15();
 
   // 1. Learner publishes a valid request
   const requestId = await asRole(db, "authenticated", ACTORS.learner, async () => {
@@ -196,6 +196,18 @@ test("Migration 15: Only Admin can select verified candidate; Guest/Learner/Tuto
     );
     return res.rows[0].id;
   });
+
+  // 2b. Admin can SELECT tuition_requests and class_applications via X2 RLS
+  const adminVisibleReqs = await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(`select id, user_id from public.tuition_requests where id = $1`, [requestId]),
+  );
+  assert.equal(adminVisibleReqs.rows.length, 1);
+  assert.equal(adminVisibleReqs.rows[0].user_id, ACTORS.learner);
+
+  const adminVisibleApps = await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(`select id, status from public.class_applications where request_id = $1`, [requestId]),
+  );
+  assert.equal(adminVisibleApps.rows.length, 2);
 
   // 3. Guest (anon), Learner owner, and Tutor CANNOT call select_tuition_candidate
   await assert.rejects(

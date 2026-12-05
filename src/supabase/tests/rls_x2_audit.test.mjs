@@ -34,6 +34,10 @@ const MIGRATION_FILES = [
   "20261129100000_tutor_workflow_helpers_gender_and_guard.sql",
   "20261129110000_extend_insurance_for_prestart_and_rpcs.sql",
   "20261130100000_deprecate_tutor_desired_hourly_rate.sql",
+  "20261201090000_limit_tutor_cv_generations.sql",
+  "20261202150000_harden_tuition_schedule_and_unit_rules.sql",
+  "20261204120000_count_only_succeeded_cv_generations.sql",
+  "20261205120000_transfer_candidate_selection_to_admin.sql",
 ];
 
 const ACTORS = {
@@ -886,14 +890,22 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     // Verified tutor in tutor mode ALLOWED to apply to normal request
     const appRes = await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query(
-        "insert into public.class_applications (request_id, tutor_id, proposed_rate, note) values ($1, $2, 200000, 'Ready') returning id",
+        "insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit, note) values ($1, $2, 200000, 'hour', 'Ready') returning id",
         [state.requestId, ACTORS.tutor],
       ),
     );
     state.classAppId = appRes.rows[0].id;
 
-    // Learner selects tutor candidate
-    await asRole(db, "authenticated", ACTORS.learner, () =>
+    // Learner CANNOT select tutor candidate after Migration 15; Admin selects candidate
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "select public.select_tuition_candidate($1)",
+      [state.classAppId],
+      /Administrator privileges required/i,
+    );
+    await asRole(db, "authenticated", ACTORS.admin, () =>
       db.query("select public.select_tuition_candidate($1)", [state.classAppId]),
     );
 
@@ -1615,14 +1627,22 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         );
       });
 
-      // While recruitment_paused_at is set, Learner CANNOT select another candidate (FR-013)
+      // While recruitment_paused_at is set, Learner is denied and Admin CANNOT select another candidate
       await expectDenied(
         db,
         "authenticated",
         ACTORS.learner,
         "select public.select_tuition_candidate($1)",
         [m8Ids.appReserveEligibleId],
-        /Candidate no longer eligible/i,
+        /Administrator privileges required/i,
+      );
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.select_tuition_candidate($1)",
+        [m8Ids.appReserveEligibleId],
+        /Recruitment is paused/i,
       );
 
       const dispRes = await asRole(db, "authenticated", ACTORS.admin, () =>
