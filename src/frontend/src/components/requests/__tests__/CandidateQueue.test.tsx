@@ -241,14 +241,15 @@ describe("T034: CandidateQueueView", () => {
     await waitFor(() => {
       expect(screen.getByText("Đang tạm dừng tuyển gia sư")).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: "Mở lại tuyển gia sư tại Lịch học" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Kiểm tra tranh chấp / mở lại tại Quản trị" })).toHaveAttribute(
       "href",
-      "/bookings",
+      "/admin?view=disputes",
     );
+    expect(screen.queryByRole("link", { name: "Mở lại tuyển gia sư tại Lịch học" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
   });
 
-  test("Learner mode is strictly read-only and never renders Chọn gia sư controls", async () => {
+  test("Learner mode is strictly read-only, shows non-contradictory copy, and never renders Chọn gia sư controls", async () => {
     authState.isAdmin = false;
     authState.profile.is_admin = false;
     authState.mode = "learner";
@@ -260,6 +261,8 @@ describe("T034: CandidateQueueView", () => {
       expect(screen.getByText("Gia sư Lan")).toBeInTheDocument();
     });
     expect(screen.getByText(/Chế độ theo dõi kết quả:/)).toBeInTheDocument();
+    expect(screen.getByText(/Quản trị viên sẽ xem xét hồ sơ và chọn 1 gia sư phù hợp/)).toBeInTheDocument();
+    expect(screen.queryByText(/Chọn 1 gia sư phù hợp;/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Chọn gia sư/ })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Xem hồ sơ công khai" })[0]).toHaveAttribute(
       "href",

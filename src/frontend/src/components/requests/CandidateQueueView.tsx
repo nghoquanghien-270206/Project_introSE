@@ -320,17 +320,27 @@ function CandidateQueueBody({
             {queue.request_recruitment_pause_reason ||
               "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu."}
           </p>
-          <Link href="/bookings" className="inline-block font-bold underline">
-            Mở lại tuyển gia sư tại Lịch học
-          </Link>
+          {isAdminMode ? (
+            <Link href="/admin?view=disputes" className="inline-block font-bold underline">
+              Kiểm tra tranh chấp / mở lại tại Quản trị
+            </Link>
+          ) : (
+            <Link href="/bookings" className="inline-block font-bold underline">
+              Mở lại tuyển gia sư tại Lịch học
+            </Link>
+          )}
         </div>
       ) : queue.request_status === "cancelled" ? (
         <div className="rounded-xl border border-line bg-soft p-4 text-sm text-muted">
           Yêu cầu học này đã đóng nên không thể chọn thêm ứng viên.
         </div>
+      ) : isAdminMode ? (
+        <div className="rounded-xl border border-line bg-surface p-4 text-sm text-ink">
+          Lớp hiện có <strong>{queue.items.length}</strong> ứng viên. Chọn 1 gia sư phù hợp; các ứng viên khác sẽ vẫn được giữ trong hàng đợi dự phòng.
+        </div>
       ) : (
         <div className="rounded-xl border border-line bg-surface p-4 text-sm text-ink">
-          Bạn hiện có <strong>{queue.items.length}</strong> ứng viên. Chọn 1 gia sư phù hợp; các ứng viên khác sẽ vẫn được giữ trong hàng đợi dự phòng.
+          Yêu cầu hiện có <strong>{queue.items.length}</strong> ứng viên. Quản trị viên sẽ xem xét hồ sơ và chọn 1 gia sư phù hợp; các ứng viên còn lại được giữ trong hàng đợi dự phòng.
         </div>
       )}
 
@@ -583,15 +593,7 @@ export function CandidateQueueView({
   isAdminMode?: boolean;
 }) {
   if (isAdminMode) {
-    return (
-      <PrivateArea
-        action="chọn gia sư cho lớp học"
-        next={`/admin?view=selections&requestId=${requestId}`}
-        admin
-      >
-        <CandidateQueueBody requestId={requestId} isAdminMode />
-      </PrivateArea>
-    );
+    return <CandidateQueueBody requestId={requestId} isAdminMode />;
   }
   return (
     <PrivateArea
