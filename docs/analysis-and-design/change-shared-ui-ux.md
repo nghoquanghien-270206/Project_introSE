@@ -9,7 +9,7 @@
 
 ## 1. Overview
 
-This document records the PA4 revisions made to [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md) and its synchronized shared prototype assets ([prototype-shared-ui-ux.html](prototype-shared-ui-ux.html), [shared.css](shared-ui/shared.css), [shared.js](shared-ui/shared.js), [shared-ui/README.md](shared-ui/README.md), and [capture-and-check.cjs](shared-ui/capture-and-check.cjs)) relative to the PA3 / `main` baseline (`eae10c3`).
+This document records the PA4 revisions made to [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md) and its synchronized shared prototype assets ([prototype-shared-ui-ux.html](prototype-shared-ui-ux.html), [shared.css](shared-ui/shared.css), [shared.js](shared-ui/shared.js), [shared-ui/README.md](shared-ui/README.md), and [capture-and-check.cjs](shared-ui/capture-and-check.cjs)) relative to the [PA3 submission baseline](../../Submission/PA3-Group10_WINRAR/share-ui-ux-guidelines/shared-ui-ux-guidelines.md).
 
 Two shared presentation & navigation standards are updated in this revision:
 
@@ -30,7 +30,7 @@ Two shared presentation & navigation standards are updated in this revision:
 
 ## 3. Itemized Change Log
 
-| No. | Section / Artifact | Previous Standard (PA3 / `main` Baseline) | Revised Standard (PA4) | Rationale & Impact |
+| No. | Section / Artifact | Previous Standard (PA3) | Revised Standard (PA4) | Rationale & Impact |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | **Section 3 · Header States and Navigation (`shared-ui-ux-guidelines.md`, `shared.js`)** | Both Learner and Tutor main navigation listed **Lịch học**. | Learner keeps **Lịch học**; Tutor uses **Lịch dạy**. Added a rule requiring secondary Tutor links (e.g., inside Tutor Profile) to use consistent **Xem lịch dạy** terminology. | Prevents role-switching confusion when a verified Tutor opens their teaching schedule from either the shared header or Tutor Profile. |
 | **2** | **Section 10 · Empty Feedback States (`shared-ui-ux-guidelines.md`, `shared.js`)** | Empty schedule example listed only **Bạn chưa có lịch học**. | Added **Bạn chưa có lịch dạy** for Tutor empty-state context alongside **Bạn chưa có lịch học** for Learner. | Keeps page titles and empty-state messages consistent with the active role's navigation label. |
@@ -38,6 +38,7 @@ Two shared presentation & navigation standards are updated in this revision:
 | **4** | **Section 12 · Micro-Animations and Reduced Motion (`shared-ui-ux-guidelines.md`, `shared.css`)** | No dedicated micro-animation section existed; `shared.css` only disabled `animation` under `prefers-reduced-motion: reduce`. | Added full Section 12 specification (interaction table, GPU-only properties, no stacking-context traps, `<= 300ms` restraint, mandatory `prefers-reduced-motion: reduce`) and implemented tokens/transitions/reduced-motion reset in `shared.css`. | Ensures subtle, responsive feedback across the platform without layout thrashing, modal portal clipping, or accessibility regressions. |
 | **5** | **Section 13 · Shared Ownership and Merge Review & `shared-ui/README.md`** | Previous `Section 12`; coverage table had 12 rows. | Renumbered to `Section 13`; updated `shared-ui/README.md` to 13 rows reflecting `Lịch dạy`, motion tokens, and Section 12. | Maintains 1:1 traceability between guideline sections and the reviewer guide. |
 | **6** | **Automated Shared QA (`shared-ui/capture-and-check.cjs`)** | Verified 32 screenshots and header/modal/form/a11y checks without role-specific `Lịch dạy` or motion-token assertions. | Added assertions confirming Learner shows `Lịch học` (not `Lịch dạy`), Tutor desktop/mobile show `Lịch dạy` (not `Lịch học`), clicking `Lịch dạy` opens `Bạn chưa có lịch dạy`, and `:root` exposes `--motion-*` / `--ease-standard`. | Prevents regressions on role-aware navigation labels and shared motion tokens. |
+| **7** | **Shared Screenshot Path Normalization (`shared-ui-ux-guidelines.md`)** | Referenced all 32 shared screenshots under `../images/prototypes/shared-ui-ux/`. | Normalized all 32 shared screenshot links in [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md) to `../images/shared-ui-ux/`. | Aligns documentation image links with the finalized `docs/images/shared-ui-ux/` directory layout. |
 
 ---
 
@@ -66,10 +67,10 @@ Two shared presentation & navigation standards are updated in this revision:
 
 ---
 
-## 5. Out-of-Scope Follow-Up Alignment (Separate PRs)
+## 5. Cross-Module Alignment Scope
 
-Per `Section 13` (Shared Ownership and Merge Review) and repository boundaries, this PR updates **only** Shared UI standards, shared prototype assets, and shared screenshots. Follow-up synchronization in owning modules happens separately after this PR is reviewed and merged:
+Per `Section 13` (Shared Ownership and Merge Review) and module boundaries, this changelog covers the Shared UI/UX guidelines, shared prototype assets, and shared screenshots. Owning modules align with these shared conventions within their respective deliverables:
 
-1. **Shared Production Navigation (`src/frontend/src/components/navigation/navigation.ts`):** Update `areaNavigation.tutor` label from `"Lịch học"` to `"Lịch dạy"` (and confirm route coordination with `@nghoquanghien-270206` / `@NguyenThuyHien276`).
-2. **Tutor Specifications & Prototype (`UC-10` / `UC-11`):** Update `Xem lịch học` → `Xem lịch dạy` and `Lịch học` → `Lịch dạy` in `tutor-profile-academic-verification-and-schedule-specifications.md`, `prototype-tutor-profile-academic-verification-and-schedule.html`, and `change-tutor-profile-academic-verification-and-schedule-specifications.md` (follow-up on PR #76 or after merge).
-3. **Insurance & Schedule-Report Prototypes:** Coordinate with `@NguyenThuyHien276` to update the Tutor header link text `"Lịch học"` → `"Lịch dạy"` in `prototype-insurance.html` and `prototype-schedule-report.html`.
+1. **Shared Production Navigation (`src/frontend/src/components/navigation/navigation.ts`):** Uses `Lịch dạy` for Tutor Mode schedule navigation alongside `Lịch học` for Learner Mode, and reflects shared motion tokens and `prefers-reduced-motion: reduce` rules in `src/frontend/src/app/globals.css`.
+2. **Tutor Specifications & Prototype (`UC-10` / `UC-11`):** Aligns Tutor Mode header navigation and `UC-11` labels with `Lịch dạy` across [tutor-profile-academic-verification-and-schedule-specifications.md](tutor-profile-academic-verification-and-schedule-specifications.md), [prototype-tutor-profile-academic-verification-and-schedule.html](prototype-tutor-profile-academic-verification-and-schedule.html), and [change-tutor-profile-academic-verification-and-schedule-specifications.md](change-tutor-profile-academic-verification-and-schedule-specifications.md).
+3. **Insurance & Schedule-Report Prototypes (`UC-17`–`UC-22`):** Coordinates shared Tutor header schedule labeling (`Lịch dạy`) across [prototype-insurance.html](prototype-insurance.html) and [prototype-schedule-report.html](prototype-schedule-report.html).

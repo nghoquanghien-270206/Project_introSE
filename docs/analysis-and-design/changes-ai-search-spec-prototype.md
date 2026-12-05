@@ -2,9 +2,9 @@
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-**Recorded:** 02/12/2026. **Classification:** Addition of a detailed UC specification and its supporting prototype for PA4.
+**Recorded:** 02/12/2026. **Classification:** Addition of a detailed UC specification and its supporting prototype for PA4 compared against the [PA3 submission baseline](../../Submission/PA3-Group10_WINRAR/use_cases/use_case_model.md).
 
-UC-24 is an existing use case in the Use-Case Model. This record documents the addition of its standalone detailed specification and prototype to the PA4 deliverables, rather than a revision to a previously submitted UC-24 specification. This submission classification does not imply that every artifact is a newly created file in the current Git branch.
+`Submission/PA3-Group10_WINRAR/use_cases/` contained no standalone `UC-24` specification file, HTML prototype, or screenshot directory; `UC-24` appeared only as a summary row in the PA3 [Use-Case Model](../../Submission/PA3-Group10_WINRAR/use_cases/use_case_model.md). This record documents the addition of the standalone detailed `UC-24` specification and supporting prototype to the PA4 deliverables, rather than a revision to a previously submitted `UC-24` specification.
 
 ## Added Artifacts
 
@@ -35,4 +35,4 @@ UC-24 is an existing use case in the Use-Case Model. This record documents the a
 
 Local prototype checks cover the search/clarification scenarios, area handling, distinct random suggestions, validation, retry, focus, profile links, and 390/768/1024/1440 px viewports. Screenshots show simulated interactions, not live Gemini or database results. Production latency and 24/7 availability require separate operational verification.
 
-This addition concerns UC-24 only. Vision, other use cases, and production frontend/backend/database code remain outside this record. Runtime implementation and Spec Kit contract synchronization are separate work.
+In the finalized PA4 codebase, `UC-24` has also been synchronized with Spec Kit (`../../src/specs/005-ai-tutor-search-assistant/`) and implemented via `POST /api/ai/assistant` and the globally mounted `<TutorSearchAssistantWidget />` component. Vision, other use cases, and live Gemini/deployment acceptance remain outside this prototype addition record.
