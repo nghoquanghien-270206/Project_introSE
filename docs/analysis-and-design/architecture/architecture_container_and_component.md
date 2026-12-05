@@ -6,43 +6,39 @@
 
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-> **Completion Status:** **~95% Complete (All Runtime Containers Present on `main`)**  
-> **Pending Items:**
-> - **Tuition Requests & Search (`PR #27` / `feat/pa4-tuition-vo-clean`):** Adds pages and routers *inside* the existing Next.js and FastAPI containers without introducing new containers; inventory list will be refreshed once merged.
-> - **AI Chatbot (`X3`):** Pending merge; expected to reuse the existing **Google Gemini API** external container (will confirm upon merge).
-> - **Final Cross-Check:** Pending final terminology alignment with `B2` (Backend/DB/Auth/Storage inventory) and `B4` (C4 Level 1 System Context, PR #73) once merged.
+**Scope:** C4 Model Level 2 Container architecture for the finalized PA4 **TutorBridge** system on `main`, unified with Section B ([architecture_system_context.md](architecture_system_context.md)) across all runtime containers (`Web Application`, `Backend API Service`, `Supabase Auth`, `Supabase PostgreSQL + PostgREST`, `Supabase Storage`) and external services (`Google OAuth 2.0`, `Google Gemini API`, `SePay / VietQR Payment Gateway`, `Transactional Email / SMTP Service`, and `External Scheduler / Cron`).
 
 ### 1.1. C4 Level 2 Container Diagram (Mermaid)
 
-The diagram below depicts **only the containers and external services that actually exist in the `main` codebase (`77d486e`)**, along with their verified technologies, protocols, authentication mechanisms, and communication directions.
+The diagram below depicts every container and external service wired in the finalized PA4 codebase on `main`, together with verified technologies, protocols, authentication boundaries, and communication directions.
 
 ```mermaid
 flowchart TB
     %% Actors
     Guest["Guest Visitor<br/>(Unauthenticated Browser)"]
     Learner["Learner / Parent<br/>(active_role = learner)"]
-    Tutor["Verified Tutor<br/>(is_tutor = true, active_role = tutor)"]
+    Tutor["Verified Tutor & Applicant<br/>(Dual-Role Account: learner / tutor)"]
     Admin["Administrator<br/>(is_admin = true, User-JWT)"]
     Cron["External Scheduler / Cron<br/>(HTTP Trigger with X-Cron-Secret)"]
 
     %% TutorBridge System Boundary
-    subgraph TB["TutorBridge Software System (main @ 77d486e)"]
+    subgraph TB["TutorBridge Software System (PA4 Finalized main)"]
         direction TB
-        WebApp["Web Application<br/>(Next.js 15.5.29 / React 19 / TypeScript / Tailwind CSS)<br/>App Router UI (Auth, Tutor Profiles & Schedule, AI CV,<br/>Bookings, Transactions, Support, Admin), SSR Middleware,<br/>OAuth PKCE /auth/callback, API & Supabase Clients"]
-        BackendAPI["Backend API Service<br/>(FastAPI / Python / Uvicorn / httpx / python-multipart)<br/>9 Routers: Auth, Tutor Profiles & Verification, AI Tutor CV,<br/>Bookings & Schedule Reports, Transactions, Payments & Webhooks,<br/>Support Tickets, Admin Disputes, Internal Cron Workers"]
+        WebApp["Web Application<br/>(Next.js 15.5.29 / React 19.3.1 / TypeScript 5.9.3 / Tailwind CSS 3.4.19)<br/>35 App Router Pages + /auth/callback: HomeMarketplace, Auth, Account,<br/>Tutor Profiles/Schedule & UC-25 AI CV, Tuition Requests/Class Board/Applications,<br/>Bookings/Transactions/Insurance/Support, 4-Tab Admin Portal, Global UC-24 AI Widget,<br/>SSR Middleware & Typed API/Supabase Clients"]
+        BackendAPI["Backend API Service<br/>(Python 3.12+ / FastAPI / Uvicorn / httpx / python-multipart)<br/>13 Routers / 76 HTTP Endpoints: Auth, Tuition Requests (Learner & Admin UC-16),<br/>Classes, Applications, Tutor Profiles & UC-09.2 Suspension, AI Tutor CV (UC-25),<br/>AI Search Assistant (UC-24), Bookings, Transactions, Payments & Webhooks,<br/>Support, Admin Disputes (incl. 22-A8 Referral), Internal Cron Workers"]
 
-        subgraph Supa["Supabase Managed Platform (tutorbridge-pa3-dev)"]
-            SupaAuth["Supabase Auth (GoTrue)<br/>Email/Password, 6-Digit OTP,<br/>PKCE Recovery & OAuth Provider"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>24+ Tables, 3 Security-Barrier Views,<br/>Strict RLS Policies & Atomic RPCs"]
+        subgraph Supa["Supabase Managed Platform"]
+            SupaAuth["Supabase Auth (GoTrue)<br/>Email/Password, 6-Digit OTP,<br/>PKCE Recovery, OAuth Provider & Auth Mailer"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>26 Base Tables, 3 Security-Barrier Views,<br/>16 SQL Migrations, X2 RLS Policies & Atomic RPCs"]
             SupaStorage["Supabase Storage<br/>3 Buckets: avatars (Public, 10 MB),<br/>tutor-credentials (Private, 10 MB),<br/>insurance-evidence (Private, 10 MB)"]
         end
     end
 
-    %% External Systems (with real code adapters on main)
+    %% External Systems (code-wired on main)
     GoogleOAuth["Google OAuth 2.0<br/>(External Identity Provider)"]
-    GeminiAPI["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>AI Tutor CV Excerpt Curation (X4)"]
-    PaymentGW["SePay / VietQR Payment Gateway<br/>(Code Ready: payment_provider.py;<br/>default mode = sandbox)"]
-    EmailSvc["Resend / SMTP Email Service<br/>(Code Ready: notifications.py;<br/>default mode = disabled)"]
+    GeminiAPI["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV"]
+    PaymentGW["SePay / VietQR Payment Gateway<br/>(payment_provider.py; default PAYMENT_PROVIDER_MODE=sandbox)"]
+    EmailSvc["Transactional Email / SMTP Service (X5)<br/>(notifications.py outbox; EMAIL_PROVIDER=disabled in PA4)"]
 
     %% Actor -> WebApp
     Guest -->|"HTTPS / Browser UI"| WebApp
@@ -51,59 +47,53 @@ flowchart TB
     Admin -->|"HTTPS / Browser UI"| WebApp
 
     %% WebApp -> BackendAPI & Supabase
-    WebApp -->|"HTTPS / JSON REST & Multipart<br/>(Bearer User-JWT)"| BackendAPI
+    WebApp -->|"HTTPS / JSON REST & Multipart<br/>(Bearer User-JWT; public on discovery & Guest UC-24)"| BackendAPI
     WebApp -->|"HTTPS / GoTrue API<br/>(Anon Key + PKCE Cookies)"| SupaAuth
     WebApp -->|"HTTPS / Storage REST<br/>(User-JWT: avatars & insurance-evidence)"| SupaStorage
     WebApp -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin)"| SupaDB
-    WebApp -.->|"HTTPS / PostgREST Fallback<br/>(AuthContext: profile read & role switch)"| SupaDB
+    WebApp -.->|"HTTPS / PostgREST Fallback<br/>(AuthContext profile read & offline role switch)"| SupaDB
 
     %% BackendAPI -> Supabase
-    BackendAPI -->|"HTTPS / GoTrue /auth/v1/user<br/>(Verify User-JWT & email_confirmed_at)"| SupaAuth
-    BackendAPI -->|"HTTPS / PostgREST & RPC<br/>(User-JWT + RLS for user/admin CRUD;<br/>service_role strictly isolated for webhooks/jobs)"| SupaDB
+    BackendAPI -->|"HTTPS / GoTrue /auth/v1/user & Auth Admin lookup<br/>(Verify User-JWT & email_confirmed_at)"| SupaAuth
+    BackendAPI -->|"HTTPS / PostgREST & RPC<br/>(User-JWT + X2 RLS for user/admin CRUD;<br/>isolated service_role for 5 server-side tasks)"| SupaDB
     BackendAPI -->|"HTTPS / Storage API<br/>(User-JWT: tutor-credentials upload/verify/sign;<br/>service_role: 120s insurance-evidence Signed URLs)"| SupaStorage
 
     %% External System Connections
     SupaAuth <-->|"HTTPS / OAuth 2.0 PKCE"| GoogleOAuth
-    BackendAPI -->|"HTTPS / JSON REST<br/>(x-goog-api-key; PII-stripped narratives only)"| GeminiAPI
-    WebApp -->|"HTTPS GET<br/>(VietQR image via img.vietqr.io in live mode)"| PaymentGW
-    BackendAPI -->|"HTTPS / REST<br/>(Transfer reconciliation lookup)"| PaymentGW
-    PaymentGW -->|"HTTPS Webhook POST<br/>(Apikey / Bearer / HMAC-SHA256)"| BackendAPI
-    BackendAPI -->|"HTTPS REST (Resend) or SMTP+STARTTLS<br/>(X5 transactional emails)"| EmailSvc
-    Cron -->|"HTTPS POST /api/internal/jobs/*<br/>(X-Cron-Secret header)"| BackendAPI
+    BackendAPI -->|"HTTPS / JSON REST<br/>(x-goog-api-key; PII-filtered UC-24 & UC-25)"| GeminiAPI
+    WebApp -.->|"HTTPS GET<br/>(VietQR image via img.vietqr.io in live modes)"| PaymentGW
+    BackendAPI -.->|"HTTPS / REST<br/>(SePay transfer reconciliation lookup; sandbox default)"| PaymentGW
+    PaymentGW -.->|"HTTPS Webhook POST /api/webhooks/payments/{provider}<br/>(Apikey / Bearer / HMAC-SHA256)"| BackendAPI
+    BackendAPI -.->|"HTTPS REST (Resend) or SMTP+STARTTLS<br/>(X5 outbox — EMAIL_PROVIDER=disabled in PA4)"| EmailSvc
+    Cron -.->|"HTTPS POST /api/internal/jobs/*<br/>(X-Cron-Secret header — Not Scheduled)"| BackendAPI
 ```
 
----
-
-### 1.2. Container Inventory (Verified on `main` `77d486e`)
+### 1.2. Container Inventory
 
 | Container | Technology Stack | Core Responsibilities | Primary Code & Config Evidence |
 | :--- | :--- | :--- | :--- |
-| **Web Application** | Next.js `15.5.29` (App Router), React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `3.4.19`, `@supabase/ssr`, `@supabase/supabase-js`, React Hook Form + Zod | Renders public Landing, Auth pages (`/sign-in`, `/register`, `/verify`, `/forgot-password`, `/reset-password`), Account Settings (`/account/settings`), Tutor Directory/Registration/Profile/Schedule & Verification Status (`/tutors/*`, `/tutor/profile`, `/verification-status`), AI Tutor CV Canvas (`/tutor/ai-cv`), Bookings & Schedule Reports (`/bookings`), Transactions & VietQR (`/transactions/*`), Support Tickets (`/support/*`), and Admin Verification + Disputes (`/admin/*`). Enforces SSR route guards (`email_confirmed_at` + `is_admin`) in `middleware.ts` and handles PKCE `/auth/callback`. | [package.json](../../../src/frontend/package.json), [middleware.ts](../../../src/frontend/src/middleware.ts), [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [apiClient.ts](../../../src/frontend/src/lib/apiClient.ts), [b1_frontend_tech_stack.md](b1_frontend_tech_stack.md) |
-| **Backend API Service** | Python 3.12+, FastAPI (`>=0.115`), Uvicorn (`>=0.34`), `httpx` (`>=0.28`), `python-multipart` (`>=0.0.12`), Pydantic v2, `python-dotenv`, `tzdata` (Windows) | Exposes authenticated JSON REST & multipart endpoints across 9 routers (`auth`, `tutor_profiles`, `tutor_cv`, `bookings`, `transactions`, `payments`, `support`, `admin_disputes`, `internal_jobs`). Validates User-JWT via Supabase Auth, enforces Dual-Role guards (`VerifiedTutorAccount`, `LearnerAccount`, `AdminAccount`), curates PII-stripped CV excerpts via Google Gemini API, verifies/signs private credentials, orchestrates VietQR/SePay reconciliation, and runs cron-triggered deadline sweeps and X5 email dispatch. | [main.py](../../../src/backend/main.py), [dependencies/auth.py](../../../src/backend/dependencies/auth.py), [routers/](../../../src/backend/routers/), [services/](../../../src/backend/services/), [requirements.txt](../../../src/backend/requirements.txt) |
-| **Supabase Auth (GoTrue)** | Supabase Managed Auth (PKCE, Email OTP, OAuth 2.0) | Issues and verifies JWT access/refresh tokens, manages email confirmation (`email_confirmed_at`), 6-digit registration OTPs, PKCE password recovery, and Google OAuth sign-in. Triggers automatic `public.profiles` provisioning on `auth.users` insert. | [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [auth/callback/route.ts](../../../src/frontend/src/app/auth/callback/route.ts), [20261123180000_fix_account_profiles_and_storage.sql](../../../src/supabase/migrations/20261123180000_fix_account_profiles_and_storage.sql) |
-| **Supabase PostgreSQL + PostgREST** | Managed PostgreSQL 15+ with PostgREST HTTP API, Row-Level Security (RLS), and PL/pgSQL RPCs | Single source of truth for all 24+ tables across Auth, Tutor, Tuition, Managing & 30-Day Insurance, and `email_notifications`, plus 3 security-barrier views (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`) and atomic `SECURITY DEFINER` RPCs. Enforces Dual-Role isolation and least-privilege grants at the database boundary. | [src/supabase/migrations/](../../../src/supabase/migrations/README.md), [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
-| **Supabase Storage** | Managed Object Storage with bucket-level MIME/size limits & `storage.objects` RLS | Stores user avatars in public bucket `avatars` (`10 MB`, `image/png`, `image/jpeg`), tutor verification documents in private bucket `tutor-credentials` (`10 MB`, PDF/PNG/JPEG), and dispute/payout proofs in private bucket `insurance-evidence` (`10 MB`, PDF/PNG/JPEG). | [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql), [20261129090000_increase_avatar_bucket_limit_10mb.sql](../../../src/supabase/migrations/20261129090000_increase_avatar_bucket_limit_10mb.sql) |
-
----
+| **Web Application** | Next.js `15.5.29` (App Router), React `19.3.1`, TypeScript `5.9.3`, Tailwind CSS `3.4.19`, `@supabase/ssr` `0.5.2`, `@supabase/supabase-js` `2.119.0`, React Hook Form + Zod, Lucide React | Renders **35 App Router pages** plus `/auth/callback`: live 2-tab `HomeMarketplace` (`/`), Auth pages (`/(auth)/*`), Account Settings (`/account/settings`), Tutor Directory/Registration/Profile/Schedule & Verification (`/tutors/*`, `/tutor/profile`, `/verification-status`), `UC-25` AI Tutor CV (`/tutor/ai-cv`), Tuition Requests/Class Board/Applications (`/requests/*`, `/classes/*`, `/applications`), Bookings & Schedule Reports (`/bookings/*`), Transactions & Insurance (`/transactions/*`), Support Tickets (`/support/*`), 4-tab Admin Portal (`/admin?view=verification|selections|transactions|disputes`, `/admin/disputes/[caseId]`), and the global `<TutorSearchAssistantWidget />` (`UC-24`) mounted in `layout.tsx`. Enforces SSR route guards (`email_confirmed_at` + `is_admin`) in `middleware.ts` and PKCE code exchange in `/auth/callback`. | [package.json](../../../src/frontend/package.json), [layout.tsx](../../../src/frontend/src/app/layout.tsx), [middleware.ts](../../../src/frontend/src/middleware.ts), [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [apiClient.ts](../../../src/frontend/src/lib/apiClient.ts), [architecture_system_context.md](architecture_system_context.md) |
+| **Backend API Service** | Python `3.12+`, FastAPI (`>=0.115`), Uvicorn (`>=0.34`), `httpx` (`>=0.28`), `python-multipart` (`>=0.0.12`), Pydantic v2, `python-dotenv`, `tzdata` (Windows) | Exposes **76 HTTP endpoints across 13 mounted routers** (`auth`, `tuition_requests`, `classes`, `applications`, `tutor_profiles`, `tutor_cv`, `ai_assistant`, `bookings`, `transactions`, `payments`, `support`, `admin_disputes`, `internal_jobs`) backed by **21 service modules**. Validates User-JWT via Supabase Auth, enforces RBAC guards (`Authenticated`, `LearnerAccount`, `VerifiedTutorAccount`, `AdminAccount`), handles `UC-09.2` suspension & `UC-22` referrals, executes Admin `UC-16` selection, serves `UC-24` AI Chatbot & `UC-25` AI CV via Gemini REST API, verifies/signs private credentials, orchestrates SePay/VietQR payment flows, and exposes cron-protected deadline sweeps and `X5` outbox dispatch. | [main.py](../../../src/backend/main.py), [dependencies/auth.py](../../../src/backend/dependencies/auth.py), [routers/](../../../src/backend/routers/), [services/](../../../src/backend/services/), [requirements.txt](../../../src/backend/requirements.txt) |
+| **Supabase Auth (GoTrue)** | Supabase Managed Auth (PKCE, Email OTP, OAuth 2.0, Built-in Auth Mailer) | Issues and verifies JWT access/refresh tokens, enforces email confirmation (`email_confirmed_at`), delivers 6-digit registration OTPs and PKCE password recovery emails (auth flows only), and connects Google OAuth 2.0. Triggers automatic `public.profiles` provisioning on `auth.users` insert. | [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [auth/callback/route.ts](../../../src/frontend/src/app/auth/callback/route.ts), [20261123180000_fix_account_profiles_and_storage.sql](../../../src/supabase/migrations/20261123180000_fix_account_profiles_and_storage.sql) |
+| **Supabase PostgreSQL + PostgREST** | Managed PostgreSQL 15+ (local PG 17) with PostgREST HTTP API, Fail-Closed `X2` RLS, and PL/pgSQL RPCs | Single relational source of truth across **26 base tables** (`1` Auth, `7` Tutor including `tutor_suspension_referrals`, `5` Tuition, `12` Managing & Insurance, `1` `email_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **16 ordered SQL migrations**, and atomic `SECURITY DEFINER`/`INVOKER` RPCs enforcing Dual-Role isolation, Admin-only `UC-16` selection, and least-privilege grants. | [migrations/README.md](../../../src/supabase/migrations/README.md), [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **Supabase Storage** | Managed Object Storage with bucket-level 10 MB size/MIME limits & `storage.objects` RLS | Stores user avatars in public bucket `avatars` (`10 MB`, `image/png`, `image/jpeg`), tutor verification documents in private bucket `tutor-credentials` (`10 MB`, PDF/PNG/JPEG), and dispute/payout proofs in private bucket `insurance-evidence` (`10 MB`, PDF/PNG/JPEG). No Cloudflare R2 runtime integration exists. | [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql), [20261129090000_increase_avatar_bucket_limit_10mb.sql](../../../src/supabase/migrations/20261129090000_increase_avatar_bucket_limit_10mb.sql) |
 
 ### 1.3. External Services & Communication Protocols
 
-| External System | Protocol & Direction | Auth / Security Mechanism | Current Runtime State on `main` (`77d486e`) | Code Evidence |
+| External System | Protocol & Direction | Auth / Security Mechanism | Current Runtime State on `main` | Code Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| **Google OAuth 2.0** | `Supabase Auth <-> Google` (HTTPS / OAuth 2.0 PKCE) | OAuth Client ID/Secret configured in Supabase Dashboard; PKCE code exchanged server-side at `/auth/callback` | **Active in Code** *(requires Google Provider credentials in Supabase Dashboard)* | [GoogleButton.tsx](../../../src/frontend/src/components/ui/GoogleButton.tsx), [route.ts](../../../src/frontend/src/app/auth/callback/route.ts) |
-| **Google Gemini API** | Outbound `Backend -> generativelanguage.googleapis.com` (`HTTPS POST /v1beta/models/{model}:generateContent`) | Server-only `x-goog-api-key` (`GEMINI_API_KEY`) + strict `GEMINI_MODEL` regex; sends only 4 PII-stripped narrative sections; 3-generation quota enforced atomically via `reserve_tutor_cv_generation()` RPC | **Active in Code** *(requires `GEMINI_API_KEY` & `GEMINI_MODEL` env vars on Backend)* | [gemini_cv.py](../../../src/backend/services/gemini_cv.py), [tutor_cv.py](../../../src/backend/routers/tutor_cv.py), [20261201090000_limit_tutor_cv_generations.sql](../../../src/supabase/migrations/20261201090000_limit_tutor_cv_generations.sql) |
-| **SePay / VietQR Payment Gateway** | `WebApp/Browser -> img.vietqr.io` (HTTPS GET QR image in live mode); `Backend -> Gateway` (HTTPS REST transfer lookup); `Gateway -> Backend` (`POST /api/payments/webhooks/{provider}`) | `PAYMENT_WEBHOOK_SECRET` via `Apikey` / `Bearer` / `HMAC-SHA256` (`hmac.compare_digest`); default fallback blocked in `staging` & `production` | **Code Ready** *(defaults to `PAYMENT_PROVIDER_MODE=sandbox` in dev; live `sepay`/`vietqr` activated via env vars)* | [payment_provider.py](../../../src/backend/services/payment_provider.py), [payments.py](../../../src/backend/routers/payments.py), [VietQrPaymentView.tsx](../../../src/frontend/src/components/transactions/VietQrPaymentView.tsx) |
-| **Resend / SMTP Email Service** | Outbound `Backend -> Resend` (HTTPS REST) or `Backend -> SMTP` (`SMTP + STARTTLS`) | `RESEND_API_KEY` (Bearer) or `SMTP_USER` / `SMTP_PASSWORD`; deduplicated via `public.email_notifications` | **Code Ready** *(defaults to `EMAIL_PROVIDER=disabled` in dev; activated via env vars)* | [notifications.py](../../../src/backend/services/notifications.py), [.env.example](../../../src/backend/.env.example) |
-| **External Scheduler / Cron** | Inbound `Scheduler -> Backend` (`POST /api/internal/jobs/deadline-sweep`, `POST /api/internal/jobs/notifications-dispatch`) | `X-Cron-Secret` header verified with `hmac.compare_digest`; default fallback blocked in `staging` & `production` | **Code Ready** *(endpoint implemented; external cron trigger configured at staging deployment `D1`)* | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py) |
-
----
+| **Google OAuth 2.0** | `Supabase Auth <-> Google` (HTTPS / OAuth 2.0 PKCE) | OAuth Client ID/Secret in Supabase Dashboard; PKCE code exchanged server-side at `/auth/callback` | **Active in Code** *(configured in Supabase Dashboard)* | [GoogleButton.tsx](../../../src/frontend/src/components/ui/GoogleButton.tsx), [auth/callback/route.ts](../../../src/frontend/src/app/auth/callback/route.ts) |
+| **Google Gemini API** | Outbound `Backend -> generativelanguage.googleapis.com` (`HTTPS POST /v1beta/models/{model}:generateContent`) | Server-only `x-goog-api-key` (`GEMINI_API_KEY`); strict model env vars (`GEMINI_MODEL` for `UC-25`, `GEMINI_CHAT_MODEL` for `UC-24`); pre-Gemini PII blocker (`ai_guardrails.py`) for `UC-24` and PII-stripped excerpts + atomic 3-success quota (`reserve_tutor_cv_generation`, Migrations `#12` & `#14`) for `UC-25` | **Active in Code** *(requires `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL` in hosted backend env)* | [ai_assistant.py](../../../src/backend/routers/ai_assistant.py), [services/ai_assistant.py](../../../src/backend/services/ai_assistant.py), [mcp_assistant_tools.py](../../../src/backend/services/mcp_assistant_tools.py), [tutor_cv.py](../../../src/backend/routers/tutor_cv.py), [gemini_cv.py](../../../src/backend/services/gemini_cv.py), [20261204120000_count_only_succeeded_cv_generations.sql](../../../src/supabase/migrations/20261204120000_count_only_succeeded_cv_generations.sql) |
+| **SePay / VietQR Payment Gateway** | `WebApp/Browser -> img.vietqr.io` (HTTPS GET QR image in live modes); `Backend -> SePay` (HTTPS REST transfer lookup); `SePay -> Backend` (`POST /api/webhooks/payments/{provider}`) | `PAYMENT_WEBHOOK_SECRET` via `Apikey` / `Bearer` / `HMAC-SHA256` (`hmac.compare_digest`); default fallback blocked in `staging` & `production`; `sandbox` blocked in `production` | **Active in Code — Default Sandbox** (`PAYMENT_PROVIDER_MODE=sandbox` inline SVG QR; outgoing refunds remain manual Admin transfers) | [payment_provider.py](../../../src/backend/services/payment_provider.py), [payments.py](../../../src/backend/routers/payments.py), [VietQrPaymentView.tsx](../../../src/frontend/src/components/transactions/VietQrPaymentView.tsx) |
+| **Transactional Email / SMTP Service (`X5`)** | Outbound `Backend -> Resend` (HTTPS REST) or `Backend -> SMTP` (`SMTP + STARTTLS`) | `RESEND_API_KEY` (Bearer) or `SMTP_USER`/`SMTP_PASSWORD`; deduplicated in `public.email_notifications` | **Outbox Active in Code — Disabled in PA4 Runtime** (`EMAIL_PROVIDER=disabled`; Supabase Auth Mailer sends live OTP/recovery only; Tutor `UC-09`/`UC-09.2` & Insurance enqueue `email_notifications`; Tuition `UC-16` records internal `tuition_request_events` only) | [notifications.py](../../../src/backend/services/notifications.py), [.env.example](../../../src/backend/.env.example) |
+| **External Scheduler / Cron** | Inbound `Scheduler -> Backend` (`POST /api/internal/jobs/deadline-sweep`, `POST /api/internal/jobs/notifications-dispatch`) | `X-Cron-Secret` header verified via `hmac.compare_digest`; default fallback blocked in `staging` & `production` | **Code Ready — Not Scheduled** | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py) |
 
 ### 1.4. Key Architectural & Security Boundaries
 
-1. **No Direct SQL Connections from Application Containers:** Both Next.js and FastAPI communicate with Supabase strictly over **HTTPS** (GoTrue `/auth/v1/*`, PostgREST `/rest/v1/*`, and Storage `/storage/v1/*`), keeping the architecture stateless and serverless-friendly.
-2. **Default User-JWT + RLS Path:** All ordinary user and Admin CRUD flows forward the caller's Supabase Bearer JWT (`Authorization: Bearer <token>`) to PostgREST so PostgreSQL RLS policies enforce ownership, Dual-Role isolation (`active_role = 'learner' | 'tutor'`), and Admin privileges (`is_admin = true`).
-3. **Strictly Isolated `service_role` Boundary:** `SUPABASE_SERVICE_ROLE_KEY` exists **only** inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) on the Backend API container and is restricted to 4 privileged server-side tasks: inbound payment webhooks, deadline/reconciliation sweeps, X5 email outbox dispatch, and generating short-lived (`120s`) Signed URLs for private `insurance-evidence` objects *after* User-JWT RLS verification.
-4. **Resilient Auth Fallback:** [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx) prefers FastAPI (`/api/auth/me`, `PATCH /api/account/role`) with distinct fallback semantics: `fetchProfile()` falls back to a direct Supabase PostgREST `profiles` read when `/api/auth/me` fails on a network error or returns a non-2xx HTTP status; by contrast, `executeRoleSwitch()` in [accountMutation.ts](../../../src/frontend/src/lib/accountMutation.ts) returns the Backend error directly on non-2xx HTTP responses (`401`/`403`/`5xx`) and falls back to a direct Supabase PostgREST `profiles` update **only** in the `catch` block when the Backend is unreachable (with PostgreSQL `CHECK` constraint `profiles_authorized_role` and RLS enforcing the exact same authorization rules).
+1. **Stateless HTTPS Data Access (Zero Direct SQL Sockets):** Both Next.js and FastAPI communicate with Supabase strictly over **HTTPS** (`/auth/v1/*`, `/rest/v1/*`, `/storage/v1/*`), keeping both containers serverless-friendly on Vercel.
+2. **Default User-JWT + `X2` RLS Path:** All ordinary user and Admin CRUD flows forward the caller's Supabase Bearer JWT (`Authorization: Bearer <token>`) to PostgREST so PostgreSQL RLS policies enforce ownership, Dual-Role isolation (`active_role = 'learner' | 'tutor'`), and Admin privileges (`is_admin = true`).
+3. **Strictly Isolated `service_role` Boundary (`5` Server-Side Tasks Across `7` Backend Modules):** `SUPABASE_SERVICE_ROLE_KEY` is isolated strictly inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) and invoked exclusively by `payments.py`, `deadline_sweep.py`, `notifications.py`, `support.py`, `transactions.py`, `admin_disputes.py`, and `tutor_cv.py` for **5 privileged server-side tasks**: (1) inbound payment webhook reconciliation & ledger writes, (2) deadline/reconciliation sweeps, (3) `email_notifications` outbox management and `resolve_confirmed_account_email` (GoTrue Auth Admin confirmed-email lookup), (4) generating 120 s signed URLs for private `insurance-evidence` objects strictly *after* User-JWT authorization succeeds, and (5) finalizing `tutor_ai_cv_generations` (`succeeded`/`failed`) strictly *after* verified Tutor-JWT authorization and `reserve_tutor_cv_generation` reservation.
+4. **Resilient Auth Fallback:** [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx) prefers FastAPI (`/api/auth/me`, `PATCH /api/account/role`) with bounded fallback semantics: `fetchProfile()` falls back to a direct Supabase PostgREST `profiles` read on non-2xx or network errors, whereas `executeRoleSwitch()` in [accountMutation.ts](../../../src/frontend/src/lib/accountMutation.ts) returns Backend HTTP errors directly and falls back to an RLS/`CHECK`-guarded `profiles` update strictly inside its `catch` block when the Backend is unreachable.
 
 ---
 
@@ -111,17 +101,113 @@ flowchart TB
 
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
+This section zooms inside the two application containers defined in Section 1 (`Web Application` and `Backend API Service`), unifying all PA4 domains — Shared Shell & Auth, Public Marketplace, `UC-24` AI Search Assistant, `UC-25` AI Tutor CV, Tuition (`C2`), Tutor (`C3`), and Managing & Insurance (`C4`) — directly against the finalized `main` codebase.
+
 ### 2.1. Frontend Container — Unified Component Diagram (Next.js 15 App Router)
 
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-*(To be assembled during Section C synchronization from `C2`, `C3`, `C4`, Auth/Shared Shell, and `UC-24`/`UC-25` UI components on `main`.)*
+```mermaid
+flowchart TB
+    User["Guest / Learner / Verified Tutor / Administrator<br/>(Web Browser)"]
+
+    subgraph FE["Web Application Container — Next.js 15 App Router (src/frontend/src)"]
+        Shell["Shared Shell, Auth & Guards<br/>layout.tsx, middleware.ts, auth/callback/route.ts,<br/>Header.tsx, navigation.ts (4 Admin tabs), AuthContext.tsx,<br/>PrivateArea.tsx, SignInRequired.tsx, accountMutation.ts, ui/*"]
+        Home["Public Marketplace & Auth Pages<br/>/ (HomeMarketplace: PREVIEW_LIMIT=6),<br/>/(auth)/* (5 pages), /account/settings"]
+        AIChat["UC-24 AI Search Assistant<br/>TutorSearchAssistantWidget.tsx (global in layout.tsx;<br/>Guest & Learner only, hidden in Tutor/Admin)"]
+        TutorUI["Tutor Domain (C3)<br/>/tutors*, /tutors/register, /verification-status,<br/>/tutor/profile, /tutors/schedule,<br/>/admin?view=verification (UC-09, UC-09.1, UC-09.2)"]
+        AICV["UC-25 AI Tutor CV<br/>/tutor/ai-cv (Canvas PNG render & version browsing)"]
+        TuitionUI["Tuition Domain (C2)<br/>/requests*, /classes*, /applications,<br/>/admin?view=selections (AdminCandidateSelectionPortal),<br/>TuitionRequestWizard + TimePicker24h + LeaveGuard"]
+        InsUI["Managing & Insurance Domain (C4)<br/>/bookings*, /transactions* (TutorAccessGuard),<br/>/support*, /admin?view=disputes|transactions,<br/>/admin/disputes/[caseId] (22-A8 Referral Card)"]
+        Clients["Typed Fetch Clients & Supabase SDK<br/>lib/{apiClient,supabase,supabaseServer}.ts,<br/>lib/{tutors,tuition,ai}/*"]
+    end
+
+    BE["Backend API Container<br/>FastAPI (13 Routers / 76 Endpoints)"]
+    Supa["Supabase Auth, PostgREST & Storage<br/>(Direct Auth/PKCE, avatars & insurance-evidence uploads)"]
+
+    User --> Shell
+    Shell --> Home & AIChat & TutorUI & AICV & TuitionUI & InsUI
+    Home & AIChat & TutorUI & AICV & TuitionUI & InsUI --> Clients
+    InsUI -.->|"UC-22 22-A8 Referral -> UC-09.2"| TutorUI
+    TuitionUI -.->|"Read-only /transactions/{engagementId}"| InsUI
+    TutorUI -.->|"UC-11 Báo lịch học -> UC-17a"| InsUI
+    TutorUI -.->|"Tạo CV bằng AI -> /tutor/ai-cv"| AICV
+    Clients -->|"HTTPS JSON / Multipart (Bearer JWT on protected routes)"| BE
+    Clients -->|"GoTrue Auth, SSR Guard & Direct Storage"| Supa
+```
+
+#### 2.1.1. Frontend Component Responsibilities & Relationships
+
+| Component Group | Key Source Files | Responsibility | Relationships with Other Components |
+| :--- | :--- | :--- | :--- |
+| **Shared Shell, Auth & Guards** | `app/layout.tsx`, `middleware.ts`, `app/auth/callback/route.ts`, `components/navigation/{Header,navigation}.ts*`, `context/AuthContext.tsx`, `components/auth/{PrivateArea,SignInRequired}.tsx`, `lib/accountMutation.ts`, `components/ui/*` | Owns root layout, sticky role navigation (including 4 Admin tabs), SSR session/admin guards, PKCE OAuth callback, Dual-Role mode switching, contextual `SignInRequired` modal, `PasswordInput` toggle, and shared UI primitives (`Dialog`, `Alert`, `AvatarImage`). | Wraps and guards every route group (`Home`, `AIChat`, `TutorUI`, `AICV`, `TuitionUI`, `InsUI`); communicates directly with Supabase Auth/PostgREST/Storage via `Clients` and calls `/api/auth/me` & `/api/account/*` on `Backend API`. |
+| **Public Marketplace & Auth Pages** | `app/page.tsx`, `components/home/HomeMarketplace.tsx`, `app/(auth)/*`, `app/account/settings/page.tsx` | Renders the live 2-tab landing portal (`PREVIEW_LIMIT = 6`, Hero quick-search bar, zero demo fixtures or Trust Bar), email/OTP registration, password/Google sign-in (with Admin redirect to `/admin`), password recovery, and 10 MB avatar settings. | Uses `Shell` (`SignInRequired`, `PasswordInput`, `AuthContext`); fetches live previews via `lib/tutors/api.ts` and `lib/tuition/api.ts`; navigates into `TutorUI` (`/tutors/[id]`) and `TuitionUI` (`/classes/[id]`, `/requests/new`). |
+| **`UC-24` AI Search Assistant** | `components/ai/TutorSearchAssistantWidget.tsx`, `lib/ai/{api,types}.ts` | Provides a global floating read-only AI tutor search and policy assistant mounted in `layout.tsx`, strictly available to Guests and Learners and hidden in Tutor Mode and Admin contexts. | Reads role state from `AuthContext`; calls `POST /api/ai/assistant` via `lib/ai/api.ts`; links recommended verified tutors to `TutorUI` (`/tutors/[id]`) and compatible searches to `/tutors?...`. |
+| **Tutor Domain (`C3`)** | `app/tutors/*`, `app/tutor/profile/page.tsx`, `app/verification-status/page.tsx`, `components/tutors/*`, `app/admin/page.tsx` (`?view=verification`) | Serves public verified tutor discovery (`limit=10`, 7 filters, read-only profile), 5-step onboarding (`UC-07`), verification tracking (`UC-08`), two-tier profile editing (`UC-10`), UTC+7 schedule calendar (`UC-11`), and Admin verification + `UC-09.2` suspension/referral portal. | Protected by `Shell` (`PrivateArea`); consumes `lib/tutors/*`; hands off reportable classes to `InsUI` (`/bookings/[engagementId]/schedule-report`), launches `AICV` (`/tutor/ai-cv`), and receives `22-A8` suspension referrals from `InsUI`. |
+| **`UC-25` AI Tutor CV** | `app/tutor/ai-cv/page.tsx` | Allows verified Tutors in Tutor Mode to generate up to 3 distinct-layout CV PNG images from approved profile data, browse previous/next versions, and download PNGs via Canvas rendering without re-consuming quota. | Entry linked from `TutorProfileWorkspace` (`TutorUI`); guarded by `PrivateArea` (Tutor Mode); calls `GET /api/ai/tutor-cv/quota` and `POST /api/ai/tutor-cv/generate` via `Clients`. |
+| **Tuition Domain (`C2`)** | `app/requests/*`, `app/classes/*`, `app/applications/page.tsx`, `components/requests/*` (incl. `TimePicker24h.tsx`), `components/classes/*`, `components/applications/*`, `components/admin/selections/AdminCandidateSelectionPortal.tsx` | Implements Learner 3-step tuition request wizard (`UC-14` with 24h time picker & leave guard), public Class Board & Tutor applications (`UC-15`), Learner read-only queue tracking, and **Admin `UC-16` candidate selection** (`/admin?view=selections`). | Uses `Shell` (`PrivateArea`, `Dialog`, `SignInRequired`) and `lib/tuition/*`; links candidate profiles to `TutorUI` (`/tutors/[id]?from=applications|admin-selections`) and selected engagements read-only to `InsUI` (`/transactions/[engagementId]`). |
+| **Managing & Insurance Domain (`C4`)** | `app/bookings/*`, `app/transactions/*`, `app/support/*`, `app/admin/disputes/[caseId]/page.tsx`, `components/bookings/*`, `components/transactions/*` (incl. `TutorAccessGuard.tsx`), `components/support/*`, `components/admin/disputes/*` | Implements class overview & schedule reporting (`UC-17a`), recruitment reopening, brokerage fee plans & SePay/VietQR payment views (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claims (`UC-19`), support tickets + `PrivateEvidenceUploader` (`UC-21`), and Admin dispute arbitration, manual payouts & `22-A8` suspension referrals (`UC-22`). | Guarded by `Shell` & `TutorAccessGuard`; uploads private proofs directly to Supabase Storage (`insurance-evidence`) and submits paths via `apiClient`; sends severe-violation referrals (`22-A8`) to `TutorUI` (`/admin?view=verification&referralId=...`). |
+| **Typed Fetch Clients & Supabase SDK** | `lib/apiClient.ts`, `lib/supabase.ts`, `lib/supabaseServer.ts`, `lib/tuition/*`, `lib/tutors/*`, `lib/ai/*`, `lib/insuranceStatus.ts` | Centralizes `fetch` calls to `NEXT_PUBLIC_API_BASE_URL` with Bearer JWT injection, abort/race guards, typed error mapping, and Supabase browser/SSR client creation. | Shared outbound transport layer used by every domain UI component to talk to `Backend API Container` and `Supabase`. |
 
 ### 2.2. Backend Container — Unified Component Diagram (FastAPI REST API)
 
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-*(To be assembled during Section C synchronization from `C2`, `C3`, `C4`, Auth/RBAC dependencies, `routers/ai_assistant.py`, `routers/tutor_cv.py`, and shared Supabase/External service adapters on `main`.)*
+```mermaid
+flowchart TB
+    FE["Next.js Frontend Container<br/>(HTTPS REST JSON & Multipart)"]
+    ExtIn["External Inbound Triggers<br/>SePay Webhook & External Cron Scheduler"]
+
+    subgraph BE["Backend API Container — FastAPI (src/backend)"]
+        Main["main.py<br/>(App Lifespan, CORS Allowlist & shared httpx.AsyncClient)"]
+        AuthDep["dependencies/auth.py<br/>Authenticated, LearnerAccount,<br/>VerifiedTutorAccount, AdminAccount<br/>(Omitted on public discovery, Guest UC-24, webhooks & cron)"]
+
+        subgraph R_Core["Mounted APIRouters (13 Routers / 76 HTTP Endpoints)"]
+            R_Auth["auth.py (3)<br/>/api/auth/me, /api/account/{role,profile}"]
+            R_Tutor["tutor_profiles.py (26)<br/>/api/tutors/* (2 public + 24 protected incl. UC-09.2)"]
+            R_Tuition["tuition_requests.py (7), classes.py (4), applications.py (2)<br/>/api/requests/* (Learner + Admin UC-16), /api/classes/*, /api/applications/*"]
+            R_Ins["bookings.py (4), transactions.py (9), payments.py (3),<br/>support.py (4), admin_disputes.py (9 incl. T050 referral)"]
+            R_AI["ai_assistant.py (1: POST /api/ai/assistant)<br/>tutor_cv.py (2: /api/ai/tutor-cv/{generate,quota})"]
+            R_Jobs["internal_jobs.py (2)<br/>/api/internal/jobs/{deadline-sweep,notifications-dispatch}<br/>(X-Cron-Secret Guard)"]
+        end
+
+        subgraph Svc["Domain Services, Guardrails & Isolated Supabase Adapters (21 Modules)"]
+            S_Domain["Domain & AI Services<br/>tutor_{profiles,credentials,schedule}, tuition_{requests,validation},<br/>candidate_queue, classes, applications, money,<br/>ai_assistant, ai_guardrails, mcp_assistant_tools, policy_catalogue, tutor_cv"]
+            S_UserProxy["User-JWT & Public Proxies (RLS-Enforced)<br/>supabase_proxy.py (Tuition), supabase_client.py (Insurance),<br/>app.state.supabase (Auth / Tutor / Public AI)"]
+            S_Priv["Isolated service_role & External Adapters<br/>privileged_supabase.py (5 server-side tasks across 7 modules),<br/>payment_provider.py, gemini_cv.py, deadline_sweep.py,<br/>notifications.py (EMAIL_PROVIDER=disabled in PA4)"]
+        end
+    end
+
+    Supa["Supabase Managed Platform<br/>GoTrue Auth + PostgreSQL (26 Tables, 3 Views, 16 Migrations) + Storage (3 Buckets)"]
+    ExtOut["External Services<br/>Google Gemini API (UC-24 & UC-25),<br/>SePay / VietQR (default sandbox), Resend / SMTP (disabled in PA4)"]
+
+    FE --> Main
+    ExtIn -->|"Webhook Signature / X-Cron-Secret"| Main
+    Main --> R_Auth & R_Tutor & R_Tuition & R_Ins & R_AI & R_Jobs
+    R_Auth & R_Tutor & R_Tuition & R_Ins & R_AI -.->|"Protected endpoints only"| AuthDep
+    R_Auth & R_Tutor & R_Tuition & R_Ins & R_AI & R_Jobs --> S_Domain
+    R_Ins & R_AI & R_Jobs --> S_Priv
+    S_Domain --> S_UserProxy & S_Priv
+    AuthDep -->|"GET /auth/v1/user + profiles"| Supa
+    S_UserProxy -->|"User-JWT / Publishable Key + X2 RLS"| Supa
+    S_Priv -->|"Isolated service_role"| Supa
+    S_Priv & S_Domain -->|"HTTPS REST"| ExtOut
+```
+
+#### 2.2.1. Backend Component Responsibilities & Relationships
+
+| Component Group | Key Source Files | Responsibility | Relationships with Other Components |
+| :--- | :--- | :--- | :--- |
+| **Application Entrypoint & Middleware** | `main.py` | Configures FastAPI `lifespan`, fail-fast multi-origin `CORSMiddleware` (`GET/PATCH/POST/DELETE/OPTIONS`), shared `app.state.supabase` (`httpx.AsyncClient`), and mounts all **13 routers**. | Entry gate receiving all HTTP requests from `Frontend` and external webhooks/cron; dispatches to mounted routers and supplies `app.state.supabase`. |
+| **Authentication & RBAC Dependencies** | `dependencies/auth.py`, `schemas/auth.py` | Verifies Supabase Bearer JWT + `email_confirmed_at` against GoTrue, resolves `profiles`, sets `Cache-Control: private, no-store`, and enforces typed guards (`Authenticated`, `LearnerAccount`, `VerifiedTutorAccount`, `AdminAccount`). | Injected into all protected endpoints across `R_Auth`, `R_Tutor`, `R_Tuition`, `R_Ins`, and `R_AI` (intentionally bypassed on public discovery, Guest `UC-24`, SePay webhooks, and cron jobs). |
+| **Auth Router (`3` endpoints)** | `routers/auth.py` | Serves `GET /api/auth/me`, `PATCH /api/account/role`, and `PATCH /api/account/profile` with safe error sanitization and `avatar_url` HTTPS scheme validation. | Depends on `AuthDep` and calls Supabase PostgREST directly through `app.state.supabase` under caller User-JWT. |
+| **Tutor & Suspension Router (`26` endpoints)** | `routers/tutor_profiles.py`, `schemas/tutor_profiles.py` | Exposes 2 public discovery endpoints, 6 onboarding/credential endpoints, 4 profile/schedule endpoints, 7 Admin verification endpoints, and **7 Admin `UC-09.2` suspension/referral endpoints**. | Uses `AuthDep` on 24 protected routes; delegates to `tutor_profiles.py`, `tutor_credentials.py`, `tutor_schedule.py`, and enqueues `UC-09`/`UC-09.2` outbox notices via `notifications.py`. |
+| **Tuition Routers (`13` endpoints)** | `routers/tuition_requests.py` (`7`), `routers/classes.py` (`4`), `routers/applications.py` (`2`), `schemas/{tuition_*,classes,applications,candidate_queue}.py` | Serves Learner request publishing/management (`UC-14`), public Class Board & verified Tutor applying (`UC-15`), Tutor application tracking/withdrawal, and **Admin `UC-16` candidate queue & selection** (`GET /admin/queue`, `POST /{id}/select`). | Uses `LearnerAccount`, `VerifiedTutorAccount`, `Authenticated`, and `AdminAccount`; delegates strictly through `tuition_*`, `candidate_queue`, `classes`, `applications`, and `supabase_proxy.py` (zero `service_role`). |
+| **Managing, Payments & Admin Disputes Routers (`29` endpoints)** | `routers/bookings.py` (`4`), `routers/transactions.py` (`9`), `routers/payments.py` (`3`), `routers/support.py` (`4`), `routers/admin_disputes.py` (`9`), `schemas/insurance.py` | Handles class overview & schedule reports (`UC-17a`), recruitment reopen, fee plans & continuation (`UC-17b`, `UC-18`), SePay/VietQR payment sessions & `POST /api/webhooks/payments/{provider}`, 30-day insurance claims (`UC-19`), support tickets (`UC-21`), and Admin arbitration, manual payouts & `T050` suspension-referral lookup (`UC-22`). | Uses `AuthDep` (except webhook signature check on `payments.py`); calls `money.py`, `payment_provider.py`, `supabase_client.py`, `privileged_supabase.py` (webhooks & 120 s signed URLs), and `notifications.py`. |
+| **AI Routers (`3` endpoints)** | `routers/ai_assistant.py` (`1`), `routers/tutor_cv.py` (`2`), `schemas/{ai_assistant,tutor_cv}.py` | Serves `POST /api/ai/assistant` (`UC-24` Guest/Learner public search & policy assistant, blocking Tutor/Admin sessions) and `GET /api/ai/tutor-cv/quota`, `POST /api/ai/tutor-cv/generate` (`UC-25` verified Tutor CV generator). | `ai_assistant` orchestrates `ai_guardrails.py`, `mcp_assistant_tools.py`, `policy_catalogue.py`, and Gemini REST (`GEMINI_CHAT_MODEL`); `tutor_cv` uses `VerifiedTutorAccount`, `tutor_cv.py`, `gemini_cv.py` (`GEMINI_MODEL`), and `privileged_supabase.py` for post-reservation status finalization. |
+| **Internal Cron Workers (`2` endpoints)** | `routers/internal_jobs.py` | Exposes `POST /api/internal/jobs/deadline-sweep` and `POST /api/internal/jobs/notifications-dispatch` authenticated strictly via `X-Cron-Secret`. | Bypasses User-JWT; invokes `deadline_sweep.py`, `payment_provider.py`, and `notifications.py` through `privileged_supabase.py`. |
+| **User-JWT & Public Proxies** | `services/supabase_proxy.py`, `services/supabase_client.py`, `app.state.supabase` | Translates PostgREST/RPC requests with caller `Authorization: Bearer <JWT>` (or publishable key for public views) and maps Supabase errors cleanly to HTTP status codes without leaking internal DB text. | Shared persistence gateway used by domain services to access Supabase PostgreSQL/Storage under `X2` RLS enforcement. |
+| **Isolated `service_role` & External Adapters** | `services/privileged_supabase.py`, `services/payment_provider.py`, `services/gemini_cv.py`, `services/deadline_sweep.py`, `services/notifications.py` | Isolates `SUPABASE_SERVICE_ROLE_KEY` to 5 audited server-side tasks across 7 backend modules and encapsulates outbound HTTPS/SMTP adapters for Google Gemini API, SePay/VietQR, and `X5` email outbox (`EMAIL_PROVIDER=disabled` in PA4). | Called exclusively by authorized backend routers/services (`payments`, `deadline_sweep`, `notifications`, `support`, `transactions`, `admin_disputes`, `tutor_cv`); never exposed to the browser. |
 
 ---
 
@@ -129,20 +215,19 @@ flowchart TB
 
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
-> **Source Scope:** Integrated Tuition Request, Class Board, and non-rate Tutor Search implementation on `main`, aligned with `src/specs/003-tuition-requests` and 13 SQL migrations through `20261202150000_harden_tuition_schedule_and_unit_rules.sql`. Merging into `main` and passing local tests do not verify staging deployment or live authenticated flows.<br/>
-> **Ownership:** Quang Hiển owns Authentication and shared shell/layout (`UC-01`–`UC-06`, `UC-26`). Anh Võ owns `UC-12`–`UC-16` search extensions, tuition requests, applications, and candidate selection. Trọng Nhân owns Tutor onboarding, profile verification, and `UC-11` teaching calendar. Thúy Hiền owns `UC-17a` schedule reporting, fee settlement, insurance, and `UC-25` AI CV generation.
+> **Source Scope:** Integrated Tuition Request, Class Board, Non-Rate Tutor Search, and Admin `UC-16` Candidate Selection implementation on finalized `main`, aligned with `src/specs/003-tuition-requests` and the complete **16-migration** chain (including Migration `#13` schedule/unit hardening and Migration `#15` `20261205120000_transfer_candidate_selection_to_admin.sql`).
+>
+> **Ownership:** Quang Hiển owns Authentication and shared shell/layout (`UC-01`–`UC-06`, `UC-26`). Anh Võ owns `UC-12`–`UC-16` search extensions, tuition requests, class applications, and candidate selection integration. Trọng Nhân owns Tutor onboarding, verification, `UC-09.2` suspension, `UC-11` schedule, and `UC-24` chatbot implementation. Thúy Hiền owns `UC-17a` schedule reporting, fee settlement, insurance, disputes, and `UC-25` AI CV generation.
 
 ### 3.1. Tuition Domain Boundary, Shared Dependencies & Hosting Context
 
 At C4 Level 2, the **Tuition Request & Tutor Search** module spans three runtime containers without introducing any separate infrastructure node:
 
-1. **Web Frontend Container (`Next.js 15` App Router — `src/frontend`):** Serves public Tuition routes (`/classes`, `/classes/[id]`), inherited Tutor routes (`/tutors`, `/tutors/[id]`) with Tuition search/UI extensions, and authenticated workspace routes (`/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`). Reuses navigation (`Header.tsx`, `navigation.ts`), authentication (`AuthContext`, `PrivateArea`, `SignInRequired`, `lib/supabase.ts`), and shared UI primitives (`Dialog`, `AvatarImage`, `globals.css` tokens / `shared-button`).
-2. **Backend API Container (`FastAPI` — `src/backend`):** `main.py` configures `CORSMiddleware` (`GET, PATCH, POST, DELETE, OPTIONS`), manages `httpx.AsyncClient` (`app.state.supabase`), and mounts the three Tuition routers (`tuition_requests.py`, `classes.py`, `applications.py`) alongside the inherited `tutor_profiles.py` router (owned by Nhân; Tuition extends `GET /api/tutors` and `list_public_tutors`/`get_public_tutor_detail`). Tuition uses shared guards from `dependencies/auth.py` (**`LearnerAccount`**, **`VerifiedTutorAccount`**, **`Authenticated`**) and its own **`services/supabase_proxy.py`** (`auth_headers`, `raise_for_supabase_error`, no `service_role`). These are distinct from Tutor's `services/tutor_credentials.py` and Bookings/Insurance's `services/supabase_client.py` / `services/privileged_supabase.py`.
-3. **Database & Auth Container (`Supabase PostgreSQL / PostgREST / GoTrue`):** Enforces ownership through RLS and four atomic Tuition `SECURITY DEFINER` RPCs (`publish_tuition_request`, `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`), supplies public Tutor/Auth views (`public_tutors`, `public_tutor_identities`), and exposes downstream state from Hiền's module (`class_engagements`, `get_released_engagement_contact`).
+1. **Web Frontend Container (`Next.js 15.5.29` App Router — `src/frontend`):** Serves live homepage previews (`/`), public Tuition routes (`/classes`, `/classes/[id]`), inherited Tutor routes (`/tutors`, `/tutors/[id]`) with Tuition search/UI extensions, Learner workspace routes (`/requests`, `/requests/new`, `/requests/[id]/applications` read-only), Tutor application route (`/applications`), and **Admin candidate selection route (`/admin?view=selections`)**. Reuses shared navigation (`Header.tsx`, `navigation.ts` with 4 Admin tabs), authentication (`AuthContext`, `PrivateArea`, `SignInRequired`, `lib/supabase.ts`), and shared UI primitives (`Dialog`, `AvatarImage`, `globals.css`).
+2. **Backend API Container (`FastAPI` — `src/backend`):** `main.py` configures `CORSMiddleware` (`GET, PATCH, POST, DELETE, OPTIONS`), manages `httpx.AsyncClient` (`app.state.supabase`), and mounts the three Tuition routers (`tuition_requests.py`, `classes.py`, `applications.py`) alongside the inherited `tutor_profiles.py` router. Tuition uses shared guards from `dependencies/auth.py` (**`LearnerAccount`**, **`VerifiedTutorAccount`**, **`Authenticated`**, and **`AdminAccount`** for `UC-16` selection) and its own **`services/supabase_proxy.py`** (`auth_headers`, `raise_for_supabase_error`, zero `service_role`).
+3. **Database & Auth Container (`Supabase PostgreSQL / PostgREST / GoTrue`):** Enforces ownership and Admin `UC-16` authorization through `X2` RLS and four atomic Tuition `SECURITY DEFINER` RPCs (`publish_tuition_request`, Admin-only `select_tuition_candidate`, `withdraw_tuition_application`, `close_tuition_request`), supplies public Tutor/Auth views (`public_tutors`, `public_tutor_identities`), and reads downstream engagement status/contact release (`class_engagements`, `get_released_engagement_contact`).
 
-**Deployment & Review Boundary:** The frontend and backend run as separate Vercel projects (`https://tutorbridge-web-chi.vercel.app` and `https://tutorbridge-api-lake.vercel.app`) backed by Supabase Cloud. Local unit, component, build, and PGlite checks are recorded in [Tuition quickstart](../../../src/specs/003-tuition-requests/quickstart.md). Public read-only staging checks are tracked separately in `D2`; live authenticated acceptance and external provider activation remain unverified.
-
----
+**Deployment & Review Boundary:** Frontend and backend run as separate Vercel staging projects (`https://tutorbridge-web-chi.vercel.app` and `https://tutorbridge-api-lake.vercel.app`) backed by Supabase Cloud. Local automated checks are recorded in [Tuition quickstart](../../../src/specs/003-tuition-requests/quickstart.md).
 
 ### 3.2. Frontend Container — Tuition Component Diagram (C4 Level 3)
 
@@ -150,54 +235,56 @@ At C4 Level 2, the **Tuition Request & Tutor Search** module spans three runtime
 %%{init: {"flowchart": {"subGraphTitleMargin": {"top": 10, "bottom": 40}}}}%%
 flowchart TB
     subgraph Actors["External Actors"]
-        VISITOR["Visitor / Learner / Tutor<br/>(Web Browser)"]
+        VISITOR["Visitor / Learner / Tutor / Admin<br/>(Web Browser)"]
     end
 
     subgraph FE["Next.js Frontend Container"]
         subgraph Shell["Shared Navigation, Auth & UI"]
-            HDR["Header.tsx & navigation.ts<br/>(/tutors, /classes, /tutors/schedule, role nav)"]
-            AUTH_CTX["context/AuthContext.tsx & lib/supabase.ts<br/>(Session JWT, profile, role mode)"]
-            AUTH_GUARD["components/auth/PrivateArea.tsx &<br/>SignInRequired.tsx<br/>(Route, sign-in & active_role guards)"]
+            HDR["Header.tsx & navigation.ts<br/>(/tutors, /classes, /tutors/schedule,<br/>4 Admin tabs incl. /admin?view=selections)"]
+            AUTH_CTX["context/AuthContext.tsx & lib/supabase.ts<br/>(Session JWT, profile, role mode, isAdmin)"]
+            AUTH_GUARD["components/auth/PrivateArea.tsx &<br/>SignInRequired.tsx<br/>(Route, sign-in, active_role & admin guards)"]
             UI_SHARED["components/ui/*<br/>Dialog, AvatarImage,<br/>app/globals.css shared-button"]
         end
 
         subgraph Routes["App Router Pages (src/app)"]
             RT_HOME["/ (Homepage)"]
-            RT_TUTORS["/tutors, /tutors/id<br/>(Inherited base from Nhân;<br/>Tuition search extensions, no nested main)"]
+            RT_TUTORS["/tutors, /tutors/id<br/>(Base: Nhân; Tuition 7-filter search,<br/>limit=10, strictly read-only detail)"]
             RT_CLASS["/classes, /classes/id<br/>(Tuition)"]
-            RT_REQ["/requests, /requests/new,<br/>/requests/id/applications<br/>(Tuition)"]
-            RT_APP["/applications<br/>(Tuition)"]
+            RT_REQ["/requests, /requests/new,<br/>/requests/id/applications<br/>(Learner requests & read-only queue)"]
+            RT_APP["/applications<br/>(Tutor applications)"]
+            RT_ADMIN_SEL["/admin?view=selections<br/>(Admin UC-16 Selection Portal)"]
         end
 
         subgraph TutorSearchExt["Extended Public Tutor UI (src/components/tutors)"]
-            COMP_TUTOR["PublicTutorDirectory.tsx &<br/>PublicTutorDetail.tsx & StatusBadge.tsx<br/>(Inherited base + Tuition filters/URL/scroll/return context)"]
+            COMP_TUTOR["PublicTutorDirectory.tsx &<br/>PublicTutorDetail.tsx & StatusBadge.tsx<br/>(7 filters, limit=10, URL/scroll restore,<br/>read-only detail, from=applications|admin-selections)"]
         end
 
-        subgraph TuitionViews["Tuition Feature UI (src/components/{home,requests,classes,applications})"]
-            COMP_HOME["HomeMarketplace.tsx<br/>(Bounded public previews, Trust Bar,<br/>protected entry via SignInRequired)"]
-            COMP_WIZ["TuitionRequestWizard.tsx<br/>(3-step UC-14 wizard, fixed/flexible<br/>schedule, inline focusable error summary, idempotent key)"]
+        subgraph TuitionViews["Tuition Feature UI (src/components/{home,requests,classes,applications,admin/selections})"]
+            COMP_HOME["HomeMarketplace.tsx<br/>(Hero quick-search + 2 live tabs,<br/>PREVIEW_LIMIT=6, no Trust Bar, SignInRequired)"]
+            COMP_WIZ["TuitionRequestWizard.tsx + TimePicker24h.tsx<br/>(3-step UC-14 wizard, fixed/flexible<br/>24h schedule, inline error summary, idempotent key)"]
             COMP_MYREQ["MyRequestsList.tsx<br/>(Owned requests, close dialog,<br/>/bookings reopen link)"]
-            COMP_QUEUE["CandidateQueueView.tsx<br/>(UC-16 queue, reserves, select dialog,<br/>from=applications back to /tutors/id, /bookings link)"]
+            COMP_QUEUE["CandidateQueueView.tsx<br/>(Learner read-only mode vs Admin isAdminMode;<br/>reserves, select dialog, /admin?view=disputes link)"]
+            COMP_ADM_SEL["AdminCandidateSelectionPortal.tsx<br/>(Admin UC-16 queue list + embeds<br/>CandidateQueueView in isAdminMode)"]
             COMP_BOARD["PublicClassBoard.tsx &<br/>PublicClassDetail.tsx<br/>(UC-15 class search/filter & Tutor apply)"]
             COMP_APPS["MyApplicationsList.tsx<br/>(Tutor applications, withdraw dialog,<br/>conditional read-only transaction link)"]
         end
 
         subgraph Clients["Domain Helpers & API Clients"]
-            LEAVE_GUARD["useWizardLeaveGuard.ts + wizardLeaveGuard.ts<br/>(In-memory draft leave confirmation;<br/>Navigation API recovery / warning fallback)"]
-            LIB_TUITION["lib/tuition/{api,constants,formatters}.ts<br/>(TuitionApiError, normalizeSubject/Area,<br/>4-week estimate, schedule/unit helpers, fetch client)"]
+            LEAVE_GUARD["useWizardLeaveGuard.ts + wizardLeaveGuard.ts<br/>(In-memory draft leave confirmation)"]
+            LIB_TUITION["lib/tuition/{api,constants,formatters}.ts<br/>(TuitionApiError, fetchAdminTuitionQueue,<br/>normalizeSubject/Area, 4-week estimate, fetch client)"]
             LIB_TUTORS["lib/tutors/{api,types,requestRace}.ts<br/>(listPublicTutors, getPublicTutorDetail,<br/>AbortController race guard)"]
         end
 
-        EXT_FE["Downstream External Routes (Not Modified by Tuition)<br/>/transactions/engagementId and /bookings (Hiền),<br/>/tutors/schedule (UC-11 Nhân)"]
+        EXT_FE["Adjacent Domain Routes<br/>/transactions/engagementId, /bookings & /admin?view=disputes (Hiền),<br/>/tutors/schedule (UC-11 Nhân)"]
     end
 
     subgraph Backend["FastAPI Backend & Auth"]
-        BE_API["FastAPI Backend API<br/>/api/requests/*, /api/classes/*,<br/>/api/applications/*, /api/tutors/*"]
+        BE_API["FastAPI Backend API<br/>/api/requests/* (incl. /admin/queue),<br/>/api/classes/*, /api/applications/*, /api/tutors/*"]
         SB_AUTH["Supabase Auth (GoTrue)<br/>getSession() Access Token"]
     end
 
     VISITOR -->|"Navigates via Header"| HDR
-    VISITOR --> RT_HOME & RT_TUTORS & RT_CLASS & RT_REQ & RT_APP
+    VISITOR --> RT_HOME & RT_TUTORS & RT_CLASS & RT_REQ & RT_APP & RT_ADMIN_SEL
 
     RT_HOME --> COMP_HOME
     COMP_HOME --> LIB_TUITION & LIB_TUTORS & AUTH_CTX & UI_SHARED
@@ -206,13 +293,15 @@ flowchart TB
     RT_CLASS --> COMP_BOARD
     RT_REQ --> COMP_WIZ & COMP_MYREQ & COMP_QUEUE
     RT_APP --> COMP_APPS
+    RT_ADMIN_SEL --> COMP_ADM_SEL
+    COMP_ADM_SEL --> COMP_QUEUE
 
-    COMP_HOME & COMP_BOARD & COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_APPS --> AUTH_GUARD
-    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_BOARD & COMP_APPS --> AUTH_CTX
-    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_BOARD & COMP_APPS --> UI_SHARED
+    COMP_HOME & COMP_BOARD & COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_ADM_SEL & COMP_APPS --> AUTH_GUARD
+    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_ADM_SEL & COMP_BOARD & COMP_APPS --> AUTH_CTX
+    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_ADM_SEL & COMP_BOARD & COMP_APPS --> UI_SHARED
     COMP_TUTOR --> UI_SHARED
 
-    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_BOARD & COMP_APPS --> LIB_TUITION
+    COMP_WIZ & COMP_MYREQ & COMP_QUEUE & COMP_ADM_SEL & COMP_BOARD & COMP_APPS --> LIB_TUITION
     COMP_TUTOR --> LIB_TUTORS
     LIB_TUTORS -.->|"Reuses normalized grade/subject/area"| LIB_TUITION
 
@@ -227,19 +316,17 @@ flowchart TB
 
 | Component | Source File(s) | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
-| **Shared Navigation Shell** | `components/navigation/Header.tsx`, `navigation.ts` | Shared + Tuition nav wiring | Routes Guest/Learner `Find Tutors` → `/tutors` and `Class Board` → `/classes`, preserves Tutor `Teaching Calendar` → `/tutors/schedule` (`UC-11`), and computes `isNavItemActive` for `aria-current="page"`. |
-| **Shared Auth & UI Primitives** | `context/AuthContext.tsx`, `lib/supabase.ts`, `components/auth/{PrivateArea,SignInRequired}.tsx`, `components/ui/{Dialog,AvatarImage}.tsx` | Shared (`main`) | `PrivateArea` enforces sign-in and active role guards across `/requests*` and `/applications`; `SignInRequired` guards protected entry points from `HomeMarketplace` and `PublicClassDetail`; `Dialog` backs close/apply/withdraw/select confirmations; `AvatarImage` renders verified tutor photos. |
-| **Tutor App Router & Search UI** | `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `components/tutors/{PublicTutorDirectory,PublicTutorDetail,StatusBadge}.tsx` | Base: Nhân; Extended: Tuition | Removes nested `<main>` (keeping root `layout.tsx` `<main>`). Extends directory with `q`, `subject`, `grade`, `gender`, `school`, `area`, `format` filters, `10`/page pagination, URL/scroll restoration, `latestFiltersRef` race protection, neutral gender & non-synthesized review states, and `from=applications&requestId=...` queue return context. |
-| **Homepage Marketplace** | `app/page.tsx`, `components/home/HomeMarketplace.tsx` | Võ | Loads up to three public Tutor and class previews independently of auth resolution, with loading, error, retry, and empty states. Links real public IDs to profile and class detail pages, displays four static Trust Bar commitments, and preserves `/tutor/profile` or `/requests/new` redirects on protected entry points without local demo publishing or in-app trial booking. |
-| **Wizard Leave Guard** | `lib/tuition/useWizardLeaveGuard.ts`, `lib/tuition/wizardLeaveGuard.ts` | Võ | Protects unsaved in-memory drafts during same-tab navigation and browser history changes: cancelling retains form data and focus, while confirming allows a single exit. When the browser lacks Navigation API support, the form stays editable with a status notice and standard link/`beforeunload` protection. |
-| **TuitionRequestWizard** | `app/requests/new/page.tsx`, `components/requests/TuitionRequestWizard.tsx` | Võ | `UC-14` 3-step Learner wizard supporting `fixed` slots matching `session_minutes` and `flexible` availability windows, public/private address separation, 4-week tuition estimates (`price_unit = "session"`), `publication_key` idempotent recovery, and an inline focusable error summary (`errorSummaryRef`). |
-| **MyRequestsList** | `app/requests/page.tsx`, `components/requests/MyRequestsList.tsx` | Võ | Lists Learner-owned requests, triggers closure via `Dialog` (`PATCH /api/requests/{id}/close`), and links eligible post-match reopen cases to Hiền's `/bookings`. |
-| **CandidateQueueView** | `app/requests/[id]/applications/page.tsx`, `components/requests/CandidateQueueView.tsx` | Võ | `UC-16` owner candidate queue showing selected and `pending` reserve applicants, links applicant profiles via `/tutors/[id]?from=applications&requestId=...`, confirms selection (`POST /api/requests/{id}/select`), displays released contacts returned by the Insurance RPC, and links to `/bookings` (`UC-17a`). |
-| **PublicClassBoard & PublicClassDetail** | `app/classes/page.tsx`, `app/classes/[id]/page.tsx`, `components/classes/{PublicClassBoard,PublicClassDetail}.tsx` | Võ | `UC-15` public board (`/classes`) and class detail (`/classes/[id]`) with privacy filtering, viewer eligibility evaluation (`GET /api/classes/{id}/viewer-state`), and verified Tutor apply dialog (`POST /api/classes/{id}/apply`). |
-| **MyApplicationsList** | `app/applications/page.tsx`, `components/applications/MyApplicationsList.tsx` | Võ | Displays six statuses (`pending`, `selected`, `trial_scheduled`, `assigned`, `withdrawn`, `closed_unselected`) and supports withdrawal via `DELETE /api/applications/{id}`. Shows the read-only “Xem kết nối lớp học” link to `/transactions/{engagementId}` only for selected, trial, or assigned applications with a server-returned engagement ID and active status; cancelled, unknown, or missing states show no link. Authorization and financial/reporting actions remain governed by the destination module. |
-| **Domain Helpers & API Clients** | `lib/tuition/{api,constants,formatters}.ts`, `lib/tutors/{api,types,requestRace}.ts` | Shared + Tuition | `lib/tuition/api.ts` exposes `publishTuitionRequest`, `reconcileRequestByPublicationKey`, `fetchMyTuitionRequests`, `closeTuitionRequest`, `fetchPublicClasses`, `fetchPublicClassDetail`, `fetchClassViewerState`, `applyToClass`, `fetchMyApplications`, `withdrawApplication`, `fetchCandidateQueue`, `selectCandidate`; `constants.ts` supplies shared `normalizeSubjectName` & `normalizeAreaName`; `lib/tutors/` adds `listPublicTutors`, `getPublicTutorDetail`, and `createLatestRequestController`. |
-
----
+| **Shared Navigation Shell** | `components/navigation/Header.tsx`, `navigation.ts` | Shared + Tuition nav wiring | Routes Guest/Learner `Tìm gia sư` -> `/tutors`, `Bảng tin lớp` -> `/classes`, preserves Tutor `Lịch dạy` -> `/tutors/schedule`, exposes all **4 Admin tabs** (including `Chọn gia sư cho lớp` -> `/admin?view=selections`), and computes `isNavItemActive` for `?view=` queries. |
+| **Shared Auth & UI Primitives** | `context/AuthContext.tsx`, `lib/supabase.ts`, `components/auth/{PrivateArea,SignInRequired}.tsx`, `components/ui/{Dialog,AvatarImage}.tsx` | Shared (`main`) | `PrivateArea` enforces sign-in, active role, and `admin` guards across `/requests*`, `/applications`, and `/admin`; `SignInRequired` intercepts protected guest actions; `Dialog` backs close/apply/withdraw/select confirmations; `AvatarImage` renders verified tutor photos. |
+| **Tutor App Router & Search UI** | `app/tutors/page.tsx`, `app/tutors/[id]/page.tsx`, `components/tutors/{PublicTutorDirectory,PublicTutorDetail,StatusBadge}.tsx` | Base: Nhân; Extended: Tuition | Extends directory with 7 filters (`q`, `subject`, `grade`, `gender`, `school`, `area`, `format`), `PUBLIC_TUTORS_PAGE_SIZE = 10` pagination, URL/scroll restoration, and `latestFiltersRef` race protection. `PublicTutorDetail` is strictly read-only (no `/requests/new` CTA) and supports both `from=applications&requestId=...` and `from=admin-selections&requestId=...` return contexts. |
+| **Homepage Marketplace** | `app/page.tsx`, `components/home/HomeMarketplace.tsx` | Võ / Hiển | Renders balanced Hero CTAs (`/requests/new`, `/tutor/profile`), Hero 4-filter quick-search bar routing to `/tutors`, and 2 live marketplace tabs (`Gia sư tiêu biểu`, `Lớp học đang tuyển`, **`PREVIEW_LIMIT = 6`**) backed by `/api/tutors` and `/api/classes` with zero Trust Bar, demo fixtures, fake ratings, or tutor pricing. |
+| **Wizard Leave Guard & 24h Time Picker** | `lib/tuition/useWizardLeaveGuard.ts`, `lib/tuition/wizardLeaveGuard.ts`, `components/requests/TimePicker24h.tsx` | Võ | Protects unsaved in-memory drafts during same-tab navigation/history changes and provides accessible 24-hour (`HH:mm`) time-range selection inside the tuition request wizard. |
+| **TuitionRequestWizard** | `app/requests/new/page.tsx`, `components/requests/TuitionRequestWizard.tsx` | Võ | `UC-14` 3-step Learner wizard supporting `fixed` slots with uniform `session_minutes` and `flexible` availability windows via `TimePicker24h`, public/private address separation, 4-week tuition estimates (`price_unit = "session"`), `publication_key` idempotency, and inline focusable error summary. |
+| **MyRequestsList** | `app/requests/page.tsx`, `components/requests/MyRequestsList.tsx` | Võ | Lists Learner-owned requests, triggers closure via `Dialog` (`PATCH /api/requests/{id}/close`), navigates to read-only queue tracking, and links eligible post-match reopen cases to `/bookings`. |
+| **AdminCandidateSelectionPortal & CandidateQueueView** | `app/admin/page.tsx` (`?view=selections`), `app/requests/[id]/applications/page.tsx`, `components/admin/selections/AdminCandidateSelectionPortal.tsx`, `components/requests/CandidateQueueView.tsx` | Võ | Separates Learner read-only candidate queue monitoring (`/requests/[id]/applications`) from **Administrator `UC-16` primary candidate selection** (`/admin?view=selections`, mounting `CandidateQueueView` with `isAdminMode`). Confirms Admin selection (`POST /api/requests/{id}/select`), displays released contacts via Insurance RPC, links applicant profiles (`from=admin-selections`), and routes paused disputes to `/admin?view=disputes`. |
+| **PublicClassBoard & PublicClassDetail** | `app/classes/page.tsx`, `app/classes/[id]/page.tsx`, `components/classes/{PublicClassBoard,PublicClassDetail}.tsx` | Võ | `UC-15` public board (`/classes`) and class detail (`/classes/[id]`) with privacy filtering, viewer eligibility precheck (`GET /api/classes/{id}/viewer-state`), and verified non-suspended Tutor apply dialog (`POST /api/classes/{id}/apply`). |
+| **MyApplicationsList** | `app/applications/page.tsx`, `components/applications/MyApplicationsList.tsx` | Võ | Displays six statuses (`pending`, `selected`, `trial_scheduled`, `assigned`, `withdrawn`, `closed_unselected`), supports withdrawal (`DELETE /api/applications/{id}`), and shows a conditional read-only link to `/transactions/{engagementId}` when an active server-returned engagement exists. |
+| **Domain Helpers & API Clients** | `lib/tuition/{api,constants,formatters}.ts`, `lib/tutors/{api,types,requestRace}.ts` | Shared + Tuition | `lib/tuition/api.ts` exposes `publishTuitionRequest`, `reconcileRequestByPublicationKey`, `fetchMyTuitionRequests`, `closeTuitionRequest`, `fetchAdminTuitionQueue`, `fetchPublicClasses`, `fetchPublicClassDetail`, `fetchClassViewerState`, `applyToClass`, `fetchMyApplications`, `withdrawApplication`, `fetchCandidateQueue`, and `selectCandidate`. |
 
 ### 3.3. Backend Container — Tuition Component Diagram (C4 Level 3)
 
@@ -252,15 +339,15 @@ flowchart TB
 
     subgraph BE["Backend API Container — FastAPI (src/backend)"]
         APP_MAIN["main.py<br/>CORS Middleware (GET/PATCH/POST/DELETE/OPTIONS)<br/>app.state.supabase httpx.AsyncClient"]
-        AUTH_DEP["dependencies/auth.py<br/>LearnerAccount, VerifiedTutorAccount, Authenticated<br/>(User-JWT + role/verification check, private no-store)"]
+        AUTH_DEP["dependencies/auth.py<br/>Authenticated, LearnerAccount,<br/>VerifiedTutorAccount, AdminAccount<br/>(User-JWT + role/verification check, private no-store)"]
         SB_PROXY["services/supabase_proxy.py<br/>auth_headers() & raise_for_supabase_error()<br/>(Tuition User-JWT proxy, zero service_role)"]
         VAL_MOD["services/tuition_validation.py<br/>validate_and_normalize_create_payload,<br/>compute_four_week_estimate"]
         OTHER_PROXY["Other Module Helpers (Outside Tuition)<br/>services/tutor_credentials.py (Tutor)<br/>services/supabase_client.py + privileged_supabase.py (Insurance)"]
 
         subgraph Routers["APIRouters (src/backend/routers)"]
-            R_REQ["routers/tuition_requests.py<br/>(LearnerAccount)<br/>POST /api/requests, GET /mine,<br/>GET /by-publication/{key}, PATCH /{id}/close,<br/>GET /{id}/applications, POST /{id}/select"]
-            R_CLASS["routers/classes.py<br/>(Public + Authenticated + VerifiedTutorAccount)<br/>GET /api/classes, GET /{id},<br/>GET /{id}/viewer-state, POST /{id}/apply"]
-            R_APP["routers/applications.py<br/>(Authenticated + require_tutor_mode)<br/>GET /api/applications/mine,<br/>DELETE /api/applications/{id}"]
+            R_REQ["routers/tuition_requests.py (7)<br/>LearnerAccount: POST /, GET /mine, GET /by-publication/{key}, PATCH /{id}/close<br/>Authenticated: GET /{id}/applications<br/>AdminAccount: GET /admin/queue, POST /{id}/select"]
+            R_CLASS["routers/classes.py (4)<br/>Public: GET /, GET /{id}<br/>Authenticated: GET /{id}/viewer-state<br/>VerifiedTutorAccount: POST /{id}/apply"]
+            R_APP["routers/applications.py (2)<br/>Authenticated + require_tutor_mode:<br/>GET /mine, DELETE /{id}"]
             R_TUTOR["routers/tutor_profiles.py (Base: Nhân)<br/>Tuition extends GET /api/tutors &<br/>GET /api/tutors/{profile_id} only"]
         end
 
@@ -283,14 +370,14 @@ flowchart TB
         VIEW_TUTORS["Views (Tutor/Auth)<br/>public_tutors, public_tutor_identities"]
         TBL_TUITION["Tuition RLS Tables<br/>tuition_requests, tuition_request_private_details,<br/>availability_slots, class_applications, tuition_request_events"]
         TBL_EXT["External Read Refs<br/>tutor_profiles, class_engagements"]
-        RPC_TUITION["Tuition SECURITY DEFINER RPCs<br/>publish_tuition_request(), select_tuition_candidate(),<br/>withdraw_tuition_application(), close_tuition_request()"]
+        RPC_TUITION["Tuition SECURITY DEFINER RPCs<br/>publish_tuition_request(), select_tuition_candidate() (Admin),<br/>withdraw_tuition_application(), close_tuition_request()"]
         RPC_EXT["External Read RPC (Insurance)<br/>get_released_engagement_contact()"]
     end
 
     FE_CLIENT -->|"HTTPS /api/*"| APP_MAIN
     APP_MAIN --> R_REQ & R_CLASS & R_APP & R_TUTOR
 
-    R_REQ -->|"LearnerAccount"| AUTH_DEP
+    R_REQ -->|"LearnerAccount / Authenticated / AdminAccount"| AUTH_DEP
     R_REQ --> S_TUITION & SVC_REQ & SVC_QUEUE
 
     R_CLASS --> S_TUITION & SVC_CLASS
@@ -300,7 +387,7 @@ flowchart TB
     R_APP --> S_TUITION & SVC_APP
     R_TUTOR --> S_TUTOR & SVC_TUTOR
 
-    AUTH_DEP -->|"Verifies Bearer JWT + tutor_profiles"| GO_AUTH
+    AUTH_DEP -->|"Verifies Bearer JWT + profiles/tutor_profiles"| GO_AUTH
     SVC_REQ & SVC_CLASS & SVC_APP --> VAL_MOD
     SVC_REQ & SVC_QUEUE & SVC_CLASS & SVC_APP -->|"auth_headers & raise_for_supabase_error"| SB_PROXY
     SVC_TUTOR -->|"Anonymous approved-profile projection"| VIEW_TUTORS
@@ -317,36 +404,31 @@ flowchart TB
 
 | Component | Source File | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
-| **FastAPI App & Auth Guards** | `main.py`, `dependencies/auth.py` | Shared (`main`) | Initializes shared `app.state.supabase` (`SUPABASE_URL` + publishable/anon key), enables `DELETE` in CORS, and resolves typed guards from caller Bearer JWT: **`LearnerAccount`** (`require_learner_context`: `active_role == 'learner'`), **`VerifiedTutorAccount`** (`require_verified_tutor_context`: `is_tutor=true`, `active_role='tutor'`, verified `tutor_profiles`), and **`Authenticated`** (`get_auth_context`, setting `Cache-Control: private, no-store`). |
-| **Tuition Supabase Proxy & Validation** | `services/supabase_proxy.py`, `services/tuition_validation.py` | Võ | `supabase_proxy.py` provides **`auth_headers()`** (User Bearer JWT, zero `service_role`) and **`raise_for_supabase_error()`** (`SUPABASE_ERROR_MAP` mapping PostgREST/RPC errors cleanly to HTTP `401`/`403`/`404`/`409`/`422`/`503`). `tuition_validation.py` validates `fixed`/`flexible` schedule and unit rules, public/private address separation, and 4-week estimates. Distinct from Tutor's `services/tutor_credentials.py` and Insurance's `services/supabase_client.py` + `services/privileged_supabase.py`. |
-| **Tuition Requests Router & Services** | `routers/tuition_requests.py`, `services/tuition_requests.py`, `services/candidate_queue.py`, `schemas/{tuition_requests,candidate_queue,tuition_common}.py` | Võ | Injects **`LearnerAccount`** on all endpoints for `UC-14` (`POST /api/requests`, `GET /mine`, `GET /by-publication/{key}`, `PATCH /{id}/close`) and `UC-16` (`GET /{id}/applications`, `POST /{id}/select`). Calls `supabase_proxy.py` and joins `public_tutors`, `public_tutor_identities`, `class_engagements`, and `get_released_engagement_contact` without leaking private Tutor credentials or un-released contacts. |
-| **Classes & Apply Router & Service** | `routers/classes.py`, `services/classes.py`, `schemas/classes.py` | Võ | Handles `UC-15` public board (`GET /api/classes`, `GET /api/classes/{id}`), eligibility precheck (`GET /{id}/viewer-state` using **`Authenticated`**), and application submission (`POST /{id}/apply` using **`VerifiedTutorAccount`**, matching `proposed_rate_unit` to class `price_unit`) via `supabase_proxy.py`. |
-| **Applications Router & Service** | `routers/applications.py`, `services/applications.py`, `schemas/applications.py` | Võ | Injects **`Authenticated`** + service-level `require_tutor_mode` (`is_tutor` & `active_role == 'tutor'`) and sets `private, no-store` for `GET /api/applications/mine` (hydrating `class_engagements` read-only) and `DELETE /api/applications/{id}` (`withdraw_tuition_application`) via `supabase_proxy.py`. |
-| **Public Tutor Search Extension** | `routers/tutor_profiles.py`, `services/tutor_profiles.py`, `schemas/tutor_profiles.py` | Base: Nhân; Extended: Tuition | Public discovery endpoints require no authentication dependency and query the approved public view through the configured Supabase client. Private Tutor endpoints separately use `Authenticated` and credential helpers. Tuition extends only `GET /api/tutors` (`list_public_tutors`) and `GET /{profile_id}` (`get_public_tutor_detail`) importing `normalize_subject_name`/`normalize_area_name` (`schemas/tuition_common.py`), `school`, 14-enum `GradeLevel`, and `limit=10`; leaves Nhân's onboarding, profile revision, schedule (`UC-11`), and admin routes untouched. |
-
----
+| **FastAPI App & Auth Guards** | `main.py`, `dependencies/auth.py` | Shared (`main`) | Initializes shared `app.state.supabase`, enables `DELETE` in CORS, and resolves typed guards from caller Bearer JWT: **`LearnerAccount`**, **`VerifiedTutorAccount`**, **`AdminAccount`**, and **`Authenticated`** (`Cache-Control: private, no-store`). |
+| **Tuition Supabase Proxy & Validation** | `services/supabase_proxy.py`, `services/tuition_validation.py` | Võ | `supabase_proxy.py` provides `auth_headers()` (User Bearer JWT, zero `service_role`) and `raise_for_supabase_error()` mapping PostgREST/RPC errors cleanly to HTTP `401`/`403`/`404`/`409`/`422`/`503`. `tuition_validation.py` enforces `fixed`/`flexible` schedule & unit rules, address privacy, and 4-week estimates. |
+| **Tuition Requests Router & Services** | `routers/tuition_requests.py`, `services/tuition_requests.py`, `services/candidate_queue.py`, `schemas/{tuition_requests,candidate_queue,tuition_common}.py` | Võ | Injects **`LearnerAccount`** on `UC-14` (`POST /api/requests`, `GET /mine`, `GET /by-publication/{key}`, `PATCH /{id}/close`), **`Authenticated`** on `GET /{id}/applications` (authorizing request owner or Admin), and **`AdminAccount`** on `UC-16` (`GET /admin/queue`, `POST /{id}/select`). Calls `supabase_proxy.py` and hydrates `public_tutors`, `public_tutor_identities`, `class_engagements`, and `get_released_engagement_contact`. |
+| **Classes & Apply Router & Service** | `routers/classes.py`, `services/classes.py`, `services/applications.py`, `schemas/classes.py` | Võ | Handles `UC-15` public board (`GET /api/classes`, `GET /api/classes/{id}`), eligibility precheck (`GET /{id}/viewer-state`), and verified non-suspended Tutor application submission (`POST /{id}/apply`, omitting `status` from the `class_applications` INSERT payload to satisfy column-level grants and matching `proposed_rate_unit` to class `price_unit`). |
+| **Applications Router & Service** | `routers/applications.py`, `services/applications.py`, `schemas/applications.py` | Võ | Injects **`Authenticated`** + service-level `require_tutor_mode` for `GET /api/applications/mine` (hydrating `class_engagements` read-only) and `DELETE /api/applications/{id}` (`withdraw_tuition_application`). |
+| **Public Tutor Search Extension** | `routers/tutor_profiles.py`, `services/tutor_profiles.py`, `schemas/tutor_profiles.py` | Base: Nhân; Extended: Tuition | Extends public unauthenticated `GET /api/tutors` (`list_public_tutors`) and `GET /{profile_id}` (`get_public_tutor_detail`) with normalized subject/area filters, `school`, `GradeLevel`, and `limit=10`. |
 
 ### 3.4. Database Objects & Cross-Domain Integration Map
 
 | Database Object | Type | Ownership & Migration Baseline | Purpose in Tuition Module |
 | :--- | :---: | :--- | :--- |
-| `public.public_tutors`, `public.public_tutor_identities` | Security-Barrier Views | Tutor / Auth (`20261116090000`, `20261129100000`, `20261130100000`) | Supplies approved public tutor directory cards, profile details (with `approved_gender` and deprecated/omitted desired rate per `main`), and candidate names/avatars. |
+| `public.public_tutors`, `public.public_tutor_identities` | Security-Barrier Views | Tutor / Auth (`20261116090000`, `20261129100000`, `20261130100000`) | Supplies approved public tutor directory cards, read-only profile details (with `approved_gender` and no tutor pricing), and candidate names/avatars. |
 | `public.tuition_requests`, `public.tuition_request_private_details`, `public.availability_slots` | RLS Tables | Tuition (`20261126091000`, `20261128090000`, `20261202150000`) | Stores public class request metadata (`needs_spec_review = false` gate), owner-only `full_address`, and Learner official `fixed`/`flexible` schedule slots. |
 | `public.class_applications` | RLS Table | Tuition (`20261126091000`, `20261129110000`, `20261202150000`) | Stores one application per `(request_id, tutor_id)`, enforces partial unique `applications_one_active_candidate`, and links cleanly to Insurance `class_engagements`. |
-| `public.tuition_request_events` | Outbox Table | Tuition (`20261126091000`) | Records domain events (`tuition_request_published`, `candidate_selected`, etc.) for `X5` email notifications (`email_notifications` deduplication). |
-| `public.tutor_profiles`, `public.class_engagements`, `get_released_engagement_contact()` | External Tables / RPC | Tutor (`Nhân`) & Insurance (`Hiền`) | Read-only checks for Tutor verification eligibility (`classes.py`), engagement status hydration (`applications.py`, `candidate_queue.py`), and post-settlement contact release (`candidate_queue.py`). |
-| `publish_tuition_request()`, `select_tuition_candidate()`, `withdraw_tuition_application()`, `close_tuition_request()` | `SECURITY DEFINER` RPCs | Tuition (`20261126091000`, `20261129110000`, `20261202150000`) | Executes atomic request publishing (`publication_key` idempotency), candidate selection + conflict validation (`guard_tuition_application`), withdrawal, and recruitment closure with caller JWT context. |
+| `public.tuition_request_events` | Internal Audit Log Table | Tuition (`20261126091000`, `20261205120000`) | Records internal domain audit events (`tuition_request_published`, `candidate_selected` with `selected_by_admin_id`, etc.) without enqueueing external emails into `email_notifications` in PA4 runtime. |
+| `public.tutor_profiles`, `public.class_engagements`, `get_released_engagement_contact()` | External Tables / RPC | Tutor (`Nhân`) & Insurance (`Hiền`) | Read-only checks for verified/non-suspended Tutor eligibility (`classes.py`), engagement status hydration (`applications.py`, `candidate_queue.py`), and post-settlement contact release (`candidate_queue.py`). |
+| `publish_tuition_request()`, `select_tuition_candidate()`, `withdraw_tuition_application()`, `close_tuition_request()` | `SECURITY DEFINER` RPCs | Tuition (`20261126091000`, `20261129110000`, `20261202150000`, `20261205120000`) | Executes atomic request publishing (`publication_key` idempotency), **Admin-only** candidate selection (Migration `#15`), withdrawal, and recruitment closure with caller JWT context. |
 
----
+### 3.5. Current Policy, Data-Layer Enforcement & Verification Scope
 
-### 3.5. Current Policy, Data-Layer Enforcement & Verification Limits
-
-1. **Public Tutor policy:** Tutor profiles and `UC-12`/`UC-13` search intentionally omit Tutor pricing and pricing-duration fields. Public gender displays “Chưa cung cấp” when absent and “Không muốn chia sẻ” for `prefer_not_to_say`, and ratings are never fabricated.
-2. **Request schedule and billing:** New requests use `price_unit = 'session'`, a single uniform `session_minutes`, and `budget × sessions_per_week × 4` for the 4-week tuition estimate. Fixed slots must share the same duration; flexible windows define weekly availability capacity rather than extra payable lessons. Legacy hourly records remain readable without conversion.
-3. **Migration 13 enforcement:** `20261202150000_harden_tuition_schedule_and_unit_rules.sql` enforces uniform fixed-slot durations, session-based defaults and publication fallbacks, and application rate-unit parity. Flexible capacity uses `sum(floor(window_minutes / session_minutes))`, allowing multiple sessions within a wide window.
-4. **Downstream integration boundary:** Application navigation to `/transactions/{engagementId}` is conditional and read-only; RLS and the destination module govern eligibility and financial actions. Creating an engagement via `POST /api/transactions/from-application/{application_id}` belongs to the Insurance/Transactions module, and `/bookings` links do not implement schedule reporting or assignment.
-5. **Recorded local verification:** [Quickstart](../../../src/specs/003-tuition-requests/quickstart.md) records 82 backend tests, 56 Vitest component tests, 9 frontend unit tests, 3 lifecycle tests, 20 SQL/RLS checks, and a 27-page production build. These recorded local checks cover the Tuition implementation and do not establish the live state of shared Supabase or staging.
-6. **Open live verification:** Shared Supabase migration checks, authenticated Tuition and non-rate Tutor discovery acceptance, live SePay webhooks, Gemini API availability, and email delivery remain pending runtime verification.
+1. **Public Tutor Policy:** Tutor profiles and `UC-12`/`UC-13` search omit Tutor pricing and price filters; profiles are strictly read-only without a request-creation CTA; public gender displays `"Chưa cung cấp"` when absent and `"Không muốn chia sẻ"` for `prefer_not_to_say`; ratings are never fabricated.
+2. **Request Schedule & Billing:** New requests enforce `price_unit = 'session'`, a single uniform `session_minutes`, and `budget * sessions_per_week * 4` for the 4-week tuition estimate. Migration `#13` enforces uniform fixed-slot durations, session-based defaults, and application rate-unit parity; legacy hourly records remain readable without conversion.
+3. **Admin Candidate Selection (`Migration #15`):** `20261205120000_transfer_candidate_selection_to_admin.sql` enforces Administrator authorization on `select_tuition_candidate()`, keeping Learner queue access strictly read-only.
+4. **Downstream Integration Boundary:** Application navigation to `/transactions/{engagementId}` is conditional and read-only; engagement creation (`POST /api/transactions/from-application/{application_id}`) and schedule reporting belong to the Managing & Insurance domain.
+5. **Automated Test Coverage on `main`:** Verified across the integrated repository test suites — **12 frontend unit/component test files** (`ClassBoard`, `MyApplications`, `CandidateQueue`, `RequestWizard`, `PublicTutorSearch`, `HomePage`, `PasswordInput`, `tuitionValidation`, etc.), **16 backend unit-test suites** (`test_tuition_requests.py`, `test_classes_and_apply.py`, `test_candidate_selection.py`, etc.), **6 PGlite database/RLS suites** (including `tuition_admin_selection.test.mjs`, `tuition_db_rules_hardening.test.mjs`, and `rls_x2_audit.test.mjs` across all 16 migrations), and the **35-page** Next.js production build.
 
 ---
 
@@ -354,7 +436,7 @@ flowchart TB
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-> **Scope:** Frontend components, backend APIs/services, database/storage boundaries, and search-related data flows for Tutor Onboarding, Verification, Two-Tier Profile, and Read-Only UTC+7 Schedule (`UC-07`–`UC-11`, `/tutors`, `/tutors/[id]`). Adjacent implemented AI Tutor CV generation (`UC-25`) is noted at the boundary; not-yet-integrated Tuition & Tutor Search (`UC-12`–`UC-16`) and AI Search Assistant (`UC-24`) consumers are separated in Section 4 and Section 6.
+> **Scope:** Frontend components, backend APIs/services, database/storage boundaries, and search-related data flows for Tutor Onboarding, Academic Verification, Two-Tier Profile Management, **Admin Tutor Suspension & Referral Queue (`UC-09.2`)**, and Read-Only UTC+7 Teaching Schedule (`UC-07`–`UC-11`, `/tutors`, `/tutors/[id]`), aligned with the integrated Tuition (`UC-12`–`UC-16`), AI Search Assistant (`UC-24`), and AI Tutor CV (`UC-25`) domains on `main`.
 
 ### 4.1. Tutor Domain Boundary & Container Context
 
@@ -362,11 +444,9 @@ flowchart TB
 
 At C4 Level 2, the Tutor domain spans three containers:
 
-1. **Web Frontend (`Next.js 15` App Router, React 19, TypeScript, Tailwind CSS, Zod):** Serves public discovery (`/tutors`, `/tutors/[id]`) and authenticated Tutor/Admin workspaces (`/tutors/register`, `/verification-status`, `/tutor/profile`, `/tutors/schedule`, `/admin?view=verification`). Communicates with FastAPI over `HTTPS` JSON / `multipart/form-data` (`cache: "no-store"`) via [`lib/tutors/api.ts`](../../../src/frontend/src/lib/tutors/api.ts) — omitting JWT on public discovery (`GET /api/tutors`, `GET /api/tutors/{profile_id}`) and attaching Supabase `Bearer` JWT on protected Tutor/Admin endpoints — while [`AuthContext`](../../../src/frontend/src/context/AuthContext.tsx) and SSR [`middleware.ts`](../../../src/frontend/src/middleware.ts) integrate with Supabase Auth (including PostgREST `profiles.is_admin` checks in `middleware.ts` and profile/role fallback in `AuthContext`).
-2. **Backend API (`Python 3.11+`, FastAPI, Pydantic v2, `httpx`):** Mounts [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py) (19 endpoints under `/api/tutors/*`, CORS-safe `GET`/`POST`/`PATCH`) in [`main.py`](../../../src/backend/main.py). Enforces JWT/role guards, upload rate limits & magic-byte/SHA-256 checks, PostgREST search pushdown, and UTC+7 schedule projection. Queries `public.public_tutors` using `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_ANON_KEY` (no user JWT) for the 2 public discovery endpoints, and forwards the caller `Bearer` JWT with that key over `HTTPS` to Supabase for all 17 protected endpoints (zero `service_role` in Tutor flows).
-3. **Database, Auth & Storage (`Supabase PostgreSQL 15+`, PostgREST, GoTrue, Storage):** Persists Tutor RLS tables, exposes PII-filtered security-barrier views (`public_tutors`, `public_tutor_identities`, `tutor_schedule_overview`), executes `SECURITY DEFINER` Admin RPCs and `SECURITY INVOKER` workflow RPCs, and stores private proofs in `tutor-credentials` (`public = false`).
-
----
+1. **Web Frontend (`Next.js 15.5.29` App Router, React 19, TypeScript, Tailwind CSS, Zod):** Serves public discovery (`/tutors`, `/tutors/[id]`) and authenticated Tutor/Admin workspaces (`/tutors/register`, `/verification-status`, `/tutor/profile`, `/tutors/schedule`, `/admin?view=verification` including `&referralId=...`). Communicates with FastAPI over `HTTPS` JSON / `multipart/form-data` (`cache: "no-store"`) via [`lib/tutors/api.ts`](../../../src/frontend/src/lib/tutors/api.ts) — omitting JWT on public discovery (`GET /api/tutors`, `GET /api/tutors/{profile_id}`) and attaching Supabase Bearer JWT on all 24 protected endpoints — while [`AuthContext`](../../../src/frontend/src/context/AuthContext.tsx) and SSR [`middleware.ts`](../../../src/frontend/src/middleware.ts) integrate with Supabase Auth and `profiles.is_admin`.
+2. **Backend API (`Python 3.12+`, FastAPI, Pydantic v2, `httpx`):** Mounts [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py) (**26 endpoints** under `/api/tutors/*`: 2 public + 24 protected including **7 Admin `UC-09.2` suspension & referral endpoints**) in [`main.py`](../../../src/backend/main.py). Enforces JWT/role guards, upload rate limits & magic-byte/SHA-256 checks, PostgREST search pushdown, and UTC+7 schedule projection. All primary Tutor/Admin reads, writes, and RPCs run under caller Bearer JWT (zero `service_role` in Tutor CRUD); as a narrow post-decision exception, `services/tutor_profiles.py` invokes `services/notifications.py` (which uses `privileged_supabase.py` for `email_notifications` outbox inserts and `resolve_confirmed_account_email` lookup under `EMAIL_PROVIDER=disabled`).
+3. **Database, Auth & Storage (`Supabase PostgreSQL 15+`, PostgREST, GoTrue, Storage):** Persists Tutor RLS tables (including `public.tutor_suspension_referrals` from Migration `#16`), exposes PII-filtered security-barrier views (`public_tutors`, `public_tutor_identities`, `tutor_schedule_overview`), executes `SECURITY DEFINER` Admin verification/suspension RPCs and `SECURITY INVOKER` workflow RPCs, and stores private proofs in `tutor-credentials` (`public = false`, 10 MB).
 
 ### 4.2. Frontend Container — Tutor Component Diagram (C4 Level 3)
 
@@ -386,15 +466,15 @@ flowchart TB
             RT_PUB["Public Pages<br/>/tutors, /tutors/[id]"]
             RT_ONB["Onboarding & Status Pages<br/>/tutors/register, /verification-status"]
             RT_PROF["Verified Tutor Pages<br/>/tutor/profile, /tutors/schedule"]
-            RT_ADMIN["Admin Portal Page<br/>/admin?view=verification"]
+            RT_ADMIN["Admin Portal Page<br/>/admin?view=verification<br/>(incl. &referralId=...)"]
         end
 
         subgraph Views["Tutor Feature Components (src/components/tutors)"]
-            COMP_DIR["PublicDiscovery<br/>PublicTutorDirectory, PublicTutorDetail"]
-            COMP_REG["Onboarding & Status<br/>TutorRegistrationWizard, VerificationStatusView"]
+            COMP_DIR["PublicDiscovery<br/>PublicTutorDirectory (7 filters, limit=10),<br/>PublicTutorDetail (read-only)"]
+            COMP_REG["Onboarding & Status<br/>TutorRegistrationWizard, VerificationStatusView<br/>(incl. suspended state banner)"]
             COMP_PROF["Profile & Schedule<br/>TutorProfileWorkspace, TutorScheduleCalendar"]
             COMP_CRED["Evidence & UX Helpers<br/>CredentialUploader, CredentialPreviewDialog,<br/>Policy / Unsaved / Uncertain Dialogs"]
-            COMP_ADM["Admin Review<br/>AdminVerificationPortal"]
+            COMP_ADM["Admin Verification & Suspension<br/>AdminVerificationPortal<br/>(Applications, Revisions, Profiles Suspend/Reinstate,<br/>UC-22 Suspension Referral Queue)"]
         end
 
         subgraph ClientLib["Client State, Validation & Shell"]
@@ -403,7 +483,7 @@ flowchart TB
         end
     end
 
-    BE["Backend API Container<br/>FastAPI (/api/tutors/*)"]
+    BE["Backend API Container<br/>FastAPI (/api/tutors/* — 26 Endpoints)"]
 
     GUEST --> RT_PUB
     APPLICANT --> RT_ONB
@@ -419,20 +499,18 @@ flowchart TB
     COMP_DIR & COMP_REG & COMP_PROF & COMP_CRED & COMP_ADM --> LIB_TUTOR
     RT_ONB & RT_PROF & RT_ADMIN --> AUTH_SHELL
     LIB_TUTOR --> AUTH_SHELL
-    LIB_TUTOR -->|"HTTPS JSON / Multipart (no-store;<br/>Bearer JWT on protected APIs;<br/>no JWT on public discovery)"| BE
+    LIB_TUTOR -->|"HTTPS JSON / Multipart (no-store;<br/>Bearer JWT on 24 protected APIs;<br/>no JWT on 2 public discovery APIs)"| BE
 ```
 
 | Component Group | Responsibility & Key Interactions | Code Files |
 | :--- | :--- | :--- |
-| Public routes & discovery (`PublicTutorDirectory`, `PublicTutorDetail`) | Serve `/tutors` and `/tutors/[id]`; filter verified tutors (`q`, `subject`, `gender`, `teaching_format`, `limit=20`) with `createLatestRequestController` (`AbortController`) to prevent stale race conditions; render approved fields without PII or rates. | [`tutors/page.tsx`](../../../src/frontend/src/app/tutors/page.tsx), [`tutors/[id]/page.tsx`](../../../src/frontend/src/app/tutors/[id]/page.tsx), [`PublicTutorDirectory.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDirectory.tsx), [`PublicTutorDetail.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDetail.tsx) |
-| Onboarding & status (`TutorRegistrationWizard`, `VerificationStatusView`) | 5-step registration & rejected-application resubmission (`UC-07`, `UC-07.1`) for `student` (school and university students, `"Học sinh / sinh viên"`) and `professional` (teachers and working professionals) with mandatory front/back CCCD, group-specific credentials, Zod `step1Schema`–`step3Schema` & `validateStep4Credentials`; displays `pending`/`approved`/`rejected` decisions and evidence receipts (`UC-08`). | [`tutors/register/page.tsx`](../../../src/frontend/src/app/tutors/register/page.tsx), [`verification-status/page.tsx`](../../../src/frontend/src/app/verification-status/page.tsx), [`TutorRegistrationWizard.tsx`](../../../src/frontend/src/components/tutors/TutorRegistrationWizard.tsx), [`VerificationStatusView.tsx`](../../../src/frontend/src/components/tutors/VerificationStatusView.tsx) |
-| Verified profile & schedule (`TutorProfileWorkspace`, `TutorScheduleCalendar`) | Two-tier edit (`UC-10`: immediate `teaching_formats`/`teaching_areas`/`is_public` vs reviewed academic revision + supplemental proof) with `/tutor/ai-cv` CTA; UTC+7 weekly grid (`UC-11`), `monitoring`/`ended` filter, overlap warnings, `buildWeekOverlays`, and `"Báo lịch học"` modal listing `reportable_classes` (released contact, unreported, active monitoring, non-cancelled, excluding prepaid fixed classes) and handing off to `/bookings/[engagementId]/schedule-report` (`UC-17a`). | [`tutor/profile/page.tsx`](../../../src/frontend/src/app/tutor/profile/page.tsx), [`tutors/schedule/page.tsx`](../../../src/frontend/src/app/tutors/schedule/page.tsx), [`TutorProfileWorkspace.tsx`](../../../src/frontend/src/components/tutors/TutorProfileWorkspace.tsx), [`TutorScheduleCalendar.tsx`](../../../src/frontend/src/components/tutors/TutorScheduleCalendar.tsx) |
-| Admin verification (`AdminVerificationPortal`) | Mounted at `/admin?view=verification` (`UC-09`, `UC-09.1`); lists `initial` and `revision` queues, previews private credentials, and submits idempotent approve/reject actions with `review_version`. | [`admin/page.tsx`](../../../src/frontend/src/app/admin/page.tsx), [`AdminVerificationPortal.tsx`](../../../src/frontend/src/components/tutors/AdminVerificationPortal.tsx) |
-| Evidence & UX primitives | Multi-file upload/deactivate (`10 MB`, `PDF`/`PNG`/`JPEG`), 120s signed-URL preview, policy modal, `StatusBadge`/`TutorSkeleton`, network-timeout reconciliation banner, unsaved-change guard, and `prefers-reduced-motion` CSS. | [`CredentialUploader.tsx`](../../../src/frontend/src/components/tutors/CredentialUploader.tsx), [`CredentialPreviewDialog.tsx`](../../../src/frontend/src/components/tutors/CredentialPreviewDialog.tsx), [`TutorPolicyDialog.tsx`](../../../src/frontend/src/components/tutors/TutorPolicyDialog.tsx), [`StatusBadge.tsx`](../../../src/frontend/src/components/tutors/StatusBadge.tsx), [`UncertainOutcomeBanner.tsx`](../../../src/frontend/src/components/tutors/UncertainOutcomeBanner.tsx), [`UnsavedChangesDialog.tsx`](../../../src/frontend/src/components/tutors/UnsavedChangesDialog.tsx), [`tutor-motion.css`](../../../src/frontend/src/components/tutors/tutor-motion.css) |
-| Tutor client library | Typed `fetch` client (`TutorApiError`, `isUncertain`, `502`/`503`/`504` read retry), Zod/DTO types, `sessionStorage` operation recovery, request race controller, and schedule overlap helper. | [`api.ts`](../../../src/frontend/src/lib/tutors/api.ts), [`types.ts`](../../../src/frontend/src/lib/tutors/types.ts), [`recovery.ts`](../../../src/frontend/src/lib/tutors/recovery.ts), [`requestRace.ts`](../../../src/frontend/src/lib/tutors/requestRace.ts), [`scheduleOverlap.ts`](../../../src/frontend/src/lib/tutors/scheduleOverlap.ts) |
-| Shared auth & navigation shell | SSR `/admin` guard (`middleware.ts`), session/role gating (`PrivateArea`, `AuthContext`), and role-aware header links. | [`middleware.ts`](../../../src/frontend/src/middleware.ts), [`PrivateArea.tsx`](../../../src/frontend/src/components/auth/PrivateArea.tsx), [`AuthContext.tsx`](../../../src/frontend/src/context/AuthContext.tsx), [`Header.tsx`](../../../src/frontend/src/components/navigation/Header.tsx), [`navigation.ts`](../../../src/frontend/src/components/navigation/navigation.ts) |
-
----
+| Public routes & discovery (`PublicTutorDirectory`, `PublicTutorDetail`) | Serve `/tutors` and `/tutors/[id]`; filter verified non-suspended tutors across all **7 filters** (`q`, `subject`, `grade`, `gender`, `school`, `area`, `format`, `PUBLIC_TUTORS_PAGE_SIZE = 10`) with `createLatestRequestController` (`AbortController`); render read-only approved fields without PII, rates, or request-creation CTA. | [`tutors/page.tsx`](../../../src/frontend/src/app/tutors/page.tsx), [`tutors/[id]/page.tsx`](../../../src/frontend/src/app/tutors/[id]/page.tsx), [`PublicTutorDirectory.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDirectory.tsx), [`PublicTutorDetail.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDetail.tsx) |
+| Onboarding & status (`TutorRegistrationWizard`, `VerificationStatusView`) | 5-step registration & rejected-application resubmission (`UC-07`, `UC-07.1`) for `student` and `professional` groups with mandatory front/back CCCD and group credentials; displays `pending`/`approved`/`rejected`/`suspended` status, suspension notices, and evidence receipts (`UC-08`). | [`tutors/register/page.tsx`](../../../src/frontend/src/app/tutors/register/page.tsx), [`verification-status/page.tsx`](../../../src/frontend/src/app/verification-status/page.tsx), [`TutorRegistrationWizard.tsx`](../../../src/frontend/src/components/tutors/TutorRegistrationWizard.tsx), [`VerificationStatusView.tsx`](../../../src/frontend/src/components/tutors/VerificationStatusView.tsx) |
+| Verified profile & schedule (`TutorProfileWorkspace`, `TutorScheduleCalendar`) | Two-tier edit (`UC-10`: immediate `teaching_formats`/`teaching_areas`/`is_public` vs reviewed academic revision + supplemental proof) with `/tutor/ai-cv` CTA; UTC+7 weekly grid (`UC-11`), `monitoring`/`ended` filter, overlap warnings, and `"Báo lịch học"` handoff to `/bookings/[engagementId]/schedule-report` (`UC-17a`). | [`tutor/profile/page.tsx`](../../../src/frontend/src/app/tutor/profile/page.tsx), [`tutors/schedule/page.tsx`](../../../src/frontend/src/app/tutors/schedule/page.tsx), [`TutorProfileWorkspace.tsx`](../../../src/frontend/src/components/tutors/TutorProfileWorkspace.tsx), [`TutorScheduleCalendar.tsx`](../../../src/frontend/src/components/tutors/TutorScheduleCalendar.tsx) |
+| Admin verification & suspension (`AdminVerificationPortal`) | Mounted at `/admin?view=verification` (`UC-09`, `UC-09.1`, `UC-09.2`); manages `initial` and `revision` queues, **Tutor Profiles suspension/reinstatement**, and the **`UC-22` Suspension Referral Queue** (`?view=verification&referralId=...`, deep-linking back to `/admin/disputes/{source_ticket_id}?kind=ticket`), previews private credentials, and submits idempotent approve/reject/suspend/reinstate/dismiss actions. | [`admin/page.tsx`](../../../src/frontend/src/app/admin/page.tsx), [`AdminVerificationPortal.tsx`](../../../src/frontend/src/components/tutors/AdminVerificationPortal.tsx) |
+| Evidence & UX primitives | Multi-file upload/deactivate (`10 MB`, `PDF`/`PNG`/`JPEG`), 120 s signed-URL preview, policy modal, `StatusBadge`/`TutorSkeleton`, network-timeout reconciliation banner, unsaved-change guard, and `prefers-reduced-motion` CSS. | [`CredentialUploader.tsx`](../../../src/frontend/src/components/tutors/CredentialUploader.tsx), [`CredentialPreviewDialog.tsx`](../../../src/frontend/src/components/tutors/CredentialPreviewDialog.tsx), [`TutorPolicyDialog.tsx`](../../../src/frontend/src/components/tutors/TutorPolicyDialog.tsx), [`StatusBadge.tsx`](../../../src/frontend/src/components/tutors/StatusBadge.tsx), [`UncertainOutcomeBanner.tsx`](../../../src/frontend/src/components/tutors/UncertainOutcomeBanner.tsx), [`UnsavedChangesDialog.tsx`](../../../src/frontend/src/components/tutors/UnsavedChangesDialog.tsx), [`tutor-motion.css`](../../../src/frontend/src/components/tutors/tutor-motion.css) |
+| Tutor client library | Typed `fetch` client (`TutorApiError`, `isUncertain`, `502`/`503`/`504` read retry, suspension & referral calls), Zod/DTO types, `sessionStorage` operation recovery, request race controller, and schedule overlap helper. | [`api.ts`](../../../src/frontend/src/lib/tutors/api.ts), [`types.ts`](../../../src/frontend/src/lib/tutors/types.ts), [`recovery.ts`](../../../src/frontend/src/lib/tutors/recovery.ts), [`requestRace.ts`](../../../src/frontend/src/lib/tutors/requestRace.ts), [`scheduleOverlap.ts`](../../../src/frontend/src/lib/tutors/scheduleOverlap.ts) |
+| Shared auth & navigation shell | SSR `/admin` guard (`middleware.ts`), session/role gating (`PrivateArea`, `AuthContext`), and role-aware header links (`/tutors`, 4 Admin tabs). | [`middleware.ts`](../../../src/frontend/src/middleware.ts), [`PrivateArea.tsx`](../../../src/frontend/src/components/auth/PrivateArea.tsx), [`AuthContext.tsx`](../../../src/frontend/src/context/AuthContext.tsx), [`Header.tsx`](../../../src/frontend/src/components/navigation/Header.tsx), [`navigation.ts`](../../../src/frontend/src/components/navigation/navigation.ts) |
 
 ### 4.3. Backend Container — Tutor Component Diagram (C4 Level 3)
 
@@ -445,69 +523,69 @@ flowchart TB
     subgraph BE["Backend Container - FastAPI (src/backend)"]
         MAIN["main.py<br/>(CORS & httpx.AsyncClient)"]
         AUTH_DEP["Auth & Role Guards<br/>dependencies/auth.py +<br/>require_verified_tutor / tutor_mode / admin"]
-        ROUTER["routers/tutor_profiles.py<br/>(19 REST Endpoints under /api/tutors)"]
+        ROUTER["routers/tutor_profiles.py<br/>(26 REST Endpoints under /api/tutors)"]
         SCHEMA["schemas/tutor_profiles.py<br/>(Pydantic v2 DTOs & api_error)"]
 
         subgraph Services["Tutor Services (src/backend/services)"]
-            SVC_PROF["tutor_profiles.py<br/>(Discovery, Onboarding, Reconcile,<br/>Two-Tier Save, Admin RPCs)"]
+            SVC_PROF["tutor_profiles.py<br/>(Discovery, Onboarding, Reconcile,<br/>Two-Tier Save, Admin Verify & UC-09.2 Suspend/Referral RPCs)"]
             SVC_CRED["tutor_credentials.py<br/>(Rate Limit, Magic-Byte/SHA-256,<br/>Storage Verify & 120s Signed URL)"]
             SVC_SCH["tutor_schedule.py<br/>(UTC+7 Projection, 30-Day Window,<br/>Splitting, Overlap & Reportable List)"]
+            SVC_NOTIF["notifications.py<br/>(Post-Decision Outbox Enqueue;<br/>EMAIL_PROVIDER=disabled in PA4)"]
         end
     end
 
     subgraph Supa["Supabase Container"]
         GOTRUE["GoTrue Auth (/auth/v1/user)"]
-        PG_REST["PostgREST Views & Tables (/rest/v1/*)"]
-        PG_RPC["PostgreSQL RPCs (/rest/v1/rpc/*)"]
+        PG_REST["PostgREST Views & Tables (/rest/v1/*)<br/>incl. tutor_suspension_referrals"]
+        PG_RPC["PostgreSQL RPCs (/rest/v1/rpc/*)<br/>incl. suspend / reinstate / referral RPCs"]
         STORAGE["Private Storage (tutor-credentials)"]
     end
 
-    FE -->|"HTTPS JSON & Multipart<br/>(Bearer JWT on protected APIs;<br/>no JWT on public discovery)"| MAIN
+    FE -->|"HTTPS JSON & Multipart<br/>(Bearer JWT on 24 protected APIs;<br/>no JWT on 2 public discovery APIs)"| MAIN
     MAIN --> ROUTER
     ROUTER --> SCHEMA
-    ROUTER -->|"17 protected endpoints"| AUTH_DEP
+    ROUTER -->|"24 protected endpoints"| AUTH_DEP
     ROUTER --> SVC_PROF & SVC_CRED & SVC_SCH
     SVC_PROF -->|"Verify staged objects"| SVC_CRED
+    SVC_PROF -.->|"Enqueue UC-09 / UC-09.2 outbox"| SVC_NOTIF
     SVC_SCH -->|"require_tutor_mode"| SVC_PROF
 
     AUTH_DEP --> GOTRUE & PG_REST
     SVC_PROF --> PG_REST & PG_RPC
     SVC_CRED --> PG_REST & STORAGE
     SVC_SCH --> PG_REST
+    SVC_NOTIF -.->|"Isolated service_role outbox"| PG_REST & GOTRUE
 ```
 
-| Module / API Group | Responsibilities & Endpoints | Guards & Targets | Code Files |
+| Module / API Group | Responsibilities & Endpoints (`26` Total) | Guards & Targets | Code Files |
 | :--- | :--- | :--- | :--- |
-| Entrypoint, auth & schemas | Configures `FRONTEND_ORIGIN` CORS & shared `httpx.AsyncClient` (`main.py`); verifies GoTrue JWT + `email_confirmed_at` + `profiles` flags (`get_auth_context`); validates payloads & Vietnamese `api_error` (`10 MB`, max `15` files). | `Authenticated` dependency; Pydantic v2 | [`main.py`](../../../src/backend/main.py), [`dependencies/auth.py`](../../../src/backend/dependencies/auth.py), [`schemas/tutor_profiles.py`](../../../src/backend/schemas/tutor_profiles.py) |
-| Public discovery APIs (2) | `GET /api/tutors` (paginated filter pushdown) and `GET /api/tutors/{profile_id}` (registered last to avoid route shadowing). | Public (`public, max-age=30`) -> `public.public_tutors` | [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py), [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
-| Private credential APIs (3) | `POST /credentials/upload`, `POST /credentials/{id}/signed-url`, `PATCH /credentials/{id}/deactivate`; enforces `20/300s` rate limit, magic-byte sniffing, SHA-256, and 120s signed URLs. | Authenticated / Owner or Admin (`private, no-store`) -> `tutor_credentials` + Storage | [`services/tutor_credentials.py`](../../../src/backend/services/tutor_credentials.py) |
-| Onboarding & status APIs (3) | `POST /applications`, `GET /verification-status`, `GET /operations/{operation_id}` for idempotent submission and network-uncertainty reconciliation. | Authenticated non-verified / Owner -> `rpc/submit_tutor_application`, tables | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
-| Verified profile & revision APIs (3) | `GET /me/profile`, `POST /me/profile/save` (immediate + reviewed changes), `POST /me/revisions/current/credentials` (supplemental proof). | `require_verified_tutor` / `require_tutor_mode` -> `rpc/save_tutor_profile_changes`, `rpc/supplement_tutor_revision_credentials` | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
-| Read-only schedule API (1) | `GET /me/schedule` projects `Asia/Ho_Chi_Minh` lessons, 30-day `monitoring`/`ended` status, `split_availability_against_lessons`, overlap warnings, and `reportable_classes`. | `require_tutor_mode` -> `public.tutor_schedule_overview` | [`services/tutor_schedule.py`](../../../src/backend/services/tutor_schedule.py) |
-| Admin verification APIs (7) | `GET /admin/queue`, `GET /admin/applications/{id}`, `GET /admin/revisions/{id}`, and `POST .../approve`, `.../reject` for initial applications & profile revisions. | `require_admin` -> `rpc/approve_tutor_*`, `rpc/reject_tutor_*` | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
-
----
+| Entrypoint, auth & schemas | Configures `FRONTEND_ORIGIN` CORS & shared `httpx.AsyncClient`; verifies GoTrue JWT + `email_confirmed_at` + `profiles` flags; validates payloads & Vietnamese `api_error` (`10 MB`, max `15` files). | `Authenticated` dependency; Pydantic v2 | [`main.py`](../../../src/backend/main.py), [`dependencies/auth.py`](../../../src/backend/dependencies/auth.py), [`schemas/tutor_profiles.py`](../../../src/backend/schemas/tutor_profiles.py) |
+| Public discovery APIs (`2`) | `GET /api/tutors` (paginated 7-filter pushdown, `limit=10` default `1..50`) and `GET /api/tutors/{profile_id}` (registered last to avoid route shadowing). | Public (`public, max-age=30`) -> `public.public_tutors` | [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py), [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
+| Private credential APIs (`3`) | `POST /credentials/upload`, `POST /credentials/{id}/signed-url`, `PATCH /credentials/{id}/deactivate`; enforces `20/300s` rate limit, magic-byte sniffing, SHA-256, and 120 s signed URLs. | Authenticated / Owner or Admin (`private, no-store`) -> `tutor_credentials` + Storage | [`services/tutor_credentials.py`](../../../src/backend/services/tutor_credentials.py) |
+| Onboarding & status APIs (`3`) | `POST /applications`, `GET /verification-status`, `GET /operations/{operation_id}` for idempotent submission and network-uncertainty reconciliation. | Authenticated non-verified / Owner -> `rpc/submit_tutor_application`, tables | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
+| Verified profile & revision APIs (`3`) | `GET /me/profile`, `POST /me/profile/save` (immediate + reviewed changes), `POST /me/revisions/current/credentials` (supplemental proof). | `require_verified_tutor` / `require_tutor_mode` -> `rpc/save_tutor_profile_changes`, `rpc/supplement_tutor_revision_credentials` | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
+| Read-only schedule API (`1`) | `GET /me/schedule` projects `Asia/Ho_Chi_Minh` lessons, 30-day `monitoring`/`ended` status, `split_availability_against_lessons`, overlap warnings, and `reportable_classes`. | `require_tutor_mode` -> `public.tutor_schedule_overview` | [`services/tutor_schedule.py`](../../../src/backend/services/tutor_schedule.py) |
+| Admin verification APIs (`7`) | `GET /admin/queue`, `GET /admin/applications/{id}`, `GET /admin/revisions/{id}`, and `POST .../approve`, `.../reject` for initial applications & profile revisions. | `require_admin` -> `rpc/approve_tutor_*`, `rpc/reject_tutor_*` + `notifications.py` outbox | [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
+| Admin suspension & referral APIs (`UC-09.2`, `7`) | `GET /admin/suspension-referrals`, `POST /admin/suspension-referrals`, `GET /admin/suspension-referrals/{referral_id}`, `POST /admin/suspension-referrals/{referral_id}/dismiss`, `GET /admin/profiles/{profile_id}`, `POST /admin/profiles/{profile_id}/suspend`, `POST /admin/profiles/{profile_id}/reinstate`. | `require_admin` -> `tutor_suspension_referrals`, `rpc/create_tutor_suspension_referral`, `rpc/suspend_tutor_profile`, `rpc/dismiss_tutor_suspension_referral`, `rpc/reinstate_tutor_profile` + `notifications.py` outbox | [`routers/tutor_profiles.py`](../../../src/backend/routers/tutor_profiles.py), [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) |
 
 ### 4.4. Search-Related Data Flow & Public Projection
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-Public tutor search in the current implementation flows through three stages:
+Public tutor search on `main` flows through three stages:
 
-1. **Moderation & Publication Write Path:** Applications submitted via [`TutorRegistrationWizard.tsx`](../../../src/frontend/src/components/tutors/TutorRegistrationWizard.tsx) (`UC-07`) and reviewed profile edits from [`TutorProfileWorkspace.tsx`](../../../src/frontend/src/components/tutors/TutorProfileWorkspace.tsx) (`UC-10`) require Admin approval in [`AdminVerificationPortal.tsx`](../../../src/frontend/src/components/tutors/AdminVerificationPortal.tsx) (`UC-09`/`UC-09.1`) before updating `approved_*` columns and syncing `approved_gender` on `tutor_profiles`. Immediate-save fields (`teaching_formats`, `teaching_areas`, `is_public`) apply at once; account suspension hides the profile via `sync_tutor_suspension_to_profile`.
-2. **Security-Barrier Projection (`public.public_tutors`):** Joins `tutor_profiles` (`is_public = true AND verification_status = 'verified'`) with `public_tutor_identities` (`display_name`, `avatar_url`), exposing **21 public columns** while stripping `hourly_rate_vnd` (deprecated in `20261130100000`), private PII (`declared_full_name`, phone, email), and `tutor_credentials`.
-3. **Active Query & Downstream Consumers:** [`PublicTutorDirectory.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDirectory.tsx) (`/tutors`) calls [`listPublicTutors()`](../../../src/frontend/src/lib/tutors/api.ts) -> `GET /api/tutors` -> [`services/tutor_profiles.py`](../../../src/backend/services/tutor_profiles.py) -> PostgREST `/rest/v1/public_tutors` (`Prefer: count=exact`, `Cache-Control: public, max-age=30`), and [`PublicTutorDetail.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDetail.tsx) (`/tutors/[id]`) resolves `GET /api/tutors/{profile_id}`. Downstream search consumers not yet integrated into the active application (Tuition Search & Request `UC-12`/`UC-14` and AI Search Assistant `UC-24`) also target `public.public_tutors` as their shared read contract.
+1. **Moderation, Suspension & Publication Write Path:** Applications (`UC-07`) and reviewed profile edits (`UC-10`) require Admin approval (`UC-09`/`UC-09.1`) before updating `approved_*` columns and `approved_gender` on `tutor_profiles`. Immediate-save fields (`teaching_formats`, `teaching_areas`, `is_public`) apply immediately; Admin suspension (`UC-09.2`) automatically hides the profile from public views via `trg_tutor_profiles_sync_suspension` (`sync_tutor_suspension_to_profile`), and reinstatement restores verified eligibility.
+2. **Security-Barrier Projection (`public.public_tutors`):** Joins `tutor_profiles` (`is_public = true AND verification_status = 'verified'`) with `public_tutor_identities` (`display_name`, `avatar_url`), exposing **21 public columns** while omitting `hourly_rate_vnd` (deprecated in Migration `#11`), private PII (`declared_full_name`, phone, email), and `tutor_credentials`.
+3. **Active Query & Integrated Consumers:** [`PublicTutorDirectory.tsx`](../../../src/frontend/src/components/tutors/PublicTutorDirectory.tsx) (`/tutors`), [`HomeMarketplace.tsx`](../../../src/frontend/src/components/home/HomeMarketplace.tsx) (`/`), Tuition candidate views (`UC-12`–`UC-16`), and the integrated **`UC-24` AI Tutor Search Assistant** (`services/mcp_assistant_tools.py` -> `public.public_tutors`) all share `public.public_tutors` as their read-only public contract (`Cache-Control: public, max-age=30`).
 
 | Search Parameter / Field | Frontend `/tutors` UI | Backend Query & PostgREST Filter (`services/tutor_profiles.py`) | `public.public_tutors` Target |
 | :--- | :--- | :--- | :--- |
 | Keyword (`q`) | Search input | Strips `* % _ , ( )` -> `or=(display_name.ilike.*q*,approved_institution.ilike.*q*,approved_bio.ilike.*q*)` | `display_name`, `approved_institution`, `approved_bio` |
 | Subject & teaching format | Subject & format dropdowns | `approved_subjects=cs.{"<subject>"}`; `teaching_formats=cs.{<format>}` | `approved_subjects`, `teaching_formats` |
-| Gender (`gender`) | Gender dropdown | `approved_gender=eq.<gender>` (`male`, `female`, `other`) | `approved_gender` (added in `20261129100000`) |
-| Grade level & area | API-ready (no UI dropdown on `/tutors`) | `approved_grade_levels=cs.{<grade_level>}`; `teaching_areas=cs.{"<area>"}` | `approved_grade_levels`, `teaching_areas` |
-| Sort & pagination | Page size `20` | `order=verified_at.desc.nullslast`, `limit` (`1..50`), `offset`, `Content-Range` total | `verified_at`, `updated_at` |
-| Removed / private fields | Not rendered | No rate filter (`min_rate`/`max_rate` absent); credentials require Owner/Admin JWT + 120s URL | `hourly_rate_vnd` dropped (`20261130100000`); PII & proofs omitted |
-
----
+| Gender (`gender`) | Gender dropdown | `approved_gender=eq.<gender>` (`male`, `female`, `other`) | `approved_gender` (Migration `#9`) |
+| Grade level, school & area | Grade, school & area filters | `approved_grade_levels=cs.{<grade_level>}`; `approved_institution=ilike.*<school>*`; `teaching_areas=cs.{"<area>"}` | `approved_grade_levels`, `approved_institution`, `teaching_areas` |
+| Sort & pagination | Page size **`10`** (`PUBLIC_TUTORS_PAGE_SIZE`) | `order=verified_at.desc.nullslast`, `limit` (`1..50`), `offset`, `Content-Range` total | `verified_at`, `updated_at` |
+| Removed / private fields | Not rendered | No rate filter (`min_rate`/`max_rate` absent); credentials require Owner/Admin JWT + 120 s signed URL | `hourly_rate_vnd` dropped (Migration `#11`); PII & proofs omitted |
 
 ### 4.5. Database, Storage & Cross-Domain Boundaries
 
@@ -515,31 +593,24 @@ Public tutor search in the current implementation flows through three stages:
 
 | Database / Storage Object | Migration(s) | Purpose & Access Control |
 | :--- | :--- | :--- |
-| `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials` | [`20261126090000`](../../../src/supabase/migrations/20261126090000_create_tutor_foundation.sql), [`20261128090000`](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql), [`20261129100000`](../../../src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql), [`20261130100000`](../../../src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql) | Core Tutor RLS tables, `review_version` bump trigger, and `trg_tutor_credentials_verify_storage_object` guard. |
+| `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials` | [`20261126090000`](../../../src/supabase/migrations/20261126090000_create_tutor_foundation.sql), [`20261128090000`](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql), [`20261129100000`](../../../src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql), [`20261130100000`](../../../src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql), [`20261205180000`](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql) | Core Tutor RLS tables, `review_version` bump trigger, `trg_tutor_credentials_verify_storage_object`, and `trg_tutor_profiles_sync_suspension`. |
+| `public.tutor_suspension_referrals` | [`20261205180000`](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql) | Admin-only referral intake queue linking severe `UC-22` dispute violations (`22-A8`) to `UC-09.2` suspension/dismissal actions. |
 | `public.public_tutors`, `public.public_tutor_identities` | [`20261116090000`](../../../src/supabase/migrations/20261116090000_create_account_profiles.sql), [`20261130100000`](../../../src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql) | Security-barrier public discovery views (`SELECT` for `anon`, `authenticated`). |
 | `public.tutor_schedule_overview` | [`20261126092000`](../../../src/supabase/migrations/20261126092000_create_insurance_and_notifications_foundation.sql), [`20261128090000`](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) | Security-barrier schedule view joining engagements, tuition requests, submitted schedule reports, and learner availability slots. |
 | `storage.buckets('tutor-credentials')` | [`20261126090000`](../../../src/supabase/migrations/20261126090000_create_tutor_foundation.sql), [`20261129100000`](../../../src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql) | Private bucket (`public = false`, 10 MB); owner can delete unreferenced staged objects (`is_tutor_credential_path_referenced`). |
-| `approve_tutor_*` / `reject_tutor_*` RPCs | [`20261126090000`](../../../src/supabase/migrations/20261126090000_create_tutor_foundation.sql), [`20261128090000`](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) | `SECURITY DEFINER` Admin RPCs checking `is_admin`, `review_version`, `decision_operation_id`, and gender sync triggers. |
+| `approve_tutor_*`, `reject_tutor_*`, `create_tutor_suspension_referral`, `suspend_tutor_profile`, `dismiss_tutor_suspension_referral`, `reinstate_tutor_profile` RPCs | [`20261126090000`](../../../src/supabase/migrations/20261126090000_create_tutor_foundation.sql), [`20261128090000`](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql), [`20261205180000`](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql) | `SECURITY DEFINER` Admin RPCs enforcing `is_admin`, `review_version`, idempotency, gender sync, and atomic suspension/reinstatement transitions. |
 | `submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials` | [`20261129100000`](../../../src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql), [`20261130100000`](../../../src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql) | `SECURITY INVOKER` atomic workflow RPCs preserving pending revisions and omitting deprecated `proposed_hourly_rate_vnd`. |
 
 - **Authentication & Roles (`UC-01`–`UC-06`):** `dependencies/auth.py`, `AuthContext`, `PrivateArea`, and `middleware.ts` supply verified `profiles` flags (`is_tutor`, `active_role`, `is_admin`).
-- **Class Confirmation, Fee Settlement & Dispute (`UC-17`–`UC-22`):** `tutor_schedule_overview` reads `class_engagements`, `schedule_reports`, and `availability_slots`; `TutorScheduleCalendar` triggers `"Báo lịch học"` for `reportable_classes` into `/bookings/[engagementId]/schedule-report` (`UC-17a`); `/admin` splits `?view=verification` (Tutor) vs `?view=disputes|transactions` (Dispute/Settlement). `tutor_payout_accounts` belongs to the Fee Settlement/Dispute boundary.
-- **Tuition Request & Tutor Search (`UC-12`–`UC-16`):** Shares `public.public_tutors` and `public.public_tutor_identities` read contracts.
-- **Adjacent AI Tutor CV (`UC-25`, implemented):** `TutorProfileWorkspace` exposes the entry action routing to [`tutor/ai-cv/page.tsx`](../../../src/frontend/src/app/tutor/ai-cv/page.tsx), where `UC-25` reads approved `public.tutor_profiles` fields to generate CV images (up to three successful generation attempts under `UC-25` scope); `UC-25` generation endpoints, quota persistence, and AI services are outside `UC-07`–`UC-11`.
-
----
+- **Class Confirmation, Fee Settlement & Dispute (`UC-17`–`UC-22`):** `tutor_schedule_overview` reads `class_engagements`, `schedule_reports`, and `availability_slots`; `TutorScheduleCalendar` hands off `reportable_classes` to `/bookings/[engagementId]/schedule-report` (`UC-17a`); `/admin` partitions `?view=verification` (Tutor verification & `UC-09.2` suspension), `?view=selections` (Admin `UC-16` candidate selection), and `?view=disputes|transactions` (Dispute/Settlement, linking `22-A8` referrals directly to `?view=verification&referralId=...`).
+- **Tuition Search (`UC-12`–`UC-16`) & AI Tools (`UC-24`, `UC-25`):** Both Tuition and `UC-24` read `public.public_tutors` and `public.public_tutor_identities`; `TutorProfileWorkspace` routes verified Tutors to [`tutor/ai-cv/page.tsx`](../../../src/frontend/src/app/tutor/ai-cv/page.tsx) (`UC-25`, up to 3 successful PNG generations).
 
 ### 4.6. Implementation & Verification Status
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-> **Verification Note:** Runtime test execution against hosted staging services is not verified here; automated test suites listed below reflect coverage implemented in the codebase.
-
-- **Automated test suites:** Backend [`test_tutor_profiles.py`](../../../src/backend/tests/test_tutor_profiles.py) & [`test_tutor_schedule.py`](../../../src/backend/tests/test_tutor_schedule.py); Frontend [`validation.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/validation.test.mts), [`requestRace.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/requestRace.test.mts), & [`scheduleOverlap.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/scheduleOverlap.test.mts); Database/RLS [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs) & [`tutor_credential_storage_guard.test.mjs`](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs).
-- **Current status & limitations:**
-  - Public Tutor discovery is active at `/tutors` and `/tutors/[id]`; the `"Tìm gia sư"` item in [`navigation.ts`](../../../src/frontend/src/components/navigation/navigation.ts) currently points to `/?view=tutors#market`.
-  - Downstream search consumers (Tuition Request & Tutor Search `UC-12`–`UC-16` and AI Search Assistant `UC-24`) are not yet integrated into the active codebase.
-  - Remote hosted Supabase parity for migrations `20261129100000`, `20261130100000`, and `20261201090000` is not verified from the repository alone.
+- **Automated test suites on `main`:** Backend [`test_tutor_profiles.py`](../../../src/backend/tests/test_tutor_profiles.py), [`test_tutor_applications.py`](../../../src/backend/tests/test_tutor_applications.py), and [`test_tutor_schedule.py`](../../../src/backend/tests/test_tutor_schedule.py); Frontend [`PublicTutorSearch.test.tsx`](../../../src/frontend/src/components/tutors/__tests__/PublicTutorSearch.test.tsx), [`validation.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/validation.test.mts), [`requestRace.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/requestRace.test.mts), and [`scheduleOverlap.test.mts`](../../../src/frontend/src/lib/tutors/__tests__/scheduleOverlap.test.mts); Database/RLS [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs) (all 16 migrations `#1`–`#16`) and [`tutor_credential_storage_guard.test.mjs`](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs).
+- **Integrated runtime status:** Public Tutor discovery is active at `/tutors` and `/tutors/[id]` (linked directly from `navigation.ts` -> `/tutors`), integrated with Tuition (`UC-12`–`UC-16`), `UC-24` AI Search Assistant, `UC-25` AI Tutor CV, and `UC-22 -> UC-09.2` suspension referrals across Migrations `#1`–`#16`. Remote hosted Supabase parity for migrations `#9`–`#16` requires separate operational confirmation outside repository inspection.
 
 ---
 
@@ -547,111 +618,114 @@ Public tutor search in the current implementation flows through three stages:
 
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-**Source snapshot:** PR #69, commit `91540784832f453e0a17908e1ee469e2a0d2ad02`. This map describes the feature branch; it does not assert that the code has been merged into main or deployed to production.
-
 ### 5.1. Scope
 
-This document maps the frontend components, backend APIs/services, and database connections for class engagement transactions, schedule reporting, insurance claims, and refund review. It identifies integration boundaries with the Tuition and Tutor modules and provides source links for the team's C4 Level 3 architecture documentation. It does not replace the deployment diagram or ERD.
-
-Source links are pinned to the PR #69 commit so they remain usable before that implementation is merged into main. Development preview routes reuse production components, but fixture data does not establish live database or payment-provider integration.
+This section maps the finalized frontend components, backend APIs/services, and database/storage boundaries on `main` for class engagement transactions, schedule reporting (`UC-17a`), brokerage fee settlement (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claims (`UC-19`), support tickets (`UC-21`), and Admin arbitration, manual payouts, and `22-A8` severe-violation suspension referrals (`UC-22` -> `UC-09.2`).
 
 ### 5.2. Component Map
 
 ```mermaid
 flowchart TB
-  subgraph FE[Frontend – Next.js / React]
-    Entry[Tuition: applicant selection / engagement entry]
-    Tx[TransactionListView / TransactionDetailView]
-    Plan[FeePlanSelector / VietQrPaymentView / ContinuationPanel]
-    Calendar[ScheduleReportForm / ReopenRecruitmentCard]
-    Claim[InsuranceEstimatorView]
-    Ticket[TicketFormStepper / TicketDetailView / PrivateEvidenceUploader]
-    Admin[AdminDisputeQueue / AdminDisputeDetail / ManualPayoutModal]
-    Client[apiClient + AuthContext]
+  subgraph FE["Frontend — Next.js / React"]
+    Entry["Admin UC-16 Selection (/admin?view=selections) -> Engagement Entry"]
+    Guard["TutorAccessGuard + PrivateArea"]
+    Tx["TransactionListView / TransactionDetailView"]
+    Plan["FeePlanSelector / VietQrPaymentView / ContinuationPanel"]
+    Calendar["ScheduleReportForm / ReopenRecruitmentCard"]
+    Claim["InsuranceEstimatorView"]
+    Ticket["TicketFormStepper / TicketDetailView / PrivateEvidenceUploader"]
+    Admin["AdminDisputeQueue / AdminDisputeDetail (22-A8 Referral Card) / ManualPayoutModal"]
+    Client["apiClient + AuthContext + insuranceStatus.ts"]
     Entry --> Tx
+    Guard --> Tx
     Tx --> Plan & Calendar & Claim
     Claim --> Ticket
     Plan & Calendar & Claim & Ticket & Admin --> Client
   end
-  subgraph BE[Backend – FastAPI]
-    Guards[User JWT / verified Tutor / Learner / Admin guards]
-    Routes[transactions / payments / bookings / support / admin_disputes]
-    Money[money: fees / coverage / rounding]
-    Provider[payment_provider: QR / webhook / reconciliation]
-    Workers[internal_jobs / deadline_sweep / notifications]
-    Guards --> Routes
+  subgraph BE["Backend — FastAPI"]
+    Guards["User-JWT / Verified Tutor / Learner / Admin Guards"]
+    Routes["transactions / payments / bookings / support / admin_disputes"]
+    TutorRef["routers/tutor_profiles.py (POST /api/tutors/admin/suspension-referrals)"]
+    Money["money: fees / coverage / rounding"]
+    Provider["payment_provider: QR / webhook / reconciliation"]
+    Workers["internal_jobs / deadline_sweep / notifications (EMAIL_PROVIDER=disabled)"]
+    Guards --> Routes & TutorRef
     Routes --> Money & Provider
   end
-  subgraph DB[Supabase]
-    Tuition[tuition_requests / class_applications / availability_slots]
-    Engagement[class_engagements / schedule_reports]
-    Finance[payment_obligations / payment_sessions / payment_ledger / deposit_refunds]
-    Cases[insurance_claims / support_tickets / arbitration_decisions / payouts]
-    RPC[Atomic RPCs / RLS / triggers]
-    Evidence[Private Storage: insurance-evidence / ticket_evidence]
-    Outbox[email_notifications]
+  subgraph DB["Supabase"]
+    Tuition["tuition_requests / class_applications / availability_slots"]
+    Engagement["class_engagements / schedule_reports"]
+    Finance["payment_obligations / payment_sessions / payment_ledger / deposit_refunds"]
+    Cases["insurance_claims / support_tickets / arbitration_decisions / payouts / payment_exception_dispositions"]
+    Referrals["tutor_suspension_referrals (Migration #16)"]
+    RPC["Atomic RPCs / X2 RLS / Triggers"]
+    Evidence["Private Storage: insurance-evidence / ticket_evidence"]
+    Outbox["email_notifications"]
   end
-  Client -->|Bearer JWT / JSON| Guards
-  Routes -->|User JWT| RPC
+  Client -->|"Bearer JWT / JSON"| Guards
+  Routes -->|"User-JWT"| RPC
+  Admin -.->|"22-A8 Referral Submit"| TutorRef
+  TutorRef -->|"Admin User-JWT"| Referrals
+  Routes -->|"Admin GET /disputes/{ticket_id} referral lookup"| Referrals
   RPC --> Tuition & Engagement & Finance & Cases
-  Ticket -->|Supabase user session| Evidence
-  Workers -->|Privileged server client| Finance & Outbox
-  Provider -->|Incoming QR & webhook reconciliation| Bank[SePay]
-  Workers --> Mail[Resend / SMTP or disabled]
+  Ticket -->|"Supabase User Session Direct Upload"| Evidence
+  Workers -->|"Isolated service_role (privileged_supabase)"| Finance & Outbox
+  Provider -.->|"Incoming QR & Webhook Reconciliation (default sandbox)"| Bank["SePay / VietQR"]
+  Workers -.->|"EMAIL_PROVIDER=disabled in PA4"| Mail["Resend / SMTP (X5)"]
 ```
 
 ### 5.3. Frontend Components and Responsibilities
 
-| Component / screen | Responsibility | Source |
-| --- | --- | --- |
-| TransactionListView, TransactionDetailView | List and inspect class engagements; entry points for fee plans, payment, schedules, and insurance. | [transactions](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions) |
-| FeePlanSelector, VietQrPaymentView, ContinuationPanel | Select fee plans, display SePay incoming transfer QR and reconciliation status (`VietQrPaymentView` is the existing source filename), and confirm continuation after the first lesson. | [transactions](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions) |
-| ScheduleReportForm | Report the first lesson and recurring schedule according to the payment plan and fixed/flexible schedule mode. The first lesson date is independent of recurring weekdays. | [ScheduleReportForm](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/bookings/ScheduleReportForm.tsx) |
-| ReopenRecruitmentCard | Request recruitment reopening subject to eligibility and Learner consent. | [ReopenRecruitmentCard](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/bookings/ReopenRecruitmentCard.tsx) |
-| InsuranceEstimatorView | Display engagement-derived fees and session rates; collect taught-session count and actual class stop date; submit a claim for review. | [InsuranceEstimatorView](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions/InsuranceEstimatorView.tsx) |
-| TicketFormStepper, TicketDetailView, PrivateEvidenceUploader | Create, track, and supplement support tickets and private evidence. | [support](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/support) |
-| AdminDisputeQueue, AdminDisputeDetail, ManualPayoutModal | Review queues and case details, record decisions, and confirm manual payouts with evidence. | [admin/disputes](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/admin/disputes) |
-| AuthContext, apiClient | Manage sessions, Bearer tokens, API error classification, and rejection of responses belonging to an earlier account session. | [AuthContext](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/context/AuthContext.tsx), [apiClient](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/lib/apiClient.ts) |
+| Component / Screen | Responsibility | Source |
+| :--- | :--- | :--- |
+| `TutorAccessGuard` | Enforces verified Tutor Mode access on `/transactions/*` routes alongside `PrivateArea`. | [TutorAccessGuard.tsx](../../../src/frontend/src/components/transactions/TutorAccessGuard.tsx) |
+| `TransactionListView`, `TransactionDetailView` | List and inspect class engagements; entry points for fee plans, payment, schedule reporting, and 30-day insurance. | [TransactionListView.tsx](../../../src/frontend/src/components/transactions/TransactionListView.tsx), [TransactionDetailView.tsx](../../../src/frontend/src/components/transactions/TransactionDetailView.tsx) |
+| `FeePlanSelector`, `VietQrPaymentView`, `ContinuationPanel` | Select eligible fee plans (`30%` prepaid / `35%` postpaid + `100,000 VND` deposit), display SePay incoming transfer QR and server-verified reconciliation status, and confirm post-trial continuation (`UC-17b`). | [FeePlanSelector.tsx](../../../src/frontend/src/components/transactions/FeePlanSelector.tsx), [VietQrPaymentView.tsx](../../../src/frontend/src/components/transactions/VietQrPaymentView.tsx), [ContinuationPanel.tsx](../../../src/frontend/src/components/transactions/ContinuationPanel.tsx) |
+| `ScheduleReportForm` | Report the first trial lesson and/or recurring weekly schedule according to the payment plan and fixed/flexible schedule mode (`UC-17a`). | [ScheduleReportForm.tsx](../../../src/frontend/src/components/bookings/ScheduleReportForm.tsx) |
+| `ReopenRecruitmentCard` | Request recruitment reopening subject to cancellation eligibility and Learner consent. | [ReopenRecruitmentCard.tsx](../../../src/frontend/src/components/bookings/ReopenRecruitmentCard.tsx) |
+| `InsuranceEstimatorView` | Display engagement-derived fees and session rates; collect taught-session count and actual class stop date; submit a 30-day insurance claim (`UC-19`) for Admin review. | [InsuranceEstimatorView.tsx](../../../src/frontend/src/components/transactions/InsuranceEstimatorView.tsx) |
+| `TicketFormStepper`, `TicketDetailView`, `PrivateEvidenceUploader` | Create, track, and supplement support tickets (`UC-21`) and upload private evidence directly to the `insurance-evidence` bucket. | [TicketFormStepper.tsx](../../../src/frontend/src/components/support/TicketFormStepper.tsx), [TicketDetailView.tsx](../../../src/frontend/src/components/support/TicketDetailView.tsx), [PrivateEvidenceUploader.tsx](../../../src/frontend/src/components/support/PrivateEvidenceUploader.tsx) |
+| `AdminDisputeQueue`, `AdminDisputeDetail`, `ManualPayoutModal` | Review transaction/dispute queues, record arbitration decisions (`UC-22`), confirm manual payouts with transfer reference & private evidence, and submit/inspect **`22-A8` Severe-Violation Suspension Referrals** (`POST /api/tutors/admin/suspension-referrals`, deep-linking to `/admin?view=verification&referralId=<id>`). | [AdminDisputeQueue.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeQueue.tsx), [AdminDisputeDetail.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeDetail.tsx), [ManualPayoutModal.tsx](../../../src/frontend/src/components/admin/disputes/ManualPayoutModal.tsx) |
+| `AuthContext`, `apiClient`, `insuranceStatus.ts` | Manage sessions, Bearer tokens, API error classification, session-switch response rejection, and Vietnamese status label formatting. | [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [apiClient.ts](../../../src/frontend/src/lib/apiClient.ts), [insuranceStatus.ts](../../../src/frontend/src/lib/insuranceStatus.ts) |
 
-Production routes include `/transactions`, `/transactions/[engagementId]/*`, `/bookings/[engagementId]/schedule-report`, `/support/*`, `/admin?view=disputes`, `/admin?view=transactions`, and `/admin/disputes/[caseId]`. The `view=verification` query is reserved for the Tutor module and does not mount the Insurance interface.
+Production routes include `/bookings`, `/bookings/[engagementId]/schedule-report`, `/transactions`, `/transactions/[engagementId]/*`, `/support/*`, `/admin?view=disputes`, `/admin?view=transactions`, and `/admin/disputes/[caseId]`. On `/admin`, `view=verification` is reserved for the Tutor verification/suspension portal and `view=selections` is reserved for the Tuition Admin `UC-16` candidate selection portal.
 
 ### 5.4. Backend APIs and Services
 
-| Component | Main APIs / responsibilities | Source |
-| --- | --- | --- |
-| transactions router | `/api/transactions/from-application/{application_id}`; engagement details, plans, continue, insurance, insurance/estimate, and insurance/claim. | [transactions.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/transactions.py) |
-| bookings router | `/api/bookings/overview`; GET/POST `/api/bookings/engagements/{engagement_id}/schedule-report`; POST `.../reopen`. | [bookings.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/bookings.py) |
-| payments router | Create payment sessions, retrieve status, process webhooks, and reconcile transfers. | [payments.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/payments.py) |
-| support router | `/api/support/tickets`, operation-ID lookup, ticket details, and supplementary submissions. | [support.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/support.py) |
-| admin_disputes router | `/api/admin/transactions`, disputes, decisions, deposit-refunds, payment-exceptions, and payout completion. | [admin_disputes.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/admin_disputes.py) |
-| Auth guards | Enforce JWT/role requirements and fail-closed Tutor verification. | [auth.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/dependencies/auth.py) |
-| money / payment_provider | Fee and insurance calculations; QR generation, webhook authentication, and transfer lookup. Sandbox provides a non-payment image placeholder. | [money.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/services/money.py), [payment_provider.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/services/payment_provider.py) |
-| internal_jobs / deadline_sweep / notifications | Process deadlines and email delivery; require separately configured secrets in staging and production. | [internal_jobs.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/routers/internal_jobs.py), [deadline_sweep.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/services/deadline_sweep.py), [notifications.py](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/backend/services/notifications.py) |
+| Component | Main APIs / Responsibilities | Source |
+| :--- | :--- | :--- |
+| `transactions` router (`9`) | `GET /api/transactions`, `POST /from-application/{application_id}`, engagement details, fee plans, post-trial continuation, insurance summary, estimate, and claim submission. | [transactions.py](../../../src/backend/routers/transactions.py) |
+| `bookings` router (`4`) | `GET /api/bookings/overview`, `GET`/`POST /api/bookings/engagements/{engagement_id}/schedule-report`, and `POST .../reopen`. | [bookings.py](../../../src/backend/routers/bookings.py) |
+| `payments` router (`3`) | `POST /api/payments/{engagement_id}/sessions`, `GET /api/payments/sessions/{session_id}/status`, and `POST /api/webhooks/payments/{provider}` for SePay reconciliation. | [payments.py](../../../src/backend/routers/payments.py) |
+| `support` router (`4`) | `POST /api/support/tickets`, operation-ID lookup, ticket detail (with post-auth 120 s signed evidence URLs), and supplementary evidence submissions. | [support.py](../../../src/backend/routers/support.py) |
+| `admin_disputes` router (`9`) | `/api/admin/transactions`, `/disputes`, `/disputes/{ticket_id}` *(reading linked `suspension_referral` from `public.tutor_suspension_referrals`)*, arbitration decisions, deposit-refund reviews, payment-exception resolution, and manual payout completion. | [admin_disputes.py](../../../src/backend/routers/admin_disputes.py) |
+| Auth guards | Enforce User-JWT, `email_confirmed_at`, Dual-Role, fail-closed Tutor verification, and Admin guards. | [dependencies/auth.py](../../../src/backend/dependencies/auth.py) |
+| `money` & `payment_provider` | Integer VND fee/insurance calculations (`round_vnd_to_thousand`), QR generation, webhook authentication, and SePay transfer lookup (`sandbox` provides an inline SVG placeholder). | [money.py](../../../src/backend/services/money.py), [payment_provider.py](../../../src/backend/services/payment_provider.py) |
+| `internal_jobs`, `deadline_sweep`, `notifications`, `privileged_supabase` | Cron-protected deadline sweeps (`X-Cron-Secret`), isolated `service_role` outbox/reconciliation/120 s evidence signing, and `X5` outbox dispatch (`EMAIL_PROVIDER=disabled` in PA4 runtime). | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py), [notifications.py](../../../src/backend/services/notifications.py), [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) |
 
 ### 5.5. Database and Cross-Module Boundaries
 
-| Data group | Integration / responsibility |
-| --- | --- |
-| `tuition_requests`, `class_applications`, `availability_slots` | Võ's Tuition module provides requests, applicants, and available slots. An `application_id` creates/resolves an engagement; subsequent screens use `engagement_id`, not a request ID. |
-| `class_engagements`, `schedule_reports` | Store engagement snapshots, fee plans, and first-lesson/recurring schedule reports. Tutor calendar integration uses `tutor_schedule_overview`. |
-| `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds` | Store fee obligations, QR sessions, reconciled receipts, and postpaid deposits. The VND 100,000 deposit is handled separately and refunded after eligible full-fee settlement; it is not combined with brokerage-fee insurance. |
-| `insurance_claims`, `support_tickets`, `ticket_evidence` | Store claim information, taught-session count, stop dates, and evidence. Admin review determines approval; a frontend estimate does not approve a refund. |
-| `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | Record Admin decisions, manual payouts, and payment exception handling. Approval and confirmation of an actual transfer are separate operations. |
-| `tutor_profiles`, `tutor_payout_accounts` | Nhân's Tutor module supplies verification status and refund-account information. Insurance checks eligibility without owning the complete Tutor profile or verification interface. |
-| `email_notifications` | Shared X5 outbox; delivery retries are independent of financial transactions. |
+| Data Group | Integration / Responsibility |
+| :--- | :--- |
+| `tuition_requests`, `class_applications`, `availability_slots` | Tuition module supplies requests, applicants, and schedule slots. An Admin-selected `application_id` creates/resolves an engagement; subsequent Managing & Insurance screens operate on `engagement_id`. |
+| `class_engagements`, `schedule_reports` | Store engagement snapshots, fee plans, and first-lesson/recurring schedule reports; Tutor calendar reads `tutor_schedule_overview`. |
+| `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds` | Store brokerage fee obligations, QR sessions, reconciled SePay receipts, and separate `100,000 VND` postpaid commitment deposits (refunded manually by Admin after timely full fee verification; never deducted from the 35% fee). |
+| `insurance_claims`, `support_tickets`, `ticket_evidence` | Store claim records, taught-session counts, stop dates, and private evidence paths (`insurance-evidence` bucket). Admin arbitration determines refund approval; frontend estimates are advisory only. |
+| `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | Record Admin decisions, manual outgoing disbursements (requiring transfer reference + private proof), and payment exception resolutions. |
+| `tutor_profiles`, `tutor_payout_accounts`, `tutor_suspension_referrals` | Tutor module supplies verification status and payout account records, and receives severe-violation referrals (`22-A8`) through `public.tutor_suspension_referrals` (Migration `#16`). |
+| `email_notifications` | Shared `X5` outbox table; Insurance/Admin events enqueue rows under `EMAIL_PROVIDER=disabled` in PA4 runtime independently of financial commit integrity. |
 
-Critical state transitions use atomic RPCs, operation IDs for idempotency, row locks, and RLS/triggers. See the [Insurance migration](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql), [migration order](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/supabase/migrations/README.md), and [X1 schema](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/docs/analysis-and-design/architecture/x1_shared_database_schema.md).
+Critical state transitions use atomic RPCs, operation IDs for idempotency, row locks, and `X2` RLS/triggers. See [Migration #10](../../../src/supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql), [Migration #16](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql), [migration order](../../../src/supabase/migrations/README.md), and [X1 schema](x1_shared_database_schema.md).
 
 ### 5.6. Integration Flows
 
-1. The Learner selects an applicant in Tuition; the system creates/resolves an engagement and the Tutor selects a fee plan.
-2. Verified payment reconciliation determines contact release and engagement status. The frontend cannot declare a bank transfer successful by itself.
-3. The Tutor reports schedule information for the relevant plan/mode. The first lesson and recurring weekdays are independent inputs.
-4. The integrated Insurance button targets `/transactions/{engagementId}/insurance`. The screen loads engagement data and submits the taught-session count and actual stop date to create an insurance/support case.
-5. Admin reviews the case, records a decision, and separately confirms a manual payout with evidence. Approval alone does not mean money has been transferred.
+1. **An Administrator selects an eligible candidate in Tuition (`/admin?view=selections`, Migration `#15`)**; the system creates/resolves an engagement and the selected verified Tutor chooses an eligible fee plan.
+2. Verified payment reconciliation determines contact release (`get_released_engagement_contact`) and engagement status; the frontend never asserts bank receipt independently.
+3. The Tutor reports schedule information (`UC-17a`) for the applicable plan and fixed/flexible schedule mode.
+4. From an eligible engagement, the Tutor opens `/transactions/{engagementId}/insurance`, estimates coverage, and submits a 30-day insurance claim (`UC-19`) or support ticket (`UC-21`).
+5. An Administrator reviews the case (`/admin/disputes/[caseId]`), records an arbitration decision (`UC-22`), and separately confirms any manual outgoing transfer with a transfer reference and private evidence.
+6. Where arbitration identifies a severe tutor violation (`22-A8`), the Administrator submits a suspension referral from `AdminDisputeDetail` to `POST /api/tutors/admin/suspension-referrals`, creating a record in `public.tutor_suspension_referrals` and linking directly to `/admin?view=verification&referralId=<id>` for `UC-09.2` suspension review.
 
-### 5.7. Verification and Limitations
+### 5.7. Automated Verification & Operational Scope on `main`
 
-The PR #69 snapshot passed **34/34 backend tests**, **19/19 frontend account/Insurance tests**, **9/9 RLS tests**, and the production build/TypeScript checks. These results do not replace live integration acceptance with Tutor/Tuition or external payment/email services.
-
-References to shared boundaries do not establish that PR #68 and PR #69 have been integrated. Tutor migration `20261129100000` must precede Insurance extension `20261129110000` when combining the branches. Public deployment, live webhook/email operation, and migration state on the shared hosted Supabase database have not been verified. AI CV generation is outside this Insurance component map.
+Managing & Insurance flows are verified across the integrated `main` test suites: backend [`test_payments_and_webhooks.py`](../../../src/backend/tests/test_payments_and_webhooks.py), [`test_schedule_reports.py`](../../../src/backend/tests/test_schedule_reports.py), [`test_insurance_and_support.py`](../../../src/backend/tests/test_insurance_and_support.py), [`test_insurance_review_security.py`](../../../src/backend/tests/test_insurance_review_security.py), [`test_admin_disputes.py`](../../../src/backend/tests/test_admin_disputes.py), and [`test_money_and_policy.py`](../../../src/backend/tests/test_money_and_policy.py); frontend [`test-insurance-ui.test.mjs`](../../../src/frontend/scripts/test-insurance-ui.test.mjs); and database/RLS [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs) (replaying all 16 migrations). Live SePay webhook callbacks, live `X5` email delivery (`EMAIL_PROVIDER=disabled`), and remote Supabase parity for migrations `#9`–`#16` remain operational verification items outside repository-only checks.
