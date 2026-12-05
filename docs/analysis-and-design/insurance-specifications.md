@@ -1,9 +1,23 @@
 # Schedule Reporting, Insurance and Transactions — Use-Case Specifications
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-**Scope:** UC-17a, UC-18, UC-19, UC-21 and UC-22, owned by Nguyễn Thúy Hiền. This deliverable documents the schedule-reporting destination, Transactions, brokerage fees, deposits, insurance, support claims and Admin refunds. The **Thông báo lịch học** form and reporting flow belong to Nguyễn Thúy Hiền's UC-17a; an entry point passes the authorized class context to that flow. UC-17b/c retain continuation and cancellation responsibilities. Recorded first-trial times and assignment outcomes are integration inputs to the financial flows. This revision aligns with the [Use-Case Model, §§3 and 5.4](use_case_model.md) and [Vision Document, §§5.1.3–5.1.7 and 5.2.2](../requirements/vision_document.md).
+**Scope:** UC-17 (including UC-17a, UC-17b and UC-17c), UC-18, UC-19, UC-21 and UC-22, owned by Nguyễn Thúy Hiền. This deliverable documents schedule reporting and post-trial decisions, Transactions, brokerage fees, deposits, insurance, support claims and Admin refunds. The **Thông báo lịch học** form and reporting flow belong to Nguyễn Thúy Hiền's UC-17a; an entry point passes the authorized class context to that flow. Recorded first-trial times and assignment outcomes are integration inputs to the financial flows. This revision aligns with the [Use-Case Model, §§3 and 5.4](use_case_model.md) and [Vision Document, §§5.1.3–5.1.7 and 5.2.2](../requirements/vision_document.md).
 
 **Artifacts:** [Schedule-reporting HTML prototype](prototype-schedule-report.html), [Insurance HTML prototype](prototype-insurance.html), [screenshot catalog below](#prototype-and-screenshot-catalog), [shared UI/UX standards](shared-ui-ux-guidelines.md). Insurance screenshots are in `../images/insurance/`; schedule-reporting screenshots are in `../images/schedule-report/`.
+
+## UC-17 / CONF-01 · Report Schedule & Confirm Class Assignment
+
+**Actor:** Verified Tutor for the selected class. The Learner receives recorded schedule and assignment outcomes; Admin handles disputes under UC-22.
+
+**Description:** UC-17 groups three conditional actions after UC-16 selects a Tutor: report the applicable teaching schedule (UC-17a), confirm postpaid continuation and settle the full brokerage fee (UC-17b), or cancel the postpaid match with a reason (UC-17c). Selection alone does not assign the class. UC-18 owns payment reconciliation and the resulting assignment/deposit-return state; UC-16 owns reserve-pool closure or learner-authorized reopening.
+
+**Preconditions:** The Tutor is verified and authorized for the selected match. The committed payment plan and current engagement state determine which action is available. Schedule reporting requires the verified fee or postpaid deposit and released contact details; the post-trial decision additionally requires a recorded first-trial end.
+
+**Basic flow:** Open the selected class, show its committed payment plan and current status, then offer only the applicable UC-17a reporting or UC-17b/UC-17c post-trial decision. Persist the selected action through its owning flow and display the resulting recorded status. Do not treat a submitted schedule, an opened QR or a continuation click as proof of full fee settlement or assignment.
+
+**Alternative flows:** Prepaid fixed classes retain the posted schedule and have no UC-17a report. If payment/contact release or a recorded trial end is missing, withhold the dependent action and show the current status. An expired or disputed post-trial window follows UC-18/UC-22 without silently restarting a deadline.
+
+**Postconditions:** UC-17a records the report, UC-17b may lead to assignment only after UC-18 verifies timely full payment, and UC-17c records cancellation with a reason. These outcomes remain separate in the audit history.
 
 ## UC-17a / CONF-02 · Report Teaching Schedule & First Trial Date
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
@@ -142,6 +156,36 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 </details>
 
+## UC-17b / CONF-03 · Confirm Class Continuation & Settle Fee
+
+**Actor:** Verified Tutor with a selected launch-postpaid match. UC-18 verifies the fee; UC-16 records assignment and closes reserve applications after verified full settlement.
+
+**Preconditions:** The 100.000 VND deposit was verified, contacts were released, and UC-17a recorded the first-trial end. The postpaid commitment remains eligible, and the Tutor has not already cancelled or completed a continuation decision.
+
+**Basic flow:**
+1. By `first_trial_end_at + 24 hours`, the Tutor reviews the committed 35% brokerage fee, separate deposit and continuation deadline, then confirms continuation and opens the full-fee SePay QR. Confirmation and QR opening are recorded; neither alone assigns the class.
+2. UC-18 gives that QR its full 15-minute payment window from creation. Reopening the same attempt does not reset its expiry. The Tutor pays the full fee without deducting the deposit.
+3. UC-18 verifies the bank-recorded transfer amount, reference and completion time. Only eligible full payment completed within the QR window records the settled fee and Assigned outcome, closes/emails reserve applicants through UC-16 and creates the separate 100.000 VND deposit-return obligation due within 24 hours of verification.
+
+**Alternative flows:** If the Tutor does not confirm/open the QR by the post-trial deadline, or no qualifying payment is verified within an opened session, retain the original times and follow UC-18's default, uncertain-result and late-transfer branches. An unresolved bank result is not success or an automatic forfeiture. A timely UC-17c cancellation is a separate action.
+
+**Postconditions:** Successful continuation is recorded as Assigned only after verified full settlement. Admin later transfers an owed deposit manually and records its reference/private proof under UC-18; UC-17b does not execute that outward transfer.
+
+## UC-17c / CONF-04 · Cancel Class Assignment with Reason
+
+**Actor:** Verified Tutor with a selected launch-postpaid match.
+
+**Preconditions:** UC-17a recorded the first-trial end, and the Tutor can still act within the post-trial decision window. No completed full-fee assignment or duplicate cancellation supersedes this action.
+
+**Basic flow:**
+1. By `first_trial_end_at + 24 hours`, the Tutor chooses not to continue and supplies a mandatory reason. Show the affected class and clarify that cancellation does not itself decide the deposit's fate.
+2. Record the cancellation and reason once. Revoke the Tutor's access to released Learner contact details for the cancelled match. Preserve the trial, payment and reason history for Admin review under UC-21/UC-22.
+3. Determine forfeiture or return of the separate deposit only after the applicable cause and bank records are reviewed. A Learner-caused claim requires evidence or a verified Admin parent-contact record. Reopening the class or choosing a reserve Tutor requires the Learner's preference and UC-16 handoff.
+
+**Alternative flows:** Missing reason blocks submission. A concurrent continuation/payment result or uncertain bank record requires refreshing the match before a cancellation decision; do not create a second exclusive assignment or erase an on-time payment. A missed 24-hour decision window follows UC-18's expiry/default process rather than a backdated Tutor cancellation.
+
+**Postconditions:** The Tutor's refusal and reason remain auditable; contact access is revoked for a cancelled match. Deposit disposition, refund and recruitment reopening remain separate decisions.
+
 ## UC-18 / FEE-01 · Settle Brokerage Fee via SePay
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
 
@@ -150,6 +194,8 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 **Description:** The selected Tutor settles the applicable brokerage fee. During the launch promotion, postpaid requires a separate deposit before contact release, then continuation confirmation and opening of the full 35% fee QR by the reported trial end plus 24 hours. Every opened payment session has a full 15 minutes from QR creation. The Learner pays no brokerage fee.
 
 **Preconditions:** The Tutor is signed in, verified, selected under UC-16 and authorized for the match. Selection is not assignment. The request records tuition per session, sessions per week and one agreed session duration, with a fixed recurring schedule or flexible availability. Flexible availability windows are not the number of lessons purchased. Agreed teaching terms must match the displayed fee basis or be agreed and recalculated before payment. The initial fee/deposit precedes UC-17a reporting; the recorded postpaid first-trial end is needed for the later continuation window. The Tutor has a registered, verified payout account for any deposit return.
+
+**UC-16 selection email handoff:** After the Learner selects a Tutor, UC-16 records `candidate_selected` and the selected Tutor receives an email identifying the class, the four-week tuition estimate (`tuition per session × sessions/week × 4`), eligible fee plan(s), each applicable payable amount and the deadline `selected_at + 24 hours` to open the initial QR. This email does not state that the class is already assigned or that payment succeeded. UC-16 supplies the selected match and committed quote; UC-18 supplies the fee-plan amounts and payment deadline; X5 delivers the email separately so a mail failure cannot undo selection.
 
 ### Fee policy and launch eligibility
 
@@ -189,13 +235,13 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 
 1. From the selected match and payment-request email, the Tutor opens **Phương án phí nhận lớp**. Show the fee basis/unit, plan eligibility, full 35% fee, separate 100.000 VND deposit, selected-at + 24-hour initial QR-opening deadline and full 15-minute payment session. State that postpaid has a first trial at normal tuition; prepaid has no trial.
 2. The Tutor selects **Trả sau 35% · Cọc 100.000 ₫**, reviews the payout account and opens the deposit QR by `initial_payment_open_due_at`. Record its creation time, exact amount/reference and 15-minute expiry. Keep protected learner contacts locked until eligible full deposit receipt is verified.
-3. The Tutor completes the deposit transfer within its 15-minute session. Verify bank success, amount/reference and pilot eligibility; record the held deposit and policy snapshot once, issue its receipt and release authorized contacts. Do not record Assigned or close/email reserve applicants: they remain Pending throughout the trial. A screenshot or **Tôi đã chuyển tiền** button cannot unlock contacts.
+3. The Tutor completes the deposit transfer within its 15-minute session. Verify bank success, amount/reference and pilot eligibility; record the held deposit and policy snapshot once, issue the in-app receipt and queue a payment-receipt email to the paying Tutor, then release authorized contacts. Do not record Assigned or close/email reserve applicants: they remain Pending throughout the trial. A screenshot or **Tôi đã chuyển tiền** button cannot unlock contacts.
 4. After contact release, initial reporting follows UC-17a: report the first-trial date/start/end within `deposit_paid_at + 24 hours` for both schedule modes, with the recurring schedule also reported when flexible. The trial takes place at normal tuition. Its recorded end starts the separate 24-hour continuation/cancellation window. No in-app trial booking wizard or Learner confirmation step is required.
 5. By `continuation_due_at`, the Tutor confirms continuation and opens the full 35% fee QR under UC-17b, or cancels with a mandatory reason under UC-17c. Before confirmation, explain the full fee, separate deposit and payment deadline. The opened QR starts a full 15 minutes from its recorded creation. Retrying or reopening the same attempt does not reset it.
 6. Show the full 35% amount, payment reference, exact QR-session expiry and countdown. The bank must record successful completion of the full transfer within those 15 minutes. The deposit is not subtracted. While the bank result is being verified, show **Chờ xác nhận thanh toán**, not a payment or assignment success.
-7. Reconcile the full amount and bank completion time. Only verified eligible timely full payment records the settled brokerage fee and Assigned outcome through UC-16, closes the other Pending applications and emails assignment notices to reserve applicants. Issue the payment receipt. A known learner refusal or support case remains available for Admin resolution.
+7. Reconcile the full amount and bank completion time. Only verified eligible timely full payment records the settled brokerage fee and Assigned outcome through UC-16, closes the other Pending applications and emails assignment notices to reserve applicants. Issue the in-app receipt and queue a payment-receipt email to the paying Tutor after verification. A known learner refusal or support case remains available for Admin resolution.
 8. Create an obligation to return the separate 100.000 VND deposit no later than `deposit_return_due_at`. Display **Chờ hoàn cọc**, the separate 100.000 ₫ amount, destination account and the exact return deadline. The destination is the Tutor's registered, verified payout account, not automatically the account that sent the deposit.
-9. An Administrator transfers the deposit manually to the verified payout account, records the transfer reference and private proof, and marks **Đã hoàn cọc** only after confirming the actual transfer. Protect against duplicate returns. A qualifying later brokerage-insurance claim is processed separately under UC-19/UC-22.
+9. An Administrator transfers the deposit manually to the verified payout account, records the transfer reference and private proof, and marks **Đã hoàn cọc** only after confirming the actual transfer. Then queue a deposit-return completion email to the Tutor; approval or an attempted transfer alone must not trigger a completion email. Protect against duplicate returns. A qualifying later brokerage-insurance claim is processed separately under UC-19/UC-22.
 
 ### Alternative flows and exception handling
 
@@ -316,18 +362,19 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 1. Open **Tranh chấp và hoàn phí**, filter by ticket type and inspect the match, reported first-trial times, fee-policy snapshot, payment-opening/session deadlines, actual bank success/verification times, deposit, settled fee, previous payouts and supplied evidence/contact records.
 2. Contact the parent/Learner and review evidence or an Admin parent-contact record. Verify whether the first session was delivered, when lessons stopped, actual taught sessions, cause and whether the Learner wants a replacement. Record contact attempts and their outcome. Optional insurance photos are not an independent eligibility condition; parent-fault deposit return needs evidence or a contact record and Admin verification.
 3. Decide the relevant branch: **insurance** uses UC-19 with the actual official-lesson count, including the first paid lesson; **Learner-caused deposit return** authorizes the full still-held/otherwise owed 100.000 VND once after verification; **Tutor-caused refusal/default** retains the deposit forfeiture and reason; **late transfer** records whether the fee can be accepted for continued teaching or must be handled as an unapplied/refundable amount. Keep these financial lines distinct. A deposit forfeiture can be reversed for subsequently verified learner causation; a Tutor's unilateral refusal or late transfer alone is not learner causation.
-4. For a positive authorized refund, review its type, amount, source payment and verified payout account, enter the reason and approve. Record reviewer, time and decision; show **Đã duyệt · Chờ chuyển tiền**. If a late-transfer exception restores continuation, first record the learner's agreement and verify that the match is still available and no incompatible replacement assignment exists. Preserve the original lateness, deadlines and prior cancellation in the audit; do not rewrite the bank timestamp or silently restore the class.
-5. Execute the approved outward transfer using the configured payout integration, reconcile its result and store the reference before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Notify the parties and show the saved financial disposition. Generating a SePay QR or scheduling a transfer is not completion of a refund.
+4. For a positive authorized refund, review its type, amount, source payment and verified payout account, enter the reason and approve. Record reviewer, time and decision; show **Đã duyệt · Chờ chuyển tiền** and queue the decision email to the affected parties after the decision is saved. If a late-transfer exception restores continuation, first record the learner's agreement and verify that the match is still available and no incompatible replacement assignment exists. Preserve the original lateness, deadlines and prior cancellation in the audit; do not rewrite the bank timestamp or silently restore the class.
+5. Admin transfers the approved amount manually to the verified payout account and records the transfer reference and private proof before marking **Đã hoàn tiền** or **Đã hoàn cọc**, as appropriate. Queue a separate completion email to the recipient Tutor only after the actual transfer is confirmed and recorded. Show the saved financial disposition. Generating a SePay QR, approving a refund or preparing a transfer is not completion of a refund.
 
 **Alternative flows**
 
 - **22-A1 · More information is needed (steps 2–3).** Record missing facts and request clarification. If the center cannot contact the parent, retain **Chờ thẩm định** and its contact attempts. Do not reject ordinary insurance just for lacking an optional photo. Parent-fault deposit return requires evidence or an Admin parent-contact record plus verified cause, not necessarily an uploaded image in every case.
-- **22-A2 · Reject or resolve without a transfer (steps 3–4).** Record the reason and notify the parties. Show **Bị từ chối** for an actual rejection, with its saved participant-facing reason; do not use **Cần bổ sung** for a final rejection. Examples include a confirmed stop outside coverage or a case that falls outside the insurance policy. If the verified calculation is zero, explain that no transfer is due with **Đã xử lý · Không phát sinh hoàn tiền**, rather than claiming a completed transfer.
+- **22-A2 · Reject or resolve without a transfer (steps 3–4).** Record the reason and queue a decision email to the affected parties after persistence; do not send a payout-completion email when no money is transferred. Show **Bị từ chối** for an actual rejection, with its saved participant-facing reason; do not use **Cần bổ sung** for a final rejection. Examples include a confirmed stop outside coverage or a case that falls outside the insurance policy. If the verified calculation is zero, explain that no transfer is due with **Đã xử lý · Không phát sinh hoàn tiền**, rather than claiming a completed transfer.
 - **22-A3 · Another Administrator acts first or data changes (step 4).** Reload the latest ticket and recalculate where needed. Prevent duplicate decisions and transfers.
 - **22-A4 · Transfer fails or is unconfirmed (step 5).** Keep the transfer pending or show the recorded failure without labeling it refunded. Reconcile the existing attempt before retrying so a delayed success cannot lead to a second transfer.
 - **22-A5 · Reopen class and reactivate reserve pool (after step 2).** If the former assignment can be closed and the learner agrees to reopen recruitment, record the consent and hand off to UC-16. UC-16 restores eligible reserve applications without a new submission. A default, missed deadline, Tutor refusal or claim does not itself reopen recruitment. Cancel only the affected Tutor's assignment, retain the learner's posting/history and let the learner choose whether to recruit again. Reopening and any late-payment reinstatement must be coordinated so two Tutors cannot hold the same exclusive assignment. The reopening decision is separate from the refund outcome.
 - **22-A6 · Notification fails (step 5).** Keep the saved decision and transaction status visible and retry the notification without repeating the payment.
 - **22-A7 · Queue load fails or Admin access is lost.** Show retry for a read failure and withhold protected data/actions when session or permission has been lost. Retain the authoritative ticket state on the server; do not keep private queue/detail content visible to an unauthorized session. Return through the shared sign-in/access flow and recheck the current record before any decision.
+- **22-A8 · Severe Tutor violation (after step 3).** If verified case facts indicate a serious Tutor violation, record the supporting evidence and refer the case to UC-09 for a separate Admin suspension review. Do not automatically suspend a Tutor merely because a ticket was filed or because UC-22 issued a refund. Keep the UC-22 financial decision and the UC-09 suspension decision independently recorded and auditable.
 
 **Postconditions:** Store the result and decision history. A refund is final only after successful transfer reconciliation. If authorized reopening took place, the class and reserve applications follow the recorded state in UC-16.
 
@@ -341,6 +388,20 @@ For a failed normal deposit return, inspect the existing UC-18 obligation and pa
 
 
 ## Prototype and screenshot catalog
+
+### PA4 specification clarification captures
+
+These fresh local-fixture captures show the related screens at desktop (1,440 px) and mobile (390 px) widths. The prototype does not send email, transfer money, suspend a Tutor or execute a UC-09 handoff; those are specification and service behaviors.
+
+| Flow | Desktop | Mobile |
+| --- | --- | --- |
+| UC-16/UC-18 selected match and fee-plan context | [View PNG](../images/insurance/spec-clarification-18-b1-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b1-mobile.png) |
+| UC-17b continuation and full-fee payment opening | [View PNG](../images/insurance/spec-clarification-18-b5-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b5-mobile.png) |
+| UC-17c refusal with mandatory reason | [View PNG](../images/insurance/spec-clarification-18-a7a-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-a7a-mobile.png) |
+| UC-18 completed deposit return | [View PNG](../images/insurance/spec-clarification-18-b9-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b9-mobile.png) |
+| UC-22 Admin cause/evidence review | [View PNG](../images/insurance/spec-clarification-22-b2-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-b2-mobile.png) |
+| UC-22 Tutor refusal review, potential UC-09 referral | [View PNG](../images/insurance/spec-clarification-22-r1-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-r1-mobile.png) |
+| UC-22 recorded payout result | [View PNG](../images/insurance/spec-clarification-22-b5-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-b5-mobile.png) |
 
 Open [prototype-insurance.html](prototype-insurance.html) directly in a browser. Its Tutor entry is **Giao dịch** → transaction detail → **Bảo hiểm lớp học** → request → review → ticket. Admin decisions use **Tranh chấp và hoàn phí**. No server, npm installation or login account is needed for this documentation prototype; keep it beside the existing `shared-ui/` directory so the team's stylesheet and bundled fonts load.
 

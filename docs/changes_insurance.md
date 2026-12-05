@@ -153,3 +153,20 @@ This section describes all specific modifications to the [Vision Document](requi
 | **PA4-DOC-01** | Architecture inventories may be mistaken for final deployment status while features are still being implemented. | B3's **29/11/2026 deadline** concerns its progress inventory. Its dated source baseline and planned final synchronization are distinct from a task completion timestamp or a live-service deployment. | [B3](analysis-and-design/architecture/b3_cloud_and_third_party_services.md) records a 28/11 baseline and planned 05/12 final synchronization. Its owner will update the evidence as work completes before submission. B1 records the committed source baseline and later verification that both staging endpoints respond; D2/X8 workflow verification remains pending. |
 
 Changing the proposed hosting provider does not automatically select Cloudflare R2 or replace Supabase Storage. Hosted frontend/backend services, bank reconciliation, transfer QR generation, and object storage must retain their separate labels and responsibilities in architecture documents.
+
+---
+
+# 5. PA4 Insurance and AI CV Specification Clarifications
+
+> **Author:** Nguyễn Thúy Hiền | **Reviewers:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
+
+These entries record changes to the Use-Case specifications only. They do not claim that the corresponding emails, Admin handoff or screenshots are verified end-to-end on staging.
+
+| No. | Previous wording or gap | Specification update | Related evidence and follow-up |
+| --- | --- | --- | --- |
+| **PA4-SPEC-01** | UC-17b and UC-17c appeared only inside the UC-18/UC-21 flows. | Added separate UC-17 overview and UC-17b/UC-17c sections, retaining the original post-trial 24-hour decision, full 15-minute QR window, mandatory cancellation reason, contact-access cutoff and UC-16/UC-18 ownership boundaries. | [Insurance Use-Case specification](analysis-and-design/insurance-specifications.md); existing prototype scenarios for continuation, refusal and fee settlement. |
+| **PA4-SPEC-02** | Selection, payment receipt and ordinary deposit return referred to email without a complete trigger/recipient description. | Defined the UC-16 `candidate_selected` email handoff and its class/quote/deadline fields; specified payment-receipt email to the paying Tutor after verified payment and deposit-return completion email only after Admin records the actual transfer. | Insurance specification and UC-16 handoff. The X5 template/content still needs separate code alignment; a prototype does not send email. |
+| **PA4-SPEC-03** | UC-22 said only “notify the parties” and did not identify a severe-violation handoff. | Separated decision email from payout-completion email; added a conditional, evidence-backed referral to UC-09 for independent Tutor-suspension review. A ticket or refund does not automatically suspend a Tutor. | Insurance UC-22 and Tutor onboarding UC-09; suspension implementation remains with UC-09's owner. |
+| **PA4-SPEC-04** | UC-25 named Nguyễn Nhân as implementation owner and summarized repeated download as the latest PNG only. | Corrected UC-25 implementation ownership to Nguyễn Thúy Hiền and clarified that any saved PNG currently displayed can be downloaded without another generation attempt. Removed an implementation-facing explanatory line from the user prototype. Nguyễn Nhân still owns the source Tutor Profile module and implements the separate UC-24 chatbot. | [AI Tutor CV specification](analysis-and-design/ai_tutor_cv_specifications.md), [prototype](analysis-and-design/prototype-ai-tutor-cv.html) and previous/next captures. |
+
+The refreshed local prototype captures linked in the relevant specifications illustrate screen states only. Email delivery and suspension decisions require separate service-level verification.
