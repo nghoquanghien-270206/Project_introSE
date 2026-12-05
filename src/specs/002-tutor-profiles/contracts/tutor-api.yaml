@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: TutorBridge — Tutor Onboarding, Verification & Schedule API
-  version: 1.0.0
+  version: 1.2.0
   description: >
-    REST contract for feature 002-tutor-profiles (UC-07, UC-07.1, UC-08, UC-09, UC-09.1, UC-10, UC-11).
-    Backed by merged X1 Supabase tables, views, private storage bucket, and SECURITY DEFINER Admin RPCs.
+    REST contract for feature 002-tutor-profiles (UC-07, UC-07.1, UC-08, UC-09, UC-09.1, UC-09.2, UC-10, UC-11, plus UC-22 referral and UC-25 guard alignment).
+    Backed by X1–X5 Supabase tables, views, private storage bucket, SECURITY DEFINER Admin RPCs (including planned Migration #15 suspension RPCs), and X5 confirmed-email outbox notifications.
 servers:
   - url: http://localhost:8000
     description: Local FastAPI development server
@@ -367,6 +367,37 @@ components:
           items:
             $ref: '#/components/schemas/StagedCredentialInput'
 
+    TutorVerificationStatus:
+      type: string
+      enum: [verified, suspended]
+
+    TutorSuspensionState:
+      type: object
+      description: >
+        Tutor-safe and public-safe suspension summary (never exposes Admin-only reinstated_note).
+      required: [verification_status, suspension_version]
+      properties:
+        verification_status:
+          $ref: '#/components/schemas/TutorVerificationStatus'
+        suspended_reason:
+          type: string
+          nullable: true
+        suspended_at:
+          type: string
+          format: date-time
+          nullable: true
+        suspended_by_display:
+          type: string
+          nullable: true
+          description: Acting Administrator display name (or masked/system label) shown on Admin detail and UC-08 2g suspended view
+        reinstated_at:
+          type: string
+          format: date-time
+          nullable: true
+        suspension_version:
+          type: integer
+          minimum: 0
+
     AdminApproveRequest:
       type: object
       required: [review_version, decision_operation_id]
@@ -391,6 +422,183 @@ components:
         rejection_feedback:
           type: string
           minLength: 1
+
+    TutorSuspensionReferralStatus:
+      type: string
+      enum: [pending, suspended, dismissed]
+
+    CreateSuspensionReferralRequest:
+      type: object
+      required: [source_ticket_id, tutor_account_id, reason_summary]
+      properties:
+        source_ticket_id:
+          type: string
+          format: uuid
+          description: Dispute ticket UUID referencing public.support_tickets(id)
+        tutor_account_id:
+          type: string
+          format: uuid
+          description: Tutor account UUID (tutor_profiles.account_id = engagement.tutor_id)
+        reason_summary:
+          type: string
+          minLength: 10
+          maxLength: 1000
+          description: Verified serious-violation summary escalated from UC-22
+
+    AdminDismissReferralRequest:
+      type: object
+      required: [review_version, decision_operation_id]
+      properties:
+        review_version:
+          type: integer
+          minimum: 1
+        decision_operation_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          nullable: true
+          description: Optional internal Administrator note (never exposed to public Learners)
+
+    TutorSuspensionReferralItem:
+      type: object
+      required:
+        - id
+        - tutor_profile_id
+        - account_id
+        - source_ticket_id
+        - reason_summary
+        - status
+        - referred_at
+        - review_version
+      properties:
+        id: { type: string, format: uuid }
+        tutor_profile_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        tutor_display_name: { type: string }
+        source_ticket_id: { type: string, format: uuid }
+        reason_summary: { type: string }
+        status: { $ref: '#/components/schemas/TutorSuspensionReferralStatus' }
+        referred_by_display: { type: string, nullable: true }
+        referred_at: { type: string, format: date-time }
+        decided_by_display: { type: string, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        decision_note: { type: string, nullable: true }
+        review_version: { type: integer, minimum: 1 }
+        last_decision_op_id: { type: string, format: uuid, nullable: true }
+        deduplicated: { type: boolean }
+
+    AdminSuspensionReferralDetailResponse:
+      type: object
+      required: [referral, profile, source_dispute_url]
+      properties:
+        referral: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
+        profile: { $ref: '#/components/schemas/AdminTutorProfileSummary' }
+        source_dispute_url:
+          type: string
+          description: Deep link back to source UC-22 dispute (`/admin/disputes/{source_ticket_id}?kind=ticket`)
+
+    AdminSuspendTutorRequest:
+      type: object
+      required: [reason, suspension_version, decision_operation_id]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: Required non-empty Vietnamese/Unicode reason shown in UC-08 2g and confirmed-email notification
+        suspension_version:
+          type: integer
+          minimum: 0
+        decision_operation_id:
+          type: string
+          format: uuid
+        referral_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional linked referral UUID when triggered from Hồ sơ đề xuất tạm ngưng
+
+    AdminReinstateTutorRequest:
+      type: object
+      required: [suspension_version, decision_operation_id]
+      properties:
+        note:
+          type: string
+          nullable: true
+          description: Optional internal Administrator reinstatement note (never exposed to public Learners)
+        suspension_version:
+          type: integer
+          minimum: 0
+        decision_operation_id:
+          type: string
+          format: uuid
+
+    AdminTutorProfileSummary:
+      type: object
+      required:
+        - id
+        - account_id
+        - display_name
+        - applicant_group
+        - verification_status
+        - is_public
+        - suspension_version
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        display_name: { type: string }
+        applicant_group: { $ref: '#/components/schemas/ApplicantGroup' }
+        approved_gender: { type: string, nullable: true }
+        institution: { type: string }
+        subjects: { type: array, items: { type: string } }
+        verification_status: { $ref: '#/components/schemas/TutorVerificationStatus' }
+        is_public: { type: boolean }
+        verified_at: { type: string, format: date-time, nullable: true }
+        suspended_reason: { type: string, nullable: true }
+        suspended_at: { type: string, format: date-time, nullable: true }
+        suspended_by_display: { type: string, nullable: true }
+        reinstated_at: { type: string, format: date-time, nullable: true }
+        reinstated_by_display: { type: string, nullable: true }
+        reinstated_note: { type: string, nullable: true, description: Admin-only internal note }
+        suspension_version: { type: integer, minimum: 0 }
+        last_suspension_op_id: { type: string, format: uuid, nullable: true }
+
+    AdminTutorProfileDetailResponse:
+      type: object
+      required: [profile]
+      properties:
+        profile: { $ref: '#/components/schemas/AdminTutorProfileSummary' }
+        academic_details: { type: object, additionalProperties: true }
+        grade_levels: { type: array, items: { type: string } }
+        teaching_formats: { type: array, items: { type: string } }
+        teaching_areas: { type: array, items: { type: string } }
+        bio: { type: string, nullable: true }
+        teaching_methods: { type: string, nullable: true }
+        strengths: { type: string, nullable: true }
+        has_experience: { type: boolean }
+        experience_workplace: { type: string, nullable: true }
+        experience_period: { type: string, nullable: true }
+        experience_summary: { type: string, nullable: true }
+        latest_application_id: { type: string, format: uuid, nullable: true }
+        has_pending_revision: { type: boolean }
+
+    AdminSuspensionDecisionResponse:
+      type: object
+      required:
+        - profile_id
+        - verification_status
+        - suspension_version
+        - decision_operation_id
+        - email_dispatched
+      properties:
+        profile_id: { type: string, format: uuid }
+        verification_status: { $ref: '#/components/schemas/TutorVerificationStatus' }
+        suspension_version: { type: integer, minimum: 0 }
+        decision_operation_id: { type: string, format: uuid }
+        suspended_reason: { type: string, nullable: true }
+        suspended_at: { type: string, format: date-time, nullable: true }
+        reinstated_at: { type: string, format: date-time, nullable: true }
+        email_dispatched: { type: boolean }
 
     ScheduleSlotSegment:
       type: object
@@ -750,14 +958,14 @@ paths:
 
   /api/tutors/verification-status:
     get:
-      summary: Get owner's current verification and separate update revision status (UC-08)
+      summary: Get owner's current verification, suspension detail (UC-08 2g), and separate update revision status
       responses:
         '200':
-          description: Separate current_verification and update_revision state with receipts
+          description: Separate current_verification (including TutorSuspensionState when suspended), profile summary, and update_revision state with receipts
 
   /api/tutors/operations/{operation_id}:
     get:
-      summary: Reconcile uncertain submission/save/supplement/decision outcome (UC-07 3c / UC-09 3d / UC-10 3c)
+      summary: Reconcile uncertain submission/save/supplement/decision/suspension outcome (UC-07 3c / UC-09 3d / UC-09.2 / UC-10 3c)
       parameters:
         - in: path
           name: operation_id
@@ -765,7 +973,7 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         '200':
-          description: Operation state (`recorded` or `not_found`)
+          description: Operation state (`recorded` or `not_found`), covering application submit, supplement, immediate save, revision, referral decision (`last_decision_op_id`), and suspension/reinstatement (`last_suspension_op_id`)
         '503':
           description: Reconciliation lookup unavailable (RECONCILIATION_UNAVAILABLE)
 
@@ -843,14 +1051,14 @@ paths:
 
   /api/tutors/admin/queue:
     get:
-      summary: Admin verification queue separating initial applications and profile revisions (UC-09)
+      summary: Admin verification queue separating initial applications, profile revisions, suspension referrals, and tutor profiles (UC-09, UC-09.2)
       parameters:
         - in: query
           name: status
-          schema: { type: string, enum: [pending, approved, rejected, all], default: pending }
+          schema: { type: string, enum: [pending, approved, rejected, suspended, all], default: pending }
         - in: query
           name: kind
-          schema: { type: string, enum: [all, initial, revision], default: all }
+          schema: { type: string, enum: [all, initial, revision, profile, referral], default: all }
         - in: query
           name: limit
           schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
@@ -859,7 +1067,7 @@ paths:
           schema: { type: integer, minimum: 0, default: 0 }
       responses:
         '200':
-          description: Separated initial application and profile revision queues with pagination totals
+          description: Separated initial applications, profile revisions, Admin-only suspension referrals, and verified/suspended tutor profile lists with pagination totals
           content:
             application/json:
               schema:
@@ -872,9 +1080,19 @@ paths:
                   profile_revisions:
                     type: array
                     items: { type: object }
+                  tutor_profiles:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminTutorProfileSummary' }
+                  suspension_referrals:
+                    type: array
+                    items: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
                   initial_total:
                     type: integer
                   revision_total:
+                    type: integer
+                  profile_total:
+                    type: integer
+                  referral_total:
                     type: integer
                   limit:
                     type: integer
@@ -910,7 +1128,7 @@ paths:
             schema: { $ref: '#/components/schemas/AdminApproveRequest' }
       responses:
         '200':
-          description: Approved; Verified Tutor status granted
+          description: Approved; Verified Tutor status granted and confirmed-email notification (`tutor_application_approved`, zero private attachments) enqueued non-blockingly
         '409':
           description: Stale review_version or already decided
 
@@ -929,7 +1147,7 @@ paths:
             schema: { $ref: '#/components/schemas/AdminRejectRequest' }
       responses:
         '200':
-          description: Rejected with feedback recorded
+          description: Rejected with feedback recorded and confirmed-email notification (`tutor_application_rejected`, zero private attachments) enqueued non-blockingly
         '409':
           description: Stale review_version or already decided
         '422':
@@ -962,9 +1180,9 @@ paths:
             schema: { $ref: '#/components/schemas/AdminApproveRequest' }
       responses:
         '200':
-          description: Revision approved and reviewed fields published
+          description: Revision approved, reviewed fields published, and confirmed-email notification (`tutor_revision_approved`) enqueued non-blockingly
         '409':
-          description: Stale review_version or already decided
+          description: Stale review_version, already decided, or tutor profile currently suspended (TUTOR_SUSPENDED)
 
   /api/tutors/admin/revisions/{revision_id}/reject:
     post:
@@ -981,8 +1199,184 @@ paths:
             schema: { $ref: '#/components/schemas/AdminRejectRequest' }
       responses:
         '200':
-          description: Revision rejected; approved public profile preserved
+          description: Revision rejected; approved public profile preserved and confirmed-email notification (`tutor_revision_rejected`) enqueued non-blockingly
         '409':
           description: Stale review_version or already decided
         '422':
           description: Blank rejection feedback
+
+  /api/tutors/admin/profiles/{profile_id}:
+    get:
+      summary: Admin view of verified or suspended tutor profile including suspension audit and internal notes (UC-09.2)
+      parameters:
+        - in: path
+          name: profile_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Admin tutor profile detail with suspension_version and audit fields
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminTutorProfileDetailResponse' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Tutor profile not found
+
+  /api/tutors/admin/profiles/{profile_id}/suspend:
+    post:
+      summary: Atomically suspend a verified tutor profile, revoke Tutor Mode, and hide public profile (UC-09.2)
+      parameters:
+        - in: path
+          name: profile_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSuspendTutorRequest' }
+      responses:
+        '200':
+          description: Tutor suspended, Tutor Mode revoked (`is_tutor = false`), public visibility removed, and confirmed-email notification (`tutor_profile_suspended`, zero attachments) enqueued non-blockingly
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSuspensionDecisionResponse' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Tutor profile not found
+        '409':
+          description: Stale suspension_version or tutor already suspended (STALE_STATE / ALREADY_SUSPENDED)
+        '422':
+          description: Blank or whitespace-only suspension reason
+
+  /api/tutors/admin/profiles/{profile_id}/reinstate:
+    post:
+      summary: Atomically reinstate a suspended tutor profile and restore verified status and Tutor Mode (UC-09.2)
+      parameters:
+        - in: path
+          name: profile_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminReinstateTutorRequest' }
+      responses:
+        '200':
+          description: Tutor reinstated, verified status and Tutor Mode restored, and confirmed-email notification (`tutor_profile_reinstated`, excluding internal reinstated_note and attachments) enqueued non-blockingly
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSuspensionDecisionResponse' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Tutor profile not found
+        '409':
+          description: Stale suspension_version or tutor not currently suspended (STALE_STATE / NOT_SUSPENDED)
+
+  /api/tutors/admin/suspension-referrals:
+    get:
+      summary: List Admin-only serious-violation suspension referrals, optionally filtered by source_ticket_id (UC-09.2, UC-22)
+      parameters:
+        - in: query
+          name: source_ticket_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, suspended, dismissed, all], default: all }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Admin-only list of suspension referrals matching filter
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
+                  total: { type: integer }
+        '403':
+          description: Admin privileges required
+    post:
+      summary: Escalate a serious-violation dispute ticket into the UC-09.2 referral queue without auto-suspending (UC-22 -> UC-09.2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSuspensionReferralRequest' }
+      responses:
+        '200':
+          description: "Idempotent duplicate call for an existing pending referral on the same source_ticket_id (deduplicated: true)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
+        '201':
+          description: "Created pending referral in Hồ sơ đề xuất tạm ngưng (deduplicated: false); tutor remains verified until Admin confirmation"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Tutor profile or dispute ticket not found
+        '409':
+          description: Tutor already suspended or referral/ticket already decided (`ALREADY_SUSPENDED` / `REFERRAL_ALREADY_DECIDED`)
+        '422':
+          description: reason_summary must be between 10 and 1000 non-whitespace characters
+
+  /api/tutors/admin/suspension-referrals/{referral_id}:
+    get:
+      summary: Admin detail view of a serious-violation suspension referral paired with current Tutor profile and UC-22 dispute link
+      parameters:
+        - in: path
+          name: referral_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Referral detail + current Tutor profile summary + source dispute link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminSuspensionReferralDetailResponse' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Suspension referral not found
+
+  /api/tutors/admin/suspension-referrals/{referral_id}/dismiss:
+    post:
+      summary: Close a pending suspension referral as Không tạm ngưng while keeping Verified Tutor active (UC-09.2)
+      parameters:
+        - in: path
+          name: referral_id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminDismissReferralRequest' }
+      responses:
+        '200':
+          description: Referral closed as dismissed (`Không tạm ngưng`); tutor stays verified and publicly visible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorSuspensionReferralItem' }
+        '403':
+          description: Admin privileges required
+        '404':
+          description: Suspension referral not found
+        '409':
+          description: Stale review_version or referral already decided (STALE_STATE / ALREADY_DECIDED)
