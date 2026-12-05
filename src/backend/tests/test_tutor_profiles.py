@@ -1794,8 +1794,16 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
             headers={"Authorization": "Bearer owner"},
         )
         self.assertEqual(ver_after.status_code, 200)
-        self.assertIsNone(ver_after.json()["tutor_profile"]["reinstated_note"])
+        self.assertNotIn("reinstated_note", ver_after.json()["tutor_profile"])
         self.assertNotIn(internal_note, ver_after.text)
+
+        me_prof = await self.local.get(
+            "/api/tutors/me/profile",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(me_prof.status_code, 200, me_prof.text)
+        self.assertNotIn("reinstated_note", me_prof.json()["profile"])
+        self.assertNotIn(internal_note, me_prof.text)
 
         admin_prof = await self.local.get(
             f"/api/tutors/admin/profiles/{PROFILE_ID}",

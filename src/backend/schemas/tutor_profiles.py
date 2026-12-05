@@ -326,7 +326,6 @@ class TutorProfileRecord(BaseModel):
     suspended_by: UUID | None = None
     reinstated_at: datetime | None = None
     reinstated_by: UUID | None = None
-    reinstated_note: str | None = None
     suspension_version: int = 0
     last_suspension_op_id: UUID | None = None
     created_at: datetime

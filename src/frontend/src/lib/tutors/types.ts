@@ -256,7 +256,6 @@ export interface TutorProfileRecord {
   suspended_by?: string | null;
   reinstated_at?: string | null;
   reinstated_by?: string | null;
-  reinstated_note?: string | null;
   suspension_version?: number;
   last_suspension_op_id?: string | null;
   created_at: string;

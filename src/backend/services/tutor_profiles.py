@@ -426,8 +426,6 @@ async def get_verification_status(
     tutor_profile = TutorProfileRecord.model_validate(profiles[0]) if profiles else None
     suspension_state: TutorSuspensionState | None = None
     if tutor_profile is not None:
-        # Never expose internal reinstated_note outside Admin-only endpoints
-        tutor_profile = tutor_profile.model_copy(update={"reinstated_note": None})
         suspended_by_display: str | None = None
         if tutor_profile.verification_status == "suspended" and tutor_profile.suspended_by:
             try:
