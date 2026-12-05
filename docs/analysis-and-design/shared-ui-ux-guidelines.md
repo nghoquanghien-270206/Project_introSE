@@ -68,9 +68,9 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 | Public | **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Only published fields are public. |
 | Learner | **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. |
 | Tutor | **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Put **Hồ sơ gia sư** under **Tài khoản**. |
-| Admin | **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions. |
+| Admin | **Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions. |
 
-- Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens (such as Tutor Profile) that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học**.
+- Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học** (note: **Hồ sơ gia sư** omits a duplicate schedule link and relies directly on the **Lịch dạy** header tab).
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.
 - The shared navigation configuration owns labels, destinations, visibility and active-state matching. Features must reuse it rather than copy a header or invent another path for the same screen.
 - Mark the active link visually and with `aria-current="page"` by its actual destination, not a shared page renderer or a loosely matched URL. Account settings and verification status are separate destinations from public Tutor profiles and Learner requests; leave unrelated main navigation unselected. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.

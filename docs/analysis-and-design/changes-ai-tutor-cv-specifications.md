@@ -14,14 +14,14 @@
 | --- | --- |
 | [UC-25 specification](ai_tutor_cv_specifications.md) | Goal, eligible actor, preconditions/postconditions, main and alternate flows, PII/tuition exclusion safeguards, API/data contract, and acceptance checks. |
 | [Interactive CV prototype](prototype-ai-tutor-cv.html) and [CV canvas renderer](ai-tutor-cv-renderer.js) | Interactive CV image preview, three distinct layout selections, remaining attempt tracking, previous/next saved-version navigation, PNG export, and role/verification/timeout guards using sample profile fixtures. |
-| [Screenshot and layout evidence](../images/ai-tutor-cv/) and [capture script](../../src/frontend/scripts/capture-ai-tutor-cv.mjs) | 24 visual evidence files (22 desktop/mobile PNG captures across initial, draft, three layouts, previous/next browsing, quota-exhausted, unverified, Learner-mode, missing-profile, and timeout states, plus 2 SVG layout previews). |
+| [Screenshot and layout evidence](../images/ai-tutor-cv/) and [capture script](../../src/frontend/scripts/capture-ai-tutor-cv.mjs) | 24 visual evidence files (22 desktop/mobile PNG captures across initial, draft, three layouts, previous/next browsing, quota-exhausted, unverified, Learner-mode, missing-profile, and timeout states, plus 1 three-layout SVG preview (`cv-layouts-preview.svg`) and 1 legacy profile-bio SVG preview (`applied-form-preview.svg`)). |
 | [Three-template and quota integration note](ai-cv-layout-integration.md) | Client-side layout presentation boundary (`charcoal-sidebar`, `blue-columns`, `burgundy-header`) and server-side succeeded-only quota reservation semantics. |
 
 ## Specification Coverage
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-- Restrict `UC-25` strictly to **Verified Tutors in Tutor Mode** entering from **Hồ sơ gia sư** via **Tạo ảnh CV bằng AI**; hide the action from Guests, Learners, unverified Tutor Applicants, and suspended Tutors (`UC-09.2`).
+- Restrict `UC-25` strictly to **Verified Tutors in Tutor Mode** entering from **Hồ sơ gia sư** via **Tạo CV bằng AI** (prototype label: **Tạo ảnh CV bằng AI**); hide the action from Guests, Learners, unverified Tutor Applicants, and suspended Tutors (`UC-09.2`).
 - Load approved teaching profile fields (`public.tutor_profiles` via `UC-09` / `UC-10`) automatically without manual re-entry or draft application fallback.
 - Exclude CCCD images, private credential files, phone numbers, email addresses, pending profile edits, and desired tuition amounts from AI prompts and generated CV images.
 - Enforce at most **three successful generation attempts** per verified Tutor account across three distinct visual layouts (`charcoal-sidebar`, `blue-columns`, `burgundy-header`); failed, timed-out, or quota/provider errors do not consume an attempt or lock a layout.

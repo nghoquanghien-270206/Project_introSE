@@ -82,10 +82,10 @@ However, both sides face big issues with the current options:
 | User Role | Description | Main Actions on the Platform |
 | :--- | :--- | :--- |
 | **Guest** | Unauthenticated visitor exploring the platform. | Browses the landing page, approved public tutor profiles, and open tuition requests; must sign in to post requests, apply to teach, or access role-specific workflows. |
-| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views approved public tutor profiles, posts tuition requests, selects a tutor candidate, chats with tutors, agrees on lesson schedule, and leaves reviews after class. |
+| **Learner** (Parent / Student) | Looks for tutors for themselves or their kids. | Searches tutors using filters or AI chat, views approved public tutor profiles, posts tuition requests and tracks application status read-only, chats with assigned tutors (`UC-20`), agrees on lesson schedule, and leaves verified reviews after official class assignment (`UC-23`). |
 | **Tutor Applicant** | Signed-in user applying for tutor verification. | Submits identity documents, personal and teaching details, and applicant-group evidence for Administrator review, tracks verification status, and revises rejected submissions. |
-| **Tutor** (Student / Teacher / Other Applicant) | Verified educator who applies to teach and manages classes. | Manages the teaching profile and can generate a CV image in Tutor Mode. After Learner selection, picks an eligible fee option under the dated policy in §5.1.5, reports schedules after contact release, and—for postpaid classes—coordinates the first trial session directly with the learner and confirms class continuation or cancels with reason. Suspended tutors lose public visibility and cannot apply for new classes. |
-| **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor identity and qualifications, monitors incoming payments reconciled through SePay, manages tutor suspension when required, and handles dispute arbitration and manual refund/deposit payouts. |
+| **Tutor** (Student / Teacher / Other Applicant) | Verified educator who applies to teach and manages classes. | Manages the teaching profile and can generate a CV image in Tutor Mode. After Administrator candidate selection, picks an eligible fee option under the dated policy in §5.1.5, reports schedules after contact release, and—for postpaid classes—coordinates the first trial session directly with the learner and confirms class continuation or cancels with reason. Suspended tutors lose public visibility and cannot apply for new classes. |
+| **Administrator** | Manages platform quality and resolves disputes. | Checks and approves/rejects tutor identity and qualifications, selects one verified non-suspended tutor candidate for open tuition requests (`/admin?view=selections`, distinct from credential verification), monitors incoming payments reconciled through SePay, manages tutor suspension (including severe-violation referrals from disputes) and reinstatement, and handles dispute arbitration and manual refund/deposit payouts. |
 
 ### 3.3. User Environment
 * **Platform Type:** Web application running in modern web browsers.
@@ -130,7 +130,7 @@ TutorBridge is an online web application that connects learners and tutors direc
 * **Database, Authentication & Storage:** Supabase provides PostgreSQL for structured data, account authentication, and Object Storage for uploaded verification documents.
 * **External Services:**
   * **SePay:** Supplies payment QR codes for brokerage fees and deposits using TutorBridge's configured receiving bank account, amount, and payment reference. The same integration provides incoming-transfer notifications and transaction lookup for reconciliation. Staging uses sandbox payments. Live SePay webhook delivery and reconciliation still require verification.
-  * **Email Service:** Sends automated emails for account OTP verification, password recovery, payment receipts, class confirmation updates, and support ticket replies.
+  * **Email Service:** Sends automated emails for account OTP verification, password recovery, payment receipts, class confirmation updates, and support ticket replies. **PA4 staging runtime boundary:** Live outbound email in PA4 staging is active solely via Supabase Auth for 6-digit Email OTP verification and password recovery; business-event notifications (`UC-09`/`UC-09.2`, `UC-17a`/`18`/`21`/`22`) record deduplicated outbox rows in `public.email_notifications` with `EMAIL_PROVIDER=disabled` (no live outbound SMTP/Resend send yet), while `UC-16` candidate selection logs internal `tuition_request_events` pending post-PA4 transactional email activation.
   * **Google Gemini API:** Powers the AI Smart Consultant for learners and the AI CV Assistant for tutors.
 
 ### 4.2. Assumptions & Dependencies
@@ -176,14 +176,14 @@ Signed-in applicants submit personal and teaching information and the evidence r
 * Verified tutors can edit their teaching profiles. Valid changes to teaching format and effective teaching area take effect on save. Changes to reviewed fields, including applicant group, optional gender, subjects, grade levels, experience, introduction, teaching methods, and strengths, await Administrator approval. Pending or rejected revisions preserve the existing verification and the last approved values of reviewed fields.
 
 #### 5.1.3. Multi-Criteria Search & Class Board
-Learners search verified tutor profiles or post requests to the public Class Board. Verified tutors apply; the Learner reviews the queue and explicitly selects one candidate before the tutor enters fee settlement.
+Learners search verified tutor profiles or post requests to the public Class Board and track application outcomes read-only. Verified tutors apply; an Administrator reviews the candidate queue (`/admin?view=selections`, distinct from `UC-09` credential verification) and explicitly selects one verified, non-suspended candidate before the tutor enters fee settlement.
 * Tutor Search and Detail (UC-12 and UC-13) display approved teaching information and omit tuition fields, price filters, and price sorting.
 * The Learner enters the subject, grade, teaching format, location, and tuition per session (VND/session) when posting a request. Show tuition and duration together. Each request uses one session duration for all lessons.
 * For fixed weekly schedules, count the selected lessons and derive the shared duration from their start and end times. Weekdays and start times may differ. Reject unequal lesson durations. For flexible schedules, record the intended lessons per week and session duration separately from the available time windows. Verify the windows can accommodate the intended lessons. Confirmed teaching terms must match the displayed fee basis or be agreed and recalculated before payment.
 * Four-week tuition estimate = tuition per session × sessions per week × 4. Use scheduled lessons for fixed requests and intended lessons for flexible requests. This estimate is the basis for the 30% or 35% brokerage fee.
 * Example: 200,000 VND/session × 2 sessions/week × 4 = an estimated 1,600,000 VND for four weeks. The brokerage fee is 480,000 VND at 30% or 560,000 VND at 35%, with a separate deposit for the postpaid plan.
 * Selection is not assignment. The selected tutor receives a payment-request email containing the class ID, four-week tuition estimate, eligible plans, payable amount, and opening deadline, and settles payment within the time-bounded QR session rules in §5.1.5.
-* Keep unselected applications `Pending` while awaiting the selected tutor and throughout a postpaid trial. Close them and email assignment notices only after verified eligible full fee settlement records `Assigned`. After a cancelled trial and reopening, the Learner can select another pending applicant.
+* Keep unselected applications `Pending` while awaiting the selected tutor and throughout a postpaid trial. Close them and email assignment notices only after verified eligible full fee settlement records `Assigned`. After a cancelled trial and reopening, an Administrator can select another pending applicant.
 
 #### 5.1.4. Class Confirmation, Schedule Reporting & Assignment
 **View Calendar** lets verified Tutors read recorded appointments and the Learner availability published with tuition requests, alongside their class applications, and navigate directly to schedule reporting for eligible engagements. Any permitted schedule reporting or class confirmation follows the process defined below. Calendar viewing does not edit availability, create a trial booking or confirm assignment.
@@ -192,7 +192,7 @@ There is no in-app trial booking wizard. Tutor and Learner coordinate directly a
 * Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
 * **Prepaid:** After timely full fee payment is verified, record `Assigned`, release contact details and notify remaining pending applicants. There is no trial. Flexible requests still require the schedule report above; fixed requests use the posted schedule.
 * **Postpaid:** A verified separate 100,000 VND deposit releases contact details and starts initial reporting; it does not assign the class. The first trial lesson is charged normal tuition. Keep reserve applicants `Pending` throughout the trial.
-* **After the trial:** By `first_trial_end_at + 24h`, confirm continuation and open the 35% fee QR, or cancel with a mandatory reason for center review. Each opened QR grants a full 15 minutes to pay. Only verified timely full fee payment records `Assigned` and closes/notifies reserve applications. After cancellation and reopening, the Learner can choose another pending applicant from the reserve queue; deposit arbitration is separate.
+* **After the trial:** By `first_trial_end_at + 24h`, confirm continuation and open the 35% fee QR, or cancel with a mandatory reason for center review. Each opened QR grants a full 15 minutes to pay. Only verified timely full fee payment records `Assigned` and closes/notifies reserve applications. After cancellation and reopening, an Administrator can choose another pending applicant from the reserve queue; deposit arbitration is separate.
 
 #### 5.1.5. Fee Settlement & Class Insurance
 During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
@@ -204,28 +204,28 @@ During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may cho
 * The 100,000 VND postpaid deposit is **not deducted** from the 35% fee. Verification of timely full fee receipt creates an ordinary deposit return due within 24h. An Administrator transfers the deposit manually to the Tutor's verified payout account and records the transfer reference and private proof before marking it complete. Parent-fault cases or genuinely late transfers require administrator arbitration. A transfer successfully completed within the session remains on time even if the application verifies it after expiry.
 * Report schedules according to §5.1.4, separately from the post-trial confirmation/payment-opening deadline. The first postpaid trial lesson has normal tuition; prepaid has no trial.
 * Use SePay to generate payment QR codes for fees and deposits from TutorBridge's configured receiving bank account and reconcile incoming transfers by reference, amount, and bank-recorded completion time. Send selected-tutor payment-request emails, receipts, assignment notices to reserve applicants, and deposit refund notifications at their respective events.
-* **30-Day Class Insurance:** Coverage ends at 23:59 on the 30th calendar day after the official start date, Vietnam time. Refund unused commission for eligible early class stoppage: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session`. If an assigned class is cancelled before any lesson is taught, the tutor may request a full (100%) brokerage fee refund through administrator arbitration. Process eligible refunds through the support/arbitration workflow.
+* **30-Day Class Insurance:** Coverage starts at the first paid lesson actually taught (not assignment alone) and ends at 23:59 on the 30th calendar day after that official start date, Vietnam time. Refund unused commission for eligible early class stoppage: `Refund = Fee Paid - Commission Rate × Sessions Taught × Tuition per Session`. If an assigned class is cancelled before any lesson is taught, the tutor may request a full (100%) brokerage fee refund through administrator arbitration. Process eligible refunds through the support/arbitration workflow.
 
 #### 5.1.6. Direct In-App Messaging
-Matched learners and tutors can exchange real-time text messages directly inside the web application to discuss learning goals, study materials, and lesson arrangements before classes begin. In-app messaging keeps personal phone numbers private until a match is confirmed and gives both sides a convenient communication channel.
-* Send and receive real-time text messages between matched learners and tutors.
-* View conversation history to discuss learning goals, study materials, and meeting locations.
+Learners and tutors paired in an officially `Assigned` class (after verified full brokerage fee settlement) can exchange text-only messages (`1–2,000` characters) directly inside the web application to discuss learning goals, study materials, and lesson arrangements. Messaging stays locked prior to official assignment, Administrators cannot access private chat threads, and conversation records are deleted if the class is cancelled. *(PA4 delivery scope: detailed specification and interactive prototype; live runtime messaging pages, APIs, and database tables are deferred beyond PA4.)*
+* Unlock text-only messaging strictly upon verified full brokerage fee settlement (`Assigned`) and delete conversation records upon class cancellation.
+* View chronological conversation history exclusively between the assigned Learner and Tutor (excluding Administrators and third parties).
 
 #### 5.1.7. Dispute Support Center
-When problems happen (such as a tutor skipping class without notice or a class stopping early), either the learner or the tutor can submit a support ticket with supporting evidence (documents or images). Administrators review the submitted evidence to make fair decisions, approve eligible refunds and carry out the transfers manually, and send an email reply explaining the final resolution to both sides. This official dispute workflow protects both learners and tutors from unresolved conflicts and unfair financial losses.
+When problems happen (such as a tutor skipping class without notice or a class stopping early), either the learner or the tutor can submit a support ticket with supporting evidence (documents or images). Administrators review the submitted evidence to make fair decisions, approve eligible refunds and carry out the transfers manually, refer severe verified tutor violations to Tutor suspension review (`UC-09.2`), and send an email reply explaining the final resolution to both sides. This official dispute workflow protects both learners and tutors from unresolved conflicts and unfair financial losses.
 * Submit support or refund tickets with reason categories and supporting evidence (documents or images).
-* Admin ticket queue to review submitted evidence from both parties (without accessing private chat logs) and record arbitration decisions.
+* Admin ticket queue to review submitted evidence from both parties (without accessing private chat logs), record arbitration decisions, and escalate severe tutor violations to suspension review when warranted.
 * Record the transfer reference and private proof before marking a manual payout complete. Send automated email responses updating both parties on the ticket resolution and refund status.
 
 #### 5.1.8. Verified Rating & Reputation System
-After completing trial or regular lessons, learners can submit 1-to-5 star ratings and written reviews on the tutor's profile. The system calculates average reputation scores and awards `Featured Tutor` badges to top-rated tutors. Verified reviews help parents choose reliable tutors with confidence and reward good tutors with higher visibility on the marketplace.
-* Submit 1-to-5 star ratings and written reviews after completing trial or regular lessons.
-* Calculate average reputation scores and display `Featured Tutor` badges on top-rated profiles.
+Upon official class assignment (`Assigned` — not after trial lessons), learners can submit 1-to-5 star ratings and optional written reviews (`<= 1,000` characters) within a 30-day submission window, with a 7-day post-submission edit window before locking. Public profiles partially mask Learner display names, revoke and exclude reviews if the class is cancelled, and recalculate average scores and `Featured Tutor` badges (`>= 1` valid review and average `>= 4.00`). *(PA4 delivery scope: detailed specification and interactive prototype; live runtime rating APIs, tables, and submission UI are deferred beyond PA4, with public profiles displaying `"Chưa có đánh giá xác thực"`.)*
+* Open 1-to-5 star ratings and written reviews strictly upon official `Assigned` status for 30 days (editable within 7 days; revoked and excluded upon class cancellation).
+* Partially mask public Learner display names, recalculate verified reputation scores, and award `Featured Tutor` badges at `>= 1` valid review with average `>= 4.00`.
 
 #### 5.1.9. AI Smart Consultant & CV Assistant
 The platform integrates Google Gemini API to provide an AI Smart Consultant for learners and an AI CV Assistant for tutors. Learners can describe their tutoring needs in everyday language to discover verified tutors or ask platform policy questions. Verified tutors can generate a shareable CV image from their approved teaching profiles.
 * **AI Smart Consultant:** Understand natural language requests specifying applicant group, subject, grade level, and optional teaching area to return unbiased, randomly selected verified tutor recommendations without ranking, and answer platform policy questions grounded in approved guidance while rejecting sensitive personal data.
-* **AI CV Assistant (UC-25):** A verified tutor opens **Tạo ảnh CV bằng AI** from **Hồ sơ gia sư** in Tutor Mode. The feature loads approved profile data automatically and uses Gemini to select short excerpts for a predefined layout. The tutor can preview and download the resulting PNG. Private identity details, credential files, pending edits, and tuition amounts are excluded. Each account has three generation attempts, each with a different layout. Downloading the latest successful CV again uses no attempt.
+* **AI CV Assistant (UC-25):** A verified tutor opens **Tạo CV bằng AI** (prototype label: **Tạo ảnh CV bằng AI**) from **Hồ sơ gia sư** in Tutor Mode. The feature loads approved profile data automatically and uses Gemini to select short excerpts for predefined layouts. The tutor can preview, browse previous/next saved versions, and download the resulting PNG. Private identity details, credential files, pending edits, and tuition amounts are excluded. Each account has up to three **successful** generations across distinct layouts (failed attempts consume zero quota); downloading any displayed CV again uses no attempt.
 
 ---
 
@@ -269,15 +269,15 @@ flowchart TD
 
 #### 5.2.2. Workflow 2: Class Application, Schedule Reporting & Fee Settlement
 
-**Objective:** Show Learner selection, the payment request, separate reporting and payment deadlines, and reserve closure only at official assignment. No in-app trial booking is created.
+**Objective:** Show Administrator candidate selection, the payment request, separate reporting and payment deadlines, and reserve closure only at official assignment. No in-app trial booking is created.
 
-**Actors:** Learner, Verified Tutor, System, Email Service, SePay for incoming payments, and Administrator for exceptions and manual refunds.
+**Actors:** Learner, Verified Tutor, System, Email Service, SePay for incoming payments, and Administrator for candidate selection, exceptions, and manual refunds.
 
 ```mermaid
 flowchart TD
     A([Start]) --> B["Learner posts request: tuition per session, weekly session count,<br/>uniform session duration, location and schedule"]
     B --> C["Verified tutors apply; applications Pending"]
-    C --> S["Learner selects one applicant; not Assigned"]
+    C --> S["Administrator selects one applicant; not Assigned"]
     S --> N["Email selected tutor: eligible plans, amount and deadline<br/>Open initial fee/deposit QR within 24h of selection"]
     N --> D{"Eligible fee plan?<br/>Pilot: 30% prepaid / 35% postpaid<br/>New commitments from 01/02/2027: 35% prepaid"}
     D -->|Prepaid| E1["Open SePay fee QR by selection + 24h<br/>Full 15 minutes from QR creation to pay"]
@@ -290,7 +290,7 @@ flowchart TD
     F1 --> F2["Within deposit receipt + 24h: report first trial date/time<br/>and recurring schedule if flexible; retain posted fixed schedule"]
     F2 --> F3["First trial lesson at normal tuition<br/>Other applicants remain Pending"]
     F3 --> F4{"Decision by trial end + 24h?"}
-    F4 -->|Cancel with reason| G["Center reviews cancellation and reopens request<br/>Learner can select another pending applicant"]
+    F4 -->|Cancel with reason| G["Center reviews cancellation and reopens request<br/>Administrator can select another pending applicant"]
     G --> S
     F4 -->|Confirm continuation| H1["Open SePay QR for the full 35% fee by trial end + 24h<br/>Full 15 minutes from QR creation; no deposit deduction"]
     H1 --> H2{"Full transfer succeeded within 15 minutes<br/>according to bank record, and verified?"}
@@ -303,12 +303,12 @@ flowchart TD
 #### Workflow Description
 
 1. Record the per-session tuition, session count, and uniform session duration. Use the four-week tuition estimate to calculate the brokerage fee (§5.1.3).
-2. Tutors apply; the Learner reviews profiles and selects one. The system emails the selected tutor the amount payable, eligible fee plans, and the deadline to open payment; selection alone never assigns the class.
+2. Tutors apply; an Administrator reviews the candidate queue and public profiles (`/admin?view=selections`) and selects one verified, non-suspended candidate while Learners track status read-only. The target payment-request contract emails the selected tutor the amount payable, eligible fee plans, and the deadline to open payment; selection alone never assigns the class.
 3. During 01/12/2026–31/01/2027 inclusive (Vietnam time), selected tutors may choose 30% prepaid or 35% postpaid with a separate 100,000 VND deposit. From 01/02/2027, new commitments use 35% prepaid only; valid deposits paid during the pilot retain the postpaid terms even if the first lesson occurs later.
 4. The selected tutor receives the payment-request email and completes either the prepaid fee or postpaid deposit—and any post-trial continuation fee—within the opening deadlines and full 15-minute bank-recorded QR windows defined in §5.1.5. Actual late transfers require administrator arbitration rather than automatic assignment.
 5. Verified prepaid full payment assigns the class without a trial, releases contact details and notifies the reserve queue. Reporting starts after verified payment releases learner contact details, not at selection. Prepaid with flexible availability: agree and report the official recurring days and times within 24h of prepaid fee receipt (fee_paid_at + 24h); a fixed schedule already posted by the Learner needs no repeat report. Postpaid: within deposit_paid_at + 24h, report the official recurring schedule for flexible requests and the first trial date, start and end time for both fixed and flexible requests; retain the posted fixed recurring schedule. Initial reporting occurs before the trial, separately from the post-trial decision window.
 6. Postpaid deposit payment releases contact details and preserves other applicants as Pending. Conduct the first lesson at normal tuition. By trial end + 24h, confirm continuation/open the full 35% fee QR or cancel with reason. Timely full payment, once verified, assigns the class, triggers reserve notices, and creates a deposit return due within 24h of verification. An Administrator transfers the deposit manually and records the transfer reference and private proof. The deposit is not a fee deduction.
-7. Cancelled trials return to the Learner's remaining pending candidates after reopening. Deposit exceptions and genuinely late transfers require administrator arbitration; uncertain bank responses require status reconciliation before further action.
+7. Cancelled trials return to the remaining pending candidate queue for Administrator selection after reopening. Deposit exceptions and genuinely late transfers require administrator arbitration; uncertain bank responses require status reconciliation before further action.
 
 ---
 

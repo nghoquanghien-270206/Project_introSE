@@ -370,7 +370,7 @@ The feature documents, contracts and verification commands are maintained under 
 
 ### 6.4. Public Homepage Integration
 
-The warm yellow/blue homepage now reads at most three Tutor and three class previews from existing public APIs/DTOs. Public browsing stays available while auth resolves. Each list has explicit loading, empty and independent error/retry states, with no runtime fixture fallback. Tutor cards use profile_id routes, have no pricing and show honest unrated text; class cards open `/classes/[id]`, where real application authorization and confirmation occur.
+The warm yellow/blue homepage now reads at most six Tutor and six class previews (`PREVIEW_LIMIT = 6`) from existing public APIs/DTOs. Public browsing stays available while auth resolves. Each list has explicit loading, empty and independent error/retry states, with no runtime fixture fallback. Tutor cards use profile_id routes, have no pricing and show honest unrated text; class cards open `/classes/[id]`, where real application authorization and confirmation occur.
 
 Guest request/onboarding CTAs reuse SignInRequired with `/requests/new` and `/tutor/profile`; authenticated navigation retains destination authorization. School and university students can apply, with Admin approval required before public visibility/Tutor Mode. Legacy view/action URLs navigate to real routes without submission; old apply IDs lead to the class board. No local registration/approval, rate form, fake application success or trial booking remains. Shared Header/layout/Auth/Dialog are reused, with one root main landmark and >=44px / >=14px controls.
 
