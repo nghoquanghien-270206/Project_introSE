@@ -97,6 +97,11 @@ function HeaderContent() {
   const isNavItemActive = (href: string): boolean => {
     const current = href.split("#")[0];
     if (current.includes("?")) {
+      const [hrefPath, hrefQuery] = current.split("?");
+      const hrefView = new URLSearchParams(hrefQuery).get("view");
+      if (hrefPath === "/admin" && hrefView) {
+        return pathname === "/admin" && new URLSearchParams(search).get("view") === hrefView;
+      }
       return current === pathname + search;
     }
     if (current === "/") {

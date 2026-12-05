@@ -5,6 +5,8 @@ from fastapi import HTTPException
 
 
 SUPABASE_ERROR_MAP: tuple[tuple[str, int, str], ...] = (
+    ("administrator privileges required", 403, "Chỉ quản trị viên mới có quyền chọn gia sư cho lớp học."),
+    ("recruitment is paused", 409, "Yêu cầu học đang tạm dừng tuyển gia sư. Không thể chọn ứng viên lúc này."),
     ("learner session required", 403, "Chỉ tài khoản ở chế độ Người học mới thực hiện được thao tác này."),
     ("learner owner required", 403, "Bạn không có quyền thao tác trên yêu cầu học này."),
     ("publication key required", 422, "Thiếu mã đối chiếu đăng yêu cầu học."),

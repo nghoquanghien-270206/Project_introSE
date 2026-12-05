@@ -52,8 +52,17 @@ function getApplicantBadge(
   return APPLICATION_STATUS_META[applicant.status];
 }
 
-function CandidateQueueBody({ requestId }: { requestId: string }) {
-  const { mode, switchMode } = useAuth();
+function CandidateQueueBody({
+  requestId,
+  isAdminMode = false,
+}: {
+  requestId: string;
+  isAdminMode?: boolean;
+}) {
+  const { mode, profile, switchMode } = useAuth();
+  const isAuthorizedAdmin = isAdminMode && Boolean(profile?.is_admin);
+  const backHref = isAdminMode ? "/admin?view=selections" : "/requests";
+  const backLabel = isAdminMode ? "Danh sách lớp chọn gia sư" : "Yêu cầu học của tôi";
   const [queue, setQueue] = useState<CandidateQueueResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -70,7 +79,8 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
     useState<CandidateQueueApplicant | null>(null);
 
   const loadQueue = useCallback(async () => {
-    if (mode !== "learner") return;
+    if (!isAdminMode && mode !== "learner") return;
+    if (isAdminMode && !profile?.is_admin) return;
     setLoading(true);
     setError("");
     try {
@@ -86,20 +96,20 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [mode, requestId]);
+  }, [isAdminMode, mode, profile?.is_admin, requestId]);
 
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
 
-  if (mode !== "learner") {
+  if (!isAdminMode && mode !== "learner") {
     return (
       <section className="mx-auto max-w-[760px] py-8 px-4">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Chuyển sang chế độ Người học</h1>
           <p className="text-sm text-muted">
             Bạn đang ở chế độ <strong>Gia sư</strong>. Vui lòng chuyển sang chế độ{" "}
-            <strong>Người học</strong> để xem và chọn ứng viên cho yêu cầu học của bạn.
+            <strong>Người học</strong> để theo dõi trạng thái ứng viên cho yêu cầu học của bạn.
           </p>
           <div className="flex flex-wrap gap-3">
             <button
@@ -172,25 +182,25 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
     return (
       <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
         <Link
-          href="/requests"
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Yêu cầu học của tôi
+          {backLabel}
         </Link>
         <div
           role="alert"
           className="rounded-2xl border border-[#edc6c2] bg-[#fff0ef] p-6 space-y-3 text-sm text-[#8a242b]"
         >
           <h1 className="text-lg font-bold">Không tải được hàng đợi ứng viên</h1>
-          <p>{error || "Không tìm thấy yêu cầu học thuộc quyền sở hữu của bạn."}</p>
+          <p>{error || "Không tìm thấy yêu cầu học."}</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={loadQueue} className="shared-button secondary">
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               Thử lại
             </button>
-            <Link href="/requests" className="shared-button">
-              Về yêu cầu học của tôi
+            <Link href={backHref} className="shared-button">
+              {backLabel}
             </Link>
           </div>
         </div>
@@ -206,13 +216,19 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
     <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div>
         <Link
-          href="/requests"
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Yêu cầu học của tôi
+          {backLabel}
         </Link>
       </div>
+
+      {!isAdminMode && (
+        <div className="rounded-xl border border-line bg-soft p-4 text-sm text-ink">
+          <strong>Chế độ theo dõi kết quả:</strong> Quản trị viên TutorBridge sẽ xem xét hồ sơ ứng viên và chọn gia sư phù hợp cho lớp của bạn. Bạn có thể theo dõi trạng thái hàng đợi và kết quả chọn lớp tại đây.
+        </div>
+      )}
 
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-bold text-ink">
@@ -304,17 +320,27 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
             {queue.request_recruitment_pause_reason ||
               "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu."}
           </p>
-          <Link href="/bookings" className="inline-block font-bold underline">
-            Mở lại tuyển gia sư tại Lịch học
-          </Link>
+          {isAdminMode ? (
+            <Link href="/admin?view=disputes" className="inline-block font-bold underline">
+              Kiểm tra tranh chấp / mở lại tại Quản trị
+            </Link>
+          ) : (
+            <Link href="/bookings" className="inline-block font-bold underline">
+              Mở lại tuyển gia sư tại Lịch học
+            </Link>
+          )}
         </div>
       ) : queue.request_status === "cancelled" ? (
         <div className="rounded-xl border border-line bg-soft p-4 text-sm text-muted">
           Yêu cầu học này đã đóng nên không thể chọn thêm ứng viên.
         </div>
+      ) : isAdminMode ? (
+        <div className="rounded-xl border border-line bg-surface p-4 text-sm text-ink">
+          Lớp hiện có <strong>{queue.items.length}</strong> ứng viên. Chọn 1 gia sư phù hợp; các ứng viên khác sẽ vẫn được giữ trong hàng đợi dự phòng.
+        </div>
       ) : (
         <div className="rounded-xl border border-line bg-surface p-4 text-sm text-ink">
-          Bạn hiện có <strong>{queue.items.length}</strong> ứng viên. Chọn 1 gia sư phù hợp; các ứng viên khác sẽ vẫn được giữ trong hàng đợi dự phòng.
+          Yêu cầu hiện có <strong>{queue.items.length}</strong> ứng viên. Quản trị viên sẽ xem xét hồ sơ và chọn 1 gia sư phù hợp; các ứng viên còn lại được giữ trong hàng đợi dự phòng.
         </div>
       )}
 
@@ -343,6 +369,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
           {queue.items.map((applicant) => {
             const badge = getApplicantBadge(applicant, queue.request_status);
             const canSelect =
+              isAuthorizedAdmin &&
               !isPaused &&
               !queue.has_active_selection &&
               queue.request_status === "available" &&
@@ -398,7 +425,7 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {applicant.tutor_profile_id ? (
                     <Link
-                      href={`/tutors/${encodeURIComponent(applicant.tutor_profile_id)}?from=applications&requestId=${encodeURIComponent(requestId)}`}
+                      href={`/tutors/${encodeURIComponent(applicant.tutor_profile_id)}?from=${isAdminMode ? "admin-selections" : "applications"}&requestId=${encodeURIComponent(requestId)}`}
                       className="shared-button secondary whitespace-nowrap"
                     >
                       Xem hồ sơ công khai
@@ -558,10 +585,19 @@ function CandidateQueueBody({ requestId }: { requestId: string }) {
   );
 }
 
-export function CandidateQueueView({ requestId }: { requestId: string }) {
+export function CandidateQueueView({
+  requestId,
+  isAdminMode = false,
+}: {
+  requestId: string;
+  isAdminMode?: boolean;
+}) {
+  if (isAdminMode) {
+    return <CandidateQueueBody requestId={requestId} isAdminMode />;
+  }
   return (
     <PrivateArea
-      action="xem hàng đợi ứng viên"
+      action="theo dõi hàng đợi ứng viên"
       next={`/requests/${requestId}/applications`}
     >
       <CandidateQueueBody requestId={requestId} />

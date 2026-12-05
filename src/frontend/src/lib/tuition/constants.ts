@@ -391,3 +391,30 @@ export interface CandidateSelectionResult {
   engagement_id: string | null;
   released_contact: ReleasedEngagementContact | null;
 }
+
+export interface AdminTuitionQueueItem {
+  id: string;
+  user_id: string;
+  title: string;
+  subject: string;
+  grade: GradeLevel;
+  learning_mode: LearningMode;
+  schedule_type: ScheduleType;
+  sessions_per_week: number;
+  session_minutes: number | null;
+  budget: number;
+  price_unit: PriceUnit;
+  four_week_estimate_vnd: number | null;
+  status: TuitionStatus;
+  recruitment_paused_at?: string | null;
+  recruitment_pause_reason?: string;
+  public_location: string;
+  application_count: number;
+  pending_count: number;
+  has_active_selection: boolean;
+  created_at: string;
+}
+
+export interface AdminTuitionQueueListResponse {
+  items: AdminTuitionQueueItem[];
+}
