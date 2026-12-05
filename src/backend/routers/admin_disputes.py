@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from services.privileged_supabase import create_signed_evidence_url
 from services.supabase_client import user_rest_get, user_rpc
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Arbitration & Transactions"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/transactions")
@@ -431,12 +433,29 @@ async def complete_manual_payout(
         },
     )
     if not result.get("deduplicated"):
-        await enqueue_notification(
-            request,
-            source_event_type="payout_completed",
-            source_event_id=str(payout_id),
-            recipient_id=context.user.id,
-            recipient_email=context.user.email,
-            template_key="payout_completed",
-        )
+        try:
+            engagement_id = None
+            if payout_kind in ("deposit_refund", "payment_exception"):
+                table = "deposit_refunds" if payout_kind == "deposit_refund" else "payment_exception_dispositions"
+                rows = await user_rest_get(request, context.access_token, table, {"id": f"eq.{payout_id}", "select": "engagement_id", "limit": "1"})
+                engagement_id = rows[0].get("engagement_id") if rows else None
+            else:
+                payouts = await user_rest_get(request, context.access_token, "payouts", {"id": f"eq.{payout_id}", "select": "decision_id", "limit": "1"})
+                decisions = await user_rest_get(request, context.access_token, "arbitration_decisions", {"id": f"eq.{payouts[0]['decision_id']}", "select": "ticket_id", "limit": "1"}) if payouts else []
+                tickets = await user_rest_get(request, context.access_token, "support_tickets", {"id": f"eq.{decisions[0]['ticket_id']}", "select": "engagement_id", "limit": "1"}) if decisions else []
+                engagement_id = tickets[0].get("engagement_id") if tickets else None
+            if engagement_id:
+                engagements = await user_rest_get(request, context.access_token, "class_engagements", {"id": f"eq.{engagement_id}", "select": "tutor_id", "limit": "1"})
+                if engagements:
+                    tutor_id = engagements[0]["tutor_id"]
+                    await enqueue_notification(
+                        request,
+                        source_event_type="payout_completed",
+                        source_event_id=str(payout_id),
+                        recipient_id=tutor_id,
+                        recipient_email=f"tutor-{tutor_id}@tutorbridge.local",
+                        template_key="payout_completed",
+                    )
+        except Exception:  # noqa: BLE001 - an email failure cannot reverse a completed payout
+            logger.exception("Payout completed but notification failed for %s", payout_id)
     return result

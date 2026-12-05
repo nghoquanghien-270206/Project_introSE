@@ -1,4 +1,5 @@
 from uuid import UUID
+import logging
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -27,6 +28,9 @@ from services.tuition_requests import (
     publish_tuition_request,
 )
 from services.tuition_validation import TuitionValidationError
+from services.class_match_notifications import notify_matching_tutors
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
@@ -39,7 +43,12 @@ async def create_tuition_request(
 ) -> OwnedTuitionRequest:
     client: httpx.AsyncClient = request.app.state.supabase
     try:
-        return await publish_tuition_request(client, auth, payload)
+        created = await publish_tuition_request(client, auth, payload)
+        try:
+            await notify_matching_tutors(request, created.model_dump(mode="json"))
+        except Exception:  # noqa: BLE001 - email never invalidates a published class
+            logger.exception("Class-match alert failed for tuition request %s", created.id)
+        return created
     except TuitionValidationError as error:
         raise HTTPException(422, str(error)) from error
 
