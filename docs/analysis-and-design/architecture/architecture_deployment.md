@@ -1,0 +1,255 @@
+# Software Architecture: Deployment Diagram & Verification (PA4 Section D)
+
+---
+
+## 1. Deployment Diagram & Infrastructure Node Mapping (`D1`)
+
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+
+> **Live Staging URLs (Verified under `D2` / `X6`):**
+> - **Web Application (`tutorbridge-web` on Vercel):** `https://tutorbridge-web-chi.vercel.app` (Root Directory: `src/frontend`)
+> - **Backend API Service (`tutorbridge-api` on Vercel):** `https://tutorbridge-api-lake.vercel.app` (Root Directory: `src/backend`, `APP_ENV=staging`)
+> - **Supabase Managed Platform (`tutorbridge-pa3-dev`):** `https://wxiagktdwuojjbstjarr.supabase.co`
+>
+> **Architecture Note:** The team evaluated Cloudflare Pages / Railway (initial sprint draft) against Vercel and adopted **Vercel Hobby (two projects from one GitHub monorepo)** because Vercel natively hosts both **Next.js 15 App Router + SSR Middleware** (`src/frontend`) and **Python FastAPI Serverless Functions** (`src/backend`) with managed TLS 1.3 HTTPS and GitHub CI/CD. This decision is aligned with Section B ([architecture_system_context.md](architecture_system_context.md)), Section C ([architecture_container_and_component.md](architecture_container_and_component.md)), and the PA4 change logs.
+
+### 1.1. Deployment Diagram (Mermaid)
+
+The deployment diagram below maps all **five containers defined in Section C (`C4 Level 2`)** — **`Web Application`**, **`Backend API Service`**, **`Supabase Auth (GoTrue)`**, **`Supabase PostgreSQL + PostgREST`**, and **`Supabase Storage`** — 1-to-1 onto their physical/cloud infrastructure nodes, separating **Live Staging Infrastructure** (solid arrows) from **Sandbox / Disabled / Planned External & Production Nodes** (dashed arrows).
+
+```mermaid
+flowchart TB
+    %% Client Device
+    subgraph ClientNode["Client Device (Desktop / Mobile)"]
+        Browser["Web Browser<br/>(Chrome / Edge / Safari / Firefox)<br/>Next.js 15 Client Bundle, React 19.3.1 UI,<br/>PKCE Auth Cookies"]
+    end
+
+    %% LIVE STAGING INFRASTRUCTURE
+    subgraph StagingEnv["LIVE STAGING ENVIRONMENT"]
+        direction TB
+
+        subgraph VercelWS["Vercel Cloud — Hobby Workspace (Tutor Bridge)"]
+            VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>35 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
+            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>13 Routers / 76 Endpoints | Env: APP_ENV=staging | Source: GitHub main (src/backend)"]
+        end
+
+        subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
+            SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>26 Base Tables, 3 Views, 16 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
+        end
+
+        GoogleOAuth["Google Cloud OAuth 2.0<br/>(accounts.google.com)<br/>Connected to Supabase Auth Callback"]
+    end
+
+    %% FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES
+    subgraph ConfigPending["FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES"]
+        direction TB
+        GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV Integrated on main;<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CHAT_MODEL)"]
+        PaymentLive["SePay / VietQR Payment Gateway<br/>Code Integrated (POST /api/webhooks/payments/{provider});<br/>Staging runs PAYMENT_PROVIDER_MODE=sandbox (inline SVG QR)"]
+        EmailLive["Transactional Email / SMTP Service (X5)<br/>Outbox Integrated (notifications.py / email_notifications);<br/>PA4 Staging runs EMAIL_PROVIDER=disabled (Auth Mailer via Supabase Auth)"]
+        CronLive["External Scheduler / Cron<br/>/api/internal/jobs/* ready (X-Cron-Secret);<br/>Periodic trigger not yet scheduled"]
+        ProdEnv["Dedicated Production Environment<br/>& Custom Domain (tutorbridge.vn)<br/>Planned Post-PA4"]
+    end
+
+    %% Live Connections (Solid Arrows)
+    Browser -->|"HTTPS (TLS 1.3)<br/>Page Navigation & Static Assets"| VercelFE
+    Browser -->|"HTTPS / JSON REST & Multipart<br/>(Bearer User-JWT / Public Discovery & Guest UC-24, CORS Allowlist)"| VercelBE
+    Browser -->|"HTTPS / GoTrue API<br/>(Anon Key + PKCE)"| SupaAuth
+    Browser -.->|"HTTPS / PostgREST (Runtime Fallback)<br/>(User-JWT + X2 RLS: profile read & offline role switch)"| SupaDB
+    Browser -->|"HTTPS / Storage REST<br/>(User-JWT: avatars & insurance-evidence)"| SupaStorage
+
+    VercelFE -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin)"| SupaDB
+    VercelFE -->|"HTTPS / GoTrue<br/>(SSR /auth/callback PKCE exchange)"| SupaAuth
+
+    VercelBE -->|"HTTPS / GoTrue<br/>(Verify User-JWT, email_confirmed_at & Auth Admin lookup)"| SupaAuth
+    VercelBE -->|"HTTPS / PostgREST & RPC<br/>(User-JWT + X2 RLS; isolated service_role)"| SupaDB
+    VercelBE -->|"HTTPS / Storage API<br/>(User-JWT tutor-credentials & 120s insurance-evidence Signed URLs)"| SupaStorage
+
+    SupaAuth <-->|"HTTPS / OAuth 2.0 PKCE<br/>(/auth/v1/callback)"| GoogleOAuth
+
+    %% Flag-Gated / Inactive Connections (Dashed Arrows)
+    VercelBE -.->|"HTTPS REST (x-goog-api-key; Live Key Env-Dependent)"| GeminiNode
+    VercelBE -.->|"HTTPS REST / Webhook (Currently Sandbox)"| PaymentLive
+    VercelBE -.->|"HTTPS REST / SMTP+STARTTLS (EMAIL_PROVIDER=disabled in PA4)"| EmailLive
+    CronLive -.->|"HTTPS POST + X-Cron-Secret (Not Scheduled)"| VercelBE
+```
+
+---
+
+### 1.2. Deployed Nodes, Container Mapping & Protocol Inventory
+
+| Infrastructure Node | Cloud Service / Hardware | Mapped Section C Container(s) / Components | Communication Protocols | Live URL / Endpoint | Status |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **Client Device (Desktop / Mobile)** | User Browser (`Chrome`, `Edge`, `Safari`, `Firefox`) | Next.js 15 Client Bundle, React `19.3.1` UI, PKCE Auth Cookies | HTTPS (TLS 1.3) to Vercel & Supabase; JSON REST, Multipart, Storage REST | End-user device | **Active** |
+| **Vercel Frontend Node (`tutorbridge-web`)** | Vercel Cloud (Hobby — Edge CDN & Serverless SSR) | **`Web Application`** (`Next.js 15.5.29`, `35` App Router pages + `/auth/callback`, `middleware.ts`, self-hosted `Bridge Sans`) | Inbound HTTPS (TLS 1.3); Outbound HTTPS to `Supabase Auth` & `Supabase PostgreSQL + PostgREST` | `https://tutorbridge-web-chi.vercel.app` | **Live & Verified** |
+| **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `13` routers, `76` endpoints, `21` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
+| **Supabase Auth Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Auth (GoTrue)`** (Email/Password, 6-digit OTP, PKCE recovery, OAuth 2.0, Built-in Auth Mailer) | HTTPS (`/auth/v1/*`, OAuth 2.0 PKCE with Google) | `https://wxiagktdwuojjbstjarr.supabase.co/auth/v1` | **Live & Verified** |
+| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`26` base tables, `3` security-barrier views, `16` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
+| **Supabase Storage Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Storage`** (`avatars` public `10 MB`; `tutor-credentials` & `insurance-evidence` private `10 MB`) | HTTPS Storage REST (`/storage/v1/*`, User-JWT & 120 s signed URLs) | `https://wxiagktdwuojjbstjarr.supabase.co/storage/v1` | **Live & Verified** |
+| **Google OAuth 2.0 Provider** | Google Cloud Identity | External Identity Provider | HTTPS OAuth 2.0 / PKCE (`/auth/v1/callback`) | `https://accounts.google.com` | **Connected** |
+| **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
+| **SePay / VietQR Payment Gateway** | External Payment & QR Services | External Payment Reconciliation & QR Format (`POST /api/webhooks/payments/{provider}`) | HTTPS REST lookup, Webhook `POST` (`Apikey`/`Bearer`/HMAC-SHA256), `GET` QR image | `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR) | **Sandbox Mode on Staging** |
+| **Transactional Email / SMTP (`X5`)** | External Email Provider (Resend / SMTP) | Outbox Adapter (`notifications.py` / `email_notifications`) — Auth OTP/reset runs via Supabase Auth Mailer | HTTPS REST (Resend) or `SMTP + STARTTLS` (disabled in PA4) | `EMAIL_PROVIDER=disabled` | **Disabled in PA4 Runtime** |
+| **External Scheduler / Cron** | External HTTP Cron Trigger | Operational Trigger for `/api/internal/jobs/deadline-sweep` & `/notifications-dispatch` | Inbound HTTPS `POST` with `X-Cron-Secret` | Not yet scheduled | **Code Ready / Not Scheduled** |
+| **Production Cluster & Custom Domain** | Vercel + Isolated Production Supabase Project | Dedicated Production Deployment | End-to-end HTTPS (TLS 1.3) | Planned post-PA4 | **Planned** |
+
+---
+
+### 1.3. Environment Matrix (Local Dev vs. Staging vs. Production)
+
+| Configuration Dimension | Local Development | Staging (Live on Vercel) | Production (Planned) |
+| :--- | :--- | :--- | :--- |
+| **Frontend URL** | `http://localhost:3000` | `https://tutorbridge-web-chi.vercel.app` | Dedicated custom domain |
+| **Backend API URL** | `http://localhost:8000` | `https://tutorbridge-api-lake.vercel.app` | Dedicated API domain |
+| **Database & Auth** | Supabase `tutorbridge-pa3-dev` / Local PGlite | Supabase `tutorbridge-pa3-dev` | Isolated Production Supabase project |
+| **Database Migrations** | `16` SQL migrations (`6` local PGlite suites verified) | Shared `tutorbridge-pa3-dev` (`16`-migration target; `#15`–`#16` parity tracked operationally) | Dedicated Production DB (`16` migrations) |
+| **Transport Protocol** | HTTP (local) -> HTTPS (Supabase) | **HTTPS (TLS 1.3) end-to-end** | **HTTPS (TLS 1.3) end-to-end** |
+| **`APP_ENV`** | `development` | `staging` *(blocks default webhook/cron secrets)* | `production` *(blocks sandbox payment mode & default secrets)* |
+| **CORS (`FRONTEND_ORIGIN`)** | `http://localhost:3000,http://127.0.0.1:3000` | `http://localhost:3000,https://tutorbridge-web-chi.vercel.app` | Production frontend origin only |
+| **`PAYMENT_PROVIDER_MODE`** | `sandbox` (inline SVG QR) | `sandbox` (inline SVG QR; manual Admin refunds) | `sepay` (`sandbox` blocked by backend guard) |
+| **`EMAIL_PROVIDER`** | `disabled` (Auth OTP/reset via Supabase Auth) | `disabled` (PA4 outbox-only; Tutor/Insurance enqueue `email_notifications`, Tuition `UC-16` logs `tuition_request_events`) | `resend` or `smtp` (live `X5` activation in PA5) |
+| **Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`)** | Backend `.env` (optional locally) | Backend Vercel Env (server-only for `UC-24` & `UC-25`; never exposed to Frontend) | Backend secret manager |
+| **Supabase `service_role` Key** | Optional locally; Backend `.env` only | **Backend Vercel Env only** (isolated in `privileged_supabase.py`) | Backend secret manager only |
+| **GitHub CI/CD Trigger** | Manual local `npm run dev` / `uvicorn` | Automatic deploy on owner push to `main` or Vercel Deploy Hooks | Protected release branch / tags |
+
+---
+
+### 1.4. Staging Verification Criteria (`D2` / `X6` Baseline)
+
+The staging verification workflow (`D2` Deployment Verification and `X6` Staging Smoke Test) evaluates the live deployment against four baseline criteria:
+
+1. **Frontend reachability & SSR guards:** Verify `https://tutorbridge-web-chi.vercel.app` serves public routes (`/`, `/tutors`, `/classes`, `/sign-in`, `/register`) with HTTP `200` and enforces SSR redirects on protected routes (`/account/settings` -> `/sign-in?next=...`, `/admin` -> `/`).
+2. **Backend API reachability & OpenAPI contract:** Verify `https://tutorbridge-api-lake.vercel.app/docs` and `/openapi.json` return HTTP `200`, public directory/class reads return `200` with zero PII/pricing leakage, and private endpoints reject anonymous requests with HTTP `401`.
+3. **CORS & preflight enforcement:** Verify `OPTIONS` preflight requests (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) succeed (`200`) with matching `Access-Control-Allow-Origin` for `https://tutorbridge-web-chi.vercel.app` and fail closed (`400`, no ACAO) for unapproved origins.
+4. **Diagram-to-deployment parity:** Reconcile observed staging behavior and container metadata in Section 2 (`D2`) directly against Section 1 (`D1`), Section B, and Section C.
+
+---
+
+## 2. Deployment Verification & Read-Only Staging Smoke Test (`D2` / `X6`)
+
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
+
+> **Verified Staging URLs:**
+> - **Frontend Web (Vercel):** `https://tutorbridge-web-chi.vercel.app` (`tutorbridge-web`)
+> - **Backend API (Vercel):** `https://tutorbridge-api-lake.vercel.app` (`tutorbridge-api`)
+> - **Supabase Reference (via API / SSR):** `https://wxiagktdwuojjbstjarr.supabase.co` (`tutorbridge-pa3-dev` per Section 1)
+>
+> **Report organization:** Sections 2.1–2.4 preserve the initial read-only staging pass and screenshots. Section 2.5 preserves the post-Tuition integration recheck and fresh evidence. Section 2.6 records the final pre-submission read-only staging recheck verifying updated Vercel deployments. Neither source integration nor route availability alone discloses a private Vercel commit SHA.
+>
+> **Strict Read-Only Audit Constraints:** All staging audits performed **read operations only (`GET`, `OPTIONS`, and public page loads)**. They did not sign in, create accounts, send OTPs, create tuition requests, submit applications, select candidates, make payments, invoke webhooks, run migrations, or write to the shared Supabase development database.
+
+### 2.1. Executive Summary (`D2` Review & `X6` Scope — Initial Pass)
+
+- **Overall initial `D2` / `X6` status:**
+  - **D2 (Deployment Verification):** The infrastructure/configuration comparison and `8` staging screenshots (`4` initial screenshots in Section 2.4 plus `4` follow-up screenshots and `1` JSON log in Section 2.5.1) verify Vercel availability, public OpenAPI access, web-to-API CORS, and anonymous access rejection. Private Vercel Dashboard settings and exact deployed commit SHAs remained outside public HTTP inspection.
+  - **X6 (Staging Smoke Test):** **Only the public/read-only portion was completed** during the initial pass and the Section 2.5 follow-up recheck, both of which preceded the later staging redeployment verified in Section 2.6. **Authenticated E2E scenarios** remained outside read-only scope.
+- **Infrastructure, CORS & public access (`PASS`):** Both `tutorbridge-web` and `tutorbridge-api` served HTTPS through Vercel (`server: Vercel`). Browser requests from `/tutors` and `/tutors/{id}` reached `https://tutorbridge-api-lake.vercel.app/api/tutors*` directly and received `200 OK` with `Access-Control-Allow-Origin: https://tutorbridge-web-chi.vercel.app`. Responses contained `2` public tutor profiles from Supabase without private contact fields. No console errors, JavaScript exceptions, or horizontal overflow were observed at `1440x900` and `390x844`.
+- **Anonymous access controls (`PASS`):** All `7/7` private API endpoints tested rejected Guest requests with HTTP `401`. `/account/settings` and `/admin` returned `307` redirects. A CORS preflight from an unapproved origin (`https://evil.example.com`) returned `400` without `Access-Control-Allow-Origin`.
+- **Historical staging lag (later resolved in Section 2.6):** During the initial pass (`Sections 2.1–2.4`) and the Section 2.5 recheck, `/openapi.json` (`53` paths), `OPTIONS` (`GET, PATCH, POST, OPTIONS`), and HTTP `404` on `/classes`, `/requests*`, `/applications`, `/api/classes`, `/api/requests/mine`, and `/api/applications/mine` showed that the earlier staging build predated Tuition integration. Section 2.6 confirms that staging was subsequently updated.
+- **Unverified or access-blocked checks (`BLOCKED`):** Sign-in-dependent workflows (Auth/OTP/OAuth, request creation, applications, `UC-17a`, and `/admin`), the **live SePay webhook** (`PAYMENT_PROVIDER_MODE=sandbox`), `GEMINI_API_KEY` live activation, `X5` email delivery (`EMAIL_PROVIDER=disabled`), and private Vercel Dashboard settings remain outside public read-only verification.
+
+---
+
+### 2.2. Config & Deployment Alignment vs. Section 1 (`D1` — Initial Pass)
+
+The comparison below relates repository configuration (`src/frontend/next.config.mjs`, `src/backend/main.py`, and Section 1 `D1`) to the initial staging pass observations.
+
+| Component | Expected Configuration per Section 1 (`D1`) & Repository | Initial Staging Observation | Result |
+| :--- | :--- | :--- | :---: |
+| Web hosting & Next.js SSR | Vercel project `tutorbridge-web` at `https://tutorbridge-web-chi.vercel.app` | `server: Vercel` and `x-vercel-id: sin1::...` headers; SSR middleware redirects operated as observed | **PASS** |
+| API hosting & OpenAPI | Vercel project `tutorbridge-api` at `https://tutorbridge-api-lake.vercel.app` | `server: Vercel`; `/docs` (`200`) and `/openapi.json` (`200`, `53` paths initially; updated in Section 2.6) were available | **PASS** |
+| Frontend -> Backend API target | Frontend API target: `NEXT_PUBLIC_API_BASE_URL=https://tutorbridge-api-lake.vercel.app` | Browser network trace on `/tutors` requested `.../api/tutors` directly on that host | **PASS** |
+| Backend CORS allowlist (`main.py`) | Allow `https://tutorbridge-web-chi.vercel.app`; reject origins outside the allowlist | The staging origin received `200` with matching ACAO; `https://evil.example.com` received `400` without ACAO | **PASS** |
+| Deployed SHA, source & Vercel environment | Section 1 (`D1`) describes staging settings: `APP_ENV=staging`, payment `sandbox`, and email `disabled` | Public HTTP responses do not disclose private Git SHAs, source branches, or secret environment variables | **BLOCKED** *(SHA/source/environment)* |
+
+---
+
+### 2.3. Detailed `X6` Read-Only Smoke Test Results (Initial Pass)
+
+#### 2.3.1. Backend API, OpenAPI, Security & CORS Checks (`https://tutorbridge-api-lake.vercel.app`)
+
+| ID | Window (ICT) | URL / Endpoint | Action | Expected Result | Actual Result & Evidence | Status |
+| :--- | :---: | :--- | :--- | :--- | :--- | :---: |
+| **API-01** | `09:50` | `GET /`, `GET /health` | Probe root/health availability | Record availability without requiring routes absent from the API contract | Both returned `404 {"detail":"Not Found"}`. `main.py` defines neither route; server availability was verified via `/docs` and `/openapi.json` in `API-02` | **NOT RUN** *(no route contract; see `API-02`)* |
+| **API-02** | `09:50` | `GET /docs`, `GET /openapi.json` | Inspect Swagger UI & OpenAPI schema | HTTP `200` and a valid OpenAPI schema | `/docs`: `200 text/html`; `/openapi.json`: `200` (`Tutor Bridge API 0.1.0`, `53` paths at initial pass; see Section 2.6 for updated deployment) | **PASS** |
+| **API-03** | `09:50` | `GET /api/tutors?limit=5` | Read public tutor directory | HTTP `200`, `Cache-Control: public, max-age=30`, and no private contact or rate fields | HTTP `200`, `cache-control: public, max-age=30`, `total=2`; exactly `21` public fields (`profile_id..updated_at`), without email, phone number, or `hourly_rate_vnd` | **PASS** |
+| **API-04** | `09:50` | `GET /api/tutors/12627691-f39c-47bc-a0de-5b7118c78dc7` | Read the first public tutor profile | HTTP `200` and approved public fields only | HTTP `200`, `cache-control: public, max-age=30`; exactly `21` public fields for the profile displayed as `Hiền Nguyễn` | **PASS** |
+| **API-05** | `09:50–09:52` | `/api/auth/me`, `/api/tutors/me/profile`, `/api/tutors/me/schedule`, `/api/tutors/admin/queue`, `/api/bookings/overview`, `/api/transactions`, `/api/ai/tutor-cv/quota` | Send anonymous `GET` requests without a Bearer token | Reject Guest requests with `401` | All `7/7` endpoints returned `401 {"detail":"Sign in with a verified account."}` | **PASS** |
+| **API-06** | `09:50` | `OPTIONS /api/tutors` with `Origin: https://tutorbridge-web-chi.vercel.app` and `Origin: https://evil.example.com` | Send approved and unapproved CORS preflights | Approved origin: `200` and matching ACAO; unapproved origin: rejection without ACAO | Staging origin: `200`, `access-control-allow-origin: https://tutorbridge-web-chi.vercel.app`, `allow-methods: GET, PATCH, POST, OPTIONS`. Unapproved origin: `400`, **no** `access-control-allow-origin` | **PASS** |
+| **API-07** | `09:50` | `GET /api/classes`, `GET /api/requests/mine`, `GET /api/applications/mine`, `OPTIONS /api/auth/me (DELETE)` | Probe Tuition endpoints & CORS `DELETE` support | Record whether the required endpoints/method are available on staging | All GET requests returned `404` and `DELETE` preflight returned `400` on the initial pre-Tuition build *(subsequently verified `200 OK` in Section 2.6)* | **NOT RUN** *(pre-Tuition build; resolved in §2.6)* |
+
+#### 2.3.2. Frontend Browser Checks (`https://tutorbridge-web-chi.vercel.app`, Chromium CDP Read-Only)
+
+| ID | Window (ICT) | URL / Viewport | Action | Expected Result | Actual Result & Evidence | Status |
+| :--- | :---: | :--- | :--- | :--- | :--- | :---: |
+| **WEB-01** | `09:51` | `/` (`1440x900` & `390x844`) | Load the home page; inspect layout, navigation, console & network | HTTP `200`, no horizontal overflow or JavaScript/console errors | HTTP `200`, `mainCount=1`, `overflow=false` (`1425<=1440`, `390<=390`), `consoleErrors=[]`, `pageExceptions=[]`. Note: `GET /favicon.ico` returned `404`. Evidence: `d2_x6_home_1440.png` | **PASS** *(note: `favicon.ico` returned `404`)* |
+| **WEB-02** | `09:51` | `/tutors` (`1440x900` & `390x844`) | Open the directory; inspect backend requests & responsive layout | Requests reach the Vercel API; profiles render without horizontal overflow or console errors | `GET https://tutorbridge-api-lake.vercel.app/api/tutors?limit=20&offset=0` returned `200` (`acao: https://tutorbridge-web-chi.vercel.app`); `2` tutors rendered with `consoleErrors=[]`, `failedNetwork=[]`, and `overflow=false`. Initial pre-Tuition DOM had `mainCount=2`. Evidence: `d2_x6_tutors_1440.png`, `d2_x6_tutors_390.png` | **PASS** *(pre-Tuition nested `<main>` observed)* |
+| **WEB-03** | `09:51` | `/tutors/12627691-f39c-47bc-a0de-5b7118c78dc7` (`1440x900`) | Open a public profile from the directory | Profile API returns `200`; public content renders without JavaScript errors | `GET .../api/tutors/12627691-f39c-47bc-a0de-5b7118c78dc7` returned `200`, `h1="Hiền Nguyễn"`, `overflow=false`, `consoleErrors=[]`. Evidence: `d2_x6_tutor_detail_1440.png` | **PASS** *(pre-Tuition nested `<main>` observed)* |
+| **WEB-04** | `09:51` | `/sign-in`, `/register` (`1440x900`) | Open authentication forms without submitting or requesting OTPs | HTTP `200`, correct forms, and no JavaScript errors | Both returned `200`, `mainCount=1`, `overflow=false`, `consoleErrors=[]`, and `failedNetwork=[]` | **PASS** |
+| **WEB-05** | `09:50–09:51` | `/account/settings`, `/admin` | Navigate directly as Guest | SSR middleware blocks access with the expected redirects | `/account/settings`: `307` -> `/sign-in?next=%2Faccount%2Fsettings`; `/admin`: `307` -> `/` | **PASS** |
+| **WEB-06** | `09:50–09:51` | `/bookings`, `/transactions`, `/tutors/schedule` | Send anonymous HTTP `GET` requests | Routes exist (`200`); authenticated authorization is outside read-only check | All `3/3` routes returned HTTP `200` (**PASS for route existence only**) | **PASS** *(route existence only)* |
+| **WEB-07** | `09:50–09:51` | `/classes`, `/requests`, `/requests/new`, `/applications` | Probe integrated Tuition pages | Record whether the required pages are available on staging | All `4/4` routes returned HTTP `404` on the initial pre-Tuition build *(subsequently verified `200 OK` in Section 2.6)* | **NOT RUN** *(pre-Tuition build; resolved in §2.6)* |
+
+#### 2.3.3. Access-Blocked Checks / Checks Outside the Read-Only Scope (`BLOCKED`)
+
+| ID | Check | Reason Not Executed (`BLOCKED`) |
+| :--- | :--- | :--- |
+| **BLK-01** | Email/password sign-in, OTP, Google OAuth `/auth/callback`, `Learner <-> Tutor` role switching, and `/account/settings` updates | Requires test accounts and authentication/write operations against shared Supabase development services, excluded from read-only sessions |
+| **BLK-02** | Authenticated Tuition E2E (`UC-14`/`UC-15`/`UC-16`, `DELETE /api/applications/{id}`), `UC-17a` (`/bookings/*`), `/transactions/*`, and `/tutors/schedule` | Requires authenticated sessions and shared development data operations |
+| **BLK-03** | **Live SePay webhook**, **Google Gemini API (`GEMINI_API_KEY`)**, **`X5` email**, and **exact Vercel deployment SHA/source** | Section 1 (`D1`) runs `PAYMENT_PROVIDER_MODE=sandbox` and `EMAIL_PROVIDER=disabled`; private Vercel Dashboard secrets are outside public inspection |
+
+---
+
+### 2.4. Initial Pass Screenshot Evidence
+
+- Home page, desktop (`1440x900`): [d2_x6_home_1440.png](../../images/pa4-evidences/d2_x6_home_1440.png)
+- Tutor directory, desktop (`1440x900`): [d2_x6_tutors_1440.png](../../images/pa4-evidences/d2_x6_tutors_1440.png)
+- Tutor directory, mobile (`390x844`): [d2_x6_tutors_390.png](../../images/pa4-evidences/d2_x6_tutors_390.png)
+- Public tutor profile, desktop (`1440x900`): [d2_x6_tutor_detail_1440.png](../../images/pa4-evidences/d2_x6_tutor_detail_1440.png)
+
+---
+
+### 2.5. Post-Tuition Integration Read-Only Recheck (Intermediate Pass)
+
+**Observation window:** `19:08:19–19:08:37 ICT` (read-only `GET`, `OPTIONS`, and public browser checks immediately after Tuition source integration on `main`, prior to staging redeployment). Historical screenshots and results in Sections 2.1–2.4 remain preserved above.
+
+**Result:** Public staging remained reachable, while the previously deployed build still served `53` OpenAPI paths without `/api/classes*`, `/classes`, or CORS `DELETE`. These discrepancies were resolved by subsequent staging redeployment verified in Section 2.6.
+
+| Check | Intermediate Staging Observation | Assessment |
+| :--- | :--- | :--- |
+| API schema | `/openapi.json`: `200`; `53` paths; no `/api/classes*`, `/api/requests*`, or `/api/applications*` | API reachable; served build predated Tuition merge |
+| Public Tutor directory | `/api/tutors?limit=1`: `200` with one public item | Public read succeeds |
+| Tuition API routes | `/api/classes`, `/api/requests/mine`, `/api/applications/mine`: all `404` | Unavailable on pre-redeploy build *(resolved in §2.6)* |
+| Approved-origin `DELETE` preflight | `OPTIONS` from web origin: `400`; methods `GET, PATCH, POST, OPTIONS` | `DELETE` absent on pre-redeploy build *(resolved in §2.6)* |
+| Unapproved-origin preflight | `OPTIONS` from `https://evil.example.com`: `400`, no ACAO | Unapproved origin rejected |
+| Homepage, Tutor directory & detail | `/`, `/tutors`, `/tutors/{id}`: all `200` with no overflow or console errors | Public page loads succeed |
+| Class Board | `/classes`: `404` | Unavailable on pre-redeploy build *(resolved in §2.6)* |
+| Deployment/provider settings | No Vercel Dashboard or privileged provider inspection | Private env settings remain outside read-only scope |
+
+#### 2.5.1. Intermediate Recheck Evidence
+
+- [Machine-readable request/page observations](../../images/pa4-evidences/d2_refresh_20261204_results.json)
+- [Homepage, desktop](../../images/pa4-evidences/d2_refresh_20261204_home.png)
+- [Tutor directory, desktop](../../images/pa4-evidences/d2_refresh_20261204_tutors.png)
+- [Tutor directory, mobile](../../images/pa4-evidences/d2_refresh_20261204_tutors_mobile.png)
+- [Public Tutor detail, desktop](../../images/pa4-evidences/d2_refresh_20261204_tutor_detail.png)
+
+#### 2.5.2. Resolution of Intermediate Discrepancies
+
+1. **Staging Redeployment (`Section 1.3`):** Both Vercel projects (`tutorbridge-web` and `tutorbridge-api`) were subsequently redeployed from `main`, resolving the `404` Tuition routes and enabling CORS `DELETE` as verified in Section 2.6.
+2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) has been updated to match the finalized PA4 `main` codebase and Sections B & C: `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29`, **`26` Base Tables / `3` Views / `16` SQL Migrations**, **`13` Routers / `76` Endpoints**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and `X5` Email (`EMAIL_PROVIDER=disabled`).
+
+---
+
+### 2.6. Final Pre-Submission Read-Only Staging Recheck
+
+**Scope:** Strictly read-only HTTP `GET` and `OPTIONS` verification against live staging following post-merge redeployment (no sign-in, writes, payments, or webhook invocations). Historical passes in Sections 2.1–2.5 remain preserved above.
+
+| Check | Final Live Staging Observation | Status |
+| :--- | :--- | :---: |
+| API OpenAPI schema (`GET /openapi.json`) | HTTP `200`; expanded from `53` paths to **`67` paths (`69` operations)** — exposing `/api/classes`, `/api/requests`, `/api/requests/admin/queue`, `/api/applications/mine`, and `/api/ai/assistant` (`UC-24`) | **PASS** *(redeploy triggered to publish final `7` `UC-09.2` operations -> `76` total)* |
+| Public Tuition & Tutor reads (`GET /api/classes`, `GET /api/tutors`) | Both returned HTTP `200` with live Supabase public records and zero private contact or pricing fields | **PASS** |
+| Approved-origin `DELETE` preflight (`OPTIONS`) | HTTP `200` with matching `Access-Control-Allow-Origin` and `GET, PATCH, POST, DELETE, OPTIONS` | **PASS** |
+| Integrated Tuition & public frontend pages (`/`, `/tutors`, `/classes`, `/requests`, `/applications`) | All `5/5` routes returned HTTP `200` on `https://tutorbridge-web-chi.vercel.app` (resolving prior `404` discrepancies) | **PASS** |
+| Authenticated E2E, live SePay webhook, Gemini live key & `X5` email | Out of read-only scope (`PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled` in PA4 runtime) | **BLOCKED / DEFERRED** |
