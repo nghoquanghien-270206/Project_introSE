@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.admin_disputes import router as admin_disputes_router
+from routers.ai_assistant import router as ai_assistant_router
 from routers.applications import router as applications_router
 from routers.auth import router as auth_router
 from routers.bookings import router as bookings_router
@@ -85,6 +86,7 @@ app.include_router(classes_router)
 app.include_router(applications_router)
 app.include_router(tutor_profiles_router)
 app.include_router(tutor_cv_router)
+app.include_router(ai_assistant_router)
 app.include_router(bookings_router)
 app.include_router(transactions_router)
 app.include_router(payments_router)

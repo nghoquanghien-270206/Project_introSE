@@ -1,0 +1,417 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MessageSquare, RotateCcw, Send, X } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { AvatarImage } from "@/components/ui/AvatarImage";
+import { createLatestRequestController, isAbortError } from "@/lib/tutors/requestRace";
+import { AssistantApiError, sendAssistantMessage } from "@/lib/ai/api";
+import {
+  buildFilterHandoffUrl,
+  formatAssistantApplicantGroup,
+  formatAssistantGender,
+  formatUnsupportedPrefillNotice,
+  getInitials,
+  shouldHideAssistantWidget,
+  validateAssistantMessage,
+  type AssistantContext,
+  type AssistantHandoff,
+  type AssistantTutorCard,
+} from "@/lib/ai/types";
+import "./assistant-motion.css";
+
+interface ChatTranscriptMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  tutors?: AssistantTutorCard[];
+  unfilteredNote?: string | null;
+  handoff?: AssistantHandoff;
+}
+
+const QUICK_PROMPTS = [
+  { label: "Tìm sinh viên dạy Toán lớp 9", prompt: "Tìm sinh viên dạy Toán lớp 9" },
+  { label: "Tiếng Anh lớp 6", prompt: "Tiếng Anh lớp 6" },
+  { label: "Phí môi giới áp dụng thế nào?", prompt: "Phí môi giới áp dụng thế nào?" },
+];
+
+const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
+  id: "welcome",
+  role: "assistant",
+  text: "Chào bạn! Bạn muốn gia sư là sinh viên, giáo viên hay cả hai? Bạn cần học môn nào, lớp mấy, hoặc muốn hỏi chính sách gì?",
+};
+
+const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
+
+export function TutorSearchAssistantWidget() {
+  const { mode, isAdmin, isLoading } = useAuth();
+  const pathname = usePathname();
+
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatTranscriptMessage[]>([INITIAL_ASSISTANT_MESSAGE]);
+  const [context, setContext] = useState<AssistantContext>({});
+  const [input, setInput] = useState("");
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [lastFailedText, setLastFailedText] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const requestCtrlRef = useRef(createLatestRequestController());
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (logRef.current) {
+      logRef.current.scrollTop = logRef.current.scrollHeight;
+    }
+  }, [messages, open, sending]);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      inputRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const nextHeight = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT);
+    el.style.height = `${Math.max(44, nextHeight)}px`;
+    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+  }, [input, open]);
+
+  useEffect(() => {
+    const ctrl = requestCtrlRef.current;
+    return () => ctrl.abort();
+  }, []);
+
+  // Hide floating launcher and panel while auth is loading, for Admins, in Tutor Mode, and on Tutor/Admin workspace routes
+  if (shouldHideAssistantWidget({ isLoading, isAdmin, mode, pathname })) {
+    return null;
+  }
+
+  const filterHandoffUrl = buildFilterHandoffUrl(context);
+  const prefillNotice = formatUnsupportedPrefillNotice(context);
+
+  const submitQuery = async (rawText: string, { appendUser = true }: { appendUser?: boolean } = {}) => {
+    const { trimmed, error } = validateAssistantMessage(rawText);
+    if (error || !trimmed) {
+      setInputError(error);
+      inputRef.current?.focus();
+      return;
+    }
+
+    setInputError(null);
+    setStatusError(null);
+    setLastFailedText(null);
+
+    if (appendUser) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, role: "user", text: trimmed },
+      ]);
+      setInput("");
+    }
+
+    const { requestId, signal } = requestCtrlRef.current.begin();
+    setSending(true);
+
+    try {
+      const res = await sendAssistantMessage(
+        { message: trimmed, context },
+        { signal }
+      );
+      if (!requestCtrlRef.current.isCurrent(requestId)) return;
+
+      setContext(res.criteria ?? {});
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: "assistant",
+          text: res.reply,
+          tutors: res.tutors,
+          unfilteredNote: res.unfiltered_preferences_note,
+          handoff: res.handoff,
+        },
+      ]);
+    } catch (err) {
+      if (isAbortError(err) || !requestCtrlRef.current.isCurrent(requestId)) return;
+      if (err instanceof AssistantApiError) {
+        if (err.criteria) {
+          setContext(err.criteria);
+        }
+        setStatusError(err.message);
+      } else {
+        setStatusError("Mình chưa xử lý được yêu cầu lúc này. Bạn thử lại sau một chút nhé, hoặc bấm Dùng bộ lọc để tiếp tục tìm gia sư.");
+      }
+      setLastFailedText(trimmed);
+      setInput(trimmed);
+    } finally {
+      if (requestCtrlRef.current.isCurrent(requestId)) {
+        setSending(false);
+      }
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitQuery(input, { appendUser: true });
+  };
+
+  const handleReset = () => {
+    requestCtrlRef.current.abort();
+    setSending(false);
+    setContext({});
+    setMessages([INITIAL_ASSISTANT_MESSAGE]);
+    setInput("");
+    setInputError(null);
+    setStatusError(null);
+    setLastFailedText(null);
+    inputRef.current?.focus();
+  };
+
+  return (
+    <>
+      {!open && (
+        <button
+          ref={launcherRef}
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-controls="tutor-assistant-widget"
+          aria-expanded={false}
+          className="fixed right-3 bottom-3 sm:right-5 sm:bottom-5 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#344ba7] px-4 py-2.5 text-[14px] font-bold text-white shadow-lg transition-colors hover:bg-[#293b85] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        >
+          <MessageSquare size={18} aria-hidden="true" />
+          <span>Trợ lý tìm gia sư</span>
+        </button>
+      )}
+
+      {open && (
+        <section
+          id="tutor-assistant-widget"
+          aria-label="Trò chuyện với trợ lý tìm gia sư"
+          className="assistant-panel-rise fixed right-2.5 bottom-2.5 sm:right-5 sm:bottom-5 z-40 flex h-[580px] max-h-[calc(100dvh-32px)] w-[420px] flex-col overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl max-md:w-[calc(100vw-20px)] max-md:h-[min(580px,calc(100dvh-24px))] max-md:max-w-[calc(100vw-20px)]"
+        >
+          <div className="flex items-center justify-between gap-3 bg-[#293b85] px-4 py-3 text-white">
+            <h2 className="m-0 text-[16px] font-bold text-white">Trợ lý tìm gia sư</h2>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Đóng khung chat"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-white/90 hover:bg-white/10 hover:text-white"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div
+            ref={logRef}
+            role="log"
+            aria-live="polite"
+            className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 space-y-3 overscroll-contain"
+          >
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-[14px] leading-relaxed break-words ${
+                  msg.role === "user"
+                    ? "ml-auto border-[#c9d4ff] bg-[#e6ebff] text-[var(--ink)]"
+                    : "mr-auto border-[var(--line)] bg-[var(--soft)] text-[var(--ink)]"
+                }`}
+              >
+                <strong className="mb-1 block text-[12px] font-bold text-[var(--muted)]">
+                  {msg.role === "user" ? "Bạn" : "Trợ lý"}
+                </strong>
+                <p className="m-0 whitespace-pre-line">{msg.text}</p>
+
+                {msg.unfilteredNote && (
+                  <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[12px] text-[var(--muted)]">
+                    {msg.unfilteredNote}
+                  </p>
+                )}
+
+                {msg.tutors && msg.tutors.length > 0 && (
+                  <div className="mt-2.5 space-y-2">
+                    {msg.tutors.slice(0, 3).map((tutor) => (
+                      <Link
+                        key={tutor.profile_id}
+                        href={tutor.profile_url}
+                        onClick={() => setOpen(false)}
+                        className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 transition-colors hover:border-[var(--accent)] hover:bg-[#f7f9ff]"
+                      >
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-[13px] font-bold text-[var(--accent)]">
+                          <AvatarImage
+                            src={tutor.avatar_url || undefined}
+                            alt={tutor.display_name}
+                            fallback={getInitials(tutor.display_name)}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-bold text-[#304aa5] underline">
+                            {tutor.display_name}
+                          </p>
+                          <p className="text-[12px] text-[var(--muted)]">
+                            {formatAssistantGender(tutor.gender)} ·{" "}
+                            {formatAssistantApplicantGroup(tutor.applicant_group)}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                {msg.handoff?.support_url && (
+                  <div className="mt-2 pt-1">
+                    <Link
+                      href={msg.handoff.support_url}
+                      onClick={() => setOpen(false)}
+                      className="text-[12px] font-bold text-[#304aa5] underline"
+                    >
+                      Mở kênh Hỗ trợ
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {sending && (
+              <div className="mr-auto rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-[13px] text-[var(--muted)]">
+                Đang xử lý yêu cầu…
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 space-y-2">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              {QUICK_PROMPTS.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void submitQuery(q.prompt, { appendUser: true })}
+                  className="shrink-0 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-[12px] font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="flex items-end gap-2">
+              <label htmlFor="tutor-assistant-input" className="sr-only">
+                Nhắn cho trợ lý
+              </label>
+              <textarea
+                id="tutor-assistant-input"
+                ref={inputRef}
+                rows={1}
+                value={input}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  if (inputError) setInputError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void submitQuery(input, { appendUser: true });
+                  }
+                }}
+                aria-invalid={Boolean(inputError)}
+                aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
+                placeholder="Bạn cần gia sư môn gì, lớp mấy?"
+                className="min-h-[44px] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-[14px] leading-[22px] outline-none focus:border-[var(--accent)]"
+              />
+              <button
+                type="submit"
+                disabled={sending}
+                aria-label="Gửi tin nhắn"
+                title="Gửi tin nhắn"
+                className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#344ba7] text-white transition-colors hover:bg-[#293b85] disabled:opacity-50"
+              >
+                <Send size={18} aria-hidden="true" />
+              </button>
+            </form>
+
+            {inputError && (
+              <p id="tutor-assistant-input-error" role="alert" className="m-0 text-[12px] font-bold text-[var(--error)]">
+                {inputError}
+              </p>
+            )}
+
+            {statusError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-2.5 py-2 text-[12px] text-[var(--error)] space-y-1.5"
+              >
+                <p className="m-0">{statusError}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  {lastFailedText && (
+                    <button
+                      type="button"
+                      onClick={() => void submitQuery(lastFailedText, { appendUser: false })}
+                      className="inline-flex items-center gap-1 font-bold underline"
+                    >
+                      <RotateCcw size={12} aria-hidden="true" />
+                      Thử lại
+                    </button>
+                  )}
+                  <Link
+                    href={filterHandoffUrl}
+                    onClick={() => setOpen(false)}
+                    className="font-bold text-[#304aa5] underline"
+                  >
+                    Dùng bộ lọc
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {prefillNotice && (
+              <p className="m-0 text-[11px] leading-snug text-[var(--muted)]">
+                {prefillNotice}
+              </p>
+            )}
+
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <Link
+                href={filterHandoffUrl}
+                onClick={() => setOpen(false)}
+                className="font-bold text-[#304aa5] underline"
+              >
+                Dùng bộ lọc
+              </Link>
+              <div className="flex items-center gap-3">
+                {context.teaching_area && (
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() => void submitQuery("Bỏ lọc khu vực", { appendUser: true })}
+                    className="font-bold text-[#304aa5] underline disabled:opacity-50"
+                  >
+                    Bỏ lọc khu vực
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="font-bold text-[#304aa5] underline"
+                >
+                  Bắt đầu lại
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
