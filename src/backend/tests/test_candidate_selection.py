@@ -32,6 +32,7 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.simulate_rpc_503 = False
         self.simulate_concurrent_conflict = False
         self.queried_paths: list[str] = []
+        self.emails: list[dict] = []
 
         self.request_row = {
             "id": str(REQUEST_ID),
@@ -88,15 +89,18 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
 
         self.provider = httpx.AsyncClient(
             base_url="https://supabase.example.test",
+            headers={"Authorization": "Bearer verified"},
             transport=httpx.MockTransport(self._supabase),
         )
         app.state.supabase = self.provider
+        app.state.supabase_privileged = self.provider
         self.local = httpx.AsyncClient(
             base_url="http://fastapi.test",
             transport=httpx.ASGITransport(app=app),
         )
         self.addAsyncCleanup(self.local.aclose)
         self.addAsyncCleanup(self.provider.aclose)
+        self.addAsyncCleanup(lambda: setattr(app.state, "supabase_privileged", None))
 
     def _supabase(self, request: httpx.Request) -> httpx.Response:
         if request.headers.get("Authorization") != "Bearer verified":
@@ -116,6 +120,16 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                     "email_confirmed_at": "2026-11-29T10:00:00Z",
                 },
             )
+
+        if path.startswith("/auth/v1/admin/users/"):
+            return httpx.Response(200, json={"email": "selected-tutor@example.test", "email_confirmed_at": "2026-11-29T10:00:00Z"})
+
+        if path == "/rest/v1/email_notifications":
+            if request.method == "POST":
+                row = json.loads(request.content)
+                self.emails.append(row)
+                return httpx.Response(201, json=[{"id": str(APP_A_ID), "attempt_count": 0, **row}])
+            return httpx.Response(200, json=self.emails)
 
         if path == "/rest/v1/profiles":
             return httpx.Response(
@@ -274,6 +288,10 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sel_data["status"], "selected")
         self.assertIsNone(sel_data["engagement_id"])
         self.assertIsNone(sel_data["released_contact"])
+        self.assertEqual(len(self.emails), 1)
+        self.assertEqual(self.emails[0]["template_key"], "candidate_selected")
+        self.assertEqual(self.emails[0]["recipient_id"], str(TUTOR_A_ID))
+        self.assertEqual(self.emails[0]["status"], "pending")
 
         # Reserve candidate B stays 'pending' in queue
         after = await self.local.get(

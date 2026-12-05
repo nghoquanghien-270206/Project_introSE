@@ -28,21 +28,26 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
 
         self.provider = httpx.AsyncClient(
             base_url="https://supabase.example.test",
+            headers={"Authorization": "Bearer verified"},
             transport=httpx.MockTransport(self._supabase),
         )
         app.state.supabase = self.provider
+        app.state.supabase_privileged = self.provider
         self.local = httpx.AsyncClient(
             base_url="http://fastapi.test",
             transport=httpx.ASGITransport(app=app),
         )
         self.addAsyncCleanup(self.local.aclose)
         self.addAsyncCleanup(self.provider.aclose)
+        self.addAsyncCleanup(lambda: setattr(app.state, "supabase_privileged", None))
 
     def _supabase(self, request: httpx.Request) -> httpx.Response:
         if request.headers.get("Authorization") != "Bearer verified":
             return httpx.Response(401, json={"message": "Unauthorized"})
 
         path = request.url.path
+        if path == "/rest/v1/tutor_profiles":
+            return httpx.Response(200, json=[])
         if path == "/auth/v1/user":
             return httpx.Response(
                 200,

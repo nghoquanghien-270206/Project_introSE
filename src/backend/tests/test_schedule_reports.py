@@ -45,11 +45,14 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
         )
         self.addAsyncCleanup(self.client.aclose)
         self.addAsyncCleanup(self.supa.aclose)
+        self.addAsyncCleanup(lambda: setattr(app.state, "supabase_privileged", None))
 
     def _mock_supabase(self, req: httpx.Request) -> httpx.Response:
         path = req.url.path
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": str(TUTOR_ID), "email": "tutor@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
+        if path.startswith("/auth/v1/admin/users/"):
+            return httpx.Response(200, json={"email": "learner@example.test", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
             return httpx.Response(200, json=[{
                 "id": str(TUTOR_ID), "display_name": "Gia Su A", "contact_phone": "", "avatar_url": "",
@@ -106,6 +109,8 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
                 body = json.loads(req.content)
                 self.emails.append(body)
                 return httpx.Response(201, json=[{"id": "em-1", "attempt_count": 0, **body}])
+            if req.method == "PATCH":
+                return httpx.Response(200, json=[{"id": "em-1", **json.loads(req.content)}])
             return httpx.Response(200, json=[])
         return httpx.Response(200, json=[])
 

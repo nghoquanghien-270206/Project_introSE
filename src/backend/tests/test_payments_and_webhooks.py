@@ -116,6 +116,7 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.client.aclose)
         self.addAsyncCleanup(self.supa.aclose)
         self.addAsyncCleanup(self.provider_http.aclose)
+        self.addAsyncCleanup(lambda: setattr(app.state, "supabase_privileged", None))
 
     def _mock_provider_lookup(self, req: httpx.Request) -> httpx.Response:
         ref = req.url.params.get("reference")
@@ -161,6 +162,8 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
         if path == "/auth/v1/user":
             uid = str(LEARNER_ID if self.role == "learner_user" else TUTOR_ID)
             return httpx.Response(200, json={"id": uid, "email": "user@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
+        if path.startswith("/auth/v1/admin/users/"):
+            return httpx.Response(200, json={"email": "account@example.test", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
             is_tutor = self.role != "learner_user"
             active_role = "tutor" if self.role == "tutor" else "learner"
@@ -375,6 +378,8 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wh_res.json()["status"], "matched")
         self.assertEqual(self.engagements[0]["status"], "assigned")
         self.assertEqual(self.applications[1]["status"], "closed_unselected")
+        self.assertTrue(self.emails)
+        self.assertTrue(any(e["template_key"] == "payment_receipt" for e in self.emails))
         self.assertTrue(all(e["status"] == "pending" and e.get("sent_at") is None for e in self.emails))
 
         # Replay identical webhook -> idempotent ignore, zero duplicate emails/ledger (18-A10d)

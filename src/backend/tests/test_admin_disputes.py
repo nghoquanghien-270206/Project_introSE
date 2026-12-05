@@ -27,6 +27,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.is_admin = True
         self.ticket_status = "open"
         self.dr_status = "rejected"
+        self.emails: list[dict] = []
         self.supa = httpx.AsyncClient(
             base_url="https://supabase.example.test",
             transport=httpx.MockTransport(self._mock_supabase),
@@ -39,12 +40,15 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         )
         self.addAsyncCleanup(self.client.aclose)
         self.addAsyncCleanup(self.supa.aclose)
+        self.addAsyncCleanup(lambda: setattr(app.state, "supabase_privileged", None))
 
     def _mock_supabase(self, req: httpx.Request) -> httpx.Response:
         path = req.url.path
         uid = str(ADMIN_ID if self.is_admin else TUTOR_ID)
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": uid, "email": "admin@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
+        if path.startswith("/auth/v1/admin/users/"):
+            return httpx.Response(200, json={"email": "tutor@example.test", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
             return httpx.Response(200, json=[{
                 "id": uid, "display_name": "Admin", "contact_phone": "", "avatar_url": "",
@@ -71,6 +75,8 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
                 "id": str(DR_ID), "engagement_id": "eng-1", "approved_amount_vnd": 100_000,
                 "status": self.dr_status, "payout_destination_ref": "VCB ****5678", "created_at": "2026-12-10T00:00:00Z",
             }])
+        if path == "/rest/v1/class_engagements":
+            return httpx.Response(200, json=[{"id": "eng-1", "tutor_id": str(TUTOR_ID)}])
         if path == "/rest/v1/payment_exception_dispositions":
             return httpx.Response(200, json=[])
         if path == "/rest/v1/rpc/record_arbitration_decision":
@@ -96,7 +102,13 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(422, json={"message": "Proof and reference required"})
             return httpx.Response(200, json={"kind": args["p_kind"], "record_id": args["p_record_id"], "status": "completed", "deduplicated": False})
         if path == "/rest/v1/email_notifications":
-            return httpx.Response(201, json=[])
+            if req.method == "POST":
+                row = json.loads(req.content)
+                self.emails.append(row)
+                return httpx.Response(201, json=[{"id": "email-1", "attempt_count": 0, **row}])
+            if req.method == "PATCH":
+                return httpx.Response(200, json=[{"id": "email-1", **json.loads(req.content)}])
+            return httpx.Response(200, json=[])
         return httpx.Response(200, json=[])
 
     async def test_non_admin_forbidden(self):
@@ -170,6 +182,9 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(ok_comp.status_code, 200)
         self.assertEqual(ok_comp.json()["status"], "completed")
+        self.assertEqual(len(self.emails), 1)
+        self.assertEqual(self.emails[0]["template_key"], "payout_completed")
+        self.assertEqual(self.emails[0]["recipient_id"], str(TUTOR_ID))
 
 
 if __name__ == "__main__":

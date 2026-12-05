@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import Request
 
+from schemas.tuition_common import normalize_area_name, normalize_subject_name
 from services.notifications import enqueue_notification
 from services.privileged_supabase import privileged_client
 
@@ -22,11 +23,12 @@ def matches_tutor(tutor: dict[str, Any], tuition: dict[str, Any]) -> bool:
     """Use approved tutor data and public request criteria only."""
     if tutor.get("verification_status") != "verified" or tutor.get("is_public") is not True:
         return False
-    if _normalized(tuition.get("status")) != "available":
+    if _normalized(tuition.get("status")) != "available" or tuition.get("recruitment_paused_at") or tuition.get("needs_spec_review"):
         return False
-    subjects = {_normalized(s) for s in tutor.get("approved_subjects") or []}
-    wanted = {_normalized(tuition.get("subject"))}
-    wanted.update(_normalized(s) for s in tuition.get("additional_subjects") or [])
+    if tutor.get("account_id") and str(tutor["account_id"]) == str(tuition.get("user_id") or ""):
+        return False
+    subjects = {_normalized(normalize_subject_name(str(s))) for s in tutor.get("approved_subjects") or [] if str(s).strip()}
+    wanted = {_normalized(normalize_subject_name(str(s))) for s in [tuition.get("subject"), *(tuition.get("additional_subjects") or [])] if s and str(s).strip()}
     if not subjects.intersection(wanted) or tuition.get("grade") not in (tutor.get("approved_grade_levels") or []):
         return False
     mode = tuition.get("learning_mode")
@@ -34,8 +36,8 @@ def matches_tutor(tutor: dict[str, Any], tuition: dict[str, Any]) -> bool:
     if mode not in formats:
         return False
     if mode == "in_person":
-        district = _normalized(tuition.get("district"))
-        if not district or district not in {_normalized(a) for a in tutor.get("teaching_areas") or []}:
+        district = _normalized(normalize_area_name(str(tuition.get("district") or "")))
+        if not district or district not in {_normalized(normalize_area_name(str(a))) for a in tutor.get("teaching_areas") or [] if str(a).strip()}:
             return False
     return True
 
@@ -43,7 +45,7 @@ def matches_tutor(tutor: dict[str, Any], tuition: dict[str, Any]) -> bool:
 async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> int:
     """Scan the full verified pool; one outbox key per tutor and published request."""
     request_id = str(tuition.get("id") or "")
-    if not request_id or tuition.get("status") != "available":
+    if not request_id or tuition.get("status") != "available" or tuition.get("recruitment_paused_at") or tuition.get("needs_spec_review"):
         return 0
     queued = 0
     offset = 0
@@ -87,6 +89,8 @@ async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> i
                     recipient_id=account_id,
                     recipient_email=email,
                     template_key="class_match_alert",
+                    deliver_now=False,
+                    db_client=client,
                 )
                 if result is not None:
                     queued += 1
