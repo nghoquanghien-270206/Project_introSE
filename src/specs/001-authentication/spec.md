@@ -17,13 +17,13 @@ A visitor accesses the platform's public landing page (`/`) to understand TutorB
 
 **Why this priority**: Essential top-of-funnel entry point for visitor orientation and conversion. Directly funnels visitors into authentication and onboarding without dead ends or information loss.
 
-**Independent Test**: Can be tested independently by browsing the homepage as a guest, verifying the 4 trust commitments and featured tutor cards, clicking the Hero action buttons ("Đăng yêu cầu học" and "Trở thành gia sư"), and confirming proper sign-in interception with return path preservation.
+**Independent Test**: Can be tested independently by browsing the homepage as a guest, verifying the Hero section, integrated quick-search bar (routing filters to `/tutors`), and 2-tab live marketplace previews (`Gia sư tiêu biểu` and `Lớp học đang tuyển`), clicking the Hero action buttons ("Đăng yêu cầu học" and "Trở thành gia sư"), and confirming proper sign-in interception with return path preservation.
 
 **Acceptance Scenarios**:
 
-1. **Given** a guest visitor on `/`, **When** the page loads, **Then** the system renders the 3-cluster sticky header (Logo, Public Nav, and single "Đăng nhập" button), the Hero section with two balanced CTA buttons, the 4 Trust Commitments in a responsive grid, and curated featured tutor cards with uniform `#214aa5` accent borders.
+1. **Given** a guest visitor on `/`, **When** the page loads, **Then** the system renders the 3-cluster sticky header (Logo, Public Nav, and single "Đăng nhập" button), the Hero section with two balanced CTA buttons and integrated quick-search bar (Subject, Grade Level, Area, Format), and the 2-tab live marketplace previews (`Gia sư tiêu biểu` and `Lớp học đang tuyển`) backed by real public APIs, with uniform `#214aa5` top accent borders on verified tutor cards and zero demo fixtures, fake ratings, or tutor pricing.
 2. **Given** a guest visitor, **When** they click "Đăng nhập" on the header, **Then** the system preserves the current destination and navigates directly to the Sign In page.
-3. **Given** a guest visitor, **When** they click "Đăng yêu cầu học" or "Trở thành gia sư" on the Hero section (or a protected request/application action in the marketplace preview), **Then** the system presents the `SignInRequired` modal dialog over the current page, trapping focus and offering "Đăng nhập" (with relative `next` return path), "Tạo tài khoản", and "Quay lại" (restoring focus).
+3. **Given** a guest visitor, **When** they click "Đăng yêu cầu học" or "Trở thành gia sư" on the Hero section, **Then** the system presents the `SignInRequired` modal dialog over the current page, trapping focus and offering "Đăng nhập" (with relative `next` return path `/requests/new` or `/tutor/profile`), "Tạo tài khoản", and "Quay lại" (restoring focus), while clicking verified tutor or open-class cards navigates directly to `/tutors/[profile_id]` or `/classes/[id]`.
 4. **Given** an authenticated user on `/`, **When** the page loads, **Then** the header renders the dual-role switcher `[ Người học | Gia sư ]` and the Account dropdown menu with avatar and personal settings link.
 
 ---
@@ -51,7 +51,7 @@ A visitor creates a new account using an email address, password, and password c
 
 ### User Story 2 - User Authentication via Email/Password or Google OAuth & Sign Out (Priority: P1)
 
-Returning users authenticate into the application using their registered email and password, or via Google OAuth. A first-time user may also sign up instantly via Google OAuth. Once authenticated, the system establishes a secure session, restores the user's previously authorized active mode, and directs them to their mode-specific home view. Signed-in users can end their session at any time via Sign Out.
+Returning users (Learners, Verified Tutors, and Administrators) authenticate into the application using their registered email and password, or via Google OAuth. A first-time user may also sign up instantly via Google OAuth. Once authenticated, the system establishes a secure session, restores the user's previously authorized active mode, and directs them to their authorized destination (the home view `/` for Learners/Tutors, or the dedicated Admin Portal `/admin` for Administrators with `is_admin = true` when no explicit `next` path is supplied). Signed-in users (including Administrators) can end their session at any time via Sign Out.
 
 **Why this priority**: Core authentication pathway required for returning visitors to access protected personal and learning data, and provides convenient one-click Google OAuth access.
 
@@ -66,6 +66,7 @@ Returning users authenticate into the application using their registered email a
 5. **Given** a visitor selecting "Continue with Google" for the first time, **When** Google authentication succeeds, **Then** the user identity is established, the account has exactly one profile in `Learner Mode` (`is_parent = true`, `is_tutor = false`, `is_admin = false`), an authenticated session is started granting application access, and the user is directed to the signed-in home page.
 6. **Given** an authenticated user, **When** the user selects "Sign Out", **Then** the system invalidates the current session, clears all local authentication state/tokens, and redirects to the public landing page with a signed-out confirmation.
 7. **Given** an authenticated user whose session has expired, **When** the user attempts an action or reopens a protected page, **Then** the system prompts the user to sign in again without crashing or exposing stale data.
+8. **Given** an Administrator account (`is_admin = true`), **When** the Administrator signs in with email and password without an explicit `next` return destination (or visits `/sign-in` or `/register` while already authenticated without `next`), **Then** the system routes directly to the Admin Portal (`/admin`), displays Admin navigation in the Header without the Learner/Tutor mode switcher, and blocks unauthenticated or non-admin access to `/admin/*` by redirecting to `/` (`307`).
 
 ---
 
@@ -163,6 +164,7 @@ An account owner who has forgotten their password can request a password recover
 - **FR-014**: The system MUST protect against user enumeration by returning generic confirmation messages for existing-email registration attempts and password recovery requests.
 - **FR-015**: The system MUST allow authenticated users to terminate their active session (Sign Out), invalidating session credentials and clearing local authentication state.
 - **FR-016**: The system MUST expose only public tutor identities (account ID and display name of verified tutors) to marketplace queries, strictly withholding personal contact phone numbers and emails from unauthorized users.
+- **FR-017**: The system MUST route authenticated Administrators (`is_admin = true`) directly to the Admin Portal (`/admin`) upon email/password sign-in (and upon visiting `/sign-in` or `/register` while already signed in) when no explicit `next` destination is provided, display Admin area navigation without the Learner/Tutor mode switcher, and enforce server-side middleware and client-side guards blocking unauthenticated or non-admin access to `/admin/*`.
 
 ---
 
@@ -192,9 +194,9 @@ An account owner who has forgotten their password can request a password recover
 
 ## Assumptions
 
-### Shared UI alignment, 20 November 2026
+### Shared UI alignment, 20 November 2026 (PA4 UI Polish Sync, 4 December 2026)
 
-Authentication screens and the prototype follow the [shared UI/UX standards](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). The shared header uses Guest, Learner, and Tutor navigation. Guest identity controls show one **Đăng nhập** action. Signed-in controls show **Người học / Gia sư** and **Tài khoản**. Protected guest actions open the **Yêu cầu đăng nhập** dialog with sign-in, registration and return choices. Authentication preserves a validated local return destination and rechecks permission before returning. Account settings provide view/edit states, avatar crop/zoom and confirmation before discarding edits. Typography uses local Bridge Sans Regular/Bold and shared tokens.
+Authentication screens and the prototype follow the [shared UI/UX standards](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). The shared header uses Guest, Learner, Tutor, and Admin navigation (Administrators omit the dual-role switcher, receive **Quản trị** in the account menu, and are routed directly to `/admin` upon email/password sign-in without an explicit `next` path, with `/admin/*` guarded against non-admin access). Guest identity controls show one **Đăng nhập** action. Signed-in controls show **Người học / Gia sư** and **Tài khoản**. Protected guest actions open the **Yêu cầu đăng nhập** dialog with sign-in, registration and return choices. Authentication preserves a validated local return destination and rechecks permission before returning. Password fields across `/sign-in`, `/register`, and `/reset-password` use the shared accessible `PasswordInput` visibility toggle (`Eye`/`EyeOff`, suppressing Edge native reveal icons), and `/sign-in` and `/register` use a stacked two-tier OAuth section (`Hoặc` divider + full-width **Tiếp tục với Google** button + centered account-switch link) with **Quên mật khẩu?** placed directly beneath the password field on `/sign-in`. The public landing page (`/`) renders the live-data 2-tab `HomeMarketplace` (Hero + quick-search bar + `Gia sư tiêu biểu` / `Lớp học đang tuyển` tabs backed by real public APIs, without static demo cards or a 4-card Trust Bar). Account settings provide view/edit states, avatar crop/zoom (PNG/JPEG up to 10 MB) and confirmation before discarding edits. Typography uses local Bridge Sans Regular/Bold and shared tokens.
 
 - **Target Audience & Connectivity**: Users access TutorBridge through standard modern web browsers on desktop or mobile devices with internet access capable of receiving emails.
 - **Email Service Availability**: The platform utilizes an email delivery service capable of delivering OTP verification codes and password reset links to valid destination inboxes.

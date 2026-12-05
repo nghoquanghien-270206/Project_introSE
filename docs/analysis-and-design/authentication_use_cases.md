@@ -1,3 +1,4 @@
+<!-- File: authentication_use_cases.md (Canonical Use-Case Specification for Subsystem 1: Public Landing, Authentication & Account Management; filename retained from PA3 baseline for cross-reference continuity) -->
 # Public Landing Portal, Authentication and Account Use Cases
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
@@ -12,8 +13,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - One shared root layout owns the Header, outer content container and Footer. The sticky Header uses three groups, with the logo on the left, permitted area navigation in the center and identity controls on the right. Its baseline height is 76 px on desktop and 64 px in compact navigation. Containers include their 24 px desktop/tablet or 16 px mobile gutters within a maximum width of 1,200 px. Standard forms have a maximum width of 720 px.
 - The compact menu applies below 1,024 px and whenever desktop controls no longer fit. It exposes the same permitted actions, supports Escape, closes after navigation and restores focus when dismissed. Active links use their actual destination and `aria-current="page"`.
-- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in users see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger. Selected modes use `aria-pressed="true"`. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations.
-- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Each route independently checks its permissions.
+- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in Learners and Tutors see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger (selected modes use `aria-pressed="true"`). Administrators omit the dual-role switcher and see **Quản trị viên** and **Quản trị** (`/admin`) in the account menu instead of tutor onboarding links. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations for non-admin accounts.
+- Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Administrators see **Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**. Each route independently checks its permissions.
 - All page text and controls use the locally packaged **Bridge Sans** family, with its license and actual 400/700 weights. Shared tokens are `--paper: #fbf4e8`, `--surface: #ffffff`, `--ink: #1d2943`, `--muted: #46526a`, `--accent: #214aa5`, `--warning: #805400`, `--error: #8a242b`, `--line: #d4dbe8` and `--soft: #edf0f8`. The linked guidelines define the remaining semantic colors, radii and shadows. Required labels, statuses and step labels remain at least 14 px.
 - Customer-facing mode names are **Người học** and **Gia sư**. Technical values `learner` and `tutor` retain their meaning in API and database contracts. Forms use **Lưu**, **Hủy**, **Quay lại** and contextual submitting labels such as **Đang lưu…**. Show a recorded success only after confirmation and keep errors or follow-up instructions visible. Dates use `DD/MM/YYYY`, times use 24-hour `HH:mm`, and decision-relevant timestamps indicate UTC+7.
 - During session resolution, preserve identity-control space and withhold private content. Session expiry or an account change clears private drafts, selected files, temporary preview URLs and stale account state. Ignore late responses from a previous account.
@@ -36,8 +37,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 | --- | --- | --- | --- |
 | HOME-01 | Public Landing & Role-Based Entry | Visitor | Platform discovery, dual Hero CTAs, and authentication gateway |
 | AUTH-01 | Register | Visitor | Account creation and email OTP verification |
-| AUTH-02 | Sign in | Returning user, first-time Google user | Password and Google OAuth sign-in |
-| AUTH-03 | Sign out | Signed-in user | Session termination and cleanup |
+| AUTH-02 | Sign in | Returning user (Learner, Verified Tutor, Administrator), first-time Google user | Password and Google OAuth sign-in; Admin redirect to `/admin` |
+| AUTH-03 | Sign out | Signed-in user (Learner, Verified Tutor, Administrator) | Session termination and cleanup |
 | AUTH-04 | Recover password | Account owner with a password | Email-based password recovery and reset link |
 | AUTH-05 | Switch active mode | Verified tutor | Learner and Tutor modes on one account |
 | AUTH-06 | Manage account details | Signed-in user | Personal information, contact details and avatar |
@@ -48,7 +49,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Actors:** Visitor (Guest), authenticated Learner or Tutor.
 
-**Description:** The Public Landing Page (`/`) serves as the introductory gateway and central orientation hub for TutorBridge. It showcases the core value propositions, displays the 4 trust commitments, presents featured verified tutors and open classes, and acts as the entry point into either the Learner or Tutor journey. Interacting with role actions either guides visitors into explicit authentication or triggers contextual sign-in protection.
+**Description:** The Public Landing Page (`/`) serves as the introductory gateway and central orientation hub for TutorBridge. It presents the core value proposition with balanced Learner and Tutor CTAs, an integrated quick-search bar, and 2-tab live marketplace previews of verified tutors and open classes backed by real public APIs. Interacting with role actions either guides visitors into explicit authentication or triggers contextual sign-in protection.
 
 **Preconditions:** The user navigates to the platform root URL (`/`).
 
@@ -56,14 +57,10 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 1. The visitor views the Public Landing Page within the shared 1,200 px container. The sticky Header displays the brand logo on the left, public area navigation in the center (**Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**), and a single primary **Đăng nhập** button on the far right.
 2. The visitor reviews the Hero Section presenting two balanced, role-specific action buttons:
-   - Primary Blue: **Trở thành gia sư** (Tutor recruitment action).
-   - Secondary White: **Đăng yêu cầu học** (Learner action).
-3. The visitor reviews the 4 Trust Commitments (Trust Bar) rendered in a responsive CSS Grid:
-   - Identity (CCCD) and Student Card / Academic & Professional Credential Verification for all applicant groups (school and university students, teachers, working professionals, and other qualified applicants).
-   - 30-Day Tuition Insurance (fair compensation based on delivered lessons).
-   - 1 tài khoản, linh hoạt 2 vai trò (seamless dual-role switching between Learner and Tutor on a single account).
-   - Smart AI Assistant (24/7 unbiased tutor discovery and approved-profile CV image generation).
-4. The visitor browses curated Featured Tutors (without tutor pricing or price filtering, aligned with Vision §5.1.2–§5.1.3) and recent open classes (showing per-session tuition), with uniform brand accent borders (`border-t-4 border-t-[#214aa5]`).
+   - Primary Blue: **Đăng yêu cầu học** (Learner action → `/requests/new`).
+   - Secondary White: **Trở thành gia sư** (Tutor onboarding action → `/tutor/profile`).
+3. Inside the Hero stage, the visitor can select quick-search filters (**Môn học**, **Cấp học**, **Khu vực**, **Hình thức**) and submit **Tìm kiếm** to jump directly into the filtered verified tutor directory (`/tutors?subject=...&grade=...&area=...&format=...`).
+4. Below the Hero, the visitor switches between two live marketplace preview tabs (**Gia sư tiêu biểu** and **Lớp học đang tuyển**) backed directly by `/api/tutors` and `/api/classes` (with independent loading, empty, and retry states, no static demo fallback, no fake ratings, and no tutor pricing or price filtering per Vision §5.1.2–§5.1.3). Verified tutor cards use uniform brand top accent borders (`border-t-4 border-t-[#214aa5]`), display an honest **Đã xác minh** pill, and link directly to `/tutors/[profile_id]`; open-class cards display per-session tuition (preserving legacy hourly units where applicable), four-week estimates, and link directly to `/classes/[id]`.
 5. To sign in directly, the visitor selects the **Đăng nhập** action on the sticky Header. The system retains the current location and navigates to `/sign-in` (AUTH-02).
 6. Upon successful authentication, the user is returned to the Landing Page. The Header automatically transitions to the authenticated state:
    - The far-right guest button is replaced with the dual-mode switcher **[ Người học | Gia sư ]** (for eligible tutors) and the **Tài khoản** dropdown menu displaying the user's name, avatar, and navigation links.
@@ -72,12 +69,12 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - **2a · Visitor clicks "Trở thành gia sư" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal (Section 9), preserving `next=/tutor/profile`. The user may choose **Đăng nhập** (AUTH-02), **Tạo tài khoản** (AUTH-01), or **Quay lại** (closing the modal and restoring focus).
 - **2b · Visitor clicks "Đăng yêu cầu học" on Hero.** The system intercepts the protected action using the shared `SignInRequired` modal, preserving the tuition request destination (`next=/requests/new`). The user authenticates and resumes request creation without duplicate entry.
-- **4a · Visitor interacts with Featured Tutor or open-class cards.** Featured Tutor cards link directly to verified public tutor discovery (`/tutors`) without an in-app trial booking action or tutor pricing; selecting a protected action on the class-board preview (such as applying to an open class) intercepts with the `SignInRequired` modal and preserves the validated local destination.
+- **4a · Visitor interacts with Featured Tutor or open-class cards.** Verified tutor cards link directly to `/tutors/[profile_id]` without an in-app trial booking action or tutor pricing; open-class cards link directly to `/classes/[id]`, where any protected application action enforces authentication and Verified Tutor Mode authorization.
 - **6a · User selects "Đăng xuất" from Account Menu.** The system executes AUTH-03, clears the session, and re-renders the Landing Page in the public guest state.
 
 **Postconditions:** The user understands the platform offerings and initiates an authenticated session or protected role action with a preserved return path.
 
-![Public landing page with balanced Hero CTAs and 4 Trust Commitments](../images/authentication/home.png)
+![PA3 baseline landing prototype reference; PA4 production landing replaces the 4-card Trust Bar with the integrated quick-search bar and 2-tab live marketplace previews](../images/authentication/home.png)
 
 ## AUTH-01 · Register
 
@@ -110,7 +107,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Postconditions:** On success, the user is signed in as a Learner. On failure, the protected application remains inaccessible.
 
-**Special requirements:** Verify ownership of the email before granting access. Enforce code expiry and resend limits (60-second cooldown timer). Preserve the safe return destination through email verification without storing a password in its URL. Show step and error labels at least 14 px and prevent duplicate submissions. Form inputs are validated on blur and submit via Zod schema (`registerSchema`). Passwords require at least 8 characters with matching confirmation.
+**Special requirements:** Verify ownership of the email before granting access. Enforce code expiry and resend limits (60-second cooldown timer). Preserve the safe return destination through email verification without storing a password in its URL. Show step and error labels at least 14 px and prevent duplicate submissions. Form inputs are validated on blur and submit via Zod schema (`registerSchema`). Passwords require at least 8 characters with matching confirmation, and both password inputs provide an accessible show/hide visibility toggle (`PasswordInput`) with consistent cross-browser behavior. The Google OAuth option sits in a stacked two-tier section below the submit action (`Hoặc` divider → full-width **Tiếp tục với Google** → centered sign-in link).
 
 ![Registration form and validation, steps 1 and 2a](../images/authentication/register.png)
 ![Email verification and code errors, steps 2 to 4](../images/authentication/verify.png)
@@ -120,7 +117,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-**Actors:** Returning user or first-time Google user, Google as an external identity provider.
+**Actors:** Returning user (Learner, Verified Tutor, or Administrator), first-time Google user, Google as an external identity provider.
 
 **Description:** Start a session with email and password or a Google account.
 
@@ -130,7 +127,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 1. The user selects the single **Đăng nhập** action in the shared Header or the contextual sign-in-required dialog, or opens the route directly. The sign-in page retains an allowed return destination where provided. The user enters email and password.
 2. The system submits and checks credentials and email verification.
-3. The system starts a session, restores an authorized mode and opens the permitted return destination or home page (see HOME-01). The Header updates its area navigation and identity controls after session resolution.
+3. The system starts a session, restores an authorized mode and opens the permitted return destination or the account's authorized default destination (home page `/` for Learners/Tutors, see HOME-01; or Admin Portal `/admin` for Administrators per branch 3c). The Header updates its area navigation and identity controls after session resolution.
 
 ### Alternative flows
 
@@ -142,11 +139,12 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - **1c · Google cancelled or failed.** Return to Sign In with feedback and allow another attempt.
 - **1d · Existing account needs confirmation.** Direct the user to verify ownership through an existing sign-in method before connecting identities. The identity-linking policy is a QH-03 design decision.
 - **3a · Previously active Tutor Mode is no longer allowed.** Continue in Learner Mode and display the current mode.
-- **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination. Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
+- **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination (`/` for Learners/Tutors or `/admin` for Administrators). Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
+- **3c · Authenticated administrator (`«extend»` Redirect to Admin Portal).** When an account with `is_admin = true` signs in with email and password without an explicit `next` return path (or opens `/sign-in` or `/register` while already authenticated without `next`), the system routes directly to the dedicated Admin Portal (`/admin`). The Header renders Admin area navigation (**Xác minh gia sư**, **Giao dịch**, **Tranh chấp và hoàn phí**), omits the Learner/Tutor mode switcher, and provides **Quản trị** (`/admin`) in the account menu. Unauthenticated or non-admin requests to `/admin` or `/admin/*` are redirected to `/` (`307`) by middleware and withheld client-side.
 
 **Postconditions:** On success, an authenticated session exists for one account. Failed attempts leave the visitor signed out.
 
-**Special requirements:** Never request a Google password in TutorBridge. Keep password fields out of logs and feedback.
+**Special requirements:** Never request a Google password in TutorBridge. Keep password fields out of logs and feedback. The password field provides an accessible show/hide visibility toggle (`PasswordInput`, suppressing browser-native duplicate reveal controls) with the **Quên mật khẩu?** link placed directly beneath it, and the Google OAuth option sits in a stacked two-tier section below the submit button (`Hoặc` divider → full-width **Tiếp tục với Google** → centered registration link).
 
 ![Sign-in options and invalid credentials, steps 1 and 2a](../images/authentication/sign_in.png)
 ![Google handoff, cancellation and account confirmation, branches 1b to 1d](../images/authentication/google.png)
@@ -156,7 +154,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-**Actors:** Signed-in user.
+**Actors:** Signed-in user (Learner, Verified Tutor, or Administrator).
 
 **Description:** End the current session and return to the public application.
 
@@ -207,7 +205,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Postconditions:** On success the new password can be used at Sign In. On failure no password change is confirmed.
 
-**Special requirements:** Reset links are single-use and expire. Public responses do not disclose whether a particular account exists.
+**Special requirements:** Reset links are single-use and expire. Public responses do not disclose whether a particular account exists. Both **Mật khẩu mới** and **Xác nhận mật khẩu mới** provide the shared accessible show/hide visibility toggle (`PasswordInput`) with consistent cross-browser behavior.
 
 ![Recovery request, generic confirmation and failed request, steps 1 to 2](../images/authentication/recovery.png)
 ![New password form, validation and expired link, steps 3 to 5](../images/authentication/reset.png)
@@ -263,26 +261,27 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - **2a · User selects Hủy with unsaved changes.** Open **Bỏ thay đổi chưa lưu?** with **Tiếp tục chỉnh sửa** and **Bỏ thay đổi**. Keep editing preserves the draft. Discard restores the saved values and releases temporary file previews.
 - **2b · Crop or replacement selection cancelled.** Keep the last valid draft avatar and safe form values. Closing a crop does not save the profile.
-- **3a · Invalid value or avatar file.** Show a field-specific error and keep safe input. Retain the approved prototype's PNG/JPEG limit of 2 MB; reject unsupported, oversized or unreadable images before applying a crop.
+- **3a · Invalid value or avatar file.** Show a field-specific error and keep safe input. Enforce the PNG/JPEG upload limit of 10 MB (matching Supabase `avatars` bucket policy); reject unsupported, oversized or unreadable images before applying a crop.
 - **3b · Storage or save request fails.** Keep the previous saved values and let the user retry.
 - **3c · Session expired.** Withhold private information, clear session-scoped drafts and previews, and offer the shared sign-in-required interaction before editing resumes (see session expired evidence in AUTH-03).
 
 **Postconditions:** On success only the user's own profile changes. Previously saved values remain intact after cancellation or failure.
 
-**Special requirements:** Protect private contact details. Keep the sign-in email read-only in this personal-details flow. Show an avatar fallback for missing or failed images. Crop dialogs use the shared overlay and support keyboard zoom/move controls alongside dragging. Validate fields on blur and submit, retain safe values after validation errors and use a linked error summary for long forms. Avatar uploads accept PNG and JPEG up to 2 MB, offering client-side cropping before saving. When a response is lost after saving, check the recorded account state before offering another save. Format displayed dates and times according to the shared rules.
+**Special requirements:** Protect private contact details. Keep the sign-in email read-only in this personal-details flow. Show an avatar fallback for missing or failed images. Crop dialogs use the shared overlay and support keyboard zoom/move controls alongside dragging. Validate fields on blur and submit, retain safe values after validation errors and use a linked error summary for long forms. Avatar uploads accept PNG and JPEG up to 10 MB, offering client-side cropping before saving. When a response is lost after saving, check the recorded account state before offering another save. Format displayed dates and times according to the shared rules.
 
 ![Account settings and edit form, steps 1 to 2](../images/authentication/account.png)
 ![Avatar crop with zoom and keyboard-adjustable position controls, step 2](../images/authentication/avatar_crop.png)
 ![Invalid input, unsaved changes and failed save, branches 2a through 3b](../images/authentication/account_errors.png)
 ![Account after save, step 4](../images/authentication/account_saved.png)
 
-## Review before PA3 packaging
+## Review before PA4 packaging
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-- Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with PR #30 Shared UI/UX Guidelines.
+- Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with the Shared UI/UX Guidelines.
+- Synced `HOME-01`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, and `AUTH-06` with PA4 production behavior and `use_case_model.md`: live-data 2-tab `HomeMarketplace` (no Trust Bar, no demo fixtures, no fake ratings, no tutor pricing), `Administrator` actor and `/admin` redirect/guard on `AUTH-02`/`AUTH-03`, shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, and 10 MB avatar upload limit.
 - Removed all mock/demo privilege escalation code to enforce true role-based access control.
-- Confirmed module destinations with teammate owners: `/bookings`, `/requests`, `/messages`, `/tutor/profile`, `/verification-status`.
+- Confirmed module destinations with teammate owners: `/admin`, `/applications`, `/bookings`, `/requests`, `/classes`, `/tutors`, `/tutors/schedule`, `/messages`, `/transactions`, `/tutor/profile`, `/verification-status`.
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.
 - Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with bundled Bridge Sans typography and design tokens.
-- Validated TypeScript types (`npx tsc --noEmit`) and production build (`npm run build`) passing with zero errors.
+- Validated TypeScript types (`npx tsc --noEmit`), Vitest suites (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and production build (`npm run build`) passing with zero errors.

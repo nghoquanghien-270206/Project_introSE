@@ -8,7 +8,7 @@
 
 ## Summary
 
-The 20 November shared UI alignment follows the official [UI/UX contract](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). Migrate the existing Auth header and reusable dialogs, incorporate the Public Landing Portal (Trang chủ) with balanced dual-action Hero and 4 Trust Commitments, keep a single navigation configuration, load the bundled Bridge Sans faces, and validate local authentication return targets. Regenerate the prototype evidence after the corresponding Use Cases are aligned. Browser verification covers guest and authenticated headers, restricted Tutor actions, dialog focus, account editing, landing page hero interaction, and the declared responsive breakpoints.
+The 20 November shared UI alignment (updated through the 4 December PA4 UI sync) follows the official [UI/UX contract](../../../docs/analysis-and-design/shared-ui-ux-guidelines.md). Migrate the existing Auth header and reusable dialogs, deliver the Public Landing Portal (Trang chủ) via `HomeMarketplace.tsx` with a balanced dual-action Hero, integrated quick-search bar, and 2-tab live verified-tutor / open-class previews, standardize password visibility controls (`PasswordInput`) and stacked Google OAuth layout on Auth screens, keep a single navigation configuration, load the bundled Bridge Sans faces, and validate local authentication return targets. Browser verification covers guest and authenticated headers, restricted Tutor actions, dialog focus, account editing, landing page hero/search/tab interaction, and the declared responsive breakpoints.
 
 This plan establishes the core **data and identity foundation (QH-03)** for the TutorBridge platform using Supabase Auth (PostgreSQL/GoTrue), Python FastAPI, and Next.js 15:
 - **Supabase PostgreSQL & Auth**: Owns credentials, user identities, email verification (Email OTP), and password recovery. A database trigger (`on_auth_user_created`) immediately provisions a single profile row in `public.profiles` for every new `auth.users` record, defaulting to `Learner Mode`. Existing development accounts are backfilled idempotently.
@@ -23,10 +23,10 @@ This plan establishes the core **data and identity foundation (QH-03)** for the 
 - **Language/Version**: Python 3.12+ (Backend API), TypeScript 5+ / Node.js 20+ (Frontend Next.js 15), PostgreSQL 15+ (Supabase Database).
 - **Primary Dependencies**:
   - Backend: `fastapi` (>= 0.115.0), `pydantic` (>= 2.9.0), `httpx` (>= 0.27.0), `python-dotenv` (>= 1.0.1).
-  - Frontend: `next` (15.x), `react` (19.x), `tailwindcss`, `shadcn/ui`, `@supabase/ssr` (QH-04/QH-05).
+  - Frontend: `next` (15.x), `react` (19.x), `tailwindcss`, `lucide-react`, shared CSS tokens (`globals.css`, `components/ui/`), `react-hook-form`, `zod`, `@supabase/ssr` (QH-04/QH-05).
   - Database: Supabase PostgreSQL, Supabase GoTrue Auth service.
-- **Storage**: PostgreSQL relational tables (`auth.users`, `public.profiles`), Security Barrier Views (`public.public_tutor_identities`), and Supabase Object Storage (avatar images).
-- **Testing**: `unittest` with `httpx.MockTransport` for backend dependency contract isolation (`backend/test_auth.py`). Manual two-account verification on development Supabase instance.
+- **Storage**: PostgreSQL relational tables (`auth.users`, `public.profiles`), Security Barrier Views (`public.public_tutor_identities`), and Supabase Object Storage (avatar images, `avatars` bucket, up to 10 MB PNG/JPEG).
+- **Testing**: `unittest` with `httpx.MockTransport` for backend dependency contract isolation (`src/backend/tests/test_auth.py`), Vitest + React Testing Library for frontend UI components (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and live two-account verification on the development Supabase instance.
 - **Target Platform**: Containerized Linux server (FastAPI REST service), Vercel / Node runtime (Next.js 15 frontend), Supabase Managed Cloud.
 - **Project Type**: Decoupled multi-tier web application (Next.js 15 frontend + FastAPI REST backend + Supabase PostgreSQL).
 - **Constraints**:
@@ -44,9 +44,9 @@ This plan establishes the core **data and identity foundation (QH-03)** for the 
 | Principle | Requirement | Plan Alignment & Mitigation | Status |
 | :--- | :--- | :--- | :---: |
 | **Principle I: Decoupled Multi-Tier Architecture** | Strict logical separation: Next.js presentation, FastAPI business logic/auth validation, Supabase database. Frontend MUST NOT execute direct DB mutations or hold service-role keys. | FastAPI orchestrates identity validation via `CurrentAccount`. Frontend calls FastAPI endpoints or uses publishable keys under RLS. Database migrations are managed centrally in `supabase/migrations/`. | **PASS** |
-| **Principle II: Role-Based Access Control & Dual-Role Context** | Exactly 3 roles (Learners, Tutors, Admins). Dual-role switching within a single account. Unverified tutor applicants isolated from tutor marketplace. | `active_role` is enforced via database constraint `profiles_authorized_role`. Accounts default to `Learner Mode`. Selecting `Tutor Mode` requires `is_tutor = true`. Revocation sets `is_tutor = false` and `active_role = 'learner'` atomically. | **PASS** |
-| **Principle III: Credential, PII & Secrets Protection** | Contact privacy enforced until matching conditions met. Zero secrets in version control. Verified email authentication via Google OAuth or automated Email OTP. | Contact phone and email are omitted from `public_tutor_identities`. Only display name and account ID exposed for verified tutors. `.env.example` templates committed; secrets excluded via `.gitignore`. Token verification gates access on `email_confirmed_at`. | **PASS** |
-| **Principle VII: Test-Driven Verification & DoD** | Automated testing, attribution metadata (`Author | Reviewer | Editor`), and Definition of Done conformance. | Complete unit test suite in `backend/test_auth.py`. Two-account manual test plan in `quickstart.md`. Formal metadata present in all design artifacts. | **PASS** |
+| **Principle II: Role-Based Access Control & Dual-Role Context** | Five RBAC states (Guest, Learner, Unverified Tutor Applicant, Verified Tutor, Admin) plus `suspended` tutor enforcement. Dual-role switching within a single account. Unverified tutor applicants isolated from tutor marketplace. | `active_role` is enforced via database constraint `profiles_authorized_role`. Accounts default to `Learner Mode`. Selecting `Tutor Mode` requires `is_tutor = true`. Revocation or suspension sets `is_tutor = false` and `active_role = 'learner'` atomically. | **PASS** |
+| **Principle III: Credential, PII & Secrets Protection** | Contact privacy enforced until matching conditions met. Zero secrets in version control. Verified email authentication via Google OAuth or automated Email OTP. | Contact phone and email are omitted from `public_tutor_identities`. Only `id`, `display_name`, and `avatar_url` are exposed for verified tutors. `.env.example` templates committed; secrets excluded via `.gitignore`. Token verification gates access on `email_confirmed_at`. | **PASS** |
+| **Principle VII: Test-Driven Verification & DoD** | Automated testing, attribution metadata (`Author | Reviewer | Editor`), and Definition of Done conformance. | Complete unit test suites in `src/backend/tests/test_auth.py`, `PasswordInput.test.tsx`, and `HomePage.test.tsx`. Two-account verification plan in `quickstart.md`. Formal metadata present in all design artifacts. | **PASS** |
 
 ---
 
@@ -72,15 +72,16 @@ src/specs/001-authentication/
 ```text
 src/
 ├── backend/
-│   ├── .env.example     # Environment template
-│   ├── auth.py          # FastAPI dependencies: CurrentAccount, Authenticated, CurrentUser
-│   ├── main.py          # FastAPI application & GET /api/auth/me route
-│   ├── requirements.txt # Python package dependencies
-│   ├── test_auth.py     # Unit test suite verifying token validation & profile loading
-│   └── README.md        # Backend development setup & module contract documentation
-├── frontend/            # (QH-04 / QH-05 Scope)
+│   ├── .env.example             # Environment template
+│   ├── dependencies/auth.py     # FastAPI dependencies: CurrentAccount, Authenticated, CurrentUser
+│   ├── routers/auth.py          # Auth & account routes (GET /api/auth/me, profile & role mutations)
+│   ├── main.py                  # FastAPI application entrypoint
+│   ├── requirements.txt         # Python package dependencies
+│   ├── tests/test_auth.py       # Unit test suite verifying token validation, profile mutations & CORS
+│   └── README.md                # Backend development setup & module contract documentation
+├── frontend/                    # (QH-04 / QH-05 Scope)
 │   ├── .env.example
-│   └── src/             # Next.js 15 pages, components, and session hooks
+│   └── src/                     # Next.js 15 pages, HomeMarketplace, PasswordInput, AuthContext, middleware.ts
 └── supabase/
     └── migrations/
         ├── README.md    # Migration guidelines and table ownership
@@ -151,13 +152,13 @@ src/
   4. Queries Supabase PostgREST `/rest/v1/profiles?id=eq.<user_id>` using the user's Bearer token.
   5. Enforces 1:1 match (409 if profile missing, 503 if ID mismatched).
   6. Returns `CurrentUser` model (and `AuthContext` for `Authenticated` dependency).
-- **Downstream Module Usage**: All other modules (Tutor Profiles, Tuition Requests, Trial Bookings) import `CurrentAccount` and `Authenticated` (providing `access_token` for user-scoped Supabase client queries) from `backend.auth` to obtain the verified `account_id` and active role context, referencing `public.profiles(id)` as a foreign key.
+- **Downstream Module Usage**: All other modules (Tutor Profiles, Tuition Requests, Class Managing / Payments & 30-Day Insurance) import `CurrentAccount` and `Authenticated` (providing `access_token` for user-scoped Supabase client queries) from `dependencies.auth` to obtain the verified `account_id` and active role context, referencing `public.profiles(id)` as a foreign key.
 
 ### 5. Supabase Development Configuration & Testing Strategy
 - **Testing Tiers & Evidence Tracking**:
-  - **Tier 1 (Local Mock API)**: Automated contract unit tests in `src/backend/test_auth.py` executed via Python 3.12 (`MockTransport`). **Status: 4/4 tests PASSED (0.384s)**.
+  - **Tier 1 (Local Mock API)**: Automated contract unit tests in `src/backend/tests/test_auth.py` executed via Python 3.12 (`MockTransport`). **Status: 12/12 tests PASSED** (expanded in PA4 from the 4/4 baseline to cover profile mutations, `avatar_url` validation, and CORS hardening).
   - **Tier 2 (Local / Embedded PostgreSQL)**: Migration schema replay on local PostgreSQL / Supabase CLI (`supabase db reset --local`). **Status: PASSED**. Confirms SQL DDL syntax, trigger compilation, check constraints, and RLS policies on embedded DB.
-  - **Tier 3 (Remote Cloud Dev)**: Dry-run check (`supabase db push --dry-run`), formal migration application, and two-account manual verification on Supabase dev project. **Status: PENDING** (requires explicit approval before applying).
+  - **Tier 3 (Remote Cloud Dev)**: Dry-run check (`supabase db push --dry-run`), Auth migration application, and live two-account verification on `tutorbridge-pa3-dev`. **Status: COMPLETED** (T008–T018 verified; formal live browser/cloud acceptance report `T007`/`T028` tracked in `tasks.md`).
 - **Configuration Checklist**:
   - Enable Email provider in Supabase Auth and configure template "Confirm signup" with `{{ .Token }}` for email OTP.
   - Configure Google OAuth credentials independently (runs in parallel, does not block Email OTP or RLS verification).
@@ -170,9 +171,8 @@ src/
   - Verify admin approval (`is_tutor = true`) and revocation (`is_tutor = false, active_role = 'learner'`) using separate administrative credentials.
   - Verify one-time and expired token rejection (SC-007) for both OTP and password reset links.
 - **Existing Draft Reconciliation**:
-  - The migration draft `src/supabase/migrations/20261116090000_create_account_profiles.sql` is ratified as the canonical migration.
-  - The backend implementations `src/backend/auth.py`, `src/backend/main.py`, and `src/backend/test_auth.py` are verified and tested.
-  - No redundant migrations or duplicate backend files will be created.
+  - The migration `src/supabase/migrations/20261116090000_create_account_profiles.sql` is ratified as the canonical Auth foundation migration (extended by shared PA4 migrations tracked in `src/supabase/migrations/README.md`).
+  - The backend implementations `src/backend/dependencies/auth.py`, `src/backend/routers/auth.py`, `src/backend/main.py`, and `src/backend/tests/test_auth.py` are verified and tested.
   - No redundant migrations or duplicate backend files will be created.
 
 ---

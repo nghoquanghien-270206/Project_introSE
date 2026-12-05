@@ -1,9 +1,9 @@
 # Data Model & Migration Design: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Branch**: `feat/managament-insurance-implement`<br>
+**Branch**: `feat/management-insurance-implement`<br>
 **Date**: 2026-11-29<br>
-**Author**: Spec Kit Draft | **Reviewer**: Pending Review | **Editor**: Spec Kit Draft
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 
 ---
 
@@ -38,8 +38,8 @@ erDiagram
 
 | Table / Object | Key Columns & Constraints | Deployed X2 Access Matrix |
 | :--- | :--- | :--- |
-| `public.class_engagements` | `id`, composite FKs `(tuition_request_id, learner_id) -> tuition_requests(id, user_id)` & `(selected_application_id, tuition_request_id, tutor_id) -> class_applications(id, request_id, tutor_id)`, `selected_at`, `payment_plan` (`prepaid`/`postpaid`), `commission_rate` (`0 < r <= 1`), `tuition_amount_vnd`, `tuition_unit` (`hour`/`session`), `sessions_per_week`, `session_duration_minutes`, `monthly_tuition_vnd`, `fee_due_vnd`, `status` (`selected`/`awaiting_payment`/`trial_pending`/`awaiting_postpaid_fee`/`assigned`/`cancelled`/`disputed`), `contact_released_at`, `assigned_at`, `official_start_date`, `UNIQUE(selected_application_id) WHERE status <> 'cancelled'` | `SELECT`: participant (`learner_id` / `tutor_id`) or Admin. Writes: `service_role` / `SECURITY DEFINER` RPC only. |
-| `public.schedule_reports` | `engagement_id`, `reported_by`, `report_kind` (`weekly_schedule`/`first_trial`/`weekly_and_first_trial`), `weekly_weekdays text[]`, `weekly_slots jsonb` (optional), `first_trial_start_at`, `first_trial_end_at` (`>` start), `reported_at`, `due_at`, `status` (`submitted`/`superseded`) | `SELECT`: participant or Admin. `INSERT`: verified Tutor in `Tutor Mode` (`is_tutor = true AND active_role = 'tutor'`) for own non-cancelled engagement. |
+| `public.class_engagements` | `id`, composite FKs `(tuition_request_id, learner_id) -> tuition_requests(id, user_id)` & `(selected_application_id, tuition_request_id, tutor_id) -> class_applications(id, request_id, tutor_id)`, `selected_at`, `payment_plan` (`prepaid`/`postpaid`), `commission_rate` (`0 < r <= 1`), `tuition_amount_vnd`, `tuition_unit` (`session` for new PA4 requests; `hour` retained for legacy rows), `sessions_per_week`, `session_duration_minutes`, `monthly_tuition_vnd`, `fee_due_vnd`, `status` (`selected`/`awaiting_payment`/`trial_pending`/`awaiting_postpaid_fee`/`assigned`/`cancelled`/`disputed`), `contact_released_at`, `assigned_at`, `official_start_date`, `UNIQUE(selected_application_id) WHERE status <> 'cancelled'` | `SELECT`: participant (`learner_id` / `tutor_id`) or Admin. Writes: `service_role` / `SECURITY DEFINER` RPC only. |
+| `public.schedule_reports` | `engagement_id`, `reported_by`, `report_kind` (`weekly_schedule`/`first_trial`/`weekly_and_first_trial`), `weekly_weekdays text[]`, `weekly_slots jsonb` (required in the API for flexible classes; unused for fixed classes), `first_trial_start_at`, `first_trial_end_at` (`>` start), `reported_at`, `due_at`, `status` (`submitted`/`superseded`) | `SELECT`: participant or Admin. `INSERT`: verified Tutor in `Tutor Mode` (`is_tutor = true AND active_role = 'tutor'`) for own non-cancelled engagement. |
 | `public.payment_obligations` | `engagement_id`, `kind` (`prepaid_fee`/`postpaid_deposit`/`postpaid_fee`), `amount_due_vnd`, `plan_snapshot jsonb`, `open_due_at`, `status` (`pending`/`open`/`paid`/`expired`/`exception`/`cancelled`), `UNIQUE(engagement_id, kind) WHERE status NOT IN ('expired', 'cancelled')` | `SELECT`: verified Tutor in `Tutor Mode` only (`X2-DB-05`) or Admin. Learners denied (`0` rows). Writes: `service_role` / RPC. |
 | `public.payment_sessions` | `obligation_id`, `qr_created_at`, `payment_due_at` (`> qr_created_at`), `reference UNIQUE`, `amount_vnd`, `status` (`open`/`expired`/`paid`/`uncertain`), `UNIQUE(id, obligation_id)` | Same as `payment_obligations` (Tutor in `Tutor Mode` or Admin). |
 | `public.payment_ledger` | `obligation_id`, `session_id` (composite FK `(session_id, obligation_id)`), `provider_transaction_id UNIQUE`, `bank_completed_at`, `reconciled_at`, `amount_received_vnd`, `status` (`received`/`matched`/`exception`/`reversed`), `exception_reason` (`underpaid`/`overpaid`/`wrong_reference`/`late`/`duplicate`/`unknown`), `UNIQUE(obligation_id) WHERE status = 'matched'` | Immutable ledger. `SELECT`: Tutor in `Tutor Mode` or Admin. Writes: `service_role` webhook/reconciliation only. |
@@ -56,13 +56,13 @@ erDiagram
 
 ---
 
-## 2. Planned Additive Migration 8 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`)
+## 2. Implemented Additive Migration 10 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`)
 
 All adjustments remain strictly additive and never disable existing protection triggers for normal client roles (`anon`, `authenticated`).
 
 ### 2.1. Schema Extensions (`19-A1`, `17a-A6`, `18-A6/A10`, `22-A3`, `22-A5`, `FR-013`, `FR-018`, `FR-019`)
 
-1. **`public.insurance_claims` Pre-Start Support & Fixed Unequal Hours (`FR-008`, `FR-019`)**:
+1. **`public.insurance_claims` Pre-Start Support & Legacy Hourly Compatibility (`FR-008`, `FR-019`)**:
    - Add `claim_kind text not null default 'in_coverage' check (claim_kind in ('in_coverage', 'pre_start'))`.
    - Add `start_date_source text not null default 'tutor_declared' check (start_date_source in ('tutor_declared', 'trial_report', 'admin_verified', 'none'))`.
    - `ALTER COLUMN official_start_date DROP NOT NULL` and `ALTER COLUMN coverage_end_at DROP NOT NULL`.
@@ -87,7 +87,7 @@ All adjustments remain strictly additive and never disable existing protection t
      ```
    - Add `UNIQUE (engagement_id)` (guarantees at most one insurance claim per engagement per `19-A4` / `FR-022`).
    - Grant Admin User-JWT `UPDATE (status, official_start_date, coverage_end_at, sessions_taught, calculated_refund_vnd, start_date_source, updated_at)` guarded by trigger blocking edits once an `arbitration_decisions` row exists for `ticket_id`.
-   - **Fixed unequal session duration rule (`FR-008`)**: When `tuition_requests.schedule_type = 'fixed'` and `session_minutes IS NULL`, `ensure_engagement_for_application` stores the exact `slot_durations_minutes integer[]` in `payment_obligations.plan_snapshot` and populates `class_engagements.session_duration_minutes` (`NOT NULL`) with rounded average `round(sum(slot_minutes) / sessions_per_week)`. Both `UC-18` monthly tuition (`price_per_hour * total_scheduled_hours_per_week * 4`) and baseline `tuition_per_session_vnd` (`monthly_tuition_vnd / (sessions_per_week * 4)` rounded to exact integer VND before final `1,000 VND` claim rounding, with Admin able to apply exact taught-slot tuition sum on `UC-22` verification per `insurance-specifications.md`) remain deterministic.
+   - **PA4 fee basis and legacy rows (`FR-008`)**: New requests use `session` pricing with one uniform `session_duration_minutes`; fixed slots with unequal durations are rejected by Migration 13. The four-week estimate is `tuition_per_session_vnd * sessions_per_week * 4`. The `hour` enum and historical slot snapshots remain in the database for legacy records created before this rule; the backend retains their calculation path for compatibility, not as a new PA4 input option. Existing claims on such records require source-data verification before payout.
 
 2. **`public.schedule_reports` Single Active Report (`17a-A6`, `FR-006`)**:
    - Add `CREATE UNIQUE INDEX schedule_reports_one_submitted_per_engagement ON public.schedule_reports (engagement_id) WHERE status = 'submitted';` so duplicate Tutor schedule submissions are blocked at PostgreSQL level as well as FastAPI (`409 Conflict`).

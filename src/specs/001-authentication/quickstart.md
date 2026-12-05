@@ -2,7 +2,7 @@
 
 **Feature**: `001-authentication` | **Scope**: QH-03 Verification  
 **Author**: Nguyễn Hồ Quang Hiển | **Reviewer**: Ức Nguyễn Anh Võ | **Editor**: Nguyễn Hồ Quang Hiển  
-**References**: `src/backend/test_auth.py`, `src/supabase/migrations/20261116090000_create_account_profiles.sql`, `src/specs/001-authentication/spec.md`
+**References**: `src/backend/tests/test_auth.py`, `src/supabase/migrations/20261116090000_create_account_profiles.sql`, `src/specs/001-authentication/spec.md`
 
 ---
 
@@ -10,9 +10,9 @@
 
 | Tier | Environment & Tooling | Scope Verified | Status | Evidence |
 | :--- | :--- | :--- | :---: | :--- |
-| **Tier 1: Local Mock API** | Python 3.12, `httpx.MockTransport`, `unittest` (`test_auth.py`) | Bearer token parsing, email verification gate, 1:1 profile resolution, fail-closed error handling. | **PASSED** | 4/4 tests passed (0.384s). No live network or database required. |
-| **Tier 2: Local / Embedded DB** | Local / Embedded PostgreSQL, Supabase CLI (`supabase db reset --local`) | SQL DDL syntax, `profiles` schema, trigger `on_auth_user_created`, `profiles_authorized_role` check constraint, column grants, and RLS policies. | **PASSED** | Draft migration `20261116090000_create_account_profiles.sql` validated on embedded PostgreSQL. |
-| **Tier 3: Remote Cloud Dev** | Remote Supabase Dev project, `supabase db push --dry-run`, live 2 accounts | Migration history diff, live Email OTP delivery, cross-account RLS isolation, anti-self-promotion, and mode switching. | **PENDING** | Chờ lệnh phê duyệt chính thức trước khi dry-run và áp dụng lên remote Supabase dev. |
+| **Tier 1: Local Mock API** | Python 3.12, `httpx.MockTransport`, `unittest` (`src/backend/tests/test_auth.py`) | Bearer token parsing, email verification gate, 1:1 profile resolution, profile/role mutations, CORS hardening, fail-closed error handling. | **PASSED** | 12/12 tests passed (expanded in PA4 from the initial 4/4 baseline). No live network or database required. |
+| **Tier 2: Local / Embedded DB** | Local / Embedded PostgreSQL, Supabase CLI (`supabase db reset --local`) | SQL DDL syntax, `profiles` schema, trigger `on_auth_user_created`, `profiles_authorized_role` check constraint, column grants, and RLS policies. | **PASSED** | Migration `20261116090000_create_account_profiles.sql` validated on embedded PostgreSQL. |
+| **Tier 3: Remote Cloud Dev** | Remote Supabase Dev project (`tutorbridge-pa3-dev`), `supabase db push --dry-run`, live 2 accounts | Migration history diff, live Email OTP delivery, cross-account RLS isolation, anti-self-promotion, and mode switching. | **COMPLETED** | Verified across T008–T018 on `tutorbridge-pa3-dev` (formal live browser/cloud acceptance for T007/T028 tracked in `tasks.md`). |
 
 ---
 
@@ -29,7 +29,7 @@
 - **Environment Configuration**: Copy `.env.example` to `.env` in `src/backend`:
   ```dotenv
   SUPABASE_URL=https://<your-project>.supabase.co
-  SUPABASE_ANON_KEY=<your-anon-or-publishable-key>
+  SUPABASE_PUBLISHABLE_KEY=<your-publishable-or-legacy-anon-key>
   FRONTEND_ORIGIN=http://localhost:3000
   ```
 
@@ -43,31 +43,39 @@ The backend contract includes mock-transport unit tests that verify token valida
 Using `uv`:
 ```powershell
 cd D:\1-Project_introSE\src
-uv run --python 3.12 --with-requirements backend\requirements.txt python -m unittest discover -s backend -p "test_*.py"
+uv run --python 3.12 --with-requirements backend\requirements.txt python -m unittest discover -s backend\tests -p "test_auth.py" -v
 ```
 
 Or using an active virtual environment with Python 3.12:
 ```powershell
 cd D:\1-Project_introSE\src\backend
-python -m unittest test_auth.py
+python -m unittest discover -s tests -p "test_auth.py" -v
 ```
 
-### Test Results:
+### Test Results (PA4 Verified Run — Expanded from 4/4 PA3 Baseline):
 ```text
-....
+............
 ----------------------------------------------------------------------
-Ran 4 tests in 0.103s
+Ran 12 tests in 0.378s
 
 OK
 ```
 
-#### Test Matrix:
+#### Test Matrix (`src/backend/tests/test_auth.py` — 12/12 PASS):
 | Test Method | Scenario Verified | Expected Result |
 | :--- | :--- | :--- |
-| `test_current_profile_and_no_token_in_output` | Valid bearer token for confirmed email | Status 200, matching profile JSON, `Cache-Control: private, no-store`, no token in body. |
-| `test_missing_invalid_and_unconfirmed_sessions` | Missing token, invalid token, or `email_confirmed_at = null` | Status 401 Unauthorized across all unverified variants. |
+| `test_current_profile_and_no_token_in_output` | Valid bearer token for confirmed email on `GET /api/auth/me` | Status 200, matching profile JSON (with `email`), `Cache-Control: private, no-store`, no token in body. |
+| `test_missing_invalid_and_unconfirmed_sessions` | Missing token, invalid/expired token, or `email_confirmed_at = null` | Status 401 Unauthorized across all unverified variants. |
 | `test_missing_profile` | Valid auth user but profile row missing | Status 409 Conflict. |
 | `test_mismatched_provider_profile_fails_closed` | Profile ID differs from authenticated token ID | Status 503 Service Unavailable (fails closed). |
+| `test_update_active_role_rejected_when_not_tutor` | `PATCH /api/account/role` requesting `active_role = "tutor"` while `is_tutor = false` | Status 403 Forbidden; `active_role` remains `"learner"`. |
+| `test_update_active_role_allowed_when_tutor` | `PATCH /api/account/role` requesting `active_role = "tutor"` while `is_tutor = true` | Status 200 OK; `active_role` updated to `"tutor"`. |
+| `test_update_profile_fields` | `PATCH /api/account/profile` with valid `display_name`, `contact_phone`, and HTTPS `avatar_url` | Status 200 OK with persisted profile fields returned. |
+| `test_update_profile_400_returns_safe_message_without_leaking_db_text` | Upstream 400 database constraint failure on `PATCH /api/account/profile` | Status 400 with sanitized `"Invalid profile update data."` and no leaked DB constraint name. |
+| `test_update_profile_rejects_unsafe_avatar_url_schemes_and_maps_401_403` | Unsafe `avatar_url` schemes (`javascript:`, `data:`, `http://`) and upstream 403/401 responses | Status 422 for unsafe URL schemes; upstream 403 and 401 mapped accurately. |
+| `test_parse_allowed_origins_supports_multiple_comma_separated_origins` | Default, blank, and comma-separated `FRONTEND_ORIGIN` values with trailing slashes/duplicates | Deduplicated, normalized origin list with trailing slashes stripped. |
+| `test_parse_allowed_origins_rejects_wildcard_and_malformed_origins` | Wildcard (`*`, subdomain wildcards), missing/non-HTTP schemes, paths, queries, or credentials | Raises `ValueError` (fails fast on unsafe CORS configuration). |
+| `test_cors_preflight_allows_configured_origin_and_rejects_unknown_origin` | `OPTIONS /api/account/profile` preflight from configured origin vs unknown external origin | Status 200 with allow-origin & allow-credentials headers for configured origin; Status 400 with no allow-origin header for unknown origin. |
 
 ---
 
@@ -85,10 +93,10 @@ supabase db reset --local
 
 ---
 
-## 5. Tier 3: Two-Account Verification Plan for Supabase Development (Pending)
+## 5. Tier 3: Two-Account Verification on Supabase Development (Completed — T008–T018)
 
-> [!IMPORTANT]
-> **Execution Gate**: This verification plan is executed on the development Supabase project **only after** `supabase db push --dry-run` passes and migration application is officially approved. **Do not run migration during this planning turn.**
+> [!NOTE]
+> **Execution Status (Completed for T008–T018; T007 & T028 Remain Pending)**: Remote dry-run (`T008`), Auth foundation migration `20261116090000_create_account_profiles.sql` (`T009`), and Scenarios 1–9 below (`T010`–`T018`) were executed and verified on the development Supabase project (`tutorbridge-pa3-dev`). Formal live cloud acceptance for Google OAuth (`T007`) and formal live browser/cloud end-to-end session acceptance (`T028`) remain **Pending** in [tasks.md](tasks.md).
 
 ### Test Accounts Setup
 - **Account A (Learner)**: `learner.test@tutorbridge.vn` (password-based user)
@@ -171,7 +179,7 @@ supabase db reset --local
 #### Scenario 7: Public Tutor Directory Privacy (US4)
 1. As an unauthenticated client (`anon` key), query `GET /rest/v1/public_tutor_identities`.
 2. **Verification**:
-   - Response contains Account B (`id` and `display_name`).
+   - Response contains Account B (`id`, `display_name`, and `avatar_url` following Migration `20261123180000`).
    - Account A is omitted (not a verified tutor).
    - Account B's contact phone number and email are not exposed.
 
