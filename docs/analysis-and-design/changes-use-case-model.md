@@ -54,14 +54,14 @@
 
 The reviewed rule retains selected-Tutor payment requests and reserve assignment notices from PA3. Earlier proposed reserve emails at selection, expiry and reopening are removed: prepaid reserves are emailed only after verified full prepaid fee settlement; postpaid reserves only after verified full 35% fee settlement, never during the trial.
 
-The detailed Tuition email handoff contract is deferred to a separate specification update; it is not included in this PR. Spec Kit files are outside this revision. After review, synchronize the [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), [Insurance specification](insurance-specifications.md) and X5 implementation with their responsible owners. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; it does not certify completed SMTP delivery, deployment or live acceptance.
+The detailed Tuition email and audit-logging contract is tracked in [Tuition specification](tuition_request_search_specifications.md); module owners synchronize the [Tutor specification](tutor-profile-academic-verification-and-schedule-specifications.md), [Insurance specification](insurance-specifications.md) and shared notification contracts within their respective specifications. This log records requirement/model differences from the submitted PA3 baseline to the revised PA4 model; it does not certify completed SMTP delivery, deployment or live acceptance.
 
 ## 4. Retained Rules and Submission Scope
 
 - PA3 already defines email/password sign-in, registration Email OTP, reset links, Admin routing, eligible dual-role switching, read-only calendar viewing, direct schedule coordination, fixed/flexible requests, selection distinct from assignment, reserve retention, dated fee plans, the separate deposit, and the 24-hour/15-minute payment windows. These are retained unless a specific refinement is identified above.
 - The comparison covers the submitted PA3 model and the revised PA4 model, including actor descriptions, inventory, overview, four subsystem diagrams and coverage. Module-specification links explain the PA4 requirements; they do not replace the archived PA3 model as the Before source.
 - These entries do not certify implementation, provider activation, deployment, live acceptance or video completion.
-- During PA4 packaging, consolidate this PA3-to-PA4 revision record into the submission Changes document alongside the reviewed Use-Case Model. This revision updates the Use-Case Model, this consolidated change log only. The shared Changes log, Vision, project plan, Constitution, the Tuition specification, Spec Kit files, other owners' specifications, archived submissions and runtime remain unchanged.
+- During PA4 packaging, consolidate this PA3-to-PA4 revision record into the submission `Changes.md` document alongside the reviewed Use-Case Model. Archived PA3 files under `Submission/PA3-Group10_WINRAR/` remain unchanged.
 
 
 ## 5. PA4 Specification-Gap Checklist Follow-up
@@ -82,7 +82,6 @@ This section records the subsequent PA4 checklist reconciliation, separately fro
 
 - Reserve mail is sent only on verified assignment: full prepaid fee, or full 35% postpaid fee after the trial. Selection, deposit, trial teaching, expiry and reopening produce no reserve email. The selected Tutor still receives the payment request and relevant expiry notice.
 - UC-09.2 covers both Admin suspension and reinstatement, permission/current-state checks, audit metadata, UC-08 status and email after either saved decision, aligned with the Tutor specification. Delivery failure does not reverse moderation.
-- Section 3.2 links the Insurance specification. The single change log retains submitted PA3 as its comparison baseline; UC-10 pricing removal is traced to the Tutor specification. Actor hierarchy changes in §2.2 are included in the comparison scope.
 
 ### 5.2. Admin Candidate Selection Transfer (UC-16)
 

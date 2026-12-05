@@ -1,7 +1,7 @@
 # TutorBridge Vision Document Changes
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
-This document summarizes all changes in the PA4 [Vision Document](vision_document.md) compared with the PA3 Vision Document baseline.
+This document summarizes all changes in the PA4 [Vision Document](vision_document.md) compared with the [PA3 Vision Document baseline](../../Submission/PA3-Group10_WINRAR/vision_document/vision_document.md).
 
 ## 1. Staging deployment and frontend UI stack
 
