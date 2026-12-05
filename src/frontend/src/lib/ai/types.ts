@@ -184,6 +184,8 @@ const HIDDEN_ROUTE_PREFIXES = [
   "/admin",
   "/tutor",
   "/tutors/schedule",
+  "/tutors/register",
+  "/verification-status",
   "/applications",
   "/transactions",
 ] as const;

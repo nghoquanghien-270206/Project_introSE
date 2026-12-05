@@ -124,6 +124,9 @@ test("shouldHideAssistantWidget hides loading, admin, tutor mode, and workspace 
     { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutor/profile" },
     { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/schedule" },
     { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/schedule/123" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/register" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/tutors/register/step-2" },
+    { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/verification-status" },
     { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/applications" },
     { isLoading: false, isAdmin: false, mode: "learner" as const, pathname: "/transactions" },
   ];

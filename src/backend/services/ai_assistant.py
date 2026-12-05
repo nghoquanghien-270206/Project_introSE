@@ -14,7 +14,6 @@ from uuid import uuid4
 import httpx
 from pydantic import ValidationError
 
-from dependencies.auth import AuthContext
 from schemas.ai_assistant import (
     AssistantChatRequest,
     AssistantChatResponse,
@@ -429,11 +428,9 @@ async def handle_assistant_chat(
     payload: AssistantChatRequest,
     *,
     supabase: httpx.AsyncClient | None,
-    auth: AuthContext | None = None,
     client_ip: str = "unknown",
     gemini_client: httpx.AsyncClient | None = None,
 ) -> AssistantChatResponse:
-    del auth  # UC-24 runs public Zone A tools only; caller auth does not expand assistant data scope.
     trace_id = uuid4().hex[:12]
     base_criteria = _normalize_context(payload.context)
 

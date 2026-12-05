@@ -35,7 +35,9 @@ async def assistant_chat(
     response.headers["Cache-Control"] = "private, no-store"
     supabase = getattr(request.app.state, "supabase", None)
     gemini_client = getattr(request.app.state, "gemini_client", None)
-    client_ip = request.client.host if request.client else "unknown"
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    first_forwarded = forwarded_for.split(",")[0].strip() if forwarded_for else ""
+    client_ip = first_forwarded or (request.client.host if request.client else "unknown")
     try:
         return await handle_assistant_chat(
             payload,

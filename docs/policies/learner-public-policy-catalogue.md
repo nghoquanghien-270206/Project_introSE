@@ -40,7 +40,7 @@ Người học (phụ huynh và học sinh) sử dụng nền tảng TutorBridge
 
 - TutorBridge không có bảng giá học phí cố định; mức học phí do người học đề xuất theo buổi khi đăng yêu cầu (với thời lượng thống nhất cho các buổi trong cùng một yêu cầu) và thỏa thuận trực tiếp với gia sư tùy môn học, khối lớp và trình độ gia sư.
 - Học phí tháng dự kiến 4 tuần làm cơ sở tính phí kết nối cho gia sư được tính theo công thức mỗi buổi: học phí mỗi buổi × số buổi mỗi tuần × 4.
-- Việc bạn chọn một ứng viên từ danh sách chỉ mới đưa hồ sơ sang trạng thái Đã chọn, chưa phải nhận lớp chính thức. Với phương án trả sau có cọc, khoản cọc 100.000 VND chỉ mở khóa thông tin liên hệ để dạy buổi đầu tiên (chưa ghi nhận nhận lớp chính thức và các ứng viên dự bị vẫn giữ trạng thái chờ). Lớp chỉ chuyển sang trạng thái nhận lớp chính thức và đóng hàng đợi ứng viên sau khi quản trị viên xác minh gia sư đã đóng đủ toàn bộ phí kết nối đúng hạn. Nền tảng không tạo trình đặt lịch học thử tự động trong ứng dụng; hai bên tự trao đổi lịch sau khi mở khóa liên hệ.
+- Việc bạn chọn một ứng viên từ danh sách chỉ mới đưa hồ sơ sang trạng thái Đã chọn, chưa phải nhận lớp chính thức. Với phương án trả sau có cọc, khoản cọc 100.000 VND chỉ mở khóa thông tin liên hệ để dạy buổi đầu tiên (chưa ghi nhận nhận lớp chính thức và các ứng viên dự bị vẫn giữ trạng thái chờ). Lớp chỉ chuyển sang trạng thái nhận lớp chính thức và đóng hàng đợi ứng viên sau khi hệ thống đối soát và xác minh gia sư đã đóng đủ toàn bộ phí kết nối đúng hạn. Nền tảng không tạo trình đặt lịch học thử tự động trong ứng dụng; hai bên tự trao đổi lịch sau khi mở khóa liên hệ.
 <!-- policy:end -->
 
 ---
@@ -100,10 +100,10 @@ keywords: bao hiem, 30 ngay, hoan phi, hoan tien, cong thuc, dung lop som, khieu
 <!-- policy:body -->
 Chính sách bảo hiểm lớp học 30 ngày bảo vệ quyền lợi khi lớp đủ điều kiện phải dừng sớm trong tháng đầu tiên:
 
-- Thời hạn bảo hiểm: Có hiệu lực đến 23:59 ngày thứ 30 theo lịch Việt Nam (UTC+7), tính từ ngày dạy buổi học đầu tiên có tính phí.
+- Thời hạn bảo hiểm: Có hiệu lực đến 23:59 ngày thứ 30 theo lịch Việt Nam (UTC+7), tính từ ngày dạy buổi học đầu tiên có tính phí; yêu cầu bảo hiểm cần được gửi trong chính thời hạn 30 ngày này.
 - Công thức tham chiếu phần phí chưa sử dụng: Số tiền hoàn = Phí đã đóng − (Tỷ lệ phí × Số buổi đã dạy × Học phí mỗi buổi).
 - Trường hợp lớp đã nhận chính thức nhưng bị hủy trước khi dạy bất kỳ buổi nào: Gia sư có thể gửi yêu cầu hoàn 100% phí môi giới để quản trị viên thẩm định và phân xử.
-- Trợ lý không tự tính toán hoặc phê duyệt số tiền hoàn cho từng lớp học cụ thể; khi cần hoàn phí hoặc xem xét dừng lớp sớm, bạn có thể gửi yêu cầu tại kênh Hỗ trợ (đính kèm minh chứng là tùy chọn đối với các yêu cầu hỗ trợ hoặc bảo hiểm thông thường; riêng yêu cầu hoàn cọc do lỗi phụ huynh cần minh chứng hoặc xác nhận liên hệ phụ huynh từ quản trị viên).
+- Trợ lý không tự tính toán hoặc phê duyệt số tiền hoàn cho từng lớp học cụ thể; khi cần hoàn phí hoặc xem xét dừng lớp sớm, bạn có thể gửi yêu cầu tại kênh Hỗ trợ (đính kèm minh chứng là tùy chọn đối với các yêu cầu hỗ trợ hoặc bảo hiểm thông thường; riêng yêu cầu hoàn cọc do lỗi phụ huynh cần minh chứng hoặc xác nhận liên hệ phụ huynh từ quản trị viên), sau khi thẩm định, khoản hoàn phí hợp lệ sẽ do quản trị viên chuyển khoản thủ công.
 <!-- policy:end -->
 
 ---

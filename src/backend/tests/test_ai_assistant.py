@@ -20,7 +20,9 @@ from main import app  # noqa: E402
 from services.ai_assistant import RATE_LIMITER, TOOL_REGISTRY  # noqa: E402
 from services.ai_guardrails import (  # noqa: E402
     grade_matches_levels,
+    has_hard_area_ambiguity,
     normalize_subject,
+    parse_teaching_area,
     subject_matches_list,
 )
 from services.mcp_assistant_tools import (  # noqa: E402
@@ -864,7 +866,11 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("hoàn tự động", catalogue_text)
         self.assertNotIn("phù hợp nhất", catalogue_text)
         self.assertIn("chuyển khoản hoàn cọc thủ công", catalogue_text)
+        self.assertIn("hệ thống đối soát và xác minh", catalogue_text)
+        self.assertNotIn("quản trị viên xác minh gia sư đã đóng đủ", catalogue_text)
         self.assertIn("từ ngày dạy buổi học đầu tiên có tính phí", catalogue_text)
+        self.assertIn("gửi trong chính thời hạn 30 ngày", catalogue_text)
+        self.assertIn("quản trị viên chuyển khoản thủ công", catalogue_text)
         self.assertIn("hoàn 100% phí môi giới", catalogue_text)
         self.assertIn("tùy chọn", catalogue_text)
 
@@ -931,6 +937,30 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(grade_matches_levels("grade_1", ["Lớp 10", "Lớp 11", "Lớp 12"]))
         self.assertTrue(grade_matches_levels("grade_1", ["Lớp 1"]))
 
+        long_conflict = (
+            "Mình đang muốn tìm một bạn sinh viên có kinh nghiệm dạy kèm môn Toán cho bé lớp 9 tại Quận 5 hoặc Quận 7"
+        )
+        self.assertGreater(len(long_conflict), 80)
+        self.assertTrue(has_hard_area_ambiguity(long_conflict))
+        self.assertEqual(parse_teaching_area(long_conflict, from_user_text=True), (None, False, True))
+
+        long_clear = (
+            "Mình đang muốn tìm gia sư dạy kèm môn Toán cho bé lớp 9 trong học kỳ tới, hiện tại mình muốn bỏ lọc khu vực"
+        )
+        self.assertGreater(len(long_clear), 80)
+        self.assertEqual(parse_teaching_area(long_clear, from_user_text=True), (None, True, False))
+        extracted_long, _, _ = parse_teaching_area("Khu vực " + "A" * 100, from_user_text=False)
+        self.assertIsNotNone(extracted_long)
+        self.assertLessEqual(len(extracted_long or ""), 80)
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            long_conflict_res = await self.client.post(
+                "/api/ai/assistant",
+                json={"message": long_conflict},
+            )
+            self.assertEqual(long_conflict_res.status_code, 200)
+            self.assertEqual(long_conflict_res.json()["status"], "clarify")
+
     async def test_public_endpoint_tolerates_stale_jwt_model_fallback_finish_reason_and_prod_date_lock(self) -> None:
         # Stale/expired JWT on public endpoint still returns 200 and executes zero auth HTTP roundtrips
         with patch.dict(
@@ -954,6 +984,28 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(stop_res.status_code, 502)
             self.assertEqual(stop_res.json()["code"], "AI_BAD_RESPONSE")
+
+        # X-Forwarded-For uses first client IP per bucket so proxy hops don't share limits
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            for _ in range(20):
+                ok = await self.client.post(
+                    "/api/ai/assistant",
+                    headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"},
+                    json={"message": "Xin chào"},
+                )
+                self.assertEqual(ok.status_code, 200)
+            limited = await self.client.post(
+                "/api/ai/assistant",
+                headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.2"},
+                json={"message": "Xin chào"},
+            )
+            self.assertEqual(limited.status_code, 429)
+            other_ip = await self.client.post(
+                "/api/ai/assistant",
+                headers={"X-Forwarded-For": "203.0.113.11, 10.0.0.1"},
+                json={"message": "Xin chào"},
+            )
+            self.assertEqual(other_ip.status_code, 200)
 
         # Production lock ignores client reference_date override (APP_ENV / VERCEL_ENV == production)
         self.gemini_mode = "auto"

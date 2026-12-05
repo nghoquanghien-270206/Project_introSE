@@ -268,7 +268,8 @@ def parse_teaching_area(
     if not raw or not raw.strip():
         return None, False, False
 
-    trimmed = re.sub(r"\s+", " ", raw.strip())[:80]
+    collapsed = re.sub(r"\s+", " ", raw.strip())
+    trimmed = collapsed if from_user_text else collapsed[:80]
     cleaned = strip_accents(trimmed).replace(".", " ")
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
 
@@ -316,7 +317,7 @@ def has_hard_area_ambiguity(raw: str | None) -> bool:
     """Return True only when user text expresses genuine area vagueness or conflicting HCMC districts."""
     if not raw or not raw.strip():
         return False
-    trimmed = re.sub(r"\s+", " ", raw.strip())[:80]
+    trimmed = re.sub(r"\s+", " ", raw.strip())
     cleaned = strip_accents(trimmed).replace(".", " ")
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     if CLEAR_AREA_RE.search(cleaned):
