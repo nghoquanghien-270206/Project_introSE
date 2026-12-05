@@ -531,7 +531,6 @@ async def apply_to_class(
         "note": payload.note.strip(),
         "proposed_rate": payload.proposed_rate,
         "proposed_rate_unit": target_unit,
-        "status": "pending",
     }
 
     try:
