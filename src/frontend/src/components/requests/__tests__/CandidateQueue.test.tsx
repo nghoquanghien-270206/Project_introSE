@@ -6,17 +6,18 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const switchModeMock = vi.fn();
 
 const authState = {
-  user: { id: "learner-1", email: "learner@test.local" },
+  user: { id: "admin-1", email: "admin@test.local" },
   profile: {
-    id: "learner-1",
-    email: "learner@test.local",
-    display_name: "Người học Minh",
+    id: "admin-1",
+    email: "admin@test.local",
+    display_name: "Quản trị viên",
     is_tutor: false,
+    is_admin: true,
     active_role: "learner" as "learner" | "tutor",
   },
   mode: "learner" as "learner" | "tutor",
   isTutor: false,
-  isAdmin: false,
+  isAdmin: true,
   isLoading: false,
   switchMode: switchModeMock,
 };
@@ -131,9 +132,11 @@ describe("T034: CandidateQueueView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authState.mode = "learner";
+    authState.isAdmin = true;
+    authState.profile.is_admin = true;
   });
 
-  test("renders selection Dialog warning on reserve/contact/trial, handles 409 stale conflict reload, and displays in_trial/assigned states honestly", async () => {
+  test("Admin mode renders selection Dialog warning on reserve/contact/trial, handles 409 stale conflict reload, and displays in_trial/assigned states honestly", async () => {
     fetchCandidateQueueMock
       .mockResolvedValueOnce(makeQueue())
       .mockResolvedValueOnce(
@@ -155,7 +158,7 @@ describe("T034: CandidateQueueView", () => {
     );
 
     const user = userEvent.setup();
-    const { container, rerender } = render(<CandidateQueueView requestId="req-1" />);
+    const { container, rerender } = render(<CandidateQueueView requestId="req-1" isAdminMode />);
     expect(container.querySelectorAll("main").length).toBe(0);
 
     await waitFor(() => {
@@ -165,7 +168,7 @@ describe("T034: CandidateQueueView", () => {
     const profileLinks = screen.getAllByRole("link", { name: "Xem hồ sơ công khai" });
     expect(profileLinks[0]).toHaveAttribute(
       "href",
-      "/tutors/tp-a?from=applications&requestId=req-1",
+      "/tutors/tp-a?from=admin-selections&requestId=req-1",
     );
 
     // Click Chọn gia sư -> inspect modal warning text
@@ -199,7 +202,7 @@ describe("T034: CandidateQueueView", () => {
         ],
       }),
     );
-    rerender(<CandidateQueueView requestId="req-trial" />);
+    rerender(<CandidateQueueView requestId="req-trial" isAdminMode />);
     await waitFor(() => {
       expect(screen.getByText("Đang học thử · Giữ ứng viên dự phòng")).toBeInTheDocument();
     });
@@ -218,7 +221,7 @@ describe("T034: CandidateQueueView", () => {
         ],
       }),
     );
-    rerender(<CandidateQueueView requestId="req-2" />);
+    rerender(<CandidateQueueView requestId="req-2" isAdminMode />);
     await waitFor(() => {
       expect(screen.getByText("Đã đóng · Lớp đã giao")).toBeInTheDocument();
     });
@@ -234,7 +237,7 @@ describe("T034: CandidateQueueView", () => {
         selected_application_id: null,
       }),
     );
-    rerender(<CandidateQueueView requestId="req-paused" />);
+    rerender(<CandidateQueueView requestId="req-paused" isAdminMode />);
     await waitFor(() => {
       expect(screen.getByText("Đang tạm dừng tuyển gia sư")).toBeInTheDocument();
     });
@@ -243,5 +246,24 @@ describe("T034: CandidateQueueView", () => {
       "/bookings",
     );
     expect(screen.queryByRole("button", { name: "Chọn gia sư" })).toBeNull();
+  });
+
+  test("Learner mode is strictly read-only and never renders Chọn gia sư controls", async () => {
+    authState.isAdmin = false;
+    authState.profile.is_admin = false;
+    authState.mode = "learner";
+    fetchCandidateQueueMock.mockResolvedValueOnce(makeQueue());
+
+    render(<CandidateQueueView requestId="req-1" />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Gia sư Lan")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Chế độ theo dõi kết quả:/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Chọn gia sư/ })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Xem hồ sơ công khai" })[0]).toHaveAttribute(
+      "href",
+      "/tutors/tp-a?from=applications&requestId=req-1",
+    );
   });
 });

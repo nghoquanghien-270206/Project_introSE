@@ -1,5 +1,7 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type {
+  AdminTuitionQueueItem,
+  AdminTuitionQueueListResponse,
   ApplyClassPayload,
   CandidateQueueResponse,
   CandidateSelectionResult,
@@ -397,6 +399,39 @@ export async function withdrawApplication(
   }
 
   return (await response.json()) as { application_id: string; status: "withdrawn" };
+}
+
+export async function fetchAdminTuitionQueue(
+  status?: TuitionStatus,
+): Promise<AdminTuitionQueueItem[]> {
+  const token = await getAccessTokenOrThrow();
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  const qs = params.toString();
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/api/requests/admin/queue${qs ? `?${qs}` : ""}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        cache: "no-store",
+      },
+    );
+  } catch {
+    throw new TuitionApiError(503, "Không kết nối được tới hàng đợi lớp học của quản trị viên.");
+  }
+
+  if (!response.ok) {
+    throw new TuitionApiError(
+      response.status,
+      await extractDetail(response, "Không tải được danh sách lớp cần chọn gia sư."),
+    );
+  }
+
+  const data = (await response.json()) as AdminTuitionQueueListResponse;
+  return data.items || [];
 }
 
 export async function fetchCandidateQueue(

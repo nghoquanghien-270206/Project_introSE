@@ -319,7 +319,7 @@ function RequestsListBody() {
                       href={`/requests/${item.id}/applications`}
                       className="shared-button"
                     >
-                      Xem {item.application_count} ứng viên
+                      Theo dõi {item.application_count} ứng viên
                     </Link>
                     {(item.status === "available" || item.status === "in_trial") && (
                       <Link

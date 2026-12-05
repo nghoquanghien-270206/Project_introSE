@@ -21,6 +21,12 @@ const SAFE_ID_PATTERN = /^[a-zA-Z0-9-]+$/;
 function resolveBackTarget(sp: Readonly<URLSearchParams>): { href: string; label: string } {
   const from = sp.get("from");
   const requestId = (sp.get("requestId") || "").trim();
+  if (from === "admin-selections" && SAFE_ID_PATTERN.test(requestId)) {
+    return {
+      href: `/admin?view=selections&requestId=${encodeURIComponent(requestId)}`,
+      label: "Quay lại hàng đợi chọn gia sư",
+    };
+  }
   if (from === "applications" && SAFE_ID_PATTERN.test(requestId)) {
     return {
       href: `/requests/${encodeURIComponent(requestId)}/applications`,
