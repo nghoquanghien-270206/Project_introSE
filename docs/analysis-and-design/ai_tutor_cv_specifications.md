@@ -53,4 +53,12 @@ Acceptance: a Verified Tutor in Tutor Mode opens `/tutor/profile`, sees approved
 ## Prototypes and review evidence
 
 - [Tutor CV image generator prototype](prototype-ai-tutor-cv.html) covers UC-25 with approved profile data, three distinct PNG layouts, remaining attempts, backward/forward browsing, repeated download, an unverified Applicant guard, a Learner-mode guard, and service-error state. [Screenshots](../images/ai-tutor-cv/) cover desktop and mobile initial/generated views, all three layouts, previous/next navigation, download, missing/unverified profile, Learner Mode and timeout.
-- Refreshed local-fixture captures of **Xem bản trước** after three successful generations show version 2/3 with the download button available: [desktop PNG](../images/ai-tutor-cv/spec-clarification-previous-desktop.png) and [mobile PNG](../images/ai-tutor-cv/spec-clarification-previous-mobile.png). These captures demonstrate prototype navigation; they do not verify an AI service call or saved production file.
+- Refreshed local-fixture captures of **Xem bản trước** after three successful generations show version 2/3 with the download button available. These captures demonstrate prototype navigation; they do not verify an AI service call or saved production file.
+
+**Desktop**
+
+![Xem bản trước — Desktop](../images/ai-tutor-cv/spec-clarification-previous-desktop.png)
+
+**Mobile**
+
+![Xem bản trước — Mobile](../images/ai-tutor-cv/spec-clarification-previous-mobile.png)

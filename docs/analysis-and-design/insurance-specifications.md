@@ -61,100 +61,89 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 ![Lịch học hàng tuần — danh sách chọn thứ](../images/schedule-report/weekday-picker-detail.png)
 
-<details>
-<summary>Trả sau · lịch linh hoạt · 3 buổi/tuần</summary>
+#### Trả sau · lịch linh hoạt · 3 buổi/tuần
+
 
 ![Trả sau · lịch linh hoạt · 3 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-3-desktop.png)
 
 ![Trả sau · lịch linh hoạt · 3 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-3-mobile.png)
 
-</details>
 
-<details>
-<summary>Trả sau · lịch linh hoạt · 2 buổi/tuần</summary>
+#### Trả sau · lịch linh hoạt · 2 buổi/tuần
+
 
 ![Trả sau · lịch linh hoạt · 2 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-2-desktop.png)
 
 ![Trả sau · lịch linh hoạt · 2 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-2-mobile.png)
 
-</details>
 
-<details>
-<summary>Trả trước · lịch linh hoạt</summary>
+#### Trả trước · lịch linh hoạt
+
 
 ![Trả trước · lịch linh hoạt — desktop](../images/schedule-report/prepaid-flexible-desktop.png)
 
 ![Trả trước · lịch linh hoạt — mobile](../images/schedule-report/prepaid-flexible-mobile.png)
 
-</details>
 
-<details>
-<summary>Trả sau · lịch cố định</summary>
+#### Trả sau · lịch cố định
+
 
 ![Trả sau · lịch cố định — desktop](../images/schedule-report/postpaid-fixed-desktop.png)
 
 ![Trả sau · lịch cố định — mobile](../images/schedule-report/postpaid-fixed-mobile.png)
 
-</details>
 
-<details>
-<summary>Trả trước · lịch cố định · Không áp dụng</summary>
+#### Trả trước · lịch cố định · Không áp dụng
+
 
 ![Trả trước · lịch cố định · Không áp dụng — desktop](../images/schedule-report/prepaid-fixed-desktop.png)
 
 ![Trả trước · lịch cố định · Không áp dụng — mobile](../images/schedule-report/prepaid-fixed-mobile.png)
 
-</details>
 
-<details>
-<summary>Mở chọn thứ cho buổi 1</summary>
+#### Mở chọn thứ cho buổi 1
+
 
 ![Mở chọn thứ cho buổi 1 — desktop](../images/schedule-report/choose-day-1-desktop.png)
 
 ![Mở chọn thứ cho buổi 1 — mobile](../images/schedule-report/choose-day-1-mobile.png)
 
-</details>
 
-<details>
-<summary>Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa</summary>
+#### Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa
+
 
 ![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-2-desktop.png)
 
 ![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-2-mobile.png)
 
-</details>
 
-<details>
-<summary>Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa</summary>
+#### Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa
+
 
 ![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-3-desktop.png)
 
 ![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-3-mobile.png)
 
-</details>
 
-<details>
-<summary>Đã chọn đủ thứ cho 3 buổi</summary>
+#### Đã chọn đủ thứ cho 3 buổi
+
 
 ![Đã chọn đủ thứ cho 3 buổi — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
 
 ![Đã chọn đủ thứ cho 3 buổi — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
 
-</details>
 
-<details>
-<summary>Kiểm tra lịch trước khi gửi</summary>
+#### Kiểm tra lịch trước khi gửi
+
 
 ![Kiểm tra lịch trước khi gửi](../images/schedule-report/review-desktop.png)
 
-</details>
 
-<details>
-<summary>Kết quả ghi nhận lịch · mô phỏng</summary>
+#### Kết quả ghi nhận lịch · mô phỏng
+
 
 ![Kết quả ghi nhận lịch · mô phỏng](../images/schedule-report/submitted-desktop.png)
 
-</details>
 
 ## UC-17b / CONF-03 · Confirm Class Continuation & Settle Fee
 
@@ -391,17 +380,187 @@ For a failed normal deposit return, inspect the existing UC-18 obligation and pa
 
 ### PA4 specification clarification captures
 
-These fresh local-fixture captures show the related screens at desktop (1,440 px) and mobile (390 px) widths. The prototype does not send email, transfer money, suspend a Tutor or execute a UC-09 handoff; those are specification and service behaviors.
+These fresh local-fixture captures show the related screens at desktop (1,440 px) and mobile (390 px) widths. The email screens show message content without sending mail. The UC-09 screen records a local handoff state without suspending a Tutor or creating a production UC-09 case. No real transfer occurs.
 
-| Flow | Desktop | Mobile |
-| --- | --- | --- |
-| UC-16/UC-18 selected match and fee-plan context | [View PNG](../images/insurance/spec-clarification-18-b1-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b1-mobile.png) |
-| UC-17b continuation and full-fee payment opening | [View PNG](../images/insurance/spec-clarification-18-b5-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b5-mobile.png) |
-| UC-17c refusal with mandatory reason | [View PNG](../images/insurance/spec-clarification-18-a7a-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-a7a-mobile.png) |
-| UC-18 completed deposit return | [View PNG](../images/insurance/spec-clarification-18-b9-desktop.png) | [View PNG](../images/insurance/spec-clarification-18-b9-mobile.png) |
-| UC-22 Admin cause/evidence review | [View PNG](../images/insurance/spec-clarification-22-b2-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-b2-mobile.png) |
-| UC-22 Tutor refusal review, potential UC-09 referral | [View PNG](../images/insurance/spec-clarification-22-r1-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-r1-mobile.png) |
-| UC-22 recorded payout result | [View PNG](../images/insurance/spec-clarification-22-b5-desktop.png) | [View PNG](../images/insurance/spec-clarification-22-b5-mobile.png) |
+#### UC-16/UC-18 — Selected match and fee-plan context
+
+[Open this scenario](prototype-insurance.html?case=18-B1)
+
+**Desktop**
+
+![Selected match and fee-plan context — Desktop](../images/insurance/spec-clarification-18-b1-desktop.png)
+
+**Mobile**
+
+![Selected match and fee-plan context — Mobile](../images/insurance/spec-clarification-18-b1-mobile.png)
+
+#### UC-17b — Continuation and full-fee payment opening
+
+[Open this scenario](prototype-insurance.html?case=18-B5)
+
+**Desktop**
+
+![Continuation and full-fee payment opening — Desktop](../images/insurance/spec-clarification-18-b5-desktop.png)
+
+**Mobile**
+
+![Continuation and full-fee payment opening — Mobile](../images/insurance/spec-clarification-18-b5-mobile.png)
+
+#### UC-17c — Refusal with mandatory reason
+
+[Open this scenario](prototype-insurance.html?case=18-A7a)
+
+**Desktop**
+
+![Refusal with mandatory reason — Desktop](../images/insurance/spec-clarification-18-a7a-desktop.png)
+
+**Mobile**
+
+![Refusal with mandatory reason — Mobile](../images/insurance/spec-clarification-18-a7a-mobile.png)
+
+#### UC-18 — Completed deposit return
+
+[Open this scenario](prototype-insurance.html?case=18-B9)
+
+**Desktop**
+
+![Completed deposit return — Desktop](../images/insurance/spec-clarification-18-b9-desktop.png)
+
+**Mobile**
+
+![Completed deposit return — Mobile](../images/insurance/spec-clarification-18-b9-mobile.png)
+
+#### UC-22 — Admin cause/evidence review
+
+[Open this scenario](prototype-insurance.html?case=22-B2)
+
+**Desktop**
+
+![Admin cause/evidence review — Desktop](../images/insurance/spec-clarification-22-b2-desktop.png)
+
+**Mobile**
+
+![Admin cause/evidence review — Mobile](../images/insurance/spec-clarification-22-b2-mobile.png)
+
+#### UC-22 — Tutor refusal review, potential UC-09 referral
+
+[Open this scenario](prototype-insurance.html?case=22-R1)
+
+**Desktop**
+
+![Tutor refusal review — Desktop](../images/insurance/spec-clarification-22-r1-desktop.png)
+
+**Mobile**
+
+![Tutor refusal review — Mobile](../images/insurance/spec-clarification-22-r1-mobile.png)
+
+#### UC-22 — Recorded payout result
+
+[Open this scenario](prototype-insurance.html?case=22-B5)
+
+**Desktop**
+
+![Recorded payout result — Desktop](../images/insurance/spec-clarification-22-b5-desktop.png)
+
+**Mobile**
+
+![Recorded payout result — Mobile](../images/insurance/spec-clarification-22-b5-mobile.png)
+
+#### UC-16/UC-18 — Selected Tutor email
+
+[Open this scenario](prototype-insurance.html?case=18-E1)
+
+**Desktop**
+
+![Selected Tutor email — Desktop](../images/insurance/spec-clarification-18-e1-desktop.png)
+
+**Mobile**
+
+![Selected Tutor email — Mobile](../images/insurance/spec-clarification-18-e1-mobile.png)
+
+#### UC-18 — Deposit receipt email
+
+[Open this scenario](prototype-insurance.html?case=18-E2)
+
+**Desktop**
+
+![Deposit receipt email — Desktop](../images/insurance/spec-clarification-18-e2-desktop.png)
+
+**Mobile**
+
+![Deposit receipt email — Mobile](../images/insurance/spec-clarification-18-e2-mobile.png)
+
+#### UC-18 — Full-fee receipt email
+
+[Open this scenario](prototype-insurance.html?case=18-E4)
+
+**Desktop**
+
+![Full-fee receipt email — Desktop](../images/insurance/spec-clarification-18-e4-desktop.png)
+
+**Mobile**
+
+![Full-fee receipt email — Mobile](../images/insurance/spec-clarification-18-e4-mobile.png)
+
+#### UC-18 — Completed deposit-return email
+
+[Open this scenario](prototype-insurance.html?case=18-E3)
+
+**Desktop**
+
+![Completed deposit-return email — Desktop](../images/insurance/spec-clarification-18-e3-desktop.png)
+
+**Mobile**
+
+![Completed deposit-return email — Mobile](../images/insurance/spec-clarification-18-e3-mobile.png)
+
+#### UC-22 — Approved decision email, before transfer
+
+[Open this scenario](prototype-insurance.html?case=22-E1)
+
+**Desktop**
+
+![Approved decision email — Desktop](../images/insurance/spec-clarification-22-e1-desktop.png)
+
+**Mobile**
+
+![Approved decision email — Mobile](../images/insurance/spec-clarification-22-e1-mobile.png)
+
+#### UC-22 — Rejected decision email
+
+[Open this scenario](prototype-insurance.html?case=22-E3)
+
+**Desktop**
+
+![Rejected decision email — Desktop](../images/insurance/spec-clarification-22-e3-desktop.png)
+
+**Mobile**
+
+![Rejected decision email — Mobile](../images/insurance/spec-clarification-22-e3-mobile.png)
+
+#### UC-22 — Completed refund email
+
+[Open this scenario](prototype-insurance.html?case=22-E2)
+
+**Desktop**
+
+![Completed refund email — Desktop](../images/insurance/spec-clarification-22-e2-desktop.png)
+
+**Mobile**
+
+![Completed refund email — Mobile](../images/insurance/spec-clarification-22-e2-mobile.png)
+
+#### UC-22 → UC-09 — Severe-violation referral review
+
+[Open this scenario](prototype-insurance.html?case=22-A8)
+
+**Desktop**
+
+![Severe-violation referral review — Desktop](../images/insurance/spec-clarification-22-a8-desktop.png)
+
+**Mobile**
+
+![Severe-violation referral review — Mobile](../images/insurance/spec-clarification-22-a8-mobile.png)
 
 Open [prototype-insurance.html](prototype-insurance.html) directly in a browser. Its Tutor entry is **Giao dịch** → transaction detail → **Bảo hiểm lớp học** → request → review → ticket. Admin decisions use **Tranh chấp và hoàn phí**. No server, npm installation or login account is needed for this documentation prototype; keep it beside the existing `shared-ui/` directory so the team's stylesheet and bundled fonts load.
 
@@ -412,19 +571,19 @@ The footer's **Công cụ xem prototype** selector opens each case below. A case
 - Uses the team's existing `shared-ui/shared.css` and local Bridge Sans regular/bold assets unchanged. The supplied standards and all 32 shared reference images were reviewed.
 - Uses the shared role-specific header, navigation, tokens, typography, controls, badges, alerts, dialogs, form widths and responsive behavior. Financial data and actions are withheld for unauthenticated or unauthorized fixtures.
 - Review before submission, attachment validation/preview, safe retry, distinct pending/unknown/failed/refunded states, and separate approval versus payout reconciliation are demonstrated.
-- Captured **107 cases and 214 PNGs** directly from this HTML's original scenario implementation: desktop width 1,440 px and mobile width 390 px. The HTML and affected captures are revised with this specification to align payment opening, session expiry, assignment and evidence handling.
+- The original catalog covers **107 cases and 214 PNGs** at desktop width 1,440 px and mobile width 390 px. Eight additional cases show email content and the UC-09 referral handoff; the affected captures above were refreshed from the revised HTML.
 - Coverage includes every named alternative in UC-18/19/21/22, their basic flows and common access/loading/error states. This is a finite inventory, not every possible combination of user, browser and service timing.
 - Automated checks passed for interaction flows, font loading, missing images, JavaScript errors, horizontal overflow at the captured widths, representative 768/1,024 px layouts and 200% text enlargement of the insurance detail.
 - Production identity, receipt timestamps, ownership, idempotency, durable storage and outbound payments require backend enforcement. This static prototype does not claim those integrations are implemented.
 
 ### How to review the images
 
-Expand a case below for its caption and desktop/mobile PNGs. Both images link to their original full-resolution files. The case code matches the prototype selector; `TX-*` cases cover shared Transactions states. No Booking, chat, rating or AI screens are included here.
+Each case below displays its caption and desktop/mobile PNGs directly. Select an image to open its original full-resolution file. The case code matches the prototype selector; `TX-*` cases cover shared Transactions states. No Booking, chat, rating or AI screens are included here.
 
 ### Transactions — shared entry and access
 
-<details>
-<summary><strong>TX-01 — Danh sách giao dịch</strong></summary>
+#### TX-01 — Danh sách giao dịch
+
 
 **Source:** Shared §4. **Caption:** Danh sách giao dịch.
 
@@ -438,10 +597,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-01 — Danh sách giao dịch — Mobile](../images/insurance/shared-tx-01-mobile.png)](../images/insurance/shared-tx-01-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-02 — Lọc theo loại và trạng thái</strong></summary>
+#### TX-02 — Lọc theo loại và trạng thái
+
 
 **Source:** Shared §3. **Caption:** Lọc theo loại và trạng thái.
 
@@ -455,10 +613,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-02 — Lọc theo loại và trạng thái — Mobile](../images/insurance/shared-tx-02-mobile.png)](../images/insurance/shared-tx-02-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-03 — Không có giao dịch</strong></summary>
+#### TX-03 — Không có giao dịch
+
 
 **Source:** Shared §10. **Caption:** Không có giao dịch.
 
@@ -472,10 +629,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-03 — Không có giao dịch — Mobile](../images/insurance/shared-tx-03-mobile.png)](../images/insurance/shared-tx-03-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-04 — Bộ lọc không có kết quả</strong></summary>
+#### TX-04 — Bộ lọc không có kết quả
+
 
 **Source:** Shared §10. **Caption:** Bộ lọc không có kết quả.
 
@@ -489,10 +645,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-04 — Bộ lọc không có kết quả — Mobile](../images/insurance/shared-tx-04-mobile.png)](../images/insurance/shared-tx-04-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-05 — Đang tải giao dịch</strong></summary>
+#### TX-05 — Đang tải giao dịch
+
 
 **Source:** Shared §10. **Caption:** Đang tải giao dịch.
 
@@ -506,10 +661,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-05 — Đang tải giao dịch — Mobile](../images/insurance/shared-tx-05-mobile.png)](../images/insurance/shared-tx-05-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-06 — Lỗi tải danh sách và thử lại</strong></summary>
+#### TX-06 — Lỗi tải danh sách và thử lại
+
 
 **Source:** Shared §10. **Caption:** Lỗi tải danh sách và thử lại.
 
@@ -523,10 +677,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-06 — Lỗi tải danh sách và thử lại — Mobile](../images/insurance/shared-tx-06-mobile.png)](../images/insurance/shared-tx-06-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-07 — Đang kiểm tra phiên đăng nhập</strong></summary>
+#### TX-07 — Đang kiểm tra phiên đăng nhập
+
 
 **Source:** Shared §3. **Caption:** Đang kiểm tra phiên đăng nhập.
 
@@ -540,10 +693,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-07 — Đang kiểm tra phiên đăng nhập — Mobile](../images/insurance/shared-tx-07-mobile.png)](../images/insurance/shared-tx-07-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-08 — Khách mở giao dịch riêng</strong></summary>
+#### TX-08 — Khách mở giao dịch riêng
+
 
 **Source:** Shared §9. **Caption:** Khách mở giao dịch riêng.
 
@@ -557,10 +709,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-08 — Khách mở giao dịch riêng — Mobile](../images/insurance/shared-tx-08-mobile.png)](../images/insurance/shared-tx-08-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-09 — Phiên hết hạn</strong></summary>
+#### TX-09 — Phiên hết hạn
+
 
 **Source:** Shared §9. **Caption:** Phiên hết hạn.
 
@@ -574,10 +725,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-09 — Phiên hết hạn — Mobile](../images/insurance/shared-tx-09-mobile.png)](../images/insurance/shared-tx-09-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-10 — Không có quyền xem giao dịch</strong></summary>
+#### TX-10 — Không có quyền xem giao dịch
+
 
 **Source:** Shared §9. **Caption:** Không có quyền xem giao dịch.
 
@@ -591,10 +741,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-10 — Không có quyền xem giao dịch — Mobile](../images/insurance/shared-tx-10-mobile.png)](../images/insurance/shared-tx-10-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học</strong></summary>
+#### TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học
+
 
 **Source:** Shared §9. **Caption:** Đúng tài khoản nhưng đang ở chế độ Người học.
 
@@ -608,10 +757,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học — Mobile](../images/insurance/shared-tx-11-mobile.png)](../images/insurance/shared-tx-11-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>TX-12 — Ứng viên chưa được xác minh mở Giao dịch</strong></summary>
+#### TX-12 — Ứng viên chưa được xác minh mở Giao dịch
+
 
 **Source:** Shared §9. **Caption:** Ứng viên chưa được xác minh mở Giao dịch.
 
@@ -625,12 +773,11 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![TX-12 — Ứng viên chưa được xác minh mở Giao dịch — Mobile](../images/insurance/shared-tx-12-mobile.png)](../images/insurance/shared-tx-12-mobile.png)
 
-</details>
 
 ### UC-18 — fee, deposit and payment handling
 
-<details>
-<summary><strong>18-B1 — Chọn phương án phí trong chương trình ra mắt</strong></summary>
+#### 18-B1 — Chọn phương án phí trong chương trình ra mắt
+
 
 **Source:** UC-18 basic 1. **Caption:** Chọn phương án phí trong chương trình ra mắt.
 
@@ -644,10 +791,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B1 — Chọn phương án phí trong chương trình ra mắt — Mobile](../images/insurance/uc18-b1-mobile.png)](../images/insurance/uc18-b1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B2 — Cọc riêng 100.000đ trước mở liên hệ</strong></summary>
+#### 18-B2 — Cọc riêng 100.000đ trước mở liên hệ
+
 
 **Source:** UC-18 basic 2. **Caption:** Cọc riêng 100.000đ trước mở liên hệ.
 
@@ -661,10 +807,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B2 — Cọc riêng 100.000đ trước mở liên hệ — Mobile](../images/insurance/uc18-b2-mobile.png)](../images/insurance/uc18-b2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B3 — Cọc đã nhận, mở thông tin liên hệ</strong></summary>
+#### 18-B3 — Cọc đã nhận, mở thông tin liên hệ
+
 
 **Source:** UC-18 basic 3. **Caption:** Cọc đã nhận, mở thông tin liên hệ.
 
@@ -678,10 +823,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B3 — Cọc đã nhận, mở thông tin liên hệ — Mobile](../images/insurance/uc18-b3-mobile.png)](../images/insurance/uc18-b3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục</strong></summary>
+#### 18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục
+
 
 **Source:** UC-18 basic 4. **Caption:** Buổi đầu kết thúc, chờ xác nhận tiếp tục.
 
@@ -695,10 +839,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục — Mobile](../images/insurance/uc18-b4-mobile.png)](../images/insurance/uc18-b4-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B5 — Xác nhận bắt đầu 15 phút thanh toán</strong></summary>
+#### 18-B5 — Xác nhận bắt đầu 15 phút thanh toán
+
 
 **Source:** UC-18 basic 5. **Caption:** Xác nhận bắt đầu 15 phút thanh toán.
 
@@ -712,10 +855,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B5 — Xác nhận bắt đầu 15 phút thanh toán — Mobile](../images/insurance/uc18-b5-mobile.png)](../images/insurance/uc18-b5-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B6 — QR toàn bộ phí 35%, không trừ cọc</strong></summary>
+#### 18-B6 — QR toàn bộ phí 35%, không trừ cọc
+
 
 **Source:** UC-18 basic 6. **Caption:** QR toàn bộ phí 35%, không trừ cọc.
 
@@ -729,10 +871,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B6 — QR toàn bộ phí 35%, không trừ cọc — Mobile](../images/insurance/uc18-b6-mobile.png)](../images/insurance/uc18-b6-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn</strong></summary>
+#### 18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn
+
 
 **Source:** UC-18 basic 7. **Caption:** Ngân hàng nhận đúng hạn, đối soát muộn.
 
@@ -746,10 +887,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn — Mobile](../images/insurance/uc18-b7-mobile.png)](../images/insurance/uc18-b7-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B8 — Chờ hoàn đủ cọc trong 24 giờ</strong></summary>
+#### 18-B8 — Chờ hoàn đủ cọc trong 24 giờ
+
 
 **Source:** UC-18 basic 8. **Caption:** Chờ hoàn đủ cọc trong 24 giờ.
 
@@ -763,10 +903,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B8 — Chờ hoàn đủ cọc trong 24 giờ — Mobile](../images/insurance/uc18-b8-mobile.png)](../images/insurance/uc18-b8-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-B9 — Hoàn cọc thành công</strong></summary>
+#### 18-B9 — Hoàn cọc thành công
+
 
 **Source:** UC-18 basic 9. **Caption:** Hoàn cọc thành công.
 
@@ -780,10 +919,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-B9 — Hoàn cọc thành công — Mobile](../images/insurance/uc18-b9-mobile.png)](../images/insurance/uc18-b9-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút</strong></summary>
+#### 18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút
+
 
 **Source:** 18-A1. **Caption:** Trả trước 30%: mở QR trong 24h, trả trong 15 phút.
 
@@ -797,10 +935,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút — Mobile](../images/insurance/uc18-a1a-mobile.png)](../images/insurance/uc18-a1a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A1b — Sau hai tháng: chỉ trả trước 35%</strong></summary>
+#### 18-A1b — Sau hai tháng: chỉ trả trước 35%
+
 
 **Source:** 18-A1. **Caption:** Sau hai tháng: chỉ trả trước 35%.
 
@@ -814,10 +951,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A1b — Sau hai tháng: chỉ trả trước 35% — Mobile](../images/insurance/uc18-a1b-mobile.png)](../images/insurance/uc18-a1b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình</strong></summary>
+#### 18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình
+
 
 **Source:** 18-A1. **Caption:** Bảo lưu trả sau khi đã cọc trong chương trình.
 
@@ -831,10 +967,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình — Mobile](../images/insurance/uc18-a1c-mobile.png)](../images/insurance/uc18-a1c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa</strong></summary>
+#### 18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa
+
 
 **Source:** 18-A2. **Caption:** Chưa nhận đủ cọc, liên hệ vẫn khóa.
 
@@ -848,10 +983,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa — Mobile](../images/insurance/uc18-a2a-mobile.png)](../images/insurance/uc18-a2a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A2b — Cọc thiếu tiền hoặc sai nội dung</strong></summary>
+#### 18-A2b — Cọc thiếu tiền hoặc sai nội dung
+
 
 **Source:** 18-A2. **Caption:** Cọc thiếu tiền hoặc sai nội dung.
 
@@ -865,10 +999,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A2b — Cọc thiếu tiền hoặc sai nội dung — Mobile](../images/insurance/uc18-a2b-mobile.png)](../images/insurance/uc18-a2b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A2c — Cọc nhận sau khi hết chương trình</strong></summary>
+#### 18-A2c — Cọc nhận sau khi hết chương trình
+
 
 **Source:** 18-A2. **Caption:** Cọc nhận sau khi hết chương trình.
 
@@ -882,10 +1015,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A2c — Cọc nhận sau khi hết chương trình — Mobile](../images/insurance/uc18-a2c-mobile.png)](../images/insurance/uc18-a2c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A3a — Không tạo được mã thanh toán</strong></summary>
+#### 18-A3a — Không tạo được mã thanh toán
+
 
 **Source:** 18-A3. **Caption:** Không tạo được mã thanh toán.
 
@@ -899,10 +1031,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A3a — Không tạo được mã thanh toán — Mobile](../images/insurance/uc18-a3a-mobile.png)](../images/insurance/uc18-a3a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A3b — Mã QR hết hạn, hạn phí không đổi</strong></summary>
+#### 18-A3b — Mã QR hết hạn, hạn phí không đổi
+
 
 **Source:** 18-A3. **Caption:** Mã QR hết hạn, hạn phí không đổi.
 
@@ -916,10 +1047,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A3b — Mã QR hết hạn, hạn phí không đổi — Mobile](../images/insurance/uc18-a3b-mobile.png)](../images/insurance/uc18-a3b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A3c — Thanh toán chưa xác định kết quả</strong></summary>
+#### 18-A3c — Thanh toán chưa xác định kết quả
+
 
 **Source:** 18-A3. **Caption:** Thanh toán chưa xác định kết quả.
 
@@ -933,10 +1063,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A3c — Thanh toán chưa xác định kết quả — Mobile](../images/insurance/uc18-a3c-mobile.png)](../images/insurance/uc18-a3c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A4 — Quá 24 giờ không xác nhận: mất cọc</strong></summary>
+#### 18-A4 — Quá 24 giờ không xác nhận: mất cọc
+
 
 **Source:** 18-A4. **Caption:** Quá 24 giờ không xác nhận: mất cọc.
 
@@ -950,10 +1079,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A4 — Quá 24 giờ không xác nhận: mất cọc — Mobile](../images/insurance/uc18-a4-mobile.png)](../images/insurance/uc18-a4-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A5a — Quá 15 phút, không có phí đúng hạn</strong></summary>
+#### 18-A5a — Quá 15 phút, không có phí đúng hạn
+
 
 **Source:** 18-A5. **Caption:** Quá 15 phút, không có phí đúng hạn.
 
@@ -967,10 +1095,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A5a — Quá 15 phút, không có phí đúng hạn — Mobile](../images/insurance/uc18-a5a-mobile.png)](../images/insurance/uc18-a5a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A5b — Hết hạn nhưng ngân hàng chưa đối soát</strong></summary>
+#### 18-A5b — Hết hạn nhưng ngân hàng chưa đối soát
+
 
 **Source:** 18-A5. **Caption:** Hết hạn nhưng ngân hàng chưa đối soát.
 
@@ -984,10 +1111,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A5b — Hết hạn nhưng ngân hàng chưa đối soát — Mobile](../images/insurance/uc18-a5b-mobile.png)](../images/insurance/uc18-a5b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A6 — Tiền thực sự vào trễ, chờ Admin</strong></summary>
+#### 18-A6 — Tiền thực sự vào trễ, chờ Admin
+
 
 **Source:** 18-A6. **Caption:** Tiền thực sự vào trễ, chờ Admin.
 
@@ -1001,10 +1127,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A6 — Tiền thực sự vào trễ, chờ Admin — Mobile](../images/insurance/uc18-a6-mobile.png)](../images/insurance/uc18-a6-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A7a — Gia sư không tiếp tục: bắt buộc lý do</strong></summary>
+#### 18-A7a — Gia sư không tiếp tục: bắt buộc lý do
+
 
 **Source:** 18-A7. **Caption:** Gia sư không tiếp tục: bắt buộc lý do.
 
@@ -1018,10 +1143,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A7a — Gia sư không tiếp tục: bắt buộc lý do — Mobile](../images/insurance/uc18-a7a-mobile.png)](../images/insurance/uc18-a7a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A7b — Đã báo hủy với lý do, chờ Admin xem xét</strong></summary>
+#### 18-A7b — Đã báo hủy với lý do, chờ Admin xem xét
+
 
 **Source:** 18-A7. **Caption:** Đã báo hủy với lý do, chờ Admin xem xét.
 
@@ -1035,10 +1159,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A7b — Đã báo hủy với lý do, chờ Admin xem xét — Mobile](../images/insurance/uc18-a7b-mobile.png)](../images/insurance/uc18-a7b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A8a — Hoàn cọc do phía người học: cần minh chứng</strong></summary>
+#### 18-A8a — Hoàn cọc do phía người học: cần minh chứng
+
 
 **Source:** 18-A8. **Caption:** Hoàn cọc do phía người học: cần minh chứng.
 
@@ -1052,10 +1175,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A8a — Hoàn cọc do phía người học: cần minh chứng — Mobile](../images/insurance/uc18-a8a-mobile.png)](../images/insurance/uc18-a8a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A8b — Chờ xác minh lỗi phía người học, giữ cọc</strong></summary>
+#### 18-A8b — Chờ xác minh lỗi phía người học, giữ cọc
+
 
 **Source:** 18-A8. **Caption:** Chờ xác minh lỗi phía người học, giữ cọc.
 
@@ -1069,10 +1191,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A8b — Chờ xác minh lỗi phía người học, giữ cọc — Mobile](../images/insurance/uc18-a8b-mobile.png)](../images/insurance/uc18-a8b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện</strong></summary>
+#### 18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện
+
 
 **Source:** 18-A8. **Caption:** Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện.
 
@@ -1086,10 +1207,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện — Mobile](../images/insurance/uc18-a8c-mobile.png)](../images/insurance/uc18-a8c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A9a — Người học vắng mặt, không tính đã dạy</strong></summary>
+#### 18-A9a — Người học vắng mặt, không tính đã dạy
+
 
 **Source:** 18-A9. **Caption:** Người học vắng mặt, không tính đã dạy.
 
@@ -1103,10 +1223,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A9a — Người học vắng mặt, không tính đã dạy — Mobile](../images/insurance/uc18-a9a-mobile.png)](../images/insurance/uc18-a9a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc</strong></summary>
+#### 18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc
+
 
 **Source:** 18-A9. **Caption:** Gia sư hủy hoặc vắng mặt, mất cọc.
 
@@ -1120,10 +1239,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc — Mobile](../images/insurance/uc18-a9b-mobile.png)](../images/insurance/uc18-a9b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc</strong></summary>
+#### 18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc
+
 
 **Source:** 18-A10. **Caption:** Phí thiếu tiền, chưa đủ điều kiện hoàn cọc.
 
@@ -1137,10 +1255,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc — Mobile](../images/insurance/uc18-a10a-mobile.png)](../images/insurance/uc18-a10a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A10b — Chuyển thừa, phần thừa xử lý riêng</strong></summary>
+#### 18-A10b — Chuyển thừa, phần thừa xử lý riêng
+
 
 **Source:** 18-A10. **Caption:** Chuyển thừa, phần thừa xử lý riêng.
 
@@ -1154,10 +1271,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A10b — Chuyển thừa, phần thừa xử lý riêng — Mobile](../images/insurance/uc18-a10b-mobile.png)](../images/insurance/uc18-a10b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A10c — Chuyển sai nội dung, chờ đối soát</strong></summary>
+#### 18-A10c — Chuyển sai nội dung, chờ đối soát
+
 
 **Source:** 18-A10. **Caption:** Chuyển sai nội dung, chờ đối soát.
 
@@ -1171,10 +1287,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A10c — Chuyển sai nội dung, chờ đối soát — Mobile](../images/insurance/uc18-a10c-mobile.png)](../images/insurance/uc18-a10c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A10d — Kết quả trùng không tạo hoàn cọc lần hai</strong></summary>
+#### 18-A10d — Kết quả trùng không tạo hoàn cọc lần hai
+
 
 **Source:** 18-A10. **Caption:** Kết quả trùng không tạo hoàn cọc lần hai.
 
@@ -1188,10 +1303,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A10d — Kết quả trùng không tạo hoàn cọc lần hai — Mobile](../images/insurance/uc18-a10d-mobile.png)](../images/insurance/uc18-a10d-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn</strong></summary>
+#### 18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn
+
 
 **Source:** 18-A11. **Caption:** Hoàn cọc thất bại, chưa đánh dấu đã hoàn.
 
@@ -1205,10 +1319,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn — Mobile](../images/insurance/uc18-a11a-mobile.png)](../images/insurance/uc18-a11a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A11b — Chưa rõ kết quả hoàn cọc</strong></summary>
+#### 18-A11b — Chưa rõ kết quả hoàn cọc
+
 
 **Source:** 18-A11. **Caption:** Chưa rõ kết quả hoàn cọc.
 
@@ -1222,10 +1335,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A11b — Chưa rõ kết quả hoàn cọc — Mobile](../images/insurance/uc18-a11b-mobile.png)](../images/insurance/uc18-a11b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý</strong></summary>
+#### 18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý
+
 
 **Source:** 18-A11. **Caption:** Hoàn cọc quá hạn, chuyển Admin xử lý.
 
@@ -1239,10 +1351,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý — Mobile](../images/insurance/uc18-a11c-mobile.png)](../images/insurance/uc18-a11c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A12a — Báo giá thiếu hoặc đã thay đổi</strong></summary>
+#### 18-A12a — Báo giá thiếu hoặc đã thay đổi
+
 
 **Source:** 18-A12. **Caption:** Báo giá thiếu hoặc đã thay đổi.
 
@@ -1256,10 +1367,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A12a — Báo giá thiếu hoặc đã thay đổi — Mobile](../images/insurance/uc18-a12a-mobile.png)](../images/insurance/uc18-a12a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A12b — Không đủ quyền mở tham chiếu thanh toán</strong></summary>
+#### 18-A12b — Không đủ quyền mở tham chiếu thanh toán
+
 
 **Source:** 18-A12. **Caption:** Không đủ quyền mở tham chiếu thanh toán.
 
@@ -1273,10 +1383,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A12b — Không đủ quyền mở tham chiếu thanh toán — Mobile](../images/insurance/uc18-a12b-mobile.png)](../images/insurance/uc18-a12b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>18-A13 — Thông báo thanh toán chưa gửi được</strong></summary>
+#### 18-A13 — Thông báo thanh toán chưa gửi được
+
 
 **Source:** 18-A13. **Caption:** Thông báo thanh toán chưa gửi được.
 
@@ -1290,12 +1399,11 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![18-A13 — Thông báo thanh toán chưa gửi được — Mobile](../images/insurance/uc18-a13-mobile.png)](../images/insurance/uc18-a13-mobile.png)
 
-</details>
 
 ### UC-19 — insurance and refund eligibility
 
-<details>
-<summary><strong>19-B1 — Phạm vi bảo hiểm và ước tính</strong></summary>
+#### 19-B1 — Phạm vi bảo hiểm và ước tính
+
 
 **Source:** UC-19 basic 1–3. **Caption:** Phạm vi bảo hiểm và ước tính.
 
@@ -1309,10 +1417,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-B1 — Phạm vi bảo hiểm và ước tính — Mobile](../images/insurance/uc19-b1-mobile.png)](../images/insurance/uc19-b1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-B2 — Kiểm tra yêu cầu hoàn phí</strong></summary>
+#### 19-B2 — Kiểm tra yêu cầu hoàn phí
+
 
 **Source:** UC-19 basic 4. **Caption:** Kiểm tra yêu cầu hoàn phí.
 
@@ -1326,10 +1433,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-B2 — Kiểm tra yêu cầu hoàn phí — Mobile](../images/insurance/uc19-b2-mobile.png)](../images/insurance/uc19-b2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-B3 — Đã gửi một yêu cầu bảo hiểm</strong></summary>
+#### 19-B3 — Đã gửi một yêu cầu bảo hiểm
+
 
 **Source:** UC-19 basic 4. **Caption:** Đã gửi một yêu cầu bảo hiểm.
 
@@ -1343,10 +1449,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-B3 — Đã gửi một yêu cầu bảo hiểm — Mobile](../images/insurance/uc19-b3-mobile.png)](../images/insurance/uc19-b3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí</strong></summary>
+#### 19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí
+
 
 **Source:** 19-A1. **Caption:** Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí.
 
@@ -1360,10 +1465,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí — Mobile](../images/insurance/uc19-a1-mobile.png)](../images/insurance/uc19-a1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A2a — Ngày ngừng ngoài bảo hiểm</strong></summary>
+#### 19-A2a — Ngày ngừng ngoài bảo hiểm
+
 
 **Source:** 19-A2. **Caption:** Ngày ngừng ngoài bảo hiểm.
 
@@ -1377,10 +1481,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A2a — Ngày ngừng ngoài bảo hiểm — Mobile](../images/insurance/uc19-a2a-mobile.png)](../images/insurance/uc19-a2a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A2b — Gửi yêu cầu sau khi hết bảo hiểm</strong></summary>
+#### 19-A2b — Gửi yêu cầu sau khi hết bảo hiểm
+
 
 **Source:** 19-A2. **Caption:** Gửi yêu cầu sau khi hết bảo hiểm.
 
@@ -1394,10 +1497,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A2b — Gửi yêu cầu sau khi hết bảo hiểm — Mobile](../images/insurance/uc19-a2b-mobile.png)](../images/insurance/uc19-a2b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm</strong></summary>
+#### 19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm
+
 
 **Source:** 19-A3. **Caption:** Chỉ có cọc, chưa có phí để hoàn bảo hiểm.
 
@@ -1411,10 +1513,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm — Mobile](../images/insurance/uc19-a3a-mobile.png)](../images/insurance/uc19-a3a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí</strong></summary>
+#### 19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí
+
 
 **Source:** 19-A3. **Caption:** Chưa xác minh được ngày đầu hoặc khoản phí.
 
@@ -1428,10 +1529,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí — Mobile](../images/insurance/uc19-a3b-mobile.png)](../images/insurance/uc19-a3b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A4 — Đã có yêu cầu: mở lại, không tạo trùng</strong></summary>
+#### 19-A4 — Đã có yêu cầu: mở lại, không tạo trùng
+
 
 **Source:** 19-A4. **Caption:** Đã có yêu cầu: mở lại, không tạo trùng.
 
@@ -1445,10 +1545,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A4 — Đã có yêu cầu: mở lại, không tạo trùng — Mobile](../images/insurance/uc19-a4-mobile.png)](../images/insurance/uc19-a4-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A5 — Người học dừng sau buổi đầu có tính phí</strong></summary>
+#### 19-A5 — Người học dừng sau buổi đầu có tính phí
+
 
 **Source:** 19-A5. **Caption:** Người học dừng sau buổi đầu có tính phí.
 
@@ -1462,10 +1561,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A5 — Người học dừng sau buổi đầu có tính phí — Mobile](../images/insurance/uc19-a5-mobile.png)](../images/insurance/uc19-a5-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng</strong></summary>
+#### 19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng
+
 
 **Source:** 19-A6. **Caption:** Hoàn cọc và hoàn bảo hiểm là hai khoản riêng.
 
@@ -1479,10 +1577,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng — Mobile](../images/insurance/uc19-a6a-mobile.png)](../images/insurance/uc19-a6a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa</strong></summary>
+#### 19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa
+
 
 **Source:** 19-A6. **Caption:** Cọc đã hoàn không được cộng hoàn lần nữa.
 
@@ -1496,12 +1593,11 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa — Mobile](../images/insurance/uc19-a6b-mobile.png)](../images/insurance/uc19-a6b-mobile.png)
 
-</details>
 
 ### UC-21 — support and claim submission
 
-<details>
-<summary><strong>21-B1 — Chọn loại yêu cầu và nhập nội dung</strong></summary>
+#### 21-B1 — Chọn loại yêu cầu và nhập nội dung
+
 
 **Source:** UC-21 basic 1–2. **Caption:** Chọn loại yêu cầu và nhập nội dung.
 
@@ -1515,10 +1611,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-B1 — Chọn loại yêu cầu và nhập nội dung — Mobile](../images/insurance/uc21-b1-mobile.png)](../images/insurance/uc21-b1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-B2 — Kiểm tra thông tin và tệp trước khi gửi</strong></summary>
+#### 21-B2 — Kiểm tra thông tin và tệp trước khi gửi
+
 
 **Source:** UC-21 basic 3. **Caption:** Kiểm tra thông tin và tệp trước khi gửi.
 
@@ -1532,10 +1627,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-B2 — Kiểm tra thông tin và tệp trước khi gửi — Mobile](../images/insurance/uc21-b2-mobile.png)](../images/insurance/uc21-b2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo</strong></summary>
+#### 21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo
+
 
 **Source:** UC-21 basic 4. **Caption:** Yêu cầu đã lưu và người xử lý tiếp theo.
 
@@ -1549,10 +1643,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo — Mobile](../images/insurance/uc21-b3-mobile.png)](../images/insurance/uc21-b3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A1a — Minh chứng hợp lệ và xem trước</strong></summary>
+#### 21-A1a — Minh chứng hợp lệ và xem trước
+
 
 **Source:** 21-A1. **Caption:** Minh chứng hợp lệ và xem trước.
 
@@ -1566,10 +1659,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A1a — Minh chứng hợp lệ và xem trước — Mobile](../images/insurance/uc21-a1a-mobile.png)](../images/insurance/uc21-a1a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được</strong></summary>
+#### 21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được
+
 
 **Source:** 21-A1. **Caption:** Tệp sai loại, quá 10 MB hoặc không đọc được.
 
@@ -1583,10 +1675,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được — Mobile](../images/insurance/uc21-a1b-mobile.png)](../images/insurance/uc21-a1b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ</strong></summary>
+#### 21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ
+
 
 **Source:** 21-A1. **Caption:** Hủy chọn hoặc thay tệp lỗi giữ tệp cũ.
 
@@ -1600,10 +1691,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ — Mobile](../images/insurance/uc21-a1c-mobile.png)](../images/insurance/uc21-a1c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A1d — Bảo hiểm thông thường được gửi không ảnh</strong></summary>
+#### 21-A1d — Bảo hiểm thông thường được gửi không ảnh
+
 
 **Source:** 21-A1. **Caption:** Bảo hiểm thông thường được gửi không ảnh.
 
@@ -1617,10 +1707,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A1d — Bảo hiểm thông thường được gửi không ảnh — Mobile](../images/insurance/uc21-a1d-mobile.png)](../images/insurance/uc21-a1d-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung</strong></summary>
+#### 21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung
+
 
 **Source:** 21-A1. **Caption:** Hoàn cọc thiếu minh chứng, cần bổ sung.
 
@@ -1634,10 +1723,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung — Mobile](../images/insurance/uc21-a1e-mobile.png)](../images/insurance/uc21-a1e-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A2 — Thiếu lý do hoặc thông tin bắt buộc</strong></summary>
+#### 21-A2 — Thiếu lý do hoặc thông tin bắt buộc
+
 
 **Source:** 21-A2. **Caption:** Thiếu lý do hoặc thông tin bắt buộc.
 
@@ -1651,10 +1739,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A2 — Thiếu lý do hoặc thông tin bắt buộc — Mobile](../images/insurance/uc21-a2-mobile.png)](../images/insurance/uc21-a2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu</strong></summary>
+#### 21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu
+
 
 **Source:** 21-A3. **Caption:** Gửi yêu cầu mất phản hồi, cần đối chiếu.
 
@@ -1668,10 +1755,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu — Mobile](../images/insurance/uc21-a3a-mobile.png)](../images/insurance/uc21-a3a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc</strong></summary>
+#### 21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc
+
 
 **Source:** 21-A3. **Caption:** Đối chiếu đã có yêu cầu, mở bản gốc.
 
@@ -1685,10 +1771,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc — Mobile](../images/insurance/uc21-a3b-mobile.png)](../images/insurance/uc21-a3b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A3c — Xác nhận chưa ghi nhận, cho thử lại</strong></summary>
+#### 21-A3c — Xác nhận chưa ghi nhận, cho thử lại
+
 
 **Source:** 21-A3. **Caption:** Xác nhận chưa ghi nhận, cho thử lại.
 
@@ -1702,10 +1787,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A3c — Xác nhận chưa ghi nhận, cho thử lại — Mobile](../images/insurance/uc21-a3c-mobile.png)](../images/insurance/uc21-a3c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A3d — Đối chiếu vẫn chưa xác định</strong></summary>
+#### 21-A3d — Đối chiếu vẫn chưa xác định
+
 
 **Source:** 21-A3. **Caption:** Đối chiếu vẫn chưa xác định.
 
@@ -1719,10 +1803,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A3d — Đối chiếu vẫn chưa xác định — Mobile](../images/insurance/uc21-a3d-mobile.png)](../images/insurance/uc21-a3d-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A3e — Lưu thất bại được xác nhận, giữ nội dung</strong></summary>
+#### 21-A3e — Lưu thất bại được xác nhận, giữ nội dung
+
 
 **Source:** 21-A3. **Caption:** Lưu thất bại được xác nhận, giữ nội dung.
 
@@ -1736,10 +1819,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A3e — Lưu thất bại được xác nhận, giữ nội dung — Mobile](../images/insurance/uc21-a3e-mobile.png)](../images/insurance/uc21-a3e-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A4a — Admin yêu cầu làm rõ</strong></summary>
+#### 21-A4a — Admin yêu cầu làm rõ
+
 
 **Source:** 21-A4. **Caption:** Admin yêu cầu làm rõ.
 
@@ -1753,10 +1835,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A4a — Admin yêu cầu làm rõ — Mobile](../images/insurance/uc21-a4a-mobile.png)](../images/insurance/uc21-a4a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A4b — Bổ sung vào cùng yêu cầu</strong></summary>
+#### 21-A4b — Bổ sung vào cùng yêu cầu
+
 
 **Source:** 21-A4. **Caption:** Bổ sung vào cùng yêu cầu.
 
@@ -1770,10 +1851,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A4b — Bổ sung vào cùng yêu cầu — Mobile](../images/insurance/uc21-a4b-mobile.png)](../images/insurance/uc21-a4b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-A5 — Hết phiên khi gửi yêu cầu</strong></summary>
+#### 21-A5 — Hết phiên khi gửi yêu cầu
+
 
 **Source:** 21-A5. **Caption:** Hết phiên khi gửi yêu cầu.
 
@@ -1787,10 +1867,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-A5 — Hết phiên khi gửi yêu cầu — Mobile](../images/insurance/uc21-a5-mobile.png)](../images/insurance/uc21-a5-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>21-S1 — Đang gửi yêu cầu, chặn gửi trùng</strong></summary>
+#### 21-S1 — Đang gửi yêu cầu, chặn gửi trùng
+
 
 **Source:** Shared §10; UC-21 basic 3. **Caption:** Đang gửi yêu cầu, chặn gửi trùng.
 
@@ -1804,12 +1883,11 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![21-S1 — Đang gửi yêu cầu, chặn gửi trùng — Mobile](../images/insurance/uc21-s1-mobile.png)](../images/insurance/uc21-s1-mobile.png)
 
-</details>
 
 ### UC-22 — Admin decisions and payouts
 
-<details>
-<summary><strong>22-B1 — Hàng đợi Admin theo loại và trạng thái</strong></summary>
+#### 22-B1 — Hàng đợi Admin theo loại và trạng thái
+
 
 **Source:** UC-22 basic 1. **Caption:** Hàng đợi Admin theo loại và trạng thái.
 
@@ -1823,10 +1901,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-B1 — Hàng đợi Admin theo loại và trạng thái — Mobile](../images/insurance/uc22-b1-mobile.png)](../images/insurance/uc22-b1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân</strong></summary>
+#### 22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân
+
 
 **Source:** UC-22 basic 2–3. **Caption:** Đối chiếu hồ sơ và xác minh nguyên nhân.
 
@@ -1840,10 +1917,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân — Mobile](../images/insurance/uc22-b2-mobile.png)](../images/insurance/uc22-b2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-B3 — Kiểm tra quyết định hoàn tiền</strong></summary>
+#### 22-B3 — Kiểm tra quyết định hoàn tiền
+
 
 **Source:** UC-22 basic 4. **Caption:** Kiểm tra quyết định hoàn tiền.
 
@@ -1857,10 +1933,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-B3 — Kiểm tra quyết định hoàn tiền — Mobile](../images/insurance/uc22-b3-mobile.png)](../images/insurance/uc22-b3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-B4 — Đã duyệt, chưa chuyển tiền</strong></summary>
+#### 22-B4 — Đã duyệt, chưa chuyển tiền
+
 
 **Source:** UC-22 basic 4. **Caption:** Đã duyệt, chưa chuyển tiền.
 
@@ -1874,10 +1949,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-B4 — Đã duyệt, chưa chuyển tiền — Mobile](../images/insurance/uc22-b4-mobile.png)](../images/insurance/uc22-b4-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-B5 — Chuyển hoàn đã đối soát thành công</strong></summary>
+#### 22-B5 — Chuyển hoàn đã đối soát thành công
+
 
 **Source:** UC-22 basic 5. **Caption:** Chuyển hoàn đã đối soát thành công.
 
@@ -1891,10 +1965,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-B5 — Chuyển hoàn đã đối soát thành công — Mobile](../images/insurance/uc22-b5-mobile.png)](../images/insurance/uc22-b5-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung</strong></summary>
+#### 22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung
+
 
 **Source:** 22-A1. **Caption:** Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung.
 
@@ -1908,10 +1981,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung — Mobile](../images/insurance/uc22-a1a-mobile.png)](../images/insurance/uc22-a1a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét</strong></summary>
+#### 22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét
+
 
 **Source:** 22-A1. **Caption:** Chưa liên hệ được người học, tiếp tục chờ xét.
 
@@ -1925,10 +1997,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét — Mobile](../images/insurance/uc22-a1b-mobile.png)](../images/insurance/uc22-a1b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A2a — Bị từ chối, hiển thị lý do đã lưu</strong></summary>
+#### 22-A2a — Bị từ chối, hiển thị lý do đã lưu
+
 
 **Source:** 22-A2. **Caption:** Bị từ chối, hiển thị lý do đã lưu.
 
@@ -1942,10 +2013,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A2a — Bị từ chối, hiển thị lý do đã lưu — Mobile](../images/insurance/uc22-a2a-mobile.png)](../images/insurance/uc22-a2a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn</strong></summary>
+#### 22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn
+
 
 **Source:** 22-A2. **Caption:** Số tiền bằng 0, xử lý không phát sinh hoàn.
 
@@ -1959,10 +2029,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn — Mobile](../images/insurance/uc22-a2b-mobile.png)](../images/insurance/uc22-a2b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A3 — Admin khác đã xử lý trước</strong></summary>
+#### 22-A3 — Admin khác đã xử lý trước
+
 
 **Source:** 22-A3. **Caption:** Admin khác đã xử lý trước.
 
@@ -1976,10 +2045,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A3 — Admin khác đã xử lý trước — Mobile](../images/insurance/uc22-a3-mobile.png)](../images/insurance/uc22-a3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có</strong></summary>
+#### 22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có
+
 
 **Source:** 22-A4. **Caption:** Chuyển hoàn lỗi, giữ lần chuyển hiện có.
 
@@ -1993,10 +2061,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có — Mobile](../images/insurance/uc22-a4a-mobile.png)](../images/insurance/uc22-a4a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A4b — Kết quả chuyển hoàn chưa xác định</strong></summary>
+#### 22-A4b — Kết quả chuyển hoàn chưa xác định
+
 
 **Source:** 22-A4. **Caption:** Kết quả chuyển hoàn chưa xác định.
 
@@ -2010,10 +2077,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A4b — Kết quả chuyển hoàn chưa xác định — Mobile](../images/insurance/uc22-a4b-mobile.png)](../images/insurance/uc22-a4b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A5a — Người học đồng ý mở lại tuyển</strong></summary>
+#### 22-A5a — Người học đồng ý mở lại tuyển
+
 
 **Source:** 22-A5. **Caption:** Người học đồng ý mở lại tuyển.
 
@@ -2027,10 +2093,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A5a — Người học đồng ý mở lại tuyển — Mobile](../images/insurance/uc22-a5a-mobile.png)](../images/insurance/uc22-a5a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A5b — Chưa có đồng ý: không tự mở lại tuyển</strong></summary>
+#### 22-A5b — Chưa có đồng ý: không tự mở lại tuyển
+
 
 **Source:** 22-A5. **Caption:** Chưa có đồng ý: không tự mở lại tuyển.
 
@@ -2044,10 +2109,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A5b — Chưa có đồng ý: không tự mở lại tuyển — Mobile](../images/insurance/uc22-a5b-mobile.png)](../images/insurance/uc22-a5b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp</strong></summary>
+#### 22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp
+
 
 **Source:** 18-A6; 22 basic 3–4. **Caption:** Tiền trễ: hoàn khoản chuyển, không phục hồi lớp.
 
@@ -2061,10 +2125,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp — Mobile](../images/insurance/uc22-a5c-mobile.png)](../images/insurance/uc22-a5c-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý</strong></summary>
+#### 22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý
+
 
 **Source:** 18-A6; 22 basic 3–4. **Caption:** Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý.
 
@@ -2078,10 +2141,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý — Mobile](../images/insurance/uc22-a5d-mobile.png)](../images/insurance/uc22-a5d-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A6 — Quyết định đã lưu, thông báo bị chậm</strong></summary>
+#### 22-A6 — Quyết định đã lưu, thông báo bị chậm
+
 
 **Source:** 22-A6. **Caption:** Quyết định đã lưu, thông báo bị chậm.
 
@@ -2095,10 +2157,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A6 — Quyết định đã lưu, thông báo bị chậm — Mobile](../images/insurance/uc22-a6-mobile.png)](../images/insurance/uc22-a6-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A7a — Không tải được hàng đợi Admin</strong></summary>
+#### 22-A7a — Không tải được hàng đợi Admin
+
 
 **Source:** 22-A7. **Caption:** Không tải được hàng đợi Admin.
 
@@ -2112,10 +2173,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A7a — Không tải được hàng đợi Admin — Mobile](../images/insurance/uc22-a7a-mobile.png)](../images/insurance/uc22-a7a-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-A7b — Admin mất quyền: ẩn nội dung riêng</strong></summary>
+#### 22-A7b — Admin mất quyền: ẩn nội dung riêng
+
 
 **Source:** 22-A7. **Caption:** Admin mất quyền: ẩn nội dung riêng.
 
@@ -2129,10 +2189,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-A7b — Admin mất quyền: ẩn nội dung riêng — Mobile](../images/insurance/uc22-a7b-mobile.png)](../images/insurance/uc22-a7b-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-R1 — Gia sư hủy với lý do, chờ Admin xử lý</strong></summary>
+#### 22-R1 — Gia sư hủy với lý do, chờ Admin xử lý
+
 
 **Source:** 18-A7; 22 basic 1. **Caption:** Gia sư hủy với lý do, chờ Admin xử lý.
 
@@ -2146,10 +2205,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-R1 — Gia sư hủy với lý do, chờ Admin xử lý — Mobile](../images/insurance/uc22-r1-mobile.png)](../images/insurance/uc22-r1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học</strong></summary>
+#### 22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học
+
 
 **Source:** UC-22 special requirements. **Caption:** Đảo quyết định mất cọc khi xác minh lỗi người học.
 
@@ -2163,10 +2221,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học — Mobile](../images/insurance/uc22-r2-mobile.png)](../images/insurance/uc22-r2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới</strong></summary>
+#### 22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới
+
 
 **Source:** UC-22 special requirements. **Caption:** Hoàn cọc tự động chậm: không tạo quyền hoàn mới.
 
@@ -2180,10 +2237,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-R3 — Hoàn cọc tự động chậm: không tạo quyền hoàn mới — Mobile](../images/insurance/uc22-r3-mobile.png)](../images/insurance/uc22-r3-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-Q1 — Hàng đợi Admin trống</strong></summary>
+#### 22-Q1 — Hàng đợi Admin trống
+
 
 **Source:** Shared §10; UC-22 basic 1. **Caption:** Hàng đợi Admin trống.
 
@@ -2197,10 +2253,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-Q1 — Hàng đợi Admin trống — Mobile](../images/insurance/uc22-q1-mobile.png)](../images/insurance/uc22-q1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-Q2 — Admin lọc không có hồ sơ phù hợp</strong></summary>
+#### 22-Q2 — Admin lọc không có hồ sơ phù hợp
+
 
 **Source:** Shared §10; UC-22 basic 1. **Caption:** Admin lọc không có hồ sơ phù hợp.
 
@@ -2214,10 +2269,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-Q2 — Admin lọc không có hồ sơ phù hợp — Mobile](../images/insurance/uc22-q2-mobile.png)](../images/insurance/uc22-q2-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-S1 — Đang lưu quyết định duyệt</strong></summary>
+#### 22-S1 — Đang lưu quyết định duyệt
+
 
 **Source:** Shared §10; UC-22 basic 4. **Caption:** Đang lưu quyết định duyệt.
 
@@ -2231,10 +2285,9 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 
 [![22-S1 — Đang lưu quyết định duyệt — Mobile](../images/insurance/uc22-s1-mobile.png)](../images/insurance/uc22-s1-mobile.png)
 
-</details>
 
-<details>
-<summary><strong>22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn</strong></summary>
+#### 22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn
+
 
 **Source:** Shared §10; UC-22 basic 5. **Caption:** Đang chuyển hoàn, chưa được ghi đã hoàn.
 
@@ -2247,5 +2300,3 @@ Expand a case below for its caption and desktop/mobile PNGs. Both images link to
 **Mobile**
 
 [![22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn — Mobile](../images/insurance/uc22-s2-mobile.png)](../images/insurance/uc22-s2-mobile.png)
-
-</details>
