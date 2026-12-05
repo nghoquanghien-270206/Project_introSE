@@ -1,6 +1,6 @@
 # Implementation Plan: Managing, Fee Settlement & 30-Day Class Insurance
 
-**Branch**: `feat/management-insurance-implement` | **Date**: 2026-11-29 | **Spec**: [spec.md](spec.md)<br>
+**Baseline**: `main` (`specs/004-bookings-insurance`) | **Date**: 2026-11-29 | **Spec**: [spec.md](spec.md)<br>
 **Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Input**: Feature specification from [specs/004-bookings-insurance/spec.md](spec.md)
 
@@ -8,13 +8,14 @@
 
 ## Summary
 
-Implement the complete backend, database extension, and frontend experience for TutorBridge's **Managing & 30-Day Class Insurance** subsystem (`UC-17a`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, transaction lists/details, Admin payment monitoring/exception handling, audit history, and shared transactional notifications) on top of the verified X1/X2 database foundation (`20261116090000`–`20261128090000`) and shared Auth/UI shell.
+Implement the complete backend, database extension, and frontend experience for TutorBridge's **Managing & 30-Day Class Insurance** subsystem (`UC-17`, `UC-17a`, `UC-17b`, `UC-17c`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, transaction lists/details, Admin payment monitoring/exception handling, audit history, and shared transactional notifications) on top of the verified X1/X2 database foundation (`20261116090000`–`20261128090000`) and shared Auth/UI shell.
 
 Key technical pillars:
 1. **Strict Multi-Tier & Privilege Isolation**: User/Admin endpoints execute under Supabase User-JWT + PostgreSQL RLS (`CurrentAccount` / `Authenticated`); multi-table/stateful actions execute via atomic `SECURITY DEFINER` RPCs (`FOR UPDATE` locking + UUID `operation_id` idempotency across tickets, claims, arbitrations, payouts, deposit refunds, and payment exceptions); `SUPABASE_SERVICE_ROLE_KEY` is strictly isolated to inbound payment webhooks, deadline-sweep/notification workers, provider lookup, and authorized private-storage signed-URL mediation (including Tutor access to Admin payout `proof_storage_path`).
 2. **Deterministic Financial & Time-Window Engine**: Exact `Decimal` calculation in `bigint` VND (using per-session tuition and one uniform session duration for current PA4 requests) with half-up rounding to `1,000 VND` on final payable/refundable amounts, dated launch policy (`01/12/2026–31/01/2027` `UTC+7`), separate `100,000 VND` Postpaid deposit (requiring a `verified` `tutor_payout_accounts` record on both plan commit and `postpaid_deposit` QR generation), 15-minute payment QR sessions reconciled through SePay separated from 24-hour opening/continuation deadlines, reconcile-before-expire sweeps, and manual Admin payout completion requiring `transfer_reference` + private `insurance-evidence` proof.
 3. **Additive Schema Extension (Migration 10)**: Resolves the `19-A1` pre-start insurance schema gap (`official_start_date` / `coverage_end_at` nullable when `claim_kind = 'pre_start'` and `sessions_taught = 0`), enforces single submitted `schedule_reports` (`17a-A6`), adds `payment_exception_dispositions` for standalone `18-A6`/`18-A10` Admin review, adds `recruitment_paused_at` (`FR-013`) and `closed_by_assignment_id` (`22-A5`) for safe Learner-consented reopening (`UC-16`), and seals `22-A3` concurrent Admin locks across all outcomes (`reject` / `no_payout` included).
 4. **Shared UI/UX & Accessible Motion**: Reuses `Header`, `PrivateArea`, `SignInRequired`, `Dialog`, `Alert`, `Bridge Sans` (400/700), and shared tokens in `globals.css`; isolates shared participant support entry at `/support/new` cleanly away from `/transactions*` Tutor-only guards; adds missing shared primitives once in `components/ui/`; implements all Vietnamese screens, interactive states, keyboard listbox navigation, and `120–200 ms` / `180–300 ms` CSS transitions honoring `prefers-reduced-motion: reduce`.
+5. **Cross-Module `UC-22 (22-A8) -> UC-09.2` Suspension Referral Handoff (`FR-031a`, `T050`)**: Integrates `UC-22` ticket arbitration with deployed Tutor-module Migration #16 (`src/supabase/migrations/20261205180000_tutor_suspension_management.sql`, `public.tutor_suspension_referrals`) and sibling endpoints `POST`/`GET /api/tutors/admin/suspension-referrals`; `GET /api/admin/disputes/{ticket_id}` surfaces `suspension_referral` read-only under Admin User-JWT RLS (`AdminVerificationPortal` remains the sole suspension/reinstatement decision owner); bidirectional Admin deep-links (`/admin?view=verification&referralId=<id>` ↔ `/admin/disputes/<source_ticket_id>?kind=ticket`) keep financial arbitration strictly separated from automatic suspension.
 
 ---
 
@@ -53,7 +54,7 @@ Key technical pillars:
 | **IV. Financial Consistency & 30-Day Insurance** | Zero learner fees; 30%/35% plans; 4-week formula; 30-day pro-rata refund; immutable ledger. | Exact `Decimal` + half-up `1,000 VND` rounding; immutable `payment_ledger` keyed by `provider_transaction_id`; policy snapshots; separate `100,000 VND` deposit; anti-double-payout triggers; immutable `payment_exception_dispositions` on `completed`. *(See Alignment Note 1 below.)* | **PASS (with documented alignment)** |
 | **V. Deterministic Booking & Schedule Consistency** | Concurrency safety, reserve `Pending` queue, shared calendar sync, notifications. | `FOR UPDATE` locking on selection/commit/reopen/decision; reserves remain `Pending` (`closed_by_assignment_id` tracked cleanly for `22-A5`); `recruitment_paused_at` blocks selection until Learner confirms; `schedule_reports` enforces single `submitted` row & feeds `UC-11` (`tutor_schedule_overview`). *(See Alignment Note 2 below.)* | **PASS (with documented alignment)** |
 | **VI. Bounded AI Assistance** | AI restricted to Gemini via FastAPI. | Out of scope for Managing & Insurance; AI branches untouched. | **PASS** |
-| **VII. Test-Driven Verification & DoD** | Automated tests, branch PR review, `Author | Reviewer | Editor`, no direct commits to `main`. | Working on `feat/management-insurance-implement`; automated backend, PGlite RLS, and frontend/Playwright verification suites defined in `quickstart.md` and `tasks.md`. | **PASS** |
+| **VII. Test-Driven Verification & DoD** | Automated tests, branch PR review, `Author | Reviewer | Editor`, no direct commits to `main`. | Maintained on feature `004-bookings-insurance` via reviewed PRs to `main`; automated backend, PGlite RLS, and frontend/Playwright verification suites defined in `quickstart.md` and `tasks.md`. | **PASS** |
 
 ### Documented Governance Alignments (Carried from `spec.md` §Contradictions Resolved)
 

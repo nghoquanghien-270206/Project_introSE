@@ -6,7 +6,7 @@ description: "Dependency-ordered implementation tasks for TutorBridge Managing &
 
 **Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền<br>
 **Input**: Design documents from `specs/004-bookings-insurance/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`)<br>
-**Branch**: `feat/management-insurance-implement` (keep current branch; do not mix AI module scope)<br>
+**Baseline**: `main` (`specs/004-bookings-insurance`; do not mix AI module scope)<br>
 **Prerequisites**: `specs/001-authentication` Auth/Header foundation and the ordered SQL migration chain in `src/supabase/migrations/README.md`
 
 ## Format: `[ID] [P?] [Story?] Description with exact file path`

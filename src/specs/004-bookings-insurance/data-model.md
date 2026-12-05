@@ -1,7 +1,7 @@
 # Data Model & Migration Design: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Branch**: `feat/management-insurance-implement`<br>
+**Baseline**: `main` (`specs/004-bookings-insurance`)<br>
 **Date**: 2026-11-29<br>
 **Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 
@@ -139,7 +139,7 @@ All adjustments remain strictly additive and never disable existing protection t
 
 ```mermaid
 stateDiagram-v2
-    [*] --> selected : UC-16 Learner selects Tutor
+    [*] --> selected : UC-16 Administrator selects Tutor
     selected --> awaiting_payment : Commit Prepaid or Pilot Postpaid plan
     selected --> cancelled : 24h open_due_at elapsed (no active 15m QR & no pending tx)
     awaiting_payment --> cancelled : 24h open_due_at elapsed & active 15m QR expired (unpaid)

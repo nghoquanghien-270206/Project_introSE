@@ -1,11 +1,11 @@
 # Feature Specification: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Target Feature Branch**: `feat/management-insurance-implement` *(Specify executed on current repository branch without switching or creating `005-*`)*<br>
+**Feature Baseline**: `main` (`specs/004-bookings-insurance`)<br>
 **Created**: 2026-11-29<br>
 **Status**: Implemented locally; live provider and staging end-to-end verification pending<br>
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền<br>
-**Input**: TutorBridge PA4 Managing & Insurance requirements (`UC-17a`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, the linked requirements and design documents, HTML prototypes, and the ordered migration chain in `src/supabase/migrations/README.md`.
+**Input**: TutorBridge PA4 Managing & Insurance requirements (`UC-17`, `UC-17a`, `UC-17b`, `UC-17c`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, the linked requirements and design documents, HTML prototypes, and the ordered migration chain in `src/supabase/migrations/README.md`.
 
 ---
 
@@ -35,7 +35,7 @@ All listed reference artifacts were verified in the workspace prior to drafting 
 
 *(Covers UC-18 / FEE-01, Transaction List/Detail views, and UC-16 handoff)*
 
-After a Learner selects one candidate Tutor in UC-16, the selected Tutor opens the class fee/transaction view to inspect the 4-week monthly tuition basis, applicable fee plan(s), and exact deadlines. During the launch promotion (`01/12/2026 00:00` inclusive to `01/02/2027 00:00` exclusive, `Asia/Ho_Chi_Minh`), the Tutor chooses either **Prepaid 30%** or **Postpaid 35%** (requiring a separate **100,000 VND** deposit first). From `01/02/2027 00:00` onward, new commitments offer **Prepaid 35%** only, while matches with a verified deposit received during the launch window keep their Postpaid 35% terms even if the trial or continuation occurs later.
+After an Administrator selects one candidate Tutor in UC-16, the selected Tutor opens the class fee/transaction view to inspect the 4-week monthly tuition basis, applicable fee plan(s), and exact deadlines. During the launch promotion (`01/12/2026 00:00` inclusive to `01/02/2027 00:00` exclusive, `Asia/Ho_Chi_Minh`), the Tutor chooses either **Prepaid 30%** or **Postpaid 35%** (requiring a separate **100,000 VND** deposit first). From `01/02/2027 00:00` onward, new commitments offer **Prepaid 35%** only, while matches with a verified deposit received during the launch window keep their Postpaid 35% terms even if the trial or continuation occurs later.
 
 Each payment QR session reconciled through SePay has a fixed **15-minute** window from QR creation (`qr_created_at`). Inbound bank settlement is verified automatically via payment webhook and reconciliation, distinguishing bank completion time (`bank_completed_at`) from application verification time (`payment_reconciled_at`). Learner contact details (`contact_phone` and `full_address`) remain strictly hidden until the applicable prepaid fee or postpaid deposit is verified as full, eligible, and timely. Selection alone never marks a class `Assigned`; only verified full brokerage fee payment marks the match `Assigned`, closes remaining `Pending` reserve applications, and dispatches assignment notices.
 
@@ -43,7 +43,7 @@ Each payment QR session reconciled through SePay has a fixed **15-minute** windo
 
 **Preconditions**:
 - The Tutor is authenticated, verified (`is_tutor = true`, `verification_status = 'verified'`), and operating in `Tutor Mode` (`active_role = 'tutor'`).
-- The Learner selected this Tutor's application in UC-16 (`selected_at` recorded; reserve applications remain `Pending`).
+- An Administrator selected this Tutor's application in UC-16 (`selected_at` recorded; reserve applications remain `Pending`).
 - The tuition request records the agreed tuition per session (`session`), `sessions_per_week`, and one uniform `session_duration_minutes`. Fixed schedule slots with unequal durations are rejected under the PA4 rule.
 - For Postpaid selection, the Tutor MUST already have at least one verified `tutor_payout_accounts` record (`verification_status = 'verified'`) as enforced in `FR-018`.
 

@@ -47,7 +47,7 @@
 - **17a-A1 · Missing or duplicate weekdays:** Require one weekday per purchased weekly session. Do not allow a day selected for another session to be selected again. Identify the field needing correction and keep the other selections.
 - **17a-A2 · Invalid schedule times:** For postpaid, require a first-trial date and both times, end after start, and consistency with agreed teaching terms. For all flexible classes, require a valid start/end time for every weekly session, with end after start and duration matching the agreed session duration. Keep the recorded duration for fee calculation.
 - **17a-A3 · Not applicable:** Prepaid fixed classes use the existing schedule and **Không áp dụng** deadline; do not classify this as incomplete source data.
-- **17a-A4 · Missing source data, unverified payment or expired reporting window:** Do not invent a deadline or allow a new reporting period from page load. Explain the unavailable prerequisite or expired window and route to the owning payment/support flow. In production, verify authorization and deadline again on submit.
+- **17a-A4 · Missing source data, unverified payment or expired reporting window:** Do not invent a deadline or allow a new reporting period from page load. Explain the unavailable prerequisite or expired window and route to the owning payment/support flow. In production, verify authorization and deadline again on submit. When the applicable reporting deadline is missed and reporting remains required, queue an overdue-report reminder email to the responsible Tutor (prepaid fixed classes receive no report reminder); retry failed delivery independently without altering schedule or payment state.
 - **17a-A5 · Save failure or duplicate submission:** Preserve the form, allow retry and prevent repeated submissions while saving. A failed save must not create a success notification or a new report.
 - **17a-A6 · Change after submission:** Do not provide unilateral schedule editing/cancellation. Direct correction requests to Admin support with a reason and retain the original report history.
 
@@ -187,7 +187,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 **Preconditions:** The Tutor is signed in, verified, selected under UC-16 and authorized for the match. Selection is not assignment. The request records tuition per session, sessions per week and one agreed session duration, with a fixed recurring schedule or flexible availability. Flexible availability windows are not the number of lessons purchased. Agreed teaching terms must match the displayed fee basis or be agreed and recalculated before payment. The initial fee/deposit precedes UC-17a reporting; the recorded postpaid first-trial end is needed for the later continuation window. The Tutor has a registered, verified payout account for any deposit return.
 
-**UC-16 selection email handoff:** After the Learner selects a Tutor, UC-16 records `candidate_selected` and the selected Tutor receives an email identifying the class, the four-week tuition estimate (`tuition per session × sessions/week × 4`), eligible fee plan(s), each applicable payable amount and the deadline `selected_at + 24 hours` to open the initial QR. This email does not state that the class is already assigned or that payment succeeded. UC-16 supplies the selected match and committed quote; UC-18 supplies the fee-plan amounts and payment deadline; X5 delivers the email separately so a mail failure cannot undo selection.
+**UC-16 selection email handoff:** After an Administrator selects a Tutor, UC-16 records `candidate_selected` and the selected Tutor receives an email identifying the class, the four-week tuition estimate (`tuition per session × sessions/week × 4`), eligible fee plan(s), each applicable payable amount and the deadline `selected_at + 24 hours` to open the initial QR. This email does not state that the class is already assigned or that payment succeeded. UC-16 supplies the selected match and committed quote; UC-18 supplies the fee-plan amounts and payment deadline; X5 delivers the email separately so a mail failure cannot undo selection.
 
 ### Fee policy and launch eligibility
 
@@ -210,7 +210,7 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 
 | Timestamp | Definition and required behavior |
 |---|---|
-| `selected_at` | Time UC-16 records the Learner's selection. Email the selected Tutor the class ID, monthly tuition basis, eligible plans, initial amount payable and deadline to open payment. Other applicants remain Pending. |
+| `selected_at` | Time UC-16 records the Administrator's selection. Email the selected Tutor the class ID, monthly tuition basis, eligible plans, initial amount payable and deadline to open payment. Other applicants remain Pending. |
 | `initial_payment_open_due_at` | `selected_at + 24 hours`. Open the initial prepaid-fee or deposit QR within this period. Selection alone neither releases contacts nor records Assigned. |
 | `qr_created_at` / `payment_due_at` | Each created QR session has a full 15 minutes: `payment_due_at = qr_created_at + 15 minutes`. This also applies to initial prepaid fees and deposits. Opening near the end of the 24-hour opening window still grants all 15 minutes; displaying or checking the same session does not restart it. |
 | `bank_completed_at` | Trusted bank-recorded successful completion of the full required transfer to the correct recipient/reference. It is on time when completed within that QR's 15-minute session. Starting or scanning before expiry is insufficient if bank success is recorded afterward. |
@@ -322,7 +322,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 1. The participant opens **Gửi yêu cầu hỗ trợ**, enters from UC-19 or follows UC-17c cancellation. Display the ticket type and affected match/transaction. Learners and Tutors can report problems; cancellation/refusal is recorded with its reason for Admin arbitration, independently of the money outcome.
 2. The participant selects a reason and writes the facts. UC-17c cancellation requires a reason. Insurance includes the stop date and sessions taught; its photos are optional. A parent-fault deposit claim requires evidence or an Admin parent-contact record, verified by Admin. Identify any supplied record without treating the submitter's own statement as an Admin verification.
 3. Review and submit the type-specific information. Check ownership, linked transactions and duplicate claims; save a complete case as **Chờ thẩm định**. General support or ordinary insurance may be text-only. A deposit allegation without evidence or an Admin parent-contact record may request assistance/clarification, but is not evidence-complete or approved; show the actual review/clarification status and what is missing.
-4. Show the saved ticket reference, status and next actor. Admin verifies occurrence, cause and any deposit entitlement. An actively disputed learner-cause deposit stays held for a decision. Filing a ticket alone does not approve a refund, reset payment deadlines or automatically reopen the class.
+4. Show the saved ticket reference, status and next actor. Admin verifies occurrence, cause and any deposit entitlement. An actively disputed learner-cause deposit stays held for a decision. Filing a ticket alone does not approve a refund, reset payment deadlines or automatically reopen the class. Queue a ticket-acceptance confirmation email to the submitting participant with a protected status link after durable persistence; retry failed delivery independently without rolling back ticket creation.
 
 **Alternative flows**
 
@@ -340,7 +340,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 
 **Prototype captures required:** Ticket-type selection; Tutor refusal with required reason; learner report to Admin; text-only insurance/support submission; deposit evidence or an Admin parent-contact record; optional/required attachment errors; pending deposit review; late-transfer reference; receipt/status and clarification/resubmission.
 
-## UC-22 / DISP-02 · Arbitrate Dispute & Approve Refund
+## UC-22 / DISP-02 · Arbitrate Dispute & Complete Manual Refund
 **Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Administrator, Learner for verification, and Verified Tutor as the affected party. SePay only reconciles incoming payments and does not execute approved outgoing transfers.
