@@ -317,7 +317,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 - Signed-in Administrators use the shared header without a home/Admin or Learner/Tutor mode switch. The logo opens home and **Tài khoản → Quản trị** opens `/admin`, preserving the same account and permissions.
 - A route guard checks access to the Admin Portal and its subroutes. Server-side role-based access control (RBAC) checks access to Admin review records and credentials (NFR-10) and permission to approve or reject an application.
 - Verified Tutor status and Tutor Mode eligibility must reflect the same recorded verification decision.
-- Every verification and moderation decision (approval in `UC-09`, rejection with feedback in `UC-09.1`, and suspension or reinstatement in `UC-09.2`) dispatches an **email notification** via the **Email Service** to the user's registered/application email address in addition to updating the recorded status in `UC-08`.
+- Every verification and moderation decision (approval in `UC-09`, rejection with feedback in `UC-09.1`, and suspension or reinstatement in `UC-09.2`) dispatches an **email notification** via the **Email Service** to the user's confirmed account email address in addition to updating the recorded status in `UC-08`. Identity documents (CCCD) and private verification credentials must never be attached to or exposed in notification emails.
 
 **Prototype screens**
 
@@ -381,14 +381,14 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 **Actors** Authorized Administrator. The affected Tutor receives the recorded status in UC-08 and an email notification via the Email Service.
 
-**Description** This extension of UC-09 lets an Administrator suspend an active Verified Tutor or reinstate a currently suspended Tutor from the Admin verification area (`/admin`). Suspending a Tutor immediately removes public profile visibility, revokes active Tutor Mode eligibility, blocks teaching profile edits and new class applications (`UC-15`), and blocks approving pending profile revisions until reinstated or re-verified.
+**Description** This extension of UC-09 lets an Administrator suspend an active Verified Tutor or reinstate a currently suspended Tutor from the Admin verification area (`/admin`). It also receives serious-violation referrals escalated from `UC-22`; however, a dispute ticket or referral from `UC-22` does not automatically suspend the Tutor until an authorized Administrator reviews and confirms the suspension decision in `UC-09.2`. Suspending a Tutor immediately removes public profile visibility, revokes active Tutor Mode eligibility, blocks teaching profile edits (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions until reinstated or re-verified.
 
-**Preconditions** The Administrator meets UC-09 access requirements and opens a Verified Tutor (`verified`) or currently Suspended Tutor (`suspended`) record in **Xác minh gia sư**.
+**Preconditions** The Administrator meets UC-09 access requirements and opens a Verified Tutor (`verified`) or currently Suspended Tutor (`suspended`) record in **Xác minh gia sư** (including cases referred for serious-violation review from `UC-22`).
 
 **Basic flow**
 
 1. From a Verified Tutor's detail view in **Xác minh gia sư**, the Administrator selects **Tạm ngưng gia sư**. TutorBridge opens a suspension dialog with a mandatory **Lý do tạm ngưng** field and explains the immediate effects (hiding the public profile, revoking Tutor Mode / blocking new class applications, and notifying the Tutor by email).
-2. The Administrator enters the suspension reason and selects **Xác nhận tạm ngưng**. TutorBridge rechecks Administrator permissions and the current Tutor profile state/version, atomically records status `suspended` (**Tạm ngưng**), the suspension reason, acting Administrator, and decision timestamp (`UTC+7`), hides the Tutor from public discovery (`UC-12`, `UC-13`, `UC-24`), revokes Tutor Mode eligibility (`is_tutor = false` and switches active mode to Learner), blocks teaching-profile mutations (`UC-10`) and new class applications (`UC-15`), and blocks approving pending profile revisions.
+2. The Administrator enters the suspension reason and selects **Xác nhận tạm ngưng**. TutorBridge rechecks Administrator permissions and the current Tutor profile state/version, atomically records status `suspended` (**Tạm ngưng**), the suspension reason, acting Administrator, and decision timestamp (`UTC+7`), hides the Tutor from public discovery (`UC-12`, `UC-13`, `UC-24`), revokes Tutor Mode eligibility (`is_tutor = false` and switches active mode to Learner), blocks teaching-profile mutations (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions.
 3. TutorBridge displays the saved **Tạm ngưng** status and audit details, updates UC-08 to show the suspension status and reason, and sends a suspension notification email via the Email Service.
 
 **Alternative flows**
@@ -408,7 +408,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 - Enforce server-side Administrator RBAC before any suspension or reinstatement lookup or mutation; non-admin users must never view or trigger suspension actions.
 - Require a non-empty **Lý do tạm ngưng** when suspending a Tutor; store suspension and reinstatement audit metadata (`actor`, `timestamp`, `reason` / optional `note`) and synchronize profile visibility and active-role eligibility atomically.
-- Exclude suspended Tutors from public Tutor directory/detail views (`UC-12`, `UC-13`), AI Tutor search results (`UC-24`), and new class applications (`UC-15`), while never exposing internal suspension notes to public Learners.
+- Exclude suspended Tutors from public Tutor directory/detail views (`UC-12`, `UC-13`), AI Tutor search results (`UC-24`), Tutor Mode operations (`UC-10`, `UC-25`), and new class applications (`UC-15`), while never exposing internal suspension notes to public Learners. A serious-violation referral from `UC-22` requires an explicit Administrator decision in `UC-09.2` and never suspends a Tutor automatically.
 
 **Prototype screens**
 
