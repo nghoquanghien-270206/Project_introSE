@@ -38,6 +38,7 @@ const MIGRATION_FILES = [
   "20261202150000_harden_tuition_schedule_and_unit_rules.sql",
   "20261204120000_count_only_succeeded_cv_generations.sql",
   "20261205120000_transfer_candidate_selection_to_admin.sql",
+  "20261205180000_tutor_suspension_management.sql",
 ];
 
 const ACTORS = {
@@ -788,9 +789,10 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
 
     // Suspend tutor via service_role -> trigger atomically resets profiles.is_tutor=false & active_role='learner'
     await asRole(db, "service_role", null, () =>
-      db.query("update public.tutor_profiles set verification_status = 'suspended' where id = $1", [
-        suspProf.rows[0].id,
-      ]),
+      db.query(
+        "update public.tutor_profiles set verification_status = 'suspended', suspended_reason = 'Tam ngung kiem tra he thong' where id = $1",
+        [suspProf.rows[0].id],
+      ),
     );
     const syncedProf = await db.query("select is_tutor, active_role from public.profiles where id = $1", [
       ACTORS.suspendedTutor,
@@ -1224,9 +1226,10 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     // Same tutor account after suspension (auto-syncs is_tutor = false, active_role = 'learner'):
     // MUST see 0 rows across all 5 financial tables AND tutor_schedule_overview, while Admin still sees all financial rows!
     await asRole(db, "service_role", null, () =>
-      db.query("update public.tutor_profiles set verification_status = 'suspended' where account_id = $1", [
-        ACTORS.tutor,
-      ]),
+      db.query(
+        "update public.tutor_profiles set verification_status = 'suspended', suspended_reason = 'Tam ngung kiem tra bao mat' where account_id = $1",
+        [ACTORS.tutor],
+      ),
     );
     const suspendedTutorSched = await asRole(db, "authenticated", ACTORS.tutor, () =>
       db.query("select engagement_id from public.tutor_schedule_overview"),
@@ -1725,5 +1728,438 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         assert.equal(Number(pilotCommit.rows[0].res.amount_due_vnd), pilotQuote.feeDueVnd);
       });
     });
+  });
+
+  await t.test("9. Migration #16 UC-09.2 Tutor Suspension, Reinstatement & UC-22 Referral RLS/RPCs", async () => {
+    const m16Db = await bootstrapDatabase();
+    try {
+      let tutorProfileId;
+      let revisionId;
+      let tuitionRequestId;
+      let tDismissId;
+      let tSuspendId;
+      let tAlreadySuspId;
+
+      await asRole(m16Db, "service_role", null, async () => {
+        const appRes = await m16Db.query(
+          `insert into public.tutor_applications (
+            application_code, account_id, declared_full_name, application_phone, application_email,
+            applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+            proposed_hourly_rate_vnd, teaching_formats, teaching_areas, bio, teaching_methods, status
+          ) values (
+            'APP-M16-001', $1, 'Gia Su M16', '0908889999', 'tutor@tutorbridge.test',
+            'student', 'HCMUS', 'Nam 4 CNTT', array['Toan'], array['grade_10'],
+            null, array['online'], array[]::text[], 'Gioi thieu chi tiet', 'Phuong phap truc quan', 'approved'
+          ) returning id`,
+          [ACTORS.tutor],
+        );
+
+        const profRes = await m16Db.query(
+          `insert into public.tutor_profiles (
+            account_id, verification_status, current_application_id, is_public,
+            teaching_formats, teaching_areas, approved_applicant_group, approved_institution,
+            approved_academic_details, approved_subjects, approved_grade_levels,
+            approved_bio, approved_teaching_methods
+          ) values (
+            $1, 'verified', $2, true,
+            array['online'], array[]::text[], 'student', 'HCMUS',
+            'Nam 4 CNTT', array['Toan'], array['grade_10'],
+            'Gioi thieu chi tiet', 'Phuong phap truc quan'
+          ) returning id`,
+          [ACTORS.tutor, appRes.rows[0].id],
+        );
+        tutorProfileId = profRes.rows[0].id;
+
+        await m16Db.query("update public.profiles set is_tutor = true, active_role = 'tutor' where id = $1", [
+          ACTORS.tutor,
+        ]);
+
+        const revRes = await m16Db.query(
+          `insert into public.tutor_profile_revisions (
+            tutor_profile_id, account_id, revision_kind, proposed_applicant_group,
+            proposed_institution, proposed_academic_details, proposed_subjects,
+            proposed_grade_levels, proposed_bio, proposed_teaching_methods,
+            proposed_strengths, proposed_has_experience, status
+          ) values (
+            $1, $2, 'profile_update', 'student',
+            'HCMUS', 'Nam 4 CNTT', array['Toan'],
+            array['grade_10'], 'Gioi thieu moi', 'Phuong phap moi',
+            '', false, 'pending'
+          ) returning id`,
+          [tutorProfileId, ACTORS.tutor],
+        );
+        revisionId = revRes.rows[0].id;
+
+        const reqRes = await m16Db.query(
+          `insert into public.tuition_requests (
+            user_id, title, subject, grade, budget, price_unit, schedule_type,
+            sessions_per_week, session_minutes, learning_mode, public_street, district, public_area, status
+          ) values (
+            $1, 'Lop Toan 10 M16', 'Toan', 'grade_10', 220000, 'session', 'flexible',
+            2, 90, 'online', '', 'Quan 1', 'Quan 1', 'available'
+          ) returning id`,
+          [ACTORS.learner],
+        );
+        tuitionRequestId = reqRes.rows[0].id;
+        await m16Db.query(
+          `insert into public.availability_slots (request_id, day_of_week, start_time, end_time)
+           values ($1, 'monday', '18:00', '20:00'), ($1, 'wednesday', '18:00', '20:00')`,
+          [tuitionRequestId],
+        );
+
+        const caRes = await m16Db.query(
+          `insert into public.class_applications (request_id, tutor_id, status)
+           values ($1, $2, 'pending') returning id`,
+          [tuitionRequestId, ACTORS.tutor],
+        );
+        await m16Db.query(
+          "update public.class_applications set status = 'selected', selected_at = now() where id = $1",
+          [caRes.rows[0].id],
+        );
+        tDismissId = caRes.rows[0].id;
+      });
+
+      const engRes = await asRole(m16Db, "authenticated", ACTORS.tutor, () =>
+        m16Db.query("select public.ensure_engagement_for_application($1) as id", [tDismissId]),
+      );
+      const engId = engRes.rows[0].id;
+
+      await asRole(m16Db, "service_role", null, async () => {
+        const tk1 = await m16Db.query(
+          `insert into public.support_tickets (engagement_id, opened_by, category, description)
+           values ($1, $2, 'trial_dispute', 'Ticket 1 de xuat khong tam ngung') returning id`,
+          [engId, ACTORS.learner],
+        );
+        const tk2 = await m16Db.query(
+          `insert into public.support_tickets (engagement_id, opened_by, category, description)
+           values ($1, $2, 'trial_dispute', 'Ticket 2 de xuat tam ngung co xac nhan') returning id`,
+          [engId, ACTORS.learner],
+        );
+        const tk3 = await m16Db.query(
+          `insert into public.support_tickets (engagement_id, opened_by, category, description)
+           values ($1, $2, 'trial_dispute', 'Ticket 3 sau khi gia su da tam ngung') returning id`,
+          [engId, ACTORS.learner],
+        );
+        tDismissId = tk1.rows[0].id;
+        tSuspendId = tk2.rows[0].id;
+        tAlreadySuspId = tk3.rows[0].id;
+      });
+
+      // Check constraint blocks suspended row without suspended_reason
+      await assert.rejects(
+        asRole(m16Db, "service_role", null, () =>
+          m16Db.query(
+            "update public.tutor_profiles set verification_status = 'suspended', suspended_reason = '   ' where id = $1",
+            [tutorProfileId],
+          ),
+        ),
+        /tutor_profiles_suspended_reason_check|check constraint/i,
+      );
+
+      // Non-admins cannot call referral or suspension RPCs or mutate referrals directly
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.tutor,
+        "select public.create_tutor_suspension_referral($1, $2, $3)",
+        [tDismissId, ACTORS.tutor, "Vi pham nghiem trong da xac minh qua tranh chap"],
+        /Admin privileges required/i,
+      );
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.learner,
+        "select public.suspend_tutor_profile($1, $2, 0, gen_random_uuid(), null)",
+        [tutorProfileId, "Ly do tu nguoi hoc"],
+        /Admin privileges required/i,
+      );
+
+      // Admin validates reason_summary length (10..1000)
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.create_tutor_suspension_referral($1, $2, $3)",
+        [tDismissId, ACTORS.tutor, "Qua ngan"],
+        /REASON_SUMMARY_INVALID/i,
+      );
+
+      // Admin creates pending referral from UC-22 without changing verification_status or is_tutor
+      const createRef1 = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.create_tutor_suspension_referral($1, $2, $3) as res",
+          [tDismissId, ACTORS.tutor, "Gia su thu them chi phi ngoai quy dinh va tu y huy buoi hoc nhieu lan"],
+        ),
+      );
+      assert.equal(createRef1.rows[0].res.status, "pending");
+      assert.equal(createRef1.rows[0].res.deduplicated, false);
+      const refDismissId = createRef1.rows[0].res.id;
+
+      // Duplicate referral for the same pending source_ticket_id is idempotent (deduplicated: true)
+      const createRef1Dup = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.create_tutor_suspension_referral($1, $2, $3) as res",
+          [tDismissId, ACTORS.tutor, "Noi dung goi lai trung ticket dang cho xu ly"],
+        ),
+      );
+      assert.equal(createRef1Dup.rows[0].res.id, refDismissId);
+      assert.equal(createRef1Dup.rows[0].res.deduplicated, true);
+
+      // Tutor remains verified and active after referral creation
+      const tutorCheckAfterRef = await m16Db.query(
+        "select verification_status, suspension_version from public.tutor_profiles where id = $1",
+        [tutorProfileId],
+      );
+      assert.equal(tutorCheckAfterRef.rows[0].verification_status, "verified");
+      assert.equal(Number(tutorCheckAfterRef.rows[0].suspension_version), 0);
+
+      // Admin-only RLS on public.tutor_suspension_referrals: Admin sees row, Tutor & Learner see 0 rows & cannot write
+      const adminRefs = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query("select id, status from public.tutor_suspension_referrals where source_ticket_id = $1", [
+          tDismissId,
+        ]),
+      );
+      assert.equal(adminRefs.rows.length, 1);
+
+      const tutorRefs = await asRole(m16Db, "authenticated", ACTORS.tutor, () =>
+        m16Db.query("select id from public.tutor_suspension_referrals where source_ticket_id = $1", [tDismissId]),
+      );
+      assert.equal(tutorRefs.rows.length, 0);
+
+      const learnerRefs = await asRole(m16Db, "authenticated", ACTORS.learner, () =>
+        m16Db.query("select id from public.tutor_suspension_referrals"),
+      );
+      assert.equal(learnerRefs.rows.length, 0);
+
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.tutor,
+        "update public.tutor_suspension_referrals set status = 'dismissed' where id = $1",
+        [refDismissId],
+      );
+
+      // Stale review_version on dismiss fails with STALE_STATE
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.dismiss_tutor_suspension_referral($1, 'Da nhac nho', 99, gen_random_uuid())",
+        [refDismissId],
+        /STALE_STATE/i,
+      );
+
+      // Admin dismisses referral ("Khong tam ngung") -> keeps tutor verified and supports op idempotency
+      const dismissOpRes = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.dismiss_tutor_suspension_referral($1, 'Da kiem tra, chua du can cu tam ngung', 1, '11111111-1111-4111-8111-111111111111'::uuid) as res",
+          [refDismissId],
+        ),
+      );
+      assert.equal(dismissOpRes.rows[0].res.status, "dismissed");
+      assert.equal(Number(dismissOpRes.rows[0].res.review_version), 2);
+
+      const dismissReplay = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.dismiss_tutor_suspension_referral($1, 'Da kiem tra, chua du can cu tam ngung', 1, '11111111-1111-4111-8111-111111111111'::uuid) as res",
+          [refDismissId],
+        ),
+      );
+      assert.equal(dismissReplay.rows[0].res.status, "dismissed");
+
+      // Re-referring the dismissed ticket is rejected with REFERRAL_ALREADY_DECIDED
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.create_tutor_suspension_referral($1, $2, $3)",
+        [tDismissId, ACTORS.tutor, "Thu tao lai tu ticket da co quyet dinh khong tam ngung"],
+        /REFERRAL_ALREADY_DECIDED/i,
+      );
+
+      // Create second referral and test suspend_tutor_profile closing pending referrals atomically
+      const createRef2 = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.create_tutor_suspension_referral($1, $2, $3) as res",
+          [tSuspendId, ACTORS.tutor, "Gia su co hanh vi vi pham chinh sach nghiem trong da doi soat"],
+        ),
+      );
+      const refSuspendId = createRef2.rows[0].res.id;
+
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.suspend_tutor_profile($1, '   ', 0, gen_random_uuid(), $2)",
+        [tutorProfileId, refSuspendId],
+        /SUSPENSION_REASON_REQUIRED/i,
+      );
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.suspend_tutor_profile($1, 'Ly do tam ngung hop le', 9, gen_random_uuid(), $2)",
+        [tutorProfileId, refSuspendId],
+        /STALE_STATE/i,
+      );
+
+      const suspendOpId = "22222222-2222-4222-8222-222222222222";
+      const suspendRes = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.suspend_tutor_profile($1, 'Vi pham quy dinh hoc phi va thu tien sai thoa thuan', 0, $2::uuid, $3) as res",
+          [tutorProfileId, suspendOpId, refSuspendId],
+        ),
+      );
+      assert.equal(suspendRes.rows[0].res.verification_status, "suspended");
+      assert.equal(Number(suspendRes.rows[0].res.suspension_version), 1);
+
+      // Idempotent replay succeeds without bumping version
+      const suspendReplay = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.suspend_tutor_profile($1, 'Vi pham quy dinh hoc phi va thu tien sai thoa thuan', 0, $2::uuid, $3) as res",
+          [tutorProfileId, suspendOpId, refSuspendId],
+        ),
+      );
+      assert.equal(Number(suspendReplay.rows[0].res.suspension_version), 1);
+
+      // Pending referral was atomically closed as 'suspended', and profiles.is_tutor reset to false
+      const closedRef = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query("select status, decision_note from public.tutor_suspension_referrals where id = $1", [
+          refSuspendId,
+        ]),
+      );
+      assert.equal(closedRef.rows[0].status, "suspended");
+      assert.equal(closedRef.rows[0].decision_note, "Vi pham quy dinh hoc phi va thu tien sai thoa thuan");
+
+      const suspendedActorProfile = await m16Db.query(
+        "select is_tutor, active_role from public.profiles where id = $1",
+        [ACTORS.tutor],
+      );
+      assert.equal(suspendedActorProfile.rows[0].is_tutor, false);
+      assert.equal(suspendedActorProfile.rows[0].active_role, "learner");
+
+      // Public catalog hides suspended tutor
+      const publicBeforeReinstate = await asRole(m16Db, "anon", null, () =>
+        m16Db.query("select profile_id from public.public_tutors where profile_id = $1", [
+          tutorProfileId,
+        ]),
+      );
+      assert.equal(publicBeforeReinstate.rows.length, 0);
+
+      // New referral on already-suspended tutor rejects with ALREADY_SUSPENDED
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.create_tutor_suspension_referral($1, $2, $3)",
+        [tAlreadySuspId, ACTORS.tutor, "Gia su da tam ngung nhung co them ticket vi pham moi"],
+        /ALREADY_SUSPENDED/i,
+      );
+
+      // Revision approval blocked with TUTOR_SUSPENDED while UC-10 application blocked by RLS and UC-07 re-apply allowed
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.approve_tutor_profile_revision($1, 1, gen_random_uuid())",
+        [revisionId],
+        /TUTOR_SUSPENDED/i,
+      );
+
+      const req2Res = await asRole(m16Db, "service_role", null, async () => {
+        const res = await m16Db.query(
+          `insert into public.tuition_requests (
+            user_id, title, subject, grade, budget, price_unit, schedule_type,
+            sessions_per_week, session_minutes, learning_mode, public_street, district, public_area
+          ) values (
+            $1, 'Lop Hoa 11 kiem tra tam ngung', 'Hoa', 'grade_11', 200000, 'session', 'flexible',
+            2, 90, 'online', '', 'Quan 3', 'Quan 3'
+          ) returning id`,
+          [ACTORS.learner],
+        );
+        await m16Db.query(
+          `insert into public.availability_slots (request_id, day_of_week, start_time, end_time)
+           values ($1, 'tuesday', '18:00', '20:00'), ($1, 'thursday', '18:00', '20:00')`,
+          [res.rows[0].id],
+        );
+        return res;
+      });
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.tutor,
+        "insert into public.class_applications (request_id, tutor_id, status) values ($1, $2, 'pending')",
+        [req2Res.rows[0].id, ACTORS.tutor],
+      );
+
+      const uc07Reapply = await asRole(m16Db, "authenticated", ACTORS.tutor, () =>
+        m16Db.query(
+          `insert into public.tutor_applications (
+            application_code, account_id, declared_full_name, application_phone, application_email,
+            applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+            proposed_hourly_rate_vnd, teaching_formats, teaching_areas, bio, teaching_methods
+          ) values (
+            'APP-M16-REAPPLY', $1, 'Gia Su M16', '0908889999', 'tutor@tutorbridge.test',
+            'student', 'HCMUS', 'Nam 4 CNTT', array['Toan'], array['grade_10'],
+            null, array['online'], array[]::text[], 'Dang ky lai sau tam ngung', 'Phuong phap moi'
+          ) returning id`,
+          [ACTORS.tutor],
+        ),
+      );
+      assert.ok(uc07Reapply.rows[0].id);
+
+      // Reinstatement with wrong suspension_version raises STALE_STATE
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.reinstate_tutor_profile($1, 'Da bo sung cam ket', 0, gen_random_uuid())",
+        [tutorProfileId],
+        /STALE_STATE/i,
+      );
+
+      // Valid reinstatement restores verified, profiles.is_tutor=true, and public visibility
+      const reinstateOpId = "33333333-3333-4333-8333-333333333333";
+      const reinstateRes = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query(
+          "select public.reinstate_tutor_profile($1, 'Noi bo: gia su da khac phuc va cam ket dung quy dinh', 1, $2::uuid) as res",
+          [tutorProfileId, reinstateOpId],
+        ),
+      );
+      assert.equal(reinstateRes.rows[0].res.verification_status, "verified");
+      assert.equal(Number(reinstateRes.rows[0].res.suspension_version), 2);
+      assert.ok(reinstateRes.rows[0].res.reinstated_at);
+
+      const reinstatedActorProfile = await m16Db.query(
+        "select is_tutor from public.profiles where id = $1",
+        [ACTORS.tutor],
+      );
+      assert.equal(reinstatedActorProfile.rows[0].is_tutor, true);
+
+      const publicAfterReinstate = await asRole(m16Db, "anon", null, () =>
+        m16Db.query("select profile_id from public.public_tutors where profile_id = $1", [
+          tutorProfileId,
+        ]),
+      );
+      assert.equal(publicAfterReinstate.rows.length, 1);
+
+      // Reinstating already-verified profile raises NOT_SUSPENDED
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.reinstate_tutor_profile($1, 'Thu go lai', 2, gen_random_uuid())",
+        [tutorProfileId],
+        /NOT_SUSPENDED/i,
+      );
+
+      // Reinstated tutor can have pending revision approved again
+      const revApproveAfterReinstate = await asRole(m16Db, "authenticated", ACTORS.admin, () =>
+        m16Db.query("select public.approve_tutor_profile_revision($1, 1, gen_random_uuid()) as id", [revisionId]),
+      );
+      assert.equal(revApproveAfterReinstate.rows[0].id, tutorProfileId);
+    } finally {
+      await m16Db.close();
+    }
   });
 });
