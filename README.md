@@ -8,15 +8,16 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-264-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-21%2F11%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Commits-651-blue?style=flat-square&logo=git&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-06%2F12%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
     <img src="https://img.shields.io/badge/Next.js%2015-000000?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 15" height="22" />
     <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" height="22" />
     <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" height="22" />
-    <img src="https://img.shields.io/badge/Google%20Gemini%20Pro-8E75C2?style=flat-square&logo=google-gemini&logoColor=white" alt="Gemini Pro" height="22" />
+    <img src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" height="22" />
+    <img src="https://img.shields.io/badge/Google%20Gemini%20API-8E75C2?style=flat-square&logo=google-gemini&logoColor=white" alt="Gemini API" height="22" />
     <img src="https://img.shields.io/badge/Google%20Antigravity-4285F4?style=flat-square&logo=google&logoColor=white" alt="Antigravity IDE" height="22" />
   </p>
 
@@ -30,8 +31,8 @@
 
 ---
 
-> 📌 **Giai đoạn hiện tại:** **Đã hoàn thành PA03 – Sprint 3 (Use-Case Modeling, UI Prototype & Hiện thực cốt lõi `Build 1 – Alpha`)**  
-> 🕒 **Cập nhật lần cuối:** **21:00 – 21/11/2026**
+> 📌 **Giai đoạn hoàn thiện:** **Hoàn thành PA4 – Sprint 4 (Kiến trúc C4 & Triển khai Vercel/Supabase, Hiện thực Full-Stack & Tích hợp AI `Build 2 – Beta`)**  
+> 🕒 **Cập nhật lần cuối:** **02:30 – 06/12/2026**
 
 ---
 
@@ -39,9 +40,9 @@
 
 **Tutor Bridge** là nền tảng web kết nối trực tiếp giữa phụ huynh, học sinh (người học) và gia sư (sinh viên, giáo viên). Dự án tập trung giải quyết các bài toán thực tế của việc dạy và học thêm hiện nay:
 
-* **Xác thực hồ sơ gia sư:** Kiểm duyệt thẻ sinh viên, văn bằng và bảng điểm nhằm đảm bảo thông tin học thuật chính xác, tránh tình trạng thông tin sai lệch hay bằng cấp giả mạo.
-* **Bảo hiểm lớp học 30 ngày:** Hỗ trợ 2 hình thức thanh toán phí nhận lớp cho gia sư: trả trước 30% hoặc trả sau 35%. Nếu lớp học bị hủy vì lý do khách quan trong 30 ngày đầu tiên, hệ thống chỉ tính phí trên số buổi thực dạy và hoàn trả phần tiền chênh lệch.
-* **Hỗ trợ bằng AI:** Tích hợp chatbot tư vấn hỗ trợ người học tìm gia sư phù hợp bằng câu hỏi tự nhiên (tự trích xuất môn học, địa điểm, lịch rảnh, học phí) và công cụ hỗ trợ gia sư định dạng ghi chú thành bản CV tóm tắt rõ ràng.
+* **Xác thực hồ sơ gia sư:** Kiểm duyệt CCCD 2 mặt cùng thẻ sinh viên, văn bằng hoặc giấy xác nhận giảng dạy/công tác theo từng nhóm ứng viên nhằm đảm bảo thông tin học thuật chính xác, minh bạch, kết hợp cơ chế tạm ngưng/gỡ tạm ngưng (`UC-09.2`) do Quản trị viên kiểm soát.
+* **Bảo hiểm lớp học 30 ngày:** Hỗ trợ phương án phí nhận lớp 30% trả trước hoặc 35% trả sau (kèm cọc riêng 100.000đ trong giai đoạn ra mắt) với đối soát chuyển khoản đến qua **SePay** và hoàn tiền/hoàn cọc thủ công minh bạch qua Quản trị viên. Nếu lớp bị dừng sớm trong 30 ngày kể từ buổi học có trả phí đầu tiên, hệ thống tính phí theo số buổi thực dạy và hoàn phần chênh lệch (hoặc hoàn 100% qua trọng tài Admin nếu hủy trước buổi học đầu).
+* **Hỗ trợ bằng AI:** Tích hợp **AI Smart Consultant (`UC-24`)** hỗ trợ người học tìm gia sư đã xác minh bằng ngôn ngữ tự nhiên (nhóm gia sư, môn, lớp, khu vực) và giải đáp chính sách nền tảng; cùng **AI Tutor CV Generator (`UC-25`)** giúp gia sư đã xác minh tạo và tải ảnh CV định dạng PNG từ hồ sơ đã duyệt.
 
 ---
 
@@ -59,6 +60,10 @@
 | **08** | **19/11/2026** | **Họp tháo gỡ vướng mắc UI/UX & Chính sách phí:** Trao đổi, tháo gỡ các bất cập và thống nhất quy định chung về Shared UI/UX Guidelines (PR #30); chuẩn hóa lại phương án tính phí nhận lớp/tiền cọc của gia sư và cơ chế bảo hiểm 30 ngày; các thành viên tiếp tục hoàn thiện task cá nhân và tiến hành review chéo tài liệu/Pull Request cho nhau. |  Hoàn thành |
 | **09** | **20/11/2026 – 21/11/2026** | **Họp làm việc tập trung thâu đêm (16:00 20/11 – 05:00 21/11):** Cả nhóm làm việc xuyên đêm cùng nhau, trao đổi trực tiếp, cùng nhau gỡ rối (troubleshooting), review chéo các Pull Request (đặc tả Use Case, UI Prototype, DB migration, backend API), chuẩn hóa dữ liệu và hoàn thiện các hạng mục kỹ thuật cốt lõi cho PA03. | Hoàn thành |
 | **10** | **21/11/2026** | **Họp tổng kết và chốt nộp bài PA03 (11:00 – 18:00 21/11):** Cả nhóm tập trung làm việc cùng nhau, cùng nhau gỡ rối các phát sinh phút chót, trao đổi, review PR và check chéo toàn bộ deliverables, nghiệm thu video demo, xuất bản 26 file PDF hoàn chỉnh, kiểm thử gói nộp và chính thức hoàn thành nộp bài PA03. | Hoàn thành |
+| **11** | **22/11/2026** | **Họp online khởi động Sprint 4 – PA4 (30 phút):** Chia chi tiết toàn bộ danh mục task PA4 trên Notion cho 4 thành viên (`B1`–`B4`, `C1`–`C4`, `D1`–`D2`, `E1`–`E7`, `F1`–`F4`, `X1`–`X6`) và thống nhất lộ trình hoàn tất các hạng mục chuyển tiếp từ PA3. | Hoàn thành |
+| **12** | **28/11/2026** | **Họp offline xử lý task trễ PA3:** Cả nhóm làm việc tập trung trực tiếp để chốt nền tảng database dùng chung (`X1`), rà soát phân quyền RLS (`X2`) và dồn lực hoàn thành các phần hiện thực chuyển tiếp từ PA3 (Tuition Request & Search, Tutor Profile & Schedule, Managing & Insurance). | Hoàn thành |
+| **13** | **03/12/2026** | **Họp tập trung triển khai task PA4:** Cả nhóm phối hợp thực hiện và rà soát song song hệ thống sơ đồ kiến trúc C4 (`B1`–`D2`), các gói Spec Kit (`E1`–`E2`), tích hợp 2 tính năng AI (`X3` Chatbot AI, `X4` AI Tutor CV) và đồng bộ tài liệu với source code thực tế. | Hoàn thành |
+| **14** | **05/12/2026 – 06/12/2026** | **Họp ngày deadline hoàn thiện, review chéo & quay video PA4 (13:30 05/12 – 01:30 06/12):** Cả nhóm làm việc liên tục để xử lý các lỗi phút chót, review chéo tài liệu và Pull Request cho nhau, quay và nghiệm thu 2 video demo thuyết minh (**Tuition Request & Tutor Search** và **AI Search Assistant**), chốt `Changes.md`, xuất đầy đủ 79 file PDF kèm sơ đồ Mermaid và hoàn tất đóng gói nộp bài PA4. | Hoàn thành |
 
 ---
 
@@ -75,16 +80,17 @@
 
 ## 🛠️ CÔNG NGHỆ & QUY TRÌNH PHÁT TRIỂN (TECH STACK & WORKFLOW)
 
-* **Frontend:** Next.js 15, React, Tailwind CSS, shadcn/ui.
-* **Backend:** Python FastAPI (REST API).
-* **Database & BaaS:** Supabase (PostgreSQL, Supabase Auth, Object Storage).
-* **AI Engine:** Google Gemini Pro API.
+* **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS.
+* **Backend:** Python FastAPI (REST API — 13 routers, 76 endpoints).
+* **Database & BaaS:** Supabase (PostgreSQL — 16 SQL migrations / 26 base tables / RLS, Supabase Auth, Object Storage).
+* **Cloud Hosting & Deployment:** Vercel (`tutorbridge-web` & `tutorbridge-api` staging projects) kết nối Supabase.
+* **AI Engine:** Google Gemini API (`UC-24` AI Smart Consultant & `UC-25` AI Tutor CV).
 * **AI Coding Environment:** Google Antigravity IDE (Gemini Pro, gói khuyến mãi 18 tháng Reliance Jio).
 * **Quy trình làm việc nhóm:**
   * Áp dụng quy trình Scrum xuyên suốt dự án, mỗi PA tương ứng một Sprint (2 tuần).
   * Làm việc nhóm tập trung trực tiếp 2 buổi/tuần (4 giờ/buổi) để thảo luận, lập trình và rà soát tài liệu.
   * 100% nhiệm vụ được tạo, phân công và theo dõi tiến độ trên Notion.
-  * Quy tắc Git: không commit trực tiếp vào `main`, mọi Pull Request phải có ít nhất 1 thành viên review và phê duyệt trước khi merge.
+  * Quy tắc Git: không commit trực tiếp vào `main`; sử dụng nhánh chuyên biệt (`feat/*`, `docs/*`, `fix/*`, `test/*`, `refactor/*`, `chore/*`) và mọi Pull Request phải có ít nhất 1 thành viên review và phê duyệt trước khi merge.
 
 ---
 
@@ -120,24 +126,19 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
     - [x] **Shared UI/UX Design System:** Xây dựng hệ thống component dùng chung, bảng màu chuẩn, typography và prototype tương tác chung cho toàn nhóm (`share-ui-ux-guidelines/`).
     - [x] **System Integration & Build 1 Stabilization:** Tích hợp bộ khung giao diện đa chức năng, cấu hình Next.js 15 & FastAPI, đảm bảo 0 lỗi build (11 static pages compiled thành công).
 
-- [ ] **PA04 – Sprint 4 (22/11/2026 – 05/12/2026): Kiến trúc phần mềm C4 & Tích hợp AI / Dịch vụ ngoài (`Build 2 – Beta`)**
+- [x] **PA04 – Sprint 4 (22/11/2026 – 05/12/2026): Kiến trúc phần mềm C4, Triển khai Staging & Hiện thực Full-Stack / AI (`Build 2 – Beta`)** *(Đã hoàn thành)*
   - **1. Hạng mục bắt buộc PA4 (Mandatory PA4 Deliverables):**
-    - [ ] **Part A – Revised Use-Case Specification:** Chỉnh sửa đặc tả Use Case dựa trên nhận xét của TA và code thực tế, kèm file `Changes.md`.
-    - [ ] **Part B – System Context Architecture:** Giải thích tech stack và vẽ sơ đồ kiến trúc C4 Level 1.
-    - [ ] **Part C – Container & Component Diagrams:** Vẽ sơ đồ kiến trúc C4 Level 2 và Level 3 bằng Mermaid.
-    - [ ] **Part D – Deployment Diagram:** Biểu diễn kiến trúc triển khai hệ thống web trên Cloudflare và Supabase.
-    - [ ] **Part E – Implement 2 Functional Groups via Spec Kit:** Hiện thực thêm 2 nhóm chức năng (Yêu cầu tìm gia sư và Đặt lịch học thử / Bảo hiểm 30 ngày) bằng Spec Kit và nộp 2 video demo.
-    - [ ] **Part F – AI Usage Report & Weekly Report:** Báo cáo họp tuần và ảnh chụp tiến độ task trên Notion.
-  - **2. Công việc tích hợp AI & Các hạng mục chuyển tiếp từ Sprint 3 (Deferred & Extra Tasks):**
-    - [ ] **Full Database Schema Initialization:** Hiện thực toàn bộ schema database (Tuition Requests, Tutor Profiles, Schedules, Bookings & Insurance) với RLS và Foreign Keys trên Supabase (chuyển tiếp từ Sprint 3 để tránh xung đột nhánh).
-    - [ ] **Tutor Profile Page:** Hiện thực trang hồ sơ cho phép gia sư tải lên thẻ sinh viên/văn bằng và xem thông tin giảng dạy.
-    - [ ] **Class Search and Filters:** Đăng yêu cầu tìm gia sư kèm lịch rảnh hàng tuần của người học (tối thiểu 2 buổi/tuần) và lọc lớp theo môn học hoặc học phí.
-    - [ ] **Trial Booking and 30-Day Insurance:** Hiện thực luồng chọn ngày học thử, hàng đợi gia sư ứng tuyển (pending tutor queue) và quy tắc hoàn phí bảo hiểm 30 ngày.
-    - [ ] **Teaching Schedule:** Xây dựng lịch (calendar) theo dõi ngày học và điểm danh buổi dạy.
-    - [ ] **AI Chatbot:** Thiết lập prompt cho chatbot, giới hạn phạm vi kiến thức trong lĩnh vực gia sư và kiểm thử các câu hỏi.
-    - [ ] **AI CV Generator:** Phân tích và chuyển đổi ghi chú thô từ gia sư thành hồ sơ giảng dạy chỉnh chu.
-    - [ ] **Email OTP and Notifications:** Xác thực tài khoản người dùng, đặt lại mật khẩu, gửi email xác nhận thanh toán / lớp học và tự động báo cho các gia sư đang chờ khi lớp đã được nhận.
-    - [ ] **Cloud Setup:** Kết nối và triển khai giao diện trên Cloudflare Pages với Supabase backend.
+    - [x] **Part A – Revised Use-Case Model, Specifications & `Changes.md`:** Cập nhật toàn bộ Use-Case Model, Vision Document, Constitution `v1.1.0`, Project Plan, các bộ đặc tả & HTML prototype (gồm bổ sung `UC-17`/`17b`/`17c`, `UC-09.2`, `UC-20`, `UC-23`, `UC-24`, `UC-25`) và hợp nhất đầy đủ `Changes.md` (Sections A–M) so với mốc PA3.
+    - [x] **Part B – System Context Architecture (`B1`–`B4`):** Kiểm kê thực tế Frontend, Backend/DB/Auth/Storage, Cloud/Dịch vụ ngoài và vẽ sơ đồ C4 Level 1 System Context bằng Mermaid.
+    - [x] **Part C – Container & Component Diagrams (`C1`–`C4`):** Vẽ sơ đồ C4 Level 2 Container và ghép 2 sơ đồ C4 Level 3 (Frontend & Backend) đồng bộ 100% với code thực tế bằng Mermaid.
+    - [x] **Part D – Deployment Diagram & Verification (`D1`–`D2`):** Biểu diễn kiến trúc triển khai thực tế trên 2 project Vercel (`tutorbridge-web`, `tutorbridge-api`) & Supabase và đối chiếu bản staging đang chạy.
+    - [x] **Part E – Implement Functional Groups via Spec Kit:** Hiện thực Full-Stack kèm 5 gói Spec Kit (`001`–`005`) và 43 file test tự động cho Tuition Request & Search (`UC-12`–`UC-16` chuyển quyền chọn gia sư sang Admin), Tutor Onboarding/Verification/Suspension/Schedule (`UC-07`–`UC-11`, `UC-09.2`), Managing & 30-Day Insurance (`UC-17a`–`UC-22`, `UC-22 -> UC-09.2`) và nộp 2 video demo thuyết minh (**Tuition Request & Tutor Search** và **AI Search Assistant**).
+    - [x] **Part F – AI Usage Report, Weekly Scrum Reports & Git Log:** Hoàn thiện nhật ký sử dụng AI của cả 4 thành viên (`20` minh chứng), báo cáo Scrum Tuần 1–2, `PA4 Review`, `PA5 Planning`, `Git Log` và ảnh chụp tiến độ bảng Notion.
+  - **2. Hạng mục tích hợp & chuyển tiếp hoàn thành trong Sprint 4 (Completed Carryover & Extra Tasks):**
+    - [x] **Shared Database Schema (`X1`) & RLS Audit (`X2`):** Hoàn thiện chuỗi `16` SQL migrations (`26` base tables, `3` views, `3` Storage buckets) kèm kiểm định phân quyền RLS và `6` bộ test PGlite.
+    - [x] **AI Smart Search Assistant (`X3` – `UC-24`):** Tích hợp Chatbot AI tư vấn tìm gia sư không thiên vị & giải đáp chính sách nền tảng với guardrail lọc PII và chặn câu hỏi ngoài phạm vi.
+    - [x] **AI Tutor CV Generator (`X4` – `UC-25`):** Tích hợp công cụ tạo ảnh CV định dạng PNG từ hồ sơ gia sư đã duyệt với giới hạn 3 lần tạo thành công theo 3 bố cục khác nhau.
+    - [x] **Cloud Staging Setup:** Triển khai và kết nối bản staging trên Vercel (`tutorbridge-web`, `tutorbridge-api`) và Supabase (`tutorbridge-pa3-dev`).
 
 - [ ] **PA05 – Sprint 5 (06/12/2026 – 19/12/2026): Kiểm thử toàn diện, Báo cáo tổng kết & Live Demo (`Build 3 RC & Build 4 Final`)**
   - **1. Hạng mục bắt buộc PA5 (Mandatory PA5 Deliverables):**
@@ -145,10 +146,15 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
     - [ ] **Part B – Final Product Live Demo:** Demo trực tiếp toàn bộ website hoàn chỉnh trong 15 phút trên lớp với sự tham gia trình bày của tất cả thành viên.
     - [ ] **Part C – Reflective Report:** Viết báo cáo tổng kết nhóm, đánh giá việc sử dụng Spec Kit, đánh giá công cụ AI và cảm nghĩ cá nhân từng sinh viên.
     - [ ] **Part D – Final Submission:** Đóng gói toàn bộ tài liệu cập nhật từ PA1 đến PA5, source code và bộ kiểm thử vào `PA5-Group10.zip`.
-  - **2. Công việc kiểm thử & chuẩn bị Demo (Extra Testing and Demo Prep):**
-    - [ ] **Test AI Edge Cases:** Kiểm tra các tình huống biên xem AI Chatbot có trả lời sai hoặc vượt ra ngoài chủ đề quy định hay không.
+  - **2. Công việc làm thêm & Hạng mục chuyển tiếp từ PA4 (Extra Work & Carryover Tasks from PA4):**
+    - [ ] **`E3` — Test end-to-end Tuition** *(Chuyển tiếp từ PA4)*: Kiểm thử end-to-end toàn bộ luồng đăng yêu cầu học, tìm/lọc gia sư, ứng tuyển và Admin chọn ứng viên.
+    - [ ] **`E4` — Test end-to-end Insurance** *(Chuyển tiếp từ PA4)*: Kiểm thử end-to-end luồng báo lịch học, thanh toán phí SePay, bảo hiểm 30 ngày, tranh chấp và hoàn phí thủ công.
+    - [ ] **`E5` — Kiểm tra dữ liệu xuyên hai luồng** *(Chuyển tiếp từ PA4)*: Kiểm tra tính nhất quán dữ liệu, trạng thái và phân quyền RLS xuyên suốt giữa Tuition, Tutor và Insurance.
+    - [ ] **`X5` — Email Notifications (Booking, Payment & Class Matching)** *(Chuyển tiếp từ PA4)*: Hoàn thiện kích hoạt dịch vụ gửi email nghiệp vụ dùng chung (đặt lịch, xác nhận thanh toán/hoàn tiền và thông báo khớp lớp; trong PA4 email live đang giới hạn ở Auth OTP & đặt lại mật khẩu).
+    - [ ] **`X6` — Smoke test bản staging** *(Chuyển tiếp từ PA4)*: Chạy kiểm thử smoke test có xác thực trên URL staging Vercel (`tutorbridge-web`, `tutorbridge-api`) và Supabase.
+    - [ ] **Test AI Edge Cases:** Kiểm tra các tình huống biên xem AI Chatbot (`UC-24`) và AI Tutor CV (`UC-25`) có trả lời sai, rò rỉ PII hoặc vượt ra ngoài chủ đề quy định hay không.
     - [ ] **Practice the Demo:** Tập dợt bài thuyết trình 15 phút cùng nhau để đảm bảo luồng demo trôi chảy.
-    - [ ] **Fix UI Bugs:** Kiểm tra hiển thị trên màn hình điện thoại (mobile responsive) và sửa các lỗi giao diện CSS.
+    - [ ] **Fix UI Bugs:** Kiểm tra hiển thị giao diện và sửa các lỗi CSS/responsive phát sinh trước bản chốt cuối.
 
 ---
 
