@@ -7,16 +7,25 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from dependencies.auth import Authenticated
 from schemas.tutor_profiles import (
     MAX_CREDENTIAL_SIZE_BYTES,
     AdminApproveRequest,
     AdminDecisionResponse,
+    AdminDismissReferralRequest,
     AdminQueueResponse,
+    AdminReinstateTutorRequest,
     AdminRejectRequest,
     AdminRevisionDetailResponse,
+    AdminSuspensionDecisionResponse,
+    AdminSuspensionReferralDetailResponse,
+    AdminSuspendTutorRequest,
+    AdminTutorProfileSummary,
     ApplicationRecord,
+    CreateSuspensionReferralRequest,
     CredentialCategory,
     DeactivateCredentialResponse,
     GradeLevel,
@@ -35,6 +44,7 @@ from schemas.tutor_profiles import (
     SupplementCredentialsResponse,
     TeachingFormat,
     TutorScheduleResponse,
+    TutorSuspensionReferralItem,
     VerificationStatusResponse,
     api_error,
 )
@@ -261,8 +271,8 @@ async def read_admin_queue(
     request: Request,
     response: Response,
     context: Authenticated,
-    status: str = Query(default="pending", pattern="^(pending|approved|rejected|all)$"),
-    kind: str = Query(default="all", pattern="^(all|initial|revision)$"),
+    status: str = Query(default="pending", pattern="^(pending|approved|rejected|suspended|all)$"),
+    kind: str = Query(default="all", pattern="^(all|initial|revision|profile|referral)$"),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> AdminQueueResponse:
@@ -300,7 +310,7 @@ async def approve_admin_application(
 ) -> AdminDecisionResponse:
     _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await tutor_profiles.approve_application(client, context, application_id, payload)
+    return await tutor_profiles.approve_application(client, context, application_id, payload, request=request)
 
 
 @router.post("/admin/applications/{application_id}/reject", response_model=AdminDecisionResponse)
@@ -313,7 +323,7 @@ async def reject_admin_application(
 ) -> AdminDecisionResponse:
     _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await tutor_profiles.reject_application(client, context, application_id, payload)
+    return await tutor_profiles.reject_application(client, context, application_id, payload, request=request)
 
 
 @router.get("/admin/revisions/{revision_id}", response_model=AdminRevisionDetailResponse)
@@ -338,7 +348,7 @@ async def approve_admin_revision(
 ) -> AdminDecisionResponse:
     _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await tutor_profiles.approve_revision(client, context, revision_id, payload)
+    return await tutor_profiles.approve_revision(client, context, revision_id, payload, request=request)
 
 
 @router.post("/admin/revisions/{revision_id}/reject", response_model=AdminDecisionResponse)
@@ -351,7 +361,106 @@ async def reject_admin_revision(
 ) -> AdminDecisionResponse:
     _no_store(response)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await tutor_profiles.reject_revision(client, context, revision_id, payload)
+    return await tutor_profiles.reject_revision(client, context, revision_id, payload, request=request)
+
+
+# ============================================================================
+# UC-09.2 & UC-22 Referral Management Routes (Static paths BEFORE /{profile_id})
+# ============================================================================
+@router.get("/admin/suspension-referrals", response_model=list[TutorSuspensionReferralItem])
+async def read_admin_suspension_referrals(
+    request: Request,
+    response: Response,
+    context: Authenticated,
+    status: str = Query(default="all", pattern="^(pending|suspended|dismissed|all)$"),
+    source_ticket_id: UUID | None = Query(default=None),
+) -> list[TutorSuspensionReferralItem]:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.list_suspension_referrals(
+        client,
+        context,
+        status_filter=status,
+        source_ticket_id=source_ticket_id,
+    )
+
+
+@router.post("/admin/suspension-referrals", response_model=TutorSuspensionReferralItem, status_code=201)
+async def create_admin_suspension_referral(
+    payload: CreateSuspensionReferralRequest,
+    request: Request,
+    context: Authenticated,
+) -> JSONResponse:
+    client: httpx.AsyncClient = request.app.state.supabase
+    item, status_code = await tutor_profiles.create_suspension_referral(client, context, payload)
+    return JSONResponse(
+        status_code=status_code,
+        content=jsonable_encoder(item),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.get("/admin/suspension-referrals/{referral_id}", response_model=AdminSuspensionReferralDetailResponse)
+async def read_admin_suspension_referral_detail(
+    referral_id: UUID,
+    request: Request,
+    response: Response,
+    context: Authenticated,
+) -> AdminSuspensionReferralDetailResponse:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.get_suspension_referral_detail(client, context, referral_id)
+
+
+@router.post("/admin/suspension-referrals/{referral_id}/dismiss", response_model=TutorSuspensionReferralItem)
+async def dismiss_admin_suspension_referral(
+    referral_id: UUID,
+    payload: AdminDismissReferralRequest,
+    request: Request,
+    response: Response,
+    context: Authenticated,
+) -> TutorSuspensionReferralItem:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.dismiss_suspension_referral(client, context, referral_id, payload)
+
+
+@router.get("/admin/profiles/{profile_id}", response_model=AdminTutorProfileSummary)
+async def read_admin_tutor_profile_detail(
+    profile_id: UUID,
+    request: Request,
+    response: Response,
+    context: Authenticated,
+) -> AdminTutorProfileSummary:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.get_admin_tutor_profile_detail(client, context, profile_id)
+
+
+@router.post("/admin/profiles/{profile_id}/suspend", response_model=AdminSuspensionDecisionResponse)
+async def suspend_admin_tutor_profile(
+    profile_id: UUID,
+    payload: AdminSuspendTutorRequest,
+    request: Request,
+    response: Response,
+    context: Authenticated,
+) -> AdminSuspensionDecisionResponse:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.suspend_tutor_profile(client, context, profile_id, payload, request=request)
+
+
+@router.post("/admin/profiles/{profile_id}/reinstate", response_model=AdminSuspensionDecisionResponse)
+async def reinstate_admin_tutor_profile(
+    profile_id: UUID,
+    payload: AdminReinstateTutorRequest,
+    request: Request,
+    response: Response,
+    context: Authenticated,
+) -> AdminSuspensionDecisionResponse:
+    _no_store(response)
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await tutor_profiles.reinstate_tutor_profile(client, context, profile_id, payload, request=request)
 
 
 # ============================================================================
