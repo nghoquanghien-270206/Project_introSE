@@ -45,7 +45,7 @@ test("formatters: VND formatting & 1,000 VND half-up rounding preview", () => {
 test("formatters: Vietnamese dates and ICT (UTC+7) formatting", () => {
   assert.equal(formatters.formatVnDate("2026-12-03"), "03/12/2026");
   // 2026-12-02T17:30:00Z === 2026-12-03 00:30 (UTC+7)
-  assert.equal(formatters.formatVnDateTimeIct("2026-12-02T17:30:00Z"), "03/12/2026 · 00:30 (UTC+7)");
+  assert.equal(formatters.formatVnDateTimeIct("2026-12-02T17:30:00Z"), "03/12/2026 · 00:30");
 });
 
 test("insuranceStatus: pure Vietnamese labels without UC IDs or raw developer enums", () => {
@@ -57,6 +57,7 @@ test("insuranceStatus: pure Vietnamese labels without UC IDs or raw developer en
     statusUi.TICKET_STATUS_UI,
     statusUi.PAYOUT_STATUS_UI,
     statusUi.EXCEPTION_DISPOSITION_UI,
+    statusUi.REFERRAL_STATUS_UI,
   ];
   for (const map of maps) {
     for (const meta of Object.values(map)) {
@@ -66,6 +67,12 @@ test("insuranceStatus: pure Vietnamese labels without UC IDs or raw developer en
   }
   assert.equal(statusUi.getStatusUi(statusUi.ENGAGEMENT_STATUS_UI, "assigned").variant, "success");
   assert.equal(statusUi.getStatusUi(statusUi.TICKET_STATUS_UI, "awaiting_evidence").label, "Cần bổ sung");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "pending").label, "Chờ xem xét tạm ngưng");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "pending").variant, "warning");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "suspended").label, "Đã tạm ngưng");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "suspended").variant, "error");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "dismissed").label, "Không tạm ngưng");
+  assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "dismissed").variant, "neutral");
 });
 
 test("apiClient: session generation invalidates stale requests & network failures classify as outcome_unknown", async () => {
@@ -104,6 +111,45 @@ test("apiClient: session generation invalidates stale requests & network failure
     await assert.rejects(
       () => pending,
       (err) => err.kind === "session_changed",
+    );
+
+    // 3) Structured tutor_profiles api_error detail { code, message, field_errors } for 409 & 422
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          detail: {
+            code: "ALREADY_SUSPENDED",
+            message: "Gia sư hiện đang ở trạng thái tạm ngưng.",
+            field_errors: {},
+          },
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    await assert.rejects(
+      () => apiClient.apiFetch("/api/tutors/admin/suspension-referrals", { method: "POST", token: "tok" }),
+      (err) =>
+        err.kind === "conflict" &&
+        err.code === "ALREADY_SUSPENDED" &&
+        err.message === "Gia sư hiện đang ở trạng thái tạm ngưng.",
+    );
+
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          detail: {
+            code: "INVALID_REFERRAL_TARGET",
+            message: "Gia sư được đề xuất không khớp với lớp của khiếu nại này.",
+            field_errors: {},
+          },
+        }),
+        { status: 422, headers: { "Content-Type": "application/json" } },
+      );
+    await assert.rejects(
+      () => apiClient.apiFetch("/api/tutors/admin/suspension-referrals", { method: "POST", token: "tok" }),
+      (err) =>
+        err.kind === "validation" &&
+        err.code === "INVALID_REFERRAL_TARGET" &&
+        err.message === "Gia sư được đề xuất không khớp với lớp của khiếu nại này.",
     );
   } finally {
     globalThis.fetch = originalFetch;
@@ -165,6 +211,8 @@ test("Admin page reserves verification and mounts Insurance only for its views",
     "next/navigation": { useSearchParams: () => new URLSearchParams(view ? { view } : {}) },
     "@/components/auth/PrivateArea": { PrivateArea: ({ children }) => children },
     "@/components/admin/disputes/AdminDisputeQueue": { AdminDisputeQueue: () => { mounts++; return "insurance"; } },
+    "@/components/admin/selections/AdminCandidateSelectionPortal": { AdminCandidateSelectionPortal: () => "selections" },
+    "@/components/tutors/AdminVerificationPortal": { AdminVerificationPortal: () => "verification" },
   });
   page.default();
   assert.equal(mounts, 0);

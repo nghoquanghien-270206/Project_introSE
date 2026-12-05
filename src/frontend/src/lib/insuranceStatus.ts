@@ -66,6 +66,12 @@ export const EXCEPTION_DISPOSITION_UI: Record<string, StatusUiMeta> = {
   apply_or_close_no_refund: { label: "Đã xử lý · Không phát sinh hoàn tiền", variant: "neutral" },
 };
 
+export const REFERRAL_STATUS_UI: Record<string, StatusUiMeta> = {
+  pending: { label: "Chờ xem xét tạm ngưng", variant: "warning" },
+  suspended: { label: "Đã tạm ngưng", variant: "error" },
+  dismissed: { label: "Không tạm ngưng", variant: "neutral" },
+};
+
 export function getStatusUi(map: Record<string, StatusUiMeta>, status: string | null | undefined): StatusUiMeta {
   if (!status) return { label: "Không xác định", variant: "neutral" };
   return map[status] ?? { label: "Đang cập nhật", variant: "neutral" };

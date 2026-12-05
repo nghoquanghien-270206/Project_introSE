@@ -251,6 +251,33 @@ async def get_admin_dispute_detail(
             {"account_id": f"eq.{ce['tutor_id']}", "verification_status": "eq.verified"},
         )
 
+    suspension_referral: dict[str, Any] | None = None
+    try:
+        referral_rows = await user_rest_get(
+            request,
+            context.access_token,
+            "tutor_suspension_referrals",
+            {"source_ticket_id": f"eq.{ticket_id}", "limit": "1"},
+        )
+    except HTTPException as exc:
+        if exc.status_code in (401, 403):
+            raise
+        referral_rows = []
+    if referral_rows:
+        ref = referral_rows[0]
+        suspension_referral = {
+            "id": ref.get("id"),
+            "tutor_profile_id": ref.get("tutor_profile_id"),
+            "account_id": ref.get("account_id"),
+            "source_ticket_id": ref.get("source_ticket_id"),
+            "reason_summary": ref.get("reason_summary"),
+            "status": ref.get("status"),
+            "referred_at": ref.get("referred_at"),
+            "decided_at": ref.get("decided_at"),
+            "decision_note": ref.get("decision_note"),
+            "review_version": ref.get("review_version"),
+        }
+
     return {
         "item_kind": "ticket",
         "ticket": ticket,
@@ -264,6 +291,7 @@ async def get_admin_dispute_detail(
         "deposit_refunds": deposit_refunds,
         "payout": payout,
         "verified_payout_accounts": payout_accounts,
+        "suspension_referral": suspension_referral,
     }
 
 

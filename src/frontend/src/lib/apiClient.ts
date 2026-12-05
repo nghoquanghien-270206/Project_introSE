@@ -15,13 +15,39 @@ export class ApiClientError extends Error {
   readonly kind: ApiErrorKind;
   readonly status: number;
   readonly existingId?: string;
+  readonly code?: string;
 
-  constructor(kind: ApiErrorKind, status: number, message: string, existingId?: string) {
+  constructor(kind: ApiErrorKind, status: number, message: string, existingId?: string, code?: string) {
     super(message);
     this.kind = kind;
     this.status = status;
     this.existingId = existingId;
+    this.code = code;
   }
+}
+
+function extractErrorDetail(rawDetail: unknown): { message: string; code?: string } {
+  const fallback = "Đã xảy ra lỗi khi xử lý yêu cầu.";
+  if (typeof rawDetail === "string" && rawDetail.trim()) {
+    return { message: rawDetail.trim() };
+  }
+  if (rawDetail && typeof rawDetail === "object" && !Array.isArray(rawDetail)) {
+    const obj = rawDetail as Record<string, unknown>;
+    const code = typeof obj.code === "string" && obj.code.trim() ? obj.code.trim() : undefined;
+    const msg = typeof obj.message === "string" && obj.message.trim() ? obj.message.trim() : fallback;
+    return { message: msg, code };
+  }
+  if (Array.isArray(rawDetail)) {
+    for (const item of rawDetail) {
+      if (item && typeof item === "object") {
+        const msg = (item as Record<string, unknown>).msg;
+        if (typeof msg === "string" && msg.trim()) {
+          return { message: msg.trim() };
+        }
+      }
+    }
+  }
+  return { message: fallback };
 }
 
 export function getApiBaseUrl(): string {
@@ -112,23 +138,20 @@ export async function apiFetch<T>(
   }
 
   const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
-  const detail =
-    typeof record.detail === "string" && record.detail.trim()
-      ? record.detail
-      : "Đã xảy ra lỗi khi xử lý yêu cầu.";
+  const { message: detail, code } = extractErrorDetail(record.detail);
   const existingId = typeof record.existing_id === "string" ? record.existing_id : undefined;
 
   if (response.status === 401) {
     throw new ApiClientError("unauthorized", 401, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
   }
   if (response.status === 403) {
-    throw new ApiClientError("forbidden", 403, detail);
+    throw new ApiClientError("forbidden", 403, detail, existingId, code);
   }
   if (response.status === 409) {
-    throw new ApiClientError("conflict", 409, detail, existingId);
+    throw new ApiClientError("conflict", 409, detail, existingId, code);
   }
   if (response.status === 400 || response.status === 422) {
-    throw new ApiClientError("validation", response.status, detail);
+    throw new ApiClientError("validation", response.status, detail, existingId, code);
   }
   if (response.status >= 500) {
     throw new ApiClientError(
@@ -137,5 +160,5 @@ export async function apiFetch<T>(
       "Chưa xác định được kết quả gửi. Vui lòng kiểm tra trạng thái trước khi thử lại.",
     );
   }
-  throw new ApiClientError("server", response.status, detail);
+  throw new ApiClientError("server", response.status, detail, existingId, code);
 }
