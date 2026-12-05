@@ -1334,7 +1334,7 @@ paths:
         '409':
           description: Tutor already suspended or referral/ticket already decided (`ALREADY_SUSPENDED` / `REFERRAL_ALREADY_DECIDED`)
         '422':
-          description: reason_summary must be between 10 and 1000 non-whitespace characters
+          description: reason_summary must be between 10 and 1000 non-whitespace characters, or tutor_account_id does not match the ticket engagement (`REASON_SUMMARY_INVALID` / `INVALID_REFERRAL_TARGET`)
 
   /api/tutors/admin/suspension-referrals/{referral_id}:
     get:

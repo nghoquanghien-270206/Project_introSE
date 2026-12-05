@@ -1774,6 +1774,34 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
           ACTORS.tutor,
         ]);
 
+        const otherAppRes = await m16Db.query(
+          `insert into public.tutor_applications (
+            application_code, account_id, declared_full_name, application_phone, application_email,
+            applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+            proposed_hourly_rate_vnd, teaching_formats, teaching_areas, bio, teaching_methods, status
+          ) values (
+            'APP-M16-OTHER', $1, 'Gia Su Khac M16', '0908887777', 'applicant@tutorbridge.test',
+            'student', 'HCMUS', 'Nam 3 CNTT', array['Ly'], array['grade_11'],
+            null, array['online'], array[]::text[], 'Gioi thieu chi tiet', 'Phuong phap truc quan', 'approved'
+          ) returning id`,
+          [ACTORS.applicant],
+        );
+
+        await m16Db.query(
+          `insert into public.tutor_profiles (
+            account_id, verification_status, current_application_id, is_public,
+            teaching_formats, teaching_areas, approved_applicant_group, approved_institution,
+            approved_academic_details, approved_subjects, approved_grade_levels,
+            approved_bio, approved_teaching_methods
+          ) values (
+            $1, 'verified', $2, true,
+            array['online'], array[]::text[], 'student', 'HCMUS',
+            'Nam 3 CNTT', array['Ly'], array['grade_11'],
+            'Gioi thieu chi tiet', 'Phuong phap truc quan'
+          )`,
+          [ACTORS.applicant, otherAppRes.rows[0].id],
+        );
+
         const revRes = await m16Db.query(
           `insert into public.tutor_profile_revisions (
             tutor_profile_id, account_id, revision_kind, proposed_applicant_group,
@@ -1874,7 +1902,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         /Admin privileges required/i,
       );
 
-      // Admin validates reason_summary length (10..1000)
+      // Admin validates reason_summary length (10..1000) and ticket-tutor engagement match
       await expectDenied(
         m16Db,
         "authenticated",
@@ -1882,6 +1910,14 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         "select public.create_tutor_suspension_referral($1, $2, $3)",
         [tDismissId, ACTORS.tutor, "Qua ngan"],
         /REASON_SUMMARY_INVALID/i,
+      );
+      await expectDenied(
+        m16Db,
+        "authenticated",
+        ACTORS.admin,
+        "select public.create_tutor_suspension_referral($1, $2, $3)",
+        [tDismissId, ACTORS.applicant, "Gia su nay khong thuoc lop tranh chap cua ticket nay"],
+        /INVALID_REFERRAL_TARGET/i,
       );
 
       // Admin creates pending referral from UC-22 without changing verification_status or is_tutor

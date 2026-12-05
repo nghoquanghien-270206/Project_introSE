@@ -224,6 +224,7 @@ declare
   v_reason text := nullif(btrim(coalesce(p_reason_summary, '')), '');
   v_profile public.tutor_profiles;
   v_ref public.tutor_suspension_referrals;
+  v_ticket_tutor_id uuid;
 begin
   if v_admin_id is null or not public.is_current_user_admin() then
     raise exception 'Admin privileges required';
@@ -242,10 +243,17 @@ begin
     raise exception 'Tutor profile not found (RECORD_NOT_FOUND)';
   end if;
 
-  if not exists (
-    select 1 from public.support_tickets where id = p_source_ticket_id
-  ) then
+  select ce.tutor_id into v_ticket_tutor_id
+  from public.support_tickets st
+  join public.class_engagements ce on ce.id = st.engagement_id
+  where st.id = p_source_ticket_id;
+
+  if not found then
     raise exception 'Source support ticket not found (RECORD_NOT_FOUND)';
+  end if;
+
+  if v_ticket_tutor_id is distinct from p_tutor_account_id then
+    raise exception 'Target tutor does not match the dispute ticket engagement (INVALID_REFERRAL_TARGET)';
   end if;
 
   select * into v_ref
