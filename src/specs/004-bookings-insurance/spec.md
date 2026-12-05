@@ -1,11 +1,11 @@
 # Feature Specification: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Target Feature Branch**: `feat/management-insurance-implement` *(Specify executed on current repository branch without switching or creating `005-*`)*<br>
+**Feature Baseline**: `main` (`specs/004-bookings-insurance`)<br>
 **Created**: 2026-11-29<br>
 **Status**: Implemented locally; live provider and staging end-to-end verification pending<br>
 **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền<br>
-**Input**: TutorBridge PA4 Managing & Insurance requirements (`UC-17a`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, the linked requirements and design documents, HTML prototypes, and the ordered migration chain in `src/supabase/migrations/README.md`.
+**Input**: TutorBridge PA4 Managing & Insurance requirements (`UC-17`, `UC-17a`, `UC-17b`, `UC-17c`, `UC-18`, `UC-19`, `UC-21`, `UC-22`, plus shared transaction lists/details, history, notifications, UI/UX, and motion design) grounded in `constitution.md`, the linked requirements and design documents, HTML prototypes, and the ordered migration chain in `src/supabase/migrations/README.md`.
 
 ---
 
@@ -35,7 +35,7 @@ All listed reference artifacts were verified in the workspace prior to drafting 
 
 *(Covers UC-18 / FEE-01, Transaction List/Detail views, and UC-16 handoff)*
 
-After a Learner selects one candidate Tutor in UC-16, the selected Tutor opens the class fee/transaction view to inspect the 4-week monthly tuition basis, applicable fee plan(s), and exact deadlines. During the launch promotion (`01/12/2026 00:00` inclusive to `01/02/2027 00:00` exclusive, `Asia/Ho_Chi_Minh`), the Tutor chooses either **Prepaid 30%** or **Postpaid 35%** (requiring a separate **100,000 VND** deposit first). From `01/02/2027 00:00` onward, new commitments offer **Prepaid 35%** only, while matches with a verified deposit received during the launch window keep their Postpaid 35% terms even if the trial or continuation occurs later.
+After an Administrator selects one candidate Tutor in UC-16, the selected Tutor opens the class fee/transaction view to inspect the 4-week monthly tuition basis, applicable fee plan(s), and exact deadlines. During the launch promotion (`01/12/2026 00:00` inclusive to `01/02/2027 00:00` exclusive, `Asia/Ho_Chi_Minh`), the Tutor chooses either **Prepaid 30%** or **Postpaid 35%** (requiring a separate **100,000 VND** deposit first). From `01/02/2027 00:00` onward, new commitments offer **Prepaid 35%** only, while matches with a verified deposit received during the launch window keep their Postpaid 35% terms even if the trial or continuation occurs later.
 
 Each payment QR session reconciled through SePay has a fixed **15-minute** window from QR creation (`qr_created_at`). Inbound bank settlement is verified automatically via payment webhook and reconciliation, distinguishing bank completion time (`bank_completed_at`) from application verification time (`payment_reconciled_at`). Learner contact details (`contact_phone` and `full_address`) remain strictly hidden until the applicable prepaid fee or postpaid deposit is verified as full, eligible, and timely. Selection alone never marks a class `Assigned`; only verified full brokerage fee payment marks the match `Assigned`, closes remaining `Pending` reserve applications, and dispatches assignment notices.
 
@@ -43,7 +43,7 @@ Each payment QR session reconciled through SePay has a fixed **15-minute** windo
 
 **Preconditions**:
 - The Tutor is authenticated, verified (`is_tutor = true`, `verification_status = 'verified'`), and operating in `Tutor Mode` (`active_role = 'tutor'`).
-- The Learner selected this Tutor's application in UC-16 (`selected_at` recorded; reserve applications remain `Pending`).
+- An Administrator selected this Tutor's application in UC-16 (`selected_at` recorded; reserve applications remain `Pending`).
 - The tuition request records the agreed tuition per session (`session`), `sessions_per_week`, and one uniform `session_duration_minutes`. Fixed schedule slots with unequal durations are rejected under the PA4 rule.
 - For Postpaid selection, the Tutor MUST already have at least one verified `tutor_payout_accounts` record (`verification_status = 'verified'`) as enforced in `FR-018`.
 
@@ -234,6 +234,7 @@ An authorized System Administrator opens **Tranh chấp và hoàn phí** to filt
    - *Approve positive refund/deposit return*: Compute/verify exact `bigint` VND rounded to `1,000 VND`, review the summary modal, and record an immutable `arbitration_decisions` row (`approve_insurance_refund` or `approve_deposit_refund`) plus an authorized `payouts` obligation (`status = 'approved'`, shown as **Đã duyệt · Chờ chuyển tiền**).
    - *Late transfer review (`18-A6` / `22-A5c,d`)*: Either approve refunding the unapplied late money (without restoring the match) OR record an explicit reinstatement exception only if the Learner consents, the match is still eligible, and no replacement Tutor is assigned—preserving original late timestamps in the audit trail.
    - *Deposit-forfeiture reversal (`22-R2`)*: If Learner causation is verified after an earlier automatic forfeiture, record an explicit reversal and authorize at most **one** `100,000 VND` deposit return (blocked if a deposit return already succeeded via `deposit_refunds` or `payouts`).
+   - *Severe Tutor violation referral (`22-A8`)*: Optionally submit an Admin-only suspension referral (`source_ticket_id`, `tutor_account_id`, `reason_summary`) to sibling `UC-09.2` (**Hồ sơ đề xuất tạm ngưng**) via `POST /api/tutors/admin/suspension-referrals` without auto-suspending the Tutor; reloading the `UC-22` ticket detail displays the recorded referral status (`pending` / `suspended` / `dismissed`) and a direct Admin link to `/admin?view=verification&referralId=<id>`.
 4. **Manual Payout / Deposit Return Execution**:
    - Admin transfers the approved amount externally to the Tutor's verified `tutor_payout_accounts` destination.
    - While awaiting transfer or checking an in-flight manual transfer, the record stays **Đã duyệt · Chờ chuyển tiền** / **Đang xử lý** (`approved` / `processing`).
@@ -359,6 +360,7 @@ Every screen in Managing & Insurance (**Lịch học / Thông báo lịch học*
 - **FR-029**: All outbound disbursements (`deposit_refunds` and `payouts` for `insurance_refund` or `deposit_refund`) MUST be executed **manually** by Admin outside automated bank transfers, strictly separating `approved` (**Đã duyệt · Chờ chuyển tiền**), `processing`, and `completed` (**Đã hoàn tiền** / **Đã hoàn cọc**). Transition to `completed` MUST require a non-empty unique `transfer_reference`, a private `proof_storage_path` in `insurance-evidence`, Admin `processed_by`, and `completed_at`, after which the completed record is immutable.
 - **FR-030**: Admin MUST NOT adjust `return_due_at` forward when a payout is `failed` or overdue; failed/uncertain payouts must preserve their existing reference for reconciliation before retry.
 - **FR-031**: Conditional recruitment reopening (`UC-16` `reopen_tuition_recruitment`) MUST occur only after prior match termination and explicit recorded Learner consent; defaults, cancellations, or claims MUST NOT automatically reopen recruitment or displace another active Tutor.
+- **FR-031a**: For confirmed serious Tutor violations during ticket arbitration (`22-A8`), Admin MAY submit an Admin-only referral (`{ source_ticket_id, tutor_account_id, reason_summary }` with `reason_summary` 10–1000 trimmed characters) to sibling `POST /api/tutors/admin/suspension-referrals` (deployed with `public.tutor_suspension_referrals` in Tutor-module Migration #16 `20261205180000_tutor_suspension_management.sql`, returning flat `TutorSuspensionReferralItem`: `201` on creation with `deduplicated: false`, `200` with `deduplicated: true` on pending repeat, `409` `ALREADY_SUSPENDED` / `REFERRAL_ALREADY_DECIDED`, and `422` `REASON_SUMMARY_INVALID` / `INVALID_REFERRAL_TARGET` when `tutor_account_id` does not match the ticket engagement). `GET /api/admin/disputes/{ticket_id}` MUST return `suspension_referral` (`null` or latest `public.tutor_suspension_referrals` record under Admin User-JWT RLS, invisible to Tutors and Learners prior to confirmed suspension) and support bidirectional Admin links (`/admin?view=verification&referralId=<id>` and sibling back-link `/admin/disputes/<source_ticket_id>?kind=ticket`). Submitting a ticket, issuing a refund, or creating a referral MUST NOT auto-suspend a Tutor; `UC-22` financial arbitration and `UC-09.2` suspension decisions MUST remain independently recorded and auditable.
 
 #### Shared Notifications, Access Control & Financial Integrity
 

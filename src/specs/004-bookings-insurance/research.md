@@ -1,7 +1,7 @@
 # Phase 0 Research & Architectural Decisions: Managing & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Branch**: `feat/management-insurance-implement`<br>
+**Baseline**: `main` (`specs/004-bookings-insurance`)<br>
 **Date**: 2026-11-29<br>
 **Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 

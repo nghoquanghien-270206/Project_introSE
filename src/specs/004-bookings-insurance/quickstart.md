@@ -67,9 +67,9 @@
   - Learner `POST /api/bookings/engagements/{id}/reopen` & Admin `22-A5` consent reopening → `reopen_engagement_recruitment` → `tuition_requests.status = 'available'` & reserve restoration.
   - X5 `email_notifications` deduplicated row insertion & independent retry without repeating financial operations.
 - **Cross-module navigation checks** (confirm the current `main` routes and access guards before a staging demo):
-  - `UC-16` Learner selection UI (`/requests`, `/applications`),
+  - `UC-16` Administrator candidate-selection UI (`/admin?view=selections`, `/requests`, `/applications`),
   - Tutor Payout Account verification UI (`/tutor/profile`),
-  - Admin Tutor Verification tab (`/admin?view=verification`).
+  - Admin Tutor Verification tab (`/admin?view=verification`, including `UC-09.2` referral deep-link `/admin?view=verification&referralId=<id>`).
 
 ---
 
