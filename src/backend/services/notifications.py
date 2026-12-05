@@ -200,7 +200,6 @@ async def dispatch_pending_notifications(request: Request | None, limit: int = 5
 
 def render_subject(template_key: str) -> str:
     subjects = {
-        "candidate_selected_payment_request": "TutorBridge · Bạn đã được chọn cho lớp học — Vui lòng mở thanh toán trong 24 giờ",
         "payment_receipt": "TutorBridge · Xác nhận thanh toán",
         "class_assigned_reserve_closed": "TutorBridge · Lớp học đã được giao cho gia sư khác",
         "selection_expired_cancelled": "TutorBridge · Hết hạn thanh toán lượt chọn lớp",

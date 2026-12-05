@@ -112,5 +112,4 @@ async def select_tuition_candidate_route(
         auth,
         request_id,
         payload.application_id,
-        http_request=request,
     )

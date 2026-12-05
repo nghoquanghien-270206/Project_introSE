@@ -1,8 +1,7 @@
-import logging
 from uuid import UUID
 
 import httpx
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 
 from dependencies.auth import AuthContext
 from schemas.candidate_queue import (
@@ -15,12 +14,9 @@ from schemas.candidate_queue import (
 from schemas.tuition_common import TuitionStatus
 from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT
-from services.notifications import enqueue_notification
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_requests import REQUEST_SELECT, require_learner_mode
 from services.tuition_validation import compute_four_week_estimate, format_hhmm
-
-logger = logging.getLogger(__name__)
 
 
 async def _fetch_released_contact_if_any(
@@ -146,16 +142,6 @@ async def list_admin_tuition_requests(
                 "order": "day_of_week.asc,start_time.asc",
             },
         )
-        if slots_resp.is_success and isinstance(slots_resp.json(), list):
-            for s in slots_resp.json():
-                slots_by_req.setdefault(str(s["request_id"]), []).append(
-                    ScheduleSlotPayload(
-                        day_of_week=s["day_of_week"],
-                        start_time=format_hhmm(s["start_time"]),
-                        end_time=format_hhmm(s["end_time"]),
-                    )
-                )
-
         apps_resp = await client.get(
             "/rest/v1/class_applications",
             headers=headers,
@@ -164,11 +150,33 @@ async def list_admin_tuition_requests(
                 "select": "id,request_id,status",
             },
         )
-        if apps_resp.is_success and isinstance(apps_resp.json(), list):
-            for a in apps_resp.json():
-                apps_by_req.setdefault(str(a["request_id"]), []).append(a)
-    except httpx.RequestError:
-        pass
+    except httpx.RequestError as error:
+        raise HTTPException(
+            503,
+            "Không kết nối được tới dữ liệu lịch học hoặc danh sách ứng viên của các lớp học.",
+        ) from error
+
+    if not slots_resp.is_success:
+        raise_for_supabase_error(
+            slots_resp,
+            fallback_detail="Không tải được lịch học của danh sách lớp học.",
+        )
+    if not apps_resp.is_success:
+        raise_for_supabase_error(
+            apps_resp,
+            fallback_detail="Không tải được danh sách ứng viên của các lớp học.",
+        )
+
+    for s in slots_resp.json():
+        slots_by_req.setdefault(str(s["request_id"]), []).append(
+            ScheduleSlotPayload(
+                day_of_week=s["day_of_week"],
+                start_time=format_hhmm(s["start_time"]),
+                end_time=format_hhmm(s["end_time"]),
+            )
+        )
+    for a in apps_resp.json():
+        apps_by_req.setdefault(str(a["request_id"]), []).append(a)
 
     items: list[AdminTuitionQueueItem] = []
     for row in req_rows:
@@ -411,7 +419,6 @@ async def select_candidate_for_request(
     auth: AuthContext,
     request_id: UUID,
     application_id: UUID,
-    http_request: Request | None = None,
 ) -> CandidateSelectionResult:
     if not auth.user.is_admin:
         raise HTTPException(403, "Chỉ quản trị viên mới có quyền chọn gia sư cho lớp học.")
@@ -460,8 +467,6 @@ async def select_candidate_for_request(
     if not app_rows:
         raise HTTPException(404, "Không tìm thấy đơn ứng tuyển thuộc yêu cầu học này.")
 
-    selected_tutor_id = app_rows[0].get("tutor_id")
-
     try:
         rpc_resp = await client.post(
             "/rest/v1/rpc/select_tuition_candidate",
@@ -484,25 +489,6 @@ async def select_candidate_for_request(
             rpc_resp,
             fallback_detail="Không thể chọn ứng viên này ở trạng thái hiện tại.",
         )
-
-    # Best-effort payment-opening email to the selected Tutor only (never reserve applicants;
-    # delivery failures must never roll back or repeat selection).
-    if selected_tutor_id:
-        try:
-            await enqueue_notification(
-                http_request,
-                source_event_type="candidate_selected",
-                source_event_id=application_id,
-                recipient_id=selected_tutor_id,
-                recipient_email=f"tutor-{selected_tutor_id}@tutorbridge.local",
-                template_key="candidate_selected_payment_request",
-            )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning(
-                "Selected-tutor payment email enqueue skipped/failed for application %s: %s",
-                application_id,
-                exc,
-            )
 
     engagement_row = await _fetch_active_engagement(
         client, auth, request_id, selected_application_id=application_id

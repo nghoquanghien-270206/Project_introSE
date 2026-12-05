@@ -10,8 +10,6 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from unittest.mock import AsyncMock, patch
-
 from main import app
 
 ADMIN_ID = UUID("00000000-1234-4123-8123-000000000001")
@@ -35,6 +33,7 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.is_tutor = False
         self.engagements: list[dict] = []
         self.simulate_rpc_503 = False
+        self.simulate_apps_error = False
         self.simulate_concurrent_conflict = False
         self.queried_paths: list[str] = []
 
@@ -167,6 +166,8 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
             )
 
         if path == "/rest/v1/class_applications":
+            if self.simulate_apps_error:
+                return httpx.Response(503, json={"message": "Applications temporarily unavailable"})
             params = request.url.params
             if "id" in params:
                 aid = params["id"].removeprefix("eq.")
@@ -252,7 +253,7 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
 
         return httpx.Response(404, json={"message": f"Unhandled {path}"})
 
-    async def test_admin_queue_selects_candidate_enqueues_selected_tutor_email_and_leaves_reserve_pending(self):
+    async def test_admin_queue_selects_candidate_and_leaves_reserve_pending(self):
         # Admin lists open queue
         admin_list = await self.local.get(
             "/api/requests/admin/queue?status=available",
@@ -262,6 +263,15 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(admin_list.json()["items"]), 1)
         self.assertEqual(admin_list.json()["items"][0]["user_id"], str(OWNER_ID))
         self.assertEqual(admin_list.json()["items"][0]["application_count"], 2)
+
+        # Admin queue must NOT swallow downstream class_applications failures into 200 OK with 0 counts
+        self.simulate_apps_error = True
+        failed_list = await self.local.get(
+            "/api/requests/admin/queue?status=available",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(failed_list.status_code, 503)
+        self.simulate_apps_error = False
 
         queue_resp = await self.local.get(
             f"/api/requests/{REQUEST_ID}/applications",
@@ -281,24 +291,13 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first["tutor_school"], "ĐH Bách Khoa TP.HCM")
         self.assertNotIn("tutor_hourly_rate_vnd", first)
 
-        # Admin selects Tutor A -> enqueues payment email ONLY for Tutor A (never Tutor B),
-        # and even if email delivery raises, selection still succeeds without repeating RPC.
-        with patch(
-            "services.candidate_queue.enqueue_notification",
-            new=AsyncMock(side_effect=RuntimeError("SMTP unavailable")),
-        ) as mock_enqueue:
-            sel_resp = await self.local.post(
-                f"/api/requests/{REQUEST_ID}/select",
-                headers={"Authorization": "Bearer verified"},
-                json={"application_id": str(APP_A_ID)},
-            )
-            self.assertEqual(sel_resp.status_code, 200)
-            self.assertEqual(mock_enqueue.await_count, 1)
-            _, kwargs = mock_enqueue.call_args
-            self.assertEqual(kwargs["source_event_type"], "candidate_selected")
-            self.assertEqual(kwargs["source_event_id"], APP_A_ID)
-            self.assertEqual(kwargs["recipient_id"], str(TUTOR_A_ID))
-            self.assertEqual(kwargs["template_key"], "candidate_selected_payment_request")
+        # Admin selects Tutor A via void RPC -> nullable engagement_id stays None until downstream UC-18
+        sel_resp = await self.local.post(
+            f"/api/requests/{REQUEST_ID}/select",
+            headers={"Authorization": "Bearer verified"},
+            json={"application_id": str(APP_A_ID)},
+        )
+        self.assertEqual(sel_resp.status_code, 200)
 
         sel_data = sel_resp.json()
         self.assertEqual(sel_data["status"], "selected")
