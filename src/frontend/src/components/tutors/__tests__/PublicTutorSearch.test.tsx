@@ -215,7 +215,8 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     );
     expect(screen.getAllByText(/Chưa có đánh giá xác thực/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/Đặt học thử/i)).toBeNull();
-    expect(screen.getByRole("link", { name: "Đăng yêu cầu học" })).toHaveAttribute("href", "/requests/new");
+    expect(screen.queryByRole("link", { name: "Đăng yêu cầu học" })).toBeNull();
+    expect(container.querySelector('a[href="/requests/new"]')).toBeNull();
 
     // 2. Return to CandidateQueue (/requests/[id]/applications)
     mockSearch = "from=applications&requestId=req-1";
@@ -224,5 +225,23 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
       "href",
       "/requests/req-1/applications",
     );
+    expect(screen.queryByRole("link", { name: "Đăng yêu cầu học" })).toBeNull();
+  });
+
+  test("PublicTutorDetail unavailable/error state preserves back link and renders no request-creation CTA", async () => {
+    getPublicTutorDetailMock.mockRejectedValue(new Error("Hồ sơ không còn công khai."));
+    mockSearch = "returnTo=%2Ftutors%3Fsubject%3DTo%25C3%25A1n";
+
+    const { container } = render(<PublicTutorDetail profileId="prof-missing" />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Không tìm thấy hồ sơ" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("link", { name: "Quay lại kết quả" })).toHaveAttribute(
+      "href",
+      "/tutors?subject=To%C3%A1n",
+    );
+    expect(screen.queryByRole("link", { name: "Đăng yêu cầu học" })).toBeNull();
+    expect(container.querySelector('a[href="/requests/new"]')).toBeNull();
   });
 });

@@ -97,9 +97,6 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
             <ArrowLeft size={16} aria-hidden="true" />
             {backTarget.label}
           </Link>
-          <Link href="/requests/new" className="shared-button min-h-[44px]">
-            Đăng yêu cầu học
-          </Link>
         </div>
       </div>
     );
@@ -145,9 +142,6 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
 
           <div className="flex flex-col items-start sm:items-end gap-2">
             <p className="text-[14px] text-[var(--muted)]">Chưa có đánh giá xác thực</p>
-            <Link href="/requests/new" className="shared-button tutor-btn-press min-h-[44px]">
-              Đăng yêu cầu học
-            </Link>
           </div>
         </div>
 
