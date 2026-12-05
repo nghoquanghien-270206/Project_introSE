@@ -3,6 +3,9 @@ import { isAbortError } from "./requestRace";
 import type {
   AdminQueueResponse,
   AdminRevisionDetailResponse,
+  AdminSuspensionDecisionResponse,
+  AdminSuspensionReferralDetailResponse,
+  AdminTutorProfileSummary,
   ApplicationRecord,
   CredentialCategory,
   MonitoringFilter,
@@ -11,6 +14,8 @@ import type {
   PublicTutorSummary,
   StagedCredentialInput,
   TutorScheduleResponse,
+  TutorSuspensionReferralItem,
+  TutorSuspensionReferralStatus,
   VerificationStatusResponse,
 } from "./types";
 
@@ -367,4 +372,81 @@ export async function rejectAdminResource(
     body: JSON.stringify(payload),
     isMutation: true,
   });
+}
+
+export async function listAdminSuspensionReferrals(params?: {
+  status?: TutorSuspensionReferralStatus | "all";
+  source_ticket_id?: string;
+}): Promise<TutorSuspensionReferralItem[]> {
+  const sp = new URLSearchParams();
+  if (params?.status) sp.set("status", params.status);
+  if (params?.source_ticket_id) sp.set("source_ticket_id", params.source_ticket_id);
+  const qs = sp.toString();
+  return requestJson<TutorSuspensionReferralItem[]>(
+    `/api/tutors/admin/suspension-referrals${qs ? `?${qs}` : ""}`,
+    { method: "GET" }
+  );
+}
+
+export async function getAdminSuspensionReferralDetail(
+  referralId: string
+): Promise<AdminSuspensionReferralDetailResponse> {
+  return requestJson<AdminSuspensionReferralDetailResponse>(
+    `/api/tutors/admin/suspension-referrals/${encodeURIComponent(referralId)}`,
+    { method: "GET" }
+  );
+}
+
+export async function dismissAdminSuspensionReferral(
+  referralId: string,
+  payload: { review_version: number; decision_operation_id: string; note?: string | null }
+): Promise<TutorSuspensionReferralItem> {
+  return requestJson<TutorSuspensionReferralItem>(
+    `/api/tutors/admin/suspension-referrals/${encodeURIComponent(referralId)}/dismiss`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      isMutation: true,
+    }
+  );
+}
+
+export async function getAdminTutorProfileDetail(profileId: string): Promise<AdminTutorProfileSummary> {
+  return requestJson<AdminTutorProfileSummary>(
+    `/api/tutors/admin/profiles/${encodeURIComponent(profileId)}`,
+    { method: "GET" }
+  );
+}
+
+export async function suspendAdminTutorProfile(
+  profileId: string,
+  payload: {
+    reason: string;
+    suspension_version: number;
+    decision_operation_id: string;
+    referral_id?: string | null;
+  }
+): Promise<AdminSuspensionDecisionResponse> {
+  return requestJson<AdminSuspensionDecisionResponse>(
+    `/api/tutors/admin/profiles/${encodeURIComponent(profileId)}/suspend`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      isMutation: true,
+    }
+  );
+}
+
+export async function reinstateAdminTutorProfile(
+  profileId: string,
+  payload: { note?: string | null; suspension_version: number; decision_operation_id: string }
+): Promise<AdminSuspensionDecisionResponse> {
+  return requestJson<AdminSuspensionDecisionResponse>(
+    `/api/tutors/admin/profiles/${encodeURIComponent(profileId)}/reinstate`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      isMutation: true,
+    }
+  );
 }
