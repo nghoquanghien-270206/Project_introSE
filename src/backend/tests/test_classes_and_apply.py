@@ -29,6 +29,7 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         self.has_tutor_profile = True
         self.queried_tables: list[str] = []
         self.applications: list[dict] = []
+        self.insert_payloads: list[dict] = []
 
         self.requests: list[dict] = [
             {
@@ -243,6 +244,19 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(200, json=matches)
             if request.method == "POST":
                 body = json.loads(request.content.decode())
+                self.insert_payloads.append(body)
+                granted_insert_columns = {
+                    "request_id",
+                    "tutor_id",
+                    "proposed_rate",
+                    "proposed_rate_unit",
+                    "note",
+                }
+                if set(body.keys()) - granted_insert_columns:
+                    return httpx.Response(
+                        403,
+                        json={"code": "42501", "message": "permission denied for table class_applications"},
+                    )
                 for existing in self.applications:
                     if existing["request_id"] == body["request_id"] and existing["tutor_id"] == body["tutor_id"]:
                         return httpx.Response(
@@ -256,7 +270,7 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
                     "note": body["note"],
                     "proposed_rate": body["proposed_rate"],
                     "proposed_rate_unit": body["proposed_rate_unit"],
-                    "status": body["status"],
+                    "status": "pending",
                     "applied_at": "2026-11-30T09:00:00Z",
                     "updated_at": "2026-11-30T09:00:00Z",
                     "selected_at": None,
@@ -417,3 +431,19 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
             json={"note": "Thử ứng tuyển khi tạm dừng"},
         )
         self.assertEqual(paused_apply.status_code, 409)
+
+    async def test_apply_insert_payload_uses_only_granted_columns_and_db_default_status(self):
+        resp = await self.local.post(
+            f"/api/classes/{SESSION_CLASS_ID}/apply",
+            headers={"Authorization": "Bearer verified"},
+            json={"note": "Kinh nghiệm luyện thi Toán 12", "proposed_rate": 250000, "proposed_rate_unit": "session"},
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.json()["status"], "pending")
+        self.assertEqual(len(self.insert_payloads), 1)
+        sent = self.insert_payloads[0]
+        self.assertNotIn("status", sent)
+        self.assertEqual(
+            set(sent.keys()),
+            {"request_id", "tutor_id", "note", "proposed_rate", "proposed_rate_unit"},
+        )
