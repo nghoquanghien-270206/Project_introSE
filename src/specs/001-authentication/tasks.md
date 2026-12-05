@@ -123,7 +123,7 @@
 
 **Goal**: Build all Next.js 15 authentication, account settings, and dual-role navigation screens, wire real Supabase Auth & FastAPI mutations, and verify SSR session management.
 
-- [x] T022 [QH-04] Build authentication pages under `src/frontend/src/app/`: `/register`, `/verify`, `/sign-in` (Email/Password + Google OAuth), `/forgot-password`, and `/reset-password`.
+- [x] T022 [QH-04] Build authentication pages under `src/frontend/src/app/(auth)/`: `/register`, `/verify`, `/sign-in` (Email/Password + Google OAuth), `/forgot-password`, and `/reset-password`, using shared `PasswordInput` visibility toggles (`src/frontend/src/components/ui/PasswordInput.tsx`, verified by `PasswordInput.test.tsx`, with Microsoft Edge native reveal suppression) and stacked 2-tier Google OAuth layout with **Quên mật khẩu?** directly below the password input.
 - [x] T023 [QH-04] Connect UI forms to live Supabase Auth (`signUp`, `verifyOtp`, `signInWithPassword`, `signInWithOAuth`, `resetPasswordForEmail`) with inline validation feedback.
 - [x] T024 [QH-04] Build Dual-Role Mode Switcher (`Learner Mode <-> Tutor Mode`) in `src/frontend/src/components/navigation/Header.tsx` connected to `PATCH /api/account/role` (with safe RLS fallback on network error) and restricted-access dialog.
 - [x] T025 [QH-04] Build Account Settings page (`src/frontend/src/app/account/settings/page.tsx`) with `display_name`, `contact_phone`, and avatar cropping/upload (`avatars` bucket, 10 MB PNG/JPEG).
@@ -142,11 +142,11 @@
 - [x] T030 Align the Auth prototype, regenerate its screenshots, and validate document image references.
 - [x] T031 Align the frontend header, account menu, typography, protected-action prompt, and safe authentication return flow with the updated contract.
 - [x] T032 Verify changed browser flows, dialog keyboard behavior, and responsive layout; build the frontend and record results in `docs/test/auth_ui_alignment_report.md`.
-- [x] T033 Incorporate Public Landing Portal (HOME-01), balanced 2-button Hero layout, and contextual SignInRequired triggers into Subsystem 1 deliverables.
+- [x] T033 Incorporate Public Landing Portal (HOME-01) via live-data `HomeMarketplace.tsx`: balanced 2-button Hero with `SignInRequired` triggers, integrated quick-search bar routing to `/tutors`, and 2-tab live verified-tutor / open-class previews backed by `/api/tutors` & `/api/classes` (verified by `HomePage.test.tsx` 14/14 PASS).
 
 | Specification Requirement (FR / SC) | Coverage | Related Task IDs | Current Status |
 | :--- | :---: | :--- | :--- |
-| **HOME-01**: Public Landing Portal & Role Navigation | Full | T030, T031, T033 | UI Hero 2-button layout & guest prompt: PASS (local build) |
+| **HOME-01**: Public Landing Portal & Role Navigation | Full | T030, T031, T033 | Live-data 2-tab Hero + quick-search + `SignInRequired`: PASS (`HomePage.test.tsx` 14/14 & build 27/27 routes) |
 | **FR-001, FR-002, FR-003**: Registration & Email OTP | Full | T006, T010, T022, T023 | T006 & T010: PASS (Dev); T022, T023: PASS (UI Build) |
 | **FR-004, FR-005**: Email & Google OAuth Sign-In | Full | T007, T011, T012, T022, T023 | T011 & T012: PASS (Dev); T007: Pending formal live report; T022, T023: PASS (UI Build) |
 | **FR-006**: 1:1 Default Learner Profile | Full | T001, T004, T005, T011 | PASS (Dev baseline evidence retained) |
