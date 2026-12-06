@@ -29,10 +29,10 @@ export function Accordion({
         onClick={() => setOpen((prev) => !prev)}
         className="accordion-trigger flex w-full min-h-[44px] items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-bold text-[var(--ink)] hover:bg-[var(--soft)] rounded-[var(--radius-card)]"
       >
-        <div>
+        <span className="block">
           <span>{title}</span>
           {subtitle ? <span className="ml-2 text-[14px] font-normal text-[var(--muted)]">{subtitle}</span> : null}
-        </div>
+        </span>
         <ChevronDown
           aria-hidden="true"
           className={cn("accordion-chevron h-5 w-5 shrink-0 text-[var(--muted)]", open && "rotate-180")}

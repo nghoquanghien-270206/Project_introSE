@@ -251,7 +251,7 @@ export function TransactionListView() {
           <p className="text-[15px] text-[var(--muted)]">
             {hasFilters
               ? "Bộ lọc hiện tại vẫn được giữ nguyên. Bạn có thể điều chỉnh từ khóa hoặc xóa bộ lọc."
-              : "Khi người học chọn bạn ở một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
+              : "Khi quản trị viên chọn bạn cho một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
           </p>
           {hasFilters ? (
             <Button

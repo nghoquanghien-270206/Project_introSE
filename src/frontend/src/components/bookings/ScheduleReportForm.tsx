@@ -332,23 +332,51 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
         }
       });
       const chosen = weekdays.filter(Boolean);
-      if (new Set(chosen).size !== chosen.length) {
+      if (!needsWeeklyTimes && new Set(chosen).size !== chosen.length) {
         errs.push({ fieldId: "weekday-0", message: "Mỗi buổi học hàng tuần phải là một thứ khác nhau." });
       }
     }
     if (needsWeeklyTimes) {
+      const windowsByDay: Record<string, Array<[number, number]>> = {};
+      (ctx.posted_slots || []).forEach((ps) => {
+        if (ps.day_of_week && ps.start_time && ps.end_time) {
+          const [sh, sm] = String(ps.start_time).split(":").map(Number);
+          const [eh, em] = String(ps.end_time).split(":").map(Number);
+          (windowsByDay[ps.day_of_week] ||= []).push([sh * 60 + sm, eh * 60 + em]);
+        }
+      });
+      const rangesByDay: Record<string, Array<[number, number]>> = {};
+
       weeklyTimes.forEach((slot, idx) => {
         if (!slot.start || !slot.end) {
           errs.push({ fieldId: `weekly-start-${idx}`, message: `Vui lòng nhập giờ bắt đầu và kết thúc cho Buổi thứ ${idx + 1}.` });
         } else {
           const [startHour, startMinute] = slot.start.split(":").map(Number);
           const [endHour, endMinute] = slot.end.split(":").map(Number);
-          const minutes = endHour * 60 + endMinute - startHour * 60 - startMinute;
+          const sMin = startHour * 60 + startMinute;
+          const eMin = endHour * 60 + endMinute;
+          const minutes = eMin - sMin;
           if (startMinute % 15 !== 0 || endMinute % 15 !== 0) {
             errs.push({ fieldId: `weekly-start-${idx}`, message: "Chỉ chọn giờ theo mốc 15 phút (:00, :15, :30, :45)." });
           }
           if (minutes <= 0 || minutes !== ctx.session_duration_minutes) {
             errs.push({ fieldId: `weekly-end-${idx}`, message: `Buổi thứ ${idx + 1} phải kết thúc sau khi bắt đầu và kéo dài ${ctx.session_duration_minutes} phút.` });
+          } else if (weekdays[idx]) {
+            const dayWindows = windowsByDay[weekdays[idx]] || [];
+            if (dayWindows.length > 0 && !dayWindows.some(([ws, we]) => sMin >= ws && eMin <= we)) {
+              errs.push({
+                fieldId: `weekly-start-${idx}`,
+                message: `Khung giờ Buổi thứ ${idx + 1} phải nằm trọn trong giờ rảnh đã đăng của người học.`,
+              });
+            }
+            const prior = (rangesByDay[weekdays[idx]] ||= []);
+            if (prior.some(([ps, pe]) => sMin < pe && ps < eMin)) {
+              errs.push({
+                fieldId: `weekly-start-${idx}`,
+                message: `Buổi thứ ${idx + 1} đang trùng hoặc chồng lấn giờ với buổi khác trong cùng thứ.`,
+              });
+            }
+            prior.push([sMin, eMin]);
           }
         }
       });
@@ -428,7 +456,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   return (
     <div className="py-8 form-shell space-y-6">
       <div className="space-y-1">
-        <Link href="/bookings" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
+        <Link href="/tutors/schedule" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Quay lại Lịch dạy
         </Link>
@@ -501,7 +529,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
           {Array.isArray(ctx.submitted_report.weekly_slots) ? (
             <ul className="list-disc pl-5 text-[14px]">
               {ctx.submitted_report.weekly_slots.map((slot, idx) => (
-                <li key={idx}>{formatWeekdayVi(slot.weekday)}: {slot.start_time}–{slot.end_time}</li>
+                <li key={idx}>{formatWeekdayVi(slot.weekday || (slot as unknown as Record<string, string>).day_of_week || "")}: {slot.start_time}–{slot.end_time}</li>
               ))}
             </ul>
           ) : null}
@@ -512,7 +540,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
-            <Link className="shared-button secondary" href="/bookings">
+            <Link className="shared-button secondary" href="/tutors/schedule">
               Về Lịch dạy
             </Link>
             <Link className="shared-button secondary" href={`/support/new?engagementId=${engagementId}&type=general`}>
@@ -577,7 +605,9 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
               </div>
               <div className="space-y-3">
                 {weekdays.map((day, idx) => {
-                  const chosenElsewhere = new Set(weekdays.filter((d, i) => d && i !== idx));
+                  const chosenElsewhere = needsWeeklyTimes
+                    ? new Set<string>()
+                    : new Set(weekdays.filter((d, i) => d && i !== idx));
                   const err = validationErrors.find((e) => e.fieldId === `weekday-${idx}`)?.message;
                   return (
                     <div key={idx} className="space-y-2">

@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Dialog } from "@/components/ui/Dialog";
 import { AvatarImage } from "@/components/ui/AvatarImage";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { getVerificationStatus } from "@/lib/tutors/api";
 import { areaNavigation } from "./navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 
@@ -18,6 +20,8 @@ function HeaderContent() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [restricted, setRestricted] = useState(false);
+  const [isSuspendedTutor, setIsSuspendedTutor] = useState(false);
+  const [suspendedReason, setSuspendedReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const headerRef = useRef<HTMLElement>(null);
@@ -63,6 +67,34 @@ function HeaderContent() {
     return () => document.removeEventListener("pointerdown", close);
   }, []);
 
+  useEffect(() => {
+    if (!restricted || !signedIn || isTutor || !isSupabaseConfigured) {
+      if (isTutor || !signedIn) {
+        setIsSuspendedTutor((prev) => (prev ? false : prev));
+        setSuspendedReason((prev) => (prev !== null ? null : prev));
+      }
+      return;
+    }
+    let cancelled = false;
+    getVerificationStatus()
+      .then((status) => {
+        if (cancelled) return;
+        const suspended =
+          status.tutor_profile?.verification_status === "suspended" ||
+          status.suspension?.verification_status === "suspended";
+        setIsSuspendedTutor(suspended);
+        setSuspendedReason(
+          suspended
+            ? status.suspension?.suspended_reason || status.tutor_profile?.suspended_reason || null
+            : null,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isTutor, restricted, signedIn]);
+
   const closeMenus = () => { setAccountOpen(false); setMobileOpen(false); };
   const chooseMode = async (target: "learner" | "tutor") => {
     if (busy || target === mode) return;
@@ -100,7 +132,8 @@ function HeaderContent() {
       const [hrefPath, hrefQuery] = current.split("?");
       const hrefView = new URLSearchParams(hrefQuery).get("view");
       if (hrefPath === "/admin" && hrefView) {
-        return pathname === "/admin" && new URLSearchParams(search).get("view") === hrefView;
+        const currentAdminView = new URLSearchParams(search).get("view") || "disputes";
+        return pathname === "/admin" && currentAdminView === hrefView;
       }
       return current === pathname + search;
     }
@@ -178,10 +211,38 @@ function HeaderContent() {
       </div>}
       {error && <p role="alert" className="header-feedback">{error}</p>}
     </header>
-    {restricted && <Dialog title="Chưa thể chuyển sang Gia sư" onClose={() => setRestricted(false)}>
-      <p className="mb-6 text-muted">Hồ sơ gia sư cần được quản trị viên xét duyệt CCCD và minh chứng theo nhóm ứng viên (thẻ học sinh/sinh viên, bằng cấp hoặc xác nhận giảng dạy) trước khi mở quyền giảng dạy. Bạn vẫn đang ở chế độ Người học.</p>
-      <div className="flex flex-wrap gap-3"><Link className="shared-button" href="/verification-status" onClick={() => setRestricted(false)}>Hồ sơ và trạng thái xác minh</Link><button className="shared-button secondary" type="button" onClick={() => setRestricted(false)}>Quay lại</button></div>
-    </Dialog>}
+    {restricted && (
+      <Dialog
+        title={isSuspendedTutor ? "Hồ sơ gia sư đang tạm ngưng" : "Chưa thể chuyển sang Gia sư"}
+        onClose={() => setRestricted(false)}
+      >
+        {isSuspendedTutor ? (
+          <div className="mb-6 space-y-2 text-muted">
+            <p>
+              Hồ sơ gia sư của bạn hiện đang bị tạm ngưng nên tạm khóa chế độ Gia sư. Bạn vẫn đang ở chế độ Người học.
+            </p>
+            {suspendedReason ? (
+              <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+                Lý do tạm ngưng: {suspendedReason}
+              </p>
+            ) : null}
+            <p className="text-sm">Bạn có thể xem chi tiết quyết định tại trang Trạng thái xác minh.</p>
+          </div>
+        ) : (
+          <p className="mb-6 text-muted">
+            Tài khoản của bạn chưa có hồ sơ gia sư được phê duyệt. Hồ sơ cần được quản trị viên đối chiếu CCCD và minh chứng chuyên môn trước khi mở chế độ Gia sư. Bạn vẫn đang ở chế độ Người học.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link className="shared-button" href="/verification-status" onClick={() => setRestricted(false)}>
+            Hồ sơ và trạng thái xác minh
+          </Link>
+          <button className="shared-button secondary" type="button" onClick={() => setRestricted(false)}>
+            Quay lại
+          </button>
+        </div>
+      </Dialog>
+    )}
   </>;
 }
 

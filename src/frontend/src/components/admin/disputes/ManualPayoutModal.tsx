@@ -111,7 +111,7 @@ export function ManualPayoutModal({
           <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Đóng
           </Button>
-          <Button type="submit" variant="primary" disabled={submitting} className="submit-action">
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? "Đang xác nhận..." : "Xác nhận đã chuyển hoàn"}
           </Button>
         </div>

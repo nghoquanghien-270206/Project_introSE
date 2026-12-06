@@ -33,6 +33,7 @@
   --accent-hover: #16387d;
   --line: #d4dbe8;
   --soft: #edf0f8;
+  --surface-muted: var(--soft);
   --sage: #e5edf8;
   --white: #ffffff;
   --error: #8a242b;

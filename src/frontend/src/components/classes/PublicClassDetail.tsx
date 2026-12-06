@@ -7,6 +7,8 @@ import { SignInRequired } from "@/components/auth/SignInRequired";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
 import { authDestination } from "@/lib/authReturn";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { getVerificationStatus } from "@/lib/tutors/api";
 import {
   applyToClass,
   fetchClassViewerState,
@@ -52,6 +54,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const [error, setError] = useState("");
   const [viewerError, setViewerError] = useState("");
   const [switchingRole, setSwitchingRole] = useState(false);
+  const [isSuspendedTutor, setIsSuspendedTutor] = useState(false);
+  const [suspendedReason, setSuspendedReason] = useState<string | null>(null);
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
@@ -111,6 +115,32 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   useEffect(() => {
     loadViewerState();
   }, [loadViewerState]);
+
+  useEffect(() => {
+    if (authLoading || !signedIn || isTutor || !isSupabaseConfigured) {
+      setIsSuspendedTutor((prev) => (prev ? false : prev));
+      setSuspendedReason((prev) => (prev !== null ? null : prev));
+      return;
+    }
+    let cancelled = false;
+    getVerificationStatus()
+      .then((status) => {
+        if (cancelled) return;
+        const suspended =
+          status.tutor_profile?.verification_status === "suspended" ||
+          status.suspension?.verification_status === "suspended";
+        setIsSuspendedTutor(suspended);
+        setSuspendedReason(
+          suspended
+            ? status.suspension?.suspended_reason || status.tutor_profile?.suspended_reason || null
+            : null,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isTutor, profile?.id, signedIn, user?.id]);
 
   const handleOpenApply = () => {
     setApplyError("");
@@ -468,16 +498,40 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </div>
           )}
 
-          {!authLoading && signedIn && !viewerError && effectiveReason === "not_tutor_role" && (
+          {!authLoading &&
+            signedIn &&
+            !viewerError &&
+            (effectiveReason === "not_tutor_role" || effectiveReason === "not_verified_tutor") &&
+            isSuspendedTutor && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2.5">
+                <p className="font-bold">Hồ sơ gia sư đang tạm ngưng</p>
+                <p className="text-sm">
+                  Hồ sơ gia sư của bạn hiện đang bị tạm ngưng nên tạm thời không thể gửi đơn ứng tuyển lớp học.
+                </p>
+                {suspendedReason ? (
+                  <p className="rounded-lg border border-rose-200 bg-white/70 px-3 py-2 text-xs text-rose-950">
+                    Lý do tạm ngưng: {suspendedReason}
+                  </p>
+                ) : null}
+                <Link
+                  href="/verification-status"
+                  className="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-bold text-rose-900 hover:bg-rose-100"
+                >
+                  Xem trạng thái xác minh
+                </Link>
+              </div>
+            )}
+
+          {!authLoading && signedIn && !viewerError && effectiveReason === "not_tutor_role" && !isSuspendedTutor && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 space-y-3">
               <p className="font-bold">Cần ở chế độ Gia sư để ứng tuyển</p>
               <p className="text-sm">
                 Bạn đang ở chế độ <strong>{mode === "learner" ? "Người học" : "Gia sư"}</strong>.
                 {isTutor
                   ? " Chuyển sang chế độ Gia sư để nộp đơn nhận lớp."
-                  : " Tài khoản của bạn hiện chưa được xác minh là Gia sư."}
+                  : " Tài khoản của bạn hiện chưa đăng ký hoặc chưa có hồ sơ Gia sư được phê duyệt."}
               </p>
-              {isTutor && (
+              {isTutor ? (
                 <button
                   type="button"
                   disabled={switchingRole}
@@ -486,16 +540,29 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
                 >
                   {switchingRole ? "Đang chuyển chế độ…" : "Chuyển sang chế độ Gia sư"}
                 </button>
+              ) : (
+                <Link
+                  href="/verification-status"
+                  className="inline-flex items-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-bold text-amber-950 hover:bg-amber-100"
+                >
+                  Đăng ký hoặc kiểm tra xác minh Gia sư
+                </Link>
               )}
             </div>
           )}
 
-          {!authLoading && signedIn && !viewerError && effectiveReason === "not_verified_tutor" && (
+          {!authLoading && signedIn && !viewerError && effectiveReason === "not_verified_tutor" && !isSuspendedTutor && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2">
               <p className="font-bold">Hồ sơ gia sư chưa đủ điều kiện ứng tuyển</p>
               <p className="text-sm">
                 Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh</strong> mới được phép gửi đơn ứng tuyển lớp học.
               </p>
+              <Link
+                href="/verification-status"
+                className="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-bold text-rose-900 hover:bg-rose-100"
+              >
+                Kiểm tra trạng thái xác minh
+              </Link>
             </div>
           )}
 
@@ -540,7 +607,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
         >
           <form onSubmit={handleConfirmApply} className="space-y-4">
           <p className="text-sm text-muted">
-            Bạn đang ứng tuyển vào lớp <strong>{detail.title}</strong> ({shortCode}). Người học sẽ xem xét đơn; việc gửi đơn chưa giao lớp và chưa phát sinh thanh toán.
+            Bạn đang ứng tuyển vào lớp <strong>{detail.title}</strong> ({shortCode}). Quản trị viên sẽ xét duyệt hồ sơ ứng viên; việc gửi đơn chưa giao lớp và chưa phát sinh thanh toán.
           </p>
 
           <div className="rounded-lg border border-line bg-soft px-3.5 py-2.5 text-sm text-ink">

@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
 import { formatVnDate } from "@/lib/formatters";
+import { ENGAGEMENT_STATUS_UI, getStatusUi } from "@/lib/insuranceStatus";
+import { useAuth } from "@/context/AuthContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -13,13 +16,19 @@ import { ErrorSummary, type ValidationErrorItem } from "@/components/ui/ErrorSum
 import { PrivateEvidenceUploader, type UploadedEvidenceFile } from "@/components/support/PrivateEvidenceUploader";
 import { useToast } from "@/components/ui/ToastHost";
 
-const CATEGORIES = [
-  { value: "insurance", label: "Hoàn phí bảo hiểm 30 ngày" },
-  { value: "deposit", label: "Hoàn cọc do phía người học" },
-  { value: "trial_dispute", label: "Không tiếp tục dạy / sự cố buổi đầu" },
-  { value: "payment", label: "Hỗ trợ đối soát giao dịch / thanh toán" },
-  { value: "general", label: "Hỗ trợ chung" },
+const ALL_CATEGORIES = [
+  { value: "insurance", label: "Hoàn phí bảo hiểm 30 ngày", tutorOnly: true },
+  { value: "deposit", label: "Hoàn cọc do phía người học", tutorOnly: true },
+  { value: "trial_dispute", label: "Không tiếp tục dạy / sự cố buổi đầu", tutorOnly: false },
+  { value: "payment", label: "Hỗ trợ đối soát giao dịch / thanh toán", tutorOnly: false },
+  { value: "general", label: "Hỗ trợ chung", tutorOnly: false },
 ] as const;
+
+interface BookingEngagementOption {
+  engagement_id: string;
+  class_title: string;
+  status: string;
+}
 
 export function TicketFormStepper({
   initialEngagementId = "",
@@ -36,12 +45,25 @@ export function TicketFormStepper({
   stopDate?: string;
   sessionsTaught?: number;
 }) {
+  const router = useRouter();
+  const { mode, isTutor } = useAuth();
   const { pushToast } = useToast();
-  const validCat = CATEGORIES.some((c) => c.value === initialCategory) ? initialCategory : "general";
+
+  const isTutorMode = mode === "tutor" && isTutor;
+  const availableCategories = useMemo(
+    () => ALL_CATEGORIES.filter((c) => !c.tutorOnly || isTutorMode),
+    [isTutorMode],
+  );
+
+  const initialValidCategory = availableCategories.some((c) => c.value === initialCategory)
+    ? initialCategory
+    : "general";
 
   const [stepIndex, setStepIndex] = useState(0);
   const [engagementId, setEngagementId] = useState(initialEngagementId);
-  const [category, setCategory] = useState(validCat);
+  const [engagementOptions, setEngagementOptions] = useState<BookingEngagementOption[]>([]);
+  const [loadingEngagements, setLoadingEngagements] = useState(true);
+  const [category, setCategory] = useState(initialValidCategory);
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<UploadedEvidenceFile[]>([]);
   const [validationErrors, setValidationErrors] = useState<ValidationErrorItem[]>([]);
@@ -54,12 +76,61 @@ export function TicketFormStepper({
   const [savedTicketId, setSavedTicketId] = useState<string | null>(null);
   const [opId] = useState(() => createOperationId());
 
+  useEffect(() => {
+    if (!availableCategories.some((c) => c.value === category)) {
+      setCategory("general");
+    }
+  }, [availableCategories, category]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingEngagements(true);
+    apiFetch<{ items?: Array<Record<string, any>> }>("/api/bookings/overview")
+      .then((res) => {
+        if (cancelled) return;
+        const rawItems = Array.isArray(res?.items) ? res.items : [];
+        const seen = new Set<string>();
+        const opts: BookingEngagementOption[] = [];
+        for (const item of rawItems) {
+          const eid = String(item.engagement_id || "").trim();
+          if (!eid || seen.has(eid)) continue;
+          seen.add(eid);
+          opts.push({
+            engagement_id: eid,
+            class_title: String(item.class_title || "Lớp học TutorBridge"),
+            status: String(item.status || item.engagement_status || ""),
+          });
+        }
+        setEngagementOptions(opts);
+        if (!initialEngagementId && opts.length === 1) {
+          setEngagementId(opts[0].engagement_id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setEngagementOptions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingEngagements(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialEngagementId, isTutorMode]);
+
+  const isTutorInsuranceHandoff = isTutorMode && category === "insurance";
+
+  useEffect(() => {
+    if (isTutorInsuranceHandoff && engagementId.trim()) {
+      router.push(`/transactions/${encodeURIComponent(engagementId.trim())}/insurance`);
+    }
+  }, [engagementId, isTutorInsuranceHandoff, router]);
+
   const validateStep1 = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];
     if (!engagementId.trim()) {
-      errs.push({ fieldId: "ticket-engagement", message: "Vui lòng chọn hoặc nhập mã lớp học liên quan." });
+      errs.push({ fieldId: "ticket-engagement", message: "Vui lòng chọn lớp học liên quan." });
     }
-    if (!description.trim()) {
+    if (!isTutorInsuranceHandoff && !description.trim()) {
       errs.push({ fieldId: "ticket-description", message: "Vui lòng mô tả rõ lý do và sự việc." });
     }
     return errs;
@@ -72,6 +143,10 @@ export function TicketFormStepper({
       setFocusTrigger((x) => x + 1);
       return;
     }
+    if (isTutorInsuranceHandoff) {
+      router.push(`/transactions/${encodeURIComponent(engagementId.trim())}/insurance`);
+      return;
+    }
     setStepIndex(1);
   };
 
@@ -81,6 +156,7 @@ export function TicketFormStepper({
     setValidationErrors([]);
     try {
       const evidencePaths = files.map((f) => f.storagePath);
+      const safeSessions = Number.isFinite(sessionsTaught) && sessionsTaught >= 0 ? Math.floor(sessionsTaught) : 0;
       if (category === "insurance") {
         const res = await apiFetch<{ ticket_id: string }>(`/api/transactions/${engagementId}/insurance/claim`, {
           method: "POST",
@@ -90,7 +166,7 @@ export function TicketFormStepper({
             reason: description.trim(),
             declared_start_date: claimKind === "pre_start" ? undefined : declaredStartDate || undefined,
             stop_date: claimKind === "pre_start" ? undefined : stopDate || undefined,
-            sessions_taught: claimKind === "pre_start" ? 0 : sessionsTaught,
+            sessions_taught: claimKind === "pre_start" ? 0 : safeSessions,
             evidence_paths: evidencePaths,
           },
         });
@@ -152,12 +228,18 @@ export function TicketFormStepper({
     }
   };
 
+  const hasInitialOutsideList =
+    Boolean(initialEngagementId) && !engagementOptions.some((o) => o.engagement_id === initialEngagementId);
+
   return (
     <div className="py-8 form-shell space-y-6">
       <div className="space-y-1">
-        <Link href="/bookings" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
+        <Link
+          href={isTutorMode ? "/transactions" : "/bookings"}
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]"
+        >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Quay lại Lịch học
+          {isTutorMode ? "Quay lại Giao dịch" : "Quay lại Lịch học"}
         </Link>
         <h1 className="text-2xl font-bold text-[var(--ink)]">Gửi yêu cầu hỗ trợ và hoàn tiền</h1>
       </div>
@@ -177,16 +259,35 @@ export function TicketFormStepper({
 
           <div className="space-y-1.5">
             <label htmlFor="ticket-engagement" className="block text-[14px] font-bold">
-              Mã lớp học liên quan <span className="text-[var(--error)]">*</span>
+              Lớp học liên quan <span className="text-[var(--error)]">*</span>
             </label>
-            <input
+            <select
               id="ticket-engagement"
-              type="text"
               value={engagementId}
-              onChange={(e) => setEngagementId(e.target.value)}
-              placeholder="Dán mã lớp học (UUID)"
-              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] px-3.5 text-[15px]"
-            />
+              disabled={loadingEngagements && engagementOptions.length === 0 && !initialEngagementId}
+              onChange={(e) => {
+                setEngagementId(e.target.value);
+                setValidationErrors((prev) => prev.filter((item) => item.fieldId !== "ticket-engagement"));
+              }}
+              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[15px]"
+            >
+              <option value="">
+                {loadingEngagements ? "Đang tải danh sách lớp học…" : "— Chọn lớp học liên quan —"}
+              </option>
+              {hasInitialOutsideList ? (
+                <option value={initialEngagementId}>
+                  Lớp học đã chọn (#{initialEngagementId.slice(0, 8)})
+                </option>
+              ) : null}
+              {engagementOptions.map((opt) => {
+                const stMeta = getStatusUi(ENGAGEMENT_STATUS_UI, opt.status);
+                return (
+                  <option key={opt.engagement_id} value={opt.engagement_id}>
+                    {opt.class_title} · {stMeta.label} (#{opt.engagement_id.slice(0, 8)})
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
           <div className="space-y-1.5">
@@ -199,7 +300,7 @@ export function TicketFormStepper({
               onChange={(e) => setCategory(e.target.value)}
               className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[15px] font-bold"
             >
-              {CATEGORIES.map((c) => (
+              {availableCategories.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
@@ -207,36 +308,58 @@ export function TicketFormStepper({
             </select>
           </div>
 
-          <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 flex items-start gap-2.5 text-[14px]">
-            <Info className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              {category === "deposit"
-                ? "Hoàn cọc do phía người học cần minh chứng hoặc xác minh liên hệ từ quản trị viên trước khi duyệt. Nếu chưa có tệp ngay, bạn vẫn có thể gửi để được hướng dẫn bổ sung."
-                : "Minh chứng không bắt buộc cho yêu cầu bảo hiểm thông thường, từ chối tiếp tục hoặc hỗ trợ chung."}
-            </span>
-          </div>
+          {isTutorInsuranceHandoff ? (
+            <div className="rounded-[var(--radius-control)] border border-[var(--accent)] bg-[var(--sage)] p-4 space-y-2 text-[14px]">
+              <p className="font-bold text-[var(--ink)]">
+                Yêu cầu hoàn phí bảo hiểm 30 ngày được thực hiện trên trang thẩm định bảo hiểm riêng của lớp học
+              </p>
+              <p className="text-[var(--muted)]">
+                Hệ thống sẽ chuyển bạn tới công cụ ước tính số tiền hoàn phí theo số buổi thực dạy và ngày bắt đầu thực tế của lớp đã chọn.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 flex items-start gap-2.5 text-[14px]">
+                <Info className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {category === "deposit"
+                    ? "Hoàn cọc do phía người học cần minh chứng hoặc xác minh liên hệ từ quản trị viên trước khi duyệt. Nếu chưa có tệp ngay, bạn vẫn có thể gửi để được hướng dẫn bổ sung."
+                    : "Minh chứng không bắt buộc cho yêu cầu từ chối tiếp tục, đối soát thanh toán hoặc hỗ trợ chung."}
+                </span>
+              </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="ticket-description" className="block text-[14px] font-bold">
-              Nội dung chi tiết / Lý do <span className="text-[var(--error)]">*</span>
-            </label>
-            <textarea
-              id="ticket-description"
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Mô tả rõ sự việc, thời điểm phát sinh và đề xuất xử lý…"
-              className="w-full rounded-[var(--radius-control)] border border-[var(--line)] p-3.5 text-[15px]"
-            />
-          </div>
+              <div className="space-y-1.5">
+                <label htmlFor="ticket-description" className="block text-[14px] font-bold">
+                  Nội dung chi tiết / Lý do <span className="text-[var(--error)]">*</span>
+                </label>
+                <textarea
+                  id="ticket-description"
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Mô tả rõ sự việc, thời điểm phát sinh và đề xuất xử lý…"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] p-3.5 text-[15px]"
+                />
+              </div>
 
-          <PrivateEvidenceUploader files={files} onChange={setFiles} />
+              <PrivateEvidenceUploader files={files} onChange={setFiles} />
+            </>
+          )}
 
           <div className="flex flex-wrap justify-between gap-3 pt-2">
             <Button variant="secondary" onClick={() => setDiscardOpen(true)}>
               Hủy bỏ
             </Button>
-            <Button onClick={handleGoToReview}>Kiểm tra yêu cầu</Button>
+            <Button onClick={handleGoToReview}>
+              {isTutorInsuranceHandoff ? (
+                <>
+                  Mở trang bảo hiểm 30 ngày
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              ) : (
+                "Kiểm tra yêu cầu"
+              )}
+            </Button>
           </div>
         </Card>
       ) : null}
@@ -247,7 +370,7 @@ export function TicketFormStepper({
           <dl className="space-y-2 text-[14px]">
             <div>
               <dt className="text-[var(--muted)]">Loại yêu cầu</dt>
-              <dd className="font-bold">{CATEGORIES.find((c) => c.value === category)?.label}</dd>
+              <dd className="font-bold">{ALL_CATEGORIES.find((c) => c.value === category)?.label}</dd>
             </div>
             <div>
               <dt className="text-[var(--muted)]">Nội dung</dt>
@@ -319,7 +442,9 @@ export function TicketFormStepper({
       {discardOpen ? (
         <Dialog title="Hủy bỏ soạn yêu cầu?" onClose={() => setDiscardOpen(false)}>
           <div className="space-y-4">
-            <p className="text-[15px]">Thông tin đang nhập sẽ không được lưu nếu bạn rời khỏi trang.</p>
+            <p className="text-[15px] text-[var(--ink)]">
+              Thông tin bạn vừa nhập sẽ không được lưu. Bạn có chắc muốn rời khỏi biểu mẫu không?
+            </p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setDiscardOpen(false)}>
                 Tiếp tục soạn

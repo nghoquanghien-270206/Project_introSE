@@ -64,6 +64,21 @@ export const EXCEPTION_DISPOSITION_UI: Record<string, StatusUiMeta> = {
   reinstate_with_learner_consent: { label: "Đã phục hồi lớp theo đồng ý của người học", variant: "success" },
   refund_unapplied_transfer: { label: "Hoàn lại khoản chuyển chưa áp dụng", variant: "warning" },
   apply_or_close_no_refund: { label: "Đã xử lý · Không phát sinh hoàn tiền", variant: "neutral" },
+  pending_review: { label: "Chờ thẩm định ngoại lệ", variant: "warning" },
+  approved: { label: "Đã duyệt · Chờ chuyển hoàn", variant: "warning" },
+  processing: { label: "Đang chuyển hoàn ngoại lệ", variant: "warning" },
+  completed: { label: "Đã hoàn tiền ngoại lệ", variant: "success" },
+  failed: { label: "Chuyển hoàn chưa thành công", variant: "error" },
+  closed_no_payout: { label: "Đã xử lý · Không hoàn tiền", variant: "neutral" },
+};
+
+export const PAYMENT_EXCEPTION_STATUS_UI: Record<string, StatusUiMeta> = {
+  pending_review: { label: "Chờ thẩm định ngoại lệ", variant: "warning" },
+  approved: { label: "Đã duyệt · Chờ chuyển tiền", variant: "warning" },
+  processing: { label: "Đang chuyển hoàn", variant: "warning" },
+  completed: { label: "Đã hoàn tiền", variant: "success" },
+  failed: { label: "Chuyển hoàn chưa thành công", variant: "error" },
+  closed_no_payout: { label: "Đã xử lý · Không hoàn tiền", variant: "neutral" },
 };
 
 export const REFERRAL_STATUS_UI: Record<string, StatusUiMeta> = {

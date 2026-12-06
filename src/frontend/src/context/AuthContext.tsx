@@ -503,8 +503,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const { error } = await supabase.storage.from("avatars").remove([filePath]);
           return { error };
         },
-        onError: (message, err) => {
-          console.error(message, err);
+        onError: () => {
+          // Handled via structured return state without triggering Next.js dev error overlay
         },
       });
 
@@ -590,8 +590,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         onForbiddenRefresh: () => {
           void refreshProfile();
         },
-        onError: (message, err) => {
-          console.error(message, err);
+        onError: () => {
+          // Handled via structured return state without triggering Next.js dev error overlay
         },
       });
 
@@ -624,19 +624,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           const { error } = await supabase.auth.signOut({ scope: "global" });
           if (error) {
-            console.error("Supabase sign out error:", error);
             shouldFallbackLocal = true;
           }
-        } catch (err) {
-          console.error("Supabase sign out exception:", err);
+        } catch {
           shouldFallbackLocal = true;
         }
 
         if (shouldFallbackLocal) {
           try {
             await supabase.auth.signOut({ scope: "local" });
-          } catch (localErr) {
-            console.error("Supabase local sign out error:", localErr);
+          } catch {
+            // Local session cleanup proceeds in finally block
           }
         }
       }

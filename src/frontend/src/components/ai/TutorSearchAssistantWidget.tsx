@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageSquare, RotateCcw, Send, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { createLatestRequestController, isAbortError } from "@/lib/tutors/requestRace";
 import { AssistantApiError, sendAssistantMessage } from "@/lib/ai/api";
@@ -46,17 +47,20 @@ const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
 const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
 
 export function TutorSearchAssistantWidget() {
-  const { mode, isAdmin, isLoading } = useAuth();
+  const { user, mode, isAdmin, isLoading } = useAuth();
+  const signedIn = Boolean(user);
   const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatTranscriptMessage[]>([INITIAL_ASSISTANT_MESSAGE]);
   const [context, setContext] = useState<AssistantContext>({});
+  const [areaAmbiguous, setAreaAmbiguous] = useState(false);
   const [input, setInput] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [lastFailedText, setLastFailedText] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [pendingSupportUrl, setPendingSupportUrl] = useState<string | null>(null);
 
   const requestCtrlRef = useRef(createLatestRequestController());
   const logRef = useRef<HTMLDivElement | null>(null);
@@ -103,6 +107,7 @@ export function TutorSearchAssistantWidget() {
   const prefillNotice = formatUnsupportedPrefillNotice(context);
 
   const submitQuery = async (rawText: string, { appendUser = true }: { appendUser?: boolean } = {}) => {
+    if (sending) return;
     const { trimmed, error } = validateAssistantMessage(rawText);
     if (error || !trimmed) {
       setInputError(error);
@@ -113,13 +118,17 @@ export function TutorSearchAssistantWidget() {
     setInputError(null);
     setStatusError(null);
     setLastFailedText(null);
+    setInput("");
 
     if (appendUser) {
       setMessages((prev) => [
         ...prev,
         { id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, role: "user", text: trimmed },
       ]);
-      setInput("");
+    }
+
+    if (trimmed === "Bỏ lọc khu vực") {
+      setAreaAmbiguous(false);
     }
 
     const { requestId, signal } = requestCtrlRef.current.begin();
@@ -132,7 +141,13 @@ export function TutorSearchAssistantWidget() {
       );
       if (!requestCtrlRef.current.isCurrent(requestId)) return;
 
-      setContext(res.criteria ?? {});
+      const nextCriteria = res.criteria ?? {};
+      setContext(nextCriteria);
+      setAreaAmbiguous(
+        res.status === "clarify" &&
+          !nextCriteria.teaching_area &&
+          /khu vực|quận|huyện|thành phố|bỏ lọc khu vực/i.test(res.reply || ""),
+      );
       setMessages((prev) => [
         ...prev,
         {
@@ -165,6 +180,7 @@ export function TutorSearchAssistantWidget() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     void submitQuery(input, { appendUser: true });
   };
 
@@ -172,6 +188,7 @@ export function TutorSearchAssistantWidget() {
     requestCtrlRef.current.abort();
     setSending(false);
     setContext({});
+    setAreaAmbiguous(false);
     setMessages([INITIAL_ASSISTANT_MESSAGE]);
     setInput("");
     setInputError(null);
@@ -272,13 +289,27 @@ export function TutorSearchAssistantWidget() {
 
                 {msg.handoff?.support_url && (
                   <div className="mt-2 pt-1">
-                    <Link
-                      href={msg.handoff.support_url}
-                      onClick={() => setOpen(false)}
-                      className="text-[12px] font-bold text-[#304aa5] underline"
-                    >
-                      Mở kênh Hỗ trợ
-                    </Link>
+                    {signedIn ? (
+                      <Link
+                        href={msg.handoff.support_url}
+                        onClick={() => setOpen(false)}
+                        className="text-[12px] font-bold text-[#304aa5] underline"
+                      >
+                        Mở kênh Hỗ trợ
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetUrl = msg.handoff?.support_url || "/support/new";
+                          setOpen(false);
+                          setPendingSupportUrl(targetUrl);
+                        }}
+                        className="text-[12px] font-bold text-[#304aa5] underline"
+                      >
+                        Mở kênh Hỗ trợ
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -322,7 +353,9 @@ export function TutorSearchAssistantWidget() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    void submitQuery(input, { appendUser: true });
+                    if (!sending) {
+                      void submitQuery(input, { appendUser: true });
+                    }
                   }
                 }}
                 aria-invalid={Boolean(inputError)}
@@ -390,7 +423,7 @@ export function TutorSearchAssistantWidget() {
                 Dùng bộ lọc
               </Link>
               <div className="flex items-center gap-3">
-                {context.teaching_area && (
+                {(Boolean(context.teaching_area) || areaAmbiguous) && (
                   <button
                     type="button"
                     disabled={sending}
@@ -412,6 +445,13 @@ export function TutorSearchAssistantWidget() {
           </div>
         </section>
       )}
+      {pendingSupportUrl && !signedIn ? (
+        <SignInRequired
+          action="gửi yêu cầu hỗ trợ và hoàn tiền"
+          next={pendingSupportUrl}
+          onClose={() => setPendingSupportUrl(null)}
+        />
+      ) : null}
     </>
   );
 }

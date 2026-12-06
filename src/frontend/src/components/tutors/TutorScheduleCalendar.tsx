@@ -40,7 +40,7 @@ function formatPaymentPlanLabel(plan: string | null | undefined, rate: number | 
 
 function formatScheduleModeLabel(mode: string): string {
   if (mode === "fixed") return "Lịch cố định";
-  if (mode === "arrange_later") return "Thỏa thuận sau";
+  if (mode === "flexible" || mode === "arrange_later") return "Lịch linh hoạt";
   return "Chưa rõ hình thức xếp lịch";
 }
 

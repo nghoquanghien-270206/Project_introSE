@@ -82,7 +82,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
     );
   }
 
-  const { ticket, evidence, insurance_claim: claim, decisions, payout, can_supplement } = data;
+  const { ticket, evidence, supplements = [], insurance_claim: claim, decisions, payout, can_supplement } = data;
   const st = getStatusUi(TICKET_STATUS_UI, ticket.status);
   const nextActor =
     ticket.status === "awaiting_evidence"
@@ -153,6 +153,34 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
               </Badge>
             </div>
           ) : null}
+        </Card>
+      ) : null}
+
+      {Array.isArray(supplements) && supplements.length > 0 ? (
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold text-[var(--ink)]">Lịch sử trao đổi &amp; bổ sung thông tin</h2>
+          <div className="space-y-2.5">
+            {supplements.map((s: any) => {
+              const roleLabel =
+                s.author_role === "admin"
+                  ? "Quản trị viên"
+                  : s.author_role === "tutor"
+                    ? "Gia sư"
+                    : "Người học";
+              return (
+                <div
+                  key={s.id}
+                  className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3 space-y-1 text-[14px]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant={s.author_role === "admin" ? "accent" : "neutral"}>{roleLabel}</Badge>
+                    <span className="text-[12px] text-[var(--muted)]">{formatVnDateTimeIct(s.created_at)}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap text-[var(--ink)]">{s.note}</p>
+                </div>
+              );
+            })}
+          </div>
         </Card>
       ) : null}
 

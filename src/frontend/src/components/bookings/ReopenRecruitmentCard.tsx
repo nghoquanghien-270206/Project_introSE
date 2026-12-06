@@ -81,7 +81,7 @@ export function ReopenRecruitmentCard({
         <Dialog title="Xác nhận mở lại tuyển gia sư" onClose={() => setConfirmOpen(false)}>
           <div className="space-y-4">
             <p className="text-[15px] text-[var(--ink)]">
-              Khi mở lại tuyển cho lớp <strong>{item.class_title}</strong>, các gia sư dự bị đang ở trạng thái chờ vẫn được giữ nguyên để bạn tiếp tục lựa chọn.
+              Khi mở lại tuyển cho lớp <strong>{item.class_title}</strong>, các gia sư dự bị đang ở trạng thái chờ vẫn được giữ nguyên để quản trị viên tiếp tục xét duyệt và chọn ứng viên.
             </p>
             <label className="flex items-start gap-2.5 min-h-[44px] cursor-pointer text-[14px] font-bold text-[var(--ink)]">
               <input
