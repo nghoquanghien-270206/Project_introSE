@@ -149,7 +149,8 @@ def project_schedule_rows(
         grade = str(row.get("grade") or "")
         learner_name = str(row.get("learner_display_name") or "")
         learning_mode = "online" if row.get("learning_mode") == "online" else "in_person"
-        schedule_type = str(row.get("schedule_type") or "arrange_later")
+        raw_schedule_type = str(row.get("schedule_type") or "flexible").strip().lower()
+        schedule_type = "flexible" if raw_schedule_type in ("flexible", "arrange_later") else raw_schedule_type
         eng_status = str(row.get("engagement_status") or "")
         payment_plan = row.get("payment_plan")
         commission_rate = float(row["commission_rate"]) if row.get("commission_rate") is not None else None
@@ -159,6 +160,12 @@ def project_schedule_rows(
         is_cancelled = eng_status == "cancelled"
         lesson_status = "cancelled" if is_cancelled else "recorded"
         contact_released_dt = _parse_dt_vn(row.get("contact_released_at"))
+        is_prepaid_fixed_committed = (
+            payment_plan == "prepaid"
+            and schedule_type == "fixed"
+            and not is_cancelled
+            and (contact_released_dt is not None or eng_status in ("assigned", "active", "completed"))
+        )
 
         if (
             mon_status == "monitoring"
@@ -183,9 +190,15 @@ def project_schedule_rows(
                 )
             )
 
-        # Unresolved availability: active engagement without a submitted schedule report
+        # Unresolved availability: active engagement without a submitted schedule report (excluding prepaid_fixed which keeps posted slots)
         raw_avail = row.get("request_availability_slots") or []
-        if not is_cancelled and row.get("schedule_report_id") is None and isinstance(raw_avail, list) and raw_avail:
+        if (
+            not is_cancelled
+            and not is_prepaid_fixed_committed
+            and row.get("schedule_report_id") is None
+            and isinstance(raw_avail, list)
+            and raw_avail
+        ):
             avail_items = [
                 AvailabilitySlotItem(
                     day_of_week=str(s["day_of_week"]).lower(),
@@ -240,18 +253,22 @@ def project_schedule_rows(
                 )
 
         # Project recurring weekly_slots strictly within [effective_week_start, effective_week_end]
-        # AND within class-specific 30-day monitoring window (never beyond mon_end)
+        # AND within class-specific 30-day monitoring window (or from request_availability_slots for prepaid_fixed!)
         weekly_slots = row.get("weekly_slots") or []
+        if (not isinstance(weekly_slots, list) or not weekly_slots) and is_prepaid_fixed_committed and isinstance(raw_avail, list):
+            weekly_slots = raw_avail
+        effective_start_floor = mon_start or (contact_released_dt.date() if is_prepaid_fixed_committed and contact_released_dt else None)
         if isinstance(weekly_slots, list) and weekly_slots:
             for offset in range(7):
                 day_date = effective_week_start + timedelta(days=offset)
-                if mon_start and day_date < mon_start:
+                if effective_start_floor and day_date < effective_start_floor:
                     continue
                 if mon_end and day_date > mon_end:
                     continue
                 weekday_key = WEEKDAY_NAMES[day_date.weekday()]
                 for idx, slot in enumerate(weekly_slots):
-                    if str(slot.get("day_of_week", "")).lower() != weekday_key:
+                    slot_day = str(slot.get("day_of_week") or slot.get("weekday") or "").lower()
+                    if slot_day != weekday_key:
                         continue
                     s_time = str(slot.get("start_time", ""))
                     e_time = str(slot.get("end_time", ""))

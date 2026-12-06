@@ -1,4 +1,4 @@
-"""VietQR Payment Sessions, Status Reconciliation & Inbound Webhook routes (UC-18)."""
+"""VietQR Payment Sessions, Status Reconciliation, Sandbox Simulation & Inbound Webhook routes (UC-18)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,15 @@ from uuid import UUID
 from fastapi import APIRouter, Header, HTTPException, Request
 
 from dependencies.auth import VerifiedTutorAccount
-from schemas.insurance import OpenQrRequest
-from services.money import is_within_launch_window_ict
+from schemas.insurance import OpenQrRequest, SandboxSimulateRequest
+from services.money import POSTPAID_DEPOSIT_VND, is_within_launch_window_ict
 from services.notifications import enqueue_notification
 from services.payment_provider import (
+    OutboundTransferIgnored,
     WebhookTransferEvent,
     generate_vietqr_session,
+    get_payment_provider_mode,
+    is_sandbox_simulation_enabled,
     lookup_transfer_by_reference,
     parse_webhook_event,
     verify_webhook_signature,
@@ -47,18 +50,23 @@ async def create_or_get_payment_session(
     if ce["status"] == "cancelled":
         raise HTTPException(409, "Lượt chọn lớp đã bị hủy.")
 
-    # FR-018: Re-check verified tutor_payout_accounts before generating a postpaid_deposit QR!
+    # Re-check active verified tutor_payout_accounts before generating a postpaid_deposit QR
     if payload.obligation_kind == "postpaid_deposit":
         verified_accounts = await user_rest_get(
             request,
             context.access_token,
             "tutor_payout_accounts",
-            {"account_id": f"eq.{context.user.id}", "verification_status": "eq.verified", "limit": "1"},
+            {
+                "account_id": f"eq.{context.user.id}",
+                "is_active": "eq.true",
+                "verification_status": "eq.verified",
+                "limit": "1",
+            },
         )
         if not verified_accounts:
             raise HTTPException(
                 409,
-                "FR-018: Bạn cần có tài khoản nhận hoàn đã được xác minh trước khi mở mã QR đặt cọc trả sau.",
+                "Bạn cần có tài khoản nhận hoàn đã được xác minh trước khi mở mã QR đặt cọc trả sau.",
             )
 
     ob_rows = await user_rest_get(
@@ -79,8 +87,9 @@ async def create_or_get_payment_session(
         raise HTTPException(409, "Nghĩa vụ thanh toán này đã được đối soát hoàn tất.")
 
     now = datetime.now(timezone.utc)
+    sandbox_enabled = is_sandbox_simulation_enabled()
 
-    # Check existing sessions via User-JWT (idempotent operation_id OR still-valid 15m active QR without reset!)
+    # Check existing sessions via User-JWT (only reuse when still unexpired or paid!)
     existing_sessions = await user_rest_get(
         request,
         context.access_token,
@@ -88,14 +97,24 @@ async def create_or_get_payment_session(
         {"obligation_id": f"eq.{ob['id']}", "order": "qr_created_at.desc"},
     )
     for sess in existing_sessions:
+        due_dt = datetime.fromisoformat(sess["payment_due_at"].replace("Z", "+00:00"))
         if sess.get("operation_id") == str(payload.operation_id):
-            qr_meta = await generate_vietqr_session(sess["reference"], int(sess["amount_vnd"]))
-            return {"session": sess, "qr": qr_meta.__dict__, "reused": True}
-        if sess["status"] == "open":
-            due_dt = datetime.fromisoformat(sess["payment_due_at"].replace("Z", "+00:00"))
-            if due_dt > now:
+            if sess["status"] == "paid" or (sess["status"] == "open" and due_dt > now):
                 qr_meta = await generate_vietqr_session(sess["reference"], int(sess["amount_vnd"]))
-                return {"session": sess, "qr": qr_meta.__dict__, "reused": True}
+                return {
+                    "session": sess,
+                    "qr": qr_meta.__dict__,
+                    "reused": True,
+                    "sandbox_enabled": sandbox_enabled,
+                }
+        if sess["status"] == "open" and due_dt > now:
+            qr_meta = await generate_vietqr_session(sess["reference"], int(sess["amount_vnd"]))
+            return {
+                "session": sess,
+                "qr": qr_meta.__dict__,
+                "reused": True,
+                "sandbox_enabled": sandbox_enabled,
+            }
 
     open_due = datetime.fromisoformat(ob["open_due_at"].replace("Z", "+00:00"))
     if now > open_due:
@@ -128,7 +147,12 @@ async def create_or_get_payment_session(
         )
 
     qr_meta = await generate_vietqr_session(reference, int(ob["amount_due_vnd"]))
-    return {"session": session_row, "qr": qr_meta.__dict__, "reused": False}
+    return {
+        "session": session_row,
+        "qr": qr_meta.__dict__,
+        "reused": False,
+        "sandbox_enabled": sandbox_enabled,
+    }
 
 
 @router.get("/api/payments/sessions/{session_id}/status")
@@ -171,7 +195,92 @@ async def get_payment_session_status(
         "ledger": matched or exception or (ledger_rows[0] if ledger_rows else None),
         "bank_completed_at": (matched or exception or {}).get("bank_completed_at"),
         "payment_reconciled_at": (matched or exception or {}).get("reconciled_at"),
+        "sandbox_enabled": is_sandbox_simulation_enabled(),
     }
+
+
+@router.post("/api/payments/sessions/{session_id}/sandbox-simulate")
+async def simulate_sandbox_payment(
+    session_id: UUID,
+    payload: SandboxSimulateRequest,
+    context: VerifiedTutorAccount,
+    request: Request,
+) -> dict[str, Any]:
+    if not is_sandbox_simulation_enabled():
+        raise HTTPException(
+            403,
+            "Chức năng mô phỏng thanh toán chỉ khả dụng trên môi trường thử nghiệm (Sandbox).",
+        )
+
+    sessions = await user_rest_get(
+        request,
+        context.access_token,
+        "payment_sessions",
+        {"id": f"eq.{session_id}", "limit": "1"},
+    )
+    if not sessions:
+        raise HTTPException(404, "Không tìm thấy phiên thanh toán.")
+    sess = sessions[0]
+
+    obs = await user_rest_get(
+        request,
+        context.access_token,
+        "payment_obligations",
+        {"id": f"eq.{sess['obligation_id']}", "limit": "1"},
+    )
+    if not obs:
+        raise HTTPException(404, "Không tìm thấy nghĩa vụ thanh toán.")
+    ob = obs[0]
+
+    engs = await user_rest_get(
+        request,
+        context.access_token,
+        "class_engagements",
+        {"id": f"eq.{ob['engagement_id']}", "tutor_id": f"eq.{context.user.id}", "limit": "1"},
+    )
+    if not engs:
+        raise HTTPException(403, "Bạn không có quyền mô phỏng thanh toán cho phiên này.")
+
+    now = datetime.now(timezone.utc)
+    qr_created = datetime.fromisoformat(sess["qr_created_at"].replace("Z", "+00:00"))
+    qr_due = datetime.fromisoformat(sess["payment_due_at"].replace("Z", "+00:00"))
+    full_amount = int(sess["amount_vnd"])
+
+    timely_dt = min(max(now, qr_created + timedelta(seconds=1)), qr_due - timedelta(seconds=1))
+    if timely_dt < qr_created:
+        timely_dt = qr_created
+
+    if payload.scenario == "duplicate" and ob["status"] != "paid":
+        init_event = WebhookTransferEvent(
+            provider="sandbox",
+            provider_transaction_id=f"SANDBOX-INIT-{sess['id']}",
+            reference=sess["reference"],
+            amount_received_vnd=full_amount,
+            bank_completed_at=timely_dt,
+            raw_payload={"simulated": True, "scenario": "timely_seed"},
+        )
+        await reconcile_transfer_event(request, init_event)
+
+    if payload.scenario == "late":
+        amount = full_amount
+        bank_dt = qr_due + timedelta(seconds=60)
+    elif payload.scenario == "underpaid":
+        amount = max(1_000, full_amount - 10_000)
+        bank_dt = timely_dt
+    else:
+        amount = full_amount
+        bank_dt = timely_dt
+
+    sim_event = WebhookTransferEvent(
+        provider="sandbox",
+        provider_transaction_id=f"SANDBOX-{payload.scenario.upper()}-{payload.operation_id}",
+        reference=sess["reference"],
+        amount_received_vnd=amount,
+        bank_completed_at=bank_dt,
+        raw_payload={"simulated": True, "scenario": payload.scenario},
+    )
+    result = await reconcile_transfer_event(request, sim_event)
+    return {"success": True, "scenario": payload.scenario, **result}
 
 
 @router.post("/api/webhooks/payments/{provider}")
@@ -180,8 +289,13 @@ async def inbound_payment_webhook(
     request: Request,
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any]:
+    prov = provider.strip().lower()
+    mode = get_payment_provider_mode()
+    if prov not in {"sepay", "vietqr", "sandbox"} or (mode == "sepay" and prov != "sepay"):
+        raise HTTPException(404, "Unsupported payment webhook provider.")
+
     raw_body = await request.body()
-    verify_webhook_signature(provider, authorization, raw_body)
+    verify_webhook_signature(prov, authorization, raw_body)
     try:
         payload = json.loads(raw_body.decode("utf-8"))
     except ValueError as exc:
@@ -189,7 +303,16 @@ async def inbound_payment_webhook(
     if not isinstance(payload, dict):
         raise HTTPException(422, "Webhook payload must be an object.")
 
-    event = parse_webhook_event(provider, payload)
+    try:
+        event = parse_webhook_event(prov, payload)
+    except OutboundTransferIgnored:
+        return {
+            "success": True,
+            "ignored": True,
+            "status": "ignored_outbound",
+            "reason": "outbound_transfer",
+        }
+
     return await reconcile_transfer_event(request, event)
 
 
@@ -208,7 +331,7 @@ async def reconcile_transfer_event(
             params={"provider_transaction_id": f"eq.{event.provider_transaction_id}", "limit": "1"},
         )
         if dup_res.is_success and isinstance(dup_res.json(), list) and dup_res.json():
-            return {"status": "ignored_duplicate", "ledger": dup_res.json()[0]}
+            return {"success": True, "status": "ignored_duplicate", "ledger": dup_res.json()[0]}
 
         # 2. Match session by reference
         sess_res = await priv.get(
@@ -217,7 +340,7 @@ async def reconcile_transfer_event(
         )
         sess_rows = sess_res.json() if sess_res.is_success and isinstance(sess_res.json(), list) else []
         if not sess_rows:
-            return {"status": "ignored_unknown_reference", "reference": event.reference}
+            return {"success": True, "status": "ignored_unknown_reference", "reference": event.reference}
         sess = sess_rows[0]
 
         ob_res = await priv.get(
@@ -253,7 +376,11 @@ async def reconcile_transfer_event(
             "/rest/v1/payment_ledger",
             params={"obligation_id": f"eq.{ob['id']}", "status": "eq.matched", "limit": "1"},
         )
-        if existing_match.is_success and isinstance(existing_match.json(), list) and existing_match.json():
+        already_settled = bool(
+            (existing_match.is_success and isinstance(existing_match.json(), list) and existing_match.json())
+            or ob["status"] == "paid"
+        )
+        if already_settled:
             exception_reason = "duplicate"
 
         ledger_status = "exception" if exception_reason else "matched"
@@ -276,17 +403,27 @@ async def reconcile_transfer_event(
         ledger_row = led_res.json()[0]
 
         if exception_reason:
-            await priv.patch(
-                "/rest/v1/payment_obligations",
-                params={"id": f"eq.{ob['id']}"},
-                json={"status": "exception", "updated_at": now_iso},
-            )
-            await priv.patch(
-                "/rest/v1/class_engagements",
-                params={"id": f"eq.{ce['id']}"},
-                json={"status": "disputed", "updated_at": now_iso},
-            )
-            return {"status": "recorded_exception", "exception_reason": exception_reason, "ledger": ledger_row}
+            # P1-SEPAY-DUP: Never downgrade an already paid obligation or active/assigned engagement on duplicate transfers!
+            if not (
+                exception_reason == "duplicate"
+                and (ob["status"] == "paid" or ce["status"] in ("trial_pending", "awaiting_postpaid_fee", "assigned"))
+            ):
+                await priv.patch(
+                    "/rest/v1/payment_obligations",
+                    params={"id": f"eq.{ob['id']}"},
+                    json={"status": "exception", "updated_at": now_iso},
+                )
+                await priv.patch(
+                    "/rest/v1/class_engagements",
+                    params={"id": f"eq.{ce['id']}"},
+                    json={"status": "disputed", "updated_at": now_iso},
+                )
+            return {
+                "success": True,
+                "status": "recorded_exception",
+                "exception_reason": exception_reason,
+                "ledger": ledger_row,
+            }
 
         # Valid timely full match!
         await priv.patch(
@@ -351,6 +488,7 @@ async def reconcile_transfer_event(
                         "/rest/v1/tutor_payout_accounts",
                         params={
                             "account_id": f"eq.{ce['tutor_id']}",
+                            "is_active": "eq.true",
                             "verification_status": "eq.verified",
                             "order": "is_default.desc",
                             "limit": "1",
@@ -366,9 +504,7 @@ async def reconcile_transfer_event(
                             json={
                                 "engagement_id": ce["id"],
                                 "deposit_ledger_id": dep_leds[0]["id"],
-                                "approved_amount_vnd": POSTPAID_DEPOSIT_VND
-                                if "POSTPAID_DEPOSIT_VND" in globals()
-                                else 100_000,
+                                "approved_amount_vnd": POSTPAID_DEPOSIT_VND,
                                 "return_due_at": return_due,
                                 "payout_account_id": tpa["id"],
                                 "payout_destination_ref": f"{tpa['bank_name']} ****{tpa['account_number_last4']}",
@@ -406,4 +542,4 @@ async def reconcile_transfer_event(
             template_key="payment_receipt",
         )
 
-    return {"status": "matched", "ledger": ledger_row}
+    return {"success": True, "status": "matched", "ledger": ledger_row}

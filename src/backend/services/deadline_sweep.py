@@ -118,6 +118,12 @@ async def run_deadline_sweep(
             if ce_rows:
                 ce = ce_rows[0]
                 stats["cancelled_open_windows"] += 1
+                if ce.get("selected_application_id"):
+                    await client.patch(
+                        "/rest/v1/class_applications",
+                        params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
+                        json={"status": "closed_unselected", "updated_at": now_iso},
+                    )
                 await client.patch(
                     "/rest/v1/tuition_requests",
                     params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
@@ -137,7 +143,7 @@ async def run_deadline_sweep(
             params={
                 "status": "eq.selected",
                 "selected_at": f"lt.{sel_cutoff}",
-                "select": "id,tuition_request_id,learner_id,tutor_id,selected_at",
+                "select": "id,tuition_request_id,selected_application_id,learner_id,tutor_id,selected_at",
             },
         )
         stale_selected = sel_res.json() if sel_res.is_success and isinstance(sel_res.json(), list) else []
@@ -147,6 +153,12 @@ async def run_deadline_sweep(
                 params={"id": f"eq.{ce['id']}", "status": "eq.selected"},
                 json={"status": "cancelled", "updated_at": now_iso},
             )
+            if ce.get("selected_application_id"):
+                await client.patch(
+                    "/rest/v1/class_applications",
+                    params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
+                    json={"status": "closed_unselected", "updated_at": now_iso},
+                )
             await client.patch(
                 "/rest/v1/tuition_requests",
                 params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
@@ -168,7 +180,7 @@ async def run_deadline_sweep(
             params={
                 "payment_plan": "eq.postpaid",
                 "status": "in.(trial_pending,awaiting_postpaid_fee)",
-                "select": "id,tuition_request_id,learner_id,tutor_id,status",
+                "select": "id,tuition_request_id,selected_application_id,learner_id,tutor_id,status",
             },
         )
         trial_engagements = trial_res.json() if trial_res.is_success and isinstance(trial_res.json(), list) else []
@@ -235,6 +247,12 @@ async def run_deadline_sweep(
                 params={"id": f"eq.{ce['id']}"},
                 json={"status": "cancelled", "updated_at": now_iso},
             )
+            if ce.get("selected_application_id"):
+                await client.patch(
+                    "/rest/v1/class_applications",
+                    params={"id": f"eq.{ce['selected_application_id']}", "status": "in.(selected,trial_scheduled)"},
+                    json={"status": "closed_unselected", "updated_at": now_iso},
+                )
             await client.patch(
                 "/rest/v1/deposit_refunds",
                 params={"engagement_id": f"eq.{ce['id']}", "status": "eq.pending_review"},
@@ -252,18 +270,26 @@ async def run_deadline_sweep(
             )
             stats["forfeited_continuations"] += 1
 
-        # 5. Schedule report overdue notices (FR-007: NEVER cancel an already-paid engagement!)
+        # 5. Schedule report overdue notices (FR-007: NEVER cancel an already-paid engagement; exclude prepaid_fixed!)
         sr_due_cutoff = (now - timedelta(hours=24)).isoformat()
         paid_res = await client.get(
             "/rest/v1/class_engagements",
             params={
                 "contact_released_at": f"lt.{sr_due_cutoff}",
                 "status": "in.(trial_pending,assigned)",
-                "select": "id,tutor_id",
+                "select": "id,tutor_id,payment_plan,tuition_request_id",
             },
         )
         paid_engs = paid_res.json() if paid_res.is_success and isinstance(paid_res.json(), list) else []
         for ce in paid_engs:
+            if ce.get("payment_plan") == "prepaid" and ce.get("tuition_request_id"):
+                req_res = await client.get(
+                    "/rest/v1/tuition_requests",
+                    params={"id": f"eq.{ce['tuition_request_id']}", "select": "schedule_type", "limit": "1"},
+                )
+                req_rows = req_res.json() if req_res.is_success and isinstance(req_res.json(), list) else []
+                if req_rows and req_rows[0].get("schedule_type") == "fixed":
+                    continue
             has_rep = await client.get(
                 "/rest/v1/schedule_reports",
                 params={"engagement_id": f"eq.{ce['id']}", "status": "eq.submitted", "limit": "1"},

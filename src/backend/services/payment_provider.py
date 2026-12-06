@@ -5,13 +5,43 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import quote, urlencode
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import HTTPException, Request
+
+ICT = ZoneInfo("Asia/Ho_Chi_Minh")
+TB_REFERENCE_RE = re.compile(r"TB[A-F0-9]{14}", re.IGNORECASE)
+
+NAPAS_BANK_NAMES: dict[str, str] = {
+    "970436": "Vietcombank",
+    "970422": "MB Bank",
+    "970415": "VietinBank",
+    "970418": "BIDV",
+    "970407": "Techcombank",
+    "970416": "ACB",
+    "970432": "VPBank",
+    "970423": "TPBank",
+    "970403": "Sacombank",
+    "970405": "Agribank",
+    "970448": "OCB",
+    "970437": "HDBank",
+    "970441": "VIB",
+    "970443": "SHB",
+    "970426": "MSB",
+    "970431": "Eximbank",
+    "970454": "VietCapitalBank",
+}
+
+
+class OutboundTransferIgnored(Exception):
+    """Raised when a webhook payload represents an outbound transfer (transferType != 'in')."""
 
 
 @dataclass(frozen=True)
@@ -36,10 +66,23 @@ class WebhookTransferEvent:
     raw_payload: dict[str, Any]
 
 
+def resolve_bank_name(bank_bin: str) -> str:
+    cleaned = (bank_bin or "").strip()
+    return NAPAS_BANK_NAMES.get(cleaned, f"Ngân hàng {cleaned}" if cleaned else "Ngân hàng")
+
+
+def is_sandbox_simulation_enabled() -> bool:
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+    vercel_env = os.getenv("VERCEL_ENV", "").strip().lower()
+    mode = os.getenv("PAYMENT_PROVIDER_MODE", "sandbox").strip().lower() or "sandbox"
+    return app_env != "production" and vercel_env != "production" and mode == "sandbox"
+
+
 def get_payment_provider_mode() -> str:
     mode = os.getenv("PAYMENT_PROVIDER_MODE", "sandbox").strip().lower() or "sandbox"
     app_env = os.getenv("APP_ENV", "development").strip().lower()
-    if app_env == "production" and mode == "sandbox":
+    vercel_env = os.getenv("VERCEL_ENV", "").strip().lower()
+    if (app_env == "production" or vercel_env == "production") and mode == "sandbox":
         raise HTTPException(503, "Sandbox payment provider is disabled in production.")
     if mode not in {"sepay", "vietqr", "sandbox"}:
         raise HTTPException(503, f"Unsupported PAYMENT_PROVIDER_MODE={mode!r}")
@@ -50,7 +93,8 @@ def verify_webhook_signature(provider: str, authorization_header: str | None, ra
     mode = get_payment_provider_mode()
     secret = os.getenv("PAYMENT_WEBHOOK_SECRET", "").strip()
     app_env = os.getenv("APP_ENV", "development").strip().lower()
-    if app_env in {"production", "staging"} and secret in {"", "sandbox-webhook-secret"}:
+    vercel_env = os.getenv("VERCEL_ENV", "").strip().lower()
+    if (app_env in {"production", "staging"} or vercel_env == "production") and secret in {"", "sandbox-webhook-secret"}:
         raise HTTPException(503, "PAYMENT_WEBHOOK_SECRET must be configured for this environment.")
     if mode == "sandbox" and not secret:
         secret = "sandbox-webhook-secret"
@@ -61,7 +105,6 @@ def verify_webhook_signature(provider: str, authorization_header: str | None, ra
         raise HTTPException(401, "Missing webhook authorization header.")
 
     auth = authorization_header.strip()
-    # Support both SePay "Apikey <secret>" / "Bearer <secret>" and HMAC-SHA256 hex digest ("sha256=<hex>")
     if auth.lower().startswith(("apikey ", "bearer ")):
         supplied = auth.split(" ", 1)[1].strip()
         if hmac.compare_digest(supplied, secret):
@@ -75,33 +118,57 @@ def verify_webhook_signature(provider: str, authorization_header: str | None, ra
     raise HTTPException(401, f"Invalid webhook signature for provider {provider}.")
 
 
+def extract_payment_reference(payload: dict[str, Any]) -> str:
+    for key in ("code", "referenceCode", "content", "reference"):
+        raw_val = payload.get(key)
+        if raw_val:
+            match = TB_REFERENCE_RE.search(str(raw_val))
+            if match:
+                return match.group(0).upper()
+    return str(payload.get("reference") or payload.get("code") or payload.get("content") or "").strip()
+
+
+def parse_vnd_amount(raw_amount: Any) -> int:
+    try:
+        dec = Decimal(str(raw_amount).strip())
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise HTTPException(422, "Invalid webhook transfer amount.") from exc
+    if dec != dec.to_integral_value():
+        raise HTTPException(422, "Transfer amount must be an integer VND value.")
+    amount_vnd = int(dec)
+    if amount_vnd <= 0:
+        raise HTTPException(422, "Transfer amount must be positive.")
+    return amount_vnd
+
+
 def parse_webhook_event(provider: str, payload: dict[str, Any]) -> WebhookTransferEvent:
+    transfer_type = payload.get("transferType")
+    if transfer_type is not None and str(transfer_type).strip().lower() != "in":
+        raise OutboundTransferIgnored()
+
     provider_tx_id = str(
         payload.get("provider_transaction_id")
         or payload.get("id")
         or payload.get("referenceCode")
         or ""
     ).strip()
-    reference = str(payload.get("reference") or payload.get("code") or payload.get("content") or "").strip()
+    reference = extract_payment_reference(payload)
     raw_amount = payload.get("amount_received_vnd") if "amount_received_vnd" in payload else payload.get("transferAmount")
     raw_time = payload.get("bank_completed_at") or payload.get("transactionDate")
 
     if not provider_tx_id or raw_amount is None or not raw_time:
         raise HTTPException(422, "Incomplete webhook transfer payload.")
 
-    try:
-        amount_vnd = int(raw_amount)
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(422, "Invalid webhook transfer amount.") from exc
-    if amount_vnd <= 0:
-        raise HTTPException(422, "Transfer amount must be positive.")
+    amount_vnd = parse_vnd_amount(raw_amount)
 
     try:
         if isinstance(raw_time, str):
             normalized = raw_time.strip().replace("Z", "+00:00").replace(" ", "T")
             dt = datetime.fromisoformat(normalized)
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+                dt = dt.replace(tzinfo=ICT).astimezone(timezone.utc)
+            else:
+                dt = dt.astimezone(timezone.utc)
         else:
             raise ValueError("Unsupported timestamp format")
     except ValueError as exc:
@@ -122,7 +189,7 @@ async def generate_vietqr_session(reference: str, amount_vnd: int) -> QrSessionP
     bank_bin = os.getenv("VIETQR_BANK_BIN", "970436").strip() or "970436"
     account_no = os.getenv("VIETQR_ACCOUNT_NO", "1029384756").strip() or "1029384756"
     account_name = os.getenv("VIETQR_ACCOUNT_NAME", "CONG TY TUTORBRIDGE").strip() or "CONG TY TUTORBRIDGE"
-    bank_name = "Vietcombank" if bank_bin == "970436" else f"Ngan hang {bank_bin}"
+    bank_name = resolve_bank_name(bank_bin)
 
     if mode in ("sepay", "vietqr"):
         if not os.getenv("VIETQR_ACCOUNT_NO", "").strip() or not os.getenv("VIETQR_BANK_BIN", "").strip():
@@ -168,7 +235,12 @@ async def lookup_transfer_by_reference(
         if not res.is_success:
             return None
         items = res.json().get("transactions", [])
-        return parse_webhook_event(mode, items[0]) if items else None
+        if not items:
+            return None
+        try:
+            return parse_webhook_event(mode, items[0])
+        except OutboundTransferIgnored:
+            return None
 
     if mode == "sepay":
         base_url = os.getenv("SEPAY_API_BASE_URL", "https://my.sepay.vn/userapi").rstrip("/")
@@ -185,18 +257,29 @@ async def lookup_transfer_by_reference(
             )
             if not res.is_success:
                 return None
+            ref_upper = reference.upper()
             for item in res.json().get("transactions", []):
-                content = str(item.get("transaction_content") or "")
-                if reference in content:
-                    return parse_webhook_event(
-                        "sepay",
-                        {
-                            "provider_transaction_id": item.get("id") or item.get("reference_number"),
-                            "reference": reference,
-                            "amount_received_vnd": item.get("amount_in"),
-                            "bank_completed_at": item.get("transaction_date"),
-                        },
-                    )
+                raw_in = item.get("amount_in")
+                try:
+                    if raw_in is None or Decimal(str(raw_in).strip()) <= 0:
+                        continue
+                except InvalidOperation:
+                    continue
+                content = str(item.get("transaction_content") or item.get("code") or "")
+                if ref_upper in content.upper():
+                    try:
+                        return parse_webhook_event(
+                            "sepay",
+                            {
+                                "provider_transaction_id": item.get("id") or item.get("reference_number"),
+                                "reference": reference,
+                                "amount_received_vnd": raw_in,
+                                "bank_completed_at": item.get("transaction_date"),
+                                "transferType": "in",
+                            },
+                        )
+                    except OutboundTransferIgnored:
+                        continue
         finally:
             if should_close:
                 await client_ctx.aclose()

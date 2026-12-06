@@ -19,7 +19,14 @@ from services.tutor_cv import _strip_pii
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = "cv-source-excerpts-v1"
+DEFAULT_GEMINI_CV_MODEL = "gemini-3.6-flash"
+BOILERPLATE_NO_EXPERIENCE = "Chưa khai báo kinh nghiệm giảng dạy."
 SECTIONS = ("bio_summary", "teaching_methods", "strengths", "experience_summary")
+CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+
+
+def _normalize_ws(text: str) -> str:
+    return " ".join(text.split())
 
 
 class CvExcerpts(BaseModel):
@@ -32,9 +39,9 @@ class CvExcerpts(BaseModel):
 
 def gemini_config() -> tuple[str, str]:
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = os.getenv("GEMINI_MODEL", "").strip()
-    if not key or not model:
-        raise HTTPException(503, "Chưa cấu hình dịch vụ AI tạo CV. Vui lòng thử lại sau.")
+    if not key:
+        raise HTTPException(503, "Chưa cấu hình khóa dịch vụ AI tạo CV (GEMINI_API_KEY). Vui lòng thử lại sau.")
+    model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_CV_MODEL
     if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
         raise HTTPException(503, "Cấu hình mô hình AI tạo CV không hợp lệ.")
     return key, model
@@ -57,7 +64,7 @@ async def generate_cv_with_gemini(
         "experience_summary; mỗi khóa là mảng tối đa 4 chuỗi. Không markdown.\n"
         + json.dumps(source, ensure_ascii=False)
     )
-    generation_config = {"temperature": 0.7, "maxOutputTokens": 2048,
+    generation_config = {"temperature": 0.25, "maxOutputTokens": 2048,
                          "responseMimeType": "application/json"}
     if model.startswith("gemini-3.6-flash"):
         generation_config["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
@@ -89,15 +96,28 @@ async def generate_cv_with_gemini(
             raise ValueError("Incomplete or filtered response")
         text = "".join(part.get("text", "") for part in candidate["content"]["parts"]
                        if not part.get("thought"))
+        text = CODE_FENCE_RE.sub("", text.strip())
         draft = CvExcerpts.model_validate_json(text)
         changes = {}
         for name, excerpts in draft.model_dump().items():
-            if source[name] and not excerpts:
+            src_text = source[name]
+            src_norm = _normalize_ws(src_text)
+            if name == "experience_summary" and src_norm == BOILERPLATE_NO_EXPERIENCE:
+                if not excerpts:
+                    changes[name] = BOILERPLATE_NO_EXPERIENCE
+                    continue
+                if all(_normalize_ws(q) == BOILERPLATE_NO_EXPERIENCE for q in excerpts if q.strip()):
+                    changes[name] = BOILERPLATE_NO_EXPERIENCE
+                    continue
+            if src_norm and not excerpts:
                 raise ValueError("Missing source section")
-            if any(not quote.strip() or quote != quote.strip() or quote not in source[name]
-                   for quote in excerpts):
-                raise ValueError("Unsupported factual content")
-            changes[name] = " ".join(dict.fromkeys(excerpts))
+            normalized_quotes: list[str] = []
+            for quote in excerpts:
+                q_norm = _normalize_ws(quote)
+                if not q_norm or q_norm not in src_norm:
+                    raise ValueError("Unsupported factual content")
+                normalized_quotes.append(q_norm)
+            changes[name] = " ".join(dict.fromkeys(normalized_quotes))
         return card.model_copy(update=changes), model
     except (KeyError, IndexError, TypeError, ValueError, ValidationError):
         raise HTTPException(502, "Nội dung AI không khớp hồ sơ gốc. Vui lòng thử lại.") from None

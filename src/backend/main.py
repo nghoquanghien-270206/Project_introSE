@@ -16,6 +16,7 @@ from routers.bookings import router as bookings_router
 from routers.classes import router as classes_router
 from routers.internal_jobs import router as internal_jobs_router
 from routers.payments import router as payments_router
+from routers.payout_accounts import router as payout_accounts_router
 from routers.support import router as support_router
 from routers.transactions import router as transactions_router
 from routers.tuition_requests import router as tuition_requests_router
@@ -85,6 +86,7 @@ app.include_router(tuition_requests_router)
 app.include_router(classes_router)
 app.include_router(applications_router)
 app.include_router(tutor_profiles_router)
+app.include_router(payout_accounts_router)
 app.include_router(tutor_cv_router)
 app.include_router(ai_assistant_router)
 app.include_router(bookings_router)

@@ -407,14 +407,15 @@ async def _synthesize_policy_with_gemini(
     text = await _post_gemini_json(
         system_instruction=system_instruction,
         user_payload=user_payload,
-        max_output_tokens=384,
+        max_output_tokens=768,
         context=context,
         stage="synthesize",
         trace_id=trace_id,
         gemini_client=gemini_client,
     )
+    cleaned_json_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip(), flags=re.IGNORECASE)
     try:
-        return PolicySynthesisOutput.model_validate_json(text)
+        return PolicySynthesisOutput.model_validate_json(cleaned_json_text)
     except (ValueError, ValidationError):
         raise AssistantServiceError(
             502,

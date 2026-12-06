@@ -75,35 +75,42 @@ async def enqueue_notification(
         "status": "pending",
     }
 
-    async with privileged_client(request) as client:
-        res = await client.post(
-            "/rest/v1/email_notifications",
-            headers={
-                "Prefer": "resolution=ignore-duplicates,return=representation",
-            },
-            json=row_payload,
-        )
-        if not res.is_success:
-            logger.warning("Failed to enqueue email_notification %s: %s", template_key, res.text)
-            return None
-        rows = res.json()
-        if not rows:
-            # Duplicate event ignored cleanly by UNIQUE (source_event_type, source_event_id, recipient_id, template_key)
-            existing = await client.get(
-                "/rest/v1/email_notifications",
-                params={
-                    "source_event_type": f"eq.{source_event_type}",
-                    "source_event_id": f"eq.{source_event_id}",
-                    "recipient_id": f"eq.{recipient_id}",
-                    "template_key": f"eq.{template_key}",
-                    "limit": "1",
-                },
-            )
-            existing_rows = existing.json() if existing.is_success else []
-            return existing_rows[0] if existing_rows else None
-        record = rows[0]
+    if body_context:
+        row_payload["body_context"] = body_context
 
-    return await deliver_notification_row(request, record, body_context=body_context)
+    try:
+        async with privileged_client(request) as client:
+            res = await client.post(
+                "/rest/v1/email_notifications",
+                headers={
+                    "Prefer": "resolution=ignore-duplicates,return=representation",
+                },
+                json=row_payload,
+            )
+            if not res.is_success:
+                logger.warning("Failed to enqueue email_notification %s: %s", template_key, res.text)
+                return None
+            rows = res.json()
+            if not rows:
+                # Duplicate event ignored cleanly by UNIQUE (source_event_type, source_event_id, recipient_id, template_key)
+                existing = await client.get(
+                    "/rest/v1/email_notifications",
+                    params={
+                        "source_event_type": f"eq.{source_event_type}",
+                        "source_event_id": f"eq.{source_event_id}",
+                        "recipient_id": f"eq.{recipient_id}",
+                        "template_key": f"eq.{template_key}",
+                        "limit": "1",
+                    },
+                )
+                existing_rows = existing.json() if existing.is_success else []
+                return existing_rows[0] if existing_rows else None
+            record = rows[0]
+
+        return await deliver_notification_row(request, record, body_context=body_context)
+    except Exception as exc:  # noqa: BLE001 - non-blocking notification outbox
+        logger.warning("Failed to enqueue/deliver notification %s (%s): %s", template_key, source_event_id, exc)
+        return None
 
 
 async def deliver_notification_row(
@@ -195,15 +202,18 @@ async def deliver_notification_row(
         patch_payload["sent_at"] = now_iso
         patch_payload["provider_message_id"] = provider_message_id
 
-    async with privileged_client(request) as client:
-        res = await client.patch(
-            "/rest/v1/email_notifications",
-            headers={"Prefer": "return=representation"},
-            params={"id": f"eq.{record['id']}"},
-            json=patch_payload,
-        )
-        if res.is_success and isinstance(res.json(), list) and res.json():
-            return res.json()[0]
+    try:
+        async with privileged_client(request) as client:
+            res = await client.patch(
+                "/rest/v1/email_notifications",
+                headers={"Prefer": "return=representation"},
+                params={"id": f"eq.{record['id']}"},
+                json=patch_payload,
+            )
+            if res.is_success and isinstance(res.json(), list) and res.json():
+                return res.json()[0]
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to update email_notifications status for %s: %s", record.get("id"), exc)
     return {**record, **patch_payload}
 
 

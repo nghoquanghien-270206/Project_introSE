@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 
 from dependencies.auth import VerifiedTutorAccount
 from schemas.insurance import (
@@ -35,6 +36,16 @@ from services.privileged_supabase import create_signed_evidence_url
 from services.supabase_client import user_rest_get, user_rpc
 
 router = APIRouter(prefix="/api/transactions", tags=["Transactions & Insurance"])
+
+DEPOSIT_REFUND_PUBLIC_SELECT = (
+    "id,engagement_id,deposit_ledger_id,approved_amount_vnd,return_due_at,"
+    "payout_account_id,payout_destination_ref,status,transfer_reference,"
+    "proof_storage_path,processed_by,completed_at,created_at,updated_at,"
+    "operation_id,review_reason"
+)
+ARBITRATION_DECISION_PUBLIC_SELECT = (
+    "id,ticket_id,decided_by,outcome,reason,decided_at,created_at,operation_id"
+)
 
 
 async def _fetch_owned_engagement(request: Request, token: str, tutor_id: UUID, engagement_id: UUID) -> dict[str, Any]:
@@ -82,6 +93,16 @@ async def _fetch_live_tuition_quote(
     return tr, fixed_minutes or [], monthly
 
 
+async def _resolve_pilot_window(request: Request, token: str) -> bool:
+    try:
+        clk = await user_rpc(request, token, "get_payment_pilot_clock", {})
+        if isinstance(clk, dict) and isinstance(clk.get("is_pilot_window"), bool):
+            return clk["is_pilot_window"]
+    except HTTPException:
+        pass
+    return is_within_launch_window_ict(datetime.now(timezone.utc))
+
+
 @router.get("")
 async def list_transactions(
     context: VerifiedTutorAccount,
@@ -101,24 +122,86 @@ async def list_transactions(
             "order": "created_at.desc",
         },
     )
-    obligations = await user_rest_get(
-        request,
-        context.access_token,
-        "payment_obligations",
-        {"select": "id,engagement_id,kind,amount_due_vnd,open_due_at,status,created_at"},
-    )
-    deposit_refunds = await user_rest_get(
-        request,
-        context.access_token,
-        "deposit_refunds",
-        {"select": "id,engagement_id,approved_amount_vnd,status,return_due_at,completed_at"},
-    )
-    payouts = await user_rest_get(
-        request,
-        context.access_token,
-        "payouts",
-        {"select": "id,decision_id,kind,amount_vnd,status,completed_at"},
-    )
+    eng_ids = [str(ce["id"]) for ce in engagements]
+    obligations: list[dict[str, Any]] = []
+    deposit_refunds: list[dict[str, Any]] = []
+    payouts: list[dict[str, Any]] = []
+    refund_engagement_ids: set[str] = set()
+
+    if eng_ids:
+        eng_filter = f"in.({','.join(eng_ids)})"
+        obligations = await user_rest_get(
+            request,
+            context.access_token,
+            "payment_obligations",
+            {
+                "engagement_id": eng_filter,
+                "select": "id,engagement_id,kind,amount_due_vnd,open_due_at,status,created_at",
+            },
+        )
+        deposit_refunds = await user_rest_get(
+            request,
+            context.access_token,
+            "deposit_refunds",
+            {
+                "engagement_id": eng_filter,
+                "select": "id,engagement_id,approved_amount_vnd,status,return_due_at,completed_at,review_reason",
+            },
+        )
+        for dr in deposit_refunds:
+            refund_engagement_ids.add(str(dr["engagement_id"]))
+
+        claims = await user_rest_get(
+            request,
+            context.access_token,
+            "insurance_claims",
+            {"engagement_id": eng_filter, "select": "id,engagement_id,ticket_id,status"},
+        )
+        for cl in claims:
+            refund_engagement_ids.add(str(cl["engagement_id"]))
+
+        disps = await user_rest_get(
+            request,
+            context.access_token,
+            "payment_exception_dispositions",
+            {"engagement_id": eng_filter, "select": "id,engagement_id,approved_refund_vnd,status"},
+        )
+        for dp in disps:
+            if int(dp.get("approved_refund_vnd") or 0) > 0:
+                refund_engagement_ids.add(str(dp["engagement_id"]))
+
+        tickets = await user_rest_get(
+            request,
+            context.access_token,
+            "support_tickets",
+            {"engagement_id": eng_filter, "select": "id,engagement_id"},
+        )
+        tkt_to_eng = {str(t["id"]): str(t["engagement_id"]) for t in tickets}
+        if tkt_to_eng:
+            decisions = await user_rest_get(
+                request,
+                context.access_token,
+                "arbitration_decisions",
+                {
+                    "ticket_id": f"in.({','.join(tkt_to_eng.keys())})",
+                    "select": "id,ticket_id",
+                },
+            )
+            dec_to_eng = {str(d["id"]): tkt_to_eng[str(d["ticket_id"])] for d in decisions if str(d["ticket_id"]) in tkt_to_eng}
+            if dec_to_eng:
+                payouts = await user_rest_get(
+                    request,
+                    context.access_token,
+                    "payouts",
+                    {
+                        "decision_id": f"in.({','.join(dec_to_eng.keys())})",
+                        "select": "id,decision_id,kind,amount_vnd,status,completed_at",
+                    },
+                )
+                for pay in payouts:
+                    eng_id_for_pay = dec_to_eng.get(str(pay["decision_id"]))
+                    if eng_id_for_pay:
+                        refund_engagement_ids.add(eng_id_for_pay)
 
     obs_by_eng: dict[str, list[dict[str, Any]]] = {}
     for ob in obligations:
@@ -175,7 +258,7 @@ async def list_transactions(
         }
         if type == "deposit" and ce["payment_plan"] != "postpaid" and not dr:
             continue
-        if type == "refund" and not dr and not any(o["kind"] in ("prepaid_fee", "postpaid_fee") and o["status"] == "paid" for o in ce_obs):
+        if type == "refund" and str(ce["id"]) not in refund_engagement_ids:
             continue
         if type == "fee" and not any(o["kind"] in ("prepaid_fee", "postpaid_fee") for o in ce_obs) and ce["status"] != "selected":
             continue
@@ -262,7 +345,11 @@ async def get_transaction_detail(
         request,
         context.access_token,
         "deposit_refunds",
-        {"engagement_id": f"eq.{engagement_id}", "order": "created_at.desc"},
+        {
+            "engagement_id": f"eq.{engagement_id}",
+            "select": DEPOSIT_REFUND_PUBLIC_SELECT,
+            "order": "created_at.desc",
+        },
     )
     for dr in deposit_refunds:
         if dr.get("proof_storage_path"):
@@ -286,28 +373,31 @@ async def get_transaction_detail(
         "schedule_reports",
         {"engagement_id": f"eq.{engagement_id}", "status": "eq.submitted", "order": "reported_at.desc", "limit": "1"},
     )
-    payouts = await user_rest_get(
-        request,
-        context.access_token,
-        "payouts",
-        {"order": "created_at.desc"},
-    )
-    # Scope payouts to tickets belonging to this engagement
-    ticket_ids = {t["id"] for t in tickets}
+
+    ticket_ids = [str(t["id"]) for t in tickets]
     decisions = (
         await user_rest_get(
             request,
             context.access_token,
             "arbitration_decisions",
-            {"ticket_id": f"in.({','.join(ticket_ids)})"},
+            {
+                "ticket_id": f"in.({','.join(ticket_ids)})",
+                "select": ARBITRATION_DECISION_PUBLIC_SELECT,
+            },
         )
         if ticket_ids
         else []
     )
-    decision_ids = {d["id"] for d in decisions}
-    scoped_payouts = []
-    for p in payouts:
-        if p["decision_id"] in decision_ids:
+    decision_ids = [str(d["id"]) for d in decisions]
+    scoped_payouts: list[dict[str, Any]] = []
+    if decision_ids:
+        payouts = await user_rest_get(
+            request,
+            context.access_token,
+            "payouts",
+            {"decision_id": f"in.({','.join(decision_ids)})", "order": "created_at.desc"},
+        )
+        for p in payouts:
             if p.get("proof_storage_path"):
                 p["proof_signed_url"] = await create_signed_evidence_url(request, p["proof_storage_path"], 120)
             scoped_payouts.append(p)
@@ -373,11 +463,14 @@ async def get_fee_plans(
         request,
         context.access_token,
         "tutor_payout_accounts",
-        {"account_id": f"eq.{context.user.id}", "order": "is_default.desc,created_at.desc"},
+        {
+            "account_id": f"eq.{context.user.id}",
+            "is_active": "eq.true",
+            "order": "is_default.desc,created_at.desc",
+        },
     )
     verified_account = next((a for a in payout_accounts if a.get("verification_status") == "verified"), None)
-    now = datetime.now(timezone.utc)
-    is_pilot = is_within_launch_window_ict(now)
+    is_pilot = await _resolve_pilot_window(request, context.access_token)
     prepaid_rate = PILOT_PREPAID_RATE if is_pilot else STANDARD_RATE
     prepaid_fee = calculate_brokerage_fee_vnd(live_monthly_vnd, prepaid_rate)
     postpaid_fee = calculate_brokerage_fee_vnd(live_monthly_vnd, STANDARD_RATE)
@@ -390,7 +483,7 @@ async def get_fee_plans(
     )
 
     selected_at = datetime.fromisoformat(ce["selected_at"].replace("Z", "+00:00"))
-    open_due_at = (selected_at.timestamp() + 24 * 3600)
+    open_due_at = selected_at.timestamp() + 24 * 3600
     open_due_iso = datetime.fromtimestamp(open_due_at, tz=timezone.utc).isoformat()
 
     offers: list[dict[str, Any]] = [
@@ -527,7 +620,13 @@ async def _load_insurance_context(request: Request, token: str, tutor_id: UUID, 
         request,
         token,
         "tutor_payout_accounts",
-        {"account_id": f"eq.{tutor_id}", "verification_status": "eq.verified", "order": "is_default.desc", "limit": "1"},
+        {
+            "account_id": f"eq.{tutor_id}",
+            "is_active": "eq.true",
+            "verification_status": "eq.verified",
+            "order": "is_default.desc",
+            "limit": "1",
+        },
     )
     return {
         "engagement": ce,
@@ -578,13 +677,14 @@ async def estimate_insurance_refund(
     payload: InsuranceEstimateQuery,
     context: VerifiedTutorAccount,
     request: Request,
-) -> dict[str, Any]:
+) -> Any:
     data = await _load_insurance_context(request, context.access_token, context.user.id, engagement_id)
     if data["existing_claim"] is not None:
-        raise HTTPException(
-            409,
-            detail="Lớp học này đã có yêu cầu bảo hiểm.",
-            headers={"X-Existing-Ticket-Id": str(data["existing_claim"]["ticket_id"])},
+        existing_tid = str(data["existing_claim"]["ticket_id"])
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Lớp học này đã có yêu cầu bảo hiểm.", "existing_id": existing_tid},
+            headers={"X-Existing-Ticket-Id": existing_tid},
         )
     matched_fee = data["matched_fee"]
     if matched_fee is None:
@@ -644,22 +744,40 @@ async def submit_insurance_claim(
     payload: InsuranceClaimSubmit,
     context: VerifiedTutorAccount,
     request: Request,
-) -> dict[str, Any]:
-    result = await user_rpc(
-        request,
-        context.access_token,
-        "submit_insurance_claim",
-        {
-            "p_engagement_id": str(engagement_id),
-            "p_operation_id": str(payload.operation_id),
-            "p_claim_kind": payload.claim_kind,
-            "p_reason": payload.reason,
-            "p_declared_start_date": payload.declared_start_date.isoformat() if payload.declared_start_date else None,
-            "p_stop_date": payload.stop_date.isoformat() if payload.stop_date else None,
-            "p_sessions_taught": payload.sessions_taught,
-            "p_evidence_paths": payload.evidence_paths,
-        },
-    )
+) -> Any:
+    try:
+        result = await user_rpc(
+            request,
+            context.access_token,
+            "submit_insurance_claim",
+            {
+                "p_engagement_id": str(engagement_id),
+                "p_operation_id": str(payload.operation_id),
+                "p_claim_kind": payload.claim_kind,
+                "p_reason": payload.reason,
+                "p_declared_start_date": payload.declared_start_date.isoformat() if payload.declared_start_date else None,
+                "p_stop_date": payload.stop_date.isoformat() if payload.stop_date else None,
+                "p_sessions_taught": payload.sessions_taught,
+                "p_evidence_paths": payload.evidence_paths,
+            },
+        )
+    except HTTPException as exc:
+        if exc.status_code == 409:
+            existing_claims = await user_rest_get(
+                request,
+                context.access_token,
+                "insurance_claims",
+                {"engagement_id": f"eq.{engagement_id}", "limit": "1"},
+            )
+            if existing_claims and existing_claims[0].get("ticket_id"):
+                existing_tid = str(existing_claims[0]["ticket_id"])
+                return JSONResponse(
+                    status_code=409,
+                    content={"detail": str(exc.detail), "existing_id": existing_tid},
+                    headers={"X-Existing-Ticket-Id": existing_tid},
+                )
+        raise
+
     if not result.get("deduplicated"):
         await enqueue_notification(
             request,
