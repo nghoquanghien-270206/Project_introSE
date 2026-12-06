@@ -1,0 +1,455 @@
+import React from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const routerPushMock = vi.fn();
+const pushToastMock = vi.fn();
+
+const authState = {
+  user: { id: "tutor-1", email: "tutor@test.local" },
+  profile: {
+    id: "tutor-1",
+    email: "tutor@test.local",
+    display_name: "Gia sư Lan",
+    is_tutor: true,
+    active_role: "tutor" as "learner" | "tutor",
+  },
+  mode: "tutor" as "learner" | "tutor",
+  isTutor: true,
+  isAdmin: false,
+  isLoading: false,
+  switchMode: vi.fn(),
+};
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPushMock, refresh: vi.fn() }),
+  usePathname: () => "/transactions",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => authState,
+}));
+
+vi.mock("@/components/ui/ToastHost", () => ({
+  useToast: () => ({ pushToast: pushToastMock }),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: "test-jwt-token" } },
+      }),
+    },
+  },
+}));
+
+const fetchMyApplicationsMock = vi.fn();
+const withdrawApplicationMock = vi.fn();
+
+vi.mock("@/lib/tuition/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/tuition/api")>("@/lib/tuition/api");
+  return {
+    ...actual,
+    fetchMyApplications: (...args: unknown[]) => fetchMyApplicationsMock(...args),
+    withdrawApplication: (...args: unknown[]) => withdrawApplicationMock(...args),
+  };
+});
+
+import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { MyApplicationsList } from "@/components/applications/MyApplicationsList";
+import { PublicClassDetail } from "@/components/classes/PublicClassDetail";
+import { FeePlanSelector } from "@/components/transactions/FeePlanSelector";
+import { VietQrPaymentView } from "@/components/transactions/VietQrPaymentView";
+
+describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & VietQrPaymentView lifecycle", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    routerPushMock.mockReset();
+    pushToastMock.mockReset();
+    fetchMyApplicationsMock.mockReset();
+    withdrawApplicationMock.mockReset();
+    authState.isTutor = true;
+    authState.mode = "tutor";
+    authState.profile.is_tutor = true;
+    authState.profile.active_role = "tutor";
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.useRealTimers();
+  });
+
+  test("apiClient surfaces explicit server detail on GET 503, preserves outcome_unknown on POST 503, and extracts 409 existingId", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const method = (init?.method || "GET").toUpperCase();
+      if (method === "GET") {
+        return new Response(JSON.stringify({ detail: "Dịch vụ lưu trữ tạm bảo trì." }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (method === "POST") {
+        return new Response(JSON.stringify({ detail: "Gateway timeout" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    await expect(apiFetch("/api/transactions")).rejects.toMatchObject({
+      kind: "server",
+      status: 503,
+      message: "Dịch vụ lưu trữ tạm bảo trì.",
+    });
+
+    await expect(apiFetch("/api/transactions/eng-1/plans", { method: "POST", body: {} })).rejects.toMatchObject({
+      kind: "outcome_unknown",
+      status: 503,
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: "Yêu cầu bảo hiểm đang chờ xử lý.",
+          existing_id: "tkt-existing-99",
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    try {
+      await apiFetch("/api/transactions/eng-1/insurance/claim", { method: "POST", body: {} });
+      expect.unreachable("Should have thrown 409 ApiClientError");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ApiClientError);
+      const apiErr = err as ApiClientError;
+      expect(apiErr.kind).toBe("conflict");
+      expect(apiErr.existingId).toBe("tkt-existing-99");
+    }
+  });
+
+  test("MyApplicationsList renders idempotent fallback provision button when selected application lacks engagement_id", async () => {
+    fetchMyApplicationsMock.mockResolvedValue([
+      {
+        id: "app-selected-legacy",
+        request_id: "req-1",
+        tutor_id: "tutor-1",
+        tutor_profile_id: "tp-1",
+        tutor_display_name: "Gia sư Lan",
+        note: "Sẵn sàng nhận lớp",
+        proposed_rate: 250000,
+        proposed_rate_unit: "session",
+        status: "selected",
+        applied_at: "2026-12-05T08:00:00Z",
+        updated_at: "2026-12-05T09:00:00Z",
+        selected_at: "2026-12-05T09:00:00Z",
+        can_withdraw: false,
+        engagement_id: null,
+        engagement_status: null,
+        class_summary: {
+          title: "Toán 12 Ôn Thi",
+          subject: "Toán",
+          additional_subjects: [],
+          grade: "grade_12",
+          learning_mode: "in_person",
+          public_street: "Nguyễn Văn Cừ",
+          district: "Quận 5",
+          public_area: "TP.HCM",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 250000,
+          price_unit: "session",
+          four_week_estimate_vnd: 2000000,
+          status: "available",
+        },
+      },
+    ]);
+
+    const fetchCalls: string[] = [];
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      fetchCalls.push(String(url));
+      return new Response(JSON.stringify({ engagement_id: "eng-provisioned-123" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+
+    const user = userEvent.setup();
+    render(<MyApplicationsList />);
+
+    const provisionBtn = await screen.findByRole("button", { name: /Khởi tạo kết nối lớp học/i });
+    await user.click(provisionBtn);
+
+    await waitFor(() => {
+      expect(fetchCalls.some((u) => u.includes("/api/transactions/from-application/app-selected-legacy"))).toBe(true);
+      expect(routerPushMock).toHaveBeenCalledWith("/transactions/eng-provisioned-123");
+    });
+  });
+
+  test("FeePlanSelector renders valid <label> HTML hierarchy without block <div>/<p> descendants and gates FR-018 Postpaid", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: { id: "eng-1", payment_plan: "prepaid", fee_due_vnd: 600000 },
+          quote: {
+            tuition_amount_vnd: 250000,
+            tuition_unit: "session",
+            sessions_per_week: 2,
+            session_duration_minutes: 90,
+            slot_durations_minutes: [90, 90],
+            monthly_tuition_vnd: 2000000,
+            quote_changed: false,
+          },
+          is_pilot_window: true,
+          pilot_ends_at: "2026-12-31T16:59:59Z",
+          initial_payment_open_due_at: "2026-12-07T12:00:00Z",
+          has_verified_payout_account: false,
+          verified_payout_account: null,
+          offers: [
+            {
+              payment_plan: "prepaid",
+              label: "Trả trước (30%)",
+              commission_rate: 0.3,
+              fee_due_vnd: 600000,
+              deposit_vnd: 0,
+              selectable: true,
+              disabled_reason: null,
+            },
+            {
+              payment_plan: "postpaid",
+              label: "Trả sau thí điểm (35% + cọc 100.000 ₫)",
+              commission_rate: 0.35,
+              fee_due_vnd: 700000,
+              deposit_vnd: 100000,
+              selectable: false,
+              disabled_reason: "Cần xác minh tài khoản ngân hàng nhận hoàn cọc trước khi chọn Trả sau.",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const { container } = render(<FeePlanSelector engagementId="eng-1" />);
+    await screen.findByText(/Trả trước \(30%\)/i);
+
+    expect(container.querySelectorAll("label div, label p").length).toBe(0);
+    expect(screen.getByText(/Cần xác minh tài khoản ngân hàng nhận hoàn cọc/i)).toBeInTheDocument();
+  });
+
+  test("VietQrPaymentView renders receipt on already-paid refresh, polls every 5s, regenerates fresh opId on expiry, and shows non-prod sandbox controls", async () => {
+    const postSessionOpIds: string[] = [];
+    let statusPollCount = 0;
+
+    // 1. Already-paid obligation renders receipt without POST /sessions
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/api/transactions/eng-paid")) {
+        return new Response(
+          JSON.stringify({
+            engagement: { id: "eng-paid", status: "assigned", contact_released_at: "2026-12-06T08:00:00Z" },
+            obligations: [{ id: "ob-1", kind: "prepaid_fee", amount_due_vnd: 480000, status: "paid" }],
+            ledger: [{ obligation_id: "ob-1", status: "matched", reconciled_at: "2026-12-06T08:00:00Z" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.includes("/sessions") && init?.method === "POST") {
+        postSessionOpIds.push("unexpected");
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const { unmount } = render(<VietQrPaymentView engagementId="eng-paid" />);
+    await screen.findByText(/Đã đối soát thanh toán thành công/i);
+    expect(postSessionOpIds).toHaveLength(0);
+    unmount();
+
+    // 2. Open session with sandbox_enabled=true -> auto-polls at 5s & regenerates QR with fresh operation_id when expired
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let dueAtIso = new Date(Date.now() + 600_000).toISOString();
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/api/transactions/eng-open")) {
+        return new Response(
+          JSON.stringify({
+            engagement: { id: "eng-open", status: "fee_pending" },
+            obligations: [{ id: "ob-2", kind: "prepaid_fee", amount_due_vnd: 480000, status: "open" }],
+            ledger: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/payments/eng-open/sessions") && init?.method === "POST") {
+        const parsed = JSON.parse(String(init.body || "{}"));
+        postSessionOpIds.push(parsed.operation_id);
+        return new Response(
+          JSON.stringify({
+            session: {
+              id: "sess-1",
+              reference: "TB0123456789ABCD",
+              amount_vnd: 480000,
+              qr_created_at: new Date().toISOString(),
+              payment_due_at: dueAtIso,
+              status: "open",
+            },
+            qr: {
+              reference: "TB0123456789ABCD",
+              qr_image_url: "data:image/svg+xml,<svg/>",
+              qr_payload: "VIETQR|SANDBOX",
+              bank_name: "Vietcombank",
+              bank_bin: "970436",
+              account_no: "1029384756",
+              account_name: "CONG TY TUTORBRIDGE",
+              amount_vnd: 480000,
+            },
+            sandbox_enabled: true,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/payments/sessions/sess-1/status")) {
+        statusPollCount += 1;
+        return new Response(
+          JSON.stringify({
+            session: { id: "sess-1", status: "open", payment_due_at: dueAtIso },
+            ledger: null,
+            bank_completed_at: null,
+            payment_reconciled_at: null,
+            sandbox_enabled: true,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    render(<VietQrPaymentView engagementId="eng-open" />);
+    await screen.findByText(/Chế độ thử nghiệm \(Sandbox\)/i);
+    expect(postSessionOpIds).toHaveLength(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5200);
+    });
+    expect(statusPollCount).toBeGreaterThanOrEqual(1);
+
+    // Expire countdown and click Tạo mã QR mới -> fresh operation_id
+    dueAtIso = new Date(Date.now() + 900_000).toISOString();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(605_000);
+    });
+
+    const regenBtn = await screen.findByRole("button", { name: /Tạo mã QR mới/i });
+    fireEvent.click(regenBtn);
+
+    await waitFor(() => {
+      expect(postSessionOpIds).toHaveLength(2);
+      expect(postSessionOpIds[1]).not.toBe(postSessionOpIds[0]);
+    });
+  });
+
+  test("PublicClassDetail distinguishes suspended-tutor lockout messaging from unverified-applicant copy (T043)", async () => {
+    authState.isTutor = false;
+    authState.mode = "learner";
+    authState.profile.is_tutor = false;
+    authState.profile.active_role = "learner";
+
+    let suspended = true;
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/api/classes/cls-susp-1")) {
+        return new Response(
+          JSON.stringify({
+            id: "cls-susp-1",
+            title: "Lớp Lý 11 Ôn Thi",
+            subject: "Vật lý",
+            additional_subjects: [],
+            grade: "grade_11",
+            learning_mode: "online",
+            public_street: "",
+            district: "",
+            public_area: "Online",
+            schedule_type: "flexible",
+            sessions_per_week: 2,
+            session_minutes: 90,
+            budget: 220000,
+            price_unit: "session",
+            four_week_estimate_vnd: 1760000,
+            status: "available",
+            created_at: "2026-12-06T08:00:00Z",
+            student_information: "Cần ôn tập điện học.",
+            tutor_requirements: "Kiên nhẫn.",
+            student_notes: "",
+            schedule_slots: [{ day_of_week: "saturday", start_time: "09:00", end_time: "11:00" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.includes("/viewer-state")) {
+        return new Response(
+          JSON.stringify({
+            can_apply: false,
+            reason: "not_tutor_role",
+            message: "Cần ở chế độ Gia sư",
+            existing_application: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.includes("/api/tutors/verification-status")) {
+        return new Response(
+          JSON.stringify({
+            has_application: suspended,
+            is_verified_tutor: false,
+            current_verification: null,
+            tutor_profile: suspended
+              ? { id: "tp-1", verification_status: "suspended", suspended_reason: "Vi phạm quy định cam kết lịch dạy." }
+              : null,
+            update_revision: null,
+            suspension: suspended
+              ? { verification_status: "suspended", suspended_reason: "Vi phạm quy định cam kết lịch dạy.", suspension_version: 1 }
+              : null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const { unmount } = render(<PublicClassDetail classId="cls-susp-1" />);
+    await screen.findByText("Hồ sơ gia sư đang tạm ngưng");
+    expect(screen.getByText(/Vi phạm quy định cam kết lịch dạy/i)).toBeInTheDocument();
+    expect(screen.queryByText("Cần ở chế độ Gia sư để ứng tuyển")).toBeNull();
+    unmount();
+
+    suspended = false;
+    render(<PublicClassDetail classId="cls-susp-1" />);
+    await screen.findByText("Cần ở chế độ Gia sư để ứng tuyển");
+    expect(screen.getByText(/chưa đăng ký hoặc chưa có hồ sơ Gia sư được phê duyệt/i)).toBeInTheDocument();
+    expect(screen.queryByText("Hồ sơ gia sư đang tạm ngưng")).toBeNull();
+  });
+});
