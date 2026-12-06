@@ -12,6 +12,9 @@ const authState = {
     id: "tutor-1",
     email: "tutor@test.local",
     display_name: "Gia sư Lan",
+    contact_phone: "0901234567",
+    avatar_url: "",
+    is_parent: true,
     is_tutor: true,
     active_role: "tutor" as "learner" | "tutor",
   },
@@ -20,6 +23,8 @@ const authState = {
   isAdmin: false,
   isLoading: false,
   switchMode: vi.fn(),
+  updateProfile: vi.fn(),
+  refreshProfile: vi.fn(),
 };
 
 vi.mock("next/navigation", () => ({
@@ -75,6 +80,7 @@ vi.mock("@/lib/tuition/api", async () => {
   };
 });
 
+import AccountSettingsPage from "@/app/account/settings/page";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
 import { MyApplicationsList } from "@/components/applications/MyApplicationsList";
 import { PublicClassDetail } from "@/components/classes/PublicClassDetail";
@@ -451,5 +457,100 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     await screen.findByText("Cần ở chế độ Gia sư để ứng tuyển");
     expect(screen.getByText(/chưa đăng ký hoặc chưa có hồ sơ Gia sư được phê duyệt/i)).toBeInTheDocument();
     expect(screen.queryByText("Hồ sơ gia sư đang tạm ngưng")).toBeNull();
+  });
+
+  test("AccountSettingsPage renders TutorPayoutAccountSection with contextual refund note for suspended tutors while hiding it for unverified learners (T052, T054)", async () => {
+    authState.isTutor = false;
+    authState.mode = "learner";
+    authState.profile.is_tutor = false;
+    authState.profile.active_role = "learner";
+
+    let suspended = true;
+    const payoutCalls: Array<{ method: string; url: string }> = [];
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      const method = (init?.method || "GET").toUpperCase();
+      if (u.includes("/api/tutors/verification-status")) {
+        return new Response(
+          JSON.stringify({
+            has_application: suspended,
+            is_verified_tutor: false,
+            current_verification: null,
+            tutor_profile: suspended
+              ? { id: "tp-1", verification_status: "suspended", suspended_reason: "Đang chờ đối soát hoàn phí" }
+              : null,
+            update_revision: null,
+            suspension: suspended
+              ? { verification_status: "suspended", suspended_reason: "Đang chờ đối soát hoàn phí", suspension_version: 1 }
+              : null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.includes("/api/tutors/me/payout-accounts")) {
+        payoutCalls.push({ method, url: u });
+        if (method === "GET") {
+          return new Response(JSON.stringify({ active_account: null }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (method === "POST") {
+          return new Response(
+            JSON.stringify({
+              active_account: {
+                id: "pa-susp-1",
+                bank_code: "970436",
+                bank_name: "Vietcombank",
+                account_number_last4: "6666",
+                account_holder_name: "GIA SU LAN",
+                verification_status: "pending",
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (method === "DELETE") {
+          return new Response(JSON.stringify({ deactivated: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const user = userEvent.setup();
+    const { unmount } = render(<AccountSettingsPage />);
+
+    await screen.findByText("Tài khoản ngân hàng nhận hoàn phí / hoàn cọc");
+    expect(screen.getByText(/Hồ sơ gia sư hiện đang tạm ngưng/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đang chờ đối soát hoàn phí/i)).toBeInTheDocument();
+
+    const accInput = await screen.findByLabelText(/Số tài khoản/i);
+    const holderInput = screen.getByLabelText(/Tên chủ tài khoản/i);
+    await user.type(accInput, "0071009996666");
+    await user.type(holderInput, "GIA SU LAN");
+    await user.click(screen.getByRole("button", { name: /Lưu & gửi xác minh/i }));
+
+    await screen.findByText(/Vietcombank \(970436\) · \*\*\*\*6666/i);
+    expect(payoutCalls.some((c) => c.method === "POST")).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: /Gỡ tài khoản/i }));
+    await waitFor(() => {
+      expect(payoutCalls.some((c) => c.method === "DELETE" && c.url.includes("pa-susp-1"))).toBe(true);
+    });
+    unmount();
+
+    // Unverified learner (is_tutor = false, verification_status not suspended) does NOT render payout section
+    suspended = false;
+    payoutCalls.length = 0;
+    render(<AccountSettingsPage />);
+    await waitFor(() => {
+      expect(screen.getByText(/Gia sư Lan/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Tài khoản ngân hàng nhận hoàn phí / hoàn cọc")).toBeNull();
+    expect(payoutCalls.length).toBe(0);
   });
 });

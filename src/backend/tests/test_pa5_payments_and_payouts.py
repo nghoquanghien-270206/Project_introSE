@@ -57,6 +57,7 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
         self.is_admin = False
         self.is_tutor = True
         self.active_role = "tutor"
+        self.has_tutor_profile = True
         self.tutor_verification_status = "verified"
         self.pilot_window_open = True
 
@@ -199,9 +200,11 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
                 ],
             )
         if path == "/rest/v1/tutor_profiles":
+            if not self.has_tutor_profile:
+                return httpx.Response(200, json=[])
             return httpx.Response(
                 200,
-                json=[{"account_id": str(TUTOR_ID), "verification_status": self.tutor_verification_status}],
+                json=[{"account_id": str(self.caller_id), "verification_status": self.tutor_verification_status}],
             )
         if path == "/rest/v1/class_engagements":
             if req.method == "PATCH":
@@ -555,6 +558,86 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(ok_verify.status_code, 200)
         self.assertEqual(ok_verify.json()["verification_status"], "verified")
+
+        # T054: UC-09.2 suspended tutor (is_tutor=False, verification_status='suspended') CAN view/upsert/deactivate
+        # payout accounts and Admin CAN review them, while Postpaid plan commitment stays 403!
+        self.caller_id = TUTOR_ID
+        self.is_admin = False
+        self.is_tutor = False
+        self.active_role = "learner"
+        self.has_tutor_profile = True
+        self.tutor_verification_status = "suspended"
+
+        susp_create = await self.client.post(
+            "/api/tutors/me/payout-accounts",
+            headers={"Authorization": "Bearer suspended-tutor-token"},
+            json={
+                "bank_code": "970422",
+                "bank_name": "MB Bank",
+                "account_number": "888877776666",
+                "account_holder_name": "Nguyen Gia Su Tam Ngung",
+            },
+        )
+        self.assertEqual(susp_create.status_code, 200)
+        self.assertEqual(susp_create.json()["active_account"]["account_number_last4"], "6666")
+
+        susp_get = await self.client.get(
+            "/api/tutors/me/payout-accounts",
+            headers={"Authorization": "Bearer suspended-tutor-token"},
+        )
+        self.assertEqual(susp_get.status_code, 200)
+        self.assertEqual(susp_get.json()["active_account"]["account_number_last4"], "6666")
+
+        susp_postpaid = await self.client.post(
+            f"/api/transactions/{ENG_ID}/plans",
+            headers={"Authorization": "Bearer suspended-tutor-token"},
+            json={
+                "operation_id": "22222222-2222-4222-8222-222222222222",
+                "payment_plan": "postpaid",
+                "expected_monthly_vnd": 1_600_000,
+                "expected_fee_vnd": 560_000,
+            },
+        )
+        self.assertEqual(susp_postpaid.status_code, 403)
+
+        self.caller_id = ADMIN_ID
+        self.is_admin = True
+        susp_admin_verify = await self.client.post(
+            f"/api/admin/payout-accounts/{PAYOUT_ACC_ID}/review",
+            headers={"Authorization": "Bearer admin-token"},
+            json={"status": "verified"},
+        )
+        self.assertEqual(susp_admin_verify.status_code, 200)
+
+        self.caller_id = TUTOR_ID
+        self.is_admin = False
+        susp_del = await self.client.delete(
+            f"/api/tutors/me/payout-accounts/{PAYOUT_ACC_ID}",
+            headers={"Authorization": "Bearer suspended-tutor-token"},
+        )
+        self.assertEqual(susp_del.status_code, 200)
+
+        # T054: Unverified learner (is_tutor=False, no tutor_profiles row) receives 403 on payout endpoints
+        self.caller_id = LEARNER_ID
+        self.is_tutor = False
+        self.active_role = "learner"
+        self.has_tutor_profile = False
+        learner_get = await self.client.get(
+            "/api/tutors/me/payout-accounts",
+            headers={"Authorization": "Bearer learner-token"},
+        )
+        self.assertEqual(learner_get.status_code, 403)
+        learner_post = await self.client.post(
+            "/api/tutors/me/payout-accounts",
+            headers={"Authorization": "Bearer learner-token"},
+            json={
+                "bank_code": "970436",
+                "bank_name": "Vietcombank",
+                "account_number": "0071001235678",
+                "account_holder_name": "Nguoi Hoc",
+            },
+        )
+        self.assertEqual(learner_post.status_code, 403)
 
     def test_raise_upstream_error_maps_23505_to_409_and_migration17_role_guards_to_403(self):
         with self.assertRaises(HTTPException) as dup_ctx:

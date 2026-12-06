@@ -124,10 +124,7 @@ async def require_admin_context(context: Authenticated) -> AuthContext:
 
 
 async def require_verified_tutor_profile_context(context: Authenticated, request: Request) -> AuthContext:
-    """Enforce verified Tutor profile regardless of active Learner/Tutor toggle (is_tutor=true, verification_status='verified')."""
-    if not context.user.is_tutor:
-        raise HTTPException(403, "Yêu cầu tài khoản gia sư đã được xác minh.")
-
+    """Enforce verified or suspended Tutor profile regardless of active Learner/Tutor toggle (X2 payout continuity)."""
     client: httpx.AsyncClient = request.app.state.supabase
     try:
         res = await client.get(
@@ -140,9 +137,13 @@ async def require_verified_tutor_profile_context(context: Authenticated, request
         if not res.is_success:
             raise unavailable()
         rows = res.json()
-        if (not isinstance(rows, list) or not rows or not isinstance(rows[0], dict)
-                or rows[0].get("verification_status") != "verified"):
-            raise HTTPException(403, "Hồ sơ gia sư hiện chưa ở trạng thái đã xác minh.")
+        if (
+            not isinstance(rows, list)
+            or not rows
+            or not isinstance(rows[0], dict)
+            or rows[0].get("verification_status") not in ("verified", "suspended")
+        ):
+            raise HTTPException(403, "Yêu cầu tài khoản gia sư đã được xác minh.")
     except (httpx.RequestError, ValueError) as error:
         raise unavailable() from error
     return context

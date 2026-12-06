@@ -5,8 +5,7 @@ description: "Dependency-ordered Wave 006 implementation tasks for PA5 Integrati
 # Tasks: PA5 Integration Stabilization & Cross-Module Bug Remediation (Wave 006)
 
 **Author**: Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Hồ Quang Hiển<br>
-**Input**: Design documents from `specs/006-pa5-integration-stabilization/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/api-contracts.md`, `contracts/ui-contracts.md`, `quickstart.md`) and audit report `pa5_full_codebase_review.md`<br>
-**Branch**: `006-pa5-integration-stabilization`<br>
+**Input**: Design documents from `specs/006-pa5-integration-stabilization/` (`spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/api-contracts.md`, `contracts/ui-contracts.md`, `quickstart.md`) and the PA5 cross-module integration review baseline<br>
 **Prerequisites**: Existing 16-migration baseline (`20261116090000`–`20261205180000`, strictly unmodified) in `src/supabase/migrations/README.md`
 
 ## Format: `[ID] [P?] [Story?] Description with exact file path`
@@ -17,43 +16,43 @@ description: "Dependency-ordered Wave 006 implementation tasks for PA5 Integrati
 
 ---
 
-## Audit Defect Traceability Matrix (`pa5_full_codebase_review.md` → `tasks.md`)
+## PA5 Integration Review Traceability Matrix
 
-Every finding in `pa5_full_codebase_review.md` (§1, §2.1, §2.2, §3.2.A–C, §4.1) is mapped explicitly below so **zero findings are dropped**:
+Every cross-module defect identified in the PA5 integration review baseline is mapped explicitly below so **zero findings are dropped**:
 
-| Audit Defect ID / Section | Summary in `pa5_full_codebase_review.md` | Wave 006 Task IDs |
+| Defect ID | Integration Review Baseline Summary | Wave 006 Task IDs |
 | :--- | :--- | :--- |
-| **P0-1** (§2.2) | Missing `SUPABASE_SERVICE_ROLE_KEY` throws post-commit/detail `503` in `privileged_supabase.py` & `notifications.py`; `apiClient.ts` masks read `503`s behind `"Chưa xác định được kết quả gửi"` | `T003`, `T019`, `T032`, `T035` |
-| **P0-2** (§2.2, §4.1.1) | `select_tuition_candidate` (`UC-16`) does not create `class_engagements`; `MyApplicationsList.tsx` has 0 callers for `POST /api/transactions/from-application/{id}` | `T001`, `T021`, `T031`, `T035` |
-| **P0-3** (§2.2) | `AdminDisputeDetail.tsx` sends 4 invalid `action` strings and `approved_refund_vnd: null` → 100% HTTP `422` | `T028`, `T036` |
-| **P0-4** (§2.2, §4.1.2) | `bookings.py` inserts `"status": "submitted"` into `schedule_reports` without column `GRANT` → PostgreSQL `42501` (`403`), plus `17a-A6` code leak & strict flexible weekday check | `T001`, `T005`, `T010`, `T025`, `T031`, `T033`, `T036` |
-| **P0-5** (§2.2) | `InsuranceEstimatorView.tsx` (`UC-19`) has no `declared_start_date`, live `/insurance/estimate`, reason input, or uploader, and forces `stop_date` on `0`-session `pre_start` claims | `T026`, `T036` |
-| **P0-6** (§2.2) | `TicketFormStepper.tsx` (`/support/new`, `UC-21`) exposes `insurance` to Learners (`403`), submits incomplete `insurance` payloads (`422`), forces raw UUID paste, and lacks `409` `existing_id` handling | `T009`, `T019`, `T027`, `T033`, `T036` |
-| **P0-7** (§2.2) | `FR-018` Postpaid (`35%` + `100k` deposit) permanently disabled because `tutor_payout_accounts` has no Tutor `/account/settings` UI/API or Admin `/admin?view=transactions` review UI/API | `T001`, `T004`, `T005`, `T006`, `T014`, `T022`, `T023`, `T031`, `T032` |
-| **P0-8a** (§3.2.A) | SePay naive `transactionDate` treated as UTC instead of `Asia/Ho_Chi_Minh` (`UTC+7`) → +7h shift marks 100% of live transfers `late` + `disputed` | `T007`, `T032` |
-| **P0-8b** (§3.2.A) | `payment_provider.py` does not regex-extract `TB[A-F0-9]{14}` from bank `content` when `code = null` | `T007`, `T032` |
-| **P0-8c** (§3.2.A) | `payment_provider.py` does not ignore outbound bank transfers (`transferType != "in"`) | `T007`, `T032` |
-| **P0-8d** (§3.2.A) | `POST /api/webhooks/payments/{provider}` omits `{"success": true}` and `{provider}` validation | `T008`, `T032` |
-| **P0-8e** (§3.2.A) | `payment_provider.py` crashes with `int("100000.00")` instead of `Decimal` parsing | `T007`, `T032` |
-| **P0-9 / DEV-3** (§2.1.3, §3.2.C) | `/messages` link in `navigation.ts` triggers hard `404` prefetches on Learner & Tutor headers (`UC-20` deferred) | `T018`, `T037` |
-| **P0-10a / P0-10b / P1-X5-* / P2-X5-*** (§3.2.B, §4.1.6–7) | `X5` Email Outbox: Wave 006 delivers forward-only DB readiness (`email_notifications.body_context`, `next_retry_at`, `'abandoned'` status, `complete_manual_disbursement` returning `tutor_id`) + non-blocking `enqueue_notification`; live email transport, `.local` replacement, `UC-16`/`UC-14` hooks, 14 templates & Cron deferred to Wave 007 per `spec.md` | `T001`, `T002`, `T003`, `T031` *(Live send deferred to Wave 007)* |
-| **P0-11** (§3.2.C) | `UC-25` AI CV returns `503` when `GEMINI_MODEL` is unset or `SUPABASE_SERVICE_ROLE_KEY` lacks clean Vietnamese guidance | `T016`, `T034` |
-| **DEV-1a / DEV-1b / DEV-1c** (§2.1.1) | Next.js 15 Red `'N'` HTML nesting errors (`<div>`/`<p>` inside `<label>` in `FeePlanSelector`, `<div>` inside `<button>` in `Accordion`, nested `<main>` in `admin/page.tsx` & `tutors/schedule/page.tsx`, plus `Dialog` portal guard) | `T018`, `T020`, `T035`, `T037` |
-| **DEV-2** (§2.1.2) | Raw `console.error(...)` calls in `AuthContext.tsx` (`L507`, `L594`, `L627`, `L631`, `L639`) trigger Next.js 15 Red `'N'` badge | `T018`, `T037` |
-| **P1-SEPAY-DUP** (§3.2.A) | Duplicate transfer (`exception_reason == "duplicate"`) overwrites already `paid`/`assigned` engagement to `disputed` | `T008`, `T032` |
-| **P1-UC11** (§3.2.C) | `UC-11` (`/tutors/schedule`) checks `"arrange_later"` instead of `"flexible"` and omits `prepaid_fixed` recurring slots from `request_availability_slots` | `T012`, `T025`, `T034` |
-| **P1-UC09.2** (§3.2.C) | `UC-09.2` Admin suspension views lose tutor & admin display names because `_fetch_display_name_map` queries `public_tutor_identities` (`is_tutor = true`) instead of `public.profiles` | `T015`, `T034` |
-| **P1-SUPP** (§3.2.C, §4.1.5) | `POST /api/support/tickets/{id}/supplement` discards participant `description` text and fails to transition `awaiting_evidence -> under_review` | `T001`, `T013`, `T027`, `T031`, `T033` |
-| **P1-BOOKINGS** (§3.2.C) | `/bookings` loops `paused_reopen_items` after reopen and leaks unowned `support_tickets`/`schedule_reports`; `/transactions` lacks caller scoping & `type=refund` fix | `T009`, `T010`, `T033` |
-| **P1-ADMIN-DTO** (§3.2.C) | `AdminDisputeDetail.tsx` reads wrong DTO keys (`claimed_start_date`, `claimed_sessions_taught`, `claim_reason`, `masked_account_number` → `"undefined"`), and `admin_disputes.py` drops `internal_note` & `admin_contact_record` | `T001`, `T014`, `T028`, `T033`, `T036` |
-| **P1-VIETQR-UI** (§3.2.C) | `VietQrPaymentView.tsx` freezes `opId` blocking QR regeneration after 15m, lacks auto-polling, flashes `00:00`, errors `409` on refresh after payment, lacks bank BIN names & sandbox simulator | `T007`, `T008`, `T024`, `T035` |
-| **P1-SWEEP** (§3.2.C) | `deadline_sweep.py` omits updating expired candidate `class_applications` to `closed_unselected` and emits `schedule_report_overdue` for `prepaid_fixed` classes | `T011`, `T033` |
-| **P1-AI25** (§3.2.C) | `UC-25` `_strip_pii` misses `+84`, dotted/dashed phones, and 12-digit CCCD; `temperature: 0.7` + strict boilerplate check causes `502`; `ai-cv/page.tsx` closure/fake-badge/suspended bugs | `T016`, `T029`, `T034` |
-| **P1-AI24** (§3.2.C) | `UC-24` trusts spoofed `X-Forwarded-For` + leaks `_buckets`; low synthesis `max_output_tokens`; blind 5,000-row scan in `mcp_assistant_tools.py`; stale Learner-selection policy catalogue; widget Enter/area/retry/support bugs | `T017`, `T029`, `T034` |
-| **P2-CLOCK** (§3.2.C) | Local OS Python clock in `GET /plans` vs PostgreSQL `now()` in `POST /plans` triggers spurious `18-A12` quote conflicts | `T001`, `T009`, `T032` |
-| **P2-UI-HYGIENE** (§3.2.C) | Missing `--surface-muted`, duplicate `submit-action`, missing `/favicon.ico`, wrong back-links (`TutorAccessGuard`, `ScheduleReportForm`), dead `verification` tab & invalid `schedule_change` filter & unmapped `payment_exception` badges in `AdminDisputeQueue`, `/admin` default tab highlight, suspended-tutor messaging, and stale pre-`UC-16` copy | `T018`, `T019`, `T020`, `T023`, `T025`, `T028`, `T029` |
-| **DB-17-1..DB-17-8** (§4.1.1–8) | All 8 mandatory SQL Migration #17 items (`select_tuition_candidate`, `schedule_reports` grant, `insurance_claims` CHECK/trigger & `record_arbitration_decision`, `22-A5` reopen & `resolve_payment_exception`, `ticket_supplements`, `email_notifications.body_context`, RLS/RPC hygiene & `complete_manual_disbursement`, 4 indexes) | `T001`, `T002`, `T031` |
-| **QA-1..QA-4** (§1) | Unconfigured ESLint (`npm run lint`), missing `@electric-sql/pglite` replay, 0 Vitest tests for Insurance UI + backend mock blind spots, and Playwright `next dev --turbo` verification | `T030`–`T038` |
+| **P0-1** | Missing `SUPABASE_SERVICE_ROLE_KEY` throws post-commit/detail `503` in `privileged_supabase.py` & `notifications.py`; `apiClient.ts` masks read `503`s behind `"Chưa xác định được kết quả gửi"` | `T003`, `T019`, `T032`, `T035` |
+| **P0-2** | `select_tuition_candidate` (`UC-16`) does not create `class_engagements`; `MyApplicationsList.tsx` has 0 callers for `POST /api/transactions/from-application/{id}` | `T001`, `T021`, `T031`, `T035` |
+| **P0-3** | `AdminDisputeDetail.tsx` sends 4 invalid `action` strings and `approved_refund_vnd: null` → 100% HTTP `422` | `T028`, `T036` |
+| **P0-4** | `bookings.py` inserts `"status": "submitted"` into `schedule_reports` without column `GRANT` → PostgreSQL `42501` (`403`), plus `17a-A6` code leak & strict flexible weekday check | `T001`, `T005`, `T010`, `T025`, `T031`, `T033`, `T036` |
+| **P0-5** | `InsuranceEstimatorView.tsx` (`UC-19`) has no `declared_start_date`, live `/insurance/estimate`, reason input, or uploader, and forces `stop_date` on `0`-session `pre_start` claims | `T026`, `T036` |
+| **P0-6** | `TicketFormStepper.tsx` (`/support/new`, `UC-21`) exposes `insurance` to Learners (`403`), submits incomplete `insurance` payloads (`422`), forces raw UUID paste, and lacks `409` `existing_id` handling | `T009`, `T019`, `T027`, `T033`, `T036` |
+| **P0-7** | `FR-018` Postpaid (`35%` + `100k` deposit) permanently disabled because `tutor_payout_accounts` has no Tutor `/account/settings` UI/API or Admin `/admin?view=transactions` review UI/API (including `X2` suspended-tutor refund payout continuity) | `T001`, `T004`, `T005`, `T006`, `T014`, `T022`, `T023`, `T031`, `T032`, `T050`–`T054` |
+| **P0-8a** | SePay naive `transactionDate` treated as UTC instead of `Asia/Ho_Chi_Minh` (`UTC+7`) → +7h shift marks 100% of live transfers `late` + `disputed` | `T007`, `T032` |
+| **P0-8b** | `payment_provider.py` does not regex-extract `TB[A-F0-9]{14}` from bank `content` when `code = null` | `T007`, `T032` |
+| **P0-8c** | `payment_provider.py` does not ignore outbound bank transfers (`transferType != "in"`) | `T007`, `T032` |
+| **P0-8d** | `POST /api/webhooks/payments/{provider}` omits `{"success": true}` and `{provider}` validation | `T008`, `T032` |
+| **P0-8e** | `payment_provider.py` crashes with `int("100000.00")` instead of `Decimal` parsing | `T007`, `T032` |
+| **P0-9 / DEV-3** | `/messages` link in `navigation.ts` triggers hard `404` prefetches on Learner & Tutor headers (`UC-20` deferred) | `T018`, `T037` |
+| **P0-10a / P0-10b / P1-X5-* / P2-X5-*** | `X5` Email Outbox: Wave 006 delivers forward-only DB readiness (`email_notifications.body_context`, `next_retry_at`, `'abandoned'` status, `complete_manual_disbursement` returning `tutor_id`) + non-blocking `enqueue_notification`; live email transport, `.local` replacement, `UC-16`/`UC-14` hooks, 14 templates & Cron deferred to Wave 007 per `spec.md` | `T001`, `T002`, `T003`, `T031` *(Live send deferred to Wave 007)* |
+| **P0-11** | `UC-25` AI CV returns `503` when `GEMINI_MODEL` is unset or `SUPABASE_SERVICE_ROLE_KEY` lacks clean Vietnamese guidance | `T016`, `T034` |
+| **DEV-1a / DEV-1b / DEV-1c** | Next.js 15 Red `'N'` HTML nesting errors (`<div>`/`<p>` inside `<label>` in `FeePlanSelector`, `<div>` inside `<button>` in `Accordion`, nested `<main>` in `admin/page.tsx` & `tutors/schedule/page.tsx`, plus `Dialog` portal guard) | `T018`, `T020`, `T035`, `T037` |
+| **DEV-2** | Raw `console.error(...)` calls in `AuthContext.tsx` (`L507`, `L594`, `L627`, `L631`, `L639`) trigger Next.js 15 Red `'N'` badge | `T018`, `T037` |
+| **P1-SEPAY-DUP** | Duplicate transfer (`exception_reason == "duplicate"`) overwrites already `paid`/`assigned` engagement to `disputed` | `T008`, `T032` |
+| **P1-UC11** | `UC-11` (`/tutors/schedule`) checks `"arrange_later"` instead of `"flexible"` and omits `prepaid_fixed` recurring slots from `request_availability_slots` | `T012`, `T025`, `T034` |
+| **P1-UC09.2** | `UC-09.2` Admin suspension views lose tutor & admin display names because `_fetch_display_name_map` queries `public_tutor_identities` (`is_tutor = true`) instead of `public.profiles` | `T015`, `T034`, `T041` |
+| **P1-SUPP** | `POST /api/support/tickets/{id}/supplement` discards participant `description` text and fails to transition `awaiting_evidence -> under_review` | `T001`, `T013`, `T027`, `T031`, `T033` |
+| **P1-BOOKINGS** | `/bookings` loops `paused_reopen_items` after reopen and leaks unowned `support_tickets`/`schedule_reports`; `/transactions` lacks caller scoping & `type=refund` fix | `T009`, `T010`, `T033`, `T044` |
+| **P1-ADMIN-DTO** | `AdminDisputeDetail.tsx` reads wrong DTO keys (`claimed_start_date`, `claimed_sessions_taught`, `claim_reason`, `masked_account_number` → `"undefined"`), and `admin_disputes.py` drops `internal_note` & `admin_contact_record` | `T001`, `T014`, `T028`, `T033`, `T036`, `T039`, `T046` |
+| **P1-VIETQR-UI** | `VietQrPaymentView.tsx` freezes `opId` blocking QR regeneration after 15m, lacks auto-polling, flashes `00:00`, errors `409` on refresh after payment, lacks bank BIN names & sandbox simulator | `T007`, `T008`, `T024`, `T035` |
+| **P1-SWEEP** | `deadline_sweep.py` omits updating expired candidate `class_applications` to `closed_unselected` and emits `schedule_report_overdue` for `prepaid_fixed` classes | `T011`, `T033` |
+| **P1-AI25** | `UC-25` `_strip_pii` misses `+84`, dotted/dashed phones, and 12-digit CCCD; `temperature: 0.7` + strict boilerplate check causes `502`; `ai-cv/page.tsx` closure/fake-badge/suspended bugs | `T016`, `T029`, `T034`, `T047` |
+| **P1-AI24** | `UC-24` trusts spoofed `X-Forwarded-For` + leaks `_buckets`; low synthesis `max_output_tokens`; blind 5,000-row scan in `mcp_assistant_tools.py`; stale Learner-selection policy catalogue; widget Enter/area/retry/support bugs | `T017`, `T029`, `T034`, `T048`, `T049` |
+| **P2-CLOCK** | Local OS Python clock in `GET /plans` vs PostgreSQL `now()` in `POST /plans` triggers spurious `18-A12` quote conflicts | `T001`, `T009`, `T032`, `T042` |
+| **P2-UI-HYGIENE** | Missing `--surface-muted`, duplicate `submit-action`, missing `/favicon.ico`, wrong back-links (`TutorAccessGuard`, `ScheduleReportForm`), dead `verification` tab & invalid `schedule_change` filter & unmapped `payment_exception` badges in `AdminDisputeQueue`, `/admin` default tab highlight, suspended-tutor messaging, and stale pre-`UC-16` copy | `T018`, `T019`, `T020`, `T023`, `T025`, `T028`, `T029`, `T043`, `T047` |
+| **DB-17-1..DB-17-8** | All 8 mandatory SQL Migration #17 items (`select_tuition_candidate`, `schedule_reports` grant, `insurance_claims` CHECK/trigger & `record_arbitration_decision`, `22-A5` reopen & `resolve_payment_exception`, `ticket_supplements`, `email_notifications.body_context`, RLS/RPC hygiene & `complete_manual_disbursement`, 4 indexes) | `T001`, `T002`, `T031`, `T050`, `T053` |
+| **QA-1..QA-4** | Unconfigured ESLint (`npm run lint`), missing `@electric-sql/pglite` replay, 0 Vitest tests for Insurance UI + backend mock blind spots, and Playwright `next dev --turbo` verification | `T030`–`T038`, `T042`, `T053`–`T055` |
 
 ---
 
@@ -227,7 +226,7 @@ T036: frontend/src/components/__tests__/InsuranceSupportAndAdmin.test.tsx
 
 1. **MVP Unblock Increment (`Phase 1` + `US1` + `US2` + `US7` Red-`'N'` core)**: Apply `T001`–`T009` and `T018`–`T024` first to immediately unblock `UC-16 -> UC-18` selection-to-payment handoff, `FR-018` Postpaid payout accounts, VietQR sandbox/live reconciliation, and clean Next.js 15 navigation without red `'N'` overlays.
 2. **Full Cross-Module Stabilization (`US3`–`US6`)**: Complete `T010`–`T017` and `T025`–`T029` across 4 team members in parallel (no overlapping file locks) to restore `UC-17a`/`UC-11` scheduling, `UC-19`/`UC-21`/`UC-22` insurance & arbitration, and `UC-09.2`/`UC-24`/`UC-25` moderation & AI guardrails.
-3. **Regression Lock & Staging Gate (`Phase 4` / `US8`)**: Run `T030`–`T038` so ESLint, PGlite `1`–`17`, Backend `unittest`, Frontend Vitest, production build, and live Playwright dev-overlay verification lock every Wave 006 fix before merging to `main` and starting Wave 007 (`007-pa5-email-notifications-and-cron`).
+3. **Regression Lock & Staging Gate (`Phase 4` / `US8`)**: Run `T030`–`T038` so ESLint, PGlite `1`–`17`, Backend `unittest`, Frontend Vitest, production build, and live Playwright dev-overlay verification lock every Wave 006 fix before merging and starting Wave 007 (live `X5` email delivery and scheduled jobs).
 
 ## Phase 5: Convergence
 
@@ -246,3 +245,12 @@ T036: frontend/src/components/__tests__/InsuranceSupportAndAdmin.test.tsx
 - [X] T047 Check `getVerificationStatus()` for signed-in non-tutor accounts and render the dedicated suspended-tutor lockout notice ahead of the `mode !== "tutor"` early return in `frontend/src/app/tutor/ai-cv/page.tsx` per FR-023, US7/AC4 (partial)
 - [X] T048 Update `id: class-posting-and-tuition` in both synced `backend/data/learner-public-policy-catalogue.md` and `../docs/policies/learner-public-policy-catalogue.md` to state explicitly that Verified Tutors apply on the Class Board and Learners track request status read-only while an Administrator selects one verified candidate (`UC-16`) per FR-021, US6/AC3 (partial)
 - [X] T049 Route unauthenticated Guests clicking **Mở kênh Hỗ trợ** through the shared `SignInRequired` dialog preserving `msg.handoff.support_url` (`/support/new`) as the post-login destination in `frontend/src/components/ai/TutorSearchAssistantWidget.tsx` per FR-021, US6/AC4 (partial)
+
+## Phase 7: Peer Review Remediation
+
+- [X] T050 Update Migration #17 (`supabase/migrations/20261206120000_pa5_integration_stabilization.sql`) `upsert_tutor_payout_account` (and `deactivate_tutor_payout_account`) to allow `tp.verification_status in ('verified', 'suspended')` (removing `p.is_tutor = true` gate while keeping unverified accounts blocked and Postpaid new-class selection blocked) per FR-003
+- [X] T051 Update `backend/dependencies/auth.py` (`require_verified_tutor_profile_context`) to query `public.tutor_profiles` directly (without early `not context.user.is_tutor` rejection) and allow `verification_status in ('verified', 'suspended')` per FR-003
+- [X] T052 Update `frontend/src/app/account/settings/page.tsx` to render `<TutorPayoutAccountSection />` for both `profile?.is_tutor` and suspended Tutors (via `getVerificationStatus()` when `!profile?.is_tutor`, showing a concise contextual refund note when suspended) per FR-003, FR-023
+- [X] T053 Synchronize `supabase/tests/rls_x2_audit.test.mjs` (`MIGRATION_FILES`) to include Migration #17 (`20261206120000_pa5_integration_stabilization.sql`), verify the full 6-role matrix including column-level `SELECT` protection on `arbitration_decisions` / `deposit_refunds` and the 27th table `public.ticket_supplements`, plus suspended-tutor payout-account management per FR-024, FR-025
+- [X] T054 Add/update PGlite (`supabase/tests/pa5_migration_17.test.mjs`), Backend (`backend/tests/test_pa5_payments_and_payouts.py`), and Frontend Vitest (`frontend/src/components/__tests__/TransactionsAndApplications.test.tsx` or `frontend/src/components/__tests__/InsuranceSupportAndAdmin.test.tsx`) regression tests proving a `UC-09.2` suspended tutor (`is_tutor = false`, `verification_status = 'suspended'`) can view/upsert/deactivate payout accounts and Admin can review them, while unverified learners get `403` and suspended tutors remain blocked from Postpaid selection per FR-003, FR-025
+- [X] T055 Run all verification gates (PGlite `1`–`17` including updated `rls_x2_audit.test.mjs`, Backend `unittest`, Frontend `tsc`, `lint`, `Vitest`, `unit/script`, `build`, and live Playwright `verify-pa5-dev-overlay.mjs`) and verify `0` remaining commit SHAs, branch names, external audit filenames, or personal drive paths in docs/specs per FR-025, SC-008

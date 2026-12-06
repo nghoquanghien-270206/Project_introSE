@@ -1,4 +1,4 @@
-# Specification Quality Checklist: PA5 Integration Stabilization & Cross-Module Bug Remediation (`006-pa5-integration-stabilization`)
+# Specification Quality Checklist: PA5 Integration Stabilization & Cross-Module Bug Remediation (Wave 006)
 
 **Author**: Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Hồ Quang Hiển
 **Purpose**: Validate specification completeness and quality before proceeding to planning

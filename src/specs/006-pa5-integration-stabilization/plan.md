@@ -1,8 +1,8 @@
 # Implementation Plan: PA5 Integration Stabilization & Cross-Module Bug Remediation (Wave 006)
 
-**Branch**: `006-pa5-integration-stabilization` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)<br>
+**Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)<br>
 **Author**: Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Hồ Quang Hiển<br>
-**Input**: Feature specification from [specs/006-pa5-integration-stabilization/spec.md](spec.md) and audit report `pa5_full_codebase_review.md`
+**Input**: Feature specification from [specs/006-pa5-integration-stabilization/spec.md](spec.md) and the PA5 cross-module integration review baseline
 
 ---
 
@@ -50,12 +50,12 @@ Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live ev
 | Principle | Constitution Requirement | Wave 006 Plan Compliance | Status |
 | :--- | :--- | :--- | :---: |
 | **I. Decoupled Multi-Tier Architecture** | Strict Frontend / Backend / Data+RLS / server-only AI separation; zero client service keys. | Frontend communicates strictly via FastAPI REST contracts (`apiClient.ts`); FastAPI enforces validation and invokes PostgreSQL RLS / `SECURITY DEFINER` RPCs; `service_role` remains strictly server-isolated and fault-tolerant. | **PASS** |
-| **II. RBAC & Dual-Role Context Isolation** | Strict isolation across `Guest`, `Learner Mode`, `Tutor Mode`, `Applicant`, `Admin`; suspended tutor lockout. | Fixes cross-role/admin leakage on `/bookings` and `/transactions`; hides Tutor-only ticket categories in `Learner Mode`; adds `VerifiedTutorProfileAccount` strictly for `/account/settings` payout readiness (`is_tutor = true`, `verified`); distinguishes suspended-tutor lockouts. | **PASS** |
+| **II. RBAC & Dual-Role Context Isolation** | Strict isolation across `Guest`, `Learner Mode`, `Tutor Mode`, `Applicant`, `Admin`; suspended tutor lockout. | Fixes cross-role/admin leakage on `/bookings` and `/transactions`; hides Tutor-only ticket categories in `Learner Mode`; adds `VerifiedTutorProfileAccount` (`tutor_profiles.verification_status in ('verified', 'suspended')`, independent of `active_role` and `profiles.is_tutor`) strictly for `/account/settings` payout-account management & `X2` refund continuity while rejecting unverified learners (`403`) and keeping suspended tutors blocked from Postpaid selection on new classes; distinguishes suspended-tutor lockouts. | **PASS** |
 | **III. Credential, PII & Secrets Protection** | Private storage (`public = false`) via short-lived signed URLs; contact privacy/revocation; zero secrets in Git. | Fault-isolates `create_signed_evidence_url`; revokes/unlocks contacts deterministically across `accept_late_reinstatement` & cancellations; scrubs `+84`/formatted phones & 12-digit CCCDs before Gemini/PNG in `UC-25`; protects Admin `internal_note` from participant reads. | **PASS** |
 | **IV. Financial Consistency & Class Insurance** | Exact Vision fee/pilot/insurance formulas; immutable `payment_ledger`; separated routine deposit vs arbitrated refunds. | Single PostgreSQL ICT clock for `[2026-12-01, 2027-02-01)` pilot quotes/commits; `Decimal` SePay parsing + `UTC+7` timestamp normalization; duplicate-safe `assigned` protection; unblocked Prepaid `UC-19` estimator + `pre_start -> in_coverage` arbitration promotion; end-to-end `FR-018` payout accounts. | **PASS** |
 | **V. Deterministic Assignment & Schedule Sync** | Atomic contention-safe selection/assignment; reserve `Pending` preservation; `UC-17a`/`UC-11` schedule sync. | `select_tuition_candidate` atomically creates `class_engagements`; `deadline_sweep` syncs `closed_unselected` and skips `prepaid_fixed` reminders; `22-A5` reopen & `reinstate_with_learner_consent` synchronize `tuition_requests` & `class_applications`; `UC-11` projects `flexible` & `prepaid_fixed` lessons. | **PASS** |
 | **VI. Bounded AI Assistance** | Server-only Gemini calls; schema-validated outputs; human override; graceful degradation. | `UC-25` defaults `gemini-3.6-flash` + `0.25` temperature; `UC-24` updates `UC-16` policy catalogue, hardens spoof-resistant rate limiting, raises synthesis budget to `768` tokens, pushes PostgREST filters, and fixes widget Enter/area/retry/support UX. | **PASS** |
-| **VII. Test-Driven Verification & DoD** | Automated tests for BE/FE/DB, feature branch PR workflow, `Author | Reviewer | Editor` metadata, clean English Markdown. | Adds non-interactive ESLint, 7 Vitest Insurance UI component suites, backend unit/contract tests, PGlite Migration `1`–`17` replay verification, and Playwright zero-red-`'N'` check; all artifacts carry attribution metadata. | **PASS** |
+| **VII. Test-Driven Verification & DoD** | Automated tests for BE/FE/DB, PR review workflow, `Author | Reviewer | Editor` metadata, clean English Markdown. | Adds non-interactive ESLint, 7 Vitest Insurance UI component suites, backend unit/contract tests, PGlite Migration `1`–`17` replay verification, and Playwright zero-red-`'N'` check; all artifacts carry attribution metadata. | **PASS** |
 
 ---
 
@@ -89,14 +89,15 @@ supabase/
 │   ├── 20261206120000_pa5_integration_stabilization.sql [NEW: Migration #17 — atomic select_tuition_candidate -> class_engagements, tutor_payout_accounts active/review columns + RPCs, schedule_reports status GRANT, guard_insurance_claim_pre_decision & record_arbitration_decision fixes, 22-A5 reopen & resolve_payment_exception fixes, ticket_supplements table + RLS + supplement_support_ticket RPC, Wave 007 email_notifications columns/constraint & complete_manual_disbursement tutor_id return, get_payment_pilot_clock RPC, tutor_credentials RLS & dismiss_tutor_suspension_referral dedup fix, 4 composite indexes]
 │   └── README.md                                [MODIFY: register Migration #17 in canonical execution order]
 └── tests/
-    └── rls_x2_audit.test.mjs                    [MODIFY / ADD pa5_migration_17.test.mjs: PGlite replay & RPC assertions for Migration #17]
+    ├── rls_x2_audit.test.mjs                    [MODIFY: add Migration #17 to MIGRATION_FILES; verify 6-role matrix across 27 tables incl. ticket_supplements, column-level SELECT on arbitration_decisions/deposit_refunds, and suspended-tutor payout-account continuity]
+    └── pa5_migration_17.test.mjs                [NEW: PGlite replay & RPC assertions for Migration #17]
 
 backend/
 ├── main.py                                      [MODIFY: mount new tutor/admin payout-account routes if in dedicated router]
 ├── data/
 │   └── learner-public-policy-catalogue.md       [MODIFY L43: state Admin selects candidates in UC-16 while Learners track read-only]
 ├── dependencies/
-│   └── auth.py                                  [MODIFY: add VerifiedTutorProfileAccount (is_tutor=true & verified, independent of active_role) for /account/settings payout accounts]
+│   └── auth.py                                  [MODIFY: add VerifiedTutorProfileAccount querying tutor_profiles directly for verification_status in ('verified', 'suspended') independent of active_role/is_tutor for /account/settings payout accounts]
 ├── schemas/
 │   └── insurance.py                             [MODIFY L35-40: relax weekly_weekdays uniqueness when weekly_slots provided; add PayoutAccountUpsertRequest, PayoutAccountReviewRequest, SandboxSimulateRequest]
 ├── routers/
@@ -132,7 +133,7 @@ frontend/
     │   ├── globals.css                          [MODIFY: define --surface-muted: var(--soft);]
     │   ├── admin/page.tsx                       [MODIFY L22: replace nested <main> with <div>]
     │   ├── tutors/schedule/page.tsx             [MODIFY L9: replace nested <main> with <div>]
-    │   ├── account/settings/page.tsx            [MODIFY: add FR-018 single-active Tutor Payout Bank Account management card whenever profile.is_tutor === true]
+    │   ├── account/settings/page.tsx            [MODIFY: add FR-018 single-active Tutor Payout Bank Account management card for both profile.is_tutor === true and suspended Tutors via getVerificationStatus() with contextual refund note]
     │   ├── support/new/page.tsx                 [MODIFY: support engagement_id/category query aliases & safe finite number parsing]
     │   └── tutor/ai-cv/page.tsx                 [MODIFY L95-103, L136-163, L235: fix stale savedCvs.length closure, remove fake "Nguyễn Minh Anh" badge when unconfigured, distinguish suspended tutor status]
     ├── context/

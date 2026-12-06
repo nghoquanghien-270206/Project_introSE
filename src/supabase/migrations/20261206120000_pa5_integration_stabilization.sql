@@ -296,11 +296,9 @@ declare
 begin
   if v_caller is null or not exists (
     select 1
-    from public.profiles p
-    join public.tutor_profiles tp on tp.account_id = p.id
-    where p.id = v_caller
-      and p.is_tutor = true
-      and tp.verification_status = 'verified'
+    from public.tutor_profiles tp
+    where tp.account_id = v_caller
+      and tp.verification_status in ('verified', 'suspended')
   ) then
     raise exception 'Verified tutor account required';
   end if;
@@ -360,8 +358,13 @@ declare
   v_caller uuid := auth.uid();
   v_row public.tutor_payout_accounts;
 begin
-  if v_caller is null then
-    raise exception 'Authentication required';
+  if v_caller is null or not exists (
+    select 1
+    from public.tutor_profiles tp
+    where tp.account_id = v_caller
+      and tp.verification_status in ('verified', 'suspended')
+  ) then
+    raise exception 'Verified tutor account required';
   end if;
 
   select * into v_row

@@ -247,6 +247,71 @@ test("Migration #17: Full 17-migration replay, UC-16 atomic engagement, FR-018 s
     db.query("select public.review_tutor_payout_account($1::uuid, 'verified', null)", [secondAccId]),
   );
 
+  // T054: Unverified learner (no tutor_profiles row) is rejected from payout account upsert
+  await assert.rejects(
+    asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select public.upsert_tutor_payout_account('970436', 'Vietcombank', '1234567890', 'NGUOI HOC')"),
+    ),
+    /Verified tutor account required/i,
+  );
+
+  // T054: UC-09.2 suspended tutor (is_tutor = false, verification_status = 'suspended') CAN upsert/view/deactivate payout accounts
+  // and Admin CAN verify them, while suspended tutor remains blocked from Postpaid plan commitment!
+  const tutorBProf = await db.query("select id from public.tutor_profiles where account_id = $1", [ACTORS.tutorB]);
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(
+      "select public.suspend_tutor_profile($1::uuid, 'Tạm ngưng kiểm tra hoàn phí T054', 0, gen_random_uuid(), null)",
+      [tutorBProf.rows[0].id],
+    ),
+  );
+  const tutorBAfterSusp = await db.query("select is_tutor, active_role from public.profiles where id = $1", [
+    ACTORS.tutorB,
+  ]);
+  assert.equal(tutorBAfterSusp.rows[0].is_tutor, false);
+
+  const suspAccRes = await asRole(db, "authenticated", ACTORS.tutorB, () =>
+    db.query("select public.upsert_tutor_payout_account('970416', 'ACB', '555544443333', 'TRAN GIA SU B') as acc"),
+  );
+  const suspAccId = suspAccRes.rows[0].acc.id;
+  assert.equal(suspAccRes.rows[0].acc.verification_status, "pending");
+
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query("select public.review_tutor_payout_account($1::uuid, 'verified', null)", [suspAccId]),
+  );
+  const suspOwnRead = await asRole(db, "authenticated", ACTORS.tutorB, () =>
+    db.query(
+      "select verification_status from public.tutor_payout_accounts where id = $1 and is_active = true",
+      [suspAccId],
+    ),
+  );
+  assert.equal(suspOwnRead.rows[0].verification_status, "verified");
+
+  await assert.rejects(
+    asRole(db, "authenticated", ACTORS.tutorB, () =>
+      db.query(
+        "select public.commit_engagement_plan($1::uuid, gen_random_uuid(), 'postpaid', 2400000, 840000)",
+        [engagementId],
+      ),
+    ),
+    /Verified tutor in Tutor Mode required/i,
+  );
+
+  const suspDeact = await asRole(db, "authenticated", ACTORS.tutorB, () =>
+    db.query("select public.deactivate_tutor_payout_account($1::uuid) as res", [suspAccId]),
+  );
+  assert.equal(suspDeact.rows[0].res.deactivated, true);
+
+  // Restore TutorB verified status so downstream 22-A5 reserve-pool restoration tests run unchanged
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(
+      "select public.reinstate_tutor_profile($1::uuid, 'Khôi phục sau kiểm thử hoàn phí T054', 1, gen_random_uuid())",
+      [tutorBProf.rows[0].id],
+    ),
+  );
+  await asRole(db, "authenticated", ACTORS.tutorB, () =>
+    db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutorB]),
+  );
+
   // Switch TutorA back to Tutor Mode & commit prepaid plan, settle fee, test UC-17a schedule_reports INSERT with explicit status='submitted'
   await asRole(db, "authenticated", ACTORS.tutorA, () =>
     db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutorA]),

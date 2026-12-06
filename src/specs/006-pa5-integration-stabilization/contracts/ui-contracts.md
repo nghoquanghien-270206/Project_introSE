@@ -35,9 +35,9 @@
 - When `item.status === "selected"` and `item.engagement_id` is present: render **Xem kết nối lớp học** linking to `/transactions/${item.engagement_id}`.
 - When `item.status === "selected"` and `!item.engagement_id`: render fallback recovery button **Khởi tạo kết nối lớp học** calling `POST /api/transactions/from-application/${item.id}` and navigating to `/transactions/${res.engagement_id}`.
 
-### 3.2. `/account/settings` & `/admin?view=transactions` (`FR-003`, Clarified Q1 & Q2)
+### 3.2. `/account/settings` & `/admin?view=transactions` (`FR-003`, Clarified Q1 & Q2, `X2` Continuity)
 - **`/account/settings` (`app/account/settings/page.tsx`)**:
-  - Whenever `profile?.is_tutor === true` (regardless of current `mode` toggle), render a **Tài khoản ngân hàng nhận hoàn phí / hoàn cọc** card loading `GET /api/tutors/me/payout-accounts`.
+  - Whenever `profile?.is_tutor === true` (regardless of current `mode` toggle) **or** when `!profile?.is_tutor` and `getVerificationStatus()` reports `tutor_profile?.verification_status === "suspended"` / `suspension?.verification_status === "suspended"`, render the **Tài khoản ngân hàng nhận hoàn phí / hoàn cọc** card loading `GET /api/tutors/me/payout-accounts` (displaying a concise contextual Vietnamese note when suspended explaining that bank payout management remains available to receive pending deposit/insurance refunds from prior classes while new class applications and Postpaid plan selection remain locked during suspension).
   - Shows active account status badge (`Đang chờ xác minh` / `Đã xác minh` / `Cần cập nhật lại` + `rejection_reason`), masked account `****{account_number_last4}`, bank selector (common Vietnam banks + BIN), account number, and account holder name, with actions to register/replace (`POST /api/tutors/me/payout-accounts`) or deactivate (`DELETE /api/tutors/me/payout-accounts/{id}`).
 - **`/admin?view=transactions` (`AdminDisputeQueue.tsx`)**:
   - Remove the dead `verification` stub tab (`L200-231`) and invalid `schedule_change` option (`L275`).
@@ -51,7 +51,7 @@
 - When `secondsLeft === 0` and no matched/exception ledger exists, render **Tạo mã QR mới** which generates a fresh `createOperationId()` before calling `POST /api/payments/${engagementId}/sessions`.
 - When `qrData.sandbox_enabled === true`, render a clearly badged non-production **Chế độ thử nghiệm (Sandbox)** bar with a primary button **Mô phỏng thanh toán đúng hạn (Sandbox)** (`scenario = "timely"`) and a compact scenario selector (`Đúng hạn & đủ tiền`, `Chuyển trễ hạn`, `Chuyển thiếu tiền`, `Chuyển trùng lần 2`) calling `POST /api/payments/sessions/${sessionId}/sandbox-simulate`.
 
-### 3.4. `/transactions/{engagementId}/schedule-report` & `/tutors/schedule` (`US3`)
+### 3.4. `/bookings/{engagementId}/schedule-report` & `/tutors/schedule` (`US3`)
 - `ScheduleReportForm.tsx`:
   - Allow selecting multiple non-overlapping time slots on the same weekday when `available_weekdays.length < sessions_per_week` as long as slots fit posted Learner availability windows; fall back cleanly across `slot.weekday ?? slot.day_of_week`.
   - Update **Quay lại Lịch dạy** links (`L431`, `L515`) from `/bookings` to `/tutors/schedule`.

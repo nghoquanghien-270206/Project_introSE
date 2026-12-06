@@ -13,7 +13,7 @@
    - `services/privileged_supabase.py:create_signed_evidence_url(...)` catches missing-credential `HTTPException(503)` and `httpx.HTTPError`, logs a warning, and returns `None` (`signed_url: null` on evidence items).
 3. **Auth Dependency Matrix**:
    - `VerifiedTutorAccount`: `is_tutor = true`, `active_role = 'tutor'`, `tutor_profiles.verification_status = 'verified'`.
-   - `VerifiedTutorProfileAccount` (**NEW** in `dependencies/auth.py`): `is_tutor = true`, `tutor_profiles.verification_status = 'verified'` (independent of `active_role`, used strictly for `/api/tutors/me/payout-accounts` per Clarified Q2).
+   - `VerifiedTutorProfileAccount` (**NEW** in `dependencies/auth.py`): queries `public.tutor_profiles` directly (`account_id = auth.uid()`) without early `not context.user.is_tutor` rejection and allows `tutor_profiles.verification_status in ('verified', 'suspended')` independent of `active_role` (used strictly for `/api/tutors/me/payout-accounts` per Clarified Q2 and `x2_rls_access_control_audit.md` §3.2/§4.3 so both Verified and `UC-09.2` Suspended Tutors can manage refund payout accounts while unverified learners/applicants receive `403` and Postpaid new-class plan selection remains restricted to `VerifiedTutorAccount`).
    - `LearnerAccount`: `active_role = 'learner'`.
    - `AdminAccount`: `is_admin = true`.
 
@@ -24,7 +24,7 @@
 ### 2.1. Tutor Payout Bank Accounts (`FR-003`, `FR-018`)
 
 #### `GET /api/tutors/me/payout-accounts`
-- **Auth**: `VerifiedTutorProfileAccount` (User-JWT RLS, filters `account_id = auth.uid()` and `is_active = true`).
+- **Auth**: `VerifiedTutorProfileAccount` (`tutor_profiles.verification_status in ('verified', 'suspended')`; User-JWT RLS filters `account_id = auth.uid()` and `is_active = true`; returns `403` to unverified learners/applicants).
 - **Response `200`**:
   ```json
   {
@@ -44,7 +44,7 @@
   ```
 
 #### `POST /api/tutors/me/payout-accounts`
-- **Auth**: `VerifiedTutorProfileAccount` (invokes `public.upsert_tutor_payout_account`).
+- **Auth**: `VerifiedTutorProfileAccount` (`verified` or `suspended` Tutor; invokes `public.upsert_tutor_payout_account`).
 - **Request**:
   ```json
   {
@@ -57,7 +57,7 @@
 - **Response `200`**: `{"active_account": { ... }}` (`verification_status = "pending"`, archiving any previous active row).
 
 #### `DELETE /api/tutors/me/payout-accounts/{payout_account_id}`
-- **Auth**: `VerifiedTutorProfileAccount` (invokes `public.deactivate_tutor_payout_account`).
+- **Auth**: `VerifiedTutorProfileAccount` (`verified` or `suspended` Tutor; invokes `public.deactivate_tutor_payout_account`).
 - **Response `200`**: `{"id": "uuid", "deactivated": true}`.
 
 #### `GET /api/admin/payout-accounts`

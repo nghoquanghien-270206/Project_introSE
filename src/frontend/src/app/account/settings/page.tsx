@@ -12,6 +12,7 @@ import { AvatarImage } from "@/components/ui/AvatarImage";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Badge } from "@/components/ui/Badge";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { getVerificationStatus } from "@/lib/tutors/api";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { Loader2, Edit3, User, Upload, Check, Crop, Camera, Landmark, Trash2 } from "lucide-react";
 
@@ -46,7 +47,13 @@ const VIETNAM_BANKS: ReadonlyArray<{ bin: string; name: string }> = [
   { bin: "970426", name: "MSB" },
 ];
 
-function TutorPayoutAccountSection() {
+function TutorPayoutAccountSection({
+  isSuspendedTutor = false,
+  suspendedReason = null,
+}: {
+  isSuspendedTutor?: boolean;
+  suspendedReason?: string | null;
+}) {
   const [activeAccount, setActiveAccount] = useState<ActivePayoutAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -105,7 +112,11 @@ function TutorPayoutAccountSection() {
       setAccountNumber("");
       setHolderName("");
       setShowForm(false);
-      setNotice("Đã gửi thông tin tài khoản nhận hoàn. Quản trị viên sẽ xác minh trước khi mở khóa phương án Trả sau.");
+      setNotice(
+        isSuspendedTutor
+          ? "Đã gửi thông tin tài khoản nhận hoàn. Quản trị viên sẽ xác minh để xử lý các khoản hoàn cọc hoặc hoàn phí bảo hiểm còn chờ."
+          : "Đã gửi thông tin tài khoản nhận hoàn. Quản trị viên sẽ xác minh trước khi mở khóa phương án Trả sau.",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chưa lưu được tài khoản nhận hoàn.");
     } finally {
@@ -153,6 +164,11 @@ function TutorPayoutAccountSection() {
         {activeAccount ? <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge> : null}
       </div>
 
+      {isSuspendedTutor ? (
+        <Alert type="info">
+          Hồ sơ gia sư hiện đang tạm ngưng{suspendedReason ? ` (${suspendedReason})` : ""}: bạn vẫn có thể cập nhật tài khoản ngân hàng để nhận khoản hoàn cọc hoặc hoàn phí bảo hiểm còn chờ xử lý từ các lớp trước đó. Quyền ứng tuyển lớp mới và gói Trả sau vẫn đang tạm khóa trong thời gian tạm ngưng.
+        </Alert>
+      ) : null}
       {error ? <Alert type="error">{error}</Alert> : null}
       {notice ? <Alert type="success">{notice}</Alert> : null}
 
@@ -274,8 +290,41 @@ function AccountSettingsContent() {
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile?.avatar_url || null);
   const [rawImageForCrop, setRawImageForCrop] = useState<string | null>(null);
+  const [isSuspendedTutor, setIsSuspendedTutor] = useState<boolean>(false);
+  const [suspendedTutorReason, setSuspendedTutorReason] = useState<string | null>(null);
   const readerRef = useRef<FileReader | null>(null);
   useEffect(() => () => { readerRef.current?.abort(); }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (profile?.is_tutor || !isSupabaseConfigured || !user) {
+      setIsSuspendedTutor(false);
+      setSuspendedTutorReason(null);
+      return;
+    }
+    void getVerificationStatus()
+      .then((verification) => {
+        if (cancelled) return;
+        const suspended =
+          verification.tutor_profile?.verification_status === "suspended" ||
+          verification.suspension?.verification_status === "suspended";
+        setIsSuspendedTutor(suspended);
+        setSuspendedTutorReason(
+          suspended
+            ? verification.suspension?.suspended_reason || verification.tutor_profile?.suspended_reason || null
+            : null,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setIsSuspendedTutor(false);
+          setSuspendedTutorReason(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile?.is_tutor, user]);
 
   const {
     register,
@@ -582,7 +631,12 @@ function AccountSettingsContent() {
         </div>
       )}
 
-      {profile?.is_tutor ? <TutorPayoutAccountSection /> : null}
+      {profile?.is_tutor || isSuspendedTutor ? (
+        <TutorPayoutAccountSection
+          isSuspendedTutor={Boolean(!profile?.is_tutor && isSuspendedTutor)}
+          suspendedReason={suspendedTutorReason}
+        />
+      ) : null}
 
       {/* Discard Changes Modal Dialog */}
       {showDiscardDialog && (

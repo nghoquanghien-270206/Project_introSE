@@ -7,7 +7,7 @@
 
 ## 1. Prerequisites & Environment Readiness
 
-1. **Working Directory**: Repository workspace root `src/` (`D:\1-Project_introSE\src`).
+1. **Working Directory**: Repository workspace directory `src/`.
 2. **Backend Environment (`src/backend/.env` based on `.env.example`)**:
    - `SUPABASE_URL` and `SUPABASE_ANON_KEY`: Required for User-JWT + RLS routes.
    - `SUPABASE_SERVICE_ROLE_KEY`: Required for QR session creation, webhook reconciliation, private-evidence signed URLs, and AI CV PNG Storage writes. *(Note: Wave 006 verifies both configured mode AND graceful degradation when `SUPABASE_SERVICE_ROLE_KEY` is blank so committed mutations and detail reads never crash.)*
@@ -36,7 +36,7 @@ node --test supabase/tests/*.test.mjs
 - All `17` migrations (`20261116090000` through `20261206120000`) replay cleanly from scratch with `0` SQL errors and `0` modifications to Migrations `1`–`16`.
 - Automated assertions confirm:
   - `select_tuition_candidate` atomically inserts `class_engagements` (`status = 'selected'`).
-  - `tutor_payout_accounts` enforces at most one `is_active = true` row per Tutor and archives replaced/removed rows safely.
+  - `tutor_payout_accounts` enforces at most one `is_active = true` row per Tutor, archives replaced/removed rows safely, and allows both `verified` and `suspended` Tutors (`UC-09.2`) to manage payout accounts for prior-engagement refunds while blocking unverified learners (`rls_x2_audit.test.mjs` + `pa5_migration_17.test.mjs`).
   - `schedule_reports` permits authenticated Tutor `INSERT` including `status`.
   - `record_arbitration_decision` promotes `pre_start -> in_coverage` when `sessions_taught > 0`, updates `accept_late_reinstatement` obligations/applications, updates existing `deposit_refunds` on `reverse_deposit_forfeiture`, and persists clarification prompts/internal notes.
   - `reopen_engagement_recruitment` (`22-A5`) reopens `'cancelled'` requests with `learner_consent = true`, and `resolve_payment_exception` clears `recruitment_paused_at`.
@@ -62,7 +62,7 @@ backend\.venv\Scripts\python.exe -u -m unittest discover -s backend/tests -t bac
   - Non-blocking `enqueue_notification` & `create_signed_evidence_url` when `SUPABASE_SERVICE_ROLE_KEY` is missing.
   - Live SePay reconciliation (`Asia/Ho_Chi_Minh` naive timestamps, narrative `TB[A-F0-9]{14}` extraction, `Decimal("100000.00")`, ignoring `transferType == "out"`, `{"success": true}` response, and `duplicate` exception preserving `assigned` status) + non-production `sandbox-simulate` scenarios (`timely`, `late`, `underpaid`, `duplicate`) blocked in production/live mode.
   - `UC-17a` schedule report insert without `"status"` + multi-slot-same-day flexible window validation + `/bookings` `recruitment_paused_at` & role/ownership scoping.
-  - `FR-018` `/api/tutors/me/payout-accounts` (`VerifiedTutorProfileAccount`) & `/api/admin/payout-accounts` review routes.
+  - `FR-018` `/api/tutors/me/payout-accounts` (`VerifiedTutorProfileAccount` allowing `verified` and `suspended` Tutors while rejecting unverified learners with `403`) & `/api/admin/payout-accounts` review routes.
   - `POST /api/support/tickets/{id}/supplement` persistence & `409` `existing_id` conflict payloads.
   - `UC-09.2` suspended tutor & Admin reviewer display-name lookup from `public.profiles`.
   - `UC-11` `"flexible"` & `prepaid_fixed` recurring slot projection.

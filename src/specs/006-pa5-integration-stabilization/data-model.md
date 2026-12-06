@@ -13,7 +13,7 @@
 |---|---|---|
 | `public.get_payment_pilot_clock()` | **NEW RPC** | Single-source PostgreSQL `now()` + `Asia/Ho_Chi_Minh` pilot-window (`[2026-12-01 00:00, 2027-02-01 00:00)`) helper shared by `GET /plans`, `select_tuition_candidate`, `ensure_engagement_for_application`, and `commit_engagement_plan` (`FR-008`). |
 | `public.select_tuition_candidate(uuid)` | **REPLACE RPC** | Preserves `(p_application uuid) returns void` signature while atomically inserting/reusing the `public.class_engagements` snapshot (`status = 'selected'`) inside the selection transaction (`FR-001`). |
-| `public.tutor_payout_accounts` | **ALTER TABLE + INDEX + RPCs** | Adds `is_active`, `rejection_reason`, `reviewed_by`, `reviewed_at`; enforces partial unique index `(account_id) where is_active = true`; adds `upsert_tutor_payout_account`, `deactivate_tutor_payout_account`, and updates `review_tutor_payout_account` (`FR-003`). |
+| `public.tutor_payout_accounts` | **ALTER TABLE + INDEX + RPCs** | Adds `is_active`, `rejection_reason`, `reviewed_by`, `reviewed_at`; enforces partial unique index `(account_id) where is_active = true`; adds `upsert_tutor_payout_account` and `deactivate_tutor_payout_account` (allowing `tutor_profiles.verification_status in ('verified', 'suspended')` per `X2` refund continuity) and updates `review_tutor_payout_account` (`FR-003`). |
 | `public.schedule_reports` | **GRANT** | `GRANT INSERT (status) ON public.schedule_reports TO authenticated` so Tutor User-JWT inserts never fail with PostgreSQL `42501` (`FR-009`). |
 | `public.ticket_supplements` | **NEW TABLE + RLS + RPC** | Stores chronological participant & Admin clarification notes with `(ticket_id, operation_id)` idempotency; `supplement_support_ticket` inserts notes + evidence and transitions `awaiting_evidence -> under_review` (`FR-015`). |
 | `public.insurance_claims` | **REPLACE TRIGGER FN** | Updates `guard_insurance_claim_pre_decision()` to permit `pre_start -> in_coverage` promotion prior to decision creation when `start_date_source = 'admin_verified'` (`FR-017`). |
@@ -111,13 +111,13 @@ create index if not exists ticket_supplements_ticket_created_idx
   3. Inserts `public.class_engagements` (`status = 'selected'`, `selected_at = v_now`, `payment_plan = 'prepaid'`, etc.).
   4. Inserts `public.tuition_request_events` (`event_type = 'candidate_selected'`, including `'engagement_id'` in `payload`).
 
-### 3.3. Tutor Payout Account RPCs (`FR-003`)
+### 3.3. Tutor Payout Account RPCs (`FR-003`, `X2` Continuity)
 - `public.upsert_tutor_payout_account(p_bank_code text, p_bank_name text, p_account_number text, p_account_holder_name text) returns jsonb`:
-  - Requires `auth.uid()` with `profiles.is_tutor = true` and `tutor_profiles.verification_status = 'verified'` (does NOT require `active_role = 'tutor'`, matching Clarified Q2).
+  - Requires `auth.uid()` owning a `public.tutor_profiles` row with `verification_status in ('verified', 'suspended')` (does NOT require `profiles.is_tutor = true` or `active_role = 'tutor'`, matching Clarified Q2 and `x2_rls_access_control_audit.md` §3.2 line 71 & §4.3 item 1 so `UC-09.2` suspended Tutors can supply bank details for prior-engagement deposit/insurance refunds while unverified learners/applicants are rejected and Postpaid new-class selection remains blocked via `VerifiedTutorAccount` / `commit_engagement_plan`).
   - Validates trimmed inputs and digits/alphanumeric account number (`>= 6` chars), computes `account_number_last4 = right(regexp_replace(trim(p_account_number), '\s+', '', 'g'), 4)`.
   - Atomically sets `is_active = false, is_default = false, updated_at = now()` on any existing active row for `account_id = auth.uid()`, then inserts the new row with `is_active = true, is_default = true, verification_status = 'pending'`.
 - `public.deactivate_tutor_payout_account(p_payout_account_id uuid) returns jsonb`:
-  - Requires owning Verified Tutor (`account_id = auth.uid()`).
+  - Requires owning Tutor (`account_id = auth.uid()` with `tutor_profiles.verification_status in ('verified', 'suspended')`).
   - Sets `is_active = false, is_default = false, updated_at = now()` (idempotent if already inactive).
 - `public.review_tutor_payout_account(p_payout_account_id uuid, p_status text, p_rejection_reason text default null) returns uuid`:
   - Requires `public.is_current_user_admin()`.
