@@ -4,7 +4,7 @@ Use `YYYYMMDDHHMMSS_description.sql` with a unique UTC timestamp and a short low
 
 Migrations run strictly in ascending timestamp order. A migration that references a table must come after the migration that creates it.
 
-## Shared Migration Order (X1, X2, Tutor Workflow, Insurance & Tuition Hardening - 16 Migrations)
+## Shared Migration Order (X1, X2, Tutor Workflow, Insurance, Tuition Hardening & PA5 Stabilization - 17 Migrations)
 
 1. `20261116090000_create_account_profiles.sql` - Auth core (`public.profiles`, `provision_account_profile`, `public.public_tutor_identities`).
 2. `20261123180000_fix_account_profiles_and_storage.sql` - Auth profile fixes, OAuth metadata trigger sync, and public `avatars` bucket.
@@ -22,6 +22,7 @@ Migrations run strictly in ascending timestamp order. A migration that reference
 14. `20261204120000_count_only_succeeded_cv_generations.sql` - Updates `reserve_tutor_cv_generation` for UC-25 so only `'succeeded'`/`'applied'` rows consume the 3-attempt quota and layouts (`failed` and stale `pending > 150s` rows never deduct attempts).
 15. `20261205120000_transfer_candidate_selection_to_admin.sql` - Transfers UC-16 candidate selection in `select_tuition_candidate()` from Learner owner to Administrator (`is_current_user_admin()`), blocks selection on paused requests and unverified/suspended tutors, preserves Learner ownership (`tuition_requests.user_id`) and Pending reserve pool, and records `selected_by_admin_id` in `tuition_request_events`.
 16. `20261205180000_tutor_suspension_management.sql` - Adds `UC-09.2` tutor suspension/reinstatement audit & optimistic-concurrency columns on `public.tutor_profiles`, creates `public.tutor_suspension_referrals` (`UC-22 -> UC-09.2`) with Admin-only `SELECT` RLS (`public.is_current_user_admin()`), preserves `trg_tutor_profiles_sync_suspension` & `TUTOR_SUSPENDED` revision guard, and adds `create_tutor_suspension_referral`, `suspend_tutor_profile`, `dismiss_tutor_suspension_referral`, and `reinstate_tutor_profile` `SECURITY DEFINER` Admin RPCs.
+17. `20261206120000_pa5_integration_stabilization.sql` - PA5 Wave 006 integration stabilization & Wave 007 outbox schema readiness: atomic `select_tuition_candidate` `class_engagements` provisioning (`UC-16 -> UC-18`), `get_payment_pilot_clock()` single-source ICT pilot-window RPC, single-active `tutor_payout_accounts` lifecycle + `upsert`/`deactivate`/`review` RPCs (`FR-018`), `schedule_reports` `status` `INSERT` grant (`UC-17a`), `public.ticket_supplements` + RLS + `supplement_support_ticket` RPC (`UC-21`), `pre_start -> in_coverage` promotion & column-level Admin-note confidentiality + full `record_arbitration_decision` / `review_deposit_refund` / `reopen_engagement_recruitment` (`22-A5`) / `resolve_payment_exception` side effects (`UC-22`), Wave 007 `email_notifications` (`body_context`, `next_retry_at`, `'abandoned'`) + `complete_manual_disbursement` `tutor_id` return, X2 `tutor_credentials` / `dismiss_tutor_suspension_referral` hygiene, and 4 operational lookup indexes.
 
 For the full ERD, cross-module enum contract, conflict resolution decisions, and replay verification log, see [X1 Shared Database Schema](../../../docs/analysis-and-design/architecture/x1_shared_database_schema.md) and [X2 RLS & Access Control Audit](../../../docs/analysis-and-design/architecture/x2_rls_access_control_audit.md).
 
