@@ -60,90 +60,90 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 **Weekday selector detail:** a day already selected for another weekly session remains visible but cannot be selected again.
 
-![Lịch học hàng tuần — danh sách chọn thứ](../images/schedule-report/weekday-picker-detail.png)
+![Weekly schedule — weekday selector list](../images/schedule-report/weekday-picker-detail.png)
 
-#### Trả sau · lịch linh hoạt · 3 buổi/tuần
-
-
-![Trả sau · lịch linh hoạt · 3 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-3-desktop.png)
-
-![Trả sau · lịch linh hoạt · 3 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-3-mobile.png)
+#### Postpaid · flexible schedule · 3 sessions/week
 
 
-#### Trả sau · lịch linh hoạt · 2 buổi/tuần
+![Postpaid · flexible schedule · 3 sessions/week — desktop](../images/schedule-report/postpaid-flexible-3-desktop.png)
+
+![Postpaid · flexible schedule · 3 sessions/week — mobile](../images/schedule-report/postpaid-flexible-3-mobile.png)
 
 
-![Trả sau · lịch linh hoạt · 2 buổi/tuần — desktop](../images/schedule-report/postpaid-flexible-2-desktop.png)
-
-![Trả sau · lịch linh hoạt · 2 buổi/tuần — mobile](../images/schedule-report/postpaid-flexible-2-mobile.png)
+#### Postpaid · flexible schedule · 2 sessions/week
 
 
-#### Trả trước · lịch linh hoạt
+![Postpaid · flexible schedule · 2 sessions/week — desktop](../images/schedule-report/postpaid-flexible-2-desktop.png)
+
+![Postpaid · flexible schedule · 2 sessions/week — mobile](../images/schedule-report/postpaid-flexible-2-mobile.png)
 
 
-![Trả trước · lịch linh hoạt — desktop](../images/schedule-report/prepaid-flexible-desktop.png)
-
-![Trả trước · lịch linh hoạt — mobile](../images/schedule-report/prepaid-flexible-mobile.png)
+#### Prepaid · flexible schedule
 
 
-#### Trả sau · lịch cố định
+![Prepaid · flexible schedule — desktop](../images/schedule-report/prepaid-flexible-desktop.png)
+
+![Prepaid · flexible schedule — mobile](../images/schedule-report/prepaid-flexible-mobile.png)
 
 
-![Trả sau · lịch cố định — desktop](../images/schedule-report/postpaid-fixed-desktop.png)
-
-![Trả sau · lịch cố định — mobile](../images/schedule-report/postpaid-fixed-mobile.png)
+#### Postpaid · fixed schedule
 
 
-#### Trả trước · lịch cố định · Không áp dụng
+![Postpaid · fixed schedule — desktop](../images/schedule-report/postpaid-fixed-desktop.png)
+
+![Postpaid · fixed schedule — mobile](../images/schedule-report/postpaid-fixed-mobile.png)
 
 
-![Trả trước · lịch cố định · Không áp dụng — desktop](../images/schedule-report/prepaid-fixed-desktop.png)
-
-![Trả trước · lịch cố định · Không áp dụng — mobile](../images/schedule-report/prepaid-fixed-mobile.png)
+#### Prepaid · fixed schedule · Not applicable
 
 
-#### Mở chọn thứ cho buổi 1
+![Prepaid · fixed schedule · Not applicable — desktop](../images/schedule-report/prepaid-fixed-desktop.png)
+
+![Prepaid · fixed schedule · Not applicable — mobile](../images/schedule-report/prepaid-fixed-mobile.png)
 
 
-![Mở chọn thứ cho buổi 1 — desktop](../images/schedule-report/choose-day-1-desktop.png)
-
-![Mở chọn thứ cho buổi 1 — mobile](../images/schedule-report/choose-day-1-mobile.png)
+#### Open weekday selector for session 1
 
 
-#### Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa
+![Open weekday selector for session 1 — desktop](../images/schedule-report/choose-day-1-desktop.png)
+
+![Open weekday selector for session 1 — mobile](../images/schedule-report/choose-day-1-mobile.png)
 
 
-![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-2-desktop.png)
-
-![Mở chọn thứ cho buổi 2 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-2-mobile.png)
+#### Open weekday selector for session 2 · previously chosen weekday disabled
 
 
-#### Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa
+![Open weekday selector for session 2 · previously chosen weekday disabled — desktop](../images/schedule-report/choose-day-2-desktop.png)
+
+![Open weekday selector for session 2 · previously chosen weekday disabled — mobile](../images/schedule-report/choose-day-2-mobile.png)
 
 
-![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — desktop](../images/schedule-report/choose-day-3-desktop.png)
-
-![Mở chọn thứ cho buổi 3 · thứ đã chọn bị khóa — mobile](../images/schedule-report/choose-day-3-mobile.png)
+#### Open weekday selector for session 3 · previously chosen weekdays disabled
 
 
-#### Đã chọn đủ thứ cho 3 buổi
+![Open weekday selector for session 3 · previously chosen weekdays disabled — desktop](../images/schedule-report/choose-day-3-desktop.png)
+
+![Open weekday selector for session 3 · previously chosen weekdays disabled — mobile](../images/schedule-report/choose-day-3-mobile.png)
 
 
-![Đã chọn đủ thứ cho 3 buổi — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
-
-![Đã chọn đủ thứ cho 3 buổi — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
+#### All weekdays selected for 3 sessions
 
 
-#### Kiểm tra lịch trước khi gửi
+![All weekdays selected for 3 sessions — desktop](../images/schedule-report/weekly-days-selected-desktop.png)
+
+![All weekdays selected for 3 sessions — mobile](../images/schedule-report/weekly-days-selected-mobile.png)
 
 
-![Kiểm tra lịch trước khi gửi](../images/schedule-report/review-desktop.png)
+#### Review schedule before submitting
 
 
-#### Kết quả ghi nhận lịch · mô phỏng
+![Review schedule before submitting](../images/schedule-report/review-desktop.png)
 
 
-![Kết quả ghi nhận lịch · mô phỏng](../images/schedule-report/submitted-desktop.png)
+#### Recorded schedule result · simulated
+
+
+![Recorded schedule result · simulated](../images/schedule-report/submitted-desktop.png)
 
 
 ## UC-17b / CONF-03 · Confirm Class Continuation & Settle Fee
@@ -601,1720 +601,1720 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 
 ### Transactions — shared entry and access
 
-#### TX-01 — Danh sách giao dịch
+#### TX-01 — Transaction list
 
 
-**Source:** Shared §4. **Caption:** Danh sách giao dịch.
+**Source:** Shared §4. **Caption:** Transaction list.
 
 [Open this scenario](prototype-insurance.html?case=TX-01)
 
 **Desktop**
 
-[![TX-01 — Danh sách giao dịch — Desktop](../images/insurance/shared-tx-01-desktop.png)](../images/insurance/shared-tx-01-desktop.png)
+[![TX-01 — Transaction list — Desktop](../images/insurance/shared-tx-01-desktop.png)](../images/insurance/shared-tx-01-desktop.png)
 
 **Mobile**
 
-[![TX-01 — Danh sách giao dịch — Mobile](../images/insurance/shared-tx-01-mobile.png)](../images/insurance/shared-tx-01-mobile.png)
+[![TX-01 — Transaction list — Mobile](../images/insurance/shared-tx-01-mobile.png)](../images/insurance/shared-tx-01-mobile.png)
 
 
-#### TX-02 — Lọc theo loại và trạng thái
+#### TX-02 — Filter by type and status
 
 
-**Source:** Shared §3. **Caption:** Lọc theo loại và trạng thái.
+**Source:** Shared §3. **Caption:** Filter by type and status.
 
 [Open this scenario](prototype-insurance.html?case=TX-02)
 
 **Desktop**
 
-[![TX-02 — Lọc theo loại và trạng thái — Desktop](../images/insurance/shared-tx-02-desktop.png)](../images/insurance/shared-tx-02-desktop.png)
+[![TX-02 — Filter by type and status — Desktop](../images/insurance/shared-tx-02-desktop.png)](../images/insurance/shared-tx-02-desktop.png)
 
 **Mobile**
 
-[![TX-02 — Lọc theo loại và trạng thái — Mobile](../images/insurance/shared-tx-02-mobile.png)](../images/insurance/shared-tx-02-mobile.png)
+[![TX-02 — Filter by type and status — Mobile](../images/insurance/shared-tx-02-mobile.png)](../images/insurance/shared-tx-02-mobile.png)
 
 
-#### TX-03 — Không có giao dịch
+#### TX-03 — No transactions
 
 
-**Source:** Shared §10. **Caption:** Không có giao dịch.
+**Source:** Shared §10. **Caption:** No transactions.
 
 [Open this scenario](prototype-insurance.html?case=TX-03)
 
 **Desktop**
 
-[![TX-03 — Không có giao dịch — Desktop](../images/insurance/shared-tx-03-desktop.png)](../images/insurance/shared-tx-03-desktop.png)
+[![TX-03 — No transactions — Desktop](../images/insurance/shared-tx-03-desktop.png)](../images/insurance/shared-tx-03-desktop.png)
 
 **Mobile**
 
-[![TX-03 — Không có giao dịch — Mobile](../images/insurance/shared-tx-03-mobile.png)](../images/insurance/shared-tx-03-mobile.png)
+[![TX-03 — No transactions — Mobile](../images/insurance/shared-tx-03-mobile.png)](../images/insurance/shared-tx-03-mobile.png)
 
 
-#### TX-04 — Bộ lọc không có kết quả
+#### TX-04 — No matching filter results
 
 
-**Source:** Shared §10. **Caption:** Bộ lọc không có kết quả.
+**Source:** Shared §10. **Caption:** No matching filter results.
 
 [Open this scenario](prototype-insurance.html?case=TX-04)
 
 **Desktop**
 
-[![TX-04 — Bộ lọc không có kết quả — Desktop](../images/insurance/shared-tx-04-desktop.png)](../images/insurance/shared-tx-04-desktop.png)
+[![TX-04 — No matching filter results — Desktop](../images/insurance/shared-tx-04-desktop.png)](../images/insurance/shared-tx-04-desktop.png)
 
 **Mobile**
 
-[![TX-04 — Bộ lọc không có kết quả — Mobile](../images/insurance/shared-tx-04-mobile.png)](../images/insurance/shared-tx-04-mobile.png)
+[![TX-04 — No matching filter results — Mobile](../images/insurance/shared-tx-04-mobile.png)](../images/insurance/shared-tx-04-mobile.png)
 
 
-#### TX-05 — Đang tải giao dịch
+#### TX-05 — Loading transactions
 
 
-**Source:** Shared §10. **Caption:** Đang tải giao dịch.
+**Source:** Shared §10. **Caption:** Loading transactions.
 
 [Open this scenario](prototype-insurance.html?case=TX-05)
 
 **Desktop**
 
-[![TX-05 — Đang tải giao dịch — Desktop](../images/insurance/shared-tx-05-desktop.png)](../images/insurance/shared-tx-05-desktop.png)
+[![TX-05 — Loading transactions — Desktop](../images/insurance/shared-tx-05-desktop.png)](../images/insurance/shared-tx-05-desktop.png)
 
 **Mobile**
 
-[![TX-05 — Đang tải giao dịch — Mobile](../images/insurance/shared-tx-05-mobile.png)](../images/insurance/shared-tx-05-mobile.png)
+[![TX-05 — Loading transactions — Mobile](../images/insurance/shared-tx-05-mobile.png)](../images/insurance/shared-tx-05-mobile.png)
 
 
-#### TX-06 — Lỗi tải danh sách và thử lại
+#### TX-06 — Transaction list load error and retry
 
 
-**Source:** Shared §10. **Caption:** Lỗi tải danh sách và thử lại.
+**Source:** Shared §10. **Caption:** Transaction list load error and retry.
 
 [Open this scenario](prototype-insurance.html?case=TX-06)
 
 **Desktop**
 
-[![TX-06 — Lỗi tải danh sách và thử lại — Desktop](../images/insurance/shared-tx-06-desktop.png)](../images/insurance/shared-tx-06-desktop.png)
+[![TX-06 — Transaction list load error and retry — Desktop](../images/insurance/shared-tx-06-desktop.png)](../images/insurance/shared-tx-06-desktop.png)
 
 **Mobile**
 
-[![TX-06 — Lỗi tải danh sách và thử lại — Mobile](../images/insurance/shared-tx-06-mobile.png)](../images/insurance/shared-tx-06-mobile.png)
+[![TX-06 — Transaction list load error and retry — Mobile](../images/insurance/shared-tx-06-mobile.png)](../images/insurance/shared-tx-06-mobile.png)
 
 
-#### TX-07 — Đang kiểm tra phiên đăng nhập
+#### TX-07 — Checking sign-in session
 
 
-**Source:** Shared §3. **Caption:** Đang kiểm tra phiên đăng nhập.
+**Source:** Shared §3. **Caption:** Checking sign-in session.
 
 [Open this scenario](prototype-insurance.html?case=TX-07)
 
 **Desktop**
 
-[![TX-07 — Đang kiểm tra phiên đăng nhập — Desktop](../images/insurance/shared-tx-07-desktop.png)](../images/insurance/shared-tx-07-desktop.png)
+[![TX-07 — Checking sign-in session — Desktop](../images/insurance/shared-tx-07-desktop.png)](../images/insurance/shared-tx-07-desktop.png)
 
 **Mobile**
 
-[![TX-07 — Đang kiểm tra phiên đăng nhập — Mobile](../images/insurance/shared-tx-07-mobile.png)](../images/insurance/shared-tx-07-mobile.png)
+[![TX-07 — Checking sign-in session — Mobile](../images/insurance/shared-tx-07-mobile.png)](../images/insurance/shared-tx-07-mobile.png)
 
 
-#### TX-08 — Khách mở giao dịch riêng
+#### TX-08 — Guest opens private transactions
 
 
-**Source:** Shared §9. **Caption:** Khách mở giao dịch riêng.
+**Source:** Shared §9. **Caption:** Guest opens private transactions.
 
 [Open this scenario](prototype-insurance.html?case=TX-08)
 
 **Desktop**
 
-[![TX-08 — Khách mở giao dịch riêng — Desktop](../images/insurance/shared-tx-08-desktop.png)](../images/insurance/shared-tx-08-desktop.png)
+[![TX-08 — Guest opens private transactions — Desktop](../images/insurance/shared-tx-08-desktop.png)](../images/insurance/shared-tx-08-desktop.png)
 
 **Mobile**
 
-[![TX-08 — Khách mở giao dịch riêng — Mobile](../images/insurance/shared-tx-08-mobile.png)](../images/insurance/shared-tx-08-mobile.png)
+[![TX-08 — Guest opens private transactions — Mobile](../images/insurance/shared-tx-08-mobile.png)](../images/insurance/shared-tx-08-mobile.png)
 
 
-#### TX-09 — Phiên hết hạn
+#### TX-09 — Session expired
 
 
-**Source:** Shared §9. **Caption:** Phiên hết hạn.
+**Source:** Shared §9. **Caption:** Session expired.
 
 [Open this scenario](prototype-insurance.html?case=TX-09)
 
 **Desktop**
 
-[![TX-09 — Phiên hết hạn — Desktop](../images/insurance/shared-tx-09-desktop.png)](../images/insurance/shared-tx-09-desktop.png)
+[![TX-09 — Session expired — Desktop](../images/insurance/shared-tx-09-desktop.png)](../images/insurance/shared-tx-09-desktop.png)
 
 **Mobile**
 
-[![TX-09 — Phiên hết hạn — Mobile](../images/insurance/shared-tx-09-mobile.png)](../images/insurance/shared-tx-09-mobile.png)
+[![TX-09 — Session expired — Mobile](../images/insurance/shared-tx-09-mobile.png)](../images/insurance/shared-tx-09-mobile.png)
 
 
-#### TX-10 — Không có quyền xem giao dịch
+#### TX-10 — No permission to view transactions
 
 
-**Source:** Shared §9. **Caption:** Không có quyền xem giao dịch.
+**Source:** Shared §9. **Caption:** No permission to view transactions.
 
 [Open this scenario](prototype-insurance.html?case=TX-10)
 
 **Desktop**
 
-[![TX-10 — Không có quyền xem giao dịch — Desktop](../images/insurance/shared-tx-10-desktop.png)](../images/insurance/shared-tx-10-desktop.png)
+[![TX-10 — No permission to view transactions — Desktop](../images/insurance/shared-tx-10-desktop.png)](../images/insurance/shared-tx-10-desktop.png)
 
 **Mobile**
 
-[![TX-10 — Không có quyền xem giao dịch — Mobile](../images/insurance/shared-tx-10-mobile.png)](../images/insurance/shared-tx-10-mobile.png)
+[![TX-10 — No permission to view transactions — Mobile](../images/insurance/shared-tx-10-mobile.png)](../images/insurance/shared-tx-10-mobile.png)
 
 
-#### TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học
+#### TX-11 — Correct account but currently in Learner Mode
 
 
-**Source:** Shared §9. **Caption:** Đúng tài khoản nhưng đang ở chế độ Người học.
+**Source:** Shared §9. **Caption:** Correct account but currently in Learner Mode.
 
 [Open this scenario](prototype-insurance.html?case=TX-11)
 
 **Desktop**
 
-[![TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học — Desktop](../images/insurance/shared-tx-11-desktop.png)](../images/insurance/shared-tx-11-desktop.png)
+[![TX-11 — Correct account but currently in Learner Mode — Desktop](../images/insurance/shared-tx-11-desktop.png)](../images/insurance/shared-tx-11-desktop.png)
 
 **Mobile**
 
-[![TX-11 — Đúng tài khoản nhưng đang ở chế độ Người học — Mobile](../images/insurance/shared-tx-11-mobile.png)](../images/insurance/shared-tx-11-mobile.png)
+[![TX-11 — Correct account but currently in Learner Mode — Mobile](../images/insurance/shared-tx-11-mobile.png)](../images/insurance/shared-tx-11-mobile.png)
 
 
-#### TX-12 — Ứng viên chưa được xác minh mở Giao dịch
+#### TX-12 — Unverified applicant opens Transactions
 
 
-**Source:** Shared §9. **Caption:** Ứng viên chưa được xác minh mở Giao dịch.
+**Source:** Shared §9. **Caption:** Unverified applicant opens Transactions.
 
 [Open this scenario](prototype-insurance.html?case=TX-12)
 
 **Desktop**
 
-[![TX-12 — Ứng viên chưa được xác minh mở Giao dịch — Desktop](../images/insurance/shared-tx-12-desktop.png)](../images/insurance/shared-tx-12-desktop.png)
+[![TX-12 — Unverified applicant opens Transactions — Desktop](../images/insurance/shared-tx-12-desktop.png)](../images/insurance/shared-tx-12-desktop.png)
 
 **Mobile**
 
-[![TX-12 — Ứng viên chưa được xác minh mở Giao dịch — Mobile](../images/insurance/shared-tx-12-mobile.png)](../images/insurance/shared-tx-12-mobile.png)
+[![TX-12 — Unverified applicant opens Transactions — Mobile](../images/insurance/shared-tx-12-mobile.png)](../images/insurance/shared-tx-12-mobile.png)
 
 
 ### UC-18 — fee, deposit and payment handling
 
-#### 18-B1 — Chọn phương án phí trong chương trình ra mắt
+#### 18-B1 — Select fee plan during launch pilot
 
 
-**Source:** UC-18 basic 1. **Caption:** Chọn phương án phí trong chương trình ra mắt.
+**Source:** UC-18 basic 1. **Caption:** Select fee plan during launch pilot.
 
 [Open this scenario](prototype-insurance.html?case=18-B1)
 
 **Desktop**
 
-[![18-B1 — Chọn phương án phí trong chương trình ra mắt — Desktop](../images/insurance/uc18-b1-desktop.png)](../images/insurance/uc18-b1-desktop.png)
+[![18-B1 — Select fee plan during launch pilot — Desktop](../images/insurance/uc18-b1-desktop.png)](../images/insurance/uc18-b1-desktop.png)
 
 **Mobile**
 
-[![18-B1 — Chọn phương án phí trong chương trình ra mắt — Mobile](../images/insurance/uc18-b1-mobile.png)](../images/insurance/uc18-b1-mobile.png)
+[![18-B1 — Select fee plan during launch pilot — Mobile](../images/insurance/uc18-b1-mobile.png)](../images/insurance/uc18-b1-mobile.png)
 
 
-#### 18-B2 — Cọc riêng 100.000đ trước mở liên hệ
+#### 18-B2 — Separate 100,000 VND deposit before contact release
 
 
-**Source:** UC-18 basic 2. **Caption:** Cọc riêng 100.000đ trước mở liên hệ.
+**Source:** UC-18 basic 2. **Caption:** Separate 100,000 VND deposit before contact release.
 
 [Open this scenario](prototype-insurance.html?case=18-B2)
 
 **Desktop**
 
-[![18-B2 — Cọc riêng 100.000đ trước mở liên hệ — Desktop](../images/insurance/uc18-b2-desktop.png)](../images/insurance/uc18-b2-desktop.png)
+[![18-B2 — Separate 100,000 VND deposit before contact release — Desktop](../images/insurance/uc18-b2-desktop.png)](../images/insurance/uc18-b2-desktop.png)
 
 **Mobile**
 
-[![18-B2 — Cọc riêng 100.000đ trước mở liên hệ — Mobile](../images/insurance/uc18-b2-mobile.png)](../images/insurance/uc18-b2-mobile.png)
+[![18-B2 — Separate 100,000 VND deposit before contact release — Mobile](../images/insurance/uc18-b2-mobile.png)](../images/insurance/uc18-b2-mobile.png)
 
 
-#### 18-B3 — Cọc đã nhận, mở thông tin liên hệ
+#### 18-B3 — Deposit received, contact details released
 
 
-**Source:** UC-18 basic 3. **Caption:** Cọc đã nhận, mở thông tin liên hệ.
+**Source:** UC-18 basic 3. **Caption:** Deposit received, contact details released.
 
 [Open this scenario](prototype-insurance.html?case=18-B3)
 
 **Desktop**
 
-[![18-B3 — Cọc đã nhận, mở thông tin liên hệ — Desktop](../images/insurance/uc18-b3-desktop.png)](../images/insurance/uc18-b3-desktop.png)
+[![18-B3 — Deposit received, contact details released — Desktop](../images/insurance/uc18-b3-desktop.png)](../images/insurance/uc18-b3-desktop.png)
 
 **Mobile**
 
-[![18-B3 — Cọc đã nhận, mở thông tin liên hệ — Mobile](../images/insurance/uc18-b3-mobile.png)](../images/insurance/uc18-b3-mobile.png)
+[![18-B3 — Deposit received, contact details released — Mobile](../images/insurance/uc18-b3-mobile.png)](../images/insurance/uc18-b3-mobile.png)
 
 
-#### 18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục
+#### 18-B4 — First trial lesson ended, awaiting continuation confirmation
 
 
-**Source:** UC-18 basic 4. **Caption:** Buổi đầu kết thúc, chờ xác nhận tiếp tục.
+**Source:** UC-18 basic 4. **Caption:** First trial lesson ended, awaiting continuation confirmation.
 
 [Open this scenario](prototype-insurance.html?case=18-B4)
 
 **Desktop**
 
-[![18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục — Desktop](../images/insurance/uc18-b4-desktop.png)](../images/insurance/uc18-b4-desktop.png)
+[![18-B4 — First trial lesson ended, awaiting continuation confirmation — Desktop](../images/insurance/uc18-b4-desktop.png)](../images/insurance/uc18-b4-desktop.png)
 
 **Mobile**
 
-[![18-B4 — Buổi đầu kết thúc, chờ xác nhận tiếp tục — Mobile](../images/insurance/uc18-b4-mobile.png)](../images/insurance/uc18-b4-mobile.png)
+[![18-B4 — First trial lesson ended, awaiting continuation confirmation — Mobile](../images/insurance/uc18-b4-mobile.png)](../images/insurance/uc18-b4-mobile.png)
 
 
-#### 18-B5 — Xác nhận bắt đầu 15 phút thanh toán
+#### 18-B5 — Confirm start of 15-minute payment window
 
 
-**Source:** UC-18 basic 5. **Caption:** Xác nhận bắt đầu 15 phút thanh toán.
+**Source:** UC-18 basic 5. **Caption:** Confirm start of 15-minute payment window.
 
 [Open this scenario](prototype-insurance.html?case=18-B5)
 
 **Desktop**
 
-[![18-B5 — Xác nhận bắt đầu 15 phút thanh toán — Desktop](../images/insurance/uc18-b5-desktop.png)](../images/insurance/uc18-b5-desktop.png)
+[![18-B5 — Confirm start of 15-minute payment window — Desktop](../images/insurance/uc18-b5-desktop.png)](../images/insurance/uc18-b5-desktop.png)
 
 **Mobile**
 
-[![18-B5 — Xác nhận bắt đầu 15 phút thanh toán — Mobile](../images/insurance/uc18-b5-mobile.png)](../images/insurance/uc18-b5-mobile.png)
+[![18-B5 — Confirm start of 15-minute payment window — Mobile](../images/insurance/uc18-b5-mobile.png)](../images/insurance/uc18-b5-mobile.png)
 
 
-#### 18-B6 — QR toàn bộ phí 35%, không trừ cọc
+#### 18-B6 — Full 35% fee QR, deposit not deducted
 
 
-**Source:** UC-18 basic 6. **Caption:** QR toàn bộ phí 35%, không trừ cọc.
+**Source:** UC-18 basic 6. **Caption:** Full 35% fee QR, deposit not deducted.
 
 [Open this scenario](prototype-insurance.html?case=18-B6)
 
 **Desktop**
 
-[![18-B6 — QR toàn bộ phí 35%, không trừ cọc — Desktop](../images/insurance/uc18-b6-desktop.png)](../images/insurance/uc18-b6-desktop.png)
+[![18-B6 — Full 35% fee QR, deposit not deducted — Desktop](../images/insurance/uc18-b6-desktop.png)](../images/insurance/uc18-b6-desktop.png)
 
 **Mobile**
 
-[![18-B6 — QR toàn bộ phí 35%, không trừ cọc — Mobile](../images/insurance/uc18-b6-mobile.png)](../images/insurance/uc18-b6-mobile.png)
+[![18-B6 — Full 35% fee QR, deposit not deducted — Mobile](../images/insurance/uc18-b6-mobile.png)](../images/insurance/uc18-b6-mobile.png)
 
 
-#### 18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn
+#### 18-B7 — Bank received on time, delayed reconciliation
 
 
-**Source:** UC-18 basic 7. **Caption:** Ngân hàng nhận đúng hạn, đối soát muộn.
+**Source:** UC-18 basic 7. **Caption:** Bank received on time, delayed reconciliation.
 
 [Open this scenario](prototype-insurance.html?case=18-B7)
 
 **Desktop**
 
-[![18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn — Desktop](../images/insurance/uc18-b7-desktop.png)](../images/insurance/uc18-b7-desktop.png)
+[![18-B7 — Bank received on time, delayed reconciliation — Desktop](../images/insurance/uc18-b7-desktop.png)](../images/insurance/uc18-b7-desktop.png)
 
 **Mobile**
 
-[![18-B7 — Ngân hàng nhận đúng hạn, đối soát muộn — Mobile](../images/insurance/uc18-b7-mobile.png)](../images/insurance/uc18-b7-mobile.png)
+[![18-B7 — Bank received on time, delayed reconciliation — Mobile](../images/insurance/uc18-b7-mobile.png)](../images/insurance/uc18-b7-mobile.png)
 
 
-#### 18-B8 — Chờ hoàn đủ cọc trong 24 giờ
+#### 18-B8 — Awaiting full deposit return within 24 hours
 
 
-**Source:** UC-18 basic 8. **Caption:** Chờ hoàn đủ cọc trong 24 giờ.
+**Source:** UC-18 basic 8. **Caption:** Awaiting full deposit return within 24 hours.
 
 [Open this scenario](prototype-insurance.html?case=18-B8)
 
 **Desktop**
 
-[![18-B8 — Chờ hoàn đủ cọc trong 24 giờ — Desktop](../images/insurance/uc18-b8-desktop.png)](../images/insurance/uc18-b8-desktop.png)
+[![18-B8 — Awaiting full deposit return within 24 hours — Desktop](../images/insurance/uc18-b8-desktop.png)](../images/insurance/uc18-b8-desktop.png)
 
 **Mobile**
 
-[![18-B8 — Chờ hoàn đủ cọc trong 24 giờ — Mobile](../images/insurance/uc18-b8-mobile.png)](../images/insurance/uc18-b8-mobile.png)
+[![18-B8 — Awaiting full deposit return within 24 hours — Mobile](../images/insurance/uc18-b8-mobile.png)](../images/insurance/uc18-b8-mobile.png)
 
 
-#### 18-B9 — Hoàn cọc thành công
+#### 18-B9 — Deposit returned successfully
 
 
-**Source:** UC-18 basic 9. **Caption:** Hoàn cọc thành công.
+**Source:** UC-18 basic 9. **Caption:** Deposit returned successfully.
 
 [Open this scenario](prototype-insurance.html?case=18-B9)
 
 **Desktop**
 
-[![18-B9 — Hoàn cọc thành công — Desktop](../images/insurance/uc18-b9-desktop.png)](../images/insurance/uc18-b9-desktop.png)
+[![18-B9 — Deposit returned successfully — Desktop](../images/insurance/uc18-b9-desktop.png)](../images/insurance/uc18-b9-desktop.png)
 
 **Mobile**
 
-[![18-B9 — Hoàn cọc thành công — Mobile](../images/insurance/uc18-b9-mobile.png)](../images/insurance/uc18-b9-mobile.png)
+[![18-B9 — Deposit returned successfully — Mobile](../images/insurance/uc18-b9-mobile.png)](../images/insurance/uc18-b9-mobile.png)
 
 
-#### 18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút
+#### 18-A1a — Prepaid 30%: open QR within 24h, pay within 15 minutes
 
 
-**Source:** 18-A1. **Caption:** Trả trước 30%: mở QR trong 24h, trả trong 15 phút.
+**Source:** 18-A1. **Caption:** Prepaid 30%: open QR within 24h, pay within 15 minutes.
 
 [Open this scenario](prototype-insurance.html?case=18-A1a)
 
 **Desktop**
 
-[![18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút — Desktop](../images/insurance/uc18-a1a-desktop.png)](../images/insurance/uc18-a1a-desktop.png)
+[![18-A1a — Prepaid 30%: open QR within 24h, pay within 15 minutes — Desktop](../images/insurance/uc18-a1a-desktop.png)](../images/insurance/uc18-a1a-desktop.png)
 
 **Mobile**
 
-[![18-A1a — Trả trước 30%: mở QR trong 24h, trả trong 15 phút — Mobile](../images/insurance/uc18-a1a-mobile.png)](../images/insurance/uc18-a1a-mobile.png)
+[![18-A1a — Prepaid 30%: open QR within 24h, pay within 15 minutes — Mobile](../images/insurance/uc18-a1a-mobile.png)](../images/insurance/uc18-a1a-mobile.png)
 
 
-#### 18-A1b — Sau hai tháng: chỉ trả trước 35%
+#### 18-A1b — After launch period: 35% prepaid only
 
 
-**Source:** 18-A1. **Caption:** Sau hai tháng: chỉ trả trước 35%.
+**Source:** 18-A1. **Caption:** After launch period: 35% prepaid only.
 
 [Open this scenario](prototype-insurance.html?case=18-A1b)
 
 **Desktop**
 
-[![18-A1b — Sau hai tháng: chỉ trả trước 35% — Desktop](../images/insurance/uc18-a1b-desktop.png)](../images/insurance/uc18-a1b-desktop.png)
+[![18-A1b — After launch period: 35% prepaid only — Desktop](../images/insurance/uc18-a1b-desktop.png)](../images/insurance/uc18-a1b-desktop.png)
 
 **Mobile**
 
-[![18-A1b — Sau hai tháng: chỉ trả trước 35% — Mobile](../images/insurance/uc18-a1b-mobile.png)](../images/insurance/uc18-a1b-mobile.png)
+[![18-A1b — After launch period: 35% prepaid only — Mobile](../images/insurance/uc18-a1b-mobile.png)](../images/insurance/uc18-a1b-mobile.png)
 
 
-#### 18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình
+#### 18-A1c — Retain postpaid terms when deposit paid during pilot
 
 
-**Source:** 18-A1. **Caption:** Bảo lưu trả sau khi đã cọc trong chương trình.
+**Source:** 18-A1. **Caption:** Retain postpaid terms when deposit paid during pilot.
 
 [Open this scenario](prototype-insurance.html?case=18-A1c)
 
 **Desktop**
 
-[![18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình — Desktop](../images/insurance/uc18-a1c-desktop.png)](../images/insurance/uc18-a1c-desktop.png)
+[![18-A1c — Retain postpaid terms when deposit paid during pilot — Desktop](../images/insurance/uc18-a1c-desktop.png)](../images/insurance/uc18-a1c-desktop.png)
 
 **Mobile**
 
-[![18-A1c — Bảo lưu trả sau khi đã cọc trong chương trình — Mobile](../images/insurance/uc18-a1c-mobile.png)](../images/insurance/uc18-a1c-mobile.png)
+[![18-A1c — Retain postpaid terms when deposit paid during pilot — Mobile](../images/insurance/uc18-a1c-mobile.png)](../images/insurance/uc18-a1c-mobile.png)
 
 
-#### 18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa
+#### 18-A2a — Full deposit not yet received, contact remains locked
 
 
-**Source:** 18-A2. **Caption:** Chưa nhận đủ cọc, liên hệ vẫn khóa.
+**Source:** 18-A2. **Caption:** Full deposit not yet received, contact remains locked.
 
 [Open this scenario](prototype-insurance.html?case=18-A2a)
 
 **Desktop**
 
-[![18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa — Desktop](../images/insurance/uc18-a2a-desktop.png)](../images/insurance/uc18-a2a-desktop.png)
+[![18-A2a — Full deposit not yet received, contact remains locked — Desktop](../images/insurance/uc18-a2a-desktop.png)](../images/insurance/uc18-a2a-desktop.png)
 
 **Mobile**
 
-[![18-A2a — Chưa nhận đủ cọc, liên hệ vẫn khóa — Mobile](../images/insurance/uc18-a2a-mobile.png)](../images/insurance/uc18-a2a-mobile.png)
+[![18-A2a — Full deposit not yet received, contact remains locked — Mobile](../images/insurance/uc18-a2a-mobile.png)](../images/insurance/uc18-a2a-mobile.png)
 
 
-#### 18-A2b — Cọc thiếu tiền hoặc sai nội dung
+#### 18-A2b — Underpaid deposit or mismatched transfer reference
 
 
-**Source:** 18-A2. **Caption:** Cọc thiếu tiền hoặc sai nội dung.
+**Source:** 18-A2. **Caption:** Underpaid deposit or mismatched transfer reference.
 
 [Open this scenario](prototype-insurance.html?case=18-A2b)
 
 **Desktop**
 
-[![18-A2b — Cọc thiếu tiền hoặc sai nội dung — Desktop](../images/insurance/uc18-a2b-desktop.png)](../images/insurance/uc18-a2b-desktop.png)
+[![18-A2b — Underpaid deposit or mismatched transfer reference — Desktop](../images/insurance/uc18-a2b-desktop.png)](../images/insurance/uc18-a2b-desktop.png)
 
 **Mobile**
 
-[![18-A2b — Cọc thiếu tiền hoặc sai nội dung — Mobile](../images/insurance/uc18-a2b-mobile.png)](../images/insurance/uc18-a2b-mobile.png)
+[![18-A2b — Underpaid deposit or mismatched transfer reference — Mobile](../images/insurance/uc18-a2b-mobile.png)](../images/insurance/uc18-a2b-mobile.png)
 
 
-#### 18-A2c — Cọc nhận sau khi hết chương trình
+#### 18-A2c — Deposit received after launch pilot ended
 
 
-**Source:** 18-A2. **Caption:** Cọc nhận sau khi hết chương trình.
+**Source:** 18-A2. **Caption:** Deposit received after launch pilot ended.
 
 [Open this scenario](prototype-insurance.html?case=18-A2c)
 
 **Desktop**
 
-[![18-A2c — Cọc nhận sau khi hết chương trình — Desktop](../images/insurance/uc18-a2c-desktop.png)](../images/insurance/uc18-a2c-desktop.png)
+[![18-A2c — Deposit received after launch pilot ended — Desktop](../images/insurance/uc18-a2c-desktop.png)](../images/insurance/uc18-a2c-desktop.png)
 
 **Mobile**
 
-[![18-A2c — Cọc nhận sau khi hết chương trình — Mobile](../images/insurance/uc18-a2c-mobile.png)](../images/insurance/uc18-a2c-mobile.png)
+[![18-A2c — Deposit received after launch pilot ended — Mobile](../images/insurance/uc18-a2c-mobile.png)](../images/insurance/uc18-a2c-mobile.png)
 
 
-#### 18-A3a — Không tạo được mã thanh toán
+#### 18-A3a — Unable to generate payment QR code
 
 
-**Source:** 18-A3. **Caption:** Không tạo được mã thanh toán.
+**Source:** 18-A3. **Caption:** Unable to generate payment QR code.
 
 [Open this scenario](prototype-insurance.html?case=18-A3a)
 
 **Desktop**
 
-[![18-A3a — Không tạo được mã thanh toán — Desktop](../images/insurance/uc18-a3a-desktop.png)](../images/insurance/uc18-a3a-desktop.png)
+[![18-A3a — Unable to generate payment QR code — Desktop](../images/insurance/uc18-a3a-desktop.png)](../images/insurance/uc18-a3a-desktop.png)
 
 **Mobile**
 
-[![18-A3a — Không tạo được mã thanh toán — Mobile](../images/insurance/uc18-a3a-mobile.png)](../images/insurance/uc18-a3a-mobile.png)
+[![18-A3a — Unable to generate payment QR code — Mobile](../images/insurance/uc18-a3a-mobile.png)](../images/insurance/uc18-a3a-mobile.png)
 
 
-#### 18-A3b — Mã QR hết hạn, hạn phí không đổi
+#### 18-A3b — QR code expired, fee deadline unchanged
 
 
-**Source:** 18-A3. **Caption:** Mã QR hết hạn, hạn phí không đổi.
+**Source:** 18-A3. **Caption:** QR code expired, fee deadline unchanged.
 
 [Open this scenario](prototype-insurance.html?case=18-A3b)
 
 **Desktop**
 
-[![18-A3b — Mã QR hết hạn, hạn phí không đổi — Desktop](../images/insurance/uc18-a3b-desktop.png)](../images/insurance/uc18-a3b-desktop.png)
+[![18-A3b — QR code expired, fee deadline unchanged — Desktop](../images/insurance/uc18-a3b-desktop.png)](../images/insurance/uc18-a3b-desktop.png)
 
 **Mobile**
 
-[![18-A3b — Mã QR hết hạn, hạn phí không đổi — Mobile](../images/insurance/uc18-a3b-mobile.png)](../images/insurance/uc18-a3b-mobile.png)
+[![18-A3b — QR code expired, fee deadline unchanged — Mobile](../images/insurance/uc18-a3b-mobile.png)](../images/insurance/uc18-a3b-mobile.png)
 
 
-#### 18-A3c — Thanh toán chưa xác định kết quả
+#### 18-A3c — Payment outcome uncertain
 
 
-**Source:** 18-A3. **Caption:** Thanh toán chưa xác định kết quả.
+**Source:** 18-A3. **Caption:** Payment outcome uncertain.
 
 [Open this scenario](prototype-insurance.html?case=18-A3c)
 
 **Desktop**
 
-[![18-A3c — Thanh toán chưa xác định kết quả — Desktop](../images/insurance/uc18-a3c-desktop.png)](../images/insurance/uc18-a3c-desktop.png)
+[![18-A3c — Payment outcome uncertain — Desktop](../images/insurance/uc18-a3c-desktop.png)](../images/insurance/uc18-a3c-desktop.png)
 
 **Mobile**
 
-[![18-A3c — Thanh toán chưa xác định kết quả — Mobile](../images/insurance/uc18-a3c-mobile.png)](../images/insurance/uc18-a3c-mobile.png)
+[![18-A3c — Payment outcome uncertain — Mobile](../images/insurance/uc18-a3c-mobile.png)](../images/insurance/uc18-a3c-mobile.png)
 
 
-#### 18-A4 — Quá 24 giờ không xác nhận: mất cọc
+#### 18-A4 — Past 24 hours without confirmation: deposit forfeited
 
 
-**Source:** 18-A4. **Caption:** Quá 24 giờ không xác nhận: mất cọc.
+**Source:** 18-A4. **Caption:** Past 24 hours without confirmation: deposit forfeited.
 
 [Open this scenario](prototype-insurance.html?case=18-A4)
 
 **Desktop**
 
-[![18-A4 — Quá 24 giờ không xác nhận: mất cọc — Desktop](../images/insurance/uc18-a4-desktop.png)](../images/insurance/uc18-a4-desktop.png)
+[![18-A4 — Past 24 hours without confirmation: deposit forfeited — Desktop](../images/insurance/uc18-a4-desktop.png)](../images/insurance/uc18-a4-desktop.png)
 
 **Mobile**
 
-[![18-A4 — Quá 24 giờ không xác nhận: mất cọc — Mobile](../images/insurance/uc18-a4-mobile.png)](../images/insurance/uc18-a4-mobile.png)
+[![18-A4 — Past 24 hours without confirmation: deposit forfeited — Mobile](../images/insurance/uc18-a4-mobile.png)](../images/insurance/uc18-a4-mobile.png)
 
 
-#### 18-A5a — Quá 15 phút, không có phí đúng hạn
+#### 18-A5a — Past 15 minutes, no timely fee payment
 
 
-**Source:** 18-A5. **Caption:** Quá 15 phút, không có phí đúng hạn.
+**Source:** 18-A5. **Caption:** Past 15 minutes, no timely fee payment.
 
 [Open this scenario](prototype-insurance.html?case=18-A5a)
 
 **Desktop**
 
-[![18-A5a — Quá 15 phút, không có phí đúng hạn — Desktop](../images/insurance/uc18-a5a-desktop.png)](../images/insurance/uc18-a5a-desktop.png)
+[![18-A5a — Past 15 minutes, no timely fee payment — Desktop](../images/insurance/uc18-a5a-desktop.png)](../images/insurance/uc18-a5a-desktop.png)
 
 **Mobile**
 
-[![18-A5a — Quá 15 phút, không có phí đúng hạn — Mobile](../images/insurance/uc18-a5a-mobile.png)](../images/insurance/uc18-a5a-mobile.png)
+[![18-A5a — Past 15 minutes, no timely fee payment — Mobile](../images/insurance/uc18-a5a-mobile.png)](../images/insurance/uc18-a5a-mobile.png)
 
 
-#### 18-A5b — Hết hạn nhưng ngân hàng chưa đối soát
+#### 18-A5b — Session expired while bank reconciliation is pending
 
 
-**Source:** 18-A5. **Caption:** Hết hạn nhưng ngân hàng chưa đối soát.
+**Source:** 18-A5. **Caption:** Session expired while bank reconciliation is pending.
 
 [Open this scenario](prototype-insurance.html?case=18-A5b)
 
 **Desktop**
 
-[![18-A5b — Hết hạn nhưng ngân hàng chưa đối soát — Desktop](../images/insurance/uc18-a5b-desktop.png)](../images/insurance/uc18-a5b-desktop.png)
+[![18-A5b — Session expired while bank reconciliation is pending — Desktop](../images/insurance/uc18-a5b-desktop.png)](../images/insurance/uc18-a5b-desktop.png)
 
 **Mobile**
 
-[![18-A5b — Hết hạn nhưng ngân hàng chưa đối soát — Mobile](../images/insurance/uc18-a5b-mobile.png)](../images/insurance/uc18-a5b-mobile.png)
+[![18-A5b — Session expired while bank reconciliation is pending — Mobile](../images/insurance/uc18-a5b-mobile.png)](../images/insurance/uc18-a5b-mobile.png)
 
 
-#### 18-A6 — Tiền thực sự vào trễ, chờ Admin
+#### 18-A6 — Transfer genuinely arrived late, awaiting Admin review
 
 
-**Source:** 18-A6. **Caption:** Tiền thực sự vào trễ, chờ Admin.
+**Source:** 18-A6. **Caption:** Transfer genuinely arrived late, awaiting Admin review.
 
 [Open this scenario](prototype-insurance.html?case=18-A6)
 
 **Desktop**
 
-[![18-A6 — Tiền thực sự vào trễ, chờ Admin — Desktop](../images/insurance/uc18-a6-desktop.png)](../images/insurance/uc18-a6-desktop.png)
+[![18-A6 — Transfer genuinely arrived late, awaiting Admin review — Desktop](../images/insurance/uc18-a6-desktop.png)](../images/insurance/uc18-a6-desktop.png)
 
 **Mobile**
 
-[![18-A6 — Tiền thực sự vào trễ, chờ Admin — Mobile](../images/insurance/uc18-a6-mobile.png)](../images/insurance/uc18-a6-mobile.png)
+[![18-A6 — Transfer genuinely arrived late, awaiting Admin review — Mobile](../images/insurance/uc18-a6-mobile.png)](../images/insurance/uc18-a6-mobile.png)
 
 
-#### 18-A7a — Gia sư không tiếp tục: bắt buộc lý do
+#### 18-A7a — Tutor declines continuation: mandatory reason required
 
 
-**Source:** 18-A7. **Caption:** Gia sư không tiếp tục: bắt buộc lý do.
+**Source:** 18-A7. **Caption:** Tutor declines continuation: mandatory reason required.
 
 [Open this scenario](prototype-insurance.html?case=18-A7a)
 
 **Desktop**
 
-[![18-A7a — Gia sư không tiếp tục: bắt buộc lý do — Desktop](../images/insurance/uc18-a7a-desktop.png)](../images/insurance/uc18-a7a-desktop.png)
+[![18-A7a — Tutor declines continuation: mandatory reason required — Desktop](../images/insurance/uc18-a7a-desktop.png)](../images/insurance/uc18-a7a-desktop.png)
 
 **Mobile**
 
-[![18-A7a — Gia sư không tiếp tục: bắt buộc lý do — Mobile](../images/insurance/uc18-a7a-mobile.png)](../images/insurance/uc18-a7a-mobile.png)
+[![18-A7a — Tutor declines continuation: mandatory reason required — Mobile](../images/insurance/uc18-a7a-mobile.png)](../images/insurance/uc18-a7a-mobile.png)
 
 
-#### 18-A7b — Đã báo hủy với lý do, chờ Admin xem xét
+#### 18-A7b — Cancellation submitted with reason, awaiting Admin review
 
 
-**Source:** 18-A7. **Caption:** Đã báo hủy với lý do, chờ Admin xem xét.
+**Source:** 18-A7. **Caption:** Cancellation submitted with reason, awaiting Admin review.
 
 [Open this scenario](prototype-insurance.html?case=18-A7b)
 
 **Desktop**
 
-[![18-A7b — Đã báo hủy với lý do, chờ Admin xem xét — Desktop](../images/insurance/uc18-a7b-desktop.png)](../images/insurance/uc18-a7b-desktop.png)
+[![18-A7b — Cancellation submitted with reason, awaiting Admin review — Desktop](../images/insurance/uc18-a7b-desktop.png)](../images/insurance/uc18-a7b-desktop.png)
 
 **Mobile**
 
-[![18-A7b — Đã báo hủy với lý do, chờ Admin xem xét — Mobile](../images/insurance/uc18-a7b-mobile.png)](../images/insurance/uc18-a7b-mobile.png)
+[![18-A7b — Cancellation submitted with reason, awaiting Admin review — Mobile](../images/insurance/uc18-a7b-mobile.png)](../images/insurance/uc18-a7b-mobile.png)
 
 
-#### 18-A8a — Hoàn cọc do phía người học: cần minh chứng
+#### 18-A8a — Deposit refund due to Learner fault: evidence required
 
 
-**Source:** 18-A8. **Caption:** Hoàn cọc do phía người học: cần minh chứng.
+**Source:** 18-A8. **Caption:** Deposit refund due to Learner fault: evidence required.
 
 [Open this scenario](prototype-insurance.html?case=18-A8a)
 
 **Desktop**
 
-[![18-A8a — Hoàn cọc do phía người học: cần minh chứng — Desktop](../images/insurance/uc18-a8a-desktop.png)](../images/insurance/uc18-a8a-desktop.png)
+[![18-A8a — Deposit refund due to Learner fault: evidence required — Desktop](../images/insurance/uc18-a8a-desktop.png)](../images/insurance/uc18-a8a-desktop.png)
 
 **Mobile**
 
-[![18-A8a — Hoàn cọc do phía người học: cần minh chứng — Mobile](../images/insurance/uc18-a8a-mobile.png)](../images/insurance/uc18-a8a-mobile.png)
+[![18-A8a — Deposit refund due to Learner fault: evidence required — Mobile](../images/insurance/uc18-a8a-mobile.png)](../images/insurance/uc18-a8a-mobile.png)
 
 
-#### 18-A8b — Chờ xác minh lỗi phía người học, giữ cọc
+#### 18-A8b — Awaiting Learner-fault verification, deposit held
 
 
-**Source:** 18-A8. **Caption:** Chờ xác minh lỗi phía người học, giữ cọc.
+**Source:** 18-A8. **Caption:** Awaiting Learner-fault verification, deposit held.
 
 [Open this scenario](prototype-insurance.html?case=18-A8b)
 
 **Desktop**
 
-[![18-A8b — Chờ xác minh lỗi phía người học, giữ cọc — Desktop](../images/insurance/uc18-a8b-desktop.png)](../images/insurance/uc18-a8b-desktop.png)
+[![18-A8b — Awaiting Learner-fault verification, deposit held — Desktop](../images/insurance/uc18-a8b-desktop.png)](../images/insurance/uc18-a8b-desktop.png)
 
 **Mobile**
 
-[![18-A8b — Chờ xác minh lỗi phía người học, giữ cọc — Mobile](../images/insurance/uc18-a8b-mobile.png)](../images/insurance/uc18-a8b-mobile.png)
+[![18-A8b — Awaiting Learner-fault verification, deposit held — Mobile](../images/insurance/uc18-a8b-mobile.png)](../images/insurance/uc18-a8b-mobile.png)
 
 
-#### 18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện
+#### 18-A8c — Deposit still refundable if eligible even without 35% fee
 
 
-**Source:** 18-A8. **Caption:** Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện.
+**Source:** 18-A8. **Caption:** Deposit still refundable if eligible even without 35% fee.
 
 [Open this scenario](prototype-insurance.html?case=18-A8c)
 
 **Desktop**
 
-[![18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện — Desktop](../images/insurance/uc18-a8c-desktop.png)](../images/insurance/uc18-a8c-desktop.png)
+[![18-A8c — Deposit still refundable if eligible even without 35% fee — Desktop](../images/insurance/uc18-a8c-desktop.png)](../images/insurance/uc18-a8c-desktop.png)
 
 **Mobile**
 
-[![18-A8c — Chưa đóng 35% vẫn được hoàn cọc nếu đủ điều kiện — Mobile](../images/insurance/uc18-a8c-mobile.png)](../images/insurance/uc18-a8c-mobile.png)
+[![18-A8c — Deposit still refundable if eligible even without 35% fee — Mobile](../images/insurance/uc18-a8c-mobile.png)](../images/insurance/uc18-a8c-mobile.png)
 
 
-#### 18-A9a — Người học vắng mặt, không tính đã dạy
+#### 18-A9a — Learner absent, not counted as a taught session
 
 
-**Source:** 18-A9. **Caption:** Người học vắng mặt, không tính đã dạy.
+**Source:** 18-A9. **Caption:** Learner absent, not counted as a taught session.
 
 [Open this scenario](prototype-insurance.html?case=18-A9a)
 
 **Desktop**
 
-[![18-A9a — Người học vắng mặt, không tính đã dạy — Desktop](../images/insurance/uc18-a9a-desktop.png)](../images/insurance/uc18-a9a-desktop.png)
+[![18-A9a — Learner absent, not counted as a taught session — Desktop](../images/insurance/uc18-a9a-desktop.png)](../images/insurance/uc18-a9a-desktop.png)
 
 **Mobile**
 
-[![18-A9a — Người học vắng mặt, không tính đã dạy — Mobile](../images/insurance/uc18-a9a-mobile.png)](../images/insurance/uc18-a9a-mobile.png)
+[![18-A9a — Learner absent, not counted as a taught session — Mobile](../images/insurance/uc18-a9a-mobile.png)](../images/insurance/uc18-a9a-mobile.png)
 
 
-#### 18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc
+#### 18-A9b — Tutor cancels or misses trial, deposit forfeited
 
 
-**Source:** 18-A9. **Caption:** Gia sư hủy hoặc vắng mặt, mất cọc.
+**Source:** 18-A9. **Caption:** Tutor cancels or misses trial, deposit forfeited.
 
 [Open this scenario](prototype-insurance.html?case=18-A9b)
 
 **Desktop**
 
-[![18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc — Desktop](../images/insurance/uc18-a9b-desktop.png)](../images/insurance/uc18-a9b-desktop.png)
+[![18-A9b — Tutor cancels or misses trial, deposit forfeited — Desktop](../images/insurance/uc18-a9b-desktop.png)](../images/insurance/uc18-a9b-desktop.png)
 
 **Mobile**
 
-[![18-A9b — Gia sư hủy hoặc vắng mặt, mất cọc — Mobile](../images/insurance/uc18-a9b-mobile.png)](../images/insurance/uc18-a9b-mobile.png)
+[![18-A9b — Tutor cancels or misses trial, deposit forfeited — Mobile](../images/insurance/uc18-a9b-mobile.png)](../images/insurance/uc18-a9b-mobile.png)
 
 
-#### 18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc
+#### 18-A10a — Underpaid fee, not yet eligible for deposit return
 
 
-**Source:** 18-A10. **Caption:** Phí thiếu tiền, chưa đủ điều kiện hoàn cọc.
+**Source:** 18-A10. **Caption:** Underpaid fee, not yet eligible for deposit return.
 
 [Open this scenario](prototype-insurance.html?case=18-A10a)
 
 **Desktop**
 
-[![18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc — Desktop](../images/insurance/uc18-a10a-desktop.png)](../images/insurance/uc18-a10a-desktop.png)
+[![18-A10a — Underpaid fee, not yet eligible for deposit return — Desktop](../images/insurance/uc18-a10a-desktop.png)](../images/insurance/uc18-a10a-desktop.png)
 
 **Mobile**
 
-[![18-A10a — Phí thiếu tiền, chưa đủ điều kiện hoàn cọc — Mobile](../images/insurance/uc18-a10a-mobile.png)](../images/insurance/uc18-a10a-mobile.png)
+[![18-A10a — Underpaid fee, not yet eligible for deposit return — Mobile](../images/insurance/uc18-a10a-mobile.png)](../images/insurance/uc18-a10a-mobile.png)
 
 
-#### 18-A10b — Chuyển thừa, phần thừa xử lý riêng
+#### 18-A10b — Overpayment transferred, excess handled separately
 
 
-**Source:** 18-A10. **Caption:** Chuyển thừa, phần thừa xử lý riêng.
+**Source:** 18-A10. **Caption:** Overpayment transferred, excess handled separately.
 
 [Open this scenario](prototype-insurance.html?case=18-A10b)
 
 **Desktop**
 
-[![18-A10b — Chuyển thừa, phần thừa xử lý riêng — Desktop](../images/insurance/uc18-a10b-desktop.png)](../images/insurance/uc18-a10b-desktop.png)
+[![18-A10b — Overpayment transferred, excess handled separately — Desktop](../images/insurance/uc18-a10b-desktop.png)](../images/insurance/uc18-a10b-desktop.png)
 
 **Mobile**
 
-[![18-A10b — Chuyển thừa, phần thừa xử lý riêng — Mobile](../images/insurance/uc18-a10b-mobile.png)](../images/insurance/uc18-a10b-mobile.png)
+[![18-A10b — Overpayment transferred, excess handled separately — Mobile](../images/insurance/uc18-a10b-mobile.png)](../images/insurance/uc18-a10b-mobile.png)
 
 
-#### 18-A10c — Chuyển sai nội dung, chờ đối soát
+#### 18-A10c — Wrong transfer reference, awaiting reconciliation
 
 
-**Source:** 18-A10. **Caption:** Chuyển sai nội dung, chờ đối soát.
+**Source:** 18-A10. **Caption:** Wrong transfer reference, awaiting reconciliation.
 
 [Open this scenario](prototype-insurance.html?case=18-A10c)
 
 **Desktop**
 
-[![18-A10c — Chuyển sai nội dung, chờ đối soát — Desktop](../images/insurance/uc18-a10c-desktop.png)](../images/insurance/uc18-a10c-desktop.png)
+[![18-A10c — Wrong transfer reference, awaiting reconciliation — Desktop](../images/insurance/uc18-a10c-desktop.png)](../images/insurance/uc18-a10c-desktop.png)
 
 **Mobile**
 
-[![18-A10c — Chuyển sai nội dung, chờ đối soát — Mobile](../images/insurance/uc18-a10c-mobile.png)](../images/insurance/uc18-a10c-mobile.png)
+[![18-A10c — Wrong transfer reference, awaiting reconciliation — Mobile](../images/insurance/uc18-a10c-mobile.png)](../images/insurance/uc18-a10c-mobile.png)
 
 
-#### 18-A10d — Kết quả trùng không tạo hoàn cọc lần hai
+#### 18-A10d — Duplicate verification does not create a second deposit return
 
 
-**Source:** 18-A10. **Caption:** Kết quả trùng không tạo hoàn cọc lần hai.
+**Source:** 18-A10. **Caption:** Duplicate verification does not create a second deposit return.
 
 [Open this scenario](prototype-insurance.html?case=18-A10d)
 
 **Desktop**
 
-[![18-A10d — Kết quả trùng không tạo hoàn cọc lần hai — Desktop](../images/insurance/uc18-a10d-desktop.png)](../images/insurance/uc18-a10d-desktop.png)
+[![18-A10d — Duplicate verification does not create a second deposit return — Desktop](../images/insurance/uc18-a10d-desktop.png)](../images/insurance/uc18-a10d-desktop.png)
 
 **Mobile**
 
-[![18-A10d — Kết quả trùng không tạo hoàn cọc lần hai — Mobile](../images/insurance/uc18-a10d-mobile.png)](../images/insurance/uc18-a10d-mobile.png)
+[![18-A10d — Duplicate verification does not create a second deposit return — Mobile](../images/insurance/uc18-a10d-mobile.png)](../images/insurance/uc18-a10d-mobile.png)
 
 
-#### 18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn
+#### 18-A11a — Deposit return failed, not marked as completed
 
 
-**Source:** 18-A11. **Caption:** Hoàn cọc thất bại, chưa đánh dấu đã hoàn.
+**Source:** 18-A11. **Caption:** Deposit return failed, not marked as completed.
 
 [Open this scenario](prototype-insurance.html?case=18-A11a)
 
 **Desktop**
 
-[![18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn — Desktop](../images/insurance/uc18-a11a-desktop.png)](../images/insurance/uc18-a11a-desktop.png)
+[![18-A11a — Deposit return failed, not marked as completed — Desktop](../images/insurance/uc18-a11a-desktop.png)](../images/insurance/uc18-a11a-desktop.png)
 
 **Mobile**
 
-[![18-A11a — Hoàn cọc thất bại, chưa đánh dấu đã hoàn — Mobile](../images/insurance/uc18-a11a-mobile.png)](../images/insurance/uc18-a11a-mobile.png)
+[![18-A11a — Deposit return failed, not marked as completed — Mobile](../images/insurance/uc18-a11a-mobile.png)](../images/insurance/uc18-a11a-mobile.png)
 
 
-#### 18-A11b — Chưa rõ kết quả hoàn cọc
+#### 18-A11b — Deposit return outcome uncertain
 
 
-**Source:** 18-A11. **Caption:** Chưa rõ kết quả hoàn cọc.
+**Source:** 18-A11. **Caption:** Deposit return outcome uncertain.
 
 [Open this scenario](prototype-insurance.html?case=18-A11b)
 
 **Desktop**
 
-[![18-A11b — Chưa rõ kết quả hoàn cọc — Desktop](../images/insurance/uc18-a11b-desktop.png)](../images/insurance/uc18-a11b-desktop.png)
+[![18-A11b — Deposit return outcome uncertain — Desktop](../images/insurance/uc18-a11b-desktop.png)](../images/insurance/uc18-a11b-desktop.png)
 
 **Mobile**
 
-[![18-A11b — Chưa rõ kết quả hoàn cọc — Mobile](../images/insurance/uc18-a11b-mobile.png)](../images/insurance/uc18-a11b-mobile.png)
+[![18-A11b — Deposit return outcome uncertain — Mobile](../images/insurance/uc18-a11b-mobile.png)](../images/insurance/uc18-a11b-mobile.png)
 
 
-#### 18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý
+#### 18-A11c — Deposit return overdue, escalated to Admin
 
 
-**Source:** 18-A11. **Caption:** Hoàn cọc quá hạn, chuyển Admin xử lý.
+**Source:** 18-A11. **Caption:** Deposit return overdue, escalated to Admin.
 
 [Open this scenario](prototype-insurance.html?case=18-A11c)
 
 **Desktop**
 
-[![18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý — Desktop](../images/insurance/uc18-a11c-desktop.png)](../images/insurance/uc18-a11c-desktop.png)
+[![18-A11c — Deposit return overdue, escalated to Admin — Desktop](../images/insurance/uc18-a11c-desktop.png)](../images/insurance/uc18-a11c-desktop.png)
 
 **Mobile**
 
-[![18-A11c — Hoàn cọc quá hạn, chuyển Admin xử lý — Mobile](../images/insurance/uc18-a11c-mobile.png)](../images/insurance/uc18-a11c-mobile.png)
+[![18-A11c — Deposit return overdue, escalated to Admin — Mobile](../images/insurance/uc18-a11c-mobile.png)](../images/insurance/uc18-a11c-mobile.png)
 
 
-#### 18-A12a — Báo giá thiếu hoặc đã thay đổi
+#### 18-A12a — Fee quote missing or changed
 
 
-**Source:** 18-A12. **Caption:** Báo giá thiếu hoặc đã thay đổi.
+**Source:** 18-A12. **Caption:** Fee quote missing or changed.
 
 [Open this scenario](prototype-insurance.html?case=18-A12a)
 
 **Desktop**
 
-[![18-A12a — Báo giá thiếu hoặc đã thay đổi — Desktop](../images/insurance/uc18-a12a-desktop.png)](../images/insurance/uc18-a12a-desktop.png)
+[![18-A12a — Fee quote missing or changed — Desktop](../images/insurance/uc18-a12a-desktop.png)](../images/insurance/uc18-a12a-desktop.png)
 
 **Mobile**
 
-[![18-A12a — Báo giá thiếu hoặc đã thay đổi — Mobile](../images/insurance/uc18-a12a-mobile.png)](../images/insurance/uc18-a12a-mobile.png)
+[![18-A12a — Fee quote missing or changed — Mobile](../images/insurance/uc18-a12a-mobile.png)](../images/insurance/uc18-a12a-mobile.png)
 
 
-#### 18-A12b — Không đủ quyền mở tham chiếu thanh toán
+#### 18-A12b — Insufficient permission to open payment reference
 
 
-**Source:** 18-A12. **Caption:** Không đủ quyền mở tham chiếu thanh toán.
+**Source:** 18-A12. **Caption:** Insufficient permission to open payment reference.
 
 [Open this scenario](prototype-insurance.html?case=18-A12b)
 
 **Desktop**
 
-[![18-A12b — Không đủ quyền mở tham chiếu thanh toán — Desktop](../images/insurance/uc18-a12b-desktop.png)](../images/insurance/uc18-a12b-desktop.png)
+[![18-A12b — Insufficient permission to open payment reference — Desktop](../images/insurance/uc18-a12b-desktop.png)](../images/insurance/uc18-a12b-desktop.png)
 
 **Mobile**
 
-[![18-A12b — Không đủ quyền mở tham chiếu thanh toán — Mobile](../images/insurance/uc18-a12b-mobile.png)](../images/insurance/uc18-a12b-mobile.png)
+[![18-A12b — Insufficient permission to open payment reference — Mobile](../images/insurance/uc18-a12b-mobile.png)](../images/insurance/uc18-a12b-mobile.png)
 
 
-#### 18-A13 — Thông báo thanh toán chưa gửi được
+#### 18-A13 — Payment notification could not be sent
 
 
-**Source:** 18-A13. **Caption:** Thông báo thanh toán chưa gửi được.
+**Source:** 18-A13. **Caption:** Payment notification could not be sent.
 
 [Open this scenario](prototype-insurance.html?case=18-A13)
 
 **Desktop**
 
-[![18-A13 — Thông báo thanh toán chưa gửi được — Desktop](../images/insurance/uc18-a13-desktop.png)](../images/insurance/uc18-a13-desktop.png)
+[![18-A13 — Payment notification could not be sent — Desktop](../images/insurance/uc18-a13-desktop.png)](../images/insurance/uc18-a13-desktop.png)
 
 **Mobile**
 
-[![18-A13 — Thông báo thanh toán chưa gửi được — Mobile](../images/insurance/uc18-a13-mobile.png)](../images/insurance/uc18-a13-mobile.png)
+[![18-A13 — Payment notification could not be sent — Mobile](../images/insurance/uc18-a13-mobile.png)](../images/insurance/uc18-a13-mobile.png)
 
 
 ### UC-19 — insurance and refund eligibility
 
-#### 19-B1 — Phạm vi bảo hiểm và ước tính
+#### 19-B1 — Insurance coverage scope and refund estimate
 
 
-**Source:** UC-19 basic 1–3. **Caption:** Phạm vi bảo hiểm và ước tính.
+**Source:** UC-19 basic 1–3. **Caption:** Insurance coverage scope and refund estimate.
 
 [Open this scenario](prototype-insurance.html?case=19-B1)
 
 **Desktop**
 
-[![19-B1 — Phạm vi bảo hiểm và ước tính — Desktop](../images/insurance/uc19-b1-desktop.png)](../images/insurance/uc19-b1-desktop.png)
+[![19-B1 — Insurance coverage scope and refund estimate — Desktop](../images/insurance/uc19-b1-desktop.png)](../images/insurance/uc19-b1-desktop.png)
 
 **Mobile**
 
-[![19-B1 — Phạm vi bảo hiểm và ước tính — Mobile](../images/insurance/uc19-b1-mobile.png)](../images/insurance/uc19-b1-mobile.png)
+[![19-B1 — Insurance coverage scope and refund estimate — Mobile](../images/insurance/uc19-b1-mobile.png)](../images/insurance/uc19-b1-mobile.png)
 
 
-#### 19-B2 — Kiểm tra yêu cầu hoàn phí
+#### 19-B2 — Review refund request
 
 
-**Source:** UC-19 basic 4. **Caption:** Kiểm tra yêu cầu hoàn phí.
+**Source:** UC-19 basic 4. **Caption:** Review refund request.
 
 [Open this scenario](prototype-insurance.html?case=19-B2)
 
 **Desktop**
 
-[![19-B2 — Kiểm tra yêu cầu hoàn phí — Desktop](../images/insurance/uc19-b2-desktop.png)](../images/insurance/uc19-b2-desktop.png)
+[![19-B2 — Review refund request — Desktop](../images/insurance/uc19-b2-desktop.png)](../images/insurance/uc19-b2-desktop.png)
 
 **Mobile**
 
-[![19-B2 — Kiểm tra yêu cầu hoàn phí — Mobile](../images/insurance/uc19-b2-mobile.png)](../images/insurance/uc19-b2-mobile.png)
+[![19-B2 — Review refund request — Mobile](../images/insurance/uc19-b2-mobile.png)](../images/insurance/uc19-b2-mobile.png)
 
 
-#### 19-B3 — Đã gửi một yêu cầu bảo hiểm
+#### 19-B3 — Insurance refund request submitted
 
 
-**Source:** UC-19 basic 4. **Caption:** Đã gửi một yêu cầu bảo hiểm.
+**Source:** UC-19 basic 4. **Caption:** Insurance refund request submitted.
 
 [Open this scenario](prototype-insurance.html?case=19-B3)
 
 **Desktop**
 
-[![19-B3 — Đã gửi một yêu cầu bảo hiểm — Desktop](../images/insurance/uc19-b3-desktop.png)](../images/insurance/uc19-b3-desktop.png)
+[![19-B3 — Insurance refund request submitted — Desktop](../images/insurance/uc19-b3-desktop.png)](../images/insurance/uc19-b3-desktop.png)
 
 **Mobile**
 
-[![19-B3 — Đã gửi một yêu cầu bảo hiểm — Mobile](../images/insurance/uc19-b3-mobile.png)](../images/insurance/uc19-b3-mobile.png)
+[![19-B3 — Insurance refund request submitted — Mobile](../images/insurance/uc19-b3-mobile.png)](../images/insurance/uc19-b3-mobile.png)
 
 
-#### 19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí
+#### 19-A1 — Class cancelled before first lesson, full fee refund estimate
 
 
-**Source:** 19-A1. **Caption:** Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí.
+**Source:** 19-A1. **Caption:** Class cancelled before first lesson, full fee refund estimate.
 
 [Open this scenario](prototype-insurance.html?case=19-A1)
 
 **Desktop**
 
-[![19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí — Desktop](../images/insurance/uc19-a1-desktop.png)](../images/insurance/uc19-a1-desktop.png)
+[![19-A1 — Class cancelled before first lesson, full fee refund estimate — Desktop](../images/insurance/uc19-a1-desktop.png)](../images/insurance/uc19-a1-desktop.png)
 
 **Mobile**
 
-[![19-A1 — Lớp hủy trước buổi đầu, ước tính hoàn toàn bộ phí — Mobile](../images/insurance/uc19-a1-mobile.png)](../images/insurance/uc19-a1-mobile.png)
+[![19-A1 — Class cancelled before first lesson, full fee refund estimate — Mobile](../images/insurance/uc19-a1-mobile.png)](../images/insurance/uc19-a1-mobile.png)
 
 
-#### 19-A2a — Ngày ngừng ngoài bảo hiểm
+#### 19-A2a — Stop date outside insurance coverage window
 
 
-**Source:** 19-A2. **Caption:** Ngày ngừng ngoài bảo hiểm.
+**Source:** 19-A2. **Caption:** Stop date outside insurance coverage window.
 
 [Open this scenario](prototype-insurance.html?case=19-A2a)
 
 **Desktop**
 
-[![19-A2a — Ngày ngừng ngoài bảo hiểm — Desktop](../images/insurance/uc19-a2a-desktop.png)](../images/insurance/uc19-a2a-desktop.png)
+[![19-A2a — Stop date outside insurance coverage window — Desktop](../images/insurance/uc19-a2a-desktop.png)](../images/insurance/uc19-a2a-desktop.png)
 
 **Mobile**
 
-[![19-A2a — Ngày ngừng ngoài bảo hiểm — Mobile](../images/insurance/uc19-a2a-mobile.png)](../images/insurance/uc19-a2a-mobile.png)
+[![19-A2a — Stop date outside insurance coverage window — Mobile](../images/insurance/uc19-a2a-mobile.png)](../images/insurance/uc19-a2a-mobile.png)
 
 
-#### 19-A2b — Gửi yêu cầu sau khi hết bảo hiểm
+#### 19-A2b — Claim submitted after insurance period expired
 
 
-**Source:** 19-A2. **Caption:** Gửi yêu cầu sau khi hết bảo hiểm.
+**Source:** 19-A2. **Caption:** Claim submitted after insurance period expired.
 
 [Open this scenario](prototype-insurance.html?case=19-A2b)
 
 **Desktop**
 
-[![19-A2b — Gửi yêu cầu sau khi hết bảo hiểm — Desktop](../images/insurance/uc19-a2b-desktop.png)](../images/insurance/uc19-a2b-desktop.png)
+[![19-A2b — Claim submitted after insurance period expired — Desktop](../images/insurance/uc19-a2b-desktop.png)](../images/insurance/uc19-a2b-desktop.png)
 
 **Mobile**
 
-[![19-A2b — Gửi yêu cầu sau khi hết bảo hiểm — Mobile](../images/insurance/uc19-a2b-mobile.png)](../images/insurance/uc19-a2b-mobile.png)
+[![19-A2b — Claim submitted after insurance period expired — Mobile](../images/insurance/uc19-a2b-mobile.png)](../images/insurance/uc19-a2b-mobile.png)
 
 
-#### 19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm
+#### 19-A3a — Deposit only, no brokerage fee paid for insurance refund
 
 
-**Source:** 19-A3. **Caption:** Chỉ có cọc, chưa có phí để hoàn bảo hiểm.
+**Source:** 19-A3. **Caption:** Deposit only, no brokerage fee paid for insurance refund.
 
 [Open this scenario](prototype-insurance.html?case=19-A3a)
 
 **Desktop**
 
-[![19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm — Desktop](../images/insurance/uc19-a3a-desktop.png)](../images/insurance/uc19-a3a-desktop.png)
+[![19-A3a — Deposit only, no brokerage fee paid for insurance refund — Desktop](../images/insurance/uc19-a3a-desktop.png)](../images/insurance/uc19-a3a-desktop.png)
 
 **Mobile**
 
-[![19-A3a — Chỉ có cọc, chưa có phí để hoàn bảo hiểm — Mobile](../images/insurance/uc19-a3a-mobile.png)](../images/insurance/uc19-a3a-mobile.png)
+[![19-A3a — Deposit only, no brokerage fee paid for insurance refund — Mobile](../images/insurance/uc19-a3a-mobile.png)](../images/insurance/uc19-a3a-mobile.png)
 
 
-#### 19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí
+#### 19-A3b — Unable to verify first lesson date or paid fee
 
 
-**Source:** 19-A3. **Caption:** Chưa xác minh được ngày đầu hoặc khoản phí.
+**Source:** 19-A3. **Caption:** Unable to verify first lesson date or paid fee.
 
 [Open this scenario](prototype-insurance.html?case=19-A3b)
 
 **Desktop**
 
-[![19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí — Desktop](../images/insurance/uc19-a3b-desktop.png)](../images/insurance/uc19-a3b-desktop.png)
+[![19-A3b — Unable to verify first lesson date or paid fee — Desktop](../images/insurance/uc19-a3b-desktop.png)](../images/insurance/uc19-a3b-desktop.png)
 
 **Mobile**
 
-[![19-A3b — Chưa xác minh được ngày đầu hoặc khoản phí — Mobile](../images/insurance/uc19-a3b-mobile.png)](../images/insurance/uc19-a3b-mobile.png)
+[![19-A3b — Unable to verify first lesson date or paid fee — Mobile](../images/insurance/uc19-a3b-mobile.png)](../images/insurance/uc19-a3b-mobile.png)
 
 
-#### 19-A4 — Đã có yêu cầu: mở lại, không tạo trùng
+#### 19-A4 — Existing claim found: reopen instead of creating duplicate
 
 
-**Source:** 19-A4. **Caption:** Đã có yêu cầu: mở lại, không tạo trùng.
+**Source:** 19-A4. **Caption:** Existing claim found: reopen instead of creating duplicate.
 
 [Open this scenario](prototype-insurance.html?case=19-A4)
 
 **Desktop**
 
-[![19-A4 — Đã có yêu cầu: mở lại, không tạo trùng — Desktop](../images/insurance/uc19-a4-desktop.png)](../images/insurance/uc19-a4-desktop.png)
+[![19-A4 — Existing claim found: reopen instead of creating duplicate — Desktop](../images/insurance/uc19-a4-desktop.png)](../images/insurance/uc19-a4-desktop.png)
 
 **Mobile**
 
-[![19-A4 — Đã có yêu cầu: mở lại, không tạo trùng — Mobile](../images/insurance/uc19-a4-mobile.png)](../images/insurance/uc19-a4-mobile.png)
+[![19-A4 — Existing claim found: reopen instead of creating duplicate — Mobile](../images/insurance/uc19-a4-mobile.png)](../images/insurance/uc19-a4-mobile.png)
 
 
-#### 19-A5 — Người học dừng sau buổi đầu có tính phí
+#### 19-A5 — Learner stops after first paid session
 
 
-**Source:** 19-A5. **Caption:** Người học dừng sau buổi đầu có tính phí.
+**Source:** 19-A5. **Caption:** Learner stops after first paid session.
 
 [Open this scenario](prototype-insurance.html?case=19-A5)
 
 **Desktop**
 
-[![19-A5 — Người học dừng sau buổi đầu có tính phí — Desktop](../images/insurance/uc19-a5-desktop.png)](../images/insurance/uc19-a5-desktop.png)
+[![19-A5 — Learner stops after first paid session — Desktop](../images/insurance/uc19-a5-desktop.png)](../images/insurance/uc19-a5-desktop.png)
 
 **Mobile**
 
-[![19-A5 — Người học dừng sau buổi đầu có tính phí — Mobile](../images/insurance/uc19-a5-mobile.png)](../images/insurance/uc19-a5-mobile.png)
+[![19-A5 — Learner stops after first paid session — Mobile](../images/insurance/uc19-a5-mobile.png)](../images/insurance/uc19-a5-mobile.png)
 
 
-#### 19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng
+#### 19-A6a — Deposit return and insurance refund are separate amounts
 
 
-**Source:** 19-A6. **Caption:** Hoàn cọc và hoàn bảo hiểm là hai khoản riêng.
+**Source:** 19-A6. **Caption:** Deposit return and insurance refund are separate amounts.
 
 [Open this scenario](prototype-insurance.html?case=19-A6a)
 
 **Desktop**
 
-[![19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng — Desktop](../images/insurance/uc19-a6a-desktop.png)](../images/insurance/uc19-a6a-desktop.png)
+[![19-A6a — Deposit return and insurance refund are separate amounts — Desktop](../images/insurance/uc19-a6a-desktop.png)](../images/insurance/uc19-a6a-desktop.png)
 
 **Mobile**
 
-[![19-A6a — Hoàn cọc và hoàn bảo hiểm là hai khoản riêng — Mobile](../images/insurance/uc19-a6a-mobile.png)](../images/insurance/uc19-a6a-mobile.png)
+[![19-A6a — Deposit return and insurance refund are separate amounts — Mobile](../images/insurance/uc19-a6a-mobile.png)](../images/insurance/uc19-a6a-mobile.png)
 
 
-#### 19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa
+#### 19-A6b — Already-returned deposit is not refunded again
 
 
-**Source:** 19-A6. **Caption:** Cọc đã hoàn không được cộng hoàn lần nữa.
+**Source:** 19-A6. **Caption:** Already-returned deposit is not refunded again.
 
 [Open this scenario](prototype-insurance.html?case=19-A6b)
 
 **Desktop**
 
-[![19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa — Desktop](../images/insurance/uc19-a6b-desktop.png)](../images/insurance/uc19-a6b-desktop.png)
+[![19-A6b — Already-returned deposit is not refunded again — Desktop](../images/insurance/uc19-a6b-desktop.png)](../images/insurance/uc19-a6b-desktop.png)
 
 **Mobile**
 
-[![19-A6b — Cọc đã hoàn không được cộng hoàn lần nữa — Mobile](../images/insurance/uc19-a6b-mobile.png)](../images/insurance/uc19-a6b-mobile.png)
+[![19-A6b — Already-returned deposit is not refunded again — Mobile](../images/insurance/uc19-a6b-mobile.png)](../images/insurance/uc19-a6b-mobile.png)
 
 
 ### UC-21 — support and claim submission
 
-#### 21-B1 — Chọn loại yêu cầu và nhập nội dung
+#### 21-B1 — Select request type and enter details
 
 
-**Source:** UC-21 basic 1–2. **Caption:** Chọn loại yêu cầu và nhập nội dung.
+**Source:** UC-21 basic 1–2. **Caption:** Select request type and enter details.
 
 [Open this scenario](prototype-insurance.html?case=21-B1)
 
 **Desktop**
 
-[![21-B1 — Chọn loại yêu cầu và nhập nội dung — Desktop](../images/insurance/uc21-b1-desktop.png)](../images/insurance/uc21-b1-desktop.png)
+[![21-B1 — Select request type and enter details — Desktop](../images/insurance/uc21-b1-desktop.png)](../images/insurance/uc21-b1-desktop.png)
 
 **Mobile**
 
-[![21-B1 — Chọn loại yêu cầu và nhập nội dung — Mobile](../images/insurance/uc21-b1-mobile.png)](../images/insurance/uc21-b1-mobile.png)
+[![21-B1 — Select request type and enter details — Mobile](../images/insurance/uc21-b1-mobile.png)](../images/insurance/uc21-b1-mobile.png)
 
 
-#### 21-B2 — Kiểm tra thông tin và tệp trước khi gửi
+#### 21-B2 — Review details and attachments before submitting
 
 
-**Source:** UC-21 basic 3. **Caption:** Kiểm tra thông tin và tệp trước khi gửi.
+**Source:** UC-21 basic 3. **Caption:** Review details and attachments before submitting.
 
 [Open this scenario](prototype-insurance.html?case=21-B2)
 
 **Desktop**
 
-[![21-B2 — Kiểm tra thông tin và tệp trước khi gửi — Desktop](../images/insurance/uc21-b2-desktop.png)](../images/insurance/uc21-b2-desktop.png)
+[![21-B2 — Review details and attachments before submitting — Desktop](../images/insurance/uc21-b2-desktop.png)](../images/insurance/uc21-b2-desktop.png)
 
 **Mobile**
 
-[![21-B2 — Kiểm tra thông tin và tệp trước khi gửi — Mobile](../images/insurance/uc21-b2-mobile.png)](../images/insurance/uc21-b2-mobile.png)
+[![21-B2 — Review details and attachments before submitting — Mobile](../images/insurance/uc21-b2-mobile.png)](../images/insurance/uc21-b2-mobile.png)
 
 
-#### 21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo
+#### 21-B3 — Saved request and next reviewer details
 
 
-**Source:** UC-21 basic 4. **Caption:** Yêu cầu đã lưu và người xử lý tiếp theo.
+**Source:** UC-21 basic 4. **Caption:** Saved request and next reviewer details.
 
 [Open this scenario](prototype-insurance.html?case=21-B3)
 
 **Desktop**
 
-[![21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo — Desktop](../images/insurance/uc21-b3-desktop.png)](../images/insurance/uc21-b3-desktop.png)
+[![21-B3 — Saved request and next reviewer details — Desktop](../images/insurance/uc21-b3-desktop.png)](../images/insurance/uc21-b3-desktop.png)
 
 **Mobile**
 
-[![21-B3 — Yêu cầu đã lưu và người xử lý tiếp theo — Mobile](../images/insurance/uc21-b3-mobile.png)](../images/insurance/uc21-b3-mobile.png)
+[![21-B3 — Saved request and next reviewer details — Mobile](../images/insurance/uc21-b3-mobile.png)](../images/insurance/uc21-b3-mobile.png)
 
 
-#### 21-A1a — Minh chứng hợp lệ và xem trước
+#### 21-A1a — Valid evidence attachment and preview
 
 
-**Source:** 21-A1. **Caption:** Minh chứng hợp lệ và xem trước.
+**Source:** 21-A1. **Caption:** Valid evidence attachment and preview.
 
 [Open this scenario](prototype-insurance.html?case=21-A1a)
 
 **Desktop**
 
-[![21-A1a — Minh chứng hợp lệ và xem trước — Desktop](../images/insurance/uc21-a1a-desktop.png)](../images/insurance/uc21-a1a-desktop.png)
+[![21-A1a — Valid evidence attachment and preview — Desktop](../images/insurance/uc21-a1a-desktop.png)](../images/insurance/uc21-a1a-desktop.png)
 
 **Mobile**
 
-[![21-A1a — Minh chứng hợp lệ và xem trước — Mobile](../images/insurance/uc21-a1a-mobile.png)](../images/insurance/uc21-a1a-mobile.png)
+[![21-A1a — Valid evidence attachment and preview — Mobile](../images/insurance/uc21-a1a-mobile.png)](../images/insurance/uc21-a1a-mobile.png)
 
 
-#### 21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được
+#### 21-A1b — Unsupported file type, exceeds 10 MB, or unreadable file
 
 
-**Source:** 21-A1. **Caption:** Tệp sai loại, quá 10 MB hoặc không đọc được.
+**Source:** 21-A1. **Caption:** Unsupported file type, exceeds 10 MB, or unreadable file.
 
 [Open this scenario](prototype-insurance.html?case=21-A1b)
 
 **Desktop**
 
-[![21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được — Desktop](../images/insurance/uc21-a1b-desktop.png)](../images/insurance/uc21-a1b-desktop.png)
+[![21-A1b — Unsupported file type, exceeds 10 MB, or unreadable file — Desktop](../images/insurance/uc21-a1b-desktop.png)](../images/insurance/uc21-a1b-desktop.png)
 
 **Mobile**
 
-[![21-A1b — Tệp sai loại, quá 10 MB hoặc không đọc được — Mobile](../images/insurance/uc21-a1b-mobile.png)](../images/insurance/uc21-a1b-mobile.png)
+[![21-A1b — Unsupported file type, exceeds 10 MB, or unreadable file — Mobile](../images/insurance/uc21-a1b-mobile.png)](../images/insurance/uc21-a1b-mobile.png)
 
 
-#### 21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ
+#### 21-A1c — Cancelling or replacing an invalid file preserves previous file
 
 
-**Source:** 21-A1. **Caption:** Hủy chọn hoặc thay tệp lỗi giữ tệp cũ.
+**Source:** 21-A1. **Caption:** Cancelling or replacing an invalid file preserves previous file.
 
 [Open this scenario](prototype-insurance.html?case=21-A1c)
 
 **Desktop**
 
-[![21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ — Desktop](../images/insurance/uc21-a1c-desktop.png)](../images/insurance/uc21-a1c-desktop.png)
+[![21-A1c — Cancelling or replacing an invalid file preserves previous file — Desktop](../images/insurance/uc21-a1c-desktop.png)](../images/insurance/uc21-a1c-desktop.png)
 
 **Mobile**
 
-[![21-A1c — Hủy chọn hoặc thay tệp lỗi giữ tệp cũ — Mobile](../images/insurance/uc21-a1c-mobile.png)](../images/insurance/uc21-a1c-mobile.png)
+[![21-A1c — Cancelling or replacing an invalid file preserves previous file — Mobile](../images/insurance/uc21-a1c-mobile.png)](../images/insurance/uc21-a1c-mobile.png)
 
 
-#### 21-A1d — Bảo hiểm thông thường được gửi không ảnh
+#### 21-A1d — Ordinary insurance claim submitted without photo evidence
 
 
-**Source:** 21-A1. **Caption:** Bảo hiểm thông thường được gửi không ảnh.
+**Source:** 21-A1. **Caption:** Ordinary insurance claim submitted without photo evidence.
 
 [Open this scenario](prototype-insurance.html?case=21-A1d)
 
 **Desktop**
 
-[![21-A1d — Bảo hiểm thông thường được gửi không ảnh — Desktop](../images/insurance/uc21-a1d-desktop.png)](../images/insurance/uc21-a1d-desktop.png)
+[![21-A1d — Ordinary insurance claim submitted without photo evidence — Desktop](../images/insurance/uc21-a1d-desktop.png)](../images/insurance/uc21-a1d-desktop.png)
 
 **Mobile**
 
-[![21-A1d — Bảo hiểm thông thường được gửi không ảnh — Mobile](../images/insurance/uc21-a1d-mobile.png)](../images/insurance/uc21-a1d-mobile.png)
+[![21-A1d — Ordinary insurance claim submitted without photo evidence — Mobile](../images/insurance/uc21-a1d-mobile.png)](../images/insurance/uc21-a1d-mobile.png)
 
 
-#### 21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung
+#### 21-A1e — Deposit refund claim missing required evidence
 
 
-**Source:** 21-A1. **Caption:** Hoàn cọc thiếu minh chứng, cần bổ sung.
+**Source:** 21-A1. **Caption:** Deposit refund claim missing required evidence.
 
 [Open this scenario](prototype-insurance.html?case=21-A1e)
 
 **Desktop**
 
-[![21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung — Desktop](../images/insurance/uc21-a1e-desktop.png)](../images/insurance/uc21-a1e-desktop.png)
+[![21-A1e — Deposit refund claim missing required evidence — Desktop](../images/insurance/uc21-a1e-desktop.png)](../images/insurance/uc21-a1e-desktop.png)
 
 **Mobile**
 
-[![21-A1e — Hoàn cọc thiếu minh chứng, cần bổ sung — Mobile](../images/insurance/uc21-a1e-mobile.png)](../images/insurance/uc21-a1e-mobile.png)
+[![21-A1e — Deposit refund claim missing required evidence — Mobile](../images/insurance/uc21-a1e-mobile.png)](../images/insurance/uc21-a1e-mobile.png)
 
 
-#### 21-A2 — Thiếu lý do hoặc thông tin bắt buộc
+#### 21-A2 — Missing mandatory reason or required details
 
 
-**Source:** 21-A2. **Caption:** Thiếu lý do hoặc thông tin bắt buộc.
+**Source:** 21-A2. **Caption:** Missing mandatory reason or required details.
 
 [Open this scenario](prototype-insurance.html?case=21-A2)
 
 **Desktop**
 
-[![21-A2 — Thiếu lý do hoặc thông tin bắt buộc — Desktop](../images/insurance/uc21-a2-desktop.png)](../images/insurance/uc21-a2-desktop.png)
+[![21-A2 — Missing mandatory reason or required details — Desktop](../images/insurance/uc21-a2-desktop.png)](../images/insurance/uc21-a2-desktop.png)
 
 **Mobile**
 
-[![21-A2 — Thiếu lý do hoặc thông tin bắt buộc — Mobile](../images/insurance/uc21-a2-mobile.png)](../images/insurance/uc21-a2-mobile.png)
+[![21-A2 — Missing mandatory reason or required details — Mobile](../images/insurance/uc21-a2-mobile.png)](../images/insurance/uc21-a2-mobile.png)
 
 
-#### 21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu
+#### 21-A3a — Submission lost response, status reconciliation required
 
 
-**Source:** 21-A3. **Caption:** Gửi yêu cầu mất phản hồi, cần đối chiếu.
+**Source:** 21-A3. **Caption:** Submission lost response, status reconciliation required.
 
 [Open this scenario](prototype-insurance.html?case=21-A3a)
 
 **Desktop**
 
-[![21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu — Desktop](../images/insurance/uc21-a3a-desktop.png)](../images/insurance/uc21-a3a-desktop.png)
+[![21-A3a — Submission lost response, status reconciliation required — Desktop](../images/insurance/uc21-a3a-desktop.png)](../images/insurance/uc21-a3a-desktop.png)
 
 **Mobile**
 
-[![21-A3a — Gửi yêu cầu mất phản hồi, cần đối chiếu — Mobile](../images/insurance/uc21-a3a-mobile.png)](../images/insurance/uc21-a3a-mobile.png)
+[![21-A3a — Submission lost response, status reconciliation required — Mobile](../images/insurance/uc21-a3a-mobile.png)](../images/insurance/uc21-a3a-mobile.png)
 
 
-#### 21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc
+#### 21-A3b — Reconciliation found existing ticket, opening original record
 
 
-**Source:** 21-A3. **Caption:** Đối chiếu đã có yêu cầu, mở bản gốc.
+**Source:** 21-A3. **Caption:** Reconciliation found existing ticket, opening original record.
 
 [Open this scenario](prototype-insurance.html?case=21-A3b)
 
 **Desktop**
 
-[![21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc — Desktop](../images/insurance/uc21-a3b-desktop.png)](../images/insurance/uc21-a3b-desktop.png)
+[![21-A3b — Reconciliation found existing ticket, opening original record — Desktop](../images/insurance/uc21-a3b-desktop.png)](../images/insurance/uc21-a3b-desktop.png)
 
 **Mobile**
 
-[![21-A3b — Đối chiếu đã có yêu cầu, mở bản gốc — Mobile](../images/insurance/uc21-a3b-mobile.png)](../images/insurance/uc21-a3b-mobile.png)
+[![21-A3b — Reconciliation found existing ticket, opening original record — Mobile](../images/insurance/uc21-a3b-mobile.png)](../images/insurance/uc21-a3b-mobile.png)
 
 
-#### 21-A3c — Xác nhận chưa ghi nhận, cho thử lại
+#### 21-A3c — Confirmed not persisted, retry allowed
 
 
-**Source:** 21-A3. **Caption:** Xác nhận chưa ghi nhận, cho thử lại.
+**Source:** 21-A3. **Caption:** Confirmed not persisted, retry allowed.
 
 [Open this scenario](prototype-insurance.html?case=21-A3c)
 
 **Desktop**
 
-[![21-A3c — Xác nhận chưa ghi nhận, cho thử lại — Desktop](../images/insurance/uc21-a3c-desktop.png)](../images/insurance/uc21-a3c-desktop.png)
+[![21-A3c — Confirmed not persisted, retry allowed — Desktop](../images/insurance/uc21-a3c-desktop.png)](../images/insurance/uc21-a3c-desktop.png)
 
 **Mobile**
 
-[![21-A3c — Xác nhận chưa ghi nhận, cho thử lại — Mobile](../images/insurance/uc21-a3c-mobile.png)](../images/insurance/uc21-a3c-mobile.png)
+[![21-A3c — Confirmed not persisted, retry allowed — Mobile](../images/insurance/uc21-a3c-mobile.png)](../images/insurance/uc21-a3c-mobile.png)
 
 
-#### 21-A3d — Đối chiếu vẫn chưa xác định
+#### 21-A3d — Reconciliation outcome still uncertain
 
 
-**Source:** 21-A3. **Caption:** Đối chiếu vẫn chưa xác định.
+**Source:** 21-A3. **Caption:** Reconciliation outcome still uncertain.
 
 [Open this scenario](prototype-insurance.html?case=21-A3d)
 
 **Desktop**
 
-[![21-A3d — Đối chiếu vẫn chưa xác định — Desktop](../images/insurance/uc21-a3d-desktop.png)](../images/insurance/uc21-a3d-desktop.png)
+[![21-A3d — Reconciliation outcome still uncertain — Desktop](../images/insurance/uc21-a3d-desktop.png)](../images/insurance/uc21-a3d-desktop.png)
 
 **Mobile**
 
-[![21-A3d — Đối chiếu vẫn chưa xác định — Mobile](../images/insurance/uc21-a3d-mobile.png)](../images/insurance/uc21-a3d-mobile.png)
+[![21-A3d — Reconciliation outcome still uncertain — Mobile](../images/insurance/uc21-a3d-mobile.png)](../images/insurance/uc21-a3d-mobile.png)
 
 
-#### 21-A3e — Lưu thất bại được xác nhận, giữ nội dung
+#### 21-A3e — Confirmed save failure, form draft preserved
 
 
-**Source:** 21-A3. **Caption:** Lưu thất bại được xác nhận, giữ nội dung.
+**Source:** 21-A3. **Caption:** Confirmed save failure, form draft preserved.
 
 [Open this scenario](prototype-insurance.html?case=21-A3e)
 
 **Desktop**
 
-[![21-A3e — Lưu thất bại được xác nhận, giữ nội dung — Desktop](../images/insurance/uc21-a3e-desktop.png)](../images/insurance/uc21-a3e-desktop.png)
+[![21-A3e — Confirmed save failure, form draft preserved — Desktop](../images/insurance/uc21-a3e-desktop.png)](../images/insurance/uc21-a3e-desktop.png)
 
 **Mobile**
 
-[![21-A3e — Lưu thất bại được xác nhận, giữ nội dung — Mobile](../images/insurance/uc21-a3e-mobile.png)](../images/insurance/uc21-a3e-mobile.png)
+[![21-A3e — Confirmed save failure, form draft preserved — Mobile](../images/insurance/uc21-a3e-mobile.png)](../images/insurance/uc21-a3e-mobile.png)
 
 
-#### 21-A4a — Admin yêu cầu làm rõ
+#### 21-A4a — Admin requests clarification
 
 
-**Source:** 21-A4. **Caption:** Admin yêu cầu làm rõ.
+**Source:** 21-A4. **Caption:** Admin requests clarification.
 
 [Open this scenario](prototype-insurance.html?case=21-A4a)
 
 **Desktop**
 
-[![21-A4a — Admin yêu cầu làm rõ — Desktop](../images/insurance/uc21-a4a-desktop.png)](../images/insurance/uc21-a4a-desktop.png)
+[![21-A4a — Admin requests clarification — Desktop](../images/insurance/uc21-a4a-desktop.png)](../images/insurance/uc21-a4a-desktop.png)
 
 **Mobile**
 
-[![21-A4a — Admin yêu cầu làm rõ — Mobile](../images/insurance/uc21-a4a-mobile.png)](../images/insurance/uc21-a4a-mobile.png)
+[![21-A4a — Admin requests clarification — Mobile](../images/insurance/uc21-a4a-mobile.png)](../images/insurance/uc21-a4a-mobile.png)
 
 
-#### 21-A4b — Bổ sung vào cùng yêu cầu
+#### 21-A4b — Submit supplemental info on the same ticket
 
 
-**Source:** 21-A4. **Caption:** Bổ sung vào cùng yêu cầu.
+**Source:** 21-A4. **Caption:** Submit supplemental info on the same ticket.
 
 [Open this scenario](prototype-insurance.html?case=21-A4b)
 
 **Desktop**
 
-[![21-A4b — Bổ sung vào cùng yêu cầu — Desktop](../images/insurance/uc21-a4b-desktop.png)](../images/insurance/uc21-a4b-desktop.png)
+[![21-A4b — Submit supplemental info on the same ticket — Desktop](../images/insurance/uc21-a4b-desktop.png)](../images/insurance/uc21-a4b-desktop.png)
 
 **Mobile**
 
-[![21-A4b — Bổ sung vào cùng yêu cầu — Mobile](../images/insurance/uc21-a4b-mobile.png)](../images/insurance/uc21-a4b-mobile.png)
+[![21-A4b — Submit supplemental info on the same ticket — Mobile](../images/insurance/uc21-a4b-mobile.png)](../images/insurance/uc21-a4b-mobile.png)
 
 
-#### 21-A5 — Hết phiên khi gửi yêu cầu
+#### 21-A5 — Session expired while submitting request
 
 
-**Source:** 21-A5. **Caption:** Hết phiên khi gửi yêu cầu.
+**Source:** 21-A5. **Caption:** Session expired while submitting request.
 
 [Open this scenario](prototype-insurance.html?case=21-A5)
 
 **Desktop**
 
-[![21-A5 — Hết phiên khi gửi yêu cầu — Desktop](../images/insurance/uc21-a5-desktop.png)](../images/insurance/uc21-a5-desktop.png)
+[![21-A5 — Session expired while submitting request — Desktop](../images/insurance/uc21-a5-desktop.png)](../images/insurance/uc21-a5-desktop.png)
 
 **Mobile**
 
-[![21-A5 — Hết phiên khi gửi yêu cầu — Mobile](../images/insurance/uc21-a5-mobile.png)](../images/insurance/uc21-a5-mobile.png)
+[![21-A5 — Session expired while submitting request — Mobile](../images/insurance/uc21-a5-mobile.png)](../images/insurance/uc21-a5-mobile.png)
 
 
-#### 21-S1 — Đang gửi yêu cầu, chặn gửi trùng
+#### 21-S1 — Submitting request, duplicate submission blocked
 
 
-**Source:** Shared §10; UC-21 basic 3. **Caption:** Đang gửi yêu cầu, chặn gửi trùng.
+**Source:** Shared §10; UC-21 basic 3. **Caption:** Submitting request, duplicate submission blocked.
 
 [Open this scenario](prototype-insurance.html?case=21-S1)
 
 **Desktop**
 
-[![21-S1 — Đang gửi yêu cầu, chặn gửi trùng — Desktop](../images/insurance/uc21-s1-desktop.png)](../images/insurance/uc21-s1-desktop.png)
+[![21-S1 — Submitting request, duplicate submission blocked — Desktop](../images/insurance/uc21-s1-desktop.png)](../images/insurance/uc21-s1-desktop.png)
 
 **Mobile**
 
-[![21-S1 — Đang gửi yêu cầu, chặn gửi trùng — Mobile](../images/insurance/uc21-s1-mobile.png)](../images/insurance/uc21-s1-mobile.png)
+[![21-S1 — Submitting request, duplicate submission blocked — Mobile](../images/insurance/uc21-s1-mobile.png)](../images/insurance/uc21-s1-mobile.png)
 
 
 ### UC-22 — Admin decisions and payouts
 
-#### 22-B1 — Hàng đợi Admin theo loại và trạng thái
+#### 22-B1 — Admin queue filtered by type and status
 
 
-**Source:** UC-22 basic 1. **Caption:** Hàng đợi Admin theo loại và trạng thái.
+**Source:** UC-22 basic 1. **Caption:** Admin queue filtered by type and status.
 
 [Open this scenario](prototype-insurance.html?case=22-B1)
 
 **Desktop**
 
-[![22-B1 — Hàng đợi Admin theo loại và trạng thái — Desktop](../images/insurance/uc22-b1-desktop.png)](../images/insurance/uc22-b1-desktop.png)
+[![22-B1 — Admin queue filtered by type and status — Desktop](../images/insurance/uc22-b1-desktop.png)](../images/insurance/uc22-b1-desktop.png)
 
 **Mobile**
 
-[![22-B1 — Hàng đợi Admin theo loại và trạng thái — Mobile](../images/insurance/uc22-b1-mobile.png)](../images/insurance/uc22-b1-mobile.png)
+[![22-B1 — Admin queue filtered by type and status — Mobile](../images/insurance/uc22-b1-mobile.png)](../images/insurance/uc22-b1-mobile.png)
 
 
-#### 22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân
+#### 22-B2 — Review ticket record and verify root cause
 
 
-**Source:** UC-22 basic 2–3. **Caption:** Đối chiếu hồ sơ và xác minh nguyên nhân.
+**Source:** UC-22 basic 2–3. **Caption:** Review ticket record and verify root cause.
 
 [Open this scenario](prototype-insurance.html?case=22-B2)
 
 **Desktop**
 
-[![22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân — Desktop](../images/insurance/uc22-b2-desktop.png)](../images/insurance/uc22-b2-desktop.png)
+[![22-B2 — Review ticket record and verify root cause — Desktop](../images/insurance/uc22-b2-desktop.png)](../images/insurance/uc22-b2-desktop.png)
 
 **Mobile**
 
-[![22-B2 — Đối chiếu hồ sơ và xác minh nguyên nhân — Mobile](../images/insurance/uc22-b2-mobile.png)](../images/insurance/uc22-b2-mobile.png)
+[![22-B2 — Review ticket record and verify root cause — Mobile](../images/insurance/uc22-b2-mobile.png)](../images/insurance/uc22-b2-mobile.png)
 
 
-#### 22-B3 — Kiểm tra quyết định hoàn tiền
+#### 22-B3 — Review refund decision
 
 
-**Source:** UC-22 basic 4. **Caption:** Kiểm tra quyết định hoàn tiền.
+**Source:** UC-22 basic 4. **Caption:** Review refund decision.
 
 [Open this scenario](prototype-insurance.html?case=22-B3)
 
 **Desktop**
 
-[![22-B3 — Kiểm tra quyết định hoàn tiền — Desktop](../images/insurance/uc22-b3-desktop.png)](../images/insurance/uc22-b3-desktop.png)
+[![22-B3 — Review refund decision — Desktop](../images/insurance/uc22-b3-desktop.png)](../images/insurance/uc22-b3-desktop.png)
 
 **Mobile**
 
-[![22-B3 — Kiểm tra quyết định hoàn tiền — Mobile](../images/insurance/uc22-b3-mobile.png)](../images/insurance/uc22-b3-mobile.png)
+[![22-B3 — Review refund decision — Mobile](../images/insurance/uc22-b3-mobile.png)](../images/insurance/uc22-b3-mobile.png)
 
 
-#### 22-B4 — Đã duyệt, chưa chuyển tiền
+#### 22-B4 — Approved, outward transfer pending
 
 
-**Source:** UC-22 basic 4. **Caption:** Đã duyệt, chưa chuyển tiền.
+**Source:** UC-22 basic 4. **Caption:** Approved, outward transfer pending.
 
 [Open this scenario](prototype-insurance.html?case=22-B4)
 
 **Desktop**
 
-[![22-B4 — Đã duyệt, chưa chuyển tiền — Desktop](../images/insurance/uc22-b4-desktop.png)](../images/insurance/uc22-b4-desktop.png)
+[![22-B4 — Approved, outward transfer pending — Desktop](../images/insurance/uc22-b4-desktop.png)](../images/insurance/uc22-b4-desktop.png)
 
 **Mobile**
 
-[![22-B4 — Đã duyệt, chưa chuyển tiền — Mobile](../images/insurance/uc22-b4-mobile.png)](../images/insurance/uc22-b4-mobile.png)
+[![22-B4 — Approved, outward transfer pending — Mobile](../images/insurance/uc22-b4-mobile.png)](../images/insurance/uc22-b4-mobile.png)
 
 
-#### 22-B5 — Chuyển hoàn đã đối soát thành công
+#### 22-B5 — Outward refund transfer verified and completed
 
 
-**Source:** UC-22 basic 5. **Caption:** Chuyển hoàn đã đối soát thành công.
+**Source:** UC-22 basic 5. **Caption:** Outward refund transfer verified and completed.
 
 [Open this scenario](prototype-insurance.html?case=22-B5)
 
 **Desktop**
 
-[![22-B5 — Chuyển hoàn đã đối soát thành công — Desktop](../images/insurance/uc22-b5-desktop.png)](../images/insurance/uc22-b5-desktop.png)
+[![22-B5 — Outward refund transfer verified and completed — Desktop](../images/insurance/uc22-b5-desktop.png)](../images/insurance/uc22-b5-desktop.png)
 
 **Mobile**
 
-[![22-B5 — Chuyển hoàn đã đối soát thành công — Mobile](../images/insurance/uc22-b5-mobile.png)](../images/insurance/uc22-b5-mobile.png)
+[![22-B5 — Outward refund transfer verified and completed — Mobile](../images/insurance/uc22-b5-mobile.png)](../images/insurance/uc22-b5-mobile.png)
 
 
-#### 22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung
+#### 22-A1a — Request more information, keep awaiting-info status
 
 
-**Source:** 22-A1. **Caption:** Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung.
+**Source:** 22-A1. **Caption:** Request more information, keep awaiting-info status.
 
 [Open this scenario](prototype-insurance.html?case=22-A1a)
 
 **Desktop**
 
-[![22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung — Desktop](../images/insurance/uc22-a1a-desktop.png)](../images/insurance/uc22-a1a-desktop.png)
+[![22-A1a — Request more information, keep awaiting-info status — Desktop](../images/insurance/uc22-a1a-desktop.png)](../images/insurance/uc22-a1a-desktop.png)
 
 **Mobile**
 
-[![22-A1a — Yêu cầu thêm thông tin, giữ trạng thái cần bổ sung — Mobile](../images/insurance/uc22-a1a-mobile.png)](../images/insurance/uc22-a1a-mobile.png)
+[![22-A1a — Request more information, keep awaiting-info status — Mobile](../images/insurance/uc22-a1a-mobile.png)](../images/insurance/uc22-a1a-mobile.png)
 
 
-#### 22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét
+#### 22-A1b — Learner unreachable, keep ticket under review
 
 
-**Source:** 22-A1. **Caption:** Chưa liên hệ được người học, tiếp tục chờ xét.
+**Source:** 22-A1. **Caption:** Learner unreachable, keep ticket under review.
 
 [Open this scenario](prototype-insurance.html?case=22-A1b)
 
 **Desktop**
 
-[![22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét — Desktop](../images/insurance/uc22-a1b-desktop.png)](../images/insurance/uc22-a1b-desktop.png)
+[![22-A1b — Learner unreachable, keep ticket under review — Desktop](../images/insurance/uc22-a1b-desktop.png)](../images/insurance/uc22-a1b-desktop.png)
 
 **Mobile**
 
-[![22-A1b — Chưa liên hệ được người học, tiếp tục chờ xét — Mobile](../images/insurance/uc22-a1b-mobile.png)](../images/insurance/uc22-a1b-mobile.png)
+[![22-A1b — Learner unreachable, keep ticket under review — Mobile](../images/insurance/uc22-a1b-mobile.png)](../images/insurance/uc22-a1b-mobile.png)
 
 
-#### 22-A2a — Bị từ chối, hiển thị lý do đã lưu
+#### 22-A2a — Rejected, displaying saved reason
 
 
-**Source:** 22-A2. **Caption:** Bị từ chối, hiển thị lý do đã lưu.
+**Source:** 22-A2. **Caption:** Rejected, displaying saved reason.
 
 [Open this scenario](prototype-insurance.html?case=22-A2a)
 
 **Desktop**
 
-[![22-A2a — Bị từ chối, hiển thị lý do đã lưu — Desktop](../images/insurance/uc22-a2a-desktop.png)](../images/insurance/uc22-a2a-desktop.png)
+[![22-A2a — Rejected, displaying saved reason — Desktop](../images/insurance/uc22-a2a-desktop.png)](../images/insurance/uc22-a2a-desktop.png)
 
 **Mobile**
 
-[![22-A2a — Bị từ chối, hiển thị lý do đã lưu — Mobile](../images/insurance/uc22-a2a-mobile.png)](../images/insurance/uc22-a2a-mobile.png)
+[![22-A2a — Rejected, displaying saved reason — Mobile](../images/insurance/uc22-a2a-mobile.png)](../images/insurance/uc22-a2a-mobile.png)
 
 
-#### 22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn
+#### 22-A2b — Zero refund amount, resolved without transfer
 
 
-**Source:** 22-A2. **Caption:** Số tiền bằng 0, xử lý không phát sinh hoàn.
+**Source:** 22-A2. **Caption:** Zero refund amount, resolved without transfer.
 
 [Open this scenario](prototype-insurance.html?case=22-A2b)
 
 **Desktop**
 
-[![22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn — Desktop](../images/insurance/uc22-a2b-desktop.png)](../images/insurance/uc22-a2b-desktop.png)
+[![22-A2b — Zero refund amount, resolved without transfer — Desktop](../images/insurance/uc22-a2b-desktop.png)](../images/insurance/uc22-a2b-desktop.png)
 
 **Mobile**
 
-[![22-A2b — Số tiền bằng 0, xử lý không phát sinh hoàn — Mobile](../images/insurance/uc22-a2b-mobile.png)](../images/insurance/uc22-a2b-mobile.png)
+[![22-A2b — Zero refund amount, resolved without transfer — Mobile](../images/insurance/uc22-a2b-mobile.png)](../images/insurance/uc22-a2b-mobile.png)
 
 
-#### 22-A3 — Admin khác đã xử lý trước
+#### 22-A3 — Already handled by another Administrator
 
 
-**Source:** 22-A3. **Caption:** Admin khác đã xử lý trước.
+**Source:** 22-A3. **Caption:** Already handled by another Administrator.
 
 [Open this scenario](prototype-insurance.html?case=22-A3)
 
 **Desktop**
 
-[![22-A3 — Admin khác đã xử lý trước — Desktop](../images/insurance/uc22-a3-desktop.png)](../images/insurance/uc22-a3-desktop.png)
+[![22-A3 — Already handled by another Administrator — Desktop](../images/insurance/uc22-a3-desktop.png)](../images/insurance/uc22-a3-desktop.png)
 
 **Mobile**
 
-[![22-A3 — Admin khác đã xử lý trước — Mobile](../images/insurance/uc22-a3-mobile.png)](../images/insurance/uc22-a3-mobile.png)
+[![22-A3 — Already handled by another Administrator — Mobile](../images/insurance/uc22-a3-mobile.png)](../images/insurance/uc22-a3-mobile.png)
 
 
-#### 22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có
+#### 22-A4a — Outward transfer failed, preserving existing payout record
 
 
-**Source:** 22-A4. **Caption:** Chuyển hoàn lỗi, giữ lần chuyển hiện có.
+**Source:** 22-A4. **Caption:** Outward transfer failed, preserving existing payout record.
 
 [Open this scenario](prototype-insurance.html?case=22-A4a)
 
 **Desktop**
 
-[![22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có — Desktop](../images/insurance/uc22-a4a-desktop.png)](../images/insurance/uc22-a4a-desktop.png)
+[![22-A4a — Outward transfer failed, preserving existing payout record — Desktop](../images/insurance/uc22-a4a-desktop.png)](../images/insurance/uc22-a4a-desktop.png)
 
 **Mobile**
 
-[![22-A4a — Chuyển hoàn lỗi, giữ lần chuyển hiện có — Mobile](../images/insurance/uc22-a4a-mobile.png)](../images/insurance/uc22-a4a-mobile.png)
+[![22-A4a — Outward transfer failed, preserving existing payout record — Mobile](../images/insurance/uc22-a4a-mobile.png)](../images/insurance/uc22-a4a-mobile.png)
 
 
-#### 22-A4b — Kết quả chuyển hoàn chưa xác định
+#### 22-A4b — Outward transfer outcome uncertain
 
 
-**Source:** 22-A4. **Caption:** Kết quả chuyển hoàn chưa xác định.
+**Source:** 22-A4. **Caption:** Outward transfer outcome uncertain.
 
 [Open this scenario](prototype-insurance.html?case=22-A4b)
 
 **Desktop**
 
-[![22-A4b — Kết quả chuyển hoàn chưa xác định — Desktop](../images/insurance/uc22-a4b-desktop.png)](../images/insurance/uc22-a4b-desktop.png)
+[![22-A4b — Outward transfer outcome uncertain — Desktop](../images/insurance/uc22-a4b-desktop.png)](../images/insurance/uc22-a4b-desktop.png)
 
 **Mobile**
 
-[![22-A4b — Kết quả chuyển hoàn chưa xác định — Mobile](../images/insurance/uc22-a4b-mobile.png)](../images/insurance/uc22-a4b-mobile.png)
+[![22-A4b — Outward transfer outcome uncertain — Mobile](../images/insurance/uc22-a4b-mobile.png)](../images/insurance/uc22-a4b-mobile.png)
 
 
-#### 22-A5a — Người học đồng ý mở lại tuyển
+#### 22-A5a — Learner agrees to reopen recruitment
 
 
-**Source:** 22-A5. **Caption:** Người học đồng ý mở lại tuyển.
+**Source:** 22-A5. **Caption:** Learner agrees to reopen recruitment.
 
 [Open this scenario](prototype-insurance.html?case=22-A5a)
 
 **Desktop**
 
-[![22-A5a — Người học đồng ý mở lại tuyển — Desktop](../images/insurance/uc22-a5a-desktop.png)](../images/insurance/uc22-a5a-desktop.png)
+[![22-A5a — Learner agrees to reopen recruitment — Desktop](../images/insurance/uc22-a5a-desktop.png)](../images/insurance/uc22-a5a-desktop.png)
 
 **Mobile**
 
-[![22-A5a — Người học đồng ý mở lại tuyển — Mobile](../images/insurance/uc22-a5a-mobile.png)](../images/insurance/uc22-a5a-mobile.png)
+[![22-A5a — Learner agrees to reopen recruitment — Mobile](../images/insurance/uc22-a5a-mobile.png)](../images/insurance/uc22-a5a-mobile.png)
 
 
-#### 22-A5b — Chưa có đồng ý: không tự mở lại tuyển
+#### 22-A5b — No Learner consent: do not reopen recruitment automatically
 
 
-**Source:** 22-A5. **Caption:** Chưa có đồng ý: không tự mở lại tuyển.
+**Source:** 22-A5. **Caption:** No Learner consent: do not reopen recruitment automatically.
 
 [Open this scenario](prototype-insurance.html?case=22-A5b)
 
 **Desktop**
 
-[![22-A5b — Chưa có đồng ý: không tự mở lại tuyển — Desktop](../images/insurance/uc22-a5b-desktop.png)](../images/insurance/uc22-a5b-desktop.png)
+[![22-A5b — No Learner consent: do not reopen recruitment automatically — Desktop](../images/insurance/uc22-a5b-desktop.png)](../images/insurance/uc22-a5b-desktop.png)
 
 **Mobile**
 
-[![22-A5b — Chưa có đồng ý: không tự mở lại tuyển — Mobile](../images/insurance/uc22-a5b-mobile.png)](../images/insurance/uc22-a5b-mobile.png)
+[![22-A5b — No Learner consent: do not reopen recruitment automatically — Mobile](../images/insurance/uc22-a5b-mobile.png)](../images/insurance/uc22-a5b-mobile.png)
 
 
-#### 22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp
+#### 22-A5c — Late transfer: refund amount without restoring class
 
 
-**Source:** 18-A6; 22 basic 3–4. **Caption:** Tiền trễ: hoàn khoản chuyển, không phục hồi lớp.
+**Source:** 18-A6; 22 basic 3–4. **Caption:** Late transfer: refund amount without restoring class.
 
 [Open this scenario](prototype-insurance.html?case=22-A5c)
 
 **Desktop**
 
-[![22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp — Desktop](../images/insurance/uc22-a5c-desktop.png)](../images/insurance/uc22-a5c-desktop.png)
+[![22-A5c — Late transfer: refund amount without restoring class — Desktop](../images/insurance/uc22-a5c-desktop.png)](../images/insurance/uc22-a5c-desktop.png)
 
 **Mobile**
 
-[![22-A5c — Tiền trễ: hoàn khoản chuyển, không phục hồi lớp — Mobile](../images/insurance/uc22-a5c-mobile.png)](../images/insurance/uc22-a5c-mobile.png)
+[![22-A5c — Late transfer: refund amount without restoring class — Mobile](../images/insurance/uc22-a5c-mobile.png)](../images/insurance/uc22-a5c-mobile.png)
 
 
-#### 22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý
+#### 22-A5d — Late transfer: exception to accept fee with Learner consent
 
 
-**Source:** 18-A6; 22 basic 3–4. **Caption:** Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý.
+**Source:** 18-A6; 22 basic 3–4. **Caption:** Late transfer: exception to accept fee with Learner consent.
 
 [Open this scenario](prototype-insurance.html?case=22-A5d)
 
 **Desktop**
 
-[![22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý — Desktop](../images/insurance/uc22-a5d-desktop.png)](../images/insurance/uc22-a5d-desktop.png)
+[![22-A5d — Late transfer: exception to accept fee with Learner consent — Desktop](../images/insurance/uc22-a5d-desktop.png)](../images/insurance/uc22-a5d-desktop.png)
 
 **Mobile**
 
-[![22-A5d — Tiền trễ: ngoại lệ nhận phí sau khi người học đồng ý — Mobile](../images/insurance/uc22-a5d-mobile.png)](../images/insurance/uc22-a5d-mobile.png)
+[![22-A5d — Late transfer: exception to accept fee with Learner consent — Mobile](../images/insurance/uc22-a5d-mobile.png)](../images/insurance/uc22-a5d-mobile.png)
 
 
-#### 22-A6 — Quyết định đã lưu, thông báo bị chậm
+#### 22-A6 — Decision saved, notification delayed
 
 
-**Source:** 22-A6. **Caption:** Quyết định đã lưu, thông báo bị chậm.
+**Source:** 22-A6. **Caption:** Decision saved, notification delayed.
 
 [Open this scenario](prototype-insurance.html?case=22-A6)
 
 **Desktop**
 
-[![22-A6 — Quyết định đã lưu, thông báo bị chậm — Desktop](../images/insurance/uc22-a6-desktop.png)](../images/insurance/uc22-a6-desktop.png)
+[![22-A6 — Decision saved, notification delayed — Desktop](../images/insurance/uc22-a6-desktop.png)](../images/insurance/uc22-a6-desktop.png)
 
 **Mobile**
 
-[![22-A6 — Quyết định đã lưu, thông báo bị chậm — Mobile](../images/insurance/uc22-a6-mobile.png)](../images/insurance/uc22-a6-mobile.png)
+[![22-A6 — Decision saved, notification delayed — Mobile](../images/insurance/uc22-a6-mobile.png)](../images/insurance/uc22-a6-mobile.png)
 
 
-#### 22-A7a — Không tải được hàng đợi Admin
+#### 22-A7a — Unable to load Admin queue
 
 
-**Source:** 22-A7. **Caption:** Không tải được hàng đợi Admin.
+**Source:** 22-A7. **Caption:** Unable to load Admin queue.
 
 [Open this scenario](prototype-insurance.html?case=22-A7a)
 
 **Desktop**
 
-[![22-A7a — Không tải được hàng đợi Admin — Desktop](../images/insurance/uc22-a7a-desktop.png)](../images/insurance/uc22-a7a-desktop.png)
+[![22-A7a — Unable to load Admin queue — Desktop](../images/insurance/uc22-a7a-desktop.png)](../images/insurance/uc22-a7a-desktop.png)
 
 **Mobile**
 
-[![22-A7a — Không tải được hàng đợi Admin — Mobile](../images/insurance/uc22-a7a-mobile.png)](../images/insurance/uc22-a7a-mobile.png)
+[![22-A7a — Unable to load Admin queue — Mobile](../images/insurance/uc22-a7a-mobile.png)](../images/insurance/uc22-a7a-mobile.png)
 
 
-#### 22-A7b — Admin mất quyền: ẩn nội dung riêng
+#### 22-A7b — Admin permission revoked: private content hidden
 
 
-**Source:** 22-A7. **Caption:** Admin mất quyền: ẩn nội dung riêng.
+**Source:** 22-A7. **Caption:** Admin permission revoked: private content hidden.
 
 [Open this scenario](prototype-insurance.html?case=22-A7b)
 
 **Desktop**
 
-[![22-A7b — Admin mất quyền: ẩn nội dung riêng — Desktop](../images/insurance/uc22-a7b-desktop.png)](../images/insurance/uc22-a7b-desktop.png)
+[![22-A7b — Admin permission revoked: private content hidden — Desktop](../images/insurance/uc22-a7b-desktop.png)](../images/insurance/uc22-a7b-desktop.png)
 
 **Mobile**
 
-[![22-A7b — Admin mất quyền: ẩn nội dung riêng — Mobile](../images/insurance/uc22-a7b-mobile.png)](../images/insurance/uc22-a7b-mobile.png)
+[![22-A7b — Admin permission revoked: private content hidden — Mobile](../images/insurance/uc22-a7b-mobile.png)](../images/insurance/uc22-a7b-mobile.png)
 
 
-#### 22-R1 — Gia sư hủy với lý do, chờ Admin xử lý
+#### 22-R1 — Tutor cancelled with reason, awaiting Admin arbitration
 
 
-**Source:** 18-A7; 22 basic 1. **Caption:** Gia sư hủy với lý do, chờ Admin xử lý.
+**Source:** 18-A7; 22 basic 1. **Caption:** Tutor cancelled with reason, awaiting Admin arbitration.
 
 [Open this scenario](prototype-insurance.html?case=22-R1)
 
 **Desktop**
 
-[![22-R1 — Gia sư hủy với lý do, chờ Admin xử lý — Desktop](../images/insurance/uc22-r1-desktop.png)](../images/insurance/uc22-r1-desktop.png)
+[![22-R1 — Tutor cancelled with reason, awaiting Admin arbitration — Desktop](../images/insurance/uc22-r1-desktop.png)](../images/insurance/uc22-r1-desktop.png)
 
 **Mobile**
 
-[![22-R1 — Gia sư hủy với lý do, chờ Admin xử lý — Mobile](../images/insurance/uc22-r1-mobile.png)](../images/insurance/uc22-r1-mobile.png)
+[![22-R1 — Tutor cancelled with reason, awaiting Admin arbitration — Mobile](../images/insurance/uc22-r1-mobile.png)](../images/insurance/uc22-r1-mobile.png)
 
 
-#### 22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học
+#### 22-R2 — Reverse deposit forfeiture after confirming Learner fault
 
 
-**Source:** UC-22 special requirements. **Caption:** Đảo quyết định mất cọc khi xác minh lỗi người học.
+**Source:** UC-22 special requirements. **Caption:** Reverse deposit forfeiture after confirming Learner fault.
 
 [Open this scenario](prototype-insurance.html?case=22-R2)
 
 **Desktop**
 
-[![22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học — Desktop](../images/insurance/uc22-r2-desktop.png)](../images/insurance/uc22-r2-desktop.png)
+[![22-R2 — Reverse deposit forfeiture after confirming Learner fault — Desktop](../images/insurance/uc22-r2-desktop.png)](../images/insurance/uc22-r2-desktop.png)
 
 **Mobile**
 
-[![22-R2 — Đảo quyết định mất cọc khi xác minh lỗi người học — Mobile](../images/insurance/uc22-r2-mobile.png)](../images/insurance/uc22-r2-mobile.png)
+[![22-R2 — Reverse deposit forfeiture after confirming Learner fault — Mobile](../images/insurance/uc22-r2-mobile.png)](../images/insurance/uc22-r2-mobile.png)
 
 
-#### 22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới
+#### 22-R3 — Delayed deposit return: does not create a duplicate refund right
 
-**Source:** UC-22 special requirements. **Caption:** Chuyển hoàn cọc chậm: không tạo quyền hoàn mới.
+**Source:** UC-22 special requirements. **Caption:** Delayed deposit return: does not create a duplicate refund right.
 
 [Open this scenario](prototype-insurance.html?case=22-R3)
 
 **Desktop**
 
-[![22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới — Desktop](../images/insurance/uc22-r3-desktop.png)](../images/insurance/uc22-r3-desktop.png)
+[![22-R3 — Delayed deposit return: does not create a duplicate refund right — Desktop](../images/insurance/uc22-r3-desktop.png)](../images/insurance/uc22-r3-desktop.png)
 
 **Mobile**
 
-[![22-R3 — Chuyển hoàn cọc chậm: không tạo quyền hoàn mới — Mobile](../images/insurance/uc22-r3-mobile.png)](../images/insurance/uc22-r3-mobile.png)
+[![22-R3 — Delayed deposit return: does not create a duplicate refund right — Mobile](../images/insurance/uc22-r3-mobile.png)](../images/insurance/uc22-r3-mobile.png)
 
 
-#### 22-Q1 — Hàng đợi Admin trống
+#### 22-Q1 — Admin queue empty
 
 
-**Source:** Shared §10; UC-22 basic 1. **Caption:** Hàng đợi Admin trống.
+**Source:** Shared §10; UC-22 basic 1. **Caption:** Admin queue empty.
 
 [Open this scenario](prototype-insurance.html?case=22-Q1)
 
 **Desktop**
 
-[![22-Q1 — Hàng đợi Admin trống — Desktop](../images/insurance/uc22-q1-desktop.png)](../images/insurance/uc22-q1-desktop.png)
+[![22-Q1 — Admin queue empty — Desktop](../images/insurance/uc22-q1-desktop.png)](../images/insurance/uc22-q1-desktop.png)
 
 **Mobile**
 
-[![22-Q1 — Hàng đợi Admin trống — Mobile](../images/insurance/uc22-q1-mobile.png)](../images/insurance/uc22-q1-mobile.png)
+[![22-Q1 — Admin queue empty — Mobile](../images/insurance/uc22-q1-mobile.png)](../images/insurance/uc22-q1-mobile.png)
 
 
-#### 22-Q2 — Admin lọc không có hồ sơ phù hợp
+#### 22-Q2 — Admin filter returns no matching records
 
 
-**Source:** Shared §10; UC-22 basic 1. **Caption:** Admin lọc không có hồ sơ phù hợp.
+**Source:** Shared §10; UC-22 basic 1. **Caption:** Admin filter returns no matching records.
 
 [Open this scenario](prototype-insurance.html?case=22-Q2)
 
 **Desktop**
 
-[![22-Q2 — Admin lọc không có hồ sơ phù hợp — Desktop](../images/insurance/uc22-q2-desktop.png)](../images/insurance/uc22-q2-desktop.png)
+[![22-Q2 — Admin filter returns no matching records — Desktop](../images/insurance/uc22-q2-desktop.png)](../images/insurance/uc22-q2-desktop.png)
 
 **Mobile**
 
-[![22-Q2 — Admin lọc không có hồ sơ phù hợp — Mobile](../images/insurance/uc22-q2-mobile.png)](../images/insurance/uc22-q2-mobile.png)
+[![22-Q2 — Admin filter returns no matching records — Mobile](../images/insurance/uc22-q2-mobile.png)](../images/insurance/uc22-q2-mobile.png)
 
 
-#### 22-S1 — Đang lưu quyết định duyệt
+#### 22-S1 — Saving approval decision
 
 
-**Source:** Shared §10; UC-22 basic 4. **Caption:** Đang lưu quyết định duyệt.
+**Source:** Shared §10; UC-22 basic 4. **Caption:** Saving approval decision.
 
 [Open this scenario](prototype-insurance.html?case=22-S1)
 
 **Desktop**
 
-[![22-S1 — Đang lưu quyết định duyệt — Desktop](../images/insurance/uc22-s1-desktop.png)](../images/insurance/uc22-s1-desktop.png)
+[![22-S1 — Saving approval decision — Desktop](../images/insurance/uc22-s1-desktop.png)](../images/insurance/uc22-s1-desktop.png)
 
 **Mobile**
 
-[![22-S1 — Đang lưu quyết định duyệt — Mobile](../images/insurance/uc22-s1-mobile.png)](../images/insurance/uc22-s1-mobile.png)
+[![22-S1 — Saving approval decision — Mobile](../images/insurance/uc22-s1-mobile.png)](../images/insurance/uc22-s1-mobile.png)
 
 
-#### 22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn
+#### 22-S2 — Recording outward transfer, not yet marked completed
 
 
-**Source:** Shared §10; UC-22 basic 5. **Caption:** Đang chuyển hoàn, chưa được ghi đã hoàn.
+**Source:** Shared §10; UC-22 basic 5. **Caption:** Recording outward transfer, not yet marked completed.
 
 [Open this scenario](prototype-insurance.html?case=22-S2)
 
 **Desktop**
 
-[![22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn — Desktop](../images/insurance/uc22-s2-desktop.png)](../images/insurance/uc22-s2-desktop.png)
+[![22-S2 — Recording outward transfer, not yet marked completed — Desktop](../images/insurance/uc22-s2-desktop.png)](../images/insurance/uc22-s2-desktop.png)
 
 **Mobile**
 
-[![22-S2 — Đang chuyển hoàn, chưa được ghi đã hoàn — Mobile](../images/insurance/uc22-s2-mobile.png)](../images/insurance/uc22-s2-mobile.png)
+[![22-S2 — Recording outward transfer, not yet marked completed — Mobile](../images/insurance/uc22-s2-mobile.png)](../images/insurance/uc22-s2-mobile.png)
