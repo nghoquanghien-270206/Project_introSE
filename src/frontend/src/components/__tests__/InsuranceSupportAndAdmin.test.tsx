@@ -66,6 +66,7 @@ vi.mock("@/lib/supabase", () => ({
 
 import { ApiClientError } from "@/lib/apiClient";
 import { InsuranceEstimatorView } from "@/components/transactions/InsuranceEstimatorView";
+import { TicketDetailView } from "@/components/support/TicketDetailView";
 import { TicketFormStepper } from "@/components/support/TicketFormStepper";
 import { ScheduleReportForm } from "@/components/bookings/ScheduleReportForm";
 import { AdminDisputeDetail } from "@/components/admin/disputes/AdminDisputeDetail";
@@ -712,5 +713,297 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
       "href",
       "/admin/disputes/led-pending?kind=payment_exception",
     );
+  });
+
+  test("AdminDisputeDetail supports inline Tutor suspension referral opt-in during decision submit and partial-failure retry recovery", async () => {
+    let failFirstReferral = true;
+    let ticketStatus = "open";
+    let savedReferral: {
+      id: string;
+      tutor_profile_id: string;
+      account_id: string;
+      source_ticket_id: string;
+      reason_summary: string;
+      status: "pending";
+      referred_at: string;
+    } | null = null;
+    const decisionCalls: Array<Record<string, unknown>> = [];
+    const referralCalls: Array<Record<string, unknown>> = [];
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/api/admin/disputes/tkt-inline-1/decisions") && init?.method === "POST") {
+        decisionCalls.push(JSON.parse(String(init.body || "{}")));
+        ticketStatus = "resolved";
+        return new Response(
+          JSON.stringify({ ticket_id: "tkt-inline-1", decision_id: "dec-inline-1", ticket_status: "resolved" }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/tutors/admin/suspension-referrals") && init?.method === "POST") {
+        const body = JSON.parse(String(init.body || "{}"));
+        referralCalls.push(body);
+        if (failFirstReferral) {
+          failFirstReferral = false;
+          return new Response(
+            JSON.stringify({ detail: "Tạm thời không kết nối được hàng đợi tạm ngưng." }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        savedReferral = {
+          id: "ref-inline-1",
+          tutor_profile_id: "tp-inline-1",
+          account_id: "tutor-inline-1",
+          source_ticket_id: "tkt-inline-1",
+          reason_summary: String(body.reason_summary || ""),
+          status: "pending",
+          referred_at: "2026-12-07T12:00:00Z",
+        };
+        return new Response(JSON.stringify(savedReferral), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-inline-1",
+            engagement_id: "eng-inline-1",
+            category: "insurance",
+            description: "Gia sư tự ý bỏ dạy.",
+            status: ticketStatus,
+            created_at: "2026-12-07T10:00:00Z",
+          },
+          engagement: {
+            id: "eng-inline-1",
+            tutor_id: "tutor-inline-1",
+            status: ticketStatus === "resolved" ? "cancelled" : "disputed",
+            monthly_tuition_vnd: 2000000,
+            fee_due_vnd: 600000,
+          },
+          insurance_claim: {
+            id: "cl-inline-1",
+            claim_kind: "pre_start",
+            sessions_taught: 0,
+            calculated_refund_vnd: 600000,
+          },
+          suspension_referral: savedReferral,
+          verified_payout_accounts: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const { container } = render(<AdminDisputeDetail caseId="tkt-inline-1" caseKind="ticket" />);
+
+    const optInCheckbox = await screen.findByRole("checkbox", {
+      name: /Đồng thời chuyển hồ sơ đề xuất xem xét tạm ngưng gia sư/i,
+    });
+    expect(optInCheckbox).not.toBeChecked();
+    expect(screen.queryByRole("heading", { name: /Đề xuất xem xét tạm ngưng gia sư/i })).toBeNull();
+    expect(container.querySelector("#referral-reason-summary")).toBeNull();
+
+    // Ticking reveals the violation summary input; too-short summary blocks submit without API calls
+    fireEvent.click(optInCheckbox);
+    const summaryInput = container.querySelector("#referral-reason-summary") as HTMLTextAreaElement;
+    expect(summaryInput).not.toBeNull();
+
+    fireEvent.change(container.querySelector("#participant-reason") as HTMLTextAreaElement, {
+      target: { value: "Hoàn tiền 100% do gia sư vi phạm cam kết nhận lớp." },
+    });
+    fireEvent.change(summaryInput, { target: { value: "Ngắn" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ban hành quyết định & chuyển đề xuất tạm ngưng/i }),
+    );
+    expect(await screen.findByText(/Tóm tắt căn cứ vi phạm cần dài từ 10 đến 1\.000 ký tự\./i)).toBeInTheDocument();
+    expect(decisionCalls).toHaveLength(0);
+    expect(referralCalls).toHaveLength(0);
+
+    // Valid summary -> chains decision + referral; partial referral 503 reveals retry card preserving typed text
+    fireEvent.change(summaryInput, {
+      target: { value: "Gia sư nhận phí nhưng không liên hệ phụ huynh và tự ý bỏ dạy nhiều lần." },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ban hành quyết định & chuyển đề xuất tạm ngưng/i }),
+    );
+
+    await waitFor(() => {
+      expect(decisionCalls).toHaveLength(1);
+      expect(referralCalls).toHaveLength(1);
+    });
+    expect(
+      await screen.findByText(/Quyết định thẩm định đã được lưu\. Hãy thử gửi lại hồ sơ đề xuất tạm ngưng/i),
+    ).toBeInTheDocument();
+    const retryTextarea = container.querySelector("#referral-retry-reason-summary") as HTMLTextAreaElement;
+    expect(retryTextarea.value).toBe(
+      "Gia sư nhận phí nhưng không liên hệ phụ huynh và tự ý bỏ dạy nhiều lần.",
+    );
+
+    // Retry succeeds -> read-only referral card rendered with link to Verification queue
+    fireEvent.click(screen.getByRole("button", { name: /Thử gửi lại đề xuất tạm ngưng/i }));
+    expect(await screen.findByRole("link", { name: /Mở hồ sơ bên Xác minh gia sư/i })).toHaveAttribute(
+      "href",
+      "/admin?view=verification&referralId=ref-inline-1",
+    );
+    expect(referralCalls).toHaveLength(2);
+    expect(referralCalls[1]).toEqual({
+      source_ticket_id: "tkt-inline-1",
+      tutor_account_id: "tutor-inline-1",
+      reason_summary: "Gia sư nhận phí nhưng không liên hệ phụ huynh và tự ý bỏ dạy nhiều lần.",
+    });
+  });
+
+  test("TicketDetailView shows explicit rejection badge, consequence summary, admin reason, and 0 VND approved refund on rejected claim", async () => {
+    authState.isAdmin = false;
+    authState.mode = "tutor";
+    authState.isTutor = true;
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-rej-1",
+            engagement_id: "eng-rej-1",
+            category: "insurance",
+            description: "Yêu cầu thẩm định hoàn phí bảo hiểm.",
+            status: "closed",
+            created_at: "2026-12-07T15:00:00Z",
+          },
+          evidence: [],
+          supplements: [],
+          insurance_claim: {
+            id: "cl-rej-1",
+            claim_kind: "in_coverage",
+            official_start_date: "2026-12-01",
+            coverage_end_at: "2026-12-31T16:59:59Z",
+            sessions_taught: 2,
+            calculated_refund_vnd: 600000,
+            status: "rejected",
+          },
+          decisions: [
+            {
+              id: "dec-rej-1",
+              outcome: "reject",
+              reason: "Ngày bắt đầu dạy và số buổi kê khai lệch nhau",
+              decided_at: "2026-12-07T16:47:00Z",
+            },
+          ],
+          payout: null,
+          can_supplement: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TicketDetailView ticketId="tkt-rej-1" />);
+
+    expect(await screen.findByRole("heading", { name: "Kết quả thẩm định" })).toBeInTheDocument();
+    expect(screen.getAllByText("Từ chối yêu cầu").length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByText("Yêu cầu không được chấp thuận, không phát sinh khoản hoàn tiền và hồ sơ đã đóng."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Lý do từ quản trị viên")).toBeInTheDocument();
+    expect(screen.getByText("Ngày bắt đầu dạy và số buổi kê khai lệch nhau")).toBeInTheDocument();
+    expect(screen.getByText("(Yêu cầu bị từ chối)")).toBeInTheDocument();
+    expect(screen.getByText("0 ₫")).toBeInTheDocument();
+    expect(screen.queryByText(/600\.000/)).toBeNull();
+  });
+
+  test("TicketDetailView shows approved insurance refund verdict, claim approval status, and payout block", async () => {
+    authState.isAdmin = false;
+    authState.mode = "tutor";
+    authState.isTutor = true;
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-app-1",
+            engagement_id: "eng-app-1",
+            category: "insurance",
+            description: "Học sinh dừng học trong thời hạn 30 ngày.",
+            status: "resolved",
+            created_at: "2026-12-07T15:00:00Z",
+          },
+          evidence: [],
+          supplements: [],
+          insurance_claim: {
+            id: "cl-app-1",
+            claim_kind: "in_coverage",
+            official_start_date: "2026-12-01",
+            coverage_end_at: "2026-12-31T16:59:59Z",
+            sessions_taught: 2,
+            calculated_refund_vnd: 450000,
+            status: "approved",
+          },
+          decisions: [
+            {
+              id: "dec-app-1",
+              outcome: "approve_insurance_refund",
+              reason: "Đủ điều kiện hoàn phí theo số buổi đã dạy thực tế.",
+              decided_at: "2026-12-07T17:00:00Z",
+            },
+          ],
+          payout: {
+            id: "pay-1",
+            amount_vnd: 450000,
+            status: "approved",
+          },
+          can_supplement: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TicketDetailView ticketId="tkt-app-1" />);
+
+    expect(await screen.findByRole("heading", { name: "Kết quả thẩm định" })).toBeInTheDocument();
+    expect(screen.getAllByText("Chấp thuận hoàn phí bảo hiểm").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Đã duyệt hoàn")).toBeInTheDocument();
+    expect(screen.getByText(/Khoản chi hoàn:\s*450\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getByText("Đủ điều kiện hoàn phí theo số buổi đã dạy thực tế.")).toBeInTheDocument();
+  });
+
+  test("TicketDetailView hides Tutor fee/deposit terms when Learner views a resolved no_payout decision", async () => {
+    authState.isAdmin = false;
+    authState.mode = "learner";
+    authState.isTutor = false;
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-lrn-1",
+            engagement_id: "eng-lrn-1",
+            category: "trial_dispute",
+            description: "Cần hỗ trợ điều chỉnh lịch học thử.",
+            status: "resolved",
+            created_at: "2026-12-07T15:00:00Z",
+          },
+          evidence: [],
+          supplements: [],
+          insurance_claim: null,
+          decisions: [
+            {
+              id: "dec-lrn-1",
+              outcome: "no_payout",
+              reason: "Hai bên đã thống nhất tiếp tục theo lịch mới.",
+              decided_at: "2026-12-07T17:30:00Z",
+            },
+          ],
+          payout: null,
+          can_supplement: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TicketDetailView ticketId="tkt-lrn-1" />);
+
+    expect(await screen.findByRole("heading", { name: "Kết quả thẩm định" })).toBeInTheDocument();
+    expect(screen.getAllByText("Đã giải quyết · Đóng hồ sơ").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Hồ sơ hỗ trợ đã được quản trị viên xử lý và đóng.")).toBeInTheDocument();
+    expect(screen.getByText("Hai bên đã thống nhất tiếp tục theo lịch mới.")).toBeInTheDocument();
+    expect(screen.queryByText(/phí môi giới|tiền đặt cọc|chi hoàn/i)).toBeNull();
   });
 });

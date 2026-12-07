@@ -156,6 +156,8 @@ export function AdminDisputeDetail({
   const [reopenConsentAfterDecision, setReopenConsentAfterDecision] = useState(false);
   const [reopenBusy, setReopenBusy] = useState(false);
   const [reopenError, setReopenError] = useState("");
+  const [includeSuspensionReferral, setIncludeSuspensionReferral] = useState(false);
+  const [pendingReferralRetry, setPendingReferralRetry] = useState(false);
 
   const handleCopyAccount = async (accNumber: string) => {
     try {
@@ -222,6 +224,13 @@ export function AdminDisputeDetail({
     void loadDetail();
   }, [loadDetail]);
 
+  useEffect(() => {
+    setIncludeSuspensionReferral(false);
+    setPendingReferralRetry(false);
+    setReferralReason("");
+    setReferralError("");
+  }, [caseId, caseKind]);
+
   const handleDecisionSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSubmitError("");
@@ -238,6 +247,20 @@ export function AdminDisputeDetail({
     ) {
       setSubmitError("Thao tác phục hồi giao lớp bắt buộc xác nhận người học đã đồng ý rõ ràng.");
       return;
+    }
+
+    const wantsInlineReferral =
+      caseKind === "ticket" &&
+      Boolean(data?.engagement?.tutor_id) &&
+      !data?.suspension_referral &&
+      action !== "request_clarification" &&
+      includeSuspensionReferral;
+    if (wantsInlineReferral) {
+      const trimmedRef = referralReason.trim();
+      if (trimmedRef.length < 10 || trimmedRef.length > 1000) {
+        setSubmitError("Tóm tắt căn cứ vi phạm cần dài từ 10 đến 1.000 ký tự.");
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -265,6 +288,42 @@ export function AdminDisputeDetail({
               action === "accept_late_reinstatement" ? learnerReinstatementConsent : false,
           },
         });
+
+        if (wantsInlineReferral && data?.ticket?.id && data?.engagement?.tutor_id) {
+          try {
+            const refRes = await apiFetch<CreateSuspensionReferralResponse>(
+              "/api/tutors/admin/suspension-referrals",
+              {
+                method: "POST",
+                body: {
+                  source_ticket_id: data.ticket.id,
+                  tutor_account_id: data.engagement.tutor_id,
+                  reason_summary: referralReason.trim(),
+                },
+              },
+            );
+            setIncludeSuspensionReferral(false);
+            setPendingReferralRetry(false);
+            setReferralReason("");
+            setReferralError("");
+            pushToast(
+              refRes?.deduplicated
+                ? "Đã ghi nhận quyết định thẩm định; hồ sơ đề xuất tạm ngưng đã tồn tại trước đó."
+                : "Đã ghi nhận quyết định thẩm định và chuyển hồ sơ đề xuất tạm ngưng gia sư.",
+              "success",
+            );
+          } catch (refErr) {
+            setPendingReferralRetry(true);
+            setReferralError(
+              refErr instanceof ApiClientError
+                ? refErr.message
+                : "Quyết định thẩm định đã lưu nhưng chưa chuyển được đề xuất tạm ngưng. Bạn có thể bấm thử gửi lại bên dưới.",
+            );
+            pushToast("Đã lưu quyết định thẩm định, nhưng chưa gửi được đề xuất tạm ngưng gia sư.", "error");
+          }
+        } else {
+          pushToast("Đã ghi nhận quyết định thẩm định.", "success");
+        }
       } else if (caseKind === "deposit_refund") {
         await apiFetch(`/api/admin/deposit-refunds/${caseId}/review`, {
           method: "POST",
@@ -275,6 +334,7 @@ export function AdminDisputeDetail({
             internal_note: internalNote.trim() || undefined,
           },
         });
+        pushToast("Đã ghi nhận quyết định thẩm định.", "success");
       } else {
         const parsedRefund = approvedRefundVnd.trim() ? Number.parseInt(approvedRefundVnd, 10) : null;
         await apiFetch(`/api/admin/payment-exceptions/${caseId}/resolve`, {
@@ -292,9 +352,9 @@ export function AdminDisputeDetail({
             learner_reopen_consent: action !== "reinstate_with_learner_consent" ? learnerReopenConsent : false,
           },
         });
+        pushToast("Đã ghi nhận quyết định thẩm định.", "success");
       }
 
-      pushToast("Đã ghi nhận quyết định thẩm định.", "success");
       setOperationId(createOperationId());
       setShowDepositReversalForm(false);
       await loadDetail();
@@ -344,11 +404,15 @@ export function AdminDisputeDetail({
       } else {
         pushToast("Đã chuyển hồ sơ sang mục Xác minh gia sư để xem xét tạm ngưng.", "success");
       }
+      setPendingReferralRetry(false);
+      setIncludeSuspensionReferral(false);
       setReferralReason("");
+      setReferralError("");
       await loadDetail();
     } catch (err) {
       setReferralError(err instanceof ApiClientError ? err.message : "Không thể chuyển hồ sơ đề xuất tạm ngưng lúc này.");
       if (err instanceof ApiClientError && err.status === 409 && err.code === "REFERRAL_ALREADY_DECIDED") {
+        setPendingReferralRetry(false);
         void loadDetail();
       }
     } finally {
@@ -433,6 +497,8 @@ export function AdminDisputeDetail({
       (dr.status === "rejected" && showDepositReversalForm));
   const isExceptionActionable = caseKind === "payment_exception" && !disp;
   const canShowDecisionForm = isTicketActionable || isDepositRefundActionable || isExceptionActionable;
+  const canOfferInlineReferral =
+    caseKind === "ticket" && Boolean(eng?.tutor_id) && !suspensionReferral && action !== "request_clarification";
 
   const roundedPreview =
     approvedRefundVnd.trim() && !Number.isNaN(Number.parseInt(approvedRefundVnd, 10))
@@ -954,7 +1020,7 @@ export function AdminDisputeDetail({
             </Card>
           ) : null}
 
-          {caseKind === "ticket" && Boolean(eng?.tutor_id) && (!isTicketProcessed || Boolean(suspensionReferral)) ? (
+          {caseKind === "ticket" && Boolean(eng?.tutor_id) && (Boolean(suspensionReferral) || pendingReferralRetry) ? (
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[17px] font-bold text-[var(--ink)]">Đề xuất xem xét tạm ngưng gia sư</h2>
@@ -962,25 +1028,20 @@ export function AdminDisputeDetail({
                   variant={
                     suspensionReferral
                       ? getStatusUi(REFERRAL_STATUS_UI, suspensionReferral.status).variant
-                      : "neutral"
+                      : "warning"
                   }
                 >
                   {suspensionReferral
                     ? getStatusUi(REFERRAL_STATUS_UI, suspensionReferral.status).label
-                    : "Chưa chuyển hồ sơ"}
+                    : "Chưa chuyển được · Cần thử lại"}
                 </Badge>
               </div>
 
               {!suspensionReferral ? (
                 <div className="mt-3 space-y-4">
-                  <p className="text-[14px] text-[var(--muted)]">
-                    Đích tiếp nhận:{" "}
-                    <strong className="text-[var(--ink)]">Hồ sơ đề xuất tạm ngưng · Xác minh gia sư</strong>
-                  </p>
-
                   <Alert type="info" className="mb-0">
-                    Việc chuyển hồ sơ này không tự động tạm ngưng tài khoản gia sư. Quyết định tạm ngưng chính thức chỉ
-                    được thực hiện sau khi thẩm định riêng tại mục Xác minh gia sư.
+                    Quyết định thẩm định đã được lưu. Hãy thử gửi lại hồ sơ đề xuất tạm ngưng gia sư bên dưới để không
+                    mất nội dung đã soạn.
                   </Alert>
 
                   {referralError ? (
@@ -991,24 +1052,24 @@ export function AdminDisputeDetail({
 
                   <form onSubmit={handleReferralSubmit} className="space-y-3">
                     <FormField
-                      id="referral-reason-summary"
+                      id="referral-retry-reason-summary"
                       label="Tóm tắt căn cứ vi phạm (10–1.000 ký tự)"
                       required
                       hint="Nội dung chỉ hiển thị cho quản trị viên; gia sư và người học không thấy đề xuất này trước khi có quyết định tạm ngưng chính thức."
                     >
                       <textarea
-                        id="referral-reason-summary"
+                        id="referral-retry-reason-summary"
                         rows={3}
                         maxLength={1000}
                         value={referralReason}
                         onChange={(e) => setReferralReason(e.target.value)}
                         placeholder="Tóm tắt hành vi vi phạm nghiêm trọng, chứng cứ đối chiếu và đề xuất mức độ xem xét..."
-                        className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)]"
+                        className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-base sm:text-sm text-[var(--ink)]"
                       />
                     </FormField>
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span className="text-[12px] text-[var(--muted)]">
+                      <span className="text-sm text-[var(--muted)]">
                         {referralReason.trim().length}/1.000 ký tự
                       </span>
                       <Button
@@ -1017,7 +1078,7 @@ export function AdminDisputeDetail({
                         disabled={referralSubmitting}
                         className="min-h-[44px] w-full sm:w-auto"
                       >
-                        {referralSubmitting ? "Đang chuyển hồ sơ..." : "Chuyển hồ sơ để xem xét"}
+                        {referralSubmitting ? "Đang chuyển hồ sơ..." : "Thử gửi lại đề xuất tạm ngưng"}
                       </Button>
                     </div>
                   </form>
@@ -1330,8 +1391,53 @@ export function AdminDisputeDetail({
                 </FormField>
               ) : null}
 
+              {canOfferInlineReferral ? (
+                <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+                  <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[14px] font-bold text-[var(--ink)]">
+                    <input
+                      type="checkbox"
+                      checked={includeSuspensionReferral}
+                      onChange={(e) => setIncludeSuspensionReferral(e.target.checked)}
+                      className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                    />
+                    <span>Đồng thời chuyển hồ sơ đề xuất xem xét tạm ngưng gia sư sang mục Xác minh gia sư</span>
+                  </label>
+                  {includeSuspensionReferral ? (
+                    <div className="space-y-3 border-t border-[var(--line)] pt-3">
+                      <Alert type="info" className="mb-0">
+                        Việc chuyển hồ sơ này không tự động tạm ngưng tài khoản gia sư. Quyết định tạm ngưng chính thức
+                        chỉ được thực hiện sau khi thẩm định riêng tại mục Xác minh gia sư.
+                      </Alert>
+                      <FormField
+                        id="referral-reason-summary"
+                        label="Tóm tắt căn cứ vi phạm (10–1.000 ký tự)"
+                        required
+                        hint="Nội dung chỉ hiển thị cho quản trị viên; gia sư và người học không thấy đề xuất này trước khi có quyết định tạm ngưng chính thức."
+                      >
+                        <textarea
+                          id="referral-reason-summary"
+                          rows={3}
+                          maxLength={1000}
+                          value={referralReason}
+                          onChange={(e) => setReferralReason(e.target.value)}
+                          placeholder="Tóm tắt hành vi vi phạm nghiêm trọng, chứng cứ đối chiếu và đề xuất mức độ xem xét..."
+                          className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-base sm:text-sm text-[var(--ink)]"
+                        />
+                      </FormField>
+                      <span className="block text-sm text-[var(--muted)]">
+                        {referralReason.trim().length}/1.000 ký tự
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
               <Button type="submit" variant="primary" disabled={submitting} className="w-full">
-                {submitting ? "Đang lưu quyết định..." : "Ban hành quyết định thẩm định"}
+                {submitting
+                  ? "Đang lưu quyết định..."
+                  : canOfferInlineReferral && includeSuspensionReferral
+                    ? "Ban hành quyết định & chuyển đề xuất tạm ngưng"
+                    : "Ban hành quyết định thẩm định"}
               </Button>
             </form>
             </Card>
