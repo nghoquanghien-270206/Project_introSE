@@ -47,6 +47,17 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: () => authState,
 }));
 
+vi.mock("@/lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { access_token: "test-jwt-token" } },
+      }),
+    },
+  },
+}));
+
 const fetchCandidateQueueMock = vi.fn();
 const selectCandidateMock = vi.fn();
 
@@ -268,5 +279,72 @@ describe("T034: CandidateQueueView", () => {
       "href",
       "/tutors/tp-a?from=applications&requestId=req-1",
     );
+  });
+
+  test("Translates raw selection_expired pause reason to Vietnamese and lets Admin reopen with Learner consent", async () => {
+    authState.isAdmin = true;
+    authState.profile.is_admin = true;
+    authState.mode = "learner";
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ engagement_id: "eng-paused-1", status: "available" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    try {
+      fetchCandidateQueueMock
+        .mockResolvedValueOnce(
+          makeQueue({
+            request_id: "req-expired-raw",
+            request_status: "available",
+            request_recruitment_paused_at: "2026-12-07T08:00:00Z",
+            request_recruitment_pause_reason: "selection_expired",
+            reopenable_engagement_id: "eng-paused-1",
+            has_active_selection: false,
+            selected_application_id: null,
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeQueue({
+            request_id: "req-expired-raw",
+            request_status: "available",
+            request_recruitment_paused_at: null,
+            request_recruitment_pause_reason: "",
+            reopenable_engagement_id: null,
+            has_active_selection: false,
+            selected_application_id: null,
+          }),
+        );
+
+      const user = userEvent.setup();
+      render(<CandidateQueueView requestId="req-expired-raw" isAdminMode />);
+
+      expect(
+        await screen.findByText(/Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/i),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/\bselection_expired\b/)).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Mở lại tuyển gia sư" }));
+      await user.click(
+        screen.getByRole("checkbox", {
+          name: /Tôi xác nhận người học đã đồng ý mở lại tuyển gia sư cho yêu cầu học này/i,
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Xác nhận mở lại tuyển" }));
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      });
+      expect(String(fetchMock.mock.calls[0][0])).toContain("/api/bookings/engagements/eng-paused-1/reopen");
+      expect(
+        await screen.findByText(/Đã mở lại tuyển gia sư theo xác nhận của người học/i),
+      ).toBeInTheDocument();
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
   });
 });

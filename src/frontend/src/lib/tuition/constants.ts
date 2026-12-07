@@ -380,6 +380,7 @@ export interface CandidateQueueResponse {
   selected_application_id: string | null;
   engagement_id: string | null;
   engagement_status: string | null;
+  reopenable_engagement_id?: string | null;
   released_contact: ReleasedEngagementContact | null;
   items: CandidateQueueApplicant[];
 }

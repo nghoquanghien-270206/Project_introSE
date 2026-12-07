@@ -10,6 +10,7 @@ import {
   ENGAGEMENT_STATUS_UI,
   EXCEPTION_DISPOSITION_UI,
   formatPaymentExceptionReason,
+  formatRecruitmentPauseReason,
   getStatusUi,
   PAYOUT_STATUS_UI,
   REFERRAL_STATUS_UI,
@@ -152,6 +153,9 @@ export function AdminDisputeDetail({
   } | null>(null);
   const [showDepositReversalForm, setShowDepositReversalForm] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [reopenConsentAfterDecision, setReopenConsentAfterDecision] = useState(false);
+  const [reopenBusy, setReopenBusy] = useState(false);
+  const [reopenError, setReopenError] = useState("");
 
   const handleCopyAccount = async (accNumber: string) => {
     try {
@@ -285,6 +289,7 @@ export function AdminDisputeDetail({
                 ? parsedRefund
                 : 0,
             learner_consent: action === "reinstate_with_learner_consent" ? learnerReinstatementConsent : false,
+            learner_reopen_consent: action !== "reinstate_with_learner_consent" ? learnerReopenConsent : false,
           },
         });
       }
@@ -348,6 +353,29 @@ export function AdminDisputeDetail({
       }
     } finally {
       setReferralSubmitting(false);
+    }
+  };
+
+  const handleAdminReopenRecruitment = async () => {
+    if (!eng?.id || reopenBusy) return;
+    if (!reopenConsentAfterDecision) {
+      setReopenError("Vui lòng xác nhận người học đã đồng ý mở lại tuyển gia sư cho yêu cầu học này.");
+      return;
+    }
+    setReopenError("");
+    setReopenBusy(true);
+    try {
+      await apiFetch(`/api/bookings/engagements/${eng.id}/reopen`, {
+        method: "POST",
+        body: { operation_id: createOperationId(), learner_consent: true },
+      });
+      pushToast("Đã mở lại tuyển gia sư theo xác nhận của người học.", "success");
+      setReopenConsentAfterDecision(false);
+      await loadDetail();
+    } catch (err) {
+      setReopenError(err instanceof ApiClientError ? err.message : "Không thể mở lại tuyển gia sư lúc này.");
+    } finally {
+      setReopenBusy(false);
     }
   };
 
@@ -1043,6 +1071,51 @@ export function AdminDisputeDetail({
               )}
             </Card>
           ) : null}
+
+          {!canShowDecisionForm &&
+          eng?.status === "cancelled" &&
+          data.tuition_request?.recruitment_paused_at &&
+          !data.tuition_request?.closure_reason ? (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-[var(--ink)]">
+                  Mở lại tuyển gia sư cho yêu cầu học này
+                </h2>
+                <Badge variant="warning">Đang tạm dừng tuyển</Badge>
+              </div>
+              <p className="mt-2 text-[14px] text-[var(--ink)]">
+                {formatRecruitmentPauseReason(data.tuition_request.recruitment_pause_reason)}
+              </p>
+              <label className="mt-3 flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[14px] text-[var(--ink)]">
+                <input
+                  type="checkbox"
+                  checked={reopenConsentAfterDecision}
+                  onChange={(e) => {
+                    setReopenConsentAfterDecision(e.target.checked);
+                    setReopenError("");
+                  }}
+                  className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                />
+                <span>Tôi xác nhận người học đã đồng ý mở lại tuyển gia sư cho yêu cầu học này.</span>
+              </label>
+              {reopenError ? (
+                <p role="alert" className="mt-2 text-[14px] font-bold text-[var(--error)]">
+                  {reopenError}
+                </p>
+              ) : null}
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  loading={reopenBusy}
+                  loadingText="Đang mở lại tuyển..."
+                  onClick={() => void handleAdminReopenRecruitment()}
+                >
+                  Mở lại tuyển gia sư
+                </Button>
+              </div>
+            </Card>
+          ) : null}
         </div>
 
         {/* Right column: Arbitration Decision Form (only while case awaits decision) */}
@@ -1184,7 +1257,9 @@ export function AdminDisputeDetail({
                 </FormField>
               ) : null}
 
-              {caseKind === "ticket" && TICKET_REOPEN_ACTIONS.has(action) ? (
+              {((caseKind === "ticket" && TICKET_REOPEN_ACTIONS.has(action)) ||
+                (caseKind === "payment_exception" &&
+                  (action === "refund_unapplied_transfer" || action === "apply_or_close_no_refund"))) ? (
                 <label className="flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[14px] text-[var(--ink)]">
                   <input
                     type="checkbox"

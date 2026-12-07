@@ -91,7 +91,7 @@ export const PAYMENT_EXCEPTION_REASON_LABELS: Record<string, string> = {
   underpaid: "Số tiền chuyển khoản chưa đủ so với phí cần thanh toán",
   overpaid: "Số tiền chuyển khoản vượt quá phí cần thanh toán",
   wrong_reference: "Nội dung chuyển khoản chưa khớp mã giao dịch",
-  late: "Chuyển khoản sau thời hạn giữ suất 24 giờ",
+  late: "Chuyển khoản ngoài thời hạn hiệu lực của phiên QR hoặc thời hạn giữ suất",
   duplicate: "Giao dịch chuyển khoản bị trùng với khoản đã ghi nhận",
   unknown: "Ngoại lệ thanh toán đang chờ quản trị viên kiểm tra",
 };
@@ -100,6 +100,21 @@ export function formatPaymentExceptionReason(reason: string | null | undefined):
   const key = (reason || "").trim().toLowerCase();
   if (!key) return "Đang chờ quản trị viên đối soát";
   return PAYMENT_EXCEPTION_REASON_LABELS[key] ?? "Ngoại lệ thanh toán đang chờ đối soát";
+}
+
+export const RECRUITMENT_PAUSE_REASON_LABELS: Record<string, string> = {
+  selection_expired: "Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán nên lượt chọn đã bị hủy.",
+  postpaid_continuation_expired: "Lượt dạy thử trước đó đã quá hạn 24 giờ xác nhận tiếp tục sau buổi đầu tiên.",
+  class_cancelled: "Lượt nhận lớp trước đó đã bị hủy theo kết quả xử lý yêu cầu hỗ trợ hoặc ngoại lệ.",
+  payment_exception_closed: "Ngoại lệ thanh toán của lượt chọn trước đã được xử lý và đóng giao dịch.",
+};
+
+export function formatRecruitmentPauseReason(reason: string | null | undefined): string {
+  const trimmed = (reason || "").trim();
+  if (!trimmed) {
+    return "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu.";
+  }
+  return RECRUITMENT_PAUSE_REASON_LABELS[trimmed.toLowerCase()] ?? trimmed;
 }
 
 export function getStatusUi(map: Record<string, StatusUiMeta>, status: string | null | undefined): StatusUiMeta {

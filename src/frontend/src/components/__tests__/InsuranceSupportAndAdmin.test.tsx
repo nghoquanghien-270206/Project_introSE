@@ -422,7 +422,9 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     // Submit non-refund payment_exception disposition ("apply_or_close_no_refund") -> approved_refund_vnd === 0 (never null)
     const { container: excContainer } = render(<AdminDisputeDetail caseId="led-1" caseKind="payment_exception" />);
     expect(await screen.findByText(/Techcombank · \*\*\*\*9012/)).toBeInTheDocument();
-    expect(screen.getByText(/Chuyển khoản sau thời hạn giữ suất 24 giờ/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Chuyển khoản ngoài thời hạn hiệu lực của phiên QR hoặc thời hạn giữ suất/i),
+    ).toBeInTheDocument();
     const dispSelect = await waitFor(() => {
       const el = excContainer.querySelector("#exception-disposition") as HTMLSelectElement | null;
       expect(el).not.toBeNull();
@@ -640,5 +642,75 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     fireEvent.click(screen.getByRole("button", { name: /Khôi phục quyền hoàn cọc \(lỗi do người học\)/i }));
     expect(await screen.findByText(/Biên bản quyết định của quản trị viên/i)).toBeInTheDocument();
     expect((screen.getByLabelText(/Quyết định hồ sơ hoàn cọc/i) as HTMLSelectElement).value).toBe("reverse_forfeiture");
+  });
+
+  test("AdminDisputeQueue syncs disposed payment exceptions to resolved badges while keeping unresolved ones actionable", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes("/api/admin/transactions")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                record_kind: "obligation",
+                id: "ob-done",
+                engagement_id: "043521d7-0000-4000-8000-000000000001",
+                kind: "prepaid_fee",
+                amount_vnd: 264000,
+                status: "completed",
+                open_due_at: "2026-12-08T06:05:00Z",
+                latest_ledger: {
+                  id: "led-done",
+                  status: "exception",
+                  exception_reason: "late",
+                  amount_received_vnd: 264000,
+                },
+                exception_disposition: {
+                  id: "disp-1",
+                  disposition: "refund_unapplied_transfer",
+                  status: "completed",
+                  approved_refund_vnd: 264000,
+                },
+              },
+              {
+                record_kind: "obligation",
+                id: "ob-pending",
+                engagement_id: "043521d8-0000-4000-8000-000000000002",
+                kind: "prepaid_fee",
+                amount_vnd: 300000,
+                status: "exception",
+                open_due_at: "2026-12-08T06:05:00Z",
+                latest_ledger: {
+                  id: "led-pending",
+                  status: "exception",
+                  exception_reason: "late",
+                  amount_received_vnd: 300000,
+                },
+                exception_disposition: null,
+              },
+            ],
+            total: 2,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ items: [], total: 0 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+
+    currentAdminView = "transactions";
+    render(<AdminDisputeQueue key="tx-sync" />);
+
+    expect(await screen.findByText("Đã hoàn tiền")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem hồ sơ ngoại lệ" })).toHaveAttribute(
+      "href",
+      "/admin/disputes/led-done?kind=payment_exception",
+    );
+    expect(screen.getByText("Chờ quản trị viên xử lý", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xử lý ngoại lệ" })).toHaveAttribute(
+      "href",
+      "/admin/disputes/led-pending?kind=payment_exception",
+    );
   });
 });

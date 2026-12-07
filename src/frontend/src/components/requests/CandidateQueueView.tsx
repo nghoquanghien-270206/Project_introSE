@@ -4,8 +4,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, RotateCcw, ShieldAlert, UserCheck } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
+import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { apiFetch, createOperationId } from "@/lib/apiClient";
+import { formatRecruitmentPauseReason } from "@/lib/insuranceStatus";
 import {
   fetchCandidateQueue,
   selectCandidate,
@@ -77,6 +80,11 @@ function CandidateQueueBody({
   const [successBanner, setSuccessBanner] = useState("");
   const [profileModalApplicant, setProfileModalApplicant] =
     useState<CandidateQueueApplicant | null>(null);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenConsent, setReopenConsent] = useState(false);
+  const [reopenBusy, setReopenBusy] = useState(false);
+  const [reopenError, setReopenError] = useState("");
+  const [reopenOpId, setReopenOpId] = useState(() => createOperationId());
 
   const loadQueue = useCallback(async () => {
     if (!isAdminMode && mode !== "learner") return;
@@ -165,6 +173,33 @@ function CandidateQueueBody({
       }
     } finally {
       setSelectingBusy(false);
+    }
+  };
+
+  const handleConfirmAdminReopen = async () => {
+    if (!queue?.reopenable_engagement_id || reopenBusy) return;
+    if (!reopenConsent) {
+      setReopenError("Vui lòng xác nhận người học đã đồng ý mở lại tuyển gia sư cho lớp học này.");
+      return;
+    }
+    setReopenBusy(true);
+    setReopenError("");
+    try {
+      await apiFetch(`/api/bookings/engagements/${queue.reopenable_engagement_id}/reopen`, {
+        method: "POST",
+        body: { operation_id: reopenOpId, learner_consent: true },
+      });
+      setReopenOpen(false);
+      setReopenConsent(false);
+      setReopenOpId(createOperationId());
+      setSuccessBanner("Đã mở lại tuyển gia sư theo xác nhận của người học.");
+      await loadQueue();
+    } catch (err) {
+      setReopenError(
+        err instanceof Error ? err.message : "Không thể mở lại tuyển gia sư lúc này.",
+      );
+    } finally {
+      setReopenBusy(false);
     }
   };
 
@@ -313,19 +348,35 @@ function CandidateQueueBody({
       ) : isPaused ? (
         <div
           role="status"
-          className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] space-y-1.5"
+          className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] space-y-2"
         >
-          <strong className="block">Đang tạm dừng tuyển gia sư</strong>
-          <p>
-            {queue.request_recruitment_pause_reason ||
-              "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu."}
-          </p>
+          <strong className="block">
+            {queue.request_status === "cancelled"
+              ? "Lượt trước đã hủy · Đang tạm dừng chờ xác nhận mở lại"
+              : "Đang tạm dừng tuyển gia sư"}
+          </strong>
+          <p>{formatRecruitmentPauseReason(queue.request_recruitment_pause_reason)}</p>
           {isAdminMode ? (
-            <Link href="/admin?view=disputes" className="inline-block font-bold underline">
-              Kiểm tra tranh chấp / mở lại tại Quản trị
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {queue.reopenable_engagement_id ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReopenError("");
+                    setReopenConsent(false);
+                    setReopenOpen(true);
+                  }}
+                  className="inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] bg-[var(--ink)] px-3.5 py-2 text-sm font-bold text-white hover:opacity-90"
+                >
+                  Mở lại tuyển gia sư
+                </button>
+              ) : null}
+              <Link href="/admin?view=disputes" className="inline-flex min-h-[44px] items-center font-bold underline">
+                Kiểm tra tranh chấp / mở lại tại Quản trị
+              </Link>
+            </div>
           ) : (
-            <Link href="/bookings" className="inline-block font-bold underline">
+            <Link href="/bookings" className="inline-flex min-h-[44px] items-center font-bold underline">
               Mở lại tuyển gia sư tại Lịch học
             </Link>
           )}
@@ -578,6 +629,54 @@ function CandidateQueueBody({
               >
                 Đóng
               </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {reopenOpen && (
+        <Dialog
+          title="Xác nhận mở lại tuyển gia sư"
+          onClose={() => !reopenBusy && setReopenOpen(false)}
+        >
+          <div className="space-y-4">
+            <p className="text-[15px] text-ink">
+              Khi mở lại tuyển cho lớp <strong>{queue.request_title}</strong>, các ứng viên dự bị đang chờ vẫn được giữ nguyên để quản trị viên tiếp tục xem xét và chọn lại.
+            </p>
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 text-[14px] font-bold text-ink">
+              <input
+                type="checkbox"
+                checked={reopenConsent}
+                onChange={(e) => {
+                  setReopenConsent(e.target.checked);
+                  setReopenError("");
+                }}
+                className="mt-1 h-4 w-4 accent-[var(--accent)]"
+              />
+              <span>Tôi xác nhận người học đã đồng ý mở lại tuyển gia sư cho yêu cầu học này.</span>
+            </label>
+            {reopenError ? (
+              <p role="alert" className="text-[14px] font-bold text-[var(--error)]">
+                {reopenError}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setReopenOpen(false)}
+                disabled={reopenBusy}
+              >
+                Để sau
+              </Button>
+              <Button
+                type="button"
+                loading={reopenBusy}
+                loadingText="Đang mở lại…"
+                onClick={() => void handleConfirmAdminReopen()}
+              >
+                Xác nhận mở lại tuyển
+              </Button>
             </div>
           </div>
         </Dialog>

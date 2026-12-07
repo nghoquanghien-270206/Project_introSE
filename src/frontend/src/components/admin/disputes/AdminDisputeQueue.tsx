@@ -50,6 +50,13 @@ interface TransactionMonitorRow {
     exception_reason?: string | null;
     amount_received_vnd: number;
   } | null;
+  exception_disposition?: {
+    id: string;
+    disposition: string;
+    status: string;
+    approved_refund_vnd?: number;
+    completed_at?: string | null;
+  } | null;
 }
 
 interface AdminPayoutAccountItem {
@@ -105,9 +112,12 @@ const TX_FILTER_STATUS_LABELS: Record<string, string> = {
   open: "Chờ xác nhận thanh toán",
   paid: "Đã thanh toán",
   expired: "Đã hết hạn",
+  exception: "Chờ quản trị viên xử lý",
+  cancelled: "Đã hủy",
   pending_review: "Chờ hoàn cọc",
   approved: "Đã duyệt hoàn",
   completed: "Đã hoàn tất",
+  closed_no_payout: "Đã xử lý · Không hoàn tiền",
   rejected: "Mất cọc / Bị từ chối",
 };
 
@@ -654,6 +664,8 @@ export function AdminDisputeQueue() {
                       <option value="open">Chờ xác nhận thanh toán</option>
                       <option value="paid">Đã thanh toán</option>
                       <option value="expired">Đã hết hạn</option>
+                      <option value="exception">Chờ quản trị viên xử lý</option>
+                      <option value="cancelled">Đã hủy</option>
                       <option value="pending_review">Chờ hoàn cọc</option>
                       <option value="approved">Đã duyệt hoàn</option>
                       <option value="completed">Đã hoàn tất</option>
@@ -728,10 +740,13 @@ export function AdminDisputeQueue() {
               ) : (
                 <div className="space-y-3">
                   {transactions.map((item) => {
+                    const excDisp = item.exception_disposition ?? null;
                     const statusMeta =
                       item.record_kind === "deposit_refund"
                         ? getStatusUi(DEPOSIT_STATUS_UI, item.status)
-                        : getStatusUi(PAYMENT_STATUS_UI, item.status) || getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
+                        : excDisp
+                          ? getStatusUi(PAYMENT_EXCEPTION_STATUS_UI, excDisp.status)
+                          : getStatusUi(PAYMENT_STATUS_UI, item.status) || getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
                     const ledgerExcId =
                       item.latest_ledger && item.latest_ledger.status === "exception" ? item.latest_ledger.id : null;
                     return (
@@ -752,7 +767,7 @@ export function AdminDisputeQueue() {
                             Mã lớp: <span className="font-mono">{item.engagement_id.slice(0, 8)}</span>
                           </p>
                           {item.latest_ledger?.status === "exception" ? (
-                            <p className="text-sm font-bold text-[var(--error)]">
+                            <p className={`text-sm font-bold ${excDisp ? "text-[var(--muted)]" : "text-[var(--error)]"}`}>
                               Lý do ngoại lệ: {formatPaymentExceptionReason(item.latest_ledger.exception_reason)}
                             </p>
                           ) : null}
@@ -766,12 +781,21 @@ export function AdminDisputeQueue() {
                               Xem hồ sơ hoàn cọc
                             </Link>
                           ) : ledgerExcId ? (
-                            <Link
-                              href={`/admin/disputes/${ledgerExcId}?kind=payment_exception`}
-                              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] bg-[var(--error)] px-3.5 py-2 text-[14px] font-bold text-white"
-                            >
-                              Xử lý ngoại lệ
-                            </Link>
+                            excDisp ? (
+                              <Link
+                                href={`/admin/disputes/${ledgerExcId}?kind=payment_exception`}
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] border border-[var(--ink)] px-3.5 py-2 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--surface-muted)]"
+                              >
+                                Xem hồ sơ ngoại lệ
+                              </Link>
+                            ) : (
+                              <Link
+                                href={`/admin/disputes/${ledgerExcId}?kind=payment_exception`}
+                                className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] bg-[var(--error)] px-3.5 py-2 text-[14px] font-bold text-white"
+                              >
+                                Xử lý ngoại lệ
+                              </Link>
+                            )
                           ) : null}
                         </div>
                       </Card>
