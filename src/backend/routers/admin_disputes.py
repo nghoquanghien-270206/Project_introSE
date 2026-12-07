@@ -149,6 +149,15 @@ async def list_admin_transactions(
         "deposit_refunds",
         {"select": DEPOSIT_REFUND_PUBLIC_SELECT, "order": "created_at.desc"},
     )
+    dispositions = await user_rest_get(
+        request,
+        context.access_token,
+        "payment_exception_dispositions",
+        {"select": "id,ledger_id,disposition,status,approved_refund_vnd,completed_at"},
+    )
+    disp_by_ledger = {
+        str(d["ledger_id"]): d for d in dispositions if isinstance(d, dict) and d.get("ledger_id")
+    }
     ledger_by_ob: dict[str, list[dict[str, Any]]] = {}
     for row in ledger:
         ledger_by_ob.setdefault(row["obligation_id"], []).append(row)
@@ -156,24 +165,28 @@ async def list_admin_transactions(
     rows: list[dict[str, Any]] = []
     for ob in obligations:
         ob_ledgers = ledger_by_ob.get(ob["id"], [])
-        has_exc = any(l["status"] == "exception" for l in ob_ledgers)
+        exc_ledger = next((l for l in ob_ledgers if l.get("status") == "exception"), None)
+        exc_disp = disp_by_ledger.get(str(exc_ledger["id"])) if exc_ledger else None
+        has_exc = exc_ledger is not None
         if kind == "exception" and not has_exc and ob["status"] != "exception":
             continue
         if kind in ("prepaid_fee", "postpaid_deposit", "postpaid_fee") and ob["kind"] != kind:
             continue
         if kind == "deposit_refund":
             continue
+        effective_status = exc_disp["status"] if ob["status"] == "exception" and exc_disp else ob["status"]
         item = {
             "record_kind": "obligation",
             "id": ob["id"],
             "engagement_id": ob["engagement_id"],
             "kind": ob["kind"],
             "amount_vnd": ob["amount_due_vnd"],
-            "status": ob["status"],
+            "status": effective_status,
             "open_due_at": ob["open_due_at"],
             "latest_ledger": ob_ledgers[0] if ob_ledgers else None,
+            "exception_disposition": exc_disp,
         }
-        if status and item["status"] != status:
+        if status and item["status"] != status and not (exc_disp is not None and exc_disp.get("status") == status):
             continue
         if search and search.strip().lower() not in f"{item['id']} {item['engagement_id']} {item['kind']}".lower():
             continue
@@ -388,6 +401,19 @@ async def get_admin_dispute_detail(
         request, context.access_token, "class_engagements", {"id": f"eq.{ticket['engagement_id']}", "limit": "1"}
     )
     ce = ce_rows[0] if ce_rows else None
+    tuition_req: dict[str, Any] | None = None
+    if ce and ce.get("tuition_request_id"):
+        tr_rows = await user_rest_get(
+            request,
+            context.access_token,
+            "tuition_requests",
+            {
+                "id": f"eq.{ce['tuition_request_id']}",
+                "select": "id,title,status,recruitment_paused_at,recruitment_pause_reason,closure_reason",
+                "limit": "1",
+            },
+        )
+        tuition_req = tr_rows[0] if tr_rows else None
     obligations = await user_rest_get(
         request, context.access_token, "payment_obligations", {"engagement_id": f"eq.{ticket['engagement_id']}"}
     )
@@ -509,6 +535,7 @@ async def get_admin_dispute_detail(
         "item_kind": "ticket",
         "ticket": ticket,
         "engagement": ce,
+        "tuition_request": tuition_req,
         "obligations": obligations,
         "ledger": ledger,
         "insurance_claim": claims[0] if claims else None,
@@ -685,11 +712,24 @@ async def get_admin_payment_exception_detail(
     )
     ob = obs[0] if obs else None
     eng = None
+    tuition_req: dict[str, Any] | None = None
     if ob:
         engs = await user_rest_get(
             request, context.access_token, "class_engagements", {"id": f"eq.{ob['engagement_id']}", "limit": "1"}
         )
         eng = engs[0] if engs else None
+        if eng and eng.get("tuition_request_id"):
+            tr_rows = await user_rest_get(
+                request,
+                context.access_token,
+                "tuition_requests",
+                {
+                    "id": f"eq.{eng['tuition_request_id']}",
+                    "select": "id,title,status,recruitment_paused_at,recruitment_pause_reason,closure_reason",
+                    "limit": "1",
+                },
+            )
+            tuition_req = tr_rows[0] if tr_rows else None
     disps = await user_rest_get(
         request, context.access_token, "payment_exception_dispositions", {"ledger_id": f"eq.{ledger_id}", "limit": "1"}
     )
@@ -707,6 +747,7 @@ async def get_admin_payment_exception_detail(
         "ledger": led,
         "obligation": ob,
         "engagement": eng,
+        "tuition_request": tuition_req,
         "disposition": disp,
         "verified_payout_accounts": payout_accounts,
         "target_payout_account": target_payout_account,
@@ -732,6 +773,7 @@ async def resolve_admin_payment_exception(
             "p_approved_refund_vnd": payload.approved_refund_vnd,
             "p_learner_consent": payload.learner_consent,
             "p_internal_note": payload.internal_note or "",
+            "p_learner_reopen_consent": payload.learner_reopen_consent,
         },
     )
 

@@ -192,6 +192,7 @@ class PaymentExceptionResolveRequest(BaseModel):
     internal_note: str | None = Field(default=None, max_length=2000)
     approved_refund_vnd: int = Field(default=0, ge=0)
     learner_consent: bool = False
+    learner_reopen_consent: bool = False
 
 
 class ManualPayoutCompleteRequest(BaseModel):

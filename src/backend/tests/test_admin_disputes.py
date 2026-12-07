@@ -34,6 +34,8 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.dr_status = "rejected"
         self.suspension_referral: dict | None = None
         self.payout_accounts: list[dict] = []
+        self.dispositions: list[dict] = []
+        self.last_resolve_args: dict | None = None
         self.user_notifications: list[dict] = []
         self.referral_query_headers: list[dict[str, str]] = []
         self.supa = httpx.AsyncClient(
@@ -96,7 +98,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/tutor_payout_accounts":
             return httpx.Response(200, json=self.payout_accounts)
         if path == "/rest/v1/payment_exception_dispositions":
-            return httpx.Response(200, json=[])
+            return httpx.Response(200, json=self.dispositions)
         if path == "/rest/v1/rpc/record_arbitration_decision":
             args = json.loads(req.content)
             if self.ticket_status in ("resolved", "closed"):
@@ -111,9 +113,13 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(409, json={"message": "Already authorized"})
         if path == "/rest/v1/rpc/resolve_payment_exception":
             args = json.loads(req.content)
+            self.last_resolve_args = args
             if args["p_disposition"] == "reinstate_with_learner_consent" and not args["p_learner_consent"]:
                 return httpx.Response(422, json={"message": "18-A6: Explicit Learner consent required"})
             return httpx.Response(200, json={"disposition_id": "disp-1", "status": "approved", "engagement_id": "eng-1", "deduplicated": False})
+        if path == "/rest/v1/rpc/reopen_engagement_recruitment":
+            args = json.loads(req.content)
+            return httpx.Response(200, json={"engagement_id": args["p_engagement_id"], "status": "available"})
         if path == "/rest/v1/rpc/complete_manual_disbursement":
             args = json.loads(req.content)
             if not args["p_transfer_reference"] or not args["p_proof_storage_path"]:
@@ -319,6 +325,56 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         learner_text = f"{by_recipient[str(LEARNER_ID)]['title']} {by_recipient[str(LEARNER_ID)]['body']}".lower()
         self.assertNotIn("cọc", learner_text)
         self.assertNotIn("môi giới", learner_text)
+
+    async def test_admin_transactions_sync_disposed_payment_exception_and_reopen_access(self):
+        self.dispositions = [
+            {
+                "id": "disp-1",
+                "ledger_id": str(LED_ID),
+                "disposition": "refund_unapplied_transfer",
+                "status": "completed",
+                "approved_refund_vnd": 960_000,
+                "completed_at": "2026-12-07T10:00:00Z",
+            }
+        ]
+        tx_res = await self.client.get("/api/admin/transactions", headers={"Authorization": "Bearer admin-jwt"})
+        self.assertEqual(tx_res.status_code, 200)
+        ob_item = [item for item in tx_res.json()["items"] if item["record_kind"] == "obligation"][0]
+        self.assertEqual(ob_item["status"], "completed")
+        self.assertEqual(ob_item["exception_disposition"]["id"], "disp-1")
+        self.assertEqual(ob_item["exception_disposition"]["status"], "completed")
+
+        # Resolve exception forwards p_learner_reopen_consent
+        res_exc = await self.client.post(
+            f"/api/admin/payment-exceptions/{LED_ID}/resolve",
+            headers={"Authorization": "Bearer admin-jwt"},
+            json={
+                "operation_id": "55555555-5555-4555-8555-555555555556",
+                "disposition": "apply_or_close_no_refund",
+                "participant_reason": "Đã xử lý ngoại lệ và mở lại theo xác nhận phụ huynh.",
+                "learner_reopen_consent": True,
+            },
+        )
+        self.assertEqual(res_exc.status_code, 200)
+        self.assertIsNotNone(self.last_resolve_args)
+        self.assertIs(self.last_resolve_args["p_learner_reopen_consent"], True)
+
+        # POST /api/bookings/engagements/{id}/reopen succeeds for Admin and returns 403 for non-admin Tutor Mode
+        reopen_admin = await self.client.post(
+            f"/api/bookings/engagements/{DR_ID}/reopen",
+            headers={"Authorization": "Bearer admin-jwt"},
+            json={"operation_id": "55555555-5555-4555-8555-555555555557", "learner_consent": True},
+        )
+        self.assertEqual(reopen_admin.status_code, 200)
+        self.assertEqual(reopen_admin.json()["status"], "available")
+
+        self.is_admin = False
+        reopen_tutor = await self.client.post(
+            f"/api/bookings/engagements/{DR_ID}/reopen",
+            headers={"Authorization": "Bearer tutor-jwt"},
+            json={"operation_id": "55555555-5555-4555-8555-555555555558", "learner_consent": True},
+        )
+        self.assertEqual(reopen_tutor.status_code, 403)
 
 
 if __name__ == "__main__":

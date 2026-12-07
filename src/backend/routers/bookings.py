@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
 
-from dependencies.auth import Authenticated, LearnerAccount, VerifiedTutorAccount
+from dependencies.auth import Authenticated, VerifiedTutorAccount
 from routers.payments import reconcile_transfer_event
 from schemas.insurance import ReopenRecruitmentRequest, ScheduleReportCreate
 from services.deadline_sweep import sweep_overdue_opening_windows
@@ -152,6 +152,7 @@ async def get_bookings_overview(
         if (
             ce["status"] == "cancelled"
             and tr.get("recruitment_paused_at") is not None
+            and not str(tr.get("closure_reason") or "").strip()
             and req_id_str not in seen_paused_requests
         ):
             seen_paused_requests.add(req_id_str)
@@ -404,9 +405,11 @@ async def submit_schedule_report(
 async def learner_reopen_recruitment(
     engagement_id: UUID,
     payload: ReopenRecruitmentRequest,
-    context: LearnerAccount,
+    context: Authenticated,
     request: Request,
 ) -> dict[str, Any]:
+    if not context.user.is_admin and context.user.active_role != "learner":
+        raise HTTPException(403, "Vui lòng chuyển sang chế độ Người học để thực hiện.")
     return await user_rpc(
         request,
         context.access_token,
