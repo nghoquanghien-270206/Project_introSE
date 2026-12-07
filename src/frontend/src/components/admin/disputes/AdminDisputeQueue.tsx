@@ -2,13 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftRight, CheckCircle2, ChevronLeft, ChevronRight, Landmark, Search, ShieldAlert, XCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, ChevronLeft, ChevronRight, Landmark, Search, XCircle } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
 import { formatVnDateTimeIct, formatVnd } from "@/lib/formatters";
 import {
   DEPOSIT_STATUS_UI,
   ENGAGEMENT_STATUS_UI,
+  formatPaymentExceptionReason,
   getStatusUi,
   PAYMENT_EXCEPTION_STATUS_UI,
   PAYMENT_STATUS_UI,
@@ -85,11 +86,33 @@ const TRANSACTION_KIND_LABEL: Record<string, string> = {
   postpaid_deposit: "Tiền cọc dạy thử (100.000 ₫)",
   postpaid_fee: "Phí môi giới trả sau (35%)",
   deposit_refund: "Hoàn trả tiền cọc",
+  exception: "Giao dịch ngoại lệ",
+};
+
+const DISPUTE_FILTER_STATUS_LABELS: Record<string, string> = {
+  open: "Chờ thẩm định",
+  under_review: "Đang thẩm định",
+  awaiting_evidence: "Cần bổ sung",
+  pending_review: "Chờ xử lý / hoàn cọc",
+  approved: "Đã duyệt · Chờ chuyển hoàn",
+  completed: "Đã hoàn tiền",
+  closed_no_payout: "Đã xử lý · Không hoàn tiền",
+  resolved: "Đã xử lý",
+};
+
+const TX_FILTER_STATUS_LABELS: Record<string, string> = {
+  pending: "Chờ thanh toán",
+  open: "Chờ xác nhận thanh toán",
+  paid: "Đã thanh toán",
+  expired: "Đã hết hạn",
+  pending_review: "Chờ hoàn cọc",
+  approved: "Đã duyệt hoàn",
+  completed: "Đã hoàn tất",
+  rejected: "Mất cọc / Bị từ chối",
 };
 
 export function AdminDisputeQueue() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const initialView = searchParams.get("view") === "transactions" ? "transactions" : "disputes";
   const [activeTab, setActiveTab] = useState<AdminTab>(initialView);
   const [txSubTab, setTxSubTab] = useState<TransactionsSubTab>("ledger");
@@ -120,14 +143,6 @@ export function AdminDisputeQueue() {
       setPage(1);
     }
   }, [searchParams]);
-
-  const switchTab = (tab: AdminTab) => {
-    setActiveTab(tab);
-    setPage(1);
-    setErrorMsg("");
-    setSuccessMsg("");
-    router.replace(`/admin?view=${tab}`);
-  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -205,55 +220,14 @@ export function AdminDisputeQueue() {
   const totalPages = Math.max(1, Math.ceil(total / 10));
 
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--accent)]">
-            Trung tâm điều phối &amp; thẩm định
-          </p>
-          <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
-            Quản trị giao dịch, bảo hiểm &amp; tranh chấp
-          </h1>
-          <p className="mt-1 text-[15px] text-[var(--muted)]">
-            Theo dõi dòng tiền, duyệt tài khoản nhận hoàn, thẩm định khiếu nại và xác nhận chi hoàn thủ công.
-          </p>
-        </div>
+    <section className="w-full py-8">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
+          {activeTab === "transactions" ? "Quản trị giao dịch" : "Bảo hiểm & tranh chấp"}
+        </h1>
         <Button type="button" variant="secondary" onClick={() => void loadData()} disabled={loading}>
           Làm mới dữ liệu
         </Button>
-      </div>
-
-      {/* Tab Navigation */}
-      <div role="tablist" aria-label="Phân khu quản trị" className="mb-6 flex flex-wrap gap-2 border-b border-[var(--line)] pb-3">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "disputes"}
-          onClick={() => switchTab("disputes")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-[14px] font-bold transition-colors duration-[var(--motion-micro)] ${
-            activeTab === "disputes"
-              ? "bg-[var(--accent)] text-white"
-              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]"
-          }`}
-        >
-          <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-          Hàng đợi thẩm định &amp; hoàn tiền
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "transactions"}
-          onClick={() => switchTab("transactions")}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-[14px] font-bold transition-colors duration-[var(--motion-micro)] ${
-            activeTab === "transactions"
-              ? "bg-[var(--accent)] text-white"
-              : "border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]"
-          }`}
-        >
-          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-          Giám sát giao dịch &amp; tài khoản nhận hoàn
-        </button>
       </div>
 
       {errorMsg ? (
@@ -270,10 +244,10 @@ export function AdminDisputeQueue() {
 
       {activeTab === "disputes" ? (
         <div className="space-y-4">
-          <Card className="p-4">
+          <Card className="p-4 space-y-3">
             <div className="grid gap-3 md:grid-cols-3">
               <div>
-                <label htmlFor="admin-dispute-search" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                <label htmlFor="admin-dispute-search" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                   Tìm mã hồ sơ hoặc nội dung
                 </label>
                 <div className="relative">
@@ -287,13 +261,13 @@ export function AdminDisputeQueue() {
                       setPage(1);
                     }}
                     placeholder="Nhập mã hồ sơ, mã lớp hoặc tóm tắt..."
-                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] pl-9 pr-3 text-[14px] text-[var(--ink)]"
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] pl-9 pr-3 text-base sm:text-sm text-[var(--ink)]"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="admin-dispute-category" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                <label htmlFor="admin-dispute-category" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                   Phân loại hồ sơ
                 </label>
                 <select
@@ -303,7 +277,7 @@ export function AdminDisputeQueue() {
                     setCategory(e.target.value);
                     setPage(1);
                   }}
-                  className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                 >
                   <option value="all">Tất cả phân loại</option>
                   <option value="insurance">Bảo hiểm học phí</option>
@@ -315,7 +289,7 @@ export function AdminDisputeQueue() {
               </div>
 
               <div>
-                <label htmlFor="admin-dispute-status" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                <label htmlFor="admin-dispute-status" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                   Trạng thái xử lý
                 </label>
                 <select
@@ -325,7 +299,7 @@ export function AdminDisputeQueue() {
                     setDisputeStatus(e.target.value);
                     setPage(1);
                   }}
-                  className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                  className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                 >
                   <option value="all">Tất cả trạng thái</option>
                   <option value="open">Chờ thẩm định</option>
@@ -339,6 +313,59 @@ export function AdminDisputeQueue() {
                 </select>
               </div>
             </div>
+            {(search || category !== "all" || disputeStatus !== "all") && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 text-sm">
+                <span className="font-bold text-[var(--muted)]">Bộ lọc đang áp dụng:</span>
+                {search ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setPage(1);
+                    }}
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                  >
+                    Từ khóa: {search} ×
+                  </button>
+                ) : null}
+                {category !== "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory("all");
+                      setPage(1);
+                    }}
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                  >
+                    Phân loại: {CATEGORY_LABEL[category] ?? category} ×
+                  </button>
+                ) : null}
+                {disputeStatus !== "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDisputeStatus("all");
+                      setPage(1);
+                    }}
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                  >
+                    Trạng thái: {DISPUTE_FILTER_STATUS_LABELS[disputeStatus] ?? disputeStatus} ×
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setCategory("all");
+                    setDisputeStatus("all");
+                    setPage(1);
+                  }}
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
+                >
+                  Xóa bộ lọc
+                </button>
+              </div>
+            )}
           </Card>
 
           {loading ? (
@@ -372,7 +399,12 @@ export function AdminDisputeQueue() {
                         </span>
                       </div>
                       <p className="text-[15px] font-bold text-[var(--ink)]">{row.summary || "Hồ sơ chờ kiểm tra"}</p>
-                      <p className="text-[13px] text-[var(--muted)]">
+                      {(row.item_kind === "payment_exception" || row.exception_reason) ? (
+                        <p className="text-sm font-bold text-[var(--error)]">
+                          Lý do ngoại lệ: {formatPaymentExceptionReason(row.exception_reason)}
+                        </p>
+                      ) : null}
+                      <p className="text-sm text-[var(--muted)]">
                         Mã hồ sơ: <span className="font-mono">{row.case_id.slice(0, 8)}</span>
                         {row.amount_vnd != null ? ` · Giá trị liên quan: ${formatVnd(row.amount_vnd)}` : ""}
                         {` · Tạo lúc ${formatVnDateTimeIct(row.created_at)}`}
@@ -402,7 +434,7 @@ export function AdminDisputeQueue() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`min-h-[40px] rounded-full px-4 py-1.5 text-[13px] font-bold border transition-colors ${
+              className={`min-h-[44px] rounded-full px-4 py-1.5 text-sm font-bold border transition-colors ${
                 txSubTab === "ledger"
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
                   : "bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--soft)]"
@@ -417,7 +449,7 @@ export function AdminDisputeQueue() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-bold border transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold border transition-colors ${
                 txSubTab === "payout_accounts"
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
                   : "bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--soft)]"
@@ -449,7 +481,7 @@ export function AdminDisputeQueue() {
                   >
                     <option value="pending">Chờ duyệt</option>
                     <option value="verified">Đã xác minh</option>
-                    <option value="rejected">Đã từ chối</option>
+                    <option value="rejected">Bị từ chối</option>
                     <option value="all">Tất cả</option>
                   </select>
                 </div>
@@ -470,7 +502,7 @@ export function AdminDisputeQueue() {
                       acc.verification_status === "verified"
                         ? { variant: "success" as const, label: "Đã xác minh" }
                         : acc.verification_status === "rejected"
-                          ? { variant: "error" as const, label: "Đã từ chối" }
+                          ? { variant: "error" as const, label: "Bị từ chối" }
                           : { variant: "warning" as const, label: "Chờ duyệt" };
                     return (
                       <Card key={acc.id} className="space-y-3">
@@ -488,9 +520,9 @@ export function AdminDisputeQueue() {
                               <strong>{acc.account_holder_name}</strong>
                             </p>
                             {acc.rejection_reason ? (
-                              <p className="text-[13px] font-bold text-[var(--error)]">Lý do từ chối: {acc.rejection_reason}</p>
+                              <p className="text-sm font-bold text-[var(--error)]">Lý do từ chối: {acc.rejection_reason}</p>
                             ) : null}
-                            <p className="text-[12px] text-[var(--muted)]">
+                            <p className="text-sm text-[var(--muted)]">
                               Gửi lúc {formatVnDateTimeIct(acc.created_at)}
                             </p>
                           </div>
@@ -532,7 +564,7 @@ export function AdminDisputeQueue() {
                               value={rejectionReason}
                               onChange={(e) => setRejectionReason(e.target.value)}
                               placeholder="Ví dụ: Tên chủ tài khoản không khớp với họ tên trên CCCD..."
-                              className="min-h-[42px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px]"
+                              className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm"
                             />
                             <div className="flex flex-wrap gap-2">
                               <Button
@@ -566,7 +598,7 @@ export function AdminDisputeQueue() {
               <Card className="p-4">
                 <div className="grid gap-3 md:grid-cols-3">
                   <div>
-                    <label htmlFor="admin-tx-search" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                    <label htmlFor="admin-tx-search" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                       Tìm mã giao dịch hoặc mã lớp
                     </label>
                     <input
@@ -578,12 +610,12 @@ export function AdminDisputeQueue() {
                         setPage(1);
                       }}
                       placeholder="Nhập mã giao dịch hoặc mã lớp..."
-                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="admin-tx-kind" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                    <label htmlFor="admin-tx-kind" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                       Loại giao dịch
                     </label>
                     <select
@@ -593,7 +625,7 @@ export function AdminDisputeQueue() {
                         setTxKind(e.target.value);
                         setPage(1);
                       }}
-                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     >
                       <option value="all">Tất cả giao dịch</option>
                       <option value="prepaid_fee">Phí nhận lớp trả trước</option>
@@ -605,7 +637,7 @@ export function AdminDisputeQueue() {
                   </div>
 
                   <div>
-                    <label htmlFor="admin-tx-status" className="mb-1 block text-[13px] font-bold text-[var(--ink)]">
+                    <label htmlFor="admin-tx-status" className="mb-1 block text-sm font-bold text-[var(--ink)]">
                       Trạng thái
                     </label>
                     <select
@@ -615,7 +647,7 @@ export function AdminDisputeQueue() {
                         setTxStatus(e.target.value);
                         setPage(1);
                       }}
-                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     >
                       <option value="">Tất cả trạng thái</option>
                       <option value="pending">Chờ thanh toán</option>
@@ -625,10 +657,63 @@ export function AdminDisputeQueue() {
                       <option value="pending_review">Chờ hoàn cọc</option>
                       <option value="approved">Đã duyệt hoàn</option>
                       <option value="completed">Đã hoàn tất</option>
-                      <option value="rejected">Mất cọc / Từ chối</option>
+                      <option value="rejected">Mất cọc / Bị từ chối</option>
                     </select>
                   </div>
                 </div>
+                {(search || txKind !== "all" || txStatus !== "") && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 text-sm">
+                    <span className="font-bold text-[var(--muted)]">Bộ lọc đang áp dụng:</span>
+                    {search ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch("");
+                          setPage(1);
+                        }}
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                      >
+                        Từ khóa: {search} ×
+                      </button>
+                    ) : null}
+                    {txKind !== "all" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTxKind("all");
+                          setPage(1);
+                        }}
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                      >
+                        Loại: {TRANSACTION_KIND_LABEL[txKind] ?? txKind} ×
+                      </button>
+                    ) : null}
+                    {txStatus !== "" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTxStatus("");
+                          setPage(1);
+                        }}
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                      >
+                        Trạng thái: {TX_FILTER_STATUS_LABELS[txStatus] ?? txStatus} ×
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch("");
+                        setTxKind("all");
+                        setTxStatus("");
+                        setPage(1);
+                      }}
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
+                    >
+                      Xóa bộ lọc
+                    </button>
+                  </div>
+                )}
               </Card>
 
               {loading ? (
@@ -663,9 +748,14 @@ export function AdminDisputeQueue() {
                             {item.open_due_at ? ` · Hạn: ${formatVnDateTimeIct(item.open_due_at)}` : ""}
                             {item.destination_ref ? ` · Tài khoản đích: ${item.destination_ref}` : ""}
                           </p>
-                          <p className="text-[13px] text-[var(--muted)]">
+                          <p className="text-sm text-[var(--muted)]">
                             Mã lớp: <span className="font-mono">{item.engagement_id.slice(0, 8)}</span>
                           </p>
+                          {item.latest_ledger?.status === "exception" ? (
+                            <p className="text-sm font-bold text-[var(--error)]">
+                              Lý do ngoại lệ: {formatPaymentExceptionReason(item.latest_ledger.exception_reason)}
+                            </p>
+                          ) : null}
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {item.record_kind === "deposit_refund" ? (

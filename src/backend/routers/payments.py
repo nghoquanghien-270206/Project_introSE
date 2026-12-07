@@ -12,6 +12,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 
 from dependencies.auth import VerifiedTutorAccount
 from schemas.insurance import OpenQrRequest, SandboxSimulateRequest
+from services.deadline_sweep import sweep_overdue_opening_windows
 from services.money import POSTPAID_DEPOSIT_VND, is_within_launch_window_ict
 from services.notifications import enqueue_notification
 from services.payment_provider import (
@@ -118,7 +119,13 @@ async def create_or_get_payment_session(
 
     open_due = datetime.fromisoformat(ob["open_due_at"].replace("Z", "+00:00"))
     if now > open_due:
-        raise HTTPException(409, "Đã hết thời hạn 24 giờ để mở phiên thanh toán QR mới.")
+        await sweep_overdue_opening_windows(
+            request,
+            engagement_id=engagement_id,
+            tutor_id=context.user.id,
+            reconcile_callback=reconcile_transfer_event,
+        )
+        raise HTTPException(409, "Đã hết thời hạn 24 giờ để mở phiên thanh toán QR mới; lượt nhận lớp này đã bị hủy.")
 
     # Create fresh 15-minute session via strictly isolated service_role helper
     due_at = now + timedelta(minutes=15)

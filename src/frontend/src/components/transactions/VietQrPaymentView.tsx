@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Copy, RefreshCw, Clock, AlertCircle, CheckCircle2, FlaskConical } from "lucide-react";
 import { apiFetch, createOperationId } from "@/lib/apiClient";
 import { formatVnd, formatVnDateTimeIct } from "@/lib/formatters";
+import { formatPaymentExceptionReason } from "@/lib/insuranceStatus";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -54,6 +55,11 @@ function computeRemainingSeconds(dueIso: string): number {
   const dueMs = new Date(dueIso).getTime();
   if (Number.isNaN(dueMs)) return 0;
   return Math.max(0, Math.floor((dueMs - Date.now()) / 1000));
+}
+
+function formatAccountNoChunks(accountNo: string): string {
+  const compact = accountNo.replace(/\s+/g, "");
+  return compact.replace(/(.{4})(?=.)/g, "$1 ").trim();
 }
 
 export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
@@ -207,6 +213,16 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
     }
   };
 
+  const copyAccountNo = async () => {
+    if (!qrData) return;
+    try {
+      await navigator.clipboard.writeText(qrData.qr.account_no);
+      pushToast("Đã sao chép số tài khoản thụ hưởng.", "info");
+    } catch {
+      pushToast("Vui lòng chọn và sao chép thủ công số tài khoản.", "error");
+    }
+  };
+
   if (state === "loading") {
     return (
       <div className="py-8 form-shell space-y-4">
@@ -308,7 +324,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
       {isException ? (
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-2">
           <p className="text-[15px] font-bold text-[var(--error)]">
-            Thanh toán đang chờ quản trị viên đối soát ({statusInfo?.ledger?.exception_reason})
+            Thanh toán đang chờ quản trị viên đối soát ({formatPaymentExceptionReason(statusInfo?.ledger?.exception_reason)})
           </p>
           <p className="text-[14px] text-[var(--ink)]">
             Số tiền nhận: {formatVnd(statusInfo?.ledger?.amount_received_vnd)}. Vui lòng không chuyển lặp; bạn có thể gửi yêu cầu hỗ trợ để đối soát.
@@ -354,7 +370,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
               <p className="text-[14px] font-bold text-[var(--ink)]">Mã chuyển khoản VietQR</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qrData.qr.qr_image_url} alt="Mã chuyển khoản của phiên thanh toán" width={240} height={240} className="mx-auto h-60 w-60 max-w-full object-contain" />
-              <p className="text-[13px] text-[var(--muted)]">Chuyển đúng số tiền và nội dung để hệ thống tự đối soát.</p>
+              <p className="text-sm text-[var(--muted)]">Chuyển đúng số tiền và nội dung để hệ thống tự đối soát.</p>
             </div>
           </div>
 
@@ -365,9 +381,15 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
             </div>
             <div>
               <p className="text-[var(--muted)]">Số tài khoản · Tên tài khoản</p>
-              <p className="font-bold text-[var(--ink)]">
-                {qrData.qr.account_no} · {qrData.qr.account_name}
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <p className="font-bold text-[var(--ink)]">
+                  <span className="font-mono">{formatAccountNoChunks(qrData.qr.account_no)}</span> · {qrData.qr.account_name}
+                </p>
+                <Button variant="secondary" onClick={() => void copyAccountNo()}>
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  Sao chép số TK
+                </Button>
+              </div>
             </div>
             <div>
               <p className="text-[var(--muted)]">Số tiền cần chuyển</p>
@@ -381,7 +403,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
                 </code>
                 <Button variant="secondary" onClick={() => void copyReference()}>
                   <Copy className="h-4 w-4" aria-hidden="true" />
-                  Sao chép
+                  Sao chép nội dung CK
                 </Button>
               </div>
             </div>

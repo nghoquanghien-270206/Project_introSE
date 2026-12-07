@@ -2,13 +2,14 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
 import { formatVnDate, formatVnDateTimeIct, formatVnd, previewRoundedThousandVnd } from "@/lib/formatters";
 import {
   DEPOSIT_STATUS_UI,
   ENGAGEMENT_STATUS_UI,
   EXCEPTION_DISPOSITION_UI,
+  formatPaymentExceptionReason,
   getStatusUi,
   PAYOUT_STATUS_UI,
   REFERRAL_STATUS_UI,
@@ -20,7 +21,33 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormField } from "@/components/ui/FormField";
 import { useToast } from "@/components/ui/ToastHost";
-import { ManualPayoutModal } from "@/components/admin/disputes/ManualPayoutModal";
+import { AdminPayoutAccountSummary, ManualPayoutModal } from "@/components/admin/disputes/ManualPayoutModal";
+
+const TICKET_ACTIONABLE_STATUSES = new Set(["open", "under_review", "awaiting_evidence"]);
+const DEPOSIT_REFUND_ACTIONABLE_STATUSES = new Set(["pending_review"]);
+
+function formatAdminPayoutDestination(
+  account: AdminPayoutAccountSummary | null | undefined,
+  fallbackRef?: string | null,
+): string | undefined {
+  if (account) {
+    const bankName = String(account.bank_name || "").trim();
+    const bankCode = String(account.bank_code || "").trim();
+    const fullNumber = String(account.account_number_ref || "").trim();
+    const last4 = String(account.account_number_last4 || "").trim();
+    const holder = String(account.account_holder_name || "").trim();
+    const bankLabel = bankName && bankCode ? `${bankName} (${bankCode})` : bankName;
+    if (fullNumber) {
+      const holderPart = holder ? ` · Chủ TK: ${holder}` : "";
+      return `${bankLabel} · STK: ${fullNumber}${holderPart}`.replace(/^ · /, "");
+    }
+    if (bankName && last4) {
+      return `${bankName} · ****${last4}`;
+    }
+  }
+  const cleanFallback = typeof fallbackRef === "string" ? fallbackRef.trim() : "";
+  return cleanFallback || undefined;
+}
 
 export type AdminCaseKind = "ticket" | "payment_exception" | "deposit_refund";
 
@@ -121,7 +148,21 @@ export function AdminDisputeDetail({
     payoutId: string;
     amountVnd: number;
     destinationLabel?: string;
+    destinationAccount?: AdminPayoutAccountSummary | null;
   } | null>(null);
+  const [showDepositReversalForm, setShowDepositReversalForm] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
+
+  const handleCopyAccount = async (accNumber: string) => {
+    try {
+      await navigator.clipboard?.writeText(accNumber);
+    } catch {
+      // Non-blocking fallback
+    } finally {
+      setCopiedAccount(true);
+      window.setTimeout(() => setCopiedAccount(false), 2000);
+    }
+  };
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -147,6 +188,8 @@ export function AdminDisputeDetail({
         } else {
           setAction("no_payout");
         }
+      } else if (caseKind === "deposit_refund" && res.deposit_refund && !actionTouchedRef.current) {
+        setAction(res.deposit_refund.status === "rejected" ? "reverse_forfeiture" : "approve");
       }
       if (caseKind === "ticket" && res.insurance_claim) {
         const canonicalStartDate =
@@ -171,6 +214,7 @@ export function AdminDisputeDetail({
   }, [caseId, caseKind]);
 
   useEffect(() => {
+    setShowDepositReversalForm(false);
     void loadDetail();
   }, [loadDetail]);
 
@@ -247,6 +291,7 @@ export function AdminDisputeDetail({
 
       pushToast("Đã ghi nhận quyết định thẩm định.", "success");
       setOperationId(createOperationId());
+      setShowDepositReversalForm(false);
       await loadDetail();
     } catch (err) {
       if (err instanceof ApiClientError && err.kind === "conflict") {
@@ -337,20 +382,29 @@ export function AdminDisputeDetail({
   const disp = data.disposition;
   const payout = data.payout;
   const suspensionReferral: SuspensionReferralSummary | null = data.suspension_referral ?? null;
-  const firstVerifiedAccount = Array.isArray(data.verified_payout_accounts)
-    ? data.verified_payout_accounts.find((acc: any) => acc?.bank_name && acc?.account_number_last4)
+  const firstVerifiedAccount: AdminPayoutAccountSummary | null = Array.isArray(data.verified_payout_accounts)
+    ? data.verified_payout_accounts.find(
+        (acc: any) => acc?.bank_name && (acc?.account_number_ref || acc?.account_number_last4),
+      ) ?? null
     : null;
-  const payoutDestinationLabel: string | undefined =
-    (typeof dr?.payout_destination_ref === "string" && dr.payout_destination_ref.trim()
-      ? dr.payout_destination_ref.trim()
-      : undefined) ||
-    (typeof disp?.payout_destination_ref === "string" && disp.payout_destination_ref.trim()
-      ? disp.payout_destination_ref.trim()
-      : undefined) ||
-    (typeof payout?.payout_destination_ref === "string" && payout.payout_destination_ref.trim()
-      ? payout.payout_destination_ref.trim()
-      : undefined) ||
-    (firstVerifiedAccount ? `${firstVerifiedAccount.bank_name} · ****${firstVerifiedAccount.account_number_last4}` : undefined);
+  const targetPayoutAccount: AdminPayoutAccountSummary | null = data.target_payout_account ?? firstVerifiedAccount;
+  const payoutDestinationLabel =
+    formatAdminPayoutDestination(targetPayoutAccount) ||
+    formatAdminPayoutDestination(null, dr?.payout_destination_ref) ||
+    formatAdminPayoutDestination(null, disp?.payout_destination_ref) ||
+    formatAdminPayoutDestination(null, payout?.payout_destination_ref);
+
+  const isTicketProcessed =
+    caseKind === "ticket" && Boolean(ticket) && !TICKET_ACTIONABLE_STATUSES.has(String(ticket.status || ""));
+  const isTicketActionable =
+    caseKind === "ticket" && Boolean(ticket) && TICKET_ACTIONABLE_STATUSES.has(String(ticket.status || ""));
+  const isDepositRefundActionable =
+    caseKind === "deposit_refund" &&
+    Boolean(dr) &&
+    (DEPOSIT_REFUND_ACTIONABLE_STATUSES.has(String(dr.status || "")) ||
+      (dr.status === "rejected" && showDepositReversalForm));
+  const isExceptionActionable = caseKind === "payment_exception" && !disp;
+  const canShowDecisionForm = isTicketActionable || isDepositRefundActionable || isExceptionActionable;
 
   const roundedPreview =
     approvedRefundVnd.trim() && !Number.isNaN(Number.parseInt(approvedRefundVnd, 10))
@@ -358,7 +412,7 @@ export function AdminDisputeDetail({
       : null;
 
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
+    <section className="w-full py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin?view=disputes"
@@ -384,7 +438,7 @@ export function AdminDisputeDetail({
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+      <div className={canShowDecisionForm ? "grid gap-6 lg:grid-cols-[1.25fr_1fr]" : "space-y-6"}>
         {/* Left column: Case summary, evidence, ledger & history */}
         <div className="space-y-6">
           <Card>
@@ -447,47 +501,140 @@ export function AdminDisputeDetail({
               ) : null}
               <div>
                 <dt className="text-[var(--muted)]">Tài khoản nhận hoàn của gia sư</dt>
-                <dd className="font-bold text-[var(--ink)]">
-                  {payoutDestinationLabel || "Chưa có tài khoản nhận hoàn đã xác minh"}
-                </dd>
+                {targetPayoutAccount?.account_number_ref ? (
+                  <dd className="mt-0.5 space-y-1 font-bold text-[var(--ink)]">
+                    <p>
+                      {targetPayoutAccount.bank_name}
+                      {targetPayoutAccount.bank_code ? ` (${targetPayoutAccount.bank_code})` : ""}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>
+                        STK:{" "}
+                        <span className="font-mono select-all">{targetPayoutAccount.account_number_ref}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyAccount(targetPayoutAccount.account_number_ref || "")}
+                        className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
+                      >
+                        {copiedAccount ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                        {copiedAccount ? "Đã sao chép" : "Sao chép số TK"}
+                      </button>
+                      {copiedAccount ? <span role="status" className="sr-only">Đã sao chép số tài khoản</span> : null}
+                    </div>
+                    {targetPayoutAccount.account_holder_name ? (
+                      <p className="text-sm text-[var(--muted)]">
+                        Chủ TK: <strong className="text-[var(--ink)]">{targetPayoutAccount.account_holder_name}</strong>
+                      </p>
+                    ) : null}
+                    {targetPayoutAccount.verification_status === "pending" ? (
+                      <div className="flex flex-wrap items-center gap-2 pt-1 font-normal">
+                        <Badge variant="warning">Chờ xác minh tài khoản</Badge>
+                        <Link
+                          href="/admin?view=transactions"
+                          className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--accent)] hover:underline"
+                        >
+                          Mở Quản trị giao dịch để duyệt tài khoản
+                        </Link>
+                      </div>
+                    ) : null}
+                  </dd>
+                ) : (
+                  <dd className="font-bold text-[var(--ink)]">
+                    {payoutDestinationLabel || "Chưa có tài khoản nhận hoàn đã xác minh"}
+                  </dd>
+                )}
               </div>
             </dl>
 
-            {caseKind === "deposit_refund" && (dr?.review_reason || dr?.internal_note) ? (
-              <div className="mt-4 space-y-1.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-[14px]">
+            {caseKind === "deposit_refund" && (dr?.review_reason || dr?.internal_note || dr?.status === "rejected") ? (
+              <div className="mt-4 space-y-2.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-[14px]">
                 {dr.review_reason ? (
                   <p className="whitespace-pre-line text-[var(--ink)]">
                     <strong>Lý do xét duyệt hoàn cọc:</strong> {dr.review_reason}
                   </p>
                 ) : null}
                 {dr.internal_note ? (
-                  <p className="whitespace-pre-line text-[13px] text-[var(--muted)]">
+                  <p className="whitespace-pre-line text-sm text-[var(--muted)]">
                     Ghi chú nội bộ: {dr.internal_note}
                   </p>
+                ) : null}
+                {dr.status === "rejected" && !showDepositReversalForm ? (
+                  <div className="pt-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        actionTouchedRef.current = true;
+                        setAction("reverse_forfeiture");
+                        setShowDepositReversalForm(true);
+                      }}
+                    >
+                      Khôi phục quyền hoàn cọc (lỗi do người học)
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {caseKind === "payment_exception" && disp ? (
+              <div className="mt-4 space-y-1.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-[14px]">
+                <p className="text-sm font-bold text-[var(--muted)]">Quyết định xử lý ngoại lệ đã lưu</p>
+                <p className="font-bold text-[var(--ink)]">
+                  {getStatusUi(EXCEPTION_DISPOSITION_UI, disp.disposition).label}
+                </p>
+                {disp.approved_refund_vnd > 0 ? (
+                  <p className="text-[var(--ink)]">
+                    Số tiền duyệt hoàn: <strong>{formatVnd(disp.approved_refund_vnd)}</strong>
+                  </p>
+                ) : null}
+                {disp.participant_reason ? (
+                  <p className="whitespace-pre-line text-[var(--ink)]">
+                    <strong>Lý do gửi các bên:</strong> {disp.participant_reason}
+                  </p>
+                ) : null}
+                {disp.internal_note ? (
+                  <p className="whitespace-pre-line text-sm text-[var(--muted)]">Ghi chú nội bộ: {disp.internal_note}</p>
+                ) : null}
+                {disp.transfer_reference ? (
+                  <p className="text-sm text-[var(--muted)]">
+                    Mã tham chiếu chuyển khoản: <strong className="font-mono text-[var(--ink)]">{disp.transfer_reference}</strong>
+                  </p>
+                ) : null}
+                {disp.proof_signed_url ? (
+                  <a
+                    href={disp.proof_signed_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)] hover:underline"
+                  >
+                    Xem chứng từ chuyển hoàn
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
                 ) : null}
               </div>
             ) : null}
 
             {ticket ? (
               <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4">
-                <p className="text-[13px] font-bold text-[var(--muted)]">Nội dung người gửi trình bày</p>
+                <p className="text-sm font-bold text-[var(--muted)]">Nội dung người gửi trình bày</p>
                 <p className="mt-1 whitespace-pre-line text-[14px] text-[var(--ink)]">{ticket.description}</p>
                 {ticket.created_at ? (
-                  <p className="mt-2 text-[12px] text-[var(--muted)]">Gửi lúc {formatVnDateTimeIct(ticket.created_at)}</p>
+                  <p className="mt-2 text-sm text-[var(--muted)]">Gửi lúc {formatVnDateTimeIct(ticket.created_at)}</p>
                 ) : null}
               </div>
             ) : null}
 
             {caseKind === "ticket" && data.insurance_claim ? (
               <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-4 text-[14px]">
-                <p className="text-[13px] font-bold text-[var(--muted)]">Kê khai hoàn phí bảo hiểm của gia sư</p>
+                <p className="text-sm font-bold text-[var(--muted)]">Kê khai hoàn phí bảo hiểm của gia sư</p>
                 <dl className="mt-2 grid gap-2 sm:grid-cols-2">
                   <div>
-                    <dt className="text-[12px] text-[var(--muted)]">Số buổi đã dạy kê khai</dt>
+                    <dt className="text-sm text-[var(--muted)]">Số buổi đã dạy kê khai</dt>
                     <dd className="font-bold text-[var(--ink)]">{data.insurance_claim.sessions_taught ?? 0} buổi</dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] text-[var(--muted)]">Ngày bắt đầu kê khai</dt>
+                    <dt className="text-sm text-[var(--muted)]">Ngày bắt đầu kê khai</dt>
                     <dd className="font-bold text-[var(--ink)]">
                       {data.insurance_claim.official_start_date
                         ? formatVnDate(data.insurance_claim.official_start_date)
@@ -496,13 +643,13 @@ export function AdminDisputeDetail({
                   </div>
                   {data.insurance_claim.stop_date ? (
                     <div>
-                      <dt className="text-[12px] text-[var(--muted)]">Ngày dừng lớp kê khai</dt>
+                      <dt className="text-sm text-[var(--muted)]">Ngày dừng lớp kê khai</dt>
                       <dd className="font-bold text-[var(--ink)]">{formatVnDate(data.insurance_claim.stop_date)}</dd>
                     </div>
                   ) : null}
                   {data.insurance_claim.calculated_refund_vnd != null ? (
                     <div>
-                      <dt className="text-[12px] text-[var(--muted)]">Mức hoàn tạm tính theo tỷ lệ</dt>
+                      <dt className="text-sm text-[var(--muted)]">Mức hoàn tạm tính theo tỷ lệ</dt>
                       <dd className="font-bold text-[var(--accent)]">
                         {formatVnd(data.insurance_claim.calculated_refund_vnd)}
                       </dd>
@@ -514,7 +661,9 @@ export function AdminDisputeDetail({
 
             {excLedger ? (
               <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--error-line)] bg-[var(--error-bg)] p-4 text-[14px] text-[var(--ink)]">
-                <p className="font-bold text-[var(--error)]">Lý do ngoại lệ: {excLedger.exception_reason || "Cần đối soát"}</p>
+                <p className="font-bold text-[var(--error)]">
+                  Lý do ngoại lệ: {formatPaymentExceptionReason(excLedger.exception_reason)}
+                </p>
                 <p className="mt-1">Số tiền ngân hàng ghi nhận: <strong>{formatVnd(excLedger.amount_received_vnd)}</strong></p>
                 <p className="mt-1">Thời điểm ngân hàng hoàn tất: {formatVnDateTimeIct(excLedger.bank_completed_at)}</p>
               </div>
@@ -525,7 +674,7 @@ export function AdminDisputeDetail({
           {caseKind === "ticket" && Array.isArray(data.evidence) ? (
             <Card>
               <h2 className="text-[17px] font-bold text-[var(--ink)]">Tệp minh chứng đính kèm ({data.evidence.length})</h2>
-              <p className="mt-1 text-[13px] text-[var(--muted)]">
+              <p className="mt-1 text-sm text-[var(--muted)]">
                 Liên kết xem riêng tư có hiệu lực tạm thời trong 120 giây để bảo vệ dữ liệu học viên và gia sư.
               </p>
               {data.evidence.length === 0 ? (
@@ -651,6 +800,11 @@ export function AdminDisputeDetail({
               <p className="mt-2 text-[14px] text-[var(--ink)]">
                 Số tiền chi hoàn: <strong>{formatVnd(payout.amount_vnd)}</strong>
               </p>
+              {payoutDestinationLabel ? (
+                <p className="mt-1 text-[14px] text-[var(--muted)]">
+                  Tài khoản nhận: <strong className="text-[var(--ink)]">{payoutDestinationLabel}</strong>
+                </p>
+              ) : null}
               {payout.transfer_reference ? (
                 <p className="mt-1 text-[14px] text-[var(--muted)]">
                   Mã tham chiếu chuyển khoản: <strong className="text-[var(--ink)]">{payout.transfer_reference}</strong>
@@ -678,6 +832,7 @@ export function AdminDisputeDetail({
                         payoutId: payout.id,
                         amountVnd: payout.amount_vnd,
                         destinationLabel: payoutDestinationLabel,
+                        destinationAccount: targetPayoutAccount,
                       })
                     }
                   >
@@ -688,29 +843,54 @@ export function AdminDisputeDetail({
             </Card>
           ) : null}
 
-          {caseKind === "deposit_refund" && dr && ["approved", "processing", "failed"].includes(dr.status) ? (
+          {caseKind === "deposit_refund" && dr && (["approved", "processing", "failed"].includes(dr.status) || dr.status === "completed") ? (
             <Card>
-              <h2 className="text-[17px] font-bold text-[var(--ink)]">Chuyển khoản hoàn cọc thủ công</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-[var(--ink)]">Chuyển khoản hoàn cọc thủ công</h2>
+                <Badge variant={getStatusUi(DEPOSIT_STATUS_UI, dr.status).variant}>
+                  {getStatusUi(DEPOSIT_STATUS_UI, dr.status).label}
+                </Badge>
+              </div>
               <p className="mt-1 text-[14px] text-[var(--muted)]">
-                Số tiền cần hoàn: <strong className="text-[var(--ink)]">{formatVnd(dr.approved_amount_vnd)}</strong> · Tài khoản nhận:{" "}
+                Số tiền {dr.status === "completed" ? "đã hoàn" : "cần hoàn"}:{" "}
+                <strong className="text-[var(--ink)]">{formatVnd(dr.approved_amount_vnd)}</strong> · Tài khoản nhận:{" "}
                 <strong className="text-[var(--ink)]">{payoutDestinationLabel || "Tài khoản đã xác minh"}</strong>
               </p>
-              <div className="mt-3">
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() =>
-                    setPayoutModal({
-                      payoutKind: "deposit_refund",
-                      payoutId: dr.id,
-                      amountVnd: dr.approved_amount_vnd,
-                      destinationLabel: payoutDestinationLabel,
-                    })
-                  }
+              {dr.transfer_reference ? (
+                <p className="mt-1 text-[14px] text-[var(--muted)]">
+                  Mã tham chiếu chuyển khoản: <strong className="font-mono text-[var(--ink)]">{dr.transfer_reference}</strong>
+                </p>
+              ) : null}
+              {dr.proof_signed_url ? (
+                <a
+                  href={dr.proof_signed_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)] hover:underline"
                 >
-                  Xác nhận đã chuyển hoàn cọc &amp; đính kèm biên lai
-                </Button>
-              </div>
+                  Xem biên lai hoàn cọc
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : null}
+              {["approved", "processing", "failed"].includes(dr.status) ? (
+                <div className="mt-3">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() =>
+                      setPayoutModal({
+                        payoutKind: "deposit_refund",
+                        payoutId: dr.id,
+                        amountVnd: dr.approved_amount_vnd,
+                        destinationLabel: payoutDestinationLabel,
+                        destinationAccount: targetPayoutAccount,
+                      })
+                    }
+                  >
+                    Xác nhận đã chuyển hoàn cọc &amp; đính kèm biên lai
+                  </Button>
+                </div>
+              ) : null}
             </Card>
           ) : null}
 
@@ -736,6 +916,7 @@ export function AdminDisputeDetail({
                       payoutId: disp.id,
                       amountVnd: disp.approved_refund_vnd,
                       destinationLabel: payoutDestinationLabel,
+                      destinationAccount: targetPayoutAccount,
                     })
                   }
                 >
@@ -745,7 +926,7 @@ export function AdminDisputeDetail({
             </Card>
           ) : null}
 
-          {caseKind === "ticket" && Boolean(eng?.tutor_id) ? (
+          {caseKind === "ticket" && Boolean(eng?.tutor_id) && (!isTicketProcessed || Boolean(suspensionReferral)) ? (
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[17px] font-bold text-[var(--ink)]">Đề xuất xem xét tạm ngưng gia sư</h2>
@@ -864,12 +1045,20 @@ export function AdminDisputeDetail({
           ) : null}
         </div>
 
-        {/* Right column: Arbitration Decision Form */}
-        <div>
-          <Card>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-              <h2 className="text-[18px] font-bold text-[var(--ink)]">Biên bản quyết định của quản trị viên</h2>
+        {/* Right column: Arbitration Decision Form (only while case awaits decision) */}
+        {canShowDecisionForm ? (
+          <div>
+            <Card>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+                <h2 className="text-[18px] font-bold text-[var(--ink)]">Biên bản quyết định của quản trị viên</h2>
+              </div>
+              {caseKind === "deposit_refund" && dr?.status === "rejected" && showDepositReversalForm ? (
+                <Button type="button" variant="secondary" onClick={() => setShowDepositReversalForm(false)}>
+                  Đóng biểu mẫu
+                </Button>
+              ) : null}
             </div>
 
             {submitError ? (
@@ -904,17 +1093,25 @@ export function AdminDisputeDetail({
                 </FormField>
               ) : null}
 
-              {caseKind === "deposit_refund" ? (
+              {caseKind === "deposit_refund" && dr ? (
                 <FormField id="deposit-action" label="Quyết định hồ sơ hoàn cọc" required>
                   <select
                     id="deposit-action"
                     value={action}
-                    onChange={(e) => setAction(e.target.value)}
+                    onChange={(e) => {
+                      actionTouchedRef.current = true;
+                      setAction(e.target.value);
+                    }}
                     className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
                   >
-                    <option value="approve">Duyệt hoàn cọc 100.000 ₫</option>
-                    <option value="reject">Từ chối hoàn cọc (mất cọc)</option>
-                    <option value="reverse_forfeiture">Khôi phục quyền hoàn cọc (giữ nguyên hạn gốc)</option>
+                    {dr.status === "rejected" ? (
+                      <option value="reverse_forfeiture">Khôi phục quyền hoàn cọc (giữ nguyên hạn gốc)</option>
+                    ) : (
+                      <>
+                        <option value="approve">Duyệt hoàn cọc 100.000 ₫</option>
+                        <option value="reject">Từ chối hoàn cọc (mất cọc)</option>
+                      </>
+                    )}
                   </select>
                 </FormField>
               ) : null}
@@ -948,7 +1145,7 @@ export function AdminDisputeDetail({
                       max={60}
                       value={verifiedSessionsTaught}
                       onChange={(e) => setVerifiedSessionsTaught(e.target.value)}
-                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     />
                   </FormField>
 
@@ -962,7 +1159,7 @@ export function AdminDisputeDetail({
                       type="date"
                       value={verifiedStartDate}
                       onChange={(e) => setVerifiedStartDate(e.target.value)}
-                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                      className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     />
                   </FormField>
                 </div>
@@ -982,7 +1179,7 @@ export function AdminDisputeDetail({
                     step={1000}
                     value={approvedRefundVnd}
                     onChange={(e) => setApprovedRefundVnd(e.target.value)}
-                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+                    className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                   />
                 </FormField>
               ) : null}
@@ -1030,7 +1227,7 @@ export function AdminDisputeDetail({
                   value={participantReason}
                   onChange={(e) => setParticipantReason(e.target.value)}
                   placeholder="Nêu rõ căn cứ xác minh, kết quả đối chiếu và bước tiếp theo cho hai bên..."
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)]"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-base sm:text-sm text-[var(--ink)]"
                 />
               </FormField>
 
@@ -1041,7 +1238,7 @@ export function AdminDisputeDetail({
                   value={internalNote}
                   onChange={(e) => setInternalNote(e.target.value)}
                   placeholder="Ghi nhận cuộc gọi hoặc chi tiết kiểm tra chéo (tùy chọn)..."
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)]"
+                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-3 text-base sm:text-sm text-[var(--ink)]"
                 />
               </FormField>
 
@@ -1062,8 +1259,9 @@ export function AdminDisputeDetail({
                 {submitting ? "Đang lưu quyết định..." : "Ban hành quyết định thẩm định"}
               </Button>
             </form>
-          </Card>
-        </div>
+            </Card>
+          </div>
+        ) : null}
       </div>
 
       {payoutModal ? (
@@ -1072,6 +1270,7 @@ export function AdminDisputeDetail({
           payoutId={payoutModal.payoutId}
           amountVnd={payoutModal.amountVnd}
           destinationLabel={payoutModal.destinationLabel}
+          destinationAccount={payoutModal.destinationAccount}
           onClose={() => setPayoutModal(null)}
           onCompleted={() => {
             setPayoutModal(null);

@@ -35,6 +35,7 @@ interface PlansResponse {
   is_pilot_window: boolean;
   pilot_ends_at: string;
   initial_payment_open_due_at: string;
+  is_open_window_expired?: boolean;
   has_verified_payout_account: boolean;
   verified_payout_account: {
     id: string;
@@ -128,6 +129,12 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
   }
 
   if (!data) return null;
+
+  const isOpenWindowExpired = Boolean(data.is_open_window_expired);
+  const isCancelledOrExpired =
+    data.engagement.status === "cancelled" ||
+    isOpenWindowExpired ||
+    !data.offers.some((o) => o.selectable);
 
   return (
     <div className="py-8 form-shell space-y-6">
@@ -265,13 +272,35 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
         </Card>
       ) : null}
 
+      {isCancelledOrExpired ? (
+        <Card className="border-[var(--error-line)] bg-[var(--error-bg)] tb-alert-reveal">
+          <div role="alert" className="space-y-3">
+            <p className="text-[15px] font-bold text-[var(--error)]">
+              {isOpenWindowExpired
+                ? "Đã quá thời hạn 24 giờ mở thanh toán kể từ khi được chọn. Lượt nhận lớp này đã bị hủy và không thể tiếp tục thanh toán."
+                : "Lượt nhận lớp này đã kết thúc hoặc bị hủy nên không thể chọn lại phương án phí."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link className="shared-button secondary" href={`/transactions/${engagementId}`}>
+                Quay lại chi tiết giao dịch
+              </Link>
+              <Link className="shared-button secondary" href="/applications">
+                Xem đơn ứng tuyển
+              </Link>
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       <div className="flex flex-wrap justify-end gap-3">
         <Link className="shared-button secondary" href={`/transactions/${engagementId}`}>
-          Để sau
+          {isCancelledOrExpired ? "Quay lại chi tiết" : "Để sau"}
         </Link>
-        <Button loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
-          Tiếp tục mở mã thanh toán QR
-        </Button>
+        {!isCancelledOrExpired ? (
+          <Button loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
+            Tiếp tục mở mã thanh toán QR
+          </Button>
+        ) : null}
       </div>
     </div>
   );

@@ -109,6 +109,10 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
         ]
         self.ledger: list[dict] = []
         self.dispositions: list[dict] = []
+        self.deposit_refunds: list[dict] = []
+        self.tickets: list[dict] = []
+        self.decisions: list[dict] = []
+        self.claims: list[dict] = []
         self.payout_accounts = [
             {
                 "id": str(PAYOUT_ACC_ID),
@@ -184,6 +188,12 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
                 },
             )
         if path == "/rest/v1/profiles":
+            if req.method == "PATCH":
+                patch = json.loads(req.content)
+                if "is_tutor" in patch:
+                    self.is_tutor = bool(patch["is_tutor"])
+                if "active_role" in patch:
+                    self.active_role = str(patch["active_role"])
             return httpx.Response(
                 200,
                 json=[
@@ -247,6 +257,14 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
                 self.dispositions.append(row)
                 return httpx.Response(201, json=[row])
             return httpx.Response(200, json=self.dispositions)
+        if path == "/rest/v1/deposit_refunds":
+            return httpx.Response(200, json=self.deposit_refunds)
+        if path == "/rest/v1/support_tickets":
+            return httpx.Response(200, json=self.tickets)
+        if path == "/rest/v1/arbitration_decisions":
+            return httpx.Response(200, json=self.decisions)
+        if path == "/rest/v1/insurance_claims":
+            return httpx.Response(200, json=self.claims)
         if path == "/rest/v1/class_applications":
             if req.method == "PATCH":
                 patch = json.loads(req.content)
@@ -662,6 +680,118 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
                     httpx.Response(400, json={"code": "P0001", "message": role_err})
                 )
             self.assertEqual(role_ctx.exception.status_code, 403)
+
+    async def test_overdue_selected_engagement_swept_and_plans_locked(self):
+        os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "svc-key"
+        self.caller_id = TUTOR_ID
+        self.is_tutor = True
+        self.active_role = "tutor"
+        self.sessions = []
+        self.ledger = []
+        self.engagement["status"] = "selected"
+        self.obligations[0]["open_due_at"] = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+        self.obligations[0]["status"] = "pending"
+        self.requests[0]["status"] = "paused"
+
+        plans_res = await self.client.get(
+            f"/api/transactions/{ENG_ID}/plans",
+            headers={"Authorization": "Bearer tutor-token"},
+        )
+        self.assertEqual(plans_res.status_code, 200)
+        plans_body = plans_res.json()
+        self.assertTrue(plans_body["is_open_window_expired"])
+        self.assertEqual(plans_body["engagement"]["status"], "cancelled")
+        self.assertTrue(all(offer["selectable"] is False for offer in plans_body["offers"]))
+        self.assertEqual(self.engagement["status"], "cancelled")
+        self.assertEqual(self.obligations[0]["status"], "expired")
+        self.assertEqual(self.applications[0]["status"], "closed_unselected")
+
+        list_res = await self.client.get(
+            "/api/transactions",
+            headers={"Authorization": "Bearer tutor-token"},
+        )
+        self.assertEqual(list_res.status_code, 200)
+        self.assertEqual(list_res.json()["items"][0]["status"], "cancelled")
+
+    async def test_role_switch_self_heals_verified_tutor_and_never_403_on_learner(self):
+        self.caller_id = TUTOR_ID
+        self.is_tutor = False
+        self.active_role = "learner"
+        self.has_tutor_profile = True
+        self.tutor_verification_status = "verified"
+
+        to_tutor = await self.client.patch(
+            "/api/account/role",
+            headers={"Authorization": "Bearer tutor-token"},
+            json={"active_role": "tutor"},
+        )
+        self.assertEqual(to_tutor.status_code, 200)
+        self.assertTrue(to_tutor.json()["is_tutor"])
+        self.assertEqual(to_tutor.json()["active_role"], "tutor")
+        self.assertTrue(self.is_tutor)
+
+        self.is_tutor = False
+        to_learner = await self.client.patch(
+            "/api/account/role",
+            headers={"Authorization": "Bearer tutor-token"},
+            json={"active_role": "learner"},
+        )
+        self.assertEqual(to_learner.status_code, 200)
+        self.assertEqual(to_learner.json()["active_role"], "learner")
+
+    async def test_arbitrated_cancelled_engagement_returns_cause_summary_and_not_open_window_expired(self):
+        self.caller_id = TUTOR_ID
+        self.is_tutor = True
+        self.active_role = "tutor"
+        self.engagement["status"] = "cancelled"
+        self.engagement["contact_released_at"] = "2026-12-01T10:00:00Z"
+        self.engagement["selected_at"] = (datetime.now(timezone.utc) - timedelta(days=5)).isoformat()
+        self.obligations = [
+            {
+                "id": str(OB_ID),
+                "engagement_id": str(ENG_ID),
+                "kind": "prepaid_fee",
+                "amount_due_vnd": 480_000,
+                "open_due_at": (datetime.now(timezone.utc) - timedelta(days=4)).isoformat(),
+                "status": "paid",
+            }
+        ]
+        self.ledger = [
+            {
+                "id": "led-paid-1",
+                "obligation_id": str(OB_ID),
+                "status": "matched",
+                "amount_received_vnd": 480_000,
+                "provider_transaction_id": "FT999000",
+                "bank_completed_at": "2026-12-01T10:00:00Z",
+                "reconciled_at": "2026-12-01T10:00:05Z",
+            }
+        ]
+        self.tickets = [{"id": "tkt-1", "engagement_id": str(ENG_ID), "category": "insurance", "description": "PH huy lop", "status": "resolved", "created_at": "2026-12-03T08:00:00Z"}]
+        self.claims = [{"id": "cl-1", "engagement_id": str(ENG_ID), "status": "approved", "calculated_refund_vnd": 480_000}]
+        self.decisions = [{"id": "dec-1", "ticket_id": "tkt-1", "outcome": "approve_insurance_refund", "reason": "Phu huynh bao huy truoc buoi dau.", "decided_at": "2026-12-04T09:00:00Z"}]
+        self.requests[0]["status"] = "available"
+        self.requests[0]["recruitment_pause_reason"] = "class_cancelled"
+
+        detail_res = await self.client.get(
+            f"/api/transactions/{ENG_ID}",
+            headers={"Authorization": "Bearer tutor-token"},
+        )
+        self.assertEqual(detail_res.status_code, 200)
+        detail = detail_res.json()
+        self.assertEqual(detail["cancellation_summary"]["cause"], "arbitrated_cancelled")
+        self.assertIn("bảo hiểm 30 ngày", detail["cancellation_summary"]["title"].lower())
+        self.assertIn("Phu huynh bao huy truoc buoi dau", detail["cancellation_summary"]["detail"])
+        self.assertEqual(len(detail["decisions"]), 1)
+
+        plans_res = await self.client.get(
+            f"/api/transactions/{ENG_ID}/plans",
+            headers={"Authorization": "Bearer tutor-token"},
+        )
+        self.assertEqual(plans_res.status_code, 200)
+        plans_body = plans_res.json()
+        self.assertFalse(plans_body["is_open_window_expired"])
+        self.assertIn("kết thúc hoặc bị hủy", plans_body["offers"][0]["disabled_reason"])
 
 
 if __name__ == "__main__":

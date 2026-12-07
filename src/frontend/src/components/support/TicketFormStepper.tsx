@@ -8,6 +8,7 @@ import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
 import { formatVnDate } from "@/lib/formatters";
 import { ENGAGEMENT_STATUS_UI, getStatusUi } from "@/lib/insuranceStatus";
 import { useAuth } from "@/context/AuthContext";
+import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -118,12 +119,7 @@ export function TicketFormStepper({
   }, [initialEngagementId, isTutorMode]);
 
   const isTutorInsuranceHandoff = isTutorMode && category === "insurance";
-
-  useEffect(() => {
-    if (isTutorInsuranceHandoff && engagementId.trim()) {
-      router.push(`/transactions/${encodeURIComponent(engagementId.trim())}/insurance`);
-    }
-  }, [engagementId, isTutorInsuranceHandoff, router]);
+  const descriptionError = validationErrors.find((item) => item.fieldId === "ticket-description")?.message;
 
   const validateStep1 = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];
@@ -269,7 +265,7 @@ export function TicketFormStepper({
                 setEngagementId(e.target.value);
                 setValidationErrors((prev) => prev.filter((item) => item.fieldId !== "ticket-engagement"));
               }}
-              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[15px]"
+              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-base sm:text-sm"
             >
               <option value="">
                 {loadingEngagements ? "Đang tải danh sách lớp học…" : "— Chọn lớp học liên quan —"}
@@ -298,7 +294,7 @@ export function TicketFormStepper({
               id="ticket-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[15px] font-bold"
+              className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-base sm:text-sm font-bold"
             >
               {availableCategories.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -309,14 +305,16 @@ export function TicketFormStepper({
           </div>
 
           {isTutorInsuranceHandoff ? (
-            <div className="rounded-[var(--radius-control)] border border-[var(--accent)] bg-[var(--sage)] p-4 space-y-2 text-[14px]">
-              <p className="font-bold text-[var(--ink)]">
-                Yêu cầu hoàn phí bảo hiểm 30 ngày được thực hiện trên trang thẩm định bảo hiểm riêng của lớp học
-              </p>
-              <p className="text-[var(--muted)]">
-                Hệ thống sẽ chuyển bạn tới công cụ ước tính số tiền hoàn phí theo số buổi thực dạy và ngày bắt đầu thực tế của lớp đã chọn.
-              </p>
-            </div>
+            <Alert type="info" className="mb-0">
+              <div className="space-y-1.5">
+                <p className="font-bold text-[var(--ink)]">
+                  Yêu cầu hoàn phí bảo hiểm 30 ngày được thực hiện trên trang thẩm định bảo hiểm riêng của lớp học
+                </p>
+                <p className="text-sm text-[var(--muted)]">
+                  Hệ thống sẽ chuyển bạn tới công cụ ước tính số tiền hoàn phí theo số buổi thực dạy và ngày bắt đầu thực tế khi bạn bấm Tiếp tục.
+                </p>
+              </div>
+            </Alert>
           ) : (
             <>
               <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 flex items-start gap-2.5 text-[14px]">
@@ -336,10 +334,22 @@ export function TicketFormStepper({
                   id="ticket-description"
                   rows={4}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  aria-invalid={Boolean(descriptionError)}
+                  aria-describedby={descriptionError ? "ticket-description-error" : undefined}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    setValidationErrors((prev) => prev.filter((item) => item.fieldId !== "ticket-description"));
+                  }}
                   placeholder="Mô tả rõ sự việc, thời điểm phát sinh và đề xuất xử lý…"
-                  className="w-full rounded-[var(--radius-control)] border border-[var(--line)] p-3.5 text-[15px]"
+                  className={`w-full rounded-[var(--radius-control)] border p-3.5 text-base sm:text-sm ${
+                    descriptionError ? "border-[var(--error)]" : "border-[var(--line)]"
+                  }`}
                 />
+                {descriptionError ? (
+                  <p id="ticket-description-error" role="alert" className="text-sm font-bold text-[var(--error)]">
+                    {descriptionError}
+                  </p>
+                ) : null}
               </div>
 
               <PrivateEvidenceUploader files={files} onChange={setFiles} />
@@ -353,7 +363,7 @@ export function TicketFormStepper({
             <Button onClick={handleGoToReview}>
               {isTutorInsuranceHandoff ? (
                 <>
-                  Mở trang bảo hiểm 30 ngày
+                  Tiếp tục đến trang bảo hiểm 30 ngày
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               ) : (

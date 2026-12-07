@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const routerPushMock = vi.fn();
 const pushToastMock = vi.fn();
+let currentAdminView = "disputes";
 
 const authState = {
   user: { id: "user-1", email: "user@test.local" },
@@ -25,6 +26,7 @@ const authState = {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: routerPushMock, refresh: vi.fn() }),
   usePathname: () => "/support/new",
+  useSearchParams: () => new URLSearchParams(`view=${currentAdminView}`),
 }));
 
 vi.mock("next/link", () => ({
@@ -67,6 +69,7 @@ import { InsuranceEstimatorView } from "@/components/transactions/InsuranceEstim
 import { TicketFormStepper } from "@/components/support/TicketFormStepper";
 import { ScheduleReportForm } from "@/components/bookings/ScheduleReportForm";
 import { AdminDisputeDetail } from "@/components/admin/disputes/AdminDisputeDetail";
+import { AdminDisputeQueue } from "@/components/admin/disputes/AdminDisputeQueue";
 
 describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportForm & AdminDisputeDetail contracts", () => {
   const originalFetch = globalThis.fetch;
@@ -197,7 +200,7 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(screen.queryByText(/Hoàn cọc do phía người học/i)).toBeNull();
     unmount();
 
-    // Tutor Mode -> selecting insurance redirects directly to /transactions/{engagementId}/insurance
+    // Tutor Mode -> selecting insurance shows guidance Alert WITHOUT auto-redirect; clicking Continue navigates
     authState.mode = "tutor";
     authState.isTutor = true;
     const { container: tutorContainer } = render(<TicketFormStepper initialEngagementId="eng-42" />);
@@ -209,6 +212,12 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     });
     fireEvent.change(catSelect, { target: { value: "insurance" } });
 
+    expect(routerPushMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/Yêu cầu hoàn phí bảo hiểm 30 ngày được thực hiện trên trang thẩm định bảo hiểm riêng của lớp học/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục đến trang bảo hiểm 30 ngày/i }));
     await waitFor(() => {
       expect(routerPushMock).toHaveBeenCalledWith("/transactions/eng-42/insurance");
     });
@@ -371,7 +380,7 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(screen.getByText(/Ghi chú nội bộ: Đã gọi điện xác minh\./i)).toBeInTheDocument();
     expect(screen.getByText(/Biên bản liên hệ: Gọi phụ huynh 09:15/i)).toBeInTheDocument();
     expect(screen.getByText(/bien-lai-buoi-hoc\.png/i)).toBeInTheDocument();
-    expect(screen.getByText(/Vietcombank · \*\*\*\*5678/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Vietcombank · \*\*\*\*5678/).length).toBeGreaterThanOrEqual(1);
 
     const verifiedSessionsInput = container.querySelector("#verified-sessions") as HTMLInputElement;
     const verifiedStartInput = container.querySelector("#verified-start-date") as HTMLInputElement;
@@ -413,6 +422,7 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     // Submit non-refund payment_exception disposition ("apply_or_close_no_refund") -> approved_refund_vnd === 0 (never null)
     const { container: excContainer } = render(<AdminDisputeDetail caseId="led-1" caseKind="payment_exception" />);
     expect(await screen.findByText(/Techcombank · \*\*\*\*9012/)).toBeInTheDocument();
+    expect(screen.getByText(/Chuyển khoản sau thời hạn giữ suất 24 giờ/i)).toBeInTheDocument();
     const dispSelect = await waitFor(() => {
       const el = excContainer.querySelector("#exception-disposition") as HTMLSelectElement | null;
       expect(el).not.toBeNull();
@@ -429,5 +439,206 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
       expect(exceptionPayloads[0].disposition).toBe("apply_or_close_no_refund");
       expect(exceptionPayloads[0].approved_refund_vnd).toBe(0);
     });
+  });
+
+  test("AdminDisputeQueue shows view-specific headings and removes umbrella chrome on both /admin?view=transactions and /admin?view=disputes", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes("/api/admin/transactions")) {
+        return new Response(JSON.stringify({ items: [], total: 0 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ items: [], total: 0 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+
+    currentAdminView = "transactions";
+    const { unmount } = render(<AdminDisputeQueue key="transactions" />);
+    expect(await screen.findByRole("heading", { name: "Quản trị giao dịch" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm mới dữ liệu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Danh sách dòng tiền & nghĩa vụ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tài khoản nhận hoàn của gia sư" })).toBeInTheDocument();
+    expect(screen.queryByText(/Trung tâm điều phối & thẩm định/i)).toBeNull();
+    expect(screen.queryByText(/Theo dõi dòng tiền, duyệt tài khoản nhận hoàn/i)).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Hàng đợi thẩm định & hoàn tiền/i })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Giám sát giao dịch & tài khoản nhận hoàn/i })).toBeNull();
+    expect(screen.queryByText(/Quản trị giao dịch, bảo hiểm & tranh chấp/i)).toBeNull();
+    unmount();
+
+    currentAdminView = "disputes";
+    render(<AdminDisputeQueue key="disputes" />);
+    expect(await screen.findByRole("heading", { name: "Bảo hiểm & tranh chấp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm mới dữ liệu" })).toBeInTheDocument();
+    expect(screen.queryByText(/Trung tâm điều phối & thẩm định/i)).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Hàng đợi thẩm định & hoàn tiền/i })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Giám sát giao dịch & tài khoản nhận hoàn/i })).toBeNull();
+
+    // Status filter removal chip displays Vietnamese label instead of raw DB enum
+    fireEvent.change(screen.getByLabelText("Trạng thái xử lý"), { target: { value: "under_review" } });
+    expect(await screen.findByRole("button", { name: /Trạng thái: Đang thẩm định ×/i })).toBeInTheDocument();
+  });
+
+  test("AdminDisputeDetail exposes full unmasked payout bank account and hides decision/referral forms when case is already processed", async () => {
+    let mode: "resolved_no_referral" | "closed_with_referral" | "resolved_exception" | "rejected_deposit_refund" = "resolved_no_referral";
+
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.endsWith("/api/admin/disputes/tkt-done-1")) {
+        return new Response(
+          JSON.stringify({
+            ticket: {
+              id: "tkt-done-1",
+              engagement_id: "eng-done-1",
+              category: "insurance",
+              description: "Lớp dừng sớm.",
+              status: mode === "closed_with_referral" ? "closed" : "resolved",
+              created_at: "2026-12-06T03:00:00Z",
+            },
+            engagement: {
+              id: "eng-done-1",
+              tutor_id: "tutor-1",
+              status: "cancelled",
+              monthly_tuition_vnd: 2000000,
+              fee_due_vnd: 600000,
+            },
+            payout: { id: "pay-1", amount_vnd: 450000, status: "approved" },
+            target_payout_account: {
+              bank_code: "970436",
+              bank_name: "Vietcombank",
+              account_number_last4: "5678",
+              account_number_ref: "0071001235678",
+              account_holder_name: "NGUYEN GIA SU",
+            },
+            verified_payout_accounts: [
+              {
+                bank_code: "970436",
+                bank_name: "Vietcombank",
+                account_number_last4: "5678",
+                account_number_ref: "0071001235678",
+                account_holder_name: "NGUYEN GIA SU",
+              },
+            ],
+            suspension_referral:
+              mode === "closed_with_referral"
+                ? {
+                    id: "ref-99",
+                    tutor_profile_id: "tp-1",
+                    account_id: "tutor-1",
+                    source_ticket_id: "tkt-done-1",
+                    reason_summary: "Đã chuyển xem xét vi phạm trước khi đóng hồ sơ.",
+                    status: "pending",
+                    referred_at: "2026-12-06T05:00:00Z",
+                  }
+                : null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/admin/deposit-refunds/dr-rej-1")) {
+        return new Response(
+          JSON.stringify({
+            deposit_refund: {
+              id: "dr-rej-1",
+              engagement_id: "eng-dr-1",
+              status: "rejected",
+              approved_amount_vnd: 100000,
+              review_reason: "Gia sư tự ý hủy lịch học thử.",
+            },
+            engagement: {
+              id: "eng-dr-1",
+              tutor_id: "tutor-1",
+              status: "cancelled",
+              monthly_tuition_vnd: 2000000,
+              fee_due_vnd: 700000,
+            },
+            target_payout_account: {
+              bank_code: "970436",
+              bank_name: "Vietcombank",
+              account_number_last4: "5678",
+              account_number_ref: "0071001235678",
+              account_holder_name: "NGUYEN GIA SU",
+              verification_status: "pending",
+            },
+            verified_payout_accounts: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ledger: {
+            id: "led-done-1",
+            amount_received_vnd: 480000,
+            exception_reason: "late",
+            bank_completed_at: "2026-12-06T05:00:00Z",
+          },
+          disposition: {
+            id: "disp-done-1",
+            disposition: "refund_unapplied_transfer",
+            status: "completed",
+            approved_refund_vnd: 480000,
+            participant_reason: "Đã hoàn tiền chuyển khoản trễ.",
+            transfer_reference: "FT999888",
+          },
+          target_payout_account: {
+            bank_code: "970407",
+            bank_name: "Techcombank",
+            account_number_last4: "9012",
+            account_number_ref: "1903344559012",
+            account_holder_name: "TRAN GIA SU",
+          },
+          verified_payout_accounts: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    const first = render(<AdminDisputeDetail caseId="tkt-done-1" caseKind="ticket" />);
+    expect(await screen.findByText("0071001235678")).toBeInTheDocument();
+    expect(screen.getByText("NGUYEN GIA SU")).toBeInTheDocument();
+    expect(screen.queryByText(/Biên bản quyết định của quản trị viên/i)).toBeNull();
+    expect(screen.queryByText(/Đề xuất xem xét tạm ngưng gia sư/i)).toBeNull();
+
+    // One-click copy account number shows immediate feedback
+    fireEvent.click(screen.getByRole("button", { name: /Sao chép số TK/i }));
+    expect(await screen.findByRole("button", { name: /Đã sao chép/i })).toBeInTheDocument();
+
+    // Still permits manual bank transfer completion on approved payout and exposes full STK in modal
+    fireEvent.click(screen.getByRole("button", { name: /Xác nhận đã chuyển hoàn & tải chứng từ/i }));
+    expect((await screen.findAllByText("0071001235678")).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("NGUYEN GIA SU").length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("button", { name: /^Đóng$/i }));
+    first.unmount();
+
+    // Closed ticket WITH existing referral shows read-only audit card (no textarea) and hides decision form
+    mode = "closed_with_referral";
+    const second = render(<AdminDisputeDetail caseId="tkt-done-1" caseKind="ticket" />);
+    expect(await screen.findByText(/Đã chuyển xem xét vi phạm trước khi đóng hồ sơ\./i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Mở hồ sơ bên Xác minh gia sư/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Tóm tắt căn cứ vi phạm/i)).toBeNull();
+    expect(screen.queryByText(/Biên bản quyết định của quản trị viên/i)).toBeNull();
+    second.unmount();
+
+    // Disposed payment exception hides decision form and renders saved disposition details + unmasked STK
+    mode = "resolved_exception";
+    const third = render(<AdminDisputeDetail caseId="led-done-1" caseKind="payment_exception" />);
+    expect(await screen.findByText("1903344559012")).toBeInTheDocument();
+    expect(screen.getByText(/Đã hoàn tiền chuyển khoản trễ\./i)).toBeInTheDocument();
+    expect(screen.queryByText(/Biên bản quyết định của quản trị viên/i)).toBeNull();
+    third.unmount();
+
+    // Rejected deposit refund hides decision form initially, shows pending account verification badge, and reveals 22-R2 reversal only on click
+    mode = "rejected_deposit_refund";
+    render(<AdminDisputeDetail caseId="dr-rej-1" caseKind="deposit_refund" />);
+    expect(await screen.findByText("0071001235678")).toBeInTheDocument();
+    expect(screen.getByText("Chờ xác minh tài khoản")).toBeInTheDocument();
+    expect(screen.queryByText(/Biên bản quyết định của quản trị viên/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Khôi phục quyền hoàn cọc \(lỗi do người học\)/i }));
+    expect(await screen.findByText(/Biên bản quyết định của quản trị viên/i)).toBeInTheDocument();
+    expect((screen.getByLabelText(/Quyết định hồ sơ hoàn cọc/i) as HTMLSelectElement).value).toBe("reverse_forfeiture");
   });
 });

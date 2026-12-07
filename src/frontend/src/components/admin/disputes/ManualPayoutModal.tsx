@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
 import { formatVnd } from "@/lib/formatters";
 import { Alert } from "@/components/ui/Alert";
@@ -10,11 +11,21 @@ import { FormField } from "@/components/ui/FormField";
 import { useToast } from "@/components/ui/ToastHost";
 import { PrivateEvidenceUploader, UploadedEvidenceFile } from "@/components/support/PrivateEvidenceUploader";
 
+export interface AdminPayoutAccountSummary {
+  bank_code?: string | null;
+  bank_name?: string | null;
+  account_number_ref?: string | null;
+  account_number_last4?: string | null;
+  account_holder_name?: string | null;
+  verification_status?: string | null;
+}
+
 export function ManualPayoutModal({
   payoutKind,
   payoutId,
   amountVnd,
   destinationLabel,
+  destinationAccount,
   onClose,
   onCompleted,
 }: {
@@ -22,6 +33,7 @@ export function ManualPayoutModal({
   payoutId: string;
   amountVnd: number;
   destinationLabel?: string;
+  destinationAccount?: AdminPayoutAccountSummary | null;
   onClose: () => void;
   onCompleted: () => void;
 }) {
@@ -31,6 +43,18 @@ export function ManualPayoutModal({
   const [proofFiles, setProofFiles] = useState<UploadedEvidenceFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [copiedAccount, setCopiedAccount] = useState(false);
+
+  const handleCopyAccount = async (accNumber: string) => {
+    try {
+      await navigator.clipboard?.writeText(accNumber);
+    } catch {
+      // Fallback: copy prompt still stays non-blocking even if clipboard permission denied
+    } finally {
+      setCopiedAccount(true);
+      window.setTimeout(() => setCopiedAccount(false), 2000);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -73,12 +97,41 @@ export function ManualPayoutModal({
   return (
     <Dialog title="Xác nhận chuyển khoản chi hoàn thủ công" onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[14px]">
+        <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-[14px] space-y-1">
           <p className="text-[var(--ink)]">
             Số tiền chuyển hoàn đã duyệt: <strong className="text-[var(--accent)]">{formatVnd(amountVnd)}</strong>
           </p>
-          {destinationLabel ? (
-            <p className="mt-1 text-[var(--muted)]">Tài khoản thụ hưởng: {destinationLabel}</p>
+          {destinationAccount?.account_number_ref ? (
+            <div className="space-y-0.5 text-[var(--ink)]">
+              <p>
+                Ngân hàng thụ hưởng:{" "}
+                <strong>
+                  {destinationAccount.bank_name}
+                  {destinationAccount.bank_code ? ` (${destinationAccount.bank_code})` : ""}
+                </strong>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  Số tài khoản:{" "}
+                  <strong className="font-mono select-all text-[var(--ink)]">{destinationAccount.account_number_ref}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAccount(destinationAccount.account_number_ref || "")}
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
+                >
+                  {copiedAccount ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {copiedAccount ? "Đã sao chép" : "Sao chép số TK"}
+                </button>
+              </div>
+              {destinationAccount.account_holder_name ? (
+                <p>
+                  Chủ tài khoản: <strong>{destinationAccount.account_holder_name}</strong>
+                </p>
+              ) : null}
+            </div>
+          ) : destinationLabel ? (
+            <p className="text-[var(--muted)]">Tài khoản thụ hưởng: {destinationLabel}</p>
           ) : null}
         </div>
 
@@ -96,7 +149,7 @@ export function ManualPayoutModal({
             value={transferReference}
             onChange={(e) => setTransferReference(e.target.value)}
             placeholder="Ví dụ: FT2633489120"
-            className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
+            className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
           />
         </FormField>
 

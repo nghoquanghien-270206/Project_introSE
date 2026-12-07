@@ -30,6 +30,12 @@ interface TransactionDetailResponse {
   payouts: Record<string, any>[];
   payment_exception_dispositions: Record<string, any>[];
   insurance_claim: Record<string, any> | null;
+  decisions?: Record<string, any>[];
+  cancellation_summary?: {
+    cause: string;
+    title: string;
+    detail: string;
+  } | null;
   schedule_report: Record<string, any> | null;
   tickets: Record<string, any>[];
   released_contact: {
@@ -106,8 +112,105 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
     );
   }
 
-  const { engagement: ce, tuition_request: tr, obligations, ledger, deposit_refunds, payouts, payment_exception_dispositions, insurance_claim, tickets, released_contact } = data;
-  const engStatus = getStatusUi(ENGAGEMENT_STATUS_UI, ce.status);
+  const {
+    engagement: ce,
+    tuition_request: tr,
+    obligations,
+    sessions,
+    ledger,
+    deposit_refunds,
+    payouts,
+    payment_exception_dispositions,
+    insurance_claim,
+    decisions = [],
+    cancellation_summary: serverCancellationSummary = null,
+    tickets,
+    released_contact,
+  } = data;
+  const nowMs = Date.now();
+  const hasActiveQrOrLedger =
+    sessions.some((s) => s.status === "uncertain" || (s.status === "open" && new Date(s.payment_due_at).getTime() > nowMs)) ||
+    ledger.some((l) => l.status === "received" || l.status === "matched");
+  const initialObligations = obligations.filter((o) => o.kind === "prepaid_fee" || o.kind === "postpaid_deposit");
+  const selectedMs = ce.selected_at ? new Date(ce.selected_at).getTime() : Number.NaN;
+  const liveOpenWindowExpired =
+    !hasActiveQrOrLedger &&
+    !ce.contact_released_at &&
+    ((ce.status === "selected" && !Number.isNaN(selectedMs) && nowMs > selectedMs + 24 * 3600 * 1000) ||
+      (ce.status === "awaiting_payment" &&
+        initialObligations.some(
+          (o) =>
+            o.status === "expired" ||
+            (o.open_due_at && !Number.isNaN(new Date(o.open_due_at).getTime()) && nowMs > new Date(o.open_due_at).getTime()),
+        )));
+  const isPaymentBlocked = ce.status === "cancelled" || liveOpenWindowExpired;
+
+  let cancellationBanner: { cause: string; title: string; detail: string } | null = null;
+  if (serverCancellationSummary) {
+    cancellationBanner = serverCancellationSummary;
+  } else if (ce.status === "cancelled") {
+    const hasArbitrationEvidence =
+      decisions.length > 0 ||
+      Boolean(insurance_claim) ||
+      deposit_refunds.some((dr) => Boolean(String(dr.review_reason || "").trim()) || dr.status === "approved" || dr.status === "completed");
+    if (hasArbitrationEvidence) {
+      const savedReason = String(decisions[0]?.reason || deposit_refunds[0]?.review_reason || "").trim();
+      const outcomes = new Set(decisions.map((d) => String(d.outcome || "").toLowerCase()));
+      const hasInsuranceRefund =
+        outcomes.has("approve_insurance_refund") ||
+        insurance_claim?.status === "approved" ||
+        insurance_claim?.status === "closed";
+      const hasDepositRefund =
+        outcomes.has("approve_deposit_refund") ||
+        deposit_refunds.some((dr) => dr.status === "approved" || dr.status === "completed");
+      const title = hasInsuranceRefund
+        ? "Lớp học đã dừng và được giải quyết theo chính sách bảo hiểm 30 ngày"
+        : hasDepositRefund
+          ? "Lượt nhận lớp đã hủy và được duyệt hoàn trả tiền đặt cọc"
+          : "Lượt nhận lớp đã hủy theo kết quả xử lý yêu cầu hỗ trợ";
+      cancellationBanner = {
+        cause: "arbitrated_cancelled",
+        title,
+        detail: `${savedReason ? `Lý do ghi nhận: ${savedReason} ` : ""}Bạn có thể kiểm tra chi tiết quyết định và tiến trình chi hoàn (nếu có) tại các mục bên dưới.`,
+      };
+    } else if (
+      tr.recruitment_pause_reason === "postpaid_continuation_expired" ||
+      obligations.some((o) => o.kind === "postpaid_fee" && o.status === "expired")
+    ) {
+      cancellationBanner = {
+        cause: "postpaid_continuation_expired",
+        title: "Lượt nhận lớp đã bị hủy do quá hạn xác nhận sau buổi học đầu tiên",
+        detail:
+          "Thời hạn 24 giờ xác nhận tiếp tục và hoàn tất phí môi giới 35% sau buổi đầu tiên đã kết thúc. Nếu lớp dừng do nguyên nhân từ phía người học, bạn có thể gửi yêu cầu hỗ trợ để quản trị viên thẩm định hoàn cọc.",
+      };
+    } else if (ce.contact_released_at || ledger.some((l) => l.status === "received" || l.status === "matched")) {
+      cancellationBanner = {
+        cause: "closed_after_release",
+        title: "Lượt nhận lớp đã kết thúc và đóng giao dịch",
+        detail:
+          "Lượt nhận lớp này đã được đóng sau khi phát sinh thanh toán hoặc mở thông tin liên hệ. Vui lòng xem lịch sử đối soát và phiếu hỗ trợ bên dưới để biết chi tiết.",
+      };
+    } else {
+      cancellationBanner = {
+        cause: "opening_window_expired",
+        title: "Lượt nhận lớp đã bị hủy do quá thời hạn 24 giờ mở thanh toán",
+        detail:
+          "Thời hạn 24 giờ kể từ lúc được chọn đã kết thúc mà chưa phát sinh phiên thanh toán hợp lệ. Lớp học đã tạm dừng tuyển và không thể tiếp tục thanh toán trên lượt chọn này.",
+      };
+    }
+  } else if (liveOpenWindowExpired) {
+    cancellationBanner = {
+      cause: "opening_window_expired",
+      title: "Lượt nhận lớp đã bị hủy do quá thời hạn 24 giờ mở thanh toán",
+      detail:
+        "Thời hạn 24 giờ kể từ lúc được chọn đã kết thúc mà chưa phát sinh phiên thanh toán hợp lệ. Lớp học đã tạm dừng tuyển và không thể tiếp tục thanh toán trên lượt chọn này.",
+    };
+  }
+
+  const engStatus =
+    liveOpenWindowExpired && ce.status !== "cancelled"
+      ? { label: "Đã quá hạn 24 giờ · Đã hủy", variant: "error" as const }
+      : getStatusUi(ENGAGEMENT_STATUS_UI, ce.status);
   const feePaid = ledger.some((l) => l.status === "matched" && obligations.some((o) => o.id === l.obligation_id && o.kind !== "postpaid_deposit"));
 
   return (
@@ -124,12 +227,12 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {ce.status === "selected" ? (
+          {!isPaymentBlocked && ce.status === "selected" ? (
             <Link className="shared-button" href={`/transactions/${engagementId}/plans`}>
               Chọn phương án phí
             </Link>
           ) : null}
-          {ce.status === "awaiting_payment" || ce.status === "awaiting_postpaid_fee" ? (
+          {(!isPaymentBlocked && ce.status === "awaiting_payment") || ce.status === "awaiting_postpaid_fee" ? (
             <Link className="shared-button" href={`/transactions/${engagementId}/pay`}>
               Thanh toán VietQR
             </Link>
@@ -155,6 +258,29 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
           </Link>
         </div>
       </div>
+
+      {cancellationBanner ? (
+        <Card
+          className={
+            cancellationBanner.cause === "arbitrated_cancelled" || cancellationBanner.cause === "closed_after_release"
+              ? "border-[var(--warning-line)] bg-[var(--warning-bg)]"
+              : "border-[var(--error-line)] bg-[var(--error-bg)]"
+          }
+        >
+          <div role="alert" className="space-y-2">
+            <p
+              className={
+                cancellationBanner.cause === "arbitrated_cancelled" || cancellationBanner.cause === "closed_after_release"
+                  ? "text-[15px] font-bold text-[var(--warning)]"
+                  : "text-[15px] font-bold text-[var(--error)]"
+              }
+            >
+              {cancellationBanner.title}
+            </p>
+            <p className="text-[14px] text-[var(--ink)]">{cancellationBanner.detail}</p>
+          </div>
+        </Card>
+      ) : null}
 
       {/* Learner PII Lock / Release Gate */}
       <Card>

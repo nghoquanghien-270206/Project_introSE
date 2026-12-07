@@ -10,7 +10,9 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Request
 
 from dependencies.auth import Authenticated, LearnerAccount, VerifiedTutorAccount
+from routers.payments import reconcile_transfer_event
 from schemas.insurance import ReopenRecruitmentRequest, ScheduleReportCreate
+from services.deadline_sweep import sweep_overdue_opening_windows
 from services.notifications import enqueue_notification
 from services.supabase_client import user_rest_get, user_rest_insert, user_rpc
 
@@ -31,6 +33,11 @@ async def get_bookings_overview(
     if context.user.active_role == "tutor":
         if not context.user.is_tutor:
             raise HTTPException(403, "Yêu cầu tài khoản gia sư đã được xác minh.")
+        await sweep_overdue_opening_windows(
+            request,
+            tutor_id=context.user.id,
+            reconcile_callback=reconcile_transfer_event,
+        )
         schedule_items = await user_rest_get(
             request,
             context.access_token,
@@ -65,6 +72,11 @@ async def get_bookings_overview(
         }
 
     # Learner Mode overview: strictly scoped to Learner-owned engagements and Learner-opened tickets
+    await sweep_overdue_opening_windows(
+        request,
+        learner_id=context.user.id,
+        reconcile_callback=reconcile_transfer_event,
+    )
     engagements = await user_rest_get(
         request,
         context.access_token,
@@ -383,6 +395,7 @@ async def submit_schedule_report(
         recipient_id=ce["learner_id"],
         recipient_email=f"learner-{ce['learner_id']}@tutorbridge.local",
         template_key="schedule_report_submitted",
+        body_context={"weekly_slots": weekly_slots} if weekly_slots else None,
     )
     return {"report": row, "is_overdue": ctx["is_overdue"]}
 

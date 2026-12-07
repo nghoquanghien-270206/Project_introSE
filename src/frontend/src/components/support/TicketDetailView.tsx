@@ -11,9 +11,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PrivateEvidenceUploader, type UploadedEvidenceFile } from "@/components/support/PrivateEvidenceUploader";
 import { useToast } from "@/components/ui/ToastHost";
+import { useAuth } from "@/context/AuthContext";
 
 export function TicketDetailView({ ticketId }: { ticketId: string }) {
   const { pushToast } = useToast();
+  const { isAdmin, mode } = useAuth();
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<any>(null);
@@ -91,12 +93,21 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
         ? "Đã kết thúc xử lý"
         : "Quản trị viên xem xét";
 
+  const backLink = isAdmin
+    ? { href: "/admin?view=disputes", label: "Quay lại Bảo hiểm & tranh chấp" }
+    : mode === "tutor"
+      ? {
+          href: ticket.engagement_id ? `/transactions/${ticket.engagement_id}` : "/transactions",
+          label: ticket.engagement_id ? "Quay lại chi tiết giao dịch" : "Quay lại Giao dịch",
+        }
+      : { href: "/bookings", label: "Quay lại Lịch học" };
+
   return (
     <div className="py-8 form-shell space-y-6">
       <div className="space-y-1">
-        <Link href="/bookings" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
+        <Link href={backLink.href} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Quay lại Lịch học
+          {backLink.label}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-[var(--ink)]">Chi tiết yêu cầu hỗ trợ</h1>

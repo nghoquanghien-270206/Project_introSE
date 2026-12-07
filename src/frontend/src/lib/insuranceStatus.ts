@@ -87,6 +87,21 @@ export const REFERRAL_STATUS_UI: Record<string, StatusUiMeta> = {
   dismissed: { label: "Không tạm ngưng", variant: "neutral" },
 };
 
+export const PAYMENT_EXCEPTION_REASON_LABELS: Record<string, string> = {
+  underpaid: "Số tiền chuyển khoản chưa đủ so với phí cần thanh toán",
+  overpaid: "Số tiền chuyển khoản vượt quá phí cần thanh toán",
+  wrong_reference: "Nội dung chuyển khoản chưa khớp mã giao dịch",
+  late: "Chuyển khoản sau thời hạn giữ suất 24 giờ",
+  duplicate: "Giao dịch chuyển khoản bị trùng với khoản đã ghi nhận",
+  unknown: "Ngoại lệ thanh toán đang chờ quản trị viên kiểm tra",
+};
+
+export function formatPaymentExceptionReason(reason: string | null | undefined): string {
+  const key = (reason || "").trim().toLowerCase();
+  if (!key) return "Đang chờ quản trị viên đối soát";
+  return PAYMENT_EXCEPTION_REASON_LABELS[key] ?? "Ngoại lệ thanh toán đang chờ đối soát";
+}
+
 export function getStatusUi(map: Record<string, StatusUiMeta>, status: string | null | undefined): StatusUiMeta {
   if (!status) return { label: "Không xác định", variant: "neutral" };
   return map[status] ?? { label: "Đang cập nhật", variant: "neutral" };

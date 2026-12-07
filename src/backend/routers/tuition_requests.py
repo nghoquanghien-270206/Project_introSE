@@ -1,3 +1,5 @@
+import logging
+import os
 from uuid import UUID
 
 import httpx
@@ -22,6 +24,10 @@ from services.candidate_queue import (
     list_admin_tuition_requests,
     select_candidate_for_request,
 )
+from services.class_match_notifications import notify_matching_tutors
+from services.notifications import enqueue_notification
+from services.privileged_supabase import privileged_client
+from services.supabase_client import user_rest_get
 from services.tuition_requests import (
     close_owned_request,
     find_request_by_publication_key,
@@ -30,6 +36,7 @@ from services.tuition_requests import (
 )
 from services.tuition_validation import TuitionValidationError
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
 
@@ -41,7 +48,12 @@ async def create_tuition_request(
 ) -> OwnedTuitionRequest:
     client: httpx.AsyncClient = request.app.state.supabase
     try:
-        return await publish_tuition_request(client, auth, payload)
+        created = await publish_tuition_request(client, auth, payload)
+        try:
+            await notify_matching_tutors(request, created.model_dump(mode="json"))
+        except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
+            logger.exception("Class-match alert failed for tuition request %s", created.id)
+        return created
     except TuitionValidationError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -75,7 +87,36 @@ async def close_tuition_request(
     auth: LearnerAccount,
 ) -> OwnedTuitionRequest:
     client: httpx.AsyncClient = request.app.state.supabase
-    return await close_owned_request(client, auth, request_id, payload.closure_reason)
+    pending_tutor_ids: list[str] = []
+    if os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip():
+        try:
+            async with privileged_client(request) as priv:
+                app_res = await priv.get(
+                    "/rest/v1/class_applications",
+                    params={"request_id": f"eq.{request_id}", "status": "eq.pending", "select": "tutor_id"},
+                )
+                if app_res.is_success and isinstance(app_res.json(), list):
+                    pending_tutor_ids = list(
+                        dict.fromkeys(str(row["tutor_id"]) for row in app_res.json() if row.get("tutor_id"))
+                    )
+        except Exception:  # noqa: BLE001 - best-effort pending applicant lookup
+            pending_tutor_ids = []
+
+    closed = await close_owned_request(client, auth, request_id, payload.closure_reason)
+    for tutor_id in pending_tutor_ids:
+        try:
+            await enqueue_notification(
+                request,
+                source_event_type="tuition_request_closed_tutor",
+                source_event_id=str(request_id),
+                recipient_id=tutor_id,
+                recipient_email=f"tutor-{tutor_id}@tutorbridge.local",
+                template_key="tuition_request_closed_tutor",
+                deliver_now=False,
+            )
+        except Exception:  # noqa: BLE001 - notification failure cannot undo request closure
+            logger.exception("Request-closed notification failed for %s / %s", request_id, tutor_id)
+    return closed
 
 
 @router.get("/admin/queue", response_model=AdminTuitionQueueListResponse)
@@ -107,9 +148,30 @@ async def select_tuition_candidate_route(
     auth: AdminAccount,
 ) -> CandidateSelectionResult:
     client: httpx.AsyncClient = request.app.state.supabase
-    return await select_candidate_for_request(
+    result = await select_candidate_for_request(
         client,
         auth,
         request_id,
         payload.application_id,
     )
+    try:
+        applications = await user_rest_get(
+            request,
+            auth.access_token,
+            "class_applications",
+            {"id": f"eq.{payload.application_id}", "select": "tutor_id", "limit": "1"},
+        )
+        if applications and applications[0].get("tutor_id"):
+            tutor_id = applications[0]["tutor_id"]
+            await enqueue_notification(
+                request,
+                source_event_type="candidate_selected",
+                source_event_id=str(payload.application_id),
+                recipient_id=tutor_id,
+                recipient_email=f"tutor-{tutor_id}@tutorbridge.local",
+                template_key="candidate_selected",
+                deliver_now=False,
+            )
+    except Exception:  # noqa: BLE001 - notification failure cannot undo candidate selection
+        logger.exception("Candidate selected notification failed for %s", payload.application_id)
+    return result

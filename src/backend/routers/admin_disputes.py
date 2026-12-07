@@ -21,6 +21,21 @@ from services.supabase_client import user_rest_get, user_rpc
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Arbitration & Transactions"])
 
+EXCEPTION_REASON_LABELS: dict[str, str] = {
+    "underpaid": "Chuyển thiếu số tiền",
+    "overpaid": "Chuyển dư số tiền",
+    "wrong_reference": "Sai nội dung chuyển khoản",
+    "late": "Chuyển khoản trễ hạn",
+    "duplicate": "Giao dịch trùng lặp",
+    "unknown": "Ngoại lệ cần đối soát",
+}
+
+
+def format_exception_reason_vi(code: str | None) -> str:
+    if not code:
+        return "Ngoại lệ cần đối soát"
+    return EXCEPTION_REASON_LABELS.get(str(code).strip().lower(), "Ngoại lệ cần đối soát")
+
 DEPOSIT_REFUND_PUBLIC_SELECT = (
     "id,engagement_id,deposit_ledger_id,approved_amount_vnd,return_due_at,"
     "payout_account_id,payout_destination_ref,status,transfer_reference,"
@@ -30,6 +45,88 @@ DEPOSIT_REFUND_PUBLIC_SELECT = (
 ARBITRATION_DECISION_PUBLIC_SELECT = (
     "id,ticket_id,decided_by,outcome,reason,decided_at,created_at,operation_id"
 )
+ADMIN_PAYOUT_ACCOUNT_SELECT = (
+    "id,account_id,bank_code,bank_name,account_number_last4,account_number_ref,"
+    "account_holder_name,verification_status,is_default,is_active"
+)
+
+
+def _format_admin_payout_destination(account: dict[str, Any] | None, fallback_ref: str | None = None) -> str | None:
+    if account:
+        bank_name = str(account.get("bank_name") or "").strip()
+        bank_code = str(account.get("bank_code") or "").strip()
+        full_number = str(account.get("account_number_ref") or "").strip()
+        last4 = str(account.get("account_number_last4") or "").strip()
+        holder = str(account.get("account_holder_name") or "").strip()
+        bank_label = f"{bank_name} ({bank_code})" if bank_name and bank_code else bank_name
+        if full_number:
+            holder_part = f" · Chủ TK: {holder}" if holder else ""
+            return f"{bank_label} · STK: {full_number}{holder_part}".strip(" ·")
+        if bank_name and last4:
+            return f"{bank_name} · ****{last4}"
+    clean_fallback = str(fallback_ref or "").strip()
+    return clean_fallback or None
+
+
+async def _fetch_payout_accounts_by_ids(
+    request: Request,
+    access_token: str,
+    payout_account_ids: list[str],
+) -> dict[str, dict[str, Any]]:
+    clean_ids = list({str(pid).strip() for pid in payout_account_ids if pid})
+    if not clean_ids:
+        return {}
+    rows = await user_rest_get(
+        request,
+        access_token,
+        "tutor_payout_accounts",
+        {"id": f"in.({','.join(clean_ids)})", "select": ADMIN_PAYOUT_ACCOUNT_SELECT},
+    )
+    return {str(row["id"]): row for row in rows if isinstance(row, dict) and row.get("id")}
+
+
+async def _load_admin_payout_context(
+    request: Request,
+    access_token: str,
+    tutor_id: str | None,
+    payout_account_id: str | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    active_accounts: list[dict[str, Any]] = []
+    if tutor_id:
+        active_accounts = await user_rest_get(
+            request,
+            access_token,
+            "tutor_payout_accounts",
+            {
+                "account_id": f"eq.{tutor_id}",
+                "is_active": "eq.true",
+                "select": ADMIN_PAYOUT_ACCOUNT_SELECT,
+            },
+        )
+    verified_accounts = [
+        acc
+        for acc in active_accounts
+        if isinstance(acc, dict) and acc.get("verification_status") in ("verified", None)
+    ]
+    target_account: dict[str, Any] | None = None
+    if payout_account_id:
+        target_account = next(
+            (acc for acc in active_accounts if str(acc.get("id")) == str(payout_account_id)),
+            None,
+        )
+        if target_account is None:
+            matched_map = await _fetch_payout_accounts_by_ids(request, access_token, [str(payout_account_id)])
+            target_account = matched_map.get(str(payout_account_id))
+            if target_account is not None and target_account.get("verification_status") in ("verified", None):
+                verified_accounts = [target_account, *verified_accounts]
+    if target_account is None and verified_accounts:
+        target_account = verified_accounts[0]
+    if target_account is None:
+        target_account = next(
+            (acc for acc in active_accounts if isinstance(acc, dict) and acc.get("verification_status") == "pending"),
+            None,
+        )
+    return verified_accounts, target_account
 
 
 @router.get("/transactions")
@@ -83,7 +180,14 @@ async def list_admin_transactions(
         rows.append(item)
 
     if kind in ("all", "deposit_refund"):
+        account_map = await _fetch_payout_accounts_by_ids(
+            request,
+            context.access_token,
+            [str(dr["payout_account_id"]) for dr in deposit_refunds if dr.get("payout_account_id")],
+        )
         for dr in deposit_refunds:
+            acc = account_map.get(str(dr.get("payout_account_id") or ""))
+            dest_label = _format_admin_payout_destination(acc, dr.get("payout_destination_ref"))
             item = {
                 "record_kind": "deposit_refund",
                 "id": dr["id"],
@@ -92,11 +196,12 @@ async def list_admin_transactions(
                 "amount_vnd": dr["approved_amount_vnd"],
                 "status": dr["status"],
                 "open_due_at": dr.get("return_due_at"),
-                "destination_ref": dr.get("payout_destination_ref"),
+                "destination_ref": dest_label,
+                "destination_account": acc,
             }
             if status and item["status"] != status:
                 continue
-            if search and search.strip().lower() not in f"{item['id']} {item['engagement_id']}".lower():
+            if search and search.strip().lower() not in f"{item['id']} {item['engagement_id']} {dest_label or ''}".lower():
                 continue
             rows.append(item)
 
@@ -213,6 +318,7 @@ async def list_admin_disputes(
 
     for led in exception_ledgers:
         disp = disp_by_ledger.get(led["id"])
+        reason_label = format_exception_reason_vi(led.get("exception_reason"))
         queue.append(
             {
                 "item_kind": "payment_exception",
@@ -223,12 +329,19 @@ async def list_admin_disputes(
                 "exception_reason": led.get("exception_reason"),
                 "amount_vnd": led["amount_received_vnd"],
                 "created_at": led["created_at"],
-                "summary": f"Ngoại lệ thanh toán ({led.get('exception_reason')})",
+                "summary": f"Ngoại lệ thanh toán ({reason_label})",
             }
         )
 
+    dr_account_map = await _fetch_payout_accounts_by_ids(
+        request,
+        context.access_token,
+        [str(dr["payout_account_id"]) for dr in deposit_refunds if dr.get("payout_account_id")],
+    )
     for dr in deposit_refunds:
         if dr["status"] in ("pending_review", "approved", "processing", "failed", "rejected"):
+            acc = dr_account_map.get(str(dr.get("payout_account_id") or ""))
+            dest_label = _format_admin_payout_destination(acc, dr.get("payout_destination_ref"))
             queue.append(
                 {
                     "item_kind": "deposit_refund",
@@ -238,7 +351,7 @@ async def list_admin_disputes(
                     "status": dr["status"],
                     "amount_vnd": dr["approved_amount_vnd"],
                     "created_at": dr["created_at"],
-                    "summary": f"Hoàn cọc {dr.get('payout_destination_ref', '')}".strip(),
+                    "summary": f"Hoàn cọc {dest_label or ''}".strip(),
                 }
             )
 
@@ -357,14 +470,13 @@ async def get_admin_dispute_detail(
             if payout.get("proof_storage_path"):
                 payout["proof_signed_url"] = await create_signed_evidence_url(request, payout["proof_storage_path"], 120)
 
-    payout_accounts = []
-    if ce:
-        payout_accounts = await user_rest_get(
-            request,
-            context.access_token,
-            "tutor_payout_accounts",
-            {"account_id": f"eq.{ce['tutor_id']}", "is_active": "eq.true", "verification_status": "eq.verified"},
-        )
+    target_payout_account_id = deposit_refunds[0].get("payout_account_id") if deposit_refunds else None
+    payout_accounts, target_payout_account = await _load_admin_payout_context(
+        request,
+        context.access_token,
+        ce.get("tutor_id") if ce else None,
+        target_payout_account_id,
+    )
 
     suspension_referral: dict[str, Any] | None = None
     try:
@@ -407,6 +519,7 @@ async def get_admin_dispute_detail(
         "deposit_refunds": deposit_refunds,
         "payout": payout,
         "verified_payout_accounts": payout_accounts,
+        "target_payout_account": target_payout_account,
         "suspension_referral": suspension_referral,
     }
 
@@ -437,19 +550,50 @@ async def decide_admin_dispute(
         },
     )
     if not result.get("deduplicated"):
-        ticket_rows = await user_rest_get(
-            request, context.access_token, "support_tickets", {"id": f"eq.{ticket_id}", "limit": "1"}
-        )
-        if ticket_rows:
-            t = ticket_rows[0]
-            await enqueue_notification(
-                request,
-                source_event_type="arbitration_decided",
-                source_event_id=result.get("decision_id") or str(ticket_id),
-                recipient_id=t["opened_by"],
-                recipient_email=f"user-{t['opened_by']}@tutorbridge.local",
-                template_key="arbitration_decided",
+        try:
+            ticket_rows = await user_rest_get(
+                request, context.access_token, "support_tickets", {"id": f"eq.{ticket_id}", "limit": "1"}
             )
+            if ticket_rows:
+                t = ticket_rows[0]
+                event_id = result.get("decision_id") or result.get("supplement_id") or str(ticket_id)
+                recipients: list[tuple[str, str | None]] = []
+                if t.get("engagement_id"):
+                    ce_rows = await user_rest_get(
+                        request,
+                        context.access_token,
+                        "class_engagements",
+                        {"id": f"eq.{t['engagement_id']}", "select": "learner_id,tutor_id", "limit": "1"},
+                    )
+                    if ce_rows:
+                        if ce_rows[0].get("tutor_id"):
+                            recipients.append((str(ce_rows[0]["tutor_id"]), "tutor"))
+                        if ce_rows[0].get("learner_id"):
+                            recipients.append((str(ce_rows[0]["learner_id"]), "learner"))
+                opened_by = str(t.get("opened_by") or "")
+                seen_ids = {rid for rid, _ in recipients}
+                if opened_by and opened_by not in seen_ids:
+                    recipients.append((opened_by, None))
+
+                seen_emit: set[str] = set()
+                for rid, role in recipients:
+                    if not rid or rid in seen_emit:
+                        continue
+                    seen_emit.add(rid)
+                    ctx: dict[str, Any] = {"ticket_id": str(ticket_id), "action": payload.action}
+                    if role:
+                        ctx["recipient_role"] = role
+                    await enqueue_notification(
+                        request,
+                        source_event_type="arbitration_decided",
+                        source_event_id=event_id,
+                        recipient_id=rid,
+                        recipient_email=f"user-{rid}@tutorbridge.local",
+                        template_key="arbitration_decided",
+                        body_context=ctx,
+                    )
+        except Exception:  # noqa: BLE001 - notification failure cannot undo persisted arbitration decision
+            pass
     return result
 
 
@@ -488,21 +632,18 @@ async def get_admin_deposit_refund_detail(
         request, context.access_token, "class_engagements", {"id": f"eq.{dr['engagement_id']}", "limit": "1"}
     )
     eng = engs[0] if engs else None
-    payout_accounts = (
-        await user_rest_get(
-            request,
-            context.access_token,
-            "tutor_payout_accounts",
-            {"account_id": f"eq.{eng['tutor_id']}", "is_active": "eq.true", "verification_status": "eq.verified"},
-        )
-        if eng and eng.get("tutor_id")
-        else []
+    payout_accounts, target_payout_account = await _load_admin_payout_context(
+        request,
+        context.access_token,
+        eng.get("tutor_id") if eng else None,
+        dr.get("payout_account_id"),
     )
     return {
         "item_kind": "deposit_refund",
         "deposit_refund": dr,
         "engagement": eng,
         "verified_payout_accounts": payout_accounts,
+        "target_payout_account": target_payout_account,
     }
 
 
@@ -555,15 +696,11 @@ async def get_admin_payment_exception_detail(
     disp = disps[0] if disps else None
     if disp and disp.get("proof_storage_path"):
         disp["proof_signed_url"] = await create_signed_evidence_url(request, disp["proof_storage_path"], 120)
-    payout_accounts = (
-        await user_rest_get(
-            request,
-            context.access_token,
-            "tutor_payout_accounts",
-            {"account_id": f"eq.{eng['tutor_id']}", "is_active": "eq.true", "verification_status": "eq.verified"},
-        )
-        if eng and eng.get("tutor_id")
-        else []
+    payout_accounts, target_payout_account = await _load_admin_payout_context(
+        request,
+        context.access_token,
+        eng.get("tutor_id") if eng else None,
+        disp.get("payout_account_id") if disp else None,
     )
     return {
         "item_kind": "payment_exception",
@@ -572,6 +709,7 @@ async def get_admin_payment_exception_detail(
         "engagement": eng,
         "disposition": disp,
         "verified_payout_accounts": payout_accounts,
+        "target_payout_account": target_payout_account,
     }
 
 

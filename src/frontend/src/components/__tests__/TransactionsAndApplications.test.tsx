@@ -85,6 +85,8 @@ import { apiFetch, ApiClientError } from "@/lib/apiClient";
 import { MyApplicationsList } from "@/components/applications/MyApplicationsList";
 import { PublicClassDetail } from "@/components/classes/PublicClassDetail";
 import { FeePlanSelector } from "@/components/transactions/FeePlanSelector";
+import { TransactionDetailView } from "@/components/transactions/TransactionDetailView";
+import { TransactionListView } from "@/components/transactions/TransactionListView";
 import { VietQrPaymentView } from "@/components/transactions/VietQrPaymentView";
 
 describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & VietQrPaymentView lifecycle", () => {
@@ -266,6 +268,48 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(screen.getByText(/Cần xác minh tài khoản ngân hàng nhận hoàn cọc/i)).toBeInTheDocument();
   });
 
+  test("FeePlanSelector renders expired alert and hides payment CTA when engagement is cancelled or 24h window expired", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: { id: "eng-expired", status: "cancelled", payment_plan: "prepaid", fee_due_vnd: 600000 },
+          quote: {
+            tuition_amount_vnd: 250000,
+            tuition_unit: "session",
+            sessions_per_week: 2,
+            session_duration_minutes: 90,
+            slot_durations_minutes: [90, 90],
+            monthly_tuition_vnd: 2000000,
+            quote_changed: false,
+          },
+          is_pilot_window: true,
+          pilot_ends_at: "2026-12-31T16:59:59Z",
+          initial_payment_open_due_at: "2026-12-06T12:00:00Z",
+          is_open_window_expired: true,
+          has_verified_payout_account: false,
+          verified_payout_account: null,
+          offers: [
+            {
+              payment_plan: "prepaid",
+              label: "Trả trước (30%)",
+              commission_rate: 0.3,
+              fee_due_vnd: 600000,
+              deposit_vnd: 0,
+              selectable: false,
+              disabled_reason: "Đã quá 24 giờ mở thanh toán, lớp đã tự động hủy.",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<FeePlanSelector engagementId="eng-expired" />);
+    const alertBox = await screen.findByRole("alert");
+    expect(alertBox).toHaveTextContent(/Đã quá thời hạn 24 giờ mở thanh toán/i);
+    expect(screen.queryByRole("button", { name: /Tiếp tục mở mã thanh toán QR/i })).toBeNull();
+  });
+
   test("VietQrPaymentView renders receipt on already-paid refresh, polls every 5s, regenerates fresh opId on expiry, and shows non-prod sandbox controls", async () => {
     const postSessionOpIds: string[] = [];
     let statusPollCount = 0;
@@ -356,6 +400,9 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
 
     render(<VietQrPaymentView engagementId="eng-open" />);
     await screen.findByText(/Chế độ thử nghiệm \(Sandbox\)/i);
+    expect(screen.getByText(/1029 3847 56/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sao chép số TK/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sao chép nội dung CK/i })).toBeInTheDocument();
     expect(postSessionOpIds).toHaveLength(1);
 
     await act(async () => {
@@ -538,6 +585,9 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(payoutCalls.some((c) => c.method === "POST")).toBe(true);
 
     await user.click(screen.getByRole("button", { name: /Gỡ tài khoản/i }));
+    await screen.findByRole("heading", { name: /Xác nhận gỡ tài khoản ngân hàng/i });
+    expect(payoutCalls.some((c) => c.method === "DELETE")).toBe(false);
+    await user.click(screen.getByRole("button", { name: /Xác nhận gỡ/i }));
     await waitFor(() => {
       expect(payoutCalls.some((c) => c.method === "DELETE" && c.url.includes("pa-susp-1"))).toBe(true);
     });
@@ -552,5 +602,131 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     });
     expect(screen.queryByText("Tài khoản ngân hàng nhận hoàn phí / hoàn cọc")).toBeNull();
     expect(payoutCalls.length).toBe(0);
+  });
+
+  test("TransactionListView hides description and 4 summary statistic/skeleton cards while retaining title, refresh, filters, and items", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          summary: {
+            total_paid_vnd: 1200000,
+            pending_count: 1,
+            held_deposit_vnd: 100000,
+            pending_refund_vnd: 0,
+          },
+          items: [
+            {
+              engagement_id: "eng-tx-1",
+              class_title: "Vật lý 11",
+              subject: "Vật lý",
+              district: "Quận 3",
+              payment_plan: "prepaid",
+              commission_rate: 0.3,
+              monthly_tuition_vnd: 2400000,
+              fee_due_vnd: 720000,
+              status: "assigned",
+              selected_at: "2026-12-06T08:00:00Z",
+            },
+          ],
+          page: 1,
+          page_size: 10,
+          total: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TransactionListView />);
+    expect(screen.getByRole("heading", { name: "Giao dịch" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Làm mới/i })).toBeInTheDocument();
+
+    // During initial load or after ready, neither subtitle nor the 4 summary cards appear
+    expect(screen.queryByText(/Theo dõi phí nhận lớp, khoản cọc trả sau/i)).toBeNull();
+    expect(screen.queryByText("Tổng phí đã đối soát")).toBeNull();
+    expect(screen.queryByText("Giao dịch đang chờ")).toBeNull();
+    expect(screen.queryByText("Tiền cọc đang giữ")).toBeNull();
+    expect(screen.queryByText("Chờ hoàn cọc / hoàn phí")).toBeNull();
+
+    await screen.findByText("Vật lý 11");
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: /Tìm theo tên lớp hoặc mã lớp/i })).toBeInTheDocument();
+    expect(screen.queryByText("Tổng phí đã đối soát")).toBeNull();
+  });
+
+  test("TransactionDetailView displays arbitration/parent cancellation cause instead of 24h payment timeout when engagement cancelled after payment", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: {
+            id: "eng-parent-cancel",
+            status: "cancelled",
+            payment_plan: "postpaid",
+            commission_rate: 0.35,
+            monthly_tuition_vnd: 2000000,
+            fee_due_vnd: 700000,
+            selected_at: "2026-12-01T08:00:00Z",
+            contact_released_at: "2026-12-01T08:10:00Z",
+          },
+          tuition_request: {
+            id: "req-1",
+            title: "Toán 9 · Quận 1",
+            subject: "Toán",
+            grade: "grade_9",
+            recruitment_pause_reason: "class_cancelled",
+          },
+          obligations: [
+            {
+              id: "ob-dep",
+              kind: "postpaid_deposit",
+              amount_due_vnd: 100000,
+              open_due_at: "2026-12-02T08:00:00Z",
+              status: "paid",
+            },
+          ],
+          sessions: [],
+          ledger: [
+            {
+              id: "led-dep",
+              obligation_id: "ob-dep",
+              status: "matched",
+              amount_received_vnd: 100000,
+              provider_transaction_id: "FT123",
+              bank_completed_at: "2026-12-01T08:09:00Z",
+              reconciled_at: "2026-12-01T08:10:00Z",
+            },
+          ],
+          deposit_refunds: [
+            {
+              id: "dr-1",
+              approved_amount_vnd: 100000,
+              status: "approved",
+              payout_destination_ref: "Vietcombank ****5678",
+              review_reason: "Phụ huynh xin dừng lớp trước khi bắt đầu.",
+            },
+          ],
+          payouts: [],
+          payment_exception_dispositions: [],
+          insurance_claim: null,
+          decisions: [
+            {
+              id: "dec-1",
+              outcome: "approve_deposit_refund",
+              reason: "Phụ huynh hủy lớp, duyệt hoàn trả cọc 100.000 ₫ cho gia sư.",
+              decided_at: "2026-12-02T10:00:00Z",
+            },
+          ],
+          schedule_report: null,
+          tickets: [],
+          released_contact: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TransactionDetailView engagementId="eng-parent-cancel" />);
+    const alertBox = await screen.findByRole("alert");
+    expect(alertBox).toHaveTextContent(/Lượt nhận lớp đã hủy và được duyệt hoàn trả tiền đặt cọc/i);
+    expect(alertBox).toHaveTextContent(/Phụ huynh hủy lớp, duyệt hoàn trả cọc 100\.000 ₫/i);
+    expect(screen.queryByText(/quá thời hạn 24 giờ mở thanh toán/i)).toBeNull();
   });
 });

@@ -17,6 +17,8 @@ from schemas.insurance import (
     InsuranceEstimateQuery,
     PlanCommitRequest,
 )
+from routers.payments import reconcile_transfer_event
+from services.deadline_sweep import sweep_overdue_opening_windows
 from services.money import (
     PILOT_END_ICT,
     PILOT_PREPAID_RATE,
@@ -46,6 +48,83 @@ DEPOSIT_REFUND_PUBLIC_SELECT = (
 ARBITRATION_DECISION_PUBLIC_SELECT = (
     "id,ticket_id,decided_by,outcome,reason,decided_at,created_at,operation_id"
 )
+
+
+def _build_cancellation_summary(
+    ce: dict[str, Any],
+    tr: dict[str, Any],
+    obligations: list[dict[str, Any]],
+    ledger: list[dict[str, Any]],
+    decisions: list[dict[str, Any]],
+    deposit_refunds: list[dict[str, Any]],
+    insurance_claim: dict[str, Any] | None,
+) -> dict[str, str] | None:
+    """Derive a cause-accurate Vietnamese summary for cancelled engagements."""
+    if ce.get("status") != "cancelled":
+        return None
+
+    has_decision = len(decisions) > 0
+    has_claim = insurance_claim is not None
+    has_reviewed_dr = any(
+        bool(str(dr.get("review_reason") or "").strip()) or dr.get("status") in ("approved", "completed")
+        for dr in deposit_refunds
+    )
+    if has_decision or has_claim or has_reviewed_dr:
+        saved_reason = str(
+            (decisions[0].get("reason") if decisions else None)
+            or (deposit_refunds[0].get("review_reason") if deposit_refunds else None)
+            or ""
+        ).strip()
+        outcomes = {str(d.get("outcome") or "").strip().lower() for d in decisions}
+        claim_status = str((insurance_claim or {}).get("status") or "").strip().lower()
+        if "approve_insurance_refund" in outcomes or claim_status in ("approved", "closed"):
+            title = "Lớp học đã dừng và được giải quyết theo chính sách bảo hiểm 30 ngày"
+        elif "approve_deposit_refund" in outcomes or any(
+            dr.get("status") in ("approved", "completed") for dr in deposit_refunds
+        ):
+            title = "Lượt nhận lớp đã hủy và được duyệt hoàn trả tiền đặt cọc"
+        else:
+            title = "Lượt nhận lớp đã hủy theo kết quả xử lý yêu cầu hỗ trợ"
+
+        reason_prefix = f"Lý do ghi nhận: {saved_reason} " if saved_reason else ""
+        return {
+            "cause": "arbitrated_cancelled",
+            "title": title,
+            "detail": (
+                f"{reason_prefix}Bạn có thể kiểm tra chi tiết quyết định và tiến trình chi hoàn (nếu có) tại các mục bên dưới."
+            ),
+        }
+
+    if tr.get("recruitment_pause_reason") == "postpaid_continuation_expired" or any(
+        o.get("kind") == "postpaid_fee" and o.get("status") == "expired" for o in obligations
+    ):
+        return {
+            "cause": "postpaid_continuation_expired",
+            "title": "Lượt nhận lớp đã bị hủy do quá hạn xác nhận sau buổi học đầu tiên",
+            "detail": (
+                "Thời hạn 24 giờ xác nhận tiếp tục và hoàn tất phí môi giới 35% sau buổi đầu tiên đã kết thúc. "
+                "Nếu lớp dừng do nguyên nhân từ phía người học, bạn có thể gửi yêu cầu hỗ trợ để quản trị viên thẩm định hoàn cọc."
+            ),
+        }
+
+    if ce.get("contact_released_at") or any(l.get("status") in ("received", "matched") for l in ledger):
+        return {
+            "cause": "closed_after_release",
+            "title": "Lượt nhận lớp đã kết thúc và đóng giao dịch",
+            "detail": (
+                "Lượt nhận lớp này đã được đóng sau khi phát sinh thanh toán hoặc mở thông tin liên hệ. "
+                "Vui lòng xem lịch sử đối soát và phiếu hỗ trợ bên dưới để biết chi tiết."
+            ),
+        }
+
+    return {
+        "cause": "opening_window_expired",
+        "title": "Lượt nhận lớp đã bị hủy do quá thời hạn 24 giờ mở thanh toán",
+        "detail": (
+            "Thời hạn 24 giờ kể từ lúc được chọn đã kết thúc mà chưa phát sinh phiên thanh toán hợp lệ. "
+            "Lớp học đã tạm dừng tuyển và không thể tiếp tục thanh toán trên lượt chọn này."
+        ),
+    }
 
 
 async def _fetch_owned_engagement(request: Request, token: str, tutor_id: UUID, engagement_id: UUID) -> dict[str, Any]:
@@ -113,6 +192,11 @@ async def list_transactions(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=50),
 ) -> dict[str, Any]:
+    await sweep_overdue_opening_windows(
+        request,
+        tutor_id=context.user.id,
+        reconcile_callback=reconcile_transfer_event,
+    )
     engagements = await user_rest_get(
         request,
         context.access_token,
@@ -314,6 +398,12 @@ async def get_transaction_detail(
     context: VerifiedTutorAccount,
     request: Request,
 ) -> dict[str, Any]:
+    await sweep_overdue_opening_windows(
+        request,
+        engagement_id=engagement_id,
+        tutor_id=context.user.id,
+        reconcile_callback=reconcile_transfer_event,
+    )
     ce = await _fetch_owned_engagement(request, context.access_token, context.user.id, engagement_id)
     tr, slot_durations, _ = await _fetch_live_tuition_quote(request, context.access_token, ce["tuition_request_id"])
 
@@ -383,6 +473,7 @@ async def get_transaction_detail(
             {
                 "ticket_id": f"in.({','.join(ticket_ids)})",
                 "select": ARBITRATION_DECISION_PUBLIC_SELECT,
+                "order": "decided_at.desc",
             },
         )
         if ticket_ids
@@ -423,6 +514,16 @@ async def get_transaction_detail(
         if isinstance(contact_rows, list) and contact_rows:
             released_contact = contact_rows[0]
 
+    cancellation_summary = _build_cancellation_summary(
+        ce,
+        tr,
+        obligations,
+        ledger,
+        decisions,
+        deposit_refunds,
+        claims[0] if claims else None,
+    )
+
     return {
         "engagement": ce,
         "tuition_request": {
@@ -430,6 +531,9 @@ async def get_transaction_detail(
             "title": tr["title"],
             "subject": tr["subject"],
             "grade": tr["grade"],
+            "status": tr.get("status"),
+            "recruitment_pause_reason": tr.get("recruitment_pause_reason") or "",
+            "closure_reason": tr.get("closure_reason"),
             "schedule_type": tr["schedule_type"],
             "sessions_per_week": tr["sessions_per_week"],
             "session_minutes": tr.get("session_minutes"),
@@ -443,6 +547,8 @@ async def get_transaction_detail(
         "payouts": scoped_payouts,
         "payment_exception_dispositions": exception_dispositions,
         "insurance_claim": claims[0] if claims else None,
+        "decisions": decisions,
+        "cancellation_summary": cancellation_summary,
         "schedule_report": schedule_reports[0] if schedule_reports else None,
         "tickets": tickets,
         "released_contact": released_contact,
@@ -455,6 +561,12 @@ async def get_fee_plans(
     context: VerifiedTutorAccount,
     request: Request,
 ) -> dict[str, Any]:
+    await sweep_overdue_opening_windows(
+        request,
+        engagement_id=engagement_id,
+        tutor_id=context.user.id,
+        reconcile_callback=reconcile_transfer_event,
+    )
     ce = await _fetch_owned_engagement(request, context.access_token, context.user.id, engagement_id)
     tr, slot_durations, live_monthly_vnd = await _fetch_live_tuition_quote(
         request, context.access_token, ce["tuition_request_id"]
@@ -485,6 +597,24 @@ async def get_fee_plans(
     selected_at = datetime.fromisoformat(ce["selected_at"].replace("Z", "+00:00"))
     open_due_at = selected_at.timestamp() + 24 * 3600
     open_due_iso = datetime.fromtimestamp(open_due_at, tz=timezone.utc).isoformat()
+    had_post_selection_progress = bool(ce.get("contact_released_at")) or tr.get("recruitment_pause_reason") in (
+        "class_cancelled",
+        "postpaid_continuation_expired",
+    )
+    is_window_expired = datetime.now(timezone.utc).timestamp() > open_due_at and ce["status"] in (
+        "selected",
+        "awaiting_payment",
+    )
+    is_open_window_expired = is_window_expired or (ce["status"] == "cancelled" and not had_post_selection_progress)
+    can_select_plan = ce["status"] in ("selected", "awaiting_payment") and not is_window_expired
+    if is_open_window_expired:
+        plan_disabled_reason = "Đã quá thời hạn 24 giờ mở thanh toán kể từ khi được chọn; lượt nhận lớp này đã bị hủy."
+    elif ce["status"] == "cancelled":
+        plan_disabled_reason = "Lượt nhận lớp này đã kết thúc hoặc bị hủy nên không thể chọn lại phương án phí."
+    elif not can_select_plan:
+        plan_disabled_reason = "Phương án phí của lượt nhận lớp này đã được xác nhận."
+    else:
+        plan_disabled_reason = None
 
     offers: list[dict[str, Any]] = [
         {
@@ -493,8 +623,8 @@ async def get_fee_plans(
             "commission_rate": float(prepaid_rate),
             "fee_due_vnd": prepaid_fee,
             "deposit_vnd": 0,
-            "selectable": ce["status"] in ("selected", "awaiting_payment"),
-            "disabled_reason": None,
+            "selectable": can_select_plan,
+            "disabled_reason": plan_disabled_reason,
         }
     ]
     if is_pilot:
@@ -505,9 +635,11 @@ async def get_fee_plans(
                 "commission_rate": float(STANDARD_RATE),
                 "fee_due_vnd": postpaid_fee,
                 "deposit_vnd": POSTPAID_DEPOSIT_VND,
-                "selectable": verified_account is not None and ce["status"] in ("selected", "awaiting_payment"),
+                "selectable": verified_account is not None and can_select_plan,
                 "disabled_reason": (
-                    None
+                    plan_disabled_reason
+                    if plan_disabled_reason is not None
+                    else None
                     if verified_account is not None
                     else "Cần có tài khoản ngân hàng nhận hoàn đã xác minh trước khi chọn phương án Trả sau."
                 ),
@@ -528,6 +660,7 @@ async def get_fee_plans(
         "is_pilot_window": is_pilot,
         "pilot_ends_at": PILOT_END_ICT.isoformat(),
         "initial_payment_open_due_at": open_due_iso,
+        "is_open_window_expired": is_open_window_expired,
         "has_verified_payout_account": verified_account is not None,
         "verified_payout_account": (
             {
@@ -551,18 +684,40 @@ async def commit_fee_plan(
     context: VerifiedTutorAccount,
     request: Request,
 ) -> dict[str, Any]:
-    return await user_rpc(
+    swept = await sweep_overdue_opening_windows(
         request,
-        context.access_token,
-        "commit_engagement_plan",
-        {
-            "p_engagement_id": str(engagement_id),
-            "p_operation_id": str(payload.operation_id),
-            "p_payment_plan": payload.payment_plan,
-            "p_expected_monthly_vnd": payload.expected_monthly_vnd,
-            "p_expected_fee_vnd": payload.expected_fee_vnd,
-        },
+        engagement_id=engagement_id,
+        tutor_id=context.user.id,
+        reconcile_callback=reconcile_transfer_event,
     )
+    if swept > 0:
+        raise HTTPException(
+            409,
+            "Đã quá thời hạn 24 giờ mở thanh toán kể từ khi được chọn; lượt nhận lớp này đã bị hủy.",
+        )
+    try:
+        return await user_rpc(
+            request,
+            context.access_token,
+            "commit_engagement_plan",
+            {
+                "p_engagement_id": str(engagement_id),
+                "p_operation_id": str(payload.operation_id),
+                "p_payment_plan": payload.payment_plan,
+                "p_expected_monthly_vnd": payload.expected_monthly_vnd,
+                "p_expected_fee_vnd": payload.expected_fee_vnd,
+            },
+        )
+    except HTTPException as exc:
+        detail_text = str(exc.detail or "").lower()
+        if exc.status_code == 409 and ("24 giờ" in detail_text or "đã bị hủy" in detail_text):
+            await sweep_overdue_opening_windows(
+                request,
+                engagement_id=engagement_id,
+                tutor_id=context.user.id,
+                reconcile_callback=reconcile_transfer_event,
+            )
+        raise
 
 
 @router.post("/{engagement_id}/continue")
