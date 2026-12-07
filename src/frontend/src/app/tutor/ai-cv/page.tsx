@@ -295,18 +295,18 @@ function TutorAiCvContent() {
     if (isSuspendedTutor) {
       return (
         <div className="mx-auto max-w-2xl pb-16 pt-10">
-          <section className="rounded-3xl border border-rose-200 bg-rose-50 p-8 shadow-sm">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-rose-800">
+          <section className="rounded-3xl border border-[var(--error-line)] bg-[var(--error-bg)] p-8 shadow-sm">
+            <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-widest text-[var(--error)]">
               <ShieldCheck size={16} /> Trạng thái tài khoản gia sư
             </span>
-            <h1 className="mt-3 text-2xl font-extrabold text-rose-950">
+            <h1 className="mt-3 text-2xl font-extrabold text-[var(--ink)]">
               Hồ sơ gia sư đang tạm ngưng hoạt động
             </h1>
-            <p className="mt-2 leading-7 text-rose-900">
+            <p className="mt-2 leading-7 text-[var(--error)]">
               Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư của bạn đang bị tạm ngưng.
             </p>
             {suspendedTutorReason ? (
-              <p className="mt-3 rounded-xl border border-rose-200 bg-white/80 px-4 py-2.5 text-sm text-rose-950">
+              <p className="mt-3 rounded-xl border border-[var(--error-line)] bg-surface px-4 py-2.5 text-sm text-[var(--error)]">
                 Lý do tạm ngưng: {suspendedTutorReason}
               </p>
             ) : null}
@@ -404,11 +404,11 @@ function TutorAiCvContent() {
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-ink">Thông tin từ Hồ sơ gia sư</h2>
             {syncedProfile && isSupabaseConfigured && Boolean(user) ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f5ed] px-3 py-1 text-xs font-bold text-success">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-3 py-1 text-sm font-bold text-success">
                 <UserCheck size={14} /> Đã đồng bộ
               </span>
             ) : syncedProfile ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-soft px-3 py-1 text-xs font-bold text-muted">
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-muted">
                 Chế độ xem trước
               </span>
             ) : null}
@@ -422,7 +422,7 @@ function TutorAiCvContent() {
               Đang tải thông tin từ Hồ sơ gia sư…
             </div>
           ) : isSuspendedTutor ? (
-            <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+            <div className="mt-5 rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-5 text-sm text-[var(--ink)]">
               <p className="font-bold">Tài khoản gia sư của bạn hiện đang tạm ngưng hoạt động.</p>
               <p className="mt-1">
                 Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư đang bị tạm ngưng.
@@ -430,18 +430,18 @@ function TutorAiCvContent() {
               </p>
               <Link
                 href="/verification-status"
-                className="mt-4 inline-block rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
               >
                 Xem trạng thái tài khoản gia sư
               </Link>
             </div>
           ) : missingProfile || !syncedProfile ? (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+            <div className="mt-5 rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-5 text-sm text-[var(--error)]">
               <p className="font-bold">Chưa tìm thấy thông tin Hồ sơ gia sư.</p>
               <p className="mt-1">Vui lòng khai báo thông tin giảng dạy tại trang Hồ sơ gia sư trước khi tạo ảnh CV.</p>
               <Link
                 href="/tutor/profile"
-                className="mt-4 inline-block rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
               >
                 Đi tới Hồ sơ gia sư
               </Link>
@@ -533,9 +533,9 @@ function TutorAiCvContent() {
                   role="status"
                   className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium ${
                     feedback.kind === "success"
-                      ? "border-[#bbdecb] bg-[#e9f5ed] text-success"
+                      ? "border-[var(--success-line)] bg-[var(--success-bg)] text-success"
                       : feedback.kind === "error"
-                      ? "border-red-200 bg-red-50 text-red-700"
+                      ? "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]"
                       : "border-line bg-soft text-ink"
                   }`}
                 >
@@ -556,9 +556,9 @@ function TutorAiCvContent() {
               </p>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
+              className={`rounded-full px-3 py-1 text-sm font-bold ${
                 downloaded
-                  ? "bg-[#e9f5ed] text-success"
+                  ? "bg-[var(--success-bg)] text-success"
                   : cvImageUrl
                   ? "border border-gold-line bg-warm text-ink"
                   : "border border-line bg-soft text-muted"

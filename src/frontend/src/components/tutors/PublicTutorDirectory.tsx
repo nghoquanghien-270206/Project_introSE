@@ -329,7 +329,7 @@ export function PublicTutorDirectory() {
           }}
           className="flex flex-col sm:flex-row gap-3"
         >
-          <div className="flex-1 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3 bg-[var(--surface)]">
+          <div className="flex-1 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3 bg-[var(--surface)] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
             <Search size={18} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
             <input
               type="search"
@@ -337,7 +337,7 @@ export function PublicTutorDirectory() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Tìm theo tên, trường học hoặc mô tả…"
-              className="w-full min-h-[44px] bg-transparent text-[16px] outline-none text-[var(--ink)]"
+              className="w-full min-h-[44px] bg-transparent text-base sm:text-sm outline-none text-[var(--ink)]"
             />
           </div>
           <button type="submit" className="shared-button tutor-btn-press min-h-[44px] px-5">
@@ -355,7 +355,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo môn học"
               value={filters.subject}
               onChange={(e) => updateFilter("subject", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả môn học</option>
               {SUBJECT_FILTER_CHOICES.map((s) => (
@@ -375,7 +375,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo trình độ"
               value={filters.grade}
               onChange={(e) => updateFilter("grade", e.target.value as GradeLevel | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trình độ</option>
               {GRADE_LEVEL_OPTIONS.map((option) => (
@@ -395,7 +395,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo giới tính"
               value={filters.gender}
               onChange={(e) => updateFilter("gender", e.target.value as PublicGenderFilter)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả giới tính</option>
               <option value="male">Nam</option>
@@ -413,7 +413,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo trường"
               value={filters.school}
               onChange={(e) => updateFilter("school", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trường</option>
               {schoolOptions.map((inst) => (
@@ -433,7 +433,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo khu vực"
               value={filters.area}
               onChange={(e) => updateFilter("area", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả khu vực</option>
               {AREA_FILTER_CHOICES.map((area) => (
@@ -453,7 +453,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo hình thức dạy"
               value={filters.format}
               onChange={(e) => updateFilter("format", e.target.value as TeachingFormat | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] font-bold text-[var(--ink)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Mọi hình thức</option>
               <option value="online">Học trực tuyến (Online)</option>

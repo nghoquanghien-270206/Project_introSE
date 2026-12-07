@@ -713,15 +713,13 @@ async def _dispatch_tutor_decision_email(
             return False
 
         confirmed_email = await resolve_confirmed_account_email(request, resolved_account_id)
-        if not confirmed_email:
-            return False
 
         enqueued = await enqueue_notification(
             request,
             source_event_type=source_event_type,
             source_event_id=source_event_id,
             recipient_id=resolved_account_id,
-            recipient_email=confirmed_email,
+            recipient_email=confirmed_email or "",
             template_key=template_key,
             body_context=body_context,
         )

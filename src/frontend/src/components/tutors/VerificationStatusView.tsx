@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { getVerificationStatus } from "@/lib/tutors/api";
 import {
   APPLICANT_GROUP_LABELS,
@@ -35,6 +36,7 @@ function mapStatusBadge(status: "pending" | "approved" | "rejected", isRevision 
 }
 
 export function VerificationStatusView() {
+  const { isTutor, refreshProfile } = useAuth();
   const [data, setData] = useState<VerificationStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -48,6 +50,9 @@ export function VerificationStatusView() {
     try {
       const res = await getVerificationStatus();
       setData(res);
+      if (Boolean(res.is_verified_tutor) !== isTutor) {
+        void refreshProfile();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
     } finally {

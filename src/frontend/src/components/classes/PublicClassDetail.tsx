@@ -226,9 +226,9 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Bảng tin lớp
         </Link>
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 space-y-3">
-          <h1 className="text-xl font-bold text-rose-900">Không tìm thấy lớp học</h1>
-          <p className="text-sm text-rose-800">{error || "Lớp học không còn mở công khai."}</p>
+        <div className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3">
+          <h1 className="text-xl font-bold text-[var(--error)]">Không tìm thấy lớp học</h1>
+          <p className="text-sm text-[var(--error)]">{error || "Lớp học không còn mở công khai."}</p>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -442,12 +442,12 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           )}
 
           {!authLoading && signedIn && viewerError && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+            <div className="rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 text-sm text-[var(--ink)] space-y-2">
               <p>{viewerError}</p>
               <button
                 type="button"
                 onClick={loadViewerState}
-                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                className="min-h-[44px] rounded-lg border border-[var(--warning-line)] bg-surface px-3 py-1.5 text-sm font-bold text-[var(--warning)] hover:bg-soft"
               >
                 Kiểm tra lại
               </button>
@@ -503,19 +503,19 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             !viewerError &&
             (effectiveReason === "not_tutor_role" || effectiveReason === "not_verified_tutor") &&
             isSuspendedTutor && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2.5">
+              <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 text-sm text-[var(--error)] space-y-2.5">
                 <p className="font-bold">Hồ sơ gia sư đang tạm ngưng</p>
                 <p className="text-sm">
                   Hồ sơ gia sư của bạn hiện đang bị tạm ngưng nên tạm thời không thể gửi đơn ứng tuyển lớp học.
                 </p>
                 {suspendedReason ? (
-                  <p className="rounded-lg border border-rose-200 bg-white/70 px-3 py-2 text-xs text-rose-950">
+                  <p className="rounded-lg border border-[var(--error-line)] bg-surface px-3 py-2 text-sm text-[var(--error)]">
                     Lý do tạm ngưng: {suspendedReason}
                   </p>
                 ) : null}
                 <Link
                   href="/verification-status"
-                  className="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-bold text-rose-900 hover:bg-rose-100"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--error-line)] bg-surface px-3 py-1.5 text-sm font-bold text-[var(--error)] hover:bg-soft"
                 >
                   Xem trạng thái xác minh
                 </Link>
@@ -523,7 +523,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             )}
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "not_tutor_role" && !isSuspendedTutor && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 space-y-3">
+            <div className="rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 text-sm text-[var(--ink)] space-y-3">
               <p className="font-bold">Cần ở chế độ Gia sư để ứng tuyển</p>
               <p className="text-sm">
                 Bạn đang ở chế độ <strong>{mode === "learner" ? "Người học" : "Gia sư"}</strong>.
@@ -536,14 +536,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
                   type="button"
                   disabled={switchingRole}
                   onClick={handleSwitchToTutor}
-                  className="inline-flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60"
                 >
                   {switchingRole ? "Đang chuyển chế độ…" : "Chuyển sang chế độ Gia sư"}
                 </button>
               ) : (
                 <Link
                   href="/verification-status"
-                  className="inline-flex items-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-bold text-amber-950 hover:bg-amber-100"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--warning-line)] bg-surface px-3 py-1.5 text-sm font-bold text-[var(--warning)] hover:bg-soft"
                 >
                   Đăng ký hoặc kiểm tra xác minh Gia sư
                 </Link>
@@ -552,14 +552,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           )}
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "not_verified_tutor" && !isSuspendedTutor && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 space-y-2">
+            <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 text-sm text-[var(--error)] space-y-2">
               <p className="font-bold">Hồ sơ gia sư chưa đủ điều kiện ứng tuyển</p>
               <p className="text-sm">
                 Chỉ gia sư có hồ sơ ở trạng thái <strong>đã xác minh</strong> mới được phép gửi đơn ứng tuyển lớp học.
               </p>
               <Link
                 href="/verification-status"
-                className="inline-flex items-center rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-bold text-rose-900 hover:bg-rose-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--error-line)] bg-surface px-3 py-1.5 text-sm font-bold text-[var(--error)] hover:bg-soft"
               >
                 Kiểm tra trạng thái xác minh
               </Link>
@@ -567,7 +567,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           )}
 
           {!authLoading && signedIn && !viewerError && effectiveReason === "recruitment_paused" && (
-            <div className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400]">
+            <div className="rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 text-sm text-[var(--warning)]">
               Lớp học này hiện đang tạm dừng tuyển gia sư nên chưa nhận đơn ứng tuyển mới.
             </div>
           )}
@@ -653,7 +653,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           </div>
 
           {applyError && (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            <p className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]">
               {applyError}
             </p>
           )}

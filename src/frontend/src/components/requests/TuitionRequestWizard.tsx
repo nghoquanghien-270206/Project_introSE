@@ -1133,10 +1133,10 @@ function WizardBody() {
         </div>
       </form>
 
-      {leave.error && !leave.open && <p role="alert" className="text-sm text-rose-800">{leave.error}</p>}
+      {leave.error && !leave.open && <p role="alert" className="text-sm text-[var(--error)]">{leave.error}</p>}
       {leave.open && (
         <Dialog title="Bỏ thay đổi đang nhập?" onClose={leave.cancel}>
-          {leave.error && <p role="alert" className="text-sm text-rose-800 mb-4">{leave.error}</p>}
+          {leave.error && <p role="alert" className="text-sm text-[var(--error)] mb-4">{leave.error}</p>}
           <p className="text-sm text-muted mb-5">
             Bản nháp hiện tại chỉ lưu tạm trong bộ nhớ phiên biểu mẫu. Nếu rời khỏi đây, toàn bộ dữ liệu chưa đăng sẽ bị xóa.
           </p>

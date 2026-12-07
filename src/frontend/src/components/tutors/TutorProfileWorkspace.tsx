@@ -63,7 +63,7 @@ interface ProfileEditorState {
 }
 
 export function TutorProfileWorkspace() {
-  const { user, profile: authProfile, isTutor, mode } = useAuth();
+  const { user, profile: authProfile, isTutor, mode, refreshProfile, switchMode } = useAuth();
   const router = useRouter();
   const accountId = authProfile?.id || user?.id || "";
 
@@ -105,6 +105,9 @@ export function TutorProfileWorkspace() {
       try {
         const vs = await getVerificationStatus();
         setSuspendedInfo(vs);
+        if (vs.is_verified_tutor) {
+          void refreshProfile();
+        }
       } catch {
         setSuspendedInfo(null);
       } finally {
@@ -252,7 +255,7 @@ export function TutorProfileWorkspace() {
         </p>
         {reasonText && (
           <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-1">
-            <p className="text-[12px] font-bold text-[var(--error)]">Lý do tạm ngưng</p>
+            <p className="text-sm font-bold text-[var(--error)]">Lý do tạm ngưng</p>
             <p className="text-[14px] text-[var(--ink)]">{reasonText}</p>
           </div>
         )}
@@ -554,8 +557,17 @@ export function TutorProfileWorkspace() {
       </section>
 
       {mode !== "tutor" && (
-        <div className="rounded-2xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 text-[14px] text-[var(--ink)]">
-          Bạn đang ở chế độ <strong>Người học</strong>. Hãy chuyển sang chế độ <strong>Gia sư</strong> trên thanh điều hướng để chỉnh sửa hồ sơ giảng dạy.
+        <div className="rounded-2xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-4 flex flex-wrap items-center justify-between gap-3 text-[14px] text-[var(--ink)]">
+          <span>
+            Bạn đang ở chế độ <strong>Người học</strong>. Hãy chuyển sang chế độ <strong>Gia sư</strong> để chỉnh sửa hồ sơ giảng dạy.
+          </span>
+          <button
+            type="button"
+            onClick={() => void switchMode("tutor")}
+            className="shared-button tutor-btn-press"
+          >
+            Chuyển sang chế độ Gia sư
+          </button>
         </div>
       )}
 
