@@ -164,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Default active profile only for the isolated local demo.
     const defaultProfile: UserProfile = {
       id: sessionUser.id,
-      email: sessionUser.email || "learner@example.test",
+      email: sessionUser.email || "",
       display_name: sessionUser.user_metadata?.display_name || "Học viên",
       contact_phone: "",
       avatar_url: "",
@@ -544,7 +544,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!profile) return { success: false, error: "Chưa đăng nhập." };
     const generation = sessionGeneration.current;
 
-    if (newMode === "tutor" && !profile.is_tutor) {
+    if (!isSupabaseConfigured && newMode === "tutor" && !profile.is_tutor) {
       return { success: false, restricted: true, error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ." };
     }
 

@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
+  CalendarCheck,
   Clock,
   GraduationCap,
   MapPin,
   Search,
   Send,
   ShieldCheck,
+  UserCheck,
+  Wallet,
 } from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { AvatarImage } from "@/components/ui/AvatarImage";
@@ -86,6 +89,29 @@ function formatCompactLocation(
   return "Chưa cập nhật";
 }
 
+const TRUST_COMMITMENTS = [
+  {
+    icon: UserCheck,
+    title: "Xác minh hồ sơ học thuật",
+    detail: "Kiểm duyệt CCCD, thẻ sinh viên hoặc bằng cấp trước khi công khai",
+  },
+  {
+    icon: Wallet,
+    title: "Kết nối miễn phí cho người học",
+    detail: "Phụ huynh và học viên không mất phí đăng yêu cầu hay chọn gia sư",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Bảo hiểm phí nhận lớp 30 ngày",
+    detail: "Chính sách hoàn phí minh bạch khi lớp dừng hợp lệ trong 30 ngày đầu",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Báo cáo tiến độ 30 ngày đầu",
+    detail: "Theo dõi lịch dạy cố định và lịch học thử trong tháng đầu nhận lớp",
+  },
+] as const;
+
 function TutorCard({ tutor }: { tutor: PublicTutorSummary }) {
   const displayName = tutor.display_name.trim() || "Gia sư đã xác minh";
   const subjectsText = formatCompactSubjects(tutor.approved_subjects);
@@ -94,7 +120,7 @@ function TutorCard({ tutor }: { tutor: PublicTutorSummary }) {
   const profileHref = `/tutors/${encodeURIComponent(tutor.profile_id)}`;
 
   return (
-    <article className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[#ded6ca] border-t-4 border-t-accent bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
+    <article className="flex flex-col justify-between gap-3.5 rounded-2xl border border-line border-t-4 border-t-accent bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
       <div className="space-y-3">
         {/* Header: Identity matching original Vercel compact card */}
         <div className="flex items-center gap-3">
@@ -117,38 +143,38 @@ function TutorCard({ tutor }: { tutor: PublicTutorSummary }) {
                 {displayName}
               </Link>
             </h3>
-            <p className="truncate text-xs text-muted">
+            <p className="truncate text-sm text-muted">
               {tutor.approved_institution || "Chưa cung cấp cơ sở đào tạo"}
             </p>
           </div>
         </div>
 
         {/* Compact single-line metadata chips (matching Vercel proportions) */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <span className="rounded-md bg-soft px-2 py-0.5 font-bold text-ink">
             {subjectsText} · {gradesText}
           </span>
           <span className="inline-flex items-center gap-1 rounded-md bg-soft px-2 py-0.5 text-muted">
-            <MapPin aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             <span>{locationText}</span>
           </span>
           <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-bg)] px-2 py-0.5 font-bold text-success">
-            <ShieldCheck aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
             Đã xác minh
           </span>
         </div>
 
         {tutor.approved_bio && (
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted">{tutor.approved_bio}</p>
+          <p className="line-clamp-2 text-sm leading-relaxed text-muted">{tutor.approved_bio}</p>
         )}
       </div>
 
       {/* Compact Footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#ded6ca] pt-3">
-        <span className="text-xs text-muted">Chưa có đánh giá xác thực</span>
+      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+        <span className="text-sm text-muted">Chưa có đánh giá xác thực</span>
         <Link
           href={profileHref}
-          className="inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] shrink-0 items-center justify-center rounded-lg border border-accent bg-surface px-3.5 py-1.5 text-sm font-bold text-accent transition-colors hover:bg-soft"
         >
           Xem hồ sơ
         </Link>
@@ -161,7 +187,7 @@ function ClassCard({ cls }: { cls: PublicClassSummary }) {
   const classHref = `/classes/${encodeURIComponent(cls.id)}`;
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-2xl border border-[#ded6ca] bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
+    <article className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md break-words">
       <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -181,7 +207,7 @@ function ClassCard({ cls }: { cls: PublicClassSummary }) {
             className={
               cls.recruitment_paused
                 ? "inline-flex shrink-0 items-center rounded-full border border-[var(--warning-line)] bg-[var(--warning-bg)] px-3 py-1 text-sm font-bold text-warning"
-                : "inline-flex shrink-0 items-center rounded-full border border-gold-line bg-[#fff7dc] px-3 py-1 text-sm font-bold text-warning"
+                : "inline-flex shrink-0 items-center rounded-full border border-[var(--success-line)] bg-[var(--success-bg)] px-3 py-1 text-sm font-bold text-success"
             }
           >
             {cls.recruitment_paused ? "Tạm dừng tuyển" : "Đang tuyển gia sư"}
@@ -210,9 +236,9 @@ function ClassCard({ cls }: { cls: PublicClassSummary }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ded6ca] pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
         <div>
-          <span className="text-xs text-muted">
+          <span className="text-sm text-muted">
             {cls.price_unit === "hour" ? "Học phí (lớp cũ): " : "Học phí: "}
           </span>
           <strong className="text-sm sm:text-base font-bold text-accent">
@@ -221,7 +247,7 @@ function ClassCard({ cls }: { cls: PublicClassSummary }) {
         </div>
         <Link
           href={classHref}
-          className="inline-flex min-h-[44px] sm:min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-accent px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] shrink-0 items-center justify-center rounded-lg border border-accent bg-surface px-3.5 py-1.5 text-sm font-bold text-accent transition-colors hover:bg-soft"
         >
           Xem chi tiết
         </Link>
@@ -417,7 +443,7 @@ export function HomeMarketplace() {
                 id="home-subject"
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
-                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-surface px-3 py-2 text-base sm:text-sm font-bold text-ink focus:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <option value="">Tất cả môn</option>
                 {QUICK_SUBJECTS.map((item) => (
@@ -436,7 +462,7 @@ export function HomeMarketplace() {
                 id="home-grade"
                 value={grade}
                 onChange={(event) => setGrade(event.target.value)}
-                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-surface px-3 py-2 text-base sm:text-sm font-bold text-ink focus:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <option value="">Tất cả lớp</option>
                 {GRADE_LEVEL_OPTIONS.map((item) => (
@@ -455,7 +481,7 @@ export function HomeMarketplace() {
                 id="home-area"
                 value={area}
                 onChange={(event) => setArea(event.target.value)}
-                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-surface px-3 py-2 text-base sm:text-sm font-bold text-ink focus:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <option value="">Toàn TP.HCM</option>
                 {QUICK_AREAS.map((item) => (
@@ -474,7 +500,7 @@ export function HomeMarketplace() {
                 id="home-format"
                 value={format}
                 onChange={(event) => setFormat(event.target.value)}
-                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-[#fffdf6] px-3 py-2 text-sm font-bold text-ink focus:border-accent focus:outline-none"
+                className="h-[44px] w-full max-w-full rounded-xl border border-gold-line bg-surface px-3 py-2 text-base sm:text-sm font-bold text-ink focus:border-accent focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <option value="">Tất cả</option>
                 <option value="in_person">Dạy trực tiếp</option>
@@ -495,13 +521,37 @@ export function HomeMarketplace() {
         </form>
       </section>
 
+      {/* 1.5. Landing Trust Bar (4 PA4 Commitments) */}
+      <section
+        aria-label="Cam kết nền tảng TutorBridge"
+        className="grid grid-cols-1 gap-3 rounded-2xl border border-gold-line bg-surface p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {TRUST_COMMITMENTS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div key={item.title} className="flex items-start gap-3 rounded-xl bg-soft/60 p-3">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sage text-accent"
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-ink">{item.title}</h2>
+                <p className="mt-0.5 text-sm leading-snug text-muted">{item.detail}</p>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
       {/* 2. Sàn xem trước gia sư & lớp học (Original 2-Tab Editorial Layout + Real API Data) */}
       <section
         id="market"
         aria-label={activeTab === "tutors" ? "Gia sư đã xác minh" : "Lớp học đang tuyển"}
         className="space-y-6 pt-2"
       >
-        <div className="flex flex-col justify-between gap-4 border-b border-[#ded6ca] pb-4 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-line pb-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-sm font-bold uppercase tracking-widest text-accent">
               01 / Khám phá TutorBridge
@@ -515,7 +565,7 @@ export function HomeMarketplace() {
           <div
             role="group"
             aria-label="Chọn danh sách khám phá"
-            className="inline-flex flex-wrap gap-1 self-start rounded-xl border border-[#ded6ca] bg-[#eee6d8] p-1 sm:self-auto"
+            className="inline-flex flex-wrap gap-1 self-start rounded-xl border border-line bg-soft p-1 sm:self-auto"
           >
             <button
               type="button"
@@ -561,13 +611,13 @@ export function HomeMarketplace() {
         {/* Active Tab Content (Real Data Only, Independent Error/Retry States) */}
         {activeTab === "tutors" ? (
           tutorsLoading ? (
-            <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+            <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
               Đang tải gia sư...
             </p>
           ) : tutorsError ? (
             <div
               role="alert"
-              className="space-y-3 rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-ink"
+              className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm text-ink"
             >
               <p>Không tải được gia sư.</p>
               <button
@@ -579,7 +629,7 @@ export function HomeMarketplace() {
               </button>
             </div>
           ) : tutors.length === 0 ? (
-            <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+            <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
               Chưa có gia sư công khai.
             </p>
           ) : (
@@ -590,13 +640,13 @@ export function HomeMarketplace() {
             </div>
           )
         ) : classesLoading ? (
-          <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+          <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
             Đang tải lớp học...
           </p>
         ) : classesError ? (
           <div
             role="alert"
-            className="space-y-3 rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-ink"
+            className="space-y-3 rounded-2xl border border-line bg-surface p-6 text-sm text-ink"
           >
             <p>Không tải được lớp học.</p>
             <button
@@ -608,7 +658,7 @@ export function HomeMarketplace() {
             </button>
           </div>
         ) : classes.length === 0 ? (
-          <p role="status" className="rounded-2xl border border-[#ded6ca] bg-surface p-6 text-sm text-muted">
+          <p role="status" className="rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
             Chưa có lớp học công khai.
           </p>
         ) : (

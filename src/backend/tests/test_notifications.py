@@ -1,0 +1,354 @@
+"""Tests for Dual-Channel Notifications (In-App Bell + X5 Email), Class Match Alerts, DEC-02 & Vietnamese Exceptions."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
+
+import httpx
+
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from main import app  # noqa: E402
+from routers.admin_disputes import EXCEPTION_REASON_LABELS, format_exception_reason_vi  # noqa: E402
+from services.class_match_notifications import matches_tutor, notify_matching_tutors  # noqa: E402
+from services.deadline_sweep import notify_parties_on_expiry  # noqa: E402
+from services.notifications import (  # noqa: E402
+    build_notification_content,
+    deliver_notification_row,
+    dispatch_pending_notifications,
+    enqueue_notification,
+    render_body,
+)
+
+LEARNER_ID = UUID("00000000-0000-4000-8000-000000000002")
+TUTOR_ID = UUID("00000000-0000-4000-8000-000000000005")
+EVENT_ID = UUID("11111111-1111-4111-8111-111111111111")
+NOTIF_ID = UUID("22222222-2222-4222-8222-222222222222")
+
+
+class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.user_notifications: list[dict] = []
+        self.email_notifications: list[dict] = []
+        self.rpc_calls: list[tuple[str, dict]] = []
+        self.confirmed_emails: dict[str, str] = {
+            str(TUTOR_ID): "tutor@example.com",
+            str(LEARNER_ID): "learner@example.com",
+        }
+        self.tutor_profiles_pool: list[dict] = [
+            {
+                "account_id": str(TUTOR_ID),
+                "verification_status": "verified",
+                "is_public": True,
+                "approved_subjects": ["Toán học"],
+                "approved_grade_levels": ["grade_9"],
+                "teaching_formats": ["in_person"],
+                "teaching_areas": ["TP. Thủ Đức"],
+            },
+            {
+                "account_id": str(LEARNER_ID),
+                "verification_status": "verified",
+                "is_public": True,
+                "approved_subjects": ["Toán học"],
+                "approved_grade_levels": ["grade_9"],
+                "teaching_formats": ["in_person"],
+                "teaching_areas": ["Quận Thủ Đức"],
+            },
+        ]
+        self.supa = httpx.AsyncClient(
+            base_url="https://supabase.example.test",
+            transport=httpx.MockTransport(self._mock_supabase),
+        )
+        app.state.supabase = self.supa
+        app.state.supabase_privileged = self.supa
+        self.client = httpx.AsyncClient(
+            base_url="http://fastapi.test",
+            transport=httpx.ASGITransport(app=app),
+        )
+        self.addAsyncCleanup(self.client.aclose)
+        self.addAsyncCleanup(self.supa.aclose)
+
+    def _mock_supabase(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/auth/v1/user":
+            return httpx.Response(
+                200,
+                json={
+                    "id": str(LEARNER_ID),
+                    "email": "learner@example.com",
+                    "email_confirmed_at": "2026-11-20T00:00:00Z",
+                },
+            )
+        if path.startswith("/auth/v1/admin/users/"):
+            uid = path.rsplit("/", 1)[-1]
+            email = self.confirmed_emails.get(uid)
+            if not email:
+                return httpx.Response(404, json={"message": "Not found"})
+            return httpx.Response(
+                200,
+                json={
+                    "id": uid,
+                    "email": email,
+                    "email_confirmed_at": "2026-11-20T00:00:00Z",
+                },
+            )
+        if path == "/rest/v1/profiles":
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "id": str(LEARNER_ID),
+                        "display_name": "Phụ huynh A",
+                        "contact_phone": "0901234567",
+                        "avatar_url": "",
+                        "active_role": "learner",
+                        "is_parent": True,
+                        "is_tutor": False,
+                        "is_admin": False,
+                    }
+                ],
+            )
+        if path == "/rest/v1/tutor_profiles":
+            return httpx.Response(200, json=self.tutor_profiles_pool)
+        if path == "/rest/v1/user_notifications":
+            if request.method == "POST":
+                body = json.loads(request.content.decode("utf-8"))
+                for existing in self.user_notifications:
+                    if (
+                        existing["source_event_type"] == body["source_event_type"]
+                        and existing["source_event_id"] == body["source_event_id"]
+                        and existing["recipient_id"] == body["recipient_id"]
+                        and existing["template_key"] == body["template_key"]
+                    ):
+                        return httpx.Response(201, json=[])
+                row = {
+                    "id": str(NOTIF_ID) if not self.user_notifications else f"33333333-3333-4333-8333-00000000000{len(self.user_notifications)}",
+                    "read_at": None,
+                    "created_at": "2026-12-07T07:00:00Z",
+                    **body,
+                }
+                self.user_notifications.append(row)
+                return httpx.Response(201, json=[row])
+            if request.method == "GET":
+                if "read_at" in request.url.params:
+                    unread = [{"id": r["id"]} for r in self.user_notifications if r.get("read_at") is None]
+                    return httpx.Response(200, json=unread)
+                return httpx.Response(200, json=list(reversed(self.user_notifications)))
+        if path == "/rest/v1/email_notifications":
+            if request.method == "POST":
+                body = json.loads(request.content.decode("utf-8"))
+                for existing in self.email_notifications:
+                    if (
+                        existing["source_event_type"] == body["source_event_type"]
+                        and existing["source_event_id"] == body["source_event_id"]
+                        and existing["recipient_id"] == body["recipient_id"]
+                        and existing["template_key"] == body["template_key"]
+                    ):
+                        return httpx.Response(201, json=[])
+                row = {
+                    "id": f"em-{len(self.email_notifications) + 1}",
+                    "attempt_count": 0,
+                    "created_at": "2026-12-07T07:00:00Z",
+                    **body,
+                }
+                self.email_notifications.append(row)
+                return httpx.Response(201, json=[row])
+            if request.method == "PATCH":
+                patch_body = json.loads(request.content.decode("utf-8"))
+                target_id = request.url.params.get("id", "").replace("eq.", "")
+                for row in self.email_notifications:
+                    if row["id"] == target_id:
+                        row.update(patch_body)
+                        return httpx.Response(200, json=[row])
+                return httpx.Response(200, json=[])
+            if request.method == "GET":
+                return httpx.Response(200, json=[r for r in self.email_notifications if r.get("status") in ("pending", "failed")])
+        if path == "/rest/v1/rpc/mark_user_notifications_read":
+            body = json.loads(request.content.decode("utf-8"))
+            self.rpc_calls.append((path, body))
+            pid = body.get("p_notification_id")
+            updated = 0
+            for row in self.user_notifications:
+                if row.get("read_at") is None and (pid is None or row["id"] == pid):
+                    row["read_at"] = "2026-12-07T07:05:00Z"
+                    updated += 1
+            unread = sum(1 for r in self.user_notifications if r.get("read_at") is None)
+            return httpx.Response(200, json={"updated_count": updated, "unread_count": unread})
+        return httpx.Response(200, json=[])
+
+    async def test_enqueue_writes_in_app_bell_even_when_email_disabled_or_unconfirmed(self):
+        fake_req = type("Req", (), {"app": app})()
+        self.confirmed_emails.pop(str(TUTOR_ID), None)
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "smtp", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            res = await enqueue_notification(
+                fake_req,
+                source_event_type="candidate_selected",
+                source_event_id=str(EVENT_ID),
+                recipient_id=str(TUTOR_ID),
+                recipient_email=f"tutor-{TUTOR_ID}@tutorbridge.local",
+                template_key="candidate_selected",
+            )
+            self.assertIsNotNone(res)
+            self.assertEqual(len(self.user_notifications), 1)
+            self.assertEqual(len(self.email_notifications), 0)
+            notif = self.user_notifications[0]
+            self.assertEqual(notif["target_area"], "tutor")
+            self.assertEqual(notif["action_href"], "/applications")
+            self.assertIn("Quản trị viên", notif["body"])
+            self.assertNotIn("người học chọn", notif["body"].lower())
+
+    async def test_dec02_role_separated_expiry_never_leaks_tutor_fees_to_learner(self):
+        fake_req = type("Req", (), {"app": app})()
+        ce = {"id": str(EVENT_ID), "tutor_id": str(TUTOR_ID), "learner_id": str(LEARNER_ID)}
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            await notify_parties_on_expiry(fake_req, self.supa, ce)
+
+        self.assertEqual(len(self.user_notifications), 2)
+        self.assertEqual(len(self.email_notifications), 2)
+        tutor_notif = next(n for n in self.user_notifications if n["recipient_id"] == str(TUTOR_ID))
+        learner_notif = next(n for n in self.user_notifications if n["recipient_id"] == str(LEARNER_ID))
+
+        self.assertEqual(tutor_notif["template_key"], "selection_expired_cancelled_tutor")
+        self.assertEqual(tutor_notif["action_href"], "/applications")
+        self.assertEqual(learner_notif["template_key"], "selection_expired_cancelled_learner")
+        self.assertEqual(learner_notif["action_href"], "/bookings")
+
+        learner_text = f"{learner_notif['title']} {learner_notif['body']}".lower()
+        for forbidden in ("phí môi giới", "tiền cọc", "100.000", "30%", "35%"):
+            self.assertNotIn(forbidden, learner_text)
+
+    def test_schedule_report_overdue_and_multi_slot_content(self):
+        overdue = build_notification_content("schedule_report_overdue")
+        self.assertEqual(overdue["target_area"], "tutor")
+        self.assertEqual(overdue["action_href"], "/tutors/schedule")
+
+        multi_slot = build_notification_content(
+            "schedule_report_submitted",
+            body_context={
+                "weekly_slots": [
+                    {"day_of_week": "monday", "start_time": "17:00", "end_time": "18:30"},
+                    {"day_of_week": "monday", "start_time": "19:00", "end_time": "20:30"},
+                ]
+            },
+        )
+        self.assertEqual(multi_slot["target_area"], "learner")
+        self.assertIn("Thứ 2 (17:00–18:30)", multi_slot["body"])
+        self.assertIn("Thứ 2 (19:00–20:30)", multi_slot["body"])
+        self.assertIn("/bookings", render_body("schedule_report_submitted"))
+
+    async def test_class_match_notifications_skip_owner_and_match_normalized_area(self):
+        fake_req = type("Req", (), {"app": app})()
+        tuition = {
+            "id": str(EVENT_ID),
+            "user_id": str(LEARNER_ID),
+            "status": "available",
+            "subject": "Toán",
+            "additional_subjects": [],
+            "grade": "grade_9",
+            "learning_mode": "in_person",
+            "district": "Thủ Đức",
+            "recruitment_paused_at": None,
+            "needs_spec_review": False,
+        }
+        self.assertTrue(matches_tutor(self.tutor_profiles_pool[0], tuition))
+        self.assertFalse(matches_tutor(self.tutor_profiles_pool[1], tuition))
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            queued = await notify_matching_tutors(fake_req, tuition)
+        self.assertEqual(queued, 1)
+        self.assertEqual(len(self.user_notifications), 1)
+        self.assertEqual(self.user_notifications[0]["action_href"], f"/classes/{EVENT_ID}")
+
+    async def test_exponential_backoff_and_abandoned_transition(self):
+        fake_req = type("Req", (), {"app": app})()
+        self.email_notifications.append(
+            {
+                "id": "em-retry-1",
+                "source_event_type": "payment_receipt",
+                "source_event_id": str(EVENT_ID),
+                "recipient_id": str(TUTOR_ID),
+                "recipient_email": "tutor@example.com",
+                "template_key": "payment_receipt",
+                "status": "failed",
+                "attempt_count": 4,
+                "next_retry_at": (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(),
+            }
+        )
+        self.email_notifications.append(
+            {
+                "id": "em-future-2",
+                "source_event_type": "payment_receipt",
+                "source_event_id": str(NOTIF_ID),
+                "recipient_id": str(TUTOR_ID),
+                "recipient_email": "tutor@example.com",
+                "template_key": "payment_receipt",
+                "status": "failed",
+                "attempt_count": 1,
+                "next_retry_at": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat(),
+            }
+        )
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "smtp", "SMTP_HOST": "", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            stats = await dispatch_pending_notifications(fake_req)
+        self.assertEqual(stats["abandoned"], 1)
+        self.assertEqual(stats["skipped_backoff"], 1)
+        self.assertEqual(self.email_notifications[0]["status"], "abandoned")
+        self.assertIsNone(self.email_notifications[0]["next_retry_at"])
+
+    async def test_notifications_rest_endpoints_list_read_and_read_all(self):
+        fake_req = type("Req", (), {"app": app})()
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            await enqueue_notification(
+                fake_req,
+                source_event_type="ticket_submitted",
+                source_event_id=str(EVENT_ID),
+                recipient_id=str(LEARNER_ID),
+                recipient_email="learner@example.com",
+                template_key="ticket_submitted",
+            )
+            await enqueue_notification(
+                fake_req,
+                source_event_type="arbitration_decided",
+                source_event_id=str(NOTIF_ID),
+                recipient_id=str(LEARNER_ID),
+                recipient_email="learner@example.com",
+                template_key="arbitration_decided",
+                body_context={"ticket_id": str(EVENT_ID)},
+            )
+
+        headers = {"Authorization": "Bearer test-token"}
+        res_list = await self.client.get("/api/notifications", headers=headers)
+        self.assertEqual(res_list.status_code, 200)
+        self.assertEqual(res_list.headers.get("cache-control"), "private, no-store")
+        body = res_list.json()
+        self.assertEqual(body["unread_count"], 2)
+        self.assertEqual(len(body["items"]), 2)
+
+        first_id = body["items"][0]["id"]
+        res_one = await self.client.post(f"/api/notifications/{first_id}/read", headers=headers)
+        self.assertEqual(res_one.status_code, 200)
+        self.assertEqual(res_one.json()["unread_count"], 1)
+
+        res_all = await self.client.post("/api/notifications/read-all", headers=headers)
+        self.assertEqual(res_all.status_code, 200)
+        self.assertEqual(res_all.json()["unread_count"], 0)
+
+    def test_vietnamese_payment_exception_reason_labels(self):
+        for code in ("underpaid", "overpaid", "wrong_reference", "late", "duplicate", "unknown"):
+            label = format_exception_reason_vi(code)
+            self.assertIn(code, EXCEPTION_REASON_LABELS)
+            self.assertNotEqual(label.lower(), code)
+
+
+if __name__ == "__main__":
+    unittest.main()

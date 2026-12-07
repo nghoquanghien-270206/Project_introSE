@@ -431,10 +431,16 @@ export async function executeRoleSwitch(
         if (params.getGeneration() === params.expectedGeneration) {
           params.onForbiddenRefresh?.();
         }
+        if (params.newMode === "tutor") {
+          return {
+            success: false,
+            restricted: true,
+            error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ.",
+          };
+        }
         return {
           success: false,
-          restricted: true,
-          error: "Hồ sơ gia sư cần được duyệt trước khi chuyển chế độ.",
+          error: "Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên.",
         };
       }
       if (response.status === 401) {

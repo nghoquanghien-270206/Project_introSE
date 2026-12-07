@@ -40,6 +40,7 @@ const MIGRATION_FILES = [
   "20261205120000_transfer_candidate_selection_to_admin.sql",
   "20261205180000_tutor_suspension_management.sql",
   "20261206120000_pa5_integration_stabilization.sql",
+  "20261207120000_create_user_notifications.sql",
 ];
 
 const ACTORS = {
@@ -2216,7 +2217,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
   });
 
   await t.test("10. Migration #17: 27-table RLS invariant, ticket_supplements 6-role matrix, column-level Admin-note protection & suspended-tutor payout continuity", async () => {
-    // 10a. All 27 public tables MUST exist and have relrowsecurity = true
+    // 10a. All 28 public tables MUST exist and have relrowsecurity = true
     const tblCheck = await db.query(`
       select c.relname, c.relrowsecurity
       from pg_class c
@@ -2224,7 +2225,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       where n.nspname = 'public' and c.relkind = 'r'
       order by c.relname
     `);
-    assert.equal(tblCheck.rows.length, 27, `Expected 27 public tables, found ${tblCheck.rows.length}`);
+    assert.equal(tblCheck.rows.length, 28, `Expected 28 public tables, found ${tblCheck.rows.length}`);
     for (const row of tblCheck.rows) {
       assert.equal(row.relrowsecurity, true, `RLS must be enabled on public.${row.relname}`);
     }
@@ -2423,5 +2424,117 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       db.query("select public.deactivate_tutor_payout_account($1::uuid) as res", [suspAccId]),
     );
     assert.equal(suspDeactivate.rows[0].res.deactivated, true);
+  });
+
+  await t.test("11. Migration #18: user_notifications 6-role isolation, deduplication & mark_user_notifications_read RPC", async () => {
+    await expectDenied(db, "anon", null, "select * from public.user_notifications");
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+       values ($1, 'learner', 'manual', gen_random_uuid(), 'ticket_submitted', 'Test', 'Bypass', '/')`,
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "update public.user_notifications set read_at = now() where recipient_id = $1",
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "delete from public.user_notifications where recipient_id = $1",
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+
+    const ev1 = "11111111-1111-4111-8111-111111111111";
+    const ev2 = "22222222-2222-4222-8222-222222222222";
+    const ev3 = "33333333-3333-4333-8333-333333333333";
+    let learnerNotif1Id;
+
+    // External action_href rejected by CHECK (left(action_href, 1) = '/')
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+       values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Bad href', 'Body', 'https://evil.example')`,
+      [ACTORS.learner, ev1],
+      /check constraint|violates check/i,
+    );
+
+    await asRole(db, "service_role", null, async () => {
+      const n1 = await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Lịch học mới', 'Gia sư đã báo lịch học.', '/bookings')
+         returning id`,
+        [ACTORS.learner, ev1],
+      );
+      learnerNotif1Id = n1.rows[0].id;
+
+      // Duplicate key ignored cleanly via ON CONFLICT DO NOTHING
+      const dup = await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Lịch học mới', 'Gia sư đã báo lịch học.', '/bookings')
+         on conflict on constraint user_notifications_dedup_unique do nothing
+         returning id`,
+        [ACTORS.learner, ev1],
+      );
+      assert.equal(dup.rows.length, 0);
+
+      await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'selection_expired', $2::uuid, 'selection_expired_cancelled_learner', 'Ứng viên quá hạn', 'Mời mở lại tuyển dụng.', '/bookings')`,
+        [ACTORS.learner, ev2],
+      );
+
+      await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'tutor', 'candidate_selected', $2::uuid, 'candidate_selected', 'Bạn được chọn', 'Quản trị viên đã chọn bạn.', '/applications')`,
+        [ACTORS.tutor, ev3],
+      );
+    });
+
+    const learnerRows = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select id, template_key from public.user_notifications order by created_at asc"),
+    );
+    assert.equal(learnerRows.rows.length, 2);
+
+    const otherLearnerRows = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select id from public.user_notifications"),
+    );
+    assert.equal(otherLearnerRows.rows.length, 0);
+
+    const adminRows = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select id from public.user_notifications"),
+    );
+    assert.equal(adminRows.rows.length, 0);
+
+    // Cross-user mark_user_notifications_read affects 0 rows
+    const crossRead = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select public.mark_user_notifications_read($1::uuid) as res", [learnerNotif1Id]),
+    );
+    assert.equal(Number(crossRead.rows[0].res.updated_count), 0);
+
+    // Owner marks single notification read -> 1 updated, 1 remaining unread
+    const singleRead = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select public.mark_user_notifications_read($1::uuid) as res", [learnerNotif1Id]),
+    );
+    assert.equal(Number(singleRead.rows[0].res.updated_count), 1);
+    assert.equal(Number(singleRead.rows[0].res.unread_count), 1);
+
+    // Owner marks remaining notifications read -> 1 updated, 0 remaining unread
+    const allRead = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select public.mark_user_notifications_read(null) as res"),
+    );
+    assert.equal(Number(allRead.rows[0].res.updated_count), 1);
+    assert.equal(Number(allRead.rows[0].res.unread_count), 0);
   });
 });

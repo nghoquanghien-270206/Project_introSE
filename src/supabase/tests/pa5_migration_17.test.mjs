@@ -93,10 +93,10 @@ async function bootAll17Migrations() {
 
   const files = fs
     .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && f <= "20261206120000_pa5_integration_stabilization.sql")
     .sort();
 
-  assert.equal(files.length, 17, `Expected 17 ordered SQL migrations, found ${files.length}`);
+  assert.equal(files.length, 17, `Expected 17 ordered SQL migrations through #17, found ${files.length}`);
   assert.equal(files[16], "20261206120000_pa5_integration_stabilization.sql");
 
   for (const file of files) {

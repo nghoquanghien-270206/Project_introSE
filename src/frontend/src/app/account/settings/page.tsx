@@ -62,6 +62,7 @@ function TutorPayoutAccountSection({
   const [holderName, setHolderName] = useState("");
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -134,6 +135,7 @@ function TutorPayoutAccountSection({
         method: "DELETE",
       });
       setActiveAccount(null);
+      setShowRemoveDialog(false);
       setNotice("Đã gỡ tài khoản ngân hàng nhận hoàn hiện tại.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chưa gỡ được tài khoản ngân hàng.");
@@ -146,7 +148,7 @@ function TutorPayoutAccountSection({
     activeAccount?.verification_status === "verified"
       ? { variant: "success" as const, label: "Đã xác minh" }
       : activeAccount?.verification_status === "rejected"
-        ? { variant: "error" as const, label: "Cần cập nhật lại" }
+        ? { variant: "error" as const, label: "Bị từ chối" }
         : { variant: "warning" as const, label: "Đang chờ xác minh" };
 
   return (
@@ -205,13 +207,40 @@ function TutorPayoutAccountSection({
             <button
               type="button"
               disabled={removing}
-              onClick={() => void handleRemove()}
-              className="px-4 py-2 rounded-full border border-line text-sm font-bold text-error hover:bg-red-50 inline-flex items-center gap-1.5"
+              onClick={() => setShowRemoveDialog(true)}
+              className="min-h-[44px] px-4 py-2 rounded-full border border-[var(--error-line)] text-sm font-bold text-error hover:bg-[var(--error-bg)] inline-flex items-center gap-1.5"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               {removing ? "Đang gỡ…" : "Gỡ tài khoản"}
             </button>
           </div>
+          {showRemoveDialog ? (
+            <Dialog title="Xác nhận gỡ tài khoản ngân hàng" onClose={() => setShowRemoveDialog(false)}>
+              <div className="space-y-4 text-sm text-ink">
+                <p>
+                  Bạn có chắc muốn gỡ tài khoản <strong>{activeAccount.bank_name} · ****{activeAccount.account_number_last4}</strong>? Sau khi gỡ, bạn cần thêm và xác minh lại tài khoản ngân hàng nếu muốn chọn phương án Trả sau hoặc nhận hoàn cọc.
+                </p>
+                <div className="flex flex-wrap justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    className="shared-button secondary"
+                    disabled={removing}
+                    onClick={() => setShowRemoveDialog(false)}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={removing}
+                    onClick={() => void handleRemove()}
+                    className="min-h-[44px] px-4 py-2 rounded-full border border-[var(--error)] bg-[var(--error)] text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    {removing ? "Đang gỡ…" : "Xác nhận gỡ"}
+                  </button>
+                </div>
+              </div>
+            </Dialog>
+          ) : null}
         </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-4">
@@ -224,7 +253,7 @@ function TutorPayoutAccountSection({
                 id="payout-bank"
                 value={bankBin}
                 onChange={(e) => setBankBin(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-line bg-surface text-ink"
+                className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm rounded-lg border border-line bg-surface text-ink"
               >
                 {VIETNAM_BANKS.map((b) => (
                   <option key={b.bin} value={b.bin}>
@@ -243,7 +272,7 @@ function TutorPayoutAccountSection({
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 placeholder="Nhập số tài khoản ngân hàng"
-                className="w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-line bg-surface text-ink"
+                className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm rounded-lg border border-line bg-surface text-ink"
               />
             </div>
           </div>
@@ -257,7 +286,7 @@ function TutorPayoutAccountSection({
               value={holderName}
               onChange={(e) => setHolderName(e.target.value)}
               placeholder="Ví dụ: NGUYEN THUY HIEN"
-              className="w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-line bg-surface text-ink uppercase"
+              className="w-full min-h-[44px] px-3.5 py-2 text-base sm:text-sm rounded-lg border border-line bg-surface text-ink uppercase"
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -447,7 +476,10 @@ function AccountSettingsContent() {
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-line text-sm">
             <dt className="text-muted font-bold">Email đăng nhập</dt>
             <dd className="sm:col-span-2 text-ink font-bold break-all">
-              {profile?.email || user?.email || "learner@example.test"}
+              {(profile?.email || user?.email) &&
+              (!isSupabaseConfigured || (profile?.email || user?.email) !== "learner@example.test")
+                ? profile?.email || user?.email
+                : "Chưa cập nhật"}
             </dd>
 
             <dt className="text-muted font-bold">Số điện thoại liên hệ</dt>
@@ -499,9 +531,9 @@ function AccountSettingsContent() {
                 maxLength={100}
                 placeholder="Nhập tên hiển thị"
                 aria-invalid={Boolean(errors.display_name)}
-              aria-describedby={errors.display_name ? "display_name-error" : undefined}
+                aria-describedby={errors.display_name ? "display_name-error" : undefined}
                 {...register("display_name")}
-                className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                className={`w-full min-h-[46px] px-3.5 py-2 text-base sm:text-sm rounded-lg border bg-surface text-ink transition-colors ${
                   errors.display_name ? "border-error focus:ring-error" : "border-line"
                 }`}
               />
@@ -522,9 +554,9 @@ function AccountSettingsContent() {
                 autoComplete="tel"
                 placeholder="Ví dụ: 0901234567 hoặc +84901234567"
                 aria-invalid={Boolean(errors.contact_phone)}
-              aria-describedby={errors.contact_phone ? "contact_phone-error" : undefined}
+                aria-describedby={errors.contact_phone ? "contact_phone-error" : undefined}
                 {...register("contact_phone")}
-                className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
+                className={`w-full min-h-[46px] px-3.5 py-2 text-base sm:text-sm rounded-lg border bg-surface text-ink transition-colors ${
                   errors.contact_phone ? "border-error focus:ring-error" : "border-line"
                 }`}
               />

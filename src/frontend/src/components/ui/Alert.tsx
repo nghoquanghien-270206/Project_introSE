@@ -14,15 +14,15 @@ export function Alert({ type = "info", children, className }: AlertProps) {
       role={type === "error" ? "alert" : "status"}
       className={cn(
         "rounded-lg p-3 text-sm border flex items-start gap-2.5 transition-all mb-4",
-        type === "error" && "bg-[#fff0ef] text-[#8a242b] border-[#edc6c2]",
-        type === "success" && "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
-        type === "info" && "bg-[#edf0f8] text-[#1d2943] border-[#d7e1f1]",
+        type === "error" && "bg-[var(--error-bg)] text-[var(--error)] border-[var(--error-line)]",
+        type === "success" && "bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-line)]",
+        type === "info" && "bg-[var(--soft)] text-[var(--ink)] border-[var(--line)]",
         className
       )}
     >
-      {type === "error" && <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />}
-      {type === "success" && <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />}
-      {type === "info" && <Info className="w-4 h-4 mt-0.5 shrink-0" />}
+      {type === "error" && <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
+      {type === "success" && <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
+      {type === "info" && <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />}
       <div className="flex-1">{children}</div>
     </div>
   );
