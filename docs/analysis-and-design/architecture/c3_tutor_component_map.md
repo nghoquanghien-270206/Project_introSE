@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Trần Trọng Nhân
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Date:** 04/12/2026  
 > **Scope:** Frontend components, backend APIs/services, database/storage boundaries, and search-related data flows for Tutor Onboarding, Verification, Two-Tier Profile, and Read-Only UTC+7 Schedule (`UC-07`–`UC-11`, `/tutors`, `/tutors/[id]`). Adjacent implemented AI Tutor CV generation (`UC-25`) is noted at the boundary; not-yet-integrated Tuition & Tutor Search (`UC-12`–`UC-16`) and AI Search Assistant (`UC-24`) consumers are separated in Section 4 and Section 6.
 

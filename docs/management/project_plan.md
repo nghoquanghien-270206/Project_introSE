@@ -447,8 +447,13 @@ The following items are planned for PA5. Detailed assignments, deadlines and sta
 | **T5-01** | Carryover T4-41 (`E3`) — Test the Tuition Request and Search flow end to end | Testing / QA | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 10/12/2026 | **In progress (Carryover from Sprint 4)** |
 | **T5-02** | Carryover T4-42 (`E4`) — Test the Managing and Insurance flow end to end | Testing / QA | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 10/12/2026 | **In progress (Carryover from Sprint 4)** |
 | **T5-03** | Carryover T4-43 (`E5`) — Check data shared between Tuition, Tutor and Insurance flows | Testing / QA | Nguyễn Trần Trọng Nhân | Nguyễn Thúy Hiền | Nguyễn Trần Trọng Nhân | 11/12/2026 | **In progress (Carryover from Sprint 4)** |
-| **T5-04** | Carryover T4-44 (`X5`) — Email Notifications (Booking, Payment & Class Matching) | Integration / QA | Nguyễn Thúy Hiền | Nguyễn Hồ Quang Hiển | Nguyễn Thúy Hiền | 09/12/2026 | **In progress (Carryover from Sprint 4)** |
+| **T5-04** | Carryover T4-44 (`X5`) — Dual-Channel Notifications: Email Delivery & In-App Notification Bell | Integration / Full-Stack | Nguyễn Thúy Hiền & Nguyễn Hồ Quang Hiển | Nguyễn Hồ Quang Hiển & Nguyễn Thúy Hiền | Nguyễn Thúy Hiền | 09/12/2026 | **In progress (Carryover from Sprint 4)** |
 | **T5-05** | Carryover T4-45 (`X6`) — Run a staging smoke test | Integration / QA | Ức Nguyễn Anh Võ | Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | 10/12/2026 | **In progress (Carryover from Sprint 4)** |
+| **T5-06** | Pre-PA5 Baseline Sync — Synchronize Architecture (`X1`/`X2`), UI/UX Guidelines, UC Specs, Vision, NFR & Spec Kit `001`–`006` | Documentation / Review | Toàn nhóm (4 thành viên) | Nguyễn Thúy Hiền & Nguyễn Hồ Quang Hiển | Nguyễn Hồ Quang Hiển | 08/12/2026 | **In progress** |
+| **T5-07** | UI/UX Remediation & Landing Trust Bar (`UX-01`–`UX-10`) — Focus Rings, 14 px Typography, 44 px Touch Targets, Design Tokens & Safety Dialogs | Frontend / UI/UX | Nguyễn Trần Trọng Nhân & Chủ quản phân hệ | Nguyễn Trần Trọng Nhân | Nguyễn Trần Trọng Nhân | 10/12/2026 | **In progress** |
+| **T5-08** | `UC-20` & `UC-23` Implementation — Migration `#19`, Direct In-App Messaging (`/messages`) & Verified Ratings / Featured Tutor | Full-Stack / DB | Nguyễn Hồ Quang Hiển & Nguyễn Thúy Hiền | Cả nhóm (4 thành viên) | Nguyễn Thúy Hiền | 12/12/2026 | **Planned (Build 3)** |
+| **T5-09** | PA5 Test Plan, 50+ Functional Test Cases, Browser Matrix (`UX-11`) & Bug Report | Testing / QA | Nguyễn Thúy Hiền & Nguyễn Trần Trọng Nhân | Ức Nguyễn Anh Võ | Nguyễn Thúy Hiền | 15/12/2026 | **Planned (Build 3–4)** |
+| **T5-10** | Final Demo Rehearsal (15m), Reflective Report & Final Packaging (`PA5-Group10.zip`) | Release / Management | Toàn nhóm (4 thành viên) | Cả nhóm (4 thành viên) | Nguyễn Hồ Quang Hiển | 18/12/2026 | **Planned (Build 4)** |
 
 ---
 

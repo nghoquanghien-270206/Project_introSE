@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Implemented
+**Status**: Implemented (Handoff to Migration `#18` `user_notifications` & Dual-Channel Notification Engine)
 
 **Author:** Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Hồ Quang Hiển
 

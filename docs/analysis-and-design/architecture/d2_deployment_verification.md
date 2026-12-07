@@ -2,6 +2,9 @@
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task IDs:** `D2` (Deployment Verification against [d1_deployment_diagram.md](d1_deployment_diagram.md)) & `X6` (Staging Smoke Test — Read-Only Pass)<br/>
 > **Historical Verification Window:** `02/12/2026 09:50–09:53 ICT` (`2026-12-02T02:50–02:53Z`)<br/>
 > **Verified Staging URLs:**

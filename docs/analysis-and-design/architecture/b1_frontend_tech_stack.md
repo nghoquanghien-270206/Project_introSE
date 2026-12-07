@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Thúy Hiền | **Reviewers:** Ức Nguyễn Anh Võ and Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 **Task:** B1 - Frontend Tech Stack Inventory, PA4 Part B: System Context Architecture
 
 **Inventory date:** 29/11/2026 | **QC revision:** 30/11/2026

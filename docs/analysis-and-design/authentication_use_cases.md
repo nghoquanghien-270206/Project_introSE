@@ -13,7 +13,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 - One shared root layout owns the Header, outer content container and Footer. The sticky Header uses three groups, with the logo on the left, permitted area navigation in the center and identity controls on the right. Its baseline height is 76 px on desktop and 64 px in compact navigation. Containers include their 24 px desktop/tablet or 16 px mobile gutters within a maximum width of 1,200 px. Standard forms have a maximum width of 720 px.
 - The compact menu applies below 1,024 px and whenever desktop controls no longer fit. It exposes the same permitted actions, supports Escape, closes after navigation and restores focus when dismissed. Active links use their actual destination and `aria-current="page"`.
-- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in Learners and Tutors see **Người học / Gia sư** followed by the fixed **Tài khoản** account-menu trigger (selected modes use `aria-pressed="true"`). Administrators omit the dual-role switcher and see **Quản trị viên** and **Quản trị** (`/admin`) in the account menu instead of tutor onboarding links. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations for non-admin accounts.
+- Guests see one far-right primary pill labeled **Đăng nhập**, 44 px high. Account creation is available in Auth page content and the sign-in-required dialog. Signed-in Learners and Tutors see **Người học / Gia sư** (for verified tutors), the **In-App Notification Bell** (`NotificationBell`, displaying unread business notifications mirrored from the shared notification engine, excluding pre-login `UC-01` registration OTP and `UC-04` password-reset emails), followed by the fixed **Tài khoản** account-menu trigger (selected modes use `aria-pressed="true"`). Administrators omit the dual-role switcher and see the **In-App Notification Bell**, **Quản trị viên**, and **Quản trị** (`/admin`) in the account menu instead of tutor onboarding links. The account menu contains avatar/name, account settings and red **Đăng xuất**. Tutor application and verification status are separate account destinations for non-admin accounts.
 - Public navigation is **Trang chủ**, **Tìm gia sư**, **Bảng tin lớp**. Learners see **Tìm gia sư**, **Yêu cầu học của tôi**, **Lịch học**, **Tin nhắn**. Tutors see **Bảng tin lớp**, **Ứng tuyển của tôi**, **Lịch dạy**, **Tin nhắn**, **Giao dịch**. Administrators see **Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**. Each route independently checks its permissions.
 - All page text and controls use the locally packaged **Bridge Sans** family, with its license and actual 400/700 weights. Shared tokens are `--paper: #fbf4e8`, `--surface: #ffffff`, `--ink: #1d2943`, `--muted: #46526a`, `--accent: #214aa5`, `--warning: #805400`, `--error: #8a242b`, `--line: #d4dbe8` and `--soft: #edf0f8`. The linked guidelines define the remaining semantic colors, radii and shadows. Required labels, statuses and step labels remain at least 14 px.
 - Customer-facing mode names are **Người học** and **Gia sư**. Technical values `learner` and `tutor` retain their meaning in API and database contracts. Forms use **Lưu**, **Hủy**, **Quay lại** and contextual submitting labels such as **Đang lưu…**. Show a recorded success only after confirmation and keep errors or follow-up instructions visible. Dates use `DD/MM/YYYY`, times use 24-hour `HH:mm`, and decision-relevant timestamps indicate UTC+7.
@@ -33,17 +33,17 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 ![Sign-in-required dialog preserves the protected-action context and offers three actions](../images/authentication/sign_in_required.png)
 
-| Use Case ID | Use case | Actor | Vision coverage |
-| --- | --- | --- | --- |
-| HOME-01 | Public Landing & Role-Based Entry | Visitor | Platform discovery, dual Hero CTAs, and authentication gateway |
-| AUTH-01 | Register | Visitor | Account creation and email OTP verification |
-| AUTH-02 | Sign in | Returning user (Learner, Verified Tutor, Administrator), first-time Google user | Password and Google OAuth sign-in; Admin redirect to `/admin` |
-| AUTH-03 | Sign out | Signed-in user (Learner, Verified Tutor, Administrator) | Session termination and cleanup |
-| AUTH-04 | Recover password | Account owner with a password | Email-based password recovery and reset link |
-| AUTH-05 | Switch active mode | Verified tutor | Learner and Tutor modes on one account |
-| AUTH-06 | Manage account details | Signed-in user | Personal information, contact details and avatar |
+| System ID | Module ID | Use case | Actor | Vision coverage |
+| :---: | :---: | --- | --- | --- |
+| **UC-26** | `HOME-01` | Public Landing & Role-Based Entry | Visitor | Platform discovery, Trust Bar, dual Hero CTAs, and authentication gateway |
+| **UC-01** | `AUTH-01` | Register | Visitor | Account creation and email OTP verification (Email-only) |
+| **UC-02** | `AUTH-02` | Sign in | Returning user (Learner, Verified Tutor, Administrator), first-time Google user | Password and Google OAuth sign-in; Admin redirect to `/admin` |
+| **UC-03** | `AUTH-03` | Sign out | Signed-in user (Learner, Verified Tutor, Administrator) | Session termination and cleanup |
+| **UC-04** | `AUTH-04` | Recover password | Account owner with a password | Email-based password recovery and reset link (Email-only) |
+| **UC-05** | `AUTH-05` | Switch active mode | Verified tutor | Learner and Tutor modes on one account |
+| **UC-06** | `AUTH-06` | Manage account details | Signed-in user | Personal information, contact details, avatar, and Tutor payout bank account (`verified`/`suspended`) |
 
-## HOME-01 · Public Landing & Role-Based Entry
+## UC-26 / HOME-01 · Public Landing & Role-Based Entry
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -60,10 +60,11 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
    - Primary Blue: **Đăng yêu cầu học** (Learner action → `/requests/new`).
    - Secondary White: **Trở thành gia sư** (Tutor onboarding action → `/tutor/profile`).
 3. Inside the Hero stage, the visitor can select quick-search filters (**Môn học**, **Cấp học**, **Khu vực**, **Hình thức**) and submit **Tìm kiếm** to jump directly into the filtered verified tutor directory (`/tutors?subject=...&grade=...&area=...&format=...`).
-4. Below the Hero, the visitor switches between two live marketplace preview tabs (**Gia sư tiêu biểu** and **Lớp học đang tuyển**) backed directly by `/api/tutors` and `/api/classes` (with independent loading, empty, and retry states, no static demo fallback, no fake ratings, and no tutor pricing or price filtering per Vision §5.1.2–§5.1.3). Verified tutor cards use uniform brand top accent borders (`border-t-4 border-t-[#214aa5]`), display an honest **Đã xác minh** pill, and link directly to `/tutors/[profile_id]`; open-class cards display per-session tuition (preserving legacy hourly units where applicable), four-week estimates, and link directly to `/classes/[id]`.
-5. To sign in directly, the visitor selects the **Đăng nhập** action on the sticky Header. The system retains the current location and navigates to `/sign-in` (AUTH-02).
-6. Upon successful authentication, the user is returned to the Landing Page. The Header automatically transitions to the authenticated state:
-   - The far-right guest button is replaced with the dual-mode switcher **[ Người học | Gia sư ]** (for eligible tutors) and the **Tài khoản** dropdown menu displaying the user's name, avatar, and navigation links.
+4. Immediately below the Hero, the visitor sees a compact horizontal gold-bordered **Trust Bar** (`>= 14 px`, non-interactive, responsive across `390 px` mobile and `200%` text zoom) summarizing the four core commitments from the [Vision Document](../requirements/vision_document.md#511-authentication--dual-role-switching): *(1) Xác minh danh tính & hồ sơ; (2) Bảo hiểm lớp học 30 ngày; (3) Một tài khoản, hai vai trò; (4) Trợ lý AI thông minh 24/7*.
+5. Below the Trust Bar, the visitor switches between two live marketplace preview tabs (**Gia sư tiêu biểu** and **Lớp học đang tuyển**, `PREVIEW_LIMIT = 6`) backed directly by `/api/tutors` and `/api/classes` (with independent loading, empty, and retry states, no static demo fallback, no fake ratings, and no tutor pricing or price filtering per Vision §5.1.2–§5.1.3). Verified tutor cards use uniform brand top accent borders (`border-t-4 border-t-[var(--accent)]`), display an honest **Đã xác minh** pill, and link directly to `/tutors/[profile_id]`; open-class cards display per-session tuition (preserving legacy hourly units where applicable), four-week estimates, distinct recruitment status badges (*Đang tuyển gia sư* vs. *Tạm dừng tuyển*), and link directly to `/classes/[id]`.
+6. To sign in directly, the visitor selects the **Đăng nhập** action on the sticky Header. The system retains the current location and navigates to `/sign-in` (`UC-02` / `AUTH-02`).
+7. Upon successful authentication, the user is returned to the Landing Page. The Header automatically transitions to the authenticated state:
+   - The far-right guest button is replaced with the dual-mode switcher **[ Người học | Gia sư ]** (for eligible tutors), the **In-App Notification Bell** (showing unread count and role-scoped alerts), and the **Tài khoản** dropdown menu displaying the user's name, avatar, and navigation links.
 
 ### Alternative flows
 
@@ -74,9 +75,9 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 **Postconditions:** The user understands the platform offerings and initiates an authenticated session or protected role action with a preserved return path.
 
-![PA3 baseline landing prototype reference; PA4 production landing replaces the 4-card Trust Bar with the integrated quick-search bar and 2-tab live marketplace previews](../images/authentication/home.png)
+![Landing page visual reference](../images/authentication/home.png)
 
-## AUTH-01 · Register
+## UC-01 / AUTH-01 · Register
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -113,7 +114,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![Email verification and code errors, steps 2 to 4](../images/authentication/verify.png)
 ![Existing-email guidance and send failure, steps 2b and 2c](../images/authentication/register_errors.png)
 
-## AUTH-02 · Sign In
+## UC-02 / AUTH-02 · Sign In
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -150,7 +151,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![Google handoff, cancellation and account confirmation, branches 1b to 1d](../images/authentication/google.png)
 ![Verification guidance and unavailable service, branches 2b and 2c](../images/authentication/sign_in_errors.png)
 
-## AUTH-03 · Sign Out
+## UC-03 / AUTH-03 · Sign Out
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -177,7 +178,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![Sign-out action and retry state, steps 1 and 2a](../images/authentication/sign_out.png)
 ![Public page after sign-out and protected-page feedback, step 3 and branch 3a](../images/authentication/session.png)
 
-## AUTH-04 · Recover Password
+## UC-04 / AUTH-04 · Recover Password
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -211,7 +212,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![New password form, validation and expired link, steps 3 to 5](../images/authentication/reset.png)
 ![Password reset confirmation on Sign In, step 5](../images/authentication/reset_result.png)
 
-## AUTH-05 · Switch Active Mode
+## UC-05 / AUTH-05 · Switch Active Mode
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -240,7 +241,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![Verified tutor mode selection and Tutor destination, steps 1 to 4](../images/authentication/mode.png)
 ![Pending approval and failed switch, branches 2a and 3b](../images/authentication/mode_errors.png)
 
-## AUTH-06 · Manage Account Details
+## UC-06 / AUTH-06 · Manage Account Details & Payout Bank Account
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
@@ -252,10 +253,10 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 ### Basic flow
 
-1. The user opens **Tài khoản → Thông tin tài khoản**. The read view shows a round avatar or fallback, display name, sign-in email, contact phone and applicable role labels such as **Người học**, **Gia sư đã duyệt** or **Quản trị viên**.
+1. The user opens **Tài khoản → Thông tin tài khoản** (`/account/settings`). The read view shows a round avatar or fallback, display name, sign-in email (rendering **Chưa cập nhật** when email metadata is absent rather than a placeholder email), contact phone, applicable role labels such as **Người học**, **Gia sư đã duyệt** or **Quản trị viên**, and—for accounts with a `verified` or `suspended` Tutor profile—the **Tài khoản ngân hàng nhận hoàn phí / hoàn cọc** management panel (`tutor_payout_accounts` for Postpaid unlocking and pending deposit/insurance refunds).
 2. The user selects Edit Details. In a form no wider than 720 px, the system shows the existing display name, contact phone and avatar. The user may select an image, drag or zoom the crop, review its preview and apply it before saving. The image crop changes only the local draft until saved.
 3. The user selects **Lưu**. The control shows **Đang lưu…**, retains its size and prevents duplicate submission while the system validates the values, confirms account ownership and saves.
-4. The account screen displays the updated values and a confirmation.
+4. The account screen displays the updated values and a confirmation. For Tutor payout bank accounts, saving submits/updates the active `pending` record (`upsert_tutor_payout_account`) for Administrator review (`Bị từ chối` displays any saved rejection reason), and clicking **Gỡ tài khoản** opens a mandatory confirmation `<Dialog>` naming the bank and last four digits (`****1234`), warning of Postpaid deactivation, and defaulting focus to **Giữ lại** before calling `deactivate_tutor_payout_account`.
 
 ### Alternative flows
 
@@ -274,12 +275,12 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 ![Invalid input, unsaved changes and failed save, branches 2a through 3b](../images/authentication/account_errors.png)
 ![Account after save, step 4](../images/authentication/account_saved.png)
 
-## Review before PA4 packaging
+## Review before PA5 baseline synchronization
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-- Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with the Shared UI/UX Guidelines.
-- Synced `HOME-01`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, and `AUTH-06` with PA4 production behavior and `use_case_model.md`: live-data 2-tab `HomeMarketplace` (no Trust Bar, no demo fixtures, no fake ratings, no tutor pricing), `Administrator` actor and `/admin` redirect/guard on `AUTH-02`/`AUTH-03`, shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, and 10 MB avatar upload limit.
+- Reconciled with Subsystem 1 production implementation in `src/frontend/` and aligned with the updated [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md).
+- Synced `UC-26` (`HOME-01`) and `UC-01`–`UC-06` (`AUTH-01`–`AUTH-06`) with PA5 baseline behavior and `use_case_model.md`: restored single horizontal gold-bordered Trust Bar (4 PA4 commitments), `PREVIEW_LIMIT = 6`, shared Header **In-App Notification Bell** (`NotificationBell`), `tutor_payout_accounts` management + `<Dialog>` removal confirmation on `/account/settings` (for both `verified` and `suspended` tutors), `"Chưa cập nhật"` email fallback, `Administrator` actor and `/admin` redirect/guard on `UC-02`/`UC-03`, shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, and 10 MB avatar upload limit.
 - Removed all mock/demo privilege escalation code to enforce true role-based access control.
 - Confirmed module destinations with teammate owners: `/admin`, `/applications`, `/bookings`, `/requests`, `/classes`, `/tutors`, `/tutors/schedule`, `/messages`, `/transactions`, `/tutor/profile`, `/verification-status`.
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.

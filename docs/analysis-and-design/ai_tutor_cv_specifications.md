@@ -16,15 +16,15 @@ A Verified Tutor generates a shareable **CV Image (PNG)** from the approved teac
 | --- | --- |
 | Primary actor | **Verified Tutor** in Tutor Mode; hidden from Guests, Learners and unverified Tutor Applicants. |
 | Supporting systems | Authentication, approved Tutor Profile via Nhân's module, persisted generation count and latest PNG, and FastAPI AI service. |
-| Entry | **Tạo ảnh CV bằng AI** button inside the Tutor Profile workspace (`/tutor/profile`, visible **only** when `mode === 'tutor'`). Never displayed in Learner Mode navigation or the public Learner assistant launcher. |
+| Entry | **Tạo CV bằng AI** button inside the Tutor Profile workspace (`/tutor/profile`, visible **only** when `mode === 'tutor'`; prototype label: **Tạo ảnh CV bằng AI**). Never displayed in Learner Mode navigation or the public Learner assistant launcher. |
 | Success | Profile fields are automatically fetched and formatted into an AI-enhanced visual CV card and downloadable PNG image (`Tải ảnh CV (PNG)`). |
 | Failure | Preserve the existing profile state, display clear retry/guidance message, and link back to `/tutor/profile` if profile data is missing. |
 
 ### Main flow
 
-1. A Verified Tutor opens **Hồ sơ gia sư** in Tutor Mode and selects **Tạo ảnh CV bằng AI**. The server verifies both role and approved profile state before returning data or allowing generation.
+1. A Verified Tutor opens **Hồ sơ gia sư** in Tutor Mode and selects **Tạo CV bằng AI**. The server verifies both role and approved profile state before returning data or allowing generation.
 2. Load approved display name, tutor type, academic and teaching details. Exclude CCCD, credential files, phone, email, pending edits and tuition amounts before sending data to Gemini or rendering the CV.
-3. Show the number of remaining attempts and the latest generated PNG if one exists. **Tạo ảnh CV bằng AI** selects the next of three distinct layouts, generates concise text grounded in the approved profile, saves the successful result and increments the account's generation count once.
+3. Show the number of remaining attempts and the latest generated PNG if one exists. **Tạo CV bằng AI** selects the next of three distinct layouts (`charcoal-sidebar`, `blue-columns`, or `burgundy-header` under policy `three-templates-v1`), generates concise text grounded in the approved profile, saves the successful result and increments the account's generation count once (failed or timed-out attempts consume zero quota).
 4. Preview the PNG. If multiple images have been generated, **Xem bản trước** moves back one saved image per click and **Xem bản sau** moves forward. The selected version number is visible; navigation does not consume an attempt. The first/last navigation button is disabled at its boundary.
 5. **Tải ảnh CV (PNG)** downloads the version currently displayed without consuming an attempt. A further generation uses the next layout and opens that new image until all three attempts have been used. Earlier generated images remain available for comparison and download.
 

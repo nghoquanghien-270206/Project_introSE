@@ -2,6 +2,9 @@
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task ID:** `C2` (C4 Level 3 component input for Tuition)<br/>
 > **Updated:** 04/12/2026<br/>
 > **Source Scope:** Integrated Tuition Request, Class Board, and non-rate Tutor Search implementation on `main`, aligned with `src/specs/003-tuition-requests` and 13 SQL migrations through `20261202150000_harden_tuition_schedule_and_unit_rules.sql`. Merging into `main` and passing local tests do not verify staging deployment or live authenticated flows.<br/>

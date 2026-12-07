@@ -58,6 +58,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 * **No owned requests:** Name the empty object and offer creation of a request.
 * **Cancel or leave an edited draft:** Ask whether to continue editing or discard; canceling the dialog retains all fields.
 * **Confirmed submission failure:** Show failure and retain safe input for an explicit retry.
+* **Matching-Class Tutor Alert (`UC-14` `class_match_alert`):** Immediately after a tuition request is durably published in `'available'` status (not paused or flagged for review), the shared Dual-Channel Notification Engine evaluates public, verified, non-suspended Tutor profiles (`verification_status = 'verified' AND is_public = true`, excluding the request owner) on normalized subject intersection, grade level, teaching format, and normalized in-person teaching district, and enqueues deduplicated `class_match_alert` notifications (`target_area = 'tutor'`, `action_href = '/classes/{id}'`) to both the **In-App Notification Bell** and **Email** without rolling back request creation if notification delivery fails.
 * **Uncertain submission result:** Keep the request reference and draft, block duplicate sending, and check the recorded result first. Open an existing result if found; allow an explicit retry only when no record is confirmed; otherwise keep the outcome unknown.
 * **Close an open request:** Require confirmation and a reason; record closure and specify the resulting applicant-notification event. No payment, trial cancellation or refund is performed by this use case.
 
@@ -143,7 +144,7 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 
 **Postconditions:** The user sees the public matches or a clear recovery state. No application, request, booking or payment is submitted by searching.
 
-**Special requirements:** Display honest non-fabricated state (`Chưa có đánh giá xác thực`) while verified reviews (`UC-23`) are out of scope. Do not restore pricing or pricing duration into `public_tutors` or emit mock `Đặt học thử` trial-booking buttons. AI search is a separate feature and is not implemented here.
+**Special requirements:** Display honest non-fabricated state (`Chưa có đánh giá xác thực`) until verified `UC-23` rating data exists in `public_tutors` and `public_tutor_reviews`. Once `UC-23` is enabled in PA5, `/tutors/[id]` (`UC-13`) and `/tutors` (`UC-12`) render persisted average ratings, review counts, `Gia sư nổi bật` badges (`>= 4.00` stars and `>= 1` active review), and partially masked Learner reviews while never exposing private addresses, Tutor pricing, or mock `Đặt học thử` buttons. AI search is a separate feature and is not implemented here.
 
 ### 2.5. UC-SRCH-02 - View Public Tutor Profile & Existing Reviews
 
@@ -370,7 +371,7 @@ The feature documents, contracts and verification commands are maintained under 
 
 ### 6.4. Public Homepage Integration
 
-The warm yellow/blue homepage now reads at most six Tutor and six class previews (`PREVIEW_LIMIT = 6`) from existing public APIs/DTOs. Public browsing stays available while auth resolves. Each list has explicit loading, empty and independent error/retry states, with no runtime fixture fallback. Tutor cards use profile_id routes, have no pricing and show honest unrated text; class cards open `/classes/[id]`, where real application authorization and confirmation occur.
+The warm yellow/blue homepage reads at most six Tutor and six class previews (`PREVIEW_LIMIT = 6`) from existing public APIs/DTOs below the single horizontal gold-bordered Trust Bar (`>= 14 px`, 4 PA4 commitments). Public browsing stays available while auth resolves. Each list has explicit loading, empty and independent error/retry states, with no runtime fixture fallback. Tutor cards use profile_id routes, have no pricing and show honest unrated text (until `UC-23` verified ratings are populated); class cards open `/classes/[id]`, differentiate recruitment status colors cleanly, and keep card secondary actions visually subordinate to the Hero CTA.
 
 Guest request/onboarding CTAs reuse SignInRequired with `/requests/new` and `/tutor/profile`; authenticated navigation retains destination authorization. School and university students can apply, with Admin approval required before public visibility/Tutor Mode. Legacy view/action URLs navigate to real routes without submission; old apply IDs lead to the class board. No local registration/approval, rate form, fake application success or trial booking remains. Shared Header/layout/Auth/Dialog are reused, with one root main landmark and >=44px / >=14px controls.
 

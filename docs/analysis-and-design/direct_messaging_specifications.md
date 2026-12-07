@@ -18,6 +18,7 @@ Matched Learners and Tutors exchange real-time **text-only** messages directly i
 | Feature scope | **Text-only messaging** (`1..2,000` trimmed characters). File uploads, images, audio, and video attachments are not supported. |
 | Cancellation & cleanup | When a class is cancelled, the chat channel closes immediately and the system **hard-deletes** the stored conversation and all associated message records to keep storage lightweight. |
 | Privacy boundary (NFR-11) | Only the two matched participants can read or send messages in the thread. Administrators do not inspect private `UC-20` chat logs; formal dispute evidence is submitted explicitly through `UC-21`. |
+| Notification integration (PA5) | When `assigned` unlocks the channel (or when a new message arrives for an inactive participant), TutorBridge may surface an **In-App Notification Bell** alert (`target_area` matched to the recipient, `action_href = '/messages'`) without leaking private message text to external email. |
 
 ---
 

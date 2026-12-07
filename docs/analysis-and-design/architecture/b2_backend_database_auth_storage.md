@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Assigned per section below | **Editor:** Nguyễn Trần Trọng Nhân
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 **Task:** B2 - Backend, Database, Auth, and Storage Inventory, PA4 Part B: System Context Architecture
 
 **Inventory date:** 05/12/2026

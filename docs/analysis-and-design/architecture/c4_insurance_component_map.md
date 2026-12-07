@@ -3,6 +3,9 @@
 **Author:** Nguyễn Thúy Hiền  
 **Reviewer:** Nguyễn Hồ Quang Hiển  
 **Date:** 30 November 2026  
+
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
 **Source snapshot:** PR #69, commit `91540784832f453e0a17908e1ee469e2a0d2ad02`. This map describes the feature branch; it does not assert that the code has been merged into main or deployed to production.
 
 ## 1. Scope

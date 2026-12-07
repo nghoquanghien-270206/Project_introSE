@@ -56,12 +56,18 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 
 | Account state | Identity controls and behavior |
 |---|---|
-| Session loading | Preserve the identity area's space with a loading placeholder. Do not briefly show sign-in, Admin actions or a different role before resolving the session. |
-| Guest | Show the far-right **Đăng nhập** action; hide account and role controls. |
-| Signed-in Learner or unverified applicant | Show **Người học** as the active mode and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
-| Verified Tutor | Show the mode switch and account menu; identify the active mode explicitly. Switching mode preserves the same account. |
-| Admin | Show the account menu without a mode/area toggle; its **Quản trị** link opens the Admin area. Verify Admin permission independently of the visible controls. |
-| Expired session | Withhold private records and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
+| Session loading | Preserve the identity area's space with a loading placeholder. Do not briefly show sign-in, Admin actions, notification bells, or a different role before resolving the session. |
+| Guest | Show the far-right **Đăng nhập** action; hide account, notification bell, and role controls. |
+| Signed-in Learner or unverified applicant | Show **Người học** as the active mode, the **In-App Notification Bell**, and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
+| Verified Tutor | Show the mode switch, the **In-App Notification Bell**, and the account menu; identify the active mode explicitly. Switching mode preserves the same account. |
+| Admin | Show the **In-App Notification Bell** and account menu without a mode/area toggle; its **Quản trị** link opens the Admin area. Verify Admin permission independently of the visible controls. |
+| Expired session | Withhold private records, notifications, and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
+
+**Shared In-App Notification Bell (`NotificationBell`)**
+
+- **Placement & Visibility:** Hidden for `Guest` and `Expired session`, and covered by the session-loading placeholder until auth resolves. For all authenticated states, render the bell control inside `[data-identity]` immediately before the **Tài khoản** trigger on desktop, and render it directly on the compact/mobile header bar beside the **Menu** trigger (with its mobile disclosure panel rendered as a direct child of `<header>` below `.header-row` so compact-row clipping never cuts off notifications).
+- **Touch Target, Badge & Keyboard Contract:** Minimum `44 × 44 px` trigger button with a `3 px` `--focus-ring`, accessible label (`Thông báo (N chưa đọc)` when unread items exist), and unread badge (`1`–`9`, `9+`). Opening the bell disclosure closes any open **Tài khoản** or **Menu** disclosure (and vice versa). Pressing `Escape` closes the disclosure and restores focus to the active bell trigger.
+- **Content, Role Separation & Cross-Mode Navigation:** Display a Vietnamese title, concise summary (never exposing raw backend enum codes, template keys, or Tutor brokerage fees/deposits to Learner accounts), role context badge (**Người học**, **Gia sư**, **Quản trị**, or **Tài khoản**), timestamp, unread indicator, and **Đánh dấu tất cả đã đọc**. When a verified dual-role user selects a notification targeting their other permitted mode, switch mode automatically before navigating to the target route. Provide all four boundary states (loading, empty, recoverable error with **Thử lại**, and bounded scrollable list) and clear all notification state immediately upon sign-out or account change.
 
 | Area | Main navigation |
 |---|---|
@@ -158,7 +164,7 @@ The following paths are the canonical implementation targets. Existing matching 
 - Buttons use `primary`, `secondary`, `ghost` or `destructive` variants. Use one primary action per action group. Use 44 px standard height, 48 px large height and 36 px compact height only for desktop dense views; mobile hit areas remain at least 44 × 44 px. Pill buttons use the pill radius, and text inputs use the control radius.
 - Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width and height, communicates progress and prevents duplicate activation. Reserve space for both the resting and loading labels in the same grid cell (hide the inactive label visually and from assistive technology), or use an appropriate responsive minimum size; replacing text alone must not move adjacent controls. Do not change its appearance by copying utility-class strings into a page.
 - Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
-- Status badges use **14 px**, including on mobile; 12 px is reserved for nonessential metadata.
+- Status badges, validation alerts, rejection/suspension reasons, and form labels use **at least 14 px**, including on mobile; 12 px is reserved strictly for nonessential secondary captions. Form text inputs, selects, and textareas use **16 px** on mobile viewports (`< 768 px`) to prevent automatic browser zoom.
 - Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
 - Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
 
@@ -212,7 +218,7 @@ The following paths are the canonical implementation targets. Existing matching 
 - Use one active modal. Close an open navigation menu before opening it. A dialog transition replaces the active dialog rather than accumulating uncoordinated backdrops.
 - Lock background scrolling while a modal is open and restore it on close. Keep 16 px viewport clearance; use a maximum dialog width of 560 px, or the approved wide variant of 720 px. Limit height to the viewport minus that clearance and scroll the dialog content, keeping its title and actions reachable.
 - Give dialogs an accessible title, dialog semantics and modal state. Move focus inside, trap Tab navigation, support a labeled close control and Escape, and restore focus to the trigger or next logical element. Ask before discarding unsaved changes.
-- Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**.
+- Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**. For removing a registered Tutor payout bank account on `/account/settings`, open a confirmation `<Dialog>` naming the bank and last four account digits (`****1234`), warning that removing it disables new Postpaid selection until another account is verified, and initially focusing the safe **Giữ lại** action.
 - Toasts use the shared host, must not block dialog controls, and are announced to assistive technology. Modal/overlay styling is never reimplemented per feature.
 
 

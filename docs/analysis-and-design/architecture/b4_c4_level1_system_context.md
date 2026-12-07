@@ -2,6 +2,9 @@
 
 **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task ID:** `B4` (Part B - Software Architecture: System Context Diagram)<br/>
 > **Updated:** 04/12/2026<br/>
 > **Scope:** System Context (C4 Model Level 1) for **TutorBridge**, covering PA1–PA4 modules and team boundaries: Authentication, Dual-Role Switching & Shared Shell (`UC-01`–`UC-06`, `UC-26` / `HOME-01` — Nguyễn Hồ Quang Hiển), Tutor Onboarding/Verification/Schedule (`UC-07`–`UC-11` — Nguyễn Trần Trọng Nhân), Tuition Request, Class Board & Search (`UC-14`, `UC-15`, `UC-16` + non-rate `UC-12`/`UC-13` extensions — Ức Nguyễn Anh Võ), Class Schedule Reporting, Payments, Insurance, Messaging, Reviews & AI CV (`UC-17a`, `UC-18`–`UC-23`, `UC-25` — Nguyễn Thúy Hiền), AI Chatbot (`UC-24` / `X3`: specification by Nguyễn Thúy Hiền, implementation by Nguyễn Trần Trọng Nhân), and Deployment/Security/Notification integrations (`X4`/`X5`).<br/>

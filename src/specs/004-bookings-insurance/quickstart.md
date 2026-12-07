@@ -110,9 +110,9 @@ Remaining integration acceptance (does not mean local mocks proved these):
 - Full cross-module end-to-end acceptance and production deployment remain subsequent work.
 
 
-## Historical PR #69 review snapshot — 2026-11-30
+## Historical review snapshot — 2026-11-30
 
-This snapshot replaces the old Insurance HTTP handlers with the current transactions/bookings/support/admin implementation. The three unapplied legacy/retirement SQL files have been removed. PGlite replays the nine SQL files in this branch and asserts obsolete RPC signatures do not exist. Coordinate Migration 9 from PR #68 before the Insurance extension (Migration 10).
+This snapshot replaces the old Insurance HTTP handlers with the current transactions/bookings/support/admin implementation. The three unapplied legacy/retirement SQL files have been removed. PGlite replays the ordered SQL files and asserts obsolete RPC signatures do not exist. Coordinate Tutor Migration #9 before the Insurance extension (Migration #10).
 
 The Insurance form now contains taught-session count (including the first paid lesson), actual stop date and direct claim submission; the backend derives money and validates source data. The first lesson is reported independently of weekly weekdays. Schedule clock selectors use 24-hour HH:mm options every 15 minutes and omit visible timezone suffixes; persisted timestamps remain timezone-aware. The rounded input appearance is a local variation for peer review against shared UI guidelines.
 
