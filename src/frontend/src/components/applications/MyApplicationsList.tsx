@@ -81,7 +81,7 @@ function ApplicationsListBody() {
   const [withdrawUncertain, setWithdrawUncertain] = useState(false);
   const [statusNotice, setStatusNotice] = useState("");
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
-  const [provisionError, setProvisionError] = useState("");
+  const [provisionError, setProvisionError] = useState<{ applicationId: string; message: string } | null>(null);
 
   const loadApplications = useCallback(async () => {
     if (mode !== "tutor" || !isTutor) return;
@@ -156,7 +156,7 @@ function ApplicationsListBody() {
   const handleProvisionEngagement = async (applicationId: string) => {
     if (provisioningId) return;
     setProvisioningId(applicationId);
-    setProvisionError("");
+    setProvisionError(null);
     try {
       const res = await apiFetch<{ engagement_id: string }>(
         `/api/transactions/from-application/${encodeURIComponent(applicationId)}`,
@@ -168,9 +168,10 @@ function ApplicationsListBody() {
       }
       await loadApplications();
     } catch (err) {
-      setProvisionError(
-        err instanceof Error ? err.message : "Chưa thể khởi tạo kết nối lớp học. Vui lòng thử lại.",
-      );
+      setProvisionError({
+        applicationId,
+        message: err instanceof Error ? err.message : "Chưa thể khởi tạo kết nối lớp học. Vui lòng thử lại.",
+      });
     } finally {
       setProvisioningId(null);
     }
@@ -401,8 +402,8 @@ function ApplicationsListBody() {
                             {provisioningId === item.id ? "Đang khởi tạo…" : "Khởi tạo kết nối lớp học"}
                           </button>
                         ) : null}
-                        {provisionError && provisioningId === null ? (
-                          <p role="alert" className="text-sm font-bold text-[#8a242b]">{provisionError}</p>
+                        {provisionError?.applicationId === item.id && provisioningId === null ? (
+                          <p role="alert" className="text-sm font-bold text-[#8a242b]">{provisionError.message}</p>
                         ) : null}
                       </div>
                     )}

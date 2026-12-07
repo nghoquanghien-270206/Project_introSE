@@ -48,6 +48,15 @@ vi.mock("@/context/AuthContext", () => ({
 
 const fetchMyApplicationsMock = vi.fn();
 const withdrawApplicationMock = vi.fn();
+const apiFetchMock = vi.fn();
+
+vi.mock("@/lib/apiClient", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/apiClient")>("@/lib/apiClient");
+  return {
+    ...actual,
+    apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+  };
+});
 
 vi.mock("@/lib/tuition/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tuition/api")>("@/lib/tuition/api");
@@ -217,6 +226,29 @@ describe("T028: MyApplicationsList", () => {
     await user.click(screen.getByRole("tab", { name: "Tất cả (2)" }));
     expect(screen.getByText("Lớp waiting-filter")).toBeInTheDocument();
     expect(screen.getByText("Lớp trial-filter")).toBeInTheDocument();
+  });
+
+  test("scopes engagement provisioning error to the clicked application card", async () => {
+    fetchMyApplicationsMock.mockResolvedValue([
+      makeApp("first", "selected", "available"),
+      makeApp("second", "selected", "available"),
+    ]);
+    apiFetchMock.mockRejectedValueOnce(new Error("Không thể khởi tạo"));
+
+    const user = userEvent.setup();
+    render(<MyApplicationsList />);
+
+    const firstHeading = await screen.findByText("Lớp first");
+    const firstArticle = firstHeading.closest("article")!;
+    const secondArticle = screen.getByText("Lớp second").closest("article")!;
+
+    await user.click(within(firstArticle).getByRole("button", { name: "Khởi tạo kết nối lớp học" }));
+
+    expect(await within(firstArticle).findByText("Không thể khởi tạo")).toBeInTheDocument();
+    expect(within(secondArticle).queryByText("Không thể khởi tạo")).toBeNull();
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("Không thể khởi tạo");
   });
 
 });
