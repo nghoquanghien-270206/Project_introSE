@@ -8,8 +8,8 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-651-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-06%2F12%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Commits-654-blue?style=flat-square&logo=git&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Commit-08%2F12%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
   </p>
 
   <p align="center">
@@ -31,8 +31,8 @@
 
 ---
 
-> 📌 **Giai đoạn hoàn thiện:** **Hoàn thành PA4 – Sprint 4 (Kiến trúc C4 & Triển khai Vercel/Supabase, Hiện thực Full-Stack & Tích hợp AI `Build 2 – Beta`)**  
-> 🕒 **Cập nhật lần cuối:** **02:30 – 06/12/2026**
+> 📌 **Giai đoạn hoàn thiện:** **Đang điều chỉnh, rà soát và sửa các lỗi tích hợp còn tồn đọng sau PA4 trước khi bước sang kiểm thử toàn diện PA5**  
+> 🕒 **Cập nhật lần cuối:** **10:00 – 08/12/2026**
 
 ---
 
@@ -64,6 +64,7 @@
 | **12** | **28/11/2026** | **Họp offline xử lý task trễ PA3:** Cả nhóm làm việc tập trung trực tiếp để chốt nền tảng database dùng chung (`X1`), rà soát phân quyền RLS (`X2`) và dồn lực hoàn thành các phần hiện thực chuyển tiếp từ PA3 (Tuition Request & Search, Tutor Profile & Schedule, Managing & Insurance). | Hoàn thành |
 | **13** | **03/12/2026** | **Họp tập trung triển khai task PA4:** Cả nhóm phối hợp thực hiện và rà soát song song hệ thống sơ đồ kiến trúc C4 (`B1`–`D2`), các gói Spec Kit (`E1`–`E2`), tích hợp 2 tính năng AI (`X3` Chatbot AI, `X4` AI Tutor CV) và đồng bộ tài liệu với source code thực tế. | Hoàn thành |
 | **14** | **05/12/2026 – 06/12/2026** | **Họp ngày deadline hoàn thiện, review chéo & quay video PA4 (13:30 05/12 – 01:30 06/12):** Cả nhóm làm việc liên tục để xử lý các lỗi phút chót, review chéo tài liệu và Pull Request cho nhau, quay và nghiệm thu 2 video demo thuyết minh (**Tuition Request & Tutor Search** và **AI Search Assistant**), chốt `Changes.md`, xuất đầy đủ 79 file PDF kèm sơ đồ Mermaid và hoàn tất đóng gói nộp bài PA4. | Hoàn thành |
+| **15** | **07/12/2026** | **Họp tập trung rà soát & sửa lỗi tồn đọng sau PA4:** Cả nhóm ngồi làm việc cùng nhau để tổng kiểm tra mã nguồn tích hợp, review chéo Pull Request, điều chỉnh giao diện, đồng bộ tài liệu nền và khắc phục các lỗi còn tồn đọng sau đợt nộp PA4 trước khi chuyển sang giai đoạn kiểm thử PA5. | Hoàn thành |
 
 ---
 
