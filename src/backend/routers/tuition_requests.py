@@ -3,7 +3,7 @@ import os
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 
 from dependencies.auth import AdminAccount, Authenticated, LearnerAccount
 from schemas.candidate_queue import (
@@ -40,19 +40,24 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
 
+async def _dispatch_class_match_alerts(request: Request, tuition_snapshot: dict) -> None:
+    try:
+        await notify_matching_tutors(request, tuition_snapshot)
+    except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
+        logger.exception("Class-match alert failed for tuition request %s", tuition_snapshot.get("id"))
+
+
 @router.post("", response_model=OwnedTuitionRequest, status_code=201)
 async def create_tuition_request(
     payload: CreateTuitionRequestPayload,
     request: Request,
+    background_tasks: BackgroundTasks,
     auth: LearnerAccount,
 ) -> OwnedTuitionRequest:
     client: httpx.AsyncClient = request.app.state.supabase
     try:
         created = await publish_tuition_request(client, auth, payload)
-        try:
-            await notify_matching_tutors(request, created.model_dump(mode="json"))
-        except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
-            logger.exception("Class-match alert failed for tuition request %s", created.id)
+        background_tasks.add_task(_dispatch_class_match_alerts, request, created.model_dump(mode="json"))
         return created
     except TuitionValidationError as error:
         raise HTTPException(422, str(error)) from error
@@ -110,7 +115,7 @@ async def close_tuition_request(
                 source_event_type="tuition_request_closed_tutor",
                 source_event_id=str(request_id),
                 recipient_id=tutor_id,
-                recipient_email=f"tutor-{tutor_id}@tutorbridge.local",
+                recipient_email="",
                 template_key="tuition_request_closed_tutor",
                 deliver_now=False,
             )
@@ -168,7 +173,7 @@ async def select_tuition_candidate_route(
                 source_event_type="candidate_selected",
                 source_event_id=str(payload.application_id),
                 recipient_id=tutor_id,
-                recipient_email=f"tutor-{tutor_id}@tutorbridge.local",
+                recipient_email="",
                 template_key="candidate_selected",
                 deliver_now=False,
             )

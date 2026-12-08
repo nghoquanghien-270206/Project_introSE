@@ -104,7 +104,7 @@ async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> i
                     source_event_type="tuition_request_published",
                     source_event_id=request_id,
                     recipient_id=account_id,
-                    recipient_email=f"tutor-{account_id}@tutorbridge.local",
+                    recipient_email="",
                     template_key="class_match_alert",
                     deliver_now=False,
                     db_client=client,

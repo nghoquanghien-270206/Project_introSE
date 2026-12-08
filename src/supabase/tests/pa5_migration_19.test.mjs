@@ -409,6 +409,21 @@ test("Migration #19: backfill, resolve_payment_exception sync, complete_manual_d
     )
   ).rows[0].res.obligation_id;
   await asRole(db, "service_role", null, async () => {
+    await db.query(
+      `insert into public.tutor_payout_accounts (
+         account_id, bank_code, bank_name, account_number_last4, account_number_ref,
+         account_holder_name, verification_status, is_default, is_active
+       ) values (
+         $1, '970436', 'Vietcombank', '2222', '0071000002222',
+         'GIA SU B', 'verified', true, true
+       )`,
+      [ACTORS.tutorB],
+    );
+    await db.query(
+      `insert into public.payment_ledger (obligation_id, provider_transaction_id, amount_received_vnd, status, exception_reason, bank_completed_at)
+       values ($1, 'TX-B-UNAPPLIED', 480000, 'exception', 'late', now())`,
+      [obBId],
+    );
     await db.query("update public.payment_obligations set status = 'exception' where id = $1", [obBId]);
     await db.query(
       "update public.tuition_requests set recruitment_paused_at = now(), recruitment_pause_reason = 'selection_expired' where id = $1",
@@ -424,35 +439,62 @@ test("Migration #19: backfill, resolve_payment_exception sync, complete_manual_d
     )
   ).rows[0].res.ticket_id;
 
-  await asRole(db, "authenticated", ACTORS.admin, () =>
-    db.query(
-      `select public.record_arbitration_decision(
-        $1::uuid, '20000000-0000-4000-8000-000000000009'::uuid,
-        'approve_unapplied_payment_refund', 'Đồng ý hoàn tiền và đóng lượt chọn',
-        null, null, 480000, false, false, '', null
-      )`,
-      [tktId],
-    ),
-  );
+  const arbUnappliedRes = (
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query(
+        `select public.record_arbitration_decision(
+          $1::uuid, '20000000-0000-4000-8000-000000000009'::uuid,
+          'approve_unapplied_payment_refund', 'Đồng ý hoàn tiền và đóng lượt chọn',
+          null, null, 480000, false, false, '', null
+        ) as res`,
+        [tktId],
+      ),
+    )
+  ).rows[0].res;
+  assert.ok(arbUnappliedRes.disposition_id, "approve_unapplied_payment_refund must create a payment_exception_dispositions row");
+
   const afterArb = (
     await db.query(
-      `select po.status as ob_status, tr.recruitment_pause_reason
+      `select po.status as ob_status, tr.recruitment_pause_reason,
+              ped.disposition, ped.status as disp_status, ped.approved_refund_vnd
        from public.payment_obligations po
        join public.tuition_requests tr on tr.id = $2
+       join public.payment_exception_dispositions ped on ped.id = $3
        where po.id = $1`,
-      [obBId, reqLiveId],
+      [obBId, reqLiveId, arbUnappliedRes.disposition_id],
     )
   ).rows[0];
   assert.equal(afterArb.ob_status, "cancelled");
   assert.equal(afterArb.recruitment_pause_reason, "class_cancelled");
+  assert.equal(afterArb.disposition, "refund_unapplied_transfer");
+  assert.equal(afterArb.disp_status, "approved");
+  assert.equal(Number(afterArb.approved_refund_vnd), 480000);
 
-  // 5. Reopen as Admin, then verify Learner close_tuition_request clears recruitment_paused_at & reason
+  // Also test idempotent replay of Migration #19 backfill after valid Admin reopen & manual disbursement completion:
+  // re-running Migration #19 must NOT re-pause the legitimately reopened request (Anh Vo [P2])!
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(
+      "select public.complete_manual_disbursement('payment_exception', $1::uuid, '20000000-0000-4000-8000-000000000019'::uuid, 'FT-UNAPP-1', $2)",
+      [arbUnappliedRes.disposition_id, `${ACTORS.admin}/unapp-proof.png`],
+    ),
+  );
   await asRole(db, "authenticated", ACTORS.admin, () =>
     db.query(
       "select public.reopen_engagement_recruitment($1::uuid, '20000000-0000-4000-8000-000000000010'::uuid, true)",
       [engBId],
     ),
   );
+  await db.exec(
+    fs.readFileSync(path.join(migrationsDir, "20261207180000_sync_exception_and_pause_states.sql"), "utf8"),
+  );
+  const reopenedPreserved = (
+    await db.query("select status, recruitment_paused_at, recruitment_pause_reason from public.tuition_requests where id = $1", [reqLiveId])
+  ).rows[0];
+  assert.equal(reopenedPreserved.status, "available");
+  assert.equal(reopenedPreserved.recruitment_paused_at, null);
+  assert.equal(reopenedPreserved.recruitment_pause_reason, "");
+
+  // Close flow check after re-pausing
   await asRole(db, "service_role", null, () =>
     db.query(
       "update public.tuition_requests set recruitment_paused_at = now(), recruitment_pause_reason = 'class_cancelled' where id = $1",
@@ -540,4 +582,108 @@ test("Migration #19: backfill, resolve_payment_exception sync, complete_manual_d
   assert.equal(dupAfter.ob_status, "paid");
   assert.equal(dupAfter.req_status, "available");
   assert.equal(dupAfter.recruitment_paused_at, null);
+
+  // 7. accept_late_reinstatement on prepaid_fee clears recruitment_paused_at, sets request 'assigned', and closes pending reserves!
+  const reqReinId = (
+    await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '40000000-0000-4000-8000-000000000001'::uuid,
+          '{"title":"Toán 10 Late Reinstatement","subject":"Toán","grade":"grade_10","budget":200000,"price_unit":"session","schedule_type":"flexible","sessions_per_week":2,"session_minutes":90,"learning_mode":"online"}'::jsonb,
+          '[{"day_of_week":"sunday","start_time":"08:00","end_time":"12:00"}]'::jsonb,
+          ''
+        ) as id`,
+      ),
+    )
+  ).rows[0].id;
+  const appReinAId = (
+    await asRole(db, "authenticated", ACTORS.tutorA, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit, note)
+         values ($1, $2, 200000, 'session', 'A') returning id`,
+        [reqReinId, ACTORS.tutorA],
+      ),
+    )
+  ).rows[0].id;
+  const appReinBId = (
+    await asRole(db, "authenticated", ACTORS.tutorB, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit, note)
+         values ($1, $2, 200000, 'session', 'B') returning id`,
+        [reqReinId, ACTORS.tutorB],
+      ),
+    )
+  ).rows[0].id;
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query("select public.select_tuition_candidate($1::uuid)", [appReinAId]),
+  );
+  const engReinId = (
+    await db.query("select id from public.class_engagements where selected_application_id = $1", [appReinAId])
+  ).rows[0].id;
+  const obReinId = (
+    await asRole(db, "authenticated", ACTORS.tutorA, () =>
+      db.query(
+        "select public.commit_engagement_plan($1::uuid, '40000000-0000-4000-8000-000000000002'::uuid, 'prepaid', 1600000, 480000) as res",
+        [engReinId],
+      ),
+    )
+  ).rows[0].res.obligation_id;
+  await asRole(db, "service_role", null, async () => {
+    await db.query("update public.payment_obligations set status = 'exception' where id = $1", [obReinId]);
+    await db.query("update public.class_engagements set status = 'disputed' where id = $1", [engReinId]);
+    await db.query(
+      "update public.tuition_requests set recruitment_paused_at = now(), recruitment_pause_reason = 'class_cancelled' where id = $1",
+      [reqReinId],
+    );
+  });
+  const tktReinId = (
+    await asRole(db, "authenticated", ACTORS.tutorA, () =>
+      db.query(
+        "select public.submit_support_ticket($1::uuid, '40000000-0000-4000-8000-000000000003'::uuid, 'payment', 'Xin phục hồi chuyển khoản trễ', array[]::text[]) as res",
+        [engReinId],
+      ),
+    )
+  ).rows[0].res.ticket_id;
+
+  // Negative assertion: approve_unapplied_payment_refund rejects when no 'exception' payment_ledger row exists
+  await assert.rejects(
+    asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query(
+        `select public.record_arbitration_decision(
+          $1::uuid, '40000000-0000-4000-8000-000000000099'::uuid,
+          'approve_unapplied_payment_refund', 'Thử hoàn khi chưa có ledger ngoại lệ',
+          null, null, 100000, false, false, '', null
+        )`,
+        [tktReinId],
+      ),
+    ),
+    /ngoại lệ/i,
+  );
+
+  await asRole(db, "authenticated", ACTORS.admin, () =>
+    db.query(
+      `select public.record_arbitration_decision(
+        $1::uuid, '40000000-0000-4000-8000-000000000004'::uuid,
+        'accept_late_reinstatement', 'Người học đồng ý phục hồi lớp trả trước',
+        null, null, 0, false, true, '', null
+      )`,
+      [tktReinId],
+    ),
+  );
+  const afterRein = (
+    await db.query(
+      `select tr.status as req_status, tr.recruitment_paused_at, tr.recruitment_pause_reason,
+              ce.status as ce_status, ca.status as reserve_status
+       from public.tuition_requests tr
+       join public.class_engagements ce on ce.id = $2
+       join public.class_applications ca on ca.id = $3
+       where tr.id = $1`,
+      [reqReinId, engReinId, appReinBId],
+    )
+  ).rows[0];
+  assert.equal(afterRein.req_status, "assigned");
+  assert.equal(afterRein.recruitment_paused_at, null);
+  assert.equal(afterRein.recruitment_pause_reason, "");
+  assert.equal(afterRein.ce_status, "assigned");
+  assert.equal(afterRein.reserve_status, "closed_unselected");
 });

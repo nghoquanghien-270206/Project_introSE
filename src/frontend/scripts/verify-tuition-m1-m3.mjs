@@ -458,13 +458,23 @@ const supabaseServer = http.createServer(async (req, res) => {
   if (reqPath === "/rest/v1/tutor_profiles" && req.method === "GET") {
     const userObj = resolveUser(req);
     if (!userObj) return sendJson(res, 401, { message: "Unauthorized" });
+    const allProfiles = Object.values(USERS)
+      .filter((u) => u && u.tutor_profile)
+      .map((u) => ({
+        id: u.tutor_profile.profile_id,
+        account_id: u.id,
+        verification_status: u.tutor_profile.verification_status,
+      }));
+    const accExpr = sp.get("account_id");
+    if (accExpr) {
+      return sendJson(
+        res,
+        200,
+        allProfiles.filter((tp) => matchFilter(tp.account_id, accExpr)),
+      );
+    }
     if (!userObj.tutor_profile) return sendJson(res, 200, []);
-    return sendJson(res, 200, [
-      {
-        id: userObj.tutor_profile.profile_id,
-        verification_status: userObj.tutor_profile.verification_status,
-      },
-    ]);
+    return sendJson(res, 200, allProfiles.filter((tp) => tp.account_id === userObj.id));
   }
 
   if (reqPath === "/rest/v1/public_tutors" && req.method === "GET") {

@@ -485,6 +485,18 @@ async def get_admin_dispute_detail(
         if dr.get("proof_storage_path"):
             dr["proof_signed_url"] = await create_signed_evidence_url(request, dr["proof_storage_path"], 120)
 
+    exception_dispositions = await user_rest_get(
+        request,
+        context.access_token,
+        "payment_exception_dispositions",
+        {"engagement_id": f"eq.{ticket['engagement_id']}", "order": "created_at.desc"},
+    )
+    for disp_row in exception_dispositions:
+        if disp_row.get("proof_storage_path"):
+            disp_row["proof_signed_url"] = await create_signed_evidence_url(
+                request, disp_row["proof_storage_path"], 120
+            )
+
     payout = None
     if decisions:
         dec_ids = [d["id"] for d in decisions]
@@ -496,7 +508,11 @@ async def get_admin_dispute_detail(
             if payout.get("proof_storage_path"):
                 payout["proof_signed_url"] = await create_signed_evidence_url(request, payout["proof_storage_path"], 120)
 
-    target_payout_account_id = deposit_refunds[0].get("payout_account_id") if deposit_refunds else None
+    target_payout_account_id = (
+        deposit_refunds[0].get("payout_account_id")
+        if deposit_refunds
+        else (exception_dispositions[0].get("payout_account_id") if exception_dispositions else None)
+    )
     payout_accounts, target_payout_account = await _load_admin_payout_context(
         request,
         context.access_token,
@@ -544,6 +560,7 @@ async def get_admin_dispute_detail(
         "evidence": evidence,
         "schedule_reports": reports,
         "deposit_refunds": deposit_refunds,
+        "payment_exception_dispositions": exception_dispositions,
         "payout": payout,
         "verified_payout_accounts": payout_accounts,
         "target_payout_account": target_payout_account,
@@ -583,6 +600,9 @@ async def decide_admin_dispute(
             )
             if ticket_rows:
                 t = ticket_rows[0]
+                ticket_category = str(t.get("category") or "").strip().lower()
+                is_tutor_financial_ticket = ticket_category in ("insurance", "deposit")
+                next_eng_status = str(result.get("engagement_status") or "").strip().lower()
                 event_id = result.get("decision_id") or result.get("supplement_id") or str(ticket_id)
                 recipients: list[tuple[str, str | None]] = []
                 if t.get("engagement_id"):
@@ -595,27 +615,47 @@ async def decide_admin_dispute(
                     if ce_rows:
                         if ce_rows[0].get("tutor_id"):
                             recipients.append((str(ce_rows[0]["tutor_id"]), "tutor"))
-                        if ce_rows[0].get("learner_id"):
+                        learner_should_receive = not is_tutor_financial_ticket or (
+                            payload.action != "request_clarification"
+                            and (
+                                next_eng_status == "cancelled"
+                                or payload.action
+                                in (
+                                    "accept_late_reinstatement",
+                                    "approve_insurance_refund",
+                                    "approve_deposit_refund",
+                                    "reverse_deposit_forfeiture",
+                                )
+                            )
+                        )
+                        if learner_should_receive and ce_rows[0].get("learner_id"):
                             recipients.append((str(ce_rows[0]["learner_id"]), "learner"))
                 opened_by = str(t.get("opened_by") or "")
                 seen_ids = {rid for rid, _ in recipients}
-                if opened_by and opened_by not in seen_ids:
-                    recipients.append((opened_by, None))
+                if opened_by and opened_by not in seen_ids and (not is_tutor_financial_ticket or opened_by != str(t.get("learner_id") or "")):
+                    if not is_tutor_financial_ticket:
+                        recipients.append((opened_by, None))
 
                 seen_emit: set[str] = set()
                 for rid, role in recipients:
                     if not rid or rid in seen_emit:
                         continue
                     seen_emit.add(rid)
-                    ctx: dict[str, Any] = {"ticket_id": str(ticket_id), "action": payload.action}
+                    ctx: dict[str, Any] = {
+                        "ticket_id": str(ticket_id),
+                        "action": payload.action,
+                        "ticket_category": ticket_category,
+                    }
                     if role:
                         ctx["recipient_role"] = role
+                    if role == "learner" and is_tutor_financial_ticket:
+                        ctx["learner_href"] = "/bookings"
                     await enqueue_notification(
                         request,
                         source_event_type="arbitration_decided",
                         source_event_id=event_id,
                         recipient_id=rid,
-                        recipient_email=f"user-{rid}@tutorbridge.local",
+                        recipient_email="",
                         template_key="arbitration_decided",
                         body_context=ctx,
                     )
@@ -802,13 +842,14 @@ async def complete_admin_manual_payout(
         },
     )
     if not result.get("deduplicated"):
-        recipient_id = result.get("tutor_id") or context.user.id
-        await enqueue_notification(
-            request,
-            source_event_type="manual_payout_completed",
-            source_event_id=str(record_id),
-            recipient_id=recipient_id,
-            recipient_email=f"tutor-{recipient_id}@tutorbridge.local",
-            template_key="payout_completed",
-        )
+        recipient_id = result.get("tutor_id")
+        if recipient_id:
+            await enqueue_notification(
+                request,
+                source_event_type="manual_payout_completed",
+                source_event_id=str(record_id),
+                recipient_id=recipient_id,
+                recipient_email="",
+                template_key="payout_completed",
+            )
     return result

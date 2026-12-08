@@ -12,6 +12,7 @@ import {
   formatPaymentExceptionReason,
   formatRecruitmentPauseReason,
   getStatusUi,
+  PAYMENT_EXCEPTION_STATUS_UI,
   PAYOUT_STATUS_UI,
   REFERRAL_STATUS_UI,
   TICKET_STATUS_UI,
@@ -211,6 +212,11 @@ export function AdminDisputeDetail({
         );
       } else if (caseKind === "payment_exception" && res.ledger) {
         setApprovedRefundVnd((prev) => prev || String(res.ledger.amount_received_vnd ?? 0));
+      } else if (caseKind === "ticket" && Array.isArray(res.ledger)) {
+        const excLedgerRow = res.ledger.find((l: any) => l?.status === "exception");
+        if (excLedgerRow?.amount_received_vnd != null) {
+          setApprovedRefundVnd((prev) => prev || String(excLedgerRow.amount_received_vnd));
+        }
       }
     } catch (err) {
       setLoadError(err instanceof ApiClientError ? err.message : "Không thể tải chi tiết hồ sơ thẩm định.");
@@ -472,6 +478,11 @@ export function AdminDisputeDetail({
   const dr = data.deposit_refund;
   const excLedger = data.ledger && !Array.isArray(data.ledger) ? data.ledger : null;
   const disp = data.disposition;
+  const ticketExceptionDisp = Array.isArray(data.payment_exception_dispositions)
+    ? data.payment_exception_dispositions[0] ?? null
+    : null;
+  const activeExceptionDisp =
+    caseKind === "payment_exception" ? disp : caseKind === "ticket" ? ticketExceptionDisp : null;
   const payout = data.payout;
   const suspensionReferral: SuspensionReferralSummary | null = data.suspension_referral ?? null;
   const firstVerifiedAccount: AdminPayoutAccountSummary | null = Array.isArray(data.verified_payout_accounts)
@@ -483,7 +494,7 @@ export function AdminDisputeDetail({
   const payoutDestinationLabel =
     formatAdminPayoutDestination(targetPayoutAccount) ||
     formatAdminPayoutDestination(null, dr?.payout_destination_ref) ||
-    formatAdminPayoutDestination(null, disp?.payout_destination_ref) ||
+    formatAdminPayoutDestination(null, activeExceptionDisp?.payout_destination_ref) ||
     formatAdminPayoutDestination(null, payout?.payout_destination_ref);
 
   const isTicketProcessed =
@@ -988,11 +999,16 @@ export function AdminDisputeDetail({
             </Card>
           ) : null}
 
-          {caseKind === "payment_exception" && disp && disp.disposition === "refund_unapplied_transfer" && ["approved", "processing", "failed"].includes(disp.status) ? (
+          {activeExceptionDisp && activeExceptionDisp.disposition === "refund_unapplied_transfer" ? (
             <Card>
-              <h2 className="text-[17px] font-bold text-[var(--ink)]">Hoàn trả khoản chuyển khoản chưa áp dụng</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[17px] font-bold text-[var(--ink)]">Hoàn trả khoản chuyển khoản chưa áp dụng</h2>
+                <Badge variant={getStatusUi(PAYMENT_EXCEPTION_STATUS_UI, activeExceptionDisp.status).variant}>
+                  {getStatusUi(PAYMENT_EXCEPTION_STATUS_UI, activeExceptionDisp.status).label}
+                </Badge>
+              </div>
               <p className="mt-1 text-[14px] text-[var(--muted)]">
-                Số tiền hoàn đã duyệt: <strong className="text-[var(--ink)]">{formatVnd(disp.approved_refund_vnd)}</strong>
+                Số tiền hoàn đã duyệt: <strong className="text-[var(--ink)]">{formatVnd(activeExceptionDisp.approved_refund_vnd)}</strong>
                 {payoutDestinationLabel ? (
                   <>
                     {" "}
@@ -1000,23 +1016,42 @@ export function AdminDisputeDetail({
                   </>
                 ) : null}
               </p>
-              <div className="mt-3">
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() =>
-                    setPayoutModal({
-                      payoutKind: "payment_exception",
-                      payoutId: disp.id,
-                      amountVnd: disp.approved_refund_vnd,
-                      destinationLabel: payoutDestinationLabel,
-                      destinationAccount: targetPayoutAccount,
-                    })
-                  }
+              {activeExceptionDisp.transfer_reference ? (
+                <p className="mt-1 text-[14px] text-[var(--muted)]">
+                  Mã tham chiếu chuyển khoản:{" "}
+                  <strong className="font-mono text-[var(--ink)]">{activeExceptionDisp.transfer_reference}</strong>
+                </p>
+              ) : null}
+              {activeExceptionDisp.proof_signed_url ? (
+                <a
+                  href={activeExceptionDisp.proof_signed_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)] hover:underline"
                 >
-                  Xác nhận đã chuyển hoàn &amp; tải biên lai
-                </Button>
-              </div>
+                  Xem biên lai hoàn tiền
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : null}
+              {["approved", "processing", "failed"].includes(activeExceptionDisp.status) ? (
+                <div className="mt-3">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() =>
+                      setPayoutModal({
+                        payoutKind: "payment_exception",
+                        payoutId: activeExceptionDisp.id,
+                        amountVnd: activeExceptionDisp.approved_refund_vnd,
+                        destinationLabel: payoutDestinationLabel,
+                        destinationAccount: targetPayoutAccount,
+                      })
+                    }
+                  >
+                    Xác nhận đã chuyển hoàn &amp; tải biên lai
+                  </Button>
+                </div>
+              ) : null}
             </Card>
           ) : null}
 

@@ -352,6 +352,9 @@ declare
   v_existing_supp public.ticket_supplements;
   v_existing_dr public.deposit_refunds;
   v_target_ob public.payment_obligations;
+  v_exc_ledger public.payment_ledger;
+  v_disp public.payment_exception_dispositions;
+  v_payout_account_id uuid;
   v_db_outcome text;
   v_refund bigint := 0;
   v_sessions smallint;
@@ -382,11 +385,21 @@ begin
     limit 1;
     if found then
       select * into v_payout from public.payouts where decision_id = v_decision.id;
+      select * into v_disp
+      from public.payment_exception_dispositions
+      where engagement_id = v_ticket.engagement_id
+        and operation_id = v_decision.operation_id
+      limit 1;
+      select status into v_next_ce_status
+      from public.class_engagements
+      where id = v_ticket.engagement_id;
       return jsonb_build_object(
         'ticket_id', v_ticket.id,
         'decision_id', v_decision.id,
         'payout_id', v_payout.id,
+        'disposition_id', v_disp.id,
         'ticket_status', v_ticket.status,
+        'engagement_status', v_next_ce_status,
         'deduplicated', true
       );
     end if;
@@ -618,9 +631,104 @@ begin
       set status = 'assigned'
       where id = v_ce.selected_application_id
         and status in ('selected', 'trial_scheduled', 'closed_unselected');
+
+      update public.class_applications
+      set status = 'closed_unselected',
+          closed_by_assignment_id = v_ce.selected_application_id
+      where request_id = v_ce.tuition_request_id
+        and id <> v_ce.selected_application_id
+        and status = 'pending';
       perform set_config('app.tb_allow_assignment_reopen', '0', true);
+
+      update public.tuition_requests
+      set status = 'assigned',
+          recruitment_paused_at = null,
+          recruitment_pause_reason = '',
+          updated_at = v_now
+      where id = v_ce.tuition_request_id
+        and status <> 'cancelled';
     end if;
   elsif p_action = 'approve_unapplied_payment_refund' then
+    select pl.* into v_exc_ledger
+    from public.payment_ledger pl
+    join public.payment_obligations po on po.id = pl.obligation_id
+    where po.engagement_id = v_ce.id
+      and pl.status = 'exception'
+    order by pl.created_at desc
+    limit 1
+    for update of pl;
+    if not found then
+      raise exception 'Không tìm thấy giao dịch chuyển khoản ngoại lệ cần hoàn cho kết nối lớp này.';
+    end if;
+
+    v_refund := coalesce(p_approved_refund_vnd, v_exc_ledger.amount_received_vnd);
+    if v_refund is null or v_refund <= 0 then
+      raise exception 'Số tiền duyệt hoàn phải lớn hơn 0 VNĐ.';
+    end if;
+
+    select * into v_disp
+    from public.payment_exception_dispositions
+    where ledger_id = v_exc_ledger.id
+    for update;
+
+    if found and v_disp.status = 'completed' then
+      raise exception 'Khoản chuyển khoản ngoại lệ này đã được hoàn tất chuyển hoàn.';
+    end if;
+
+    select tpa.id into v_payout_account_id
+    from public.tutor_payout_accounts tpa
+    where tpa.account_id = v_ce.tutor_id
+      and tpa.is_active = true
+      and tpa.verification_status = 'verified'
+    order by tpa.is_default desc, tpa.created_at desc
+    limit 1;
+    if v_payout_account_id is null then
+      raise exception 'Gia sư chưa có tài khoản ngân hàng nhận hoàn đã xác minh.';
+    end if;
+
+    if v_disp.id is not null then
+      update public.payment_exception_dispositions
+      set ticket_id = v_ticket.id,
+          disposition = 'refund_unapplied_transfer',
+          learner_consent_recorded = false,
+          participant_reason = trim(p_participant_reason),
+          internal_note = coalesce(p_internal_note, ''),
+          approved_refund_vnd = v_refund,
+          payout_account_id = v_payout_account_id,
+          status = 'approved',
+          operation_id = coalesce(p_operation_id, operation_id),
+          updated_at = v_now
+      where id = v_disp.id
+      returning * into v_disp;
+    else
+      insert into public.payment_exception_dispositions (
+        ledger_id,
+        engagement_id,
+        ticket_id,
+        disposition,
+        learner_consent_recorded,
+        participant_reason,
+        internal_note,
+        approved_refund_vnd,
+        payout_account_id,
+        status,
+        operation_id
+      ) values (
+        v_exc_ledger.id,
+        v_ce.id,
+        v_ticket.id,
+        'refund_unapplied_transfer',
+        false,
+        trim(p_participant_reason),
+        coalesce(p_internal_note, ''),
+        v_refund,
+        v_payout_account_id,
+        'approved',
+        p_operation_id
+      )
+      returning * into v_disp;
+    end if;
+
     v_db_outcome := 'no_payout';
     v_next_ticket_status := 'resolved';
     v_next_ce_status := case when v_ce.assigned_at is not null then 'assigned' else 'cancelled' end;
@@ -694,6 +802,7 @@ begin
     'decision_id', v_decision.id,
     'payout_id', v_payout.id,
     'deposit_refund_id', v_existing_dr.id,
+    'disposition_id', v_disp.id,
     'ticket_status', v_next_ticket_status,
     'engagement_status', v_next_ce_status,
     'deduplicated', false
@@ -816,6 +925,13 @@ begin
         and ce.status = 'cancelled'
         and ped.status in ('approved', 'processing', 'completed', 'closed_no_payout')
         and ped.disposition <> 'reinstate_with_learner_consent'
+        and not exists (
+          select 1
+          from public.tuition_request_events tre
+          where tre.request_id = tr.id
+            and tre.event_type = 'recruitment_reopened'
+            and tre.created_at >= ped.created_at
+        )
     )
     and not exists (
       select 1

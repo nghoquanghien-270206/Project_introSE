@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import {
   fetchMyNotifications,
@@ -35,8 +35,12 @@ export function useInAppNotifications({
   const [loading, setLoading] = useState(false);
   const [busyReadAll, setBusyReadAll] = useState(false);
   const [error, setError] = useState("");
+  const requestSeqRef = useRef(0);
+  const activeUserIdRef = useRef<string | null>(enabled && userId ? userId : null);
 
   const clear = useCallback(() => {
+    requestSeqRef.current += 1;
+    activeUserIdRef.current = null;
     setItems([]);
     setUnreadCount(0);
     setLoading(false);
@@ -46,35 +50,62 @@ export function useInAppNotifications({
 
   const refresh = useCallback(async () => {
     if (!enabled || !userId) return;
+    const seq = requestSeqRef.current;
+    const scopedUserId = userId;
     setLoading(true);
     setError("");
     try {
       const data = await fetchMyNotifications(20);
+      if (requestSeqRef.current !== seq || activeUserIdRef.current !== scopedUserId) return;
       setItems(Array.isArray(data.items) ? data.items : []);
       setUnreadCount(typeof data.unread_count === "number" ? data.unread_count : 0);
     } catch {
+      if (requestSeqRef.current !== seq || activeUserIdRef.current !== scopedUserId) return;
       setError("Không thể tải thông báo lúc này.");
     } finally {
-      setLoading(false);
+      if (requestSeqRef.current === seq && activeUserIdRef.current === scopedUserId) {
+        setLoading(false);
+      }
     }
   }, [enabled, userId]);
 
   useEffect(() => {
-    if (!enabled || !userId) {
+    requestSeqRef.current += 1;
+    const effectSeq = requestSeqRef.current;
+    const scopedUserId = enabled && userId ? userId : null;
+    activeUserIdRef.current = scopedUserId;
+
+    // Immediately isolate state across sign-out and A -> B account switches
+    setItems([]);
+    setUnreadCount(0);
+    setLoading(false);
+    setBusyReadAll(false);
+    setError("");
+
+    if (!scopedUserId) {
       return;
     }
 
     let cancelled = false;
+    const isStale = () =>
+      cancelled || requestSeqRef.current !== effectSeq || activeUserIdRef.current !== scopedUserId;
+
     const load = async () => {
+      setLoading(true);
       try {
         const data = await fetchMyNotifications(20);
-        if (cancelled) return;
+        if (isStale()) return;
         setItems(Array.isArray(data.items) ? data.items : []);
         setUnreadCount(typeof data.unread_count === "number" ? data.unread_count : 0);
         setError("");
       } catch {
-        if (!cancelled) {
-          setError("Không thể tải thông báo lúc này.");
+        if (isStale()) return;
+        setItems([]);
+        setUnreadCount(0);
+        setError("Không thể tải thông báo lúc này.");
+      } finally {
+        if (!isStale()) {
+          setLoading(false);
         }
       }
     };
@@ -112,15 +143,18 @@ export function useInAppNotifications({
 
   const markOneRead = useCallback(
     async (id: string) => {
+      const seq = requestSeqRef.current;
+      const scopedUserId = userId;
       const target = items.find((item) => item.id === id);
       if (target && target.read_at === null) {
         const nowIso = new Date().toISOString();
         setItems((prev) => prev.map((item) => (item.id === id ? { ...item, read_at: nowIso } : item)));
         setUnreadCount((prev) => Math.max(0, prev - 1));
       }
-      if (!enabled || !userId) return;
+      if (!enabled || !scopedUserId) return;
       try {
         const res = await markNotificationRead(id);
+        if (requestSeqRef.current !== seq || activeUserIdRef.current !== scopedUserId) return;
         if (typeof res.unread_count === "number") {
           setUnreadCount(res.unread_count);
         }
@@ -133,20 +167,26 @@ export function useInAppNotifications({
 
   const markAllRead = useCallback(async () => {
     if (!enabled || !userId || busyReadAll) return;
+    const seq = requestSeqRef.current;
+    const scopedUserId = userId;
     setBusyReadAll(true);
     const nowIso = new Date().toISOString();
     setItems((prev) => prev.map((item) => (item.read_at === null ? { ...item, read_at: nowIso } : item)));
     setUnreadCount(0);
     try {
       const res = await markAllNotificationsRead();
+      if (requestSeqRef.current !== seq || activeUserIdRef.current !== scopedUserId) return;
       if (typeof res.unread_count === "number") {
         setUnreadCount(res.unread_count);
       }
       setError("");
     } catch {
+      if (requestSeqRef.current !== seq || activeUserIdRef.current !== scopedUserId) return;
       setError("Chưa đánh dấu đã đọc được. Vui lòng thử lại.");
     } finally {
-      setBusyReadAll(false);
+      if (requestSeqRef.current === seq && activeUserIdRef.current === scopedUserId) {
+        setBusyReadAll(false);
+      }
     }
   }, [busyReadAll, enabled, userId]);
 

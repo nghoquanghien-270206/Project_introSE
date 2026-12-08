@@ -298,6 +298,18 @@ const supabaseServer = http.createServer(async (req, res) => {
   if (reqPath === "/rest/v1/tutor_profiles") {
     const tp = USERS["stub-tutor-token"].tutor_profile;
     const u = resolveUser(req);
+    const accFilter = url.searchParams.get("account_id");
+    if (accFilter) {
+      if (accFilter.startsWith("eq.") && accFilter.slice(3) !== tp.account_id) {
+        return sendJson(res, 200, []);
+      }
+      if (accFilter.startsWith("in.(") && accFilter.endsWith(")")) {
+        const ids = accFilter.slice(4, -1).split(",");
+        if (!ids.includes(tp.account_id)) {
+          return sendJson(res, 200, []);
+        }
+      }
+    }
     if (u && !u.is_admin && u.id !== tp.account_id) {
       return sendJson(res, 200, []);
     }

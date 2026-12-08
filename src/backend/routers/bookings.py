@@ -394,7 +394,7 @@ async def submit_schedule_report(
         source_event_type="schedule_report_submitted",
         source_event_id=row["id"],
         recipient_id=ce["learner_id"],
-        recipient_email=f"learner-{ce['learner_id']}@tutorbridge.local",
+        recipient_email="",
         template_key="schedule_report_submitted",
         body_context={"weekly_slots": weekly_slots} if weekly_slots else None,
     )

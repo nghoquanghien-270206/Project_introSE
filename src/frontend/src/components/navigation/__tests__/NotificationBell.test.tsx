@@ -282,4 +282,121 @@ describe("In-App Notification Bell in Header", () => {
       expect(routerPush).toHaveBeenCalledWith("/");
     });
   });
+
+  test("isolates notifications across account switch A -> B, discards stale async results, and lets approved tutor click bell without false block", async () => {
+    window.innerWidth = 1280;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get: () => 1280,
+    });
+
+    let resolveAccountADelayed!: (v: unknown) => void;
+    fetchMyNotificationsMock
+      .mockResolvedValueOnce({
+        unread_count: 1,
+        items: [
+          {
+            id: "notif-a-1",
+            target_area: "learner",
+            source_event_type: "ticket_submitted",
+            source_event_id: "tkt-a",
+            template_key: "ticket_submitted",
+            title: "Thông báo riêng của tài khoản A",
+            body: "Nội dung A",
+            action_href: "/bookings",
+            read_at: null,
+            created_at: new Date().toISOString(),
+          },
+        ],
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveAccountADelayed = resolve;
+          }),
+      )
+      .mockRejectedValueOnce(new Error("Network error for B"));
+
+    const user = userEvent.setup();
+    const { rerender } = render(<Header />);
+
+    const bellA = await screen.findByRole("button", { name: "Thông báo (1 chưa đọc)" });
+    // Opening bell triggers notifications.refresh() -> holds pending resolveAccountADelayed promise
+    await user.click(bellA);
+    expect(await screen.findByText("Thông báo riêng của tài khoản A")).toBeInTheDocument();
+
+    // Switch immediately to Account B whose fetch rejects while A's refresh is still in flight
+    authState.user = { id: "user-bell-2", email: "userb@example.com" };
+    authState.profile = {
+      id: "user-bell-2",
+      display_name: "Người dùng B",
+      avatar_url: "",
+      is_tutor: false,
+      is_admin: false,
+      active_role: "learner",
+    };
+    authState.isTutor = false;
+    rerender(<Header />);
+
+    // Account A unread badge & items MUST be cleared immediately and NOT replaced even if A's delayed promise resolves!
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Thông báo" })).toBeInTheDocument();
+    });
+    resolveAccountADelayed({
+      unread_count: 5,
+      items: [
+        {
+          id: "notif-a-stale",
+          target_area: "learner",
+          source_event_type: "ticket_submitted",
+          source_event_id: "tkt-a2",
+          template_key: "ticket_submitted",
+          title: "Dữ liệu trễ của A",
+          body: "Không được đè sang B",
+          action_href: "/bookings",
+          read_at: null,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Thông báo" })).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Thông báo riêng của tài khoản A")).toBeNull();
+    expect(screen.queryByText("Dữ liệu trễ của A")).toBeNull();
+
+    // Now test newly-approved Tutor notification click with stale client isTutor = false
+    fetchMyNotificationsMock.mockResolvedValue({
+      unread_count: 1,
+      items: [
+        {
+          id: "notif-approved-1",
+          target_area: "tutor",
+          source_event_type: "tutor_application_approved",
+          source_event_id: "app-1",
+          template_key: "tutor_application_approved",
+          title: "Hồ sơ đăng ký gia sư đã được duyệt",
+          body: "Chúc mừng bạn đã được duyệt.",
+          action_href: "/verification-status",
+          read_at: null,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+    authState.user = { id: "user-bell-3", email: "newtutor@example.com" };
+    authState.isTutor = false;
+    authState.mode = "learner";
+    rerender(<Header />);
+
+    const bellNewTutor = await screen.findByRole("button", { name: "Thông báo (1 chưa đọc)" });
+    await user.click(bellNewTutor);
+    await user.click(await screen.findByRole("button", { name: /Hồ sơ đăng ký gia sư đã được duyệt/i }));
+
+    await waitFor(() => {
+      expect(switchModeMock).toHaveBeenCalledWith("tutor");
+      expect(routerPush).toHaveBeenCalledWith("/verification-status");
+    });
+    expect(screen.queryByText(/Chưa thể chuyển sang Gia sư/i)).toBeNull();
+  });
 });

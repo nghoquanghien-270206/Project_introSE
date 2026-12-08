@@ -110,6 +110,12 @@ function HeaderContent() {
     };
   }, [isTutor, restricted, signedIn]);
 
+  useEffect(() => {
+    setAccountOpen(false);
+    setMobileOpen(false);
+    setBellOpen(false);
+  }, [user?.id]);
+
   const closeMenus = () => {
     setAccountOpen(false);
     setMobileOpen(false);
@@ -130,7 +136,7 @@ function HeaderContent() {
     const safeHref = item.action_href && item.action_href.startsWith("/") ? item.action_href : "/";
     if (!isAdmin) {
       if (item.target_area === "tutor" && mode === "learner") {
-        if (!isTutor) {
+        if (!isSupabaseConfigured && !isTutor) {
           setRestricted(true);
           return;
         }

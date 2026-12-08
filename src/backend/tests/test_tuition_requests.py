@@ -2,6 +2,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import httpx
@@ -412,3 +413,16 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(closed.status_code, 200, closed.text)
         self.assertEqual(closed.json()["status"], "cancelled")
         self.assertEqual(closed.json()["closure_reason"], "Gia đình thay đổi lịch học")
+
+    async def test_create_request_schedules_class_match_alerts_in_background_and_returns_201(self):
+        mock_notify = AsyncMock(return_value=1)
+        with patch("routers.tuition_requests.notify_matching_tutors", mock_notify):
+            resp = await self.local.post(
+                "/api/requests",
+                headers={"Authorization": "Bearer verified"},
+                json=self._valid_payload(),
+            )
+        self.assertEqual(resp.status_code, 201, resp.text)
+        mock_notify.assert_awaited_once()
+        _, passed_snapshot = mock_notify.await_args.args
+        self.assertEqual(passed_snapshot["id"], resp.json()["id"])

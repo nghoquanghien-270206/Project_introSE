@@ -473,7 +473,7 @@ async def run_deadline_sweep(
                     source_event_type="schedule_report_overdue",
                     source_event_id=ce["id"],
                     recipient_id=ce["tutor_id"],
-                    recipient_email=f"tutor-{ce['tutor_id']}@tutorbridge.local",
+                    recipient_email="",
                     template_key="schedule_report_overdue",
                 )
                 stats["overdue_schedule_notices"] += 1
@@ -504,7 +504,7 @@ async def notify_parties_on_expiry(request: Request | None, client: Any, ce: dic
             source_event_type="selection_expired_cancelled",
             source_event_id=ce["id"],
             recipient_id=uid,
-            recipient_email=f"{role_key}-{uid}@tutorbridge.local",
+            recipient_email="",
             template_key=tpl_key,
             body_context={"recipient_role": role_key},
             db_client=client,

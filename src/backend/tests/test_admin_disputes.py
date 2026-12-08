@@ -29,6 +29,7 @@ TPA_ID = UUID("99999999-9999-4999-8999-999999999999")
 class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.is_admin = True
+        self.caller_role = "admin"  # "admin" | "learner" | "tutor"
         self.ticket_status = "open"
         self.ticket_opened_by = TUTOR_ID
         self.dr_status = "rejected"
@@ -36,6 +37,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.payout_accounts: list[dict] = []
         self.dispositions: list[dict] = []
         self.last_resolve_args: dict | None = None
+        self.last_manual_tutor_id: str | None = str(TUTOR_ID)
         self.user_notifications: list[dict] = []
         self.referral_query_headers: list[dict[str, str]] = []
         self.supa = httpx.AsyncClient(
@@ -53,14 +55,28 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
 
     def _mock_supabase(self, req: httpx.Request) -> httpx.Response:
         path = req.url.path
-        uid = str(ADMIN_ID if self.is_admin else TUTOR_ID)
+        if self.caller_role == "learner":
+            uid = str(LEARNER_ID)
+            is_admin = False
+            is_tutor = False
+            active_role = "learner"
+        elif self.caller_role == "tutor":
+            uid = str(TUTOR_ID)
+            is_admin = False
+            is_tutor = True
+            active_role = "tutor"
+        else:
+            uid = str(ADMIN_ID if self.is_admin else TUTOR_ID)
+            is_admin = self.is_admin
+            is_tutor = not self.is_admin
+            active_role = "learner" if self.is_admin else "tutor"
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": uid, "email": "admin@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
             return httpx.Response(200, json=[{
                 "id": uid, "display_name": "Admin", "contact_phone": "", "avatar_url": "",
-                "is_parent": True, "is_tutor": not self.is_admin, "is_admin": self.is_admin,
-                "active_role": "learner" if self.is_admin else "tutor",
+                "is_parent": True, "is_tutor": is_tutor, "is_admin": is_admin,
+                "active_role": active_role,
             }])
         if path == "/rest/v1/support_tickets":
             return httpx.Response(200, json=[{
@@ -103,8 +119,13 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
             args = json.loads(req.content)
             if self.ticket_status in ("resolved", "closed"):
                 return httpx.Response(409, json={"message": "22-A3: Ticket already resolved or closed"})
-            self.ticket_status = "closed" if args["p_action"] == "reject" else "resolved"
-            return httpx.Response(200, json={"ticket_id": str(TKT_ID), "decision_id": "dec-1", "payout_id": None if args["p_action"] in ("reject", "no_payout") else str(PAY_ID), "ticket_status": self.ticket_status, "deduplicated": False})
+            self.ticket_status = "closed" if args["p_action"] == "reject" else ("awaiting_evidence" if args["p_action"] == "request_clarification" else "resolved")
+            next_eng = (
+                "assigned"
+                if args["p_action"] in ("reject", "accept_late_reinstatement")
+                else ("disputed" if args["p_action"] == "request_clarification" else "cancelled")
+            )
+            return httpx.Response(200, json={"ticket_id": str(TKT_ID), "decision_id": "dec-1", "payout_id": None if args["p_action"] in ("reject", "no_payout", "request_clarification") else str(PAY_ID), "ticket_status": self.ticket_status, "engagement_status": next_eng, "deduplicated": False})
         if path == "/rest/v1/rpc/review_deposit_refund":
             args = json.loads(req.content)
             if args["p_action"] == "reverse_forfeiture" and self.dr_status == "rejected":
@@ -124,7 +145,10 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
             args = json.loads(req.content)
             if not args["p_transfer_reference"] or not args["p_proof_storage_path"]:
                 return httpx.Response(422, json={"message": "Proof and reference required"})
-            return httpx.Response(200, json={"kind": args["p_kind"], "record_id": args["p_record_id"], "status": "completed", "deduplicated": False})
+            resp = {"kind": args["p_kind"], "record_id": args["p_record_id"], "status": "completed", "deduplicated": False}
+            if self.last_manual_tutor_id:
+                resp["tutor_id"] = self.last_manual_tutor_id
+            return httpx.Response(200, json=resp)
         if path == "/rest/v1/email_notifications":
             return httpx.Response(201, json=[])
         if path == "/rest/v1/user_notifications" and req.method == "POST":
@@ -322,9 +346,67 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(str(LEARNER_ID), by_recipient)
         self.assertEqual(by_recipient[str(TUTOR_ID)]["target_area"], "tutor")
         self.assertEqual(by_recipient[str(LEARNER_ID)]["target_area"], "learner")
+        self.assertEqual(by_recipient[str(LEARNER_ID)]["action_href"], "/bookings")
         learner_text = f"{by_recipient[str(LEARNER_ID)]['title']} {by_recipient[str(LEARNER_ID)]['body']}".lower()
         self.assertNotIn("cọc", learner_text)
         self.assertNotIn("môi giới", learner_text)
+
+    async def test_insurance_clarification_skips_learner_and_support_get_hides_insurance_claim_from_learner(self):
+        self.ticket_status = "open"
+        clar = await self.client.post(
+            f"/api/admin/disputes/{TKT_ID}/decisions",
+            headers={"Authorization": "Bearer admin-jwt"},
+            json={
+                "operation_id": "77777777-7777-4777-8777-777777777777",
+                "action": "request_clarification",
+                "participant_reason": "Vui lòng bổ sung chứng từ buổi dạy đầu tiên.",
+            },
+        )
+        self.assertEqual(clar.status_code, 201)
+        notified_ids = {n["recipient_id"] for n in self.user_notifications}
+        self.assertEqual(notified_ids, {str(TUTOR_ID)})
+
+        # Learner GET /api/support/tickets/{id} withholds insurance_claim (NFR-11)
+        self.caller_role = "learner"
+        learner_res = await self.client.get(f"/api/support/tickets/{TKT_ID}", headers={"Authorization": "Bearer lrn-jwt"})
+        self.assertEqual(learner_res.status_code, 200)
+        self.assertIsNone(learner_res.json()["insurance_claim"])
+
+        # Tutor GET /api/support/tickets/{id} receives insurance_claim
+        self.caller_role = "tutor"
+        tutor_res = await self.client.get(f"/api/support/tickets/{TKT_ID}", headers={"Authorization": "Bearer tut-jwt"})
+        self.assertEqual(tutor_res.status_code, 200)
+        self.assertIsNotNone(tutor_res.json()["insurance_claim"])
+
+    async def test_manual_payout_complete_without_tutor_id_skips_admin_fallback_and_ticket_detail_returns_dispositions(self):
+        self.last_manual_tutor_id = None
+        comp = await self.client.post(
+            f"/api/admin/payouts/payment_exception/{PAY_ID}/complete",
+            headers={"Authorization": "Bearer admin-jwt"},
+            json={
+                "operation_id": "88888888-8888-4888-8888-888888888888",
+                "transfer_reference": "FT-NO-ADMIN-FALLBACK",
+                "proof_storage_path": f"{ADMIN_ID}/proof.png",
+            },
+        )
+        self.assertEqual(comp.status_code, 200)
+        self.assertEqual(self.user_notifications, [])
+
+        self.dispositions = [
+            {
+                "id": "disp-tkt-1",
+                "ledger_id": str(LED_ID),
+                "engagement_id": "eng-1",
+                "disposition": "refund_unapplied_transfer",
+                "status": "approved",
+                "approved_refund_vnd": 960_000,
+                "payout_account_id": str(TPA_ID),
+            }
+        ]
+        det = await self.client.get(f"/api/admin/disputes/{TKT_ID}", headers={"Authorization": "Bearer admin-jwt"})
+        self.assertEqual(det.status_code, 200)
+        self.assertEqual(len(det.json()["payment_exception_dispositions"]), 1)
+        self.assertEqual(det.json()["payment_exception_dispositions"][0]["id"], "disp-tkt-1")
 
     async def test_admin_transactions_sync_disposed_payment_exception_and_reopen_access(self):
         self.dispositions = [

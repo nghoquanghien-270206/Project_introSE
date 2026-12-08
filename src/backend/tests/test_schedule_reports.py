@@ -50,6 +50,9 @@ class ScheduleReportsTest(unittest.IsolatedAsyncioTestCase):
         path = req.url.path
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": str(TUTOR_ID), "email": "tutor@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
+        if path.startswith("/auth/v1/admin/users/"):
+            uid = path.rsplit("/", 1)[-1]
+            return httpx.Response(200, json={"id": uid, "email": f"{uid[:8]}@example.com", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
             return httpx.Response(200, json=[{
                 "id": str(TUTOR_ID), "display_name": "Gia Su A", "contact_phone": "", "avatar_url": "",

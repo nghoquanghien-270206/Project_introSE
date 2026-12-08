@@ -1006,4 +1006,119 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(screen.getByText("Hai bên đã thống nhất tiếp tục theo lịch mới.")).toBeInTheDocument();
     expect(screen.queryByText(/phí môi giới|tiền đặt cọc|chi hoàn/i)).toBeNull();
   });
+
+  test("TicketDetailView withholds Tutor insurance_claim card from Learner even if included in payload", async () => {
+    authState.isAdmin = false;
+    authState.mode = "learner";
+    authState.isTutor = false;
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-lrn-leak-guard",
+            engagement_id: "eng-lrn-leak",
+            category: "insurance",
+            description: "Lớp đã hủy.",
+            status: "resolved",
+            created_at: "2026-12-07T15:00:00Z",
+          },
+          evidence: [],
+          supplements: [],
+          insurance_claim: {
+            id: "cl-leak-1",
+            claim_kind: "in_coverage",
+            official_start_date: "2026-12-01",
+            coverage_end_at: "2026-12-31T16:59:59Z",
+            sessions_taught: 2,
+            calculated_refund_vnd: 600000,
+            status: "approved",
+          },
+          decisions: [
+            {
+              id: "dec-leak-1",
+              outcome: "approve_insurance_refund",
+              reason: "Lớp học đã chấm dứt theo kết quả thẩm định.",
+              decided_at: "2026-12-07T17:30:00Z",
+            },
+          ],
+          payout: null,
+          can_supplement: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TicketDetailView ticketId="tkt-lrn-leak-guard" />);
+
+    expect(await screen.findByRole("heading", { name: "Kết quả thẩm định" })).toBeInTheDocument();
+    expect(screen.queryByText(/Yêu cầu bảo hiểm 30 ngày/i)).toBeNull();
+    expect(screen.queryByText(/600\.000/)).toBeNull();
+  });
+
+  test("AdminDisputeDetail ticket view renders manual disbursement card when payment_exception_dispositions exists", async () => {
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          item_kind: "ticket",
+          ticket: {
+            id: "tkt-disp-1",
+            engagement_id: "eng-disp-1",
+            category: "payment",
+            description: "Hoàn tiền chuyển khoản trễ qua phiếu hỗ trợ.",
+            status: "resolved",
+            created_at: "2026-12-07T10:00:00Z",
+          },
+          engagement: {
+            id: "eng-disp-1",
+            tutor_id: "tutor-disp-1",
+            status: "cancelled",
+            monthly_tuition_vnd: 1600000,
+            fee_due_vnd: 480000,
+          },
+          payment_exception_dispositions: [
+            {
+              id: "disp-ticket-1",
+              ledger_id: "led-disp-1",
+              engagement_id: "eng-disp-1",
+              disposition: "refund_unapplied_transfer",
+              status: "approved",
+              approved_refund_vnd: 480000,
+              payout_account_id: "tpa-disp-1",
+            },
+          ],
+          verified_payout_accounts: [
+            {
+              id: "tpa-disp-1",
+              bank_name: "Vietcombank",
+              bank_code: "970436",
+              account_number_last4: "2222",
+              account_number_ref: "0071000002222",
+              account_holder_name: "GIA SU B",
+              verification_status: "verified",
+            },
+          ],
+          target_payout_account: {
+            id: "tpa-disp-1",
+            bank_name: "Vietcombank",
+            bank_code: "970436",
+            account_number_last4: "2222",
+            account_number_ref: "0071000002222",
+            account_holder_name: "GIA SU B",
+            verification_status: "verified",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<AdminDisputeDetail caseId="tkt-disp-1" caseKind="ticket" />);
+
+    expect(await screen.findByText("Hoàn trả khoản chuyển khoản chưa áp dụng")).toBeInTheDocument();
+    expect(screen.getAllByText(/480\.000 ₫/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: /Xác nhận đã chuyển hoàn & tải biên lai/i })).toBeInTheDocument();
+  });
 });

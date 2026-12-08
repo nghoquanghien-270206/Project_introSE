@@ -535,7 +535,7 @@ async def reconcile_transfer_event(
                     source_event_type="class_assigned_reserve_closed",
                     source_event_id=ce["id"],
                     recipient_id=reserve["tutor_id"],
-                    recipient_email=f"tutor-{reserve['tutor_id']}@tutorbridge.local",
+                    recipient_email="",
                     template_key="class_assigned_reserve_closed",
                 )
 
@@ -545,7 +545,7 @@ async def reconcile_transfer_event(
             source_event_type="payment_receipt",
             source_event_id=ledger_row["id"],
             recipient_id=ce["tutor_id"],
-            recipient_email=f"tutor-{ce['tutor_id']}@tutorbridge.local",
+            recipient_email="",
             template_key="payment_receipt",
         )
 

@@ -266,6 +266,15 @@ def build_notification_content(
     if key == "arbitration_decided":
         role = str(ctx.get("recipient_role") or "").strip().lower()
         act = str(ctx.get("action") or "").strip().lower()
+        category = str(ctx.get("ticket_category") or "").strip().lower()
+        learner_href = str(ctx.get("learner_href") or "").strip()
+        if role == "learner" and (category in ("insurance", "deposit") or learner_href == "/bookings"):
+            return {
+                "title": "Cập nhật trạng thái lớp học",
+                "body": "Trạng thái lớp học của bạn vừa được quản trị viên cập nhật sau quá trình xử lý yêu cầu liên quan. Vui lòng kiểm tra thông tin mới nhất tại Lịch học.",
+                "action_href": learner_href if learner_href.startswith("/") else "/bookings",
+                "target_area": "learner",
+            }
         if act == "request_clarification":
             return {
                 "title": "Yêu cầu bổ sung thông tin phiếu hỗ trợ",
@@ -392,7 +401,7 @@ async def enqueue_notification(
         except Exception as exc:  # noqa: BLE001 - non-blocking notification channel
             logger.warning("Failed to persist user_notification %s (%s): %s", effective_key, source_event_id, exc)
 
-    # Channel 2: Transactional Email Outbox (resolve confirmed account email; allow .local fallback only when EMAIL_PROVIDER=disabled)
+    # Channel 2: Transactional Email Outbox (resolve confirmed account email; never persist .local placeholders)
     provider = os.getenv("EMAIL_PROVIDER", "disabled").strip().lower()
     raw_email = str(recipient_email or "").strip()
     is_synthetic = raw_email.lower().endswith(".local")
@@ -401,8 +410,6 @@ async def enqueue_notification(
         confirmed = await resolve_confirmed_account_email(request, recipient_id, db_client=db_client)
         if confirmed:
             resolved_email = confirmed
-        elif provider == "disabled" and is_synthetic and "@" in raw_email:
-            resolved_email = raw_email
 
     if not resolved_email:
         return in_app_record
@@ -470,6 +477,27 @@ async def deliver_notification_row(
     attempt_count = int(record.get("attempt_count", 0))
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat()
+    recipient_addr = str(record.get("recipient_email") or "").strip()
+    if not recipient_addr or "@" not in recipient_addr or recipient_addr.lower().endswith(".local"):
+        abandon_payload: dict[str, Any] = {
+            "status": "abandoned",
+            "last_error": "Địa chỉ email không hợp lệ hoặc thuộc miền nội bộ (.local); đã hủy gửi ngoài.",
+            "next_retry_at": None,
+            "updated_at": now_iso,
+        }
+        try:
+            async with privileged_client(request) as client:
+                res = await client.patch(
+                    "/rest/v1/email_notifications",
+                    headers={"Prefer": "return=representation"},
+                    params={"id": f"eq.{record['id']}"},
+                    json=abandon_payload,
+                )
+                if res.is_success and isinstance(res.json(), list) and res.json():
+                    return res.json()[0]
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to abandon synthetic email_notification %s: %s", record.get("id"), exc)
+        return {**record, **abandon_payload}
     template_key = str(record.get("template_key") or "")
     subject = render_subject(template_key, body_context=effective_ctx)
     body_text = render_body(
@@ -584,13 +612,26 @@ async def deliver_notification_row(
 
 async def dispatch_pending_notifications(request: Request | None, limit: int = 50) -> dict[str, int]:
     """Batch retry pending/failed X5 notifications respecting next_retry_at without altering domain state."""
+    provider = os.getenv("EMAIL_PROVIDER", "disabled").strip().lower()
+    if provider == "disabled":
+        return {
+            "checked": 0,
+            "sent": 0,
+            "failed": 0,
+            "abandoned": 0,
+            "skipped_disabled": 0,
+            "skipped_backoff": 0,
+        }
+
     now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
     async with privileged_client(request) as client:
         res = await client.get(
             "/rest/v1/email_notifications",
             params={
                 "status": "in.(pending,failed)",
                 "attempt_count": f"lt.{MAX_ATTEMPTS}",
+                "or": f"(next_retry_at.is.null,next_retry_at.lte.{now_iso})",
                 "order": "created_at.asc",
                 "limit": str(limit),
             },

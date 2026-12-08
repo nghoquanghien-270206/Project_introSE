@@ -39,6 +39,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.user_notifications: list[dict] = []
         self.email_notifications: list[dict] = []
+        self.email_get_calls: int = 0
+        self.last_email_get_params: dict[str, str] = {}
         self.rpc_calls: list[tuple[str, dict]] = []
         self.confirmed_emails: dict[str, str] = {
             str(TUTOR_ID): "tutor@example.com",
@@ -171,6 +173,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                         return httpx.Response(200, json=[row])
                 return httpx.Response(200, json=[])
             if request.method == "GET":
+                self.email_get_calls += 1
+                self.last_email_get_params = dict(request.url.params)
                 return httpx.Response(200, json=[r for r in self.email_notifications if r.get("status") in ("pending", "failed")])
         if path == "/rest/v1/rpc/mark_user_notifications_read":
             body = json.loads(request.content.decode("utf-8"))
@@ -190,22 +194,25 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.confirmed_emails.pop(str(TUTOR_ID), None)
 
         with patch.dict(os.environ, {"EMAIL_PROVIDER": "smtp", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
-            res = await enqueue_notification(
+            await enqueue_notification(
                 fake_req,
                 source_event_type="candidate_selected",
                 source_event_id=str(EVENT_ID),
                 recipient_id=str(TUTOR_ID),
-                recipient_email=f"tutor-{TUTOR_ID}@tutorbridge.local",
+                recipient_email="",
                 template_key="candidate_selected",
             )
-            self.assertIsNotNone(res)
-            self.assertEqual(len(self.user_notifications), 1)
-            self.assertEqual(len(self.email_notifications), 0)
-            notif = self.user_notifications[0]
-            self.assertEqual(notif["target_area"], "tutor")
-            self.assertEqual(notif["action_href"], "/applications")
-            self.assertIn("Quản trị viên", notif["body"])
-            self.assertNotIn("người học chọn", notif["body"].lower())
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            await enqueue_notification(
+                fake_req,
+                source_event_type="payment_receipt",
+                source_event_id=str(NOTIF_ID),
+                recipient_id=str(TUTOR_ID),
+                recipient_email="",
+                template_key="payment_receipt",
+            )
+            self.assertEqual(len(self.email_notifications), 0, "Disabled email mode must never write .local email rows")
 
     async def test_dec02_role_separated_expiry_never_leaks_tutor_fees_to_learner(self):
         fake_req = type("Req", (), {"app": app})()
@@ -300,6 +307,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         )
         with patch.dict(os.environ, {"EMAIL_PROVIDER": "smtp", "SMTP_HOST": "", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
             stats = await dispatch_pending_notifications(fake_req)
+        self.assertEqual(self.email_get_calls, 1)
+        self.assertIn("next_retry_at.is.null", self.last_email_get_params.get("or", ""))
         self.assertEqual(stats["abandoned"], 1)
         self.assertEqual(stats["skipped_backoff"], 1)
         self.assertEqual(self.email_notifications[0]["status"], "abandoned")
@@ -342,6 +351,55 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         res_all = await self.client.post("/api/notifications/read-all", headers=headers)
         self.assertEqual(res_all.status_code, 200)
         self.assertEqual(res_all.json()["unread_count"], 0)
+
+    async def test_enqueue_drops_local_placeholder_even_when_email_disabled(self):
+        fake_req = type("Req", (), {"app": app})()
+        self.confirmed_emails.pop(str(TUTOR_ID), None)
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            res = await enqueue_notification(
+                fake_req,
+                source_event_type="candidate_selected",
+                source_event_id=str(EVENT_ID),
+                recipient_id=str(TUTOR_ID),
+                recipient_email=f"tutor-{TUTOR_ID}@tutorbridge.local",
+                template_key="candidate_selected",
+            )
+            self.assertIsNotNone(res)
+            self.assertEqual(len(self.user_notifications), 1)
+            self.assertEqual(len(self.email_notifications), 0)
+            notif = self.user_notifications[0]
+            self.assertEqual(notif["target_area"], "tutor")
+            self.assertEqual(notif["action_href"], "/applications")
+            self.assertIn("Quản trị viên", notif["body"])
+            self.assertNotIn("người học chọn", notif["body"].lower())
+
+    async def test_deliver_notification_row_abandons_local_address_and_dispatch_early_returns_when_disabled(self):
+        fake_req = type("Req", (), {"app": app})()
+        legacy_row = {
+            "id": "em-local-1",
+            "source_event_type": "payment_receipt",
+            "source_event_id": str(EVENT_ID),
+            "recipient_id": str(TUTOR_ID),
+            "recipient_email": f"tutor-{TUTOR_ID}@tutorbridge.local",
+            "template_key": "payment_receipt",
+            "status": "pending",
+            "attempt_count": 0,
+        }
+        self.email_notifications.append(legacy_row)
+
+        with patch.dict(
+            os.environ,
+            {"EMAIL_PROVIDER": "resend", "RESEND_API_KEY": "", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"},
+        ):
+            updated = await deliver_notification_row(fake_req, legacy_row)
+            self.assertEqual(updated["status"], "abandoned")
+            self.assertEqual(self.email_notifications[0]["status"], "abandoned")
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            stats_disabled = await dispatch_pending_notifications(fake_req)
+            self.assertEqual(stats_disabled["checked"], 0)
+            self.assertEqual(self.email_get_calls, 0)
 
     def test_vietnamese_payment_exception_reason_labels(self):
         for code in ("underpaid", "overpaid", "wrong_reference", "late", "duplicate", "unknown"):

@@ -261,6 +261,12 @@ class Pa5BookingsSupportDisputesRegressionTest(unittest.IsolatedAsyncioTestCase)
                 200,
                 json={"id": str(self.caller_id), "email": "u@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"},
             )
+        if path.startswith("/auth/v1/admin/users/"):
+            uid = path.rsplit("/", 1)[-1]
+            return httpx.Response(
+                200,
+                json={"id": uid, "email": f"{uid[:8]}@example.com", "email_confirmed_at": "2026-11-20T00:00:00Z"},
+            )
         if path == "/rest/v1/profiles":
             return httpx.Response(
                 200,

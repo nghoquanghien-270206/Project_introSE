@@ -148,7 +148,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
       <Card className="space-y-3">
         <h2 className="text-lg font-bold text-[var(--ink)]">Nội dung yêu cầu</h2>
         <p className="text-[15px] whitespace-pre-wrap text-[var(--ink)]">{ticket.description}</p>
-        {claim ? (
+        {!hideTutorFinancialTerms && claim ? (
           <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 text-[14px] space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-bold text-[var(--ink)]">

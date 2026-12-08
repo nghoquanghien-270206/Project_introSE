@@ -129,12 +129,17 @@ async def get_support_ticket_detail(
     )
     supplements = supplements_raw if isinstance(supplements_raw, list) else []
 
-    claims = await user_rest_get(
-        request,
-        context.access_token,
-        "insurance_claims",
-        {"ticket_id": f"eq.{ticket_id}", "limit": "1"},
+    is_tutor_or_admin = context.user.is_admin or (
+        context.user.is_tutor and context.user.active_role == "tutor"
     )
+    claims: list[dict[str, Any]] = []
+    if is_tutor_or_admin:
+        claims = await user_rest_get(
+            request,
+            context.access_token,
+            "insurance_claims",
+            {"ticket_id": f"eq.{ticket_id}", "limit": "1"},
+        )
     decisions = await user_rest_get(
         request,
         context.access_token,
@@ -153,7 +158,7 @@ async def get_support_ticket_detail(
     )
 
     payout = None
-    if decisions and (context.user.is_admin or (context.user.is_tutor and context.user.active_role == "tutor")):
+    if decisions and is_tutor_or_admin:
         dec_ids = [d["id"] for d in decisions]
         payouts = await user_rest_get(
             request,
