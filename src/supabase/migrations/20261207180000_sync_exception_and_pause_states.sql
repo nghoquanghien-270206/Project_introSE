@@ -2,13 +2,14 @@
 -- Migration #19: Sync Payment Exception Obligations, Arbitration Cancellation &
 -- Paused Recruitment States
 -- ============================================================================
--- 1. resolve_payment_exception: transition un-reinstated 'exception' obligations
---    to 'cancelled', cancel un-assigned 'disputed' engagements + selected app,
---    support optional p_learner_reopen_consent, and pause otherwise.
+-- 1. Update public.resolve_payment_exception (drop old 8-arg signature first!)
+-- 1b. Update public.reopen_engagement_recruitment so consent-based reopening
+--     always records 'recruitment_reopened' even when request is already 'available'.
 -- 2. complete_manual_disbursement: clear any remaining 'exception' obligation
 --    on completed payment_exception payouts.
--- 3. record_arbitration_decision: cancel 'exception' obligations on engagement
---    cancellation and overwrite stale 'selection_expired' pause reason with
+-- 3. record_arbitration_decision: support optional p_ledger_id (or select newest
+--    non-completed exception ledger), cancel 'exception' obligations on engagement
+--    cancellation, and overwrite stale 'selection_expired' pause reason with
 --    'class_cancelled'.
 -- 4. close_tuition_request: clear recruitment_paused_at and reason when Learner
 --    explicitly closes a tuition request.
@@ -324,7 +325,122 @@ $$;
 revoke all on function public.complete_manual_disbursement(text, uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.complete_manual_disbursement(text, uuid, uuid, text, text) to authenticated, service_role;
 
--- 3. Update public.record_arbitration_decision to cancel 'exception' obligations and refresh pause reason
+-- 2b. Update public.reopen_engagement_recruitment so every consent-based reopen
+--     records 'recruitment_reopened' even if tuition_requests is already 'available' & unpaused.
+create or replace function public.reopen_engagement_recruitment(
+  p_engagement_id uuid,
+  p_operation_id uuid,
+  p_learner_consent boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_caller uuid := auth.uid();
+  v_is_admin boolean := false;
+  v_ce public.class_engagements;
+  v_req public.tuition_requests;
+  v_restored uuid[] := '{}';
+  v_event_floor timestamptz;
+begin
+  if v_caller is null then
+    raise exception 'Authentication required';
+  end if;
+  if not coalesce(p_learner_consent, false) then
+    raise exception 'Explicit Learner consent required to reopen recruitment';
+  end if;
+
+  select exists (select 1 from public.profiles p where p.id = v_caller and p.is_admin = true) into v_is_admin;
+  select * into v_ce from public.class_engagements where id = p_engagement_id for update;
+  if not found then
+    raise exception 'Engagement not found';
+  end if;
+
+  if not v_is_admin and (
+    v_ce.learner_id <> v_caller
+    or not exists (select 1 from public.profiles p where p.id = v_caller and p.active_role = 'learner')
+  ) then
+    raise exception 'Learner owner in Learner Mode or Admin required';
+  end if;
+
+  if v_ce.status <> 'cancelled' then
+    raise exception 'Engagement must be cancelled before reopening recruitment';
+  end if;
+
+  select * into v_req from public.tuition_requests where id = v_ce.tuition_request_id for update;
+
+  if v_req.status in ('assigned', 'cancelled') then
+    perform set_config('app.tb_allow_assignment_reopen', '1', true);
+
+    update public.class_applications
+    set status = 'closed_unselected'
+    where id = v_ce.selected_application_id
+      and status in ('selected', 'trial_scheduled', 'assigned');
+
+    with restored as (
+      update public.class_applications
+      set status = 'pending', closed_by_assignment_id = null
+      where request_id = v_req.id
+        and closed_by_assignment_id = v_ce.selected_application_id
+        and status = 'closed_unselected'
+      returning id
+    )
+    select coalesce(array_agg(id), '{}') into v_restored from restored;
+
+    perform set_config('app.tb_allow_assignment_reopen', '0', true);
+
+    update public.tuition_requests
+    set
+      status = 'available',
+      recruitment_paused_at = null,
+      recruitment_pause_reason = '',
+      closed_at = null,
+      updated_at = now()
+    where id = v_req.id;
+
+    insert into public.tuition_request_events (request_id, event_type)
+    values (v_req.id, 'recruitment_reopened');
+  else
+    perform public.reopen_tuition_recruitment(v_req.id);
+
+    select greatest(
+      coalesce(v_ce.updated_at, '-infinity'::timestamptz),
+      coalesce(
+        (select max(ped.created_at) from public.payment_exception_dispositions ped where ped.engagement_id = v_ce.id),
+        '-infinity'::timestamptz
+      )
+    ) into v_event_floor;
+
+    if not exists (
+      select 1
+      from public.tuition_request_events tre
+      where tre.request_id = v_req.id
+        and tre.event_type = 'recruitment_reopened'
+        and tre.created_at >= v_event_floor
+    ) then
+      insert into public.tuition_request_events (request_id, event_type)
+      values (v_req.id, 'recruitment_reopened');
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'engagement_id', v_ce.id,
+    'request_id', v_req.id,
+    'restored_application_ids', v_restored,
+    'status', 'available'
+  );
+end;
+$$;
+
+revoke all on function public.reopen_engagement_recruitment(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function public.reopen_engagement_recruitment(uuid, uuid, boolean) to authenticated, service_role;
+
+-- 3. Update public.record_arbitration_decision (drop old 11-arg signature first!)
+drop function if exists public.record_arbitration_decision(
+  uuid, uuid, text, text, date, smallint, bigint, boolean, boolean, text, text
+);
+
 create or replace function public.record_arbitration_decision(
   p_ticket_id uuid,
   p_operation_id uuid,
@@ -336,7 +452,8 @@ create or replace function public.record_arbitration_decision(
   p_learner_reopen_consent boolean default false,
   p_learner_reinstatement_consent boolean default false,
   p_internal_note text default null,
-  p_admin_contact_record text default null
+  p_admin_contact_record text default null,
+  p_ledger_id uuid default null
 ) returns jsonb
 language plpgsql
 security definer
@@ -649,16 +766,40 @@ begin
         and status <> 'cancelled';
     end if;
   elsif p_action = 'approve_unapplied_payment_refund' then
-    select pl.* into v_exc_ledger
-    from public.payment_ledger pl
-    join public.payment_obligations po on po.id = pl.obligation_id
-    where po.engagement_id = v_ce.id
-      and pl.status = 'exception'
-    order by pl.created_at desc
-    limit 1
-    for update of pl;
-    if not found then
-      raise exception 'Không tìm thấy giao dịch chuyển khoản ngoại lệ cần hoàn cho kết nối lớp này.';
+    if p_ledger_id is not null then
+      select pl.* into v_exc_ledger
+      from public.payment_ledger pl
+      join public.payment_obligations po on po.id = pl.obligation_id
+      where pl.id = p_ledger_id
+        and po.engagement_id = v_ce.id
+        and pl.status = 'exception'
+      for update of pl;
+      if not found then
+        raise exception 'Không tìm thấy giao dịch chuyển khoản ngoại lệ được chọn thuộc kết nối lớp này.';
+      end if;
+    else
+      select pl.* into v_exc_ledger
+      from public.payment_ledger pl
+      join public.payment_obligations po on po.id = pl.obligation_id
+      left join public.payment_exception_dispositions ped on ped.ledger_id = pl.id
+      where po.engagement_id = v_ce.id
+        and pl.status = 'exception'
+        and coalesce(ped.status, '') <> 'completed'
+      order by (ped.id is null) desc, pl.created_at desc
+      limit 1
+      for update of pl;
+      if not found then
+        if exists (
+          select 1
+          from public.payment_ledger pl
+          join public.payment_obligations po on po.id = pl.obligation_id
+          where po.engagement_id = v_ce.id
+            and pl.status = 'exception'
+        ) then
+          raise exception 'Tất cả khoản chuyển khoản ngoại lệ của kết nối lớp này đã được hoàn tất chuyển hoàn.';
+        end if;
+        raise exception 'Không tìm thấy giao dịch chuyển khoản ngoại lệ cần hoàn cho kết nối lớp này.';
+      end if;
     end if;
 
     v_refund := coalesce(p_approved_refund_vnd, v_exc_ledger.amount_received_vnd);
@@ -810,8 +951,8 @@ begin
 end;
 $$;
 
-revoke all on function public.record_arbitration_decision(uuid, uuid, text, text, date, smallint, bigint, boolean, boolean, text, text) from public, anon, authenticated;
-grant execute on function public.record_arbitration_decision(uuid, uuid, text, text, date, smallint, bigint, boolean, boolean, text, text) to authenticated, service_role;
+revoke all on function public.record_arbitration_decision(uuid, uuid, text, text, date, smallint, bigint, boolean, boolean, text, text, uuid) from public, anon, authenticated;
+grant execute on function public.record_arbitration_decision(uuid, uuid, text, text, date, smallint, bigint, boolean, boolean, text, text, uuid) to authenticated, service_role;
 
 -- 4. Update public.close_tuition_request to clear pause state on explicit Learner closure
 create or replace function public.close_tuition_request(
