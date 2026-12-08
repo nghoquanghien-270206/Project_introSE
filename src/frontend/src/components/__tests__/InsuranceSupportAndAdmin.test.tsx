@@ -1056,6 +1056,51 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(screen.queryByText(/600\.000/)).toBeNull();
   });
 
+  test("TicketDetailView withholds Tutor payout card from Learner even if included in payment ticket payload", async () => {
+    authState.isAdmin = false;
+    authState.mode = "learner";
+    authState.isTutor = false;
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ticket: {
+            id: "tkt-lrn-payout-guard",
+            engagement_id: "eng-lrn-pay",
+            category: "payment",
+            description: "Kiểm tra tiến độ lớp học.",
+            status: "resolved",
+            created_at: "2026-12-07T15:00:00Z",
+          },
+          evidence: [],
+          supplements: [],
+          decisions: [
+            {
+              id: "dec-pay-1",
+              outcome: "approve_unapplied_payment_refund",
+              reason: "Đã xử lý hồ sơ thanh toán.",
+              decided_at: "2026-12-07T17:30:00Z",
+            },
+          ],
+          payout: {
+            id: "pay-secret-1",
+            status: "completed",
+            amount_vnd: 480000,
+            transfer_reference: "FT-SECRET-99",
+          },
+          can_supplement: false,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TicketDetailView ticketId="tkt-lrn-payout-guard" />);
+
+    expect(await screen.findByRole("heading", { name: "Kết quả thẩm định" })).toBeInTheDocument();
+    expect(screen.queryByText(/Chi hoàn thẩm định/i)).toBeNull();
+    expect(screen.queryByText(/FT-SECRET-99/)).toBeNull();
+  });
+
   test("AdminDisputeDetail ticket view renders manual disbursement card when payment_exception_dispositions exists", async () => {
     authState.isAdmin = true;
     authState.mode = "tutor";
@@ -1120,5 +1165,95 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(await screen.findByText("Hoàn trả khoản chuyển khoản chưa áp dụng")).toBeInTheDocument();
     expect(screen.getAllByText(/480\.000 ₫/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("button", { name: /Xác nhận đã chuyển hoàn & tải biên lai/i })).toBeInTheDocument();
+  });
+
+  test("AdminDisputeDetail ticket payment exception selector targets un-disposed exception ledger and submits ledger_id", async () => {
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    const decisionBodies: Array<Record<string, any>> = [];
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/api/admin/disputes/tkt-exc-multi") && (!init?.method || init.method === "GET")) {
+        return new Response(
+          JSON.stringify({
+            item_kind: "ticket",
+            ticket: {
+              id: "tkt-exc-multi",
+              engagement_id: "eng-exc-multi",
+              category: "payment",
+              description: "Chuyển thừa / trùng hai lần cần hoàn đúng bút toán.",
+              status: "open",
+              created_at: "2026-12-07T10:00:00Z",
+            },
+            engagement: {
+              id: "eng-exc-multi",
+              tutor_id: "tutor-exc-1",
+              status: "cancelled",
+              monthly_tuition_vnd: 1600000,
+              fee_due_vnd: 480000,
+            },
+            ledger: [
+              {
+                id: "led-done-1",
+                status: "exception",
+                amount_received_vnd: 480000,
+                exception_reason: "duplicate",
+                provider_transaction_id: "FT-DONE-1",
+              },
+              {
+                id: "led-open-2",
+                status: "exception",
+                amount_received_vnd: 320000,
+                exception_reason: "underpaid",
+                provider_transaction_id: "FT-OPEN-2",
+              },
+            ],
+            payment_exception_dispositions: [
+              {
+                id: "disp-done-1",
+                ledger_id: "led-done-1",
+                disposition: "refund_unapplied_transfer",
+                status: "completed",
+                approved_refund_vnd: 480000,
+              },
+            ],
+            verified_payout_accounts: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/admin/disputes/tkt-exc-multi/decisions") && init?.method === "POST") {
+        decisionBodies.push(JSON.parse(String(init.body || "{}")));
+        return new Response(JSON.stringify({ decision_id: "dec-multi-1", ticket_status: "resolved" }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const { container } = render(<AdminDisputeDetail caseId="tkt-exc-multi" caseKind="ticket" />);
+    const ledgerSelect = await waitFor(() => {
+      const el = container.querySelector("#exception-ledger-select") as HTMLSelectElement | null;
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(ledgerSelect.value).toBe("led-open-2");
+    expect((container.querySelector("#approved-refund-vnd") as HTMLInputElement).value).toBe("320000");
+    expect(ledgerSelect.options[0].disabled).toBe(true);
+    expect(ledgerSelect.options[1].disabled).toBe(false);
+
+    fireEvent.change(container.querySelector("#participant-reason") as HTMLTextAreaElement, {
+      target: { value: "Hoàn trả khoản chuyển khoản thiếu đang treo trên sổ cái." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Ban hành quyết định thẩm định/i }));
+
+    await waitFor(() => {
+      expect(decisionBodies).toHaveLength(1);
+      expect(decisionBodies[0].action).toBe("approve_unapplied_payment_refund");
+      expect(decisionBodies[0].ledger_id).toBe("led-open-2");
+      expect(decisionBodies[0].approved_refund_vnd).toBe(320000);
+    });
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
@@ -68,7 +68,13 @@ export function TransactionListView() {
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<TransactionListResponse | null>(null);
 
+  const abortRef = useRef<AbortController | null>(null);
+
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setState("loading");
     setErrorMessage("");
     try {
@@ -79,10 +85,16 @@ export function TransactionListView() {
       });
       if (statusFilter) params.set("status", statusFilter);
       if (appliedSearch) params.set("search", appliedSearch);
-      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`);
+      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       setData(res);
       setState("ready");
     } catch (err) {
+      if (controller.signal.aborted || (err instanceof ApiClientError && err.code === "aborted")) {
+        return;
+      }
       if (err instanceof ApiClientError && err.kind === "forbidden") {
         setState("forbidden");
         setErrorMessage(err.message);
@@ -95,6 +107,9 @@ export function TransactionListView() {
 
   useEffect(() => {
     void load();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   if (state === "forbidden") {

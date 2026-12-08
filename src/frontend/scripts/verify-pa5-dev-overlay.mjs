@@ -298,7 +298,7 @@ const supabaseServer = http.createServer(async (req, res) => {
   if (reqPath === "/rest/v1/tutor_profiles") {
     const tp = USERS["stub-tutor-token"].tutor_profile;
     const u = resolveUser(req);
-    const accFilter = url.searchParams.get("account_id");
+    const accFilter = urlObj.searchParams.get("account_id");
     if (accFilter) {
       if (accFilter.startsWith("eq.") && accFilter.slice(3) !== tp.account_id) {
         return sendJson(res, 200, []);

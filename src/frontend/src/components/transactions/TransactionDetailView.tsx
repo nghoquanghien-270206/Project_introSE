@@ -319,55 +319,69 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
       </Card>
 
       {/* Separate Fee & Deposit Obligation Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--ink)]">Phí môi giới nhận lớp</h2>
-          <p className="text-[14px] text-[var(--muted)]">
-            Học phí 4 tuần: <strong>{formatVnd(ce.monthly_tuition_vnd)}</strong> · Mức phí ({Math.round(Number(ce.commission_rate) * 100)}%):{" "}
-            <strong>{formatVnd(ce.fee_due_vnd)}</strong>
-          </p>
-          {obligations.filter((o) => o.kind !== "postpaid_deposit").length === 0 ? (
-            <p className="text-[14px] text-[var(--muted)]">Chưa tạo nghĩa vụ phí. Hãy chọn phương án phí nhận lớp.</p>
-          ) : (
-            obligations
-              .filter((o) => o.kind !== "postpaid_deposit")
-              .map((ob) => {
-                const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
-                return (
-                  <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[14px] font-bold">{ob.kind === "prepaid_fee" ? "Phí trả trước" : "Phí trả sau 35% (không trừ cọc)"}</p>
-                      <p className="text-[14px] text-[var(--muted)]">
-                        {formatVnd(ob.amount_due_vnd)} · Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}
-                      </p>
-                    </div>
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                  </div>
-                );
-              })
-          )}
-        </Card>
+      {(() => {
+        const isPrepaid = ce.payment_plan === "prepaid";
+        const showRightObligationCard =
+          !isPrepaid ||
+          payouts.length > 0 ||
+          payment_exception_dispositions.length > 0 ||
+          deposit_refunds.length > 0;
+        const showLedgerAccordion = !isPrepaid || ledger.some((row) => row.status === "exception");
+        return (
+          <>
+            <div className={showRightObligationCard ? "grid grid-cols-1 lg:grid-cols-2 gap-4" : "grid grid-cols-1 gap-4"}>
+              <Card className="space-y-3">
+                <h2 className="text-lg font-bold text-[var(--ink)]">Phí môi giới nhận lớp</h2>
+                <p className="text-[14px] text-[var(--muted)]">
+                  Học phí 4 tuần: <strong>{formatVnd(ce.monthly_tuition_vnd)}</strong> · Mức phí (
+                  {Math.round(Number(ce.commission_rate) * 100)}%):{" "}
+                  <strong>{formatVnd(ce.fee_due_vnd)}</strong>
+                </p>
+                {obligations.filter((o) => o.kind !== "postpaid_deposit").length === 0 ? (
+                  <p className="text-[14px] text-[var(--muted)]">Chưa tạo nghĩa vụ phí. Hãy chọn phương án phí nhận lớp.</p>
+                ) : (
+                  obligations
+                    .filter((o) => o.kind !== "postpaid_deposit")
+                    .map((ob) => {
+                      const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
+                      return (
+                        <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-[14px] font-bold">
+                              {ob.kind === "prepaid_fee" ? "Phí trả trước" : "Phí trả sau 35% (không trừ cọc)"}
+                            </p>
+                            <p className="text-[14px] text-[var(--muted)]">
+                              {formatVnd(ob.amount_due_vnd)} · Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}
+                            </p>
+                          </div>
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                        </div>
+                      );
+                    })
+                )}
+              </Card>
 
-        <Card className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--ink)]">Khoản cọc tách biệt & Hoàn tiền</h2>
-          {ce.payment_plan === "prepaid" ? (
-            <p className="text-[14px] text-[var(--muted)]">Phương án Trả trước không áp dụng khoản cọc 100.000 ₫.</p>
-          ) : (
-            obligations
-              .filter((o) => o.kind === "postpaid_deposit")
-              .map((ob) => {
-                const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
-                return (
-                  <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[14px] font-bold">Tiền cọc giữ chỗ 100.000 ₫ (tách biệt với phí 35%)</p>
-                      <p className="text-[14px] text-[var(--muted)]">Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}</p>
-                    </div>
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                  </div>
-                );
-              })
-          )}
+              {showRightObligationCard ? (
+                <Card className="space-y-3">
+                  <h2 className="text-lg font-bold text-[var(--ink)]">
+                    {isPrepaid ? "Hoàn tiền bảo hiểm & Xử lý ngoại lệ" : "Khoản cọc tách biệt & Hoàn tiền"}
+                  </h2>
+                  {isPrepaid
+                    ? null
+                    : obligations
+                        .filter((o) => o.kind === "postpaid_deposit")
+                        .map((ob) => {
+                          const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
+                          return (
+                            <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
+                              <div>
+                                <p className="text-[14px] font-bold">Tiền cọc giữ chỗ 100.000 ₫ (tách biệt với phí 35%)</p>
+                                <p className="text-[14px] text-[var(--muted)]">Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}</p>
+                              </div>
+                              <Badge variant={badge.variant}>{badge.label}</Badge>
+                            </div>
+                          );
+                        })}
 
           {deposit_refunds.map((dr) => {
             const st = getStatusUi(DEPOSIT_STATUS_UI, dr.status);
@@ -427,35 +441,41 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
               </div>
             );
           })}
-        </Card>
-      </div>
+                </Card>
+              ) : null}
+            </div>
 
-      {/* Ledger & Tickets Accordion */}
-      <Accordion title="Lịch sử đối soát ngân hàng" subtitle={`${ledger.length} bút toán`}>
-        {ledger.length === 0 ? (
-          <p className="text-[14px] text-[var(--muted)]">Chưa có giao dịch chuyển khoản nào được ghi nhận.</p>
-        ) : (
-          <div className="space-y-3">
-            {ledger.map((row) => {
-              const badge = getStatusUi(LEDGER_STATUS_UI, row.exception_reason === "late" ? "late" : row.status);
-              return (
-                <div key={row.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <p className="text-[14px] font-bold">
-                      Số tiền nhận: {formatVnd(row.amount_received_vnd)} · Mã tham chiếu ngân hàng: {row.provider_transaction_id}
-                    </p>
-                    <p className="text-[14px] text-[var(--muted)]">
-                      Ngân hàng ghi nhận lúc: <strong>{formatVnDateTimeIct(row.bank_completed_at)}</strong> · Hệ thống đối soát lúc:{" "}
-                      <strong>{formatVnDateTimeIct(row.reconciled_at)}</strong>
-                    </p>
+            {/* Ledger & Tickets Accordion */}
+            {showLedgerAccordion ? (
+              <Accordion title="Lịch sử đối soát ngân hàng" subtitle={`${ledger.length} bút toán`}>
+                {ledger.length === 0 ? (
+                  <p className="text-[14px] text-[var(--muted)]">Chưa có giao dịch chuyển khoản nào được ghi nhận.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {ledger.map((row) => {
+                      const badge = getStatusUi(LEDGER_STATUS_UI, row.exception_reason === "late" ? "late" : row.status);
+                      return (
+                        <div key={row.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="space-y-1">
+                            <p className="text-[14px] font-bold">
+                              Số tiền nhận: {formatVnd(row.amount_received_vnd)} · Mã tham chiếu ngân hàng: {row.provider_transaction_id}
+                            </p>
+                            <p className="text-[14px] text-[var(--muted)]">
+                              Ngân hàng ghi nhận lúc: <strong>{formatVnDateTimeIct(row.bank_completed_at)}</strong> · Hệ thống đối soát lúc:{" "}
+                              <strong>{formatVnDateTimeIct(row.reconciled_at)}</strong>
+                            </p>
+                          </div>
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <Badge variant={badge.variant}>{badge.label}</Badge>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Accordion>
+                )}
+              </Accordion>
+            ) : null}
+          </>
+        );
+      })()}
 
       {tickets.length > 0 ? (
         <Card className="space-y-3">

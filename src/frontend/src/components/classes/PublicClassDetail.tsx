@@ -44,6 +44,8 @@ interface PublicClassDetailProps {
   classId: string;
 }
 
+const DEFAULT_APPLY_NOTE = "Hân hạnh được kết nối học tập với bạn!";
+
 export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const { user, profile, mode, isTutor, isLoading: authLoading, switchMode } = useAuth();
   const signedIn = Boolean(user || profile);
@@ -59,8 +61,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
-  const [proposedRateInput, setProposedRateInput] = useState("");
-  const [noteInput, setNoteInput] = useState("");
+  const [noteInput, setNoteInput] = useState(DEFAULT_APPLY_NOTE);
   const [applyError, setApplyError] = useState("");
   const [applying, setApplying] = useState(false);
   const [submittedApp, setSubmittedApp] = useState<ClassApplicationSummary | null>(null);
@@ -148,6 +149,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       setAuthDialogOpen(true);
       return;
     }
+    setNoteInput((prev) => (prev.trim() ? prev : DEFAULT_APPLY_NOTE));
     setApplyOpen(true);
   };
 
@@ -170,21 +172,11 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
     if (!detail) return;
     setApplyError("");
 
-    let parsedRate: number | null = null;
-    if (proposedRateInput.trim()) {
-      const numeric = Number(proposedRateInput);
-      if (!Number.isFinite(numeric) || numeric <= 0) {
-        setApplyError("Học phí đề xuất phải là số dương lớn hơn 0.");
-        return;
-      }
-      parsedRate = numeric;
-    }
-
     setApplying(true);
     try {
       const created = await applyToClass(detail.id, {
         note: noteInput.trim(),
-        proposed_rate: parsedRate,
+        proposed_rate: null,
         proposed_rate_unit: detail.price_unit,
       });
       setSubmittedApp(created);
@@ -253,7 +245,6 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const statusMeta = TUITION_STATUS_META[detail.status];
   const allSubjects = [detail.subject, ...detail.additional_subjects].join(", ");
   const shortCode = `REQ-${detail.id.slice(0, 6).toUpperCase()}`;
-  const rateUnitLabel = detail.price_unit === "session" ? "₫/buổi" : "₫/giờ";
   const returnPath = `/classes/${detail.id}`;
   const signInNextHref = authDestination("/sign-in", returnPath);
 
@@ -614,27 +605,6 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             Mức học phí yêu cầu của lớp:{" "}
             <strong>{formatTuitionRate(detail.budget, detail.price_unit)}</strong>
             {detail.session_minutes ? ` · ${formatDurationMinutes(detail.session_minutes)}` : ""}
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="apply-proposed-rate" className="block text-sm font-bold text-ink">
-              Học phí đề xuất ({rateUnitLabel}) — tùy chọn
-            </label>
-            <input
-              id="apply-proposed-rate"
-              type="number"
-              min={1000}
-              step={1000}
-              placeholder={`Để trống nếu đồng ý mức ${formatTuitionRate(detail.budget, detail.price_unit)}`}
-              value={proposedRateInput}
-              onChange={(e) => setProposedRateInput(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
-            />
-            <p className="text-sm text-muted">
-              Đơn vị đề xuất được khóa theo đơn vị của lớp (
-              <strong>{detail.price_unit === "session" ? "theo buổi" : "theo giờ (lớp cũ)"}</strong>
-              ), không quy đổi ngầm.
-            </p>
           </div>
 
           <div className="space-y-1">

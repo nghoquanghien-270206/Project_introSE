@@ -88,6 +88,7 @@ import { FeePlanSelector } from "@/components/transactions/FeePlanSelector";
 import { TransactionDetailView } from "@/components/transactions/TransactionDetailView";
 import { TransactionListView } from "@/components/transactions/TransactionListView";
 import { VietQrPaymentView } from "@/components/transactions/VietQrPaymentView";
+import { ScheduleReportForm } from "@/components/bookings/ScheduleReportForm";
 
 describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & VietQrPaymentView lifecycle", () => {
   const originalFetch = globalThis.fetch;
@@ -728,5 +729,274 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(alertBox).toHaveTextContent(/Lượt nhận lớp đã hủy và được duyệt hoàn trả tiền đặt cọc/i);
     expect(alertBox).toHaveTextContent(/Phụ huynh hủy lớp, duyệt hoàn trả cọc 100\.000 ₫/i);
     expect(screen.queryByText(/quá thời hạn 24 giờ mở thanh toán/i)).toBeNull();
+  });
+
+  test("TransactionDetailView hides deposit card and ledger accordion for prepaid without exceptions, and reveals them when exception exists", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: {
+            id: "eng-prepaid-clean",
+            status: "contact_unlocked",
+            payment_plan: "prepaid",
+            commission_rate: 0.3,
+            monthly_tuition_vnd: 2000000,
+            fee_due_vnd: 600000,
+            selected_at: "2026-12-01T08:00:00Z",
+            contact_released_at: "2026-12-01T08:10:00Z",
+          },
+          tuition_request: {
+            id: "req-prepaid-1",
+            title: "Toán 10 · Trả trước",
+            subject: "Toán",
+            grade: "grade_10",
+          },
+          obligations: [
+            {
+              id: "ob-pre",
+              kind: "prepaid_fee",
+              amount_due_vnd: 600000,
+              open_due_at: "2026-12-02T08:00:00Z",
+              status: "paid",
+            },
+          ],
+          sessions: [],
+          ledger: [
+            {
+              id: "led-pre",
+              obligation_id: "ob-pre",
+              status: "matched",
+              amount_received_vnd: 600000,
+              provider_transaction_id: "FT-PRE-1",
+              bank_completed_at: "2026-12-01T08:09:00Z",
+              reconciled_at: "2026-12-01T08:10:00Z",
+            },
+          ],
+          deposit_refunds: [],
+          payouts: [],
+          payment_exception_dispositions: [],
+          insurance_claim: null,
+          decisions: [],
+          schedule_report: null,
+          tickets: [],
+          released_contact: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const { unmount } = render(<TransactionDetailView engagementId="eng-prepaid-clean" />);
+    await screen.findByRole("heading", { name: "Phí môi giới nhận lớp" });
+    expect(screen.queryByRole("heading", { name: /Khoản cọc tách biệt/i })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Hoàn tiền bảo hiểm/i })).toBeNull();
+    expect(screen.queryByText(/Phương án Trả trước không áp dụng khoản cọc/i)).toBeNull();
+    expect(screen.queryByText(/Lịch sử đối soát ngân hàng/i)).toBeNull();
+    unmount();
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: {
+            id: "eng-prepaid-exc",
+            status: "selected_pending_payment",
+            payment_plan: "prepaid",
+            commission_rate: 0.3,
+            monthly_tuition_vnd: 2000000,
+            fee_due_vnd: 600000,
+            selected_at: "2026-12-01T08:00:00Z",
+            contact_released_at: null,
+          },
+          tuition_request: {
+            id: "req-prepaid-2",
+            title: "Toán 10 · Ngoại lệ",
+            subject: "Toán",
+            grade: "grade_10",
+          },
+          obligations: [
+            {
+              id: "ob-pre-2",
+              kind: "prepaid_fee",
+              amount_due_vnd: 600000,
+              open_due_at: "2026-12-02T08:00:00Z",
+              status: "pending",
+            },
+          ],
+          sessions: [],
+          ledger: [
+            {
+              id: "led-exc-1",
+              obligation_id: "ob-pre-2",
+              status: "exception",
+              amount_received_vnd: 500000,
+              provider_transaction_id: "FT-EXC-1",
+              bank_completed_at: "2026-12-01T08:09:00Z",
+              reconciled_at: "2026-12-01T08:10:00Z",
+            },
+          ],
+          deposit_refunds: [],
+          payouts: [],
+          payment_exception_dispositions: [
+            {
+              id: "ed-pre-1",
+              disposition: "refund_unapplied_transfer",
+              participant_reason: "Đã duyệt hoàn khoản chuyển thiếu.",
+            },
+          ],
+          insurance_claim: null,
+          decisions: [],
+          schedule_report: null,
+          tickets: [],
+          released_contact: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TransactionDetailView engagementId="eng-prepaid-exc" />);
+    expect(await screen.findByRole("heading", { name: "Hoàn tiền bảo hiểm & Xử lý ngoại lệ" })).toBeInTheDocument();
+    expect(screen.getByText(/Lịch sử đối soát ngân hàng/i)).toBeInTheDocument();
+  });
+
+  test("VietQrPaymentView shows centered prepaid success view without QR or sandbox once prepaid_fee matches", async () => {
+    const user = userEvent.setup();
+    const dueAtIso = new Date(Date.now() + 600_000).toISOString();
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/api/transactions/eng-pre-1")) {
+        return new Response(
+          JSON.stringify({
+            engagement: { id: "eng-pre-1", payment_plan: "prepaid", status: "selected_pending_payment" },
+            obligations: [{ id: "ob-pre-1", kind: "prepaid_fee", amount_due_vnd: 600000, status: "open" }],
+            ledger: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/payments/eng-pre-1/sessions") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            session: {
+              id: "sess-pre-1",
+              reference: "TB-PRE-1",
+              amount_vnd: 600000,
+              qr_created_at: new Date().toISOString(),
+              payment_due_at: dueAtIso,
+              status: "open",
+            },
+            qr: {
+              bank_bin: "970422",
+              bank_name: "MB Bank",
+              account_no: "0312345678",
+              account_name: "TUTORBRIDGE",
+              amount_vnd: 600000,
+              reference: "TB-PRE-1",
+              qr_image_url: "data:image/png;base64,iVBORw0KGgo=",
+              qr_payload: "VIETQR|PREPAID",
+            },
+            sandbox_enabled: true,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.includes("/sandbox-simulate")) {
+        return new Response(
+          JSON.stringify({ matched: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (u.endsWith("/api/payments/sessions/sess-pre-1/status")) {
+        return new Response(
+          JSON.stringify({
+            session: { id: "sess-pre-1", status: "paid", payment_due_at: dueAtIso },
+            ledger: { status: "matched", amount_received_vnd: 600000 },
+            bank_completed_at: "2026-12-08T10:01:00Z",
+            payment_reconciled_at: "2026-12-08T10:01:02Z",
+            sandbox_enabled: true,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+
+    render(<VietQrPaymentView engagementId="eng-pre-1" />);
+    expect(await screen.findByText(/Mã chuyển khoản VietQR/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Mô phỏng thanh toán đúng hạn \(Sandbox\)/i }));
+
+    expect(await screen.findByRole("heading", { name: "Đóng phí nhận lớp thành công" })).toBeInTheDocument();
+    expect(screen.getByText(/600\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem thông tin người học" })).toBeInTheDocument();
+    expect(screen.queryByText(/Mã chuyển khoản VietQR/i)).toBeNull();
+    expect(screen.queryByText(/Chế độ thử nghiệm \(Sandbox\)/i)).toBeNull();
+  });
+
+  test("ScheduleReportForm enforces distinct weekdays when available_weekdays >= sessions_per_week and allows same-day slots otherwise", async () => {
+    const user = userEvent.setup();
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: { id: "eng-sched-1" },
+          class_title: "Toán 11 · Lịch linh hoạt",
+          schedule_type: "flexible",
+          payment_plan: "prepaid",
+          applicable_case: "prepaid_flexible",
+          sessions_per_week: 2,
+          session_duration_minutes: 90,
+          available_weekdays: ["monday", "wednesday", "friday"],
+          posted_slots: [],
+          contact_released: true,
+          paid_at: "2026-12-01T08:10:00Z",
+          report_due_at: "2026-12-04T08:10:00Z",
+          is_overdue: false,
+          submitted_report: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const { unmount } = render(<ScheduleReportForm engagementId="eng-sched-1" />);
+    const combo1 = await screen.findByRole("combobox", { name: /Buổi thứ 1/i });
+    await user.click(combo1);
+    await user.click(screen.getByRole("option", { name: /Thứ Hai/i }));
+
+    const combo2 = screen.getByRole("combobox", { name: /Buổi thứ 2/i });
+    await user.click(combo2);
+    const monOption2 = screen.getByRole("option", { name: /Thứ Hai/i });
+    expect(monOption2).toHaveAttribute("aria-disabled", "true");
+    expect(monOption2).toHaveTextContent("Đã chọn");
+    unmount();
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: { id: "eng-sched-uc14b" },
+          class_title: "Lý 11 · UC-14b cùng thứ",
+          schedule_type: "flexible",
+          payment_plan: "prepaid",
+          applicable_case: "prepaid_flexible",
+          sessions_per_week: 2,
+          session_duration_minutes: 90,
+          available_weekdays: ["saturday"],
+          posted_slots: [],
+          contact_released: true,
+          paid_at: "2026-12-01T08:10:00Z",
+          report_due_at: "2026-12-04T08:10:00Z",
+          is_overdue: false,
+          submitted_report: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<ScheduleReportForm engagementId="eng-sched-uc14b" />);
+    const combo1b = await screen.findByRole("combobox", { name: /Buổi thứ 1/i });
+    await user.click(combo1b);
+    await user.click(screen.getByRole("option", { name: /Thứ Bảy/i }));
+
+    const combo2b = screen.getByRole("combobox", { name: /Buổi thứ 2/i });
+    await user.click(combo2b);
+    const satOption2 = screen.getByRole("option", { name: /Thứ Bảy/i });
+    expect(satOption2).toHaveAttribute("aria-disabled", "false");
   });
 });

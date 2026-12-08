@@ -278,14 +278,17 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Ứng tuyển nhận lớp" }));
-    await user.type(screen.getByLabelText(/Học phí đề xuất \(₫\/buổi\)/i), "245000");
-    await user.type(screen.getByLabelText(/Lời nhắn gửi người học/i), "Kinh nghiệm 4 năm");
+    expect(screen.queryByLabelText(/Học phí đề xuất/i)).toBeNull();
+    const noteField = screen.getByLabelText(/Lời nhắn gửi người học/i) as HTMLTextAreaElement;
+    expect(noteField.value).toBe("Hân hạnh được kết nối học tập với bạn!");
+    await user.clear(noteField);
+    await user.type(noteField, "Kinh nghiệm 4 năm");
     await user.click(screen.getByRole("button", { name: "Xác nhận ứng tuyển" }));
 
     await waitFor(() => {
       expect(applyToClassMock).toHaveBeenCalledWith("cls-session", {
         note: "Kinh nghiệm 4 năm",
-        proposed_rate: 245000,
+        proposed_rate: null,
         proposed_rate_unit: "session",
       });
     });

@@ -119,11 +119,19 @@ export async function apiFetch<T>(
     if (gen !== activeSessionGeneration) {
       throw new ApiClientError("session_changed", 0, "Phiên đăng nhập đã thay đổi.");
     }
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiClientError(
+        "outcome_unknown",
+        0,
+        isMutating
+          ? "Yêu cầu bị gián đoạn; chưa xác định được kết quả gửi."
+          : "Yêu cầu đã bị hủy.",
+        undefined,
+        "aborted"
+      );
+    }
     if (!isMutating) {
       throw new ApiClientError("outcome_unknown", 0, "Không thể kết nối máy chủ. Vui lòng thử lại.");
-    }
-    if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiClientError("outcome_unknown", 0, "Yêu cầu bị gián đoạn; chưa xác định được kết quả gửi.");
     }
     throw new ApiClientError("outcome_unknown", 0, "Không thể kết nối máy chủ; chưa xác định được kết quả gửi.");
   }

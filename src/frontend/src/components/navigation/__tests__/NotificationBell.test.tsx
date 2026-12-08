@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -342,22 +342,26 @@ describe("In-App Notification Bell in Header", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Thông báo" })).toBeInTheDocument();
     });
-    resolveAccountADelayed({
-      unread_count: 5,
-      items: [
-        {
-          id: "notif-a-stale",
-          target_area: "learner",
-          source_event_type: "ticket_submitted",
-          source_event_id: "tkt-a2",
-          template_key: "ticket_submitted",
-          title: "Dữ liệu trễ của A",
-          body: "Không được đè sang B",
-          action_href: "/bookings",
-          read_at: null,
-          created_at: new Date().toISOString(),
-        },
-      ],
+    await act(async () => {
+      resolveAccountADelayed({
+        unread_count: 5,
+        items: [
+          {
+            id: "notif-a-stale",
+            target_area: "learner",
+            source_event_type: "ticket_submitted",
+            source_event_id: "tkt-a2",
+            template_key: "ticket_submitted",
+            title: "Dữ liệu trễ của A",
+            body: "Không được đè sang B",
+            action_href: "/bookings",
+            read_at: null,
+            created_at: new Date().toISOString(),
+          },
+        ],
+      });
+      await Promise.resolve();
+      await Promise.resolve();
     });
 
     await waitFor(() => {
@@ -398,5 +402,37 @@ describe("In-App Notification Bell in Header", () => {
       expect(routerPush).toHaveBeenCalledWith("/verification-status");
     });
     expect(screen.queryByText(/Chưa thể chuyển sang Gia sư/i)).toBeNull();
+  });
+
+  test("preserves unread items and count when a same-session poll fails transiently", async () => {
+    const user = userEvent.setup();
+    authState.user = { id: "user-bell-poll", email: "poll@example.com" };
+    fetchMyNotificationsMock.mockResolvedValueOnce({
+      unread_count: 1,
+      items: [
+        {
+          id: "notif-keep-1",
+          target_area: "learner",
+          source_event_type: "booking_created",
+          source_event_id: "eng-keep",
+          template_key: "booking_created",
+          title: "Thông báo cần giữ lại",
+          body: "Không bị xóa khi mất mạng tạm thời.",
+          action_href: "/transactions",
+          read_at: null,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    });
+
+    render(<Header />);
+    const bellBtn = await screen.findByRole("button", { name: "Thông báo (1 chưa đọc)" });
+
+    fetchMyNotificationsMock.mockRejectedValueOnce(new Error("network blip"));
+    await user.click(bellBtn);
+
+    expect(await screen.findByText("Không thể tải thông báo lúc này.")).toBeInTheDocument();
+    expect(screen.getByText("Thông báo cần giữ lại")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thông báo (1 chưa đọc)" })).toBeInTheDocument();
   });
 });

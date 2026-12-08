@@ -220,7 +220,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
               </div>
             );
           })}
-          {payout ? (
+          {!hideTutorFinancialTerms && payout ? (
             <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3 flex flex-wrap items-center justify-between gap-2 text-[14px]">
               <div>
                 <p className="font-bold">Khoản chi hoàn: {formatVnd(payout.amount_vnd)}</p>

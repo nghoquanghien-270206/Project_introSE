@@ -100,8 +100,6 @@ export function useInAppNotifications({
         setError("");
       } catch {
         if (isStale()) return;
-        setItems([]);
-        setUnreadCount(0);
         setError("Không thể tải thông báo lúc này.");
       } finally {
         if (!isStale()) {

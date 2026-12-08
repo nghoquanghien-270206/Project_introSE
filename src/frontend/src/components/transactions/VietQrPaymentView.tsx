@@ -285,6 +285,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
   const isMatched = statusInfo?.ledger?.status === "matched" || qrData.session.status === "paid";
   const isException = statusInfo?.ledger?.status === "exception";
   const isExpired = secondsLeft === 0 && !isMatched && !isException;
+  const isPrepaidPaid = isMatched && obligationKind === "prepaid_fee";
 
   return (
     <div className="py-8 form-shell space-y-6">
@@ -298,44 +299,70 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
         </h1>
       </div>
 
-      {isMatched ? (
-        <Card className="border-[var(--success-line)] bg-[var(--success-bg)] space-y-3 tb-alert-reveal">
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="h-6 w-6 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[var(--success)]">Đã đối soát thanh toán thành công</h2>
-              <p className="text-[14px]">
-                Ngân hàng hoàn tất lúc {formatVnDateTimeIct(statusInfo?.bank_completed_at)} · Hệ thống đối soát lúc{" "}
-                {formatVnDateTimeIct(statusInfo?.payment_reconciled_at)}.
-              </p>
-            </div>
+      {isPrepaidPaid ? (
+        <Card className="border-[var(--success-line)] bg-[var(--success-bg)] p-6 sm:p-8 text-center space-y-4 tb-alert-reveal">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--success-line)]">
+            <CheckCircle2 className="h-7 w-7 text-[var(--success)]" aria-hidden="true" />
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold text-[var(--success)]">Đóng phí nhận lớp thành công</h2>
+            <p className="text-[15px] font-bold text-[var(--ink)]">
+              Số tiền đã thanh toán: {formatVnd(statusInfo?.ledger?.amount_received_vnd ?? qrData.qr.amount_vnd)}
+            </p>
+            <p className="text-[14px] text-[var(--muted)]">
+              Ngân hàng hoàn tất lúc {formatVnDateTimeIct(statusInfo?.bank_completed_at)} · Hệ thống đối soát lúc{" "}
+              {formatVnDateTimeIct(statusInfo?.payment_reconciled_at)}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link className="shared-button" href={`/transactions/${engagementId}`}>
-              Xem liên hệ người học &amp; chi tiết
+              Xem thông tin người học
             </Link>
             <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
               Thông báo lịch học
             </Link>
           </div>
         </Card>
-      ) : null}
+      ) : (
+        <>
+          {isMatched ? (
+            <Card className="border-[var(--success-line)] bg-[var(--success-bg)] space-y-3 tb-alert-reveal">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-6 w-6 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h2 className="text-lg font-bold text-[var(--success)]">Đã đối soát thanh toán thành công</h2>
+                  <p className="text-[14px]">
+                    Ngân hàng hoàn tất lúc {formatVnDateTimeIct(statusInfo?.bank_completed_at)} · Hệ thống đối soát lúc{" "}
+                    {formatVnDateTimeIct(statusInfo?.payment_reconciled_at)}.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link className="shared-button" href={`/transactions/${engagementId}`}>
+                  Xem liên hệ người học &amp; chi tiết
+                </Link>
+                <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
+                  Thông báo lịch học
+                </Link>
+              </div>
+            </Card>
+          ) : null}
 
-      {isException ? (
-        <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-2">
-          <p className="text-[15px] font-bold text-[var(--error)]">
-            Thanh toán đang chờ quản trị viên đối soát ({formatPaymentExceptionReason(statusInfo?.ledger?.exception_reason)})
-          </p>
-          <p className="text-[14px] text-[var(--ink)]">
-            Số tiền nhận: {formatVnd(statusInfo?.ledger?.amount_received_vnd)}. Vui lòng không chuyển lặp; bạn có thể gửi yêu cầu hỗ trợ để đối soát.
-          </p>
-          <Link className="shared-button secondary" href={`/support/new?engagementId=${engagementId}&type=payment`}>
-            Mở yêu cầu hỗ trợ giao dịch
-          </Link>
-        </Card>
-      ) : null}
+          {isException ? (
+            <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-2">
+              <p className="text-[15px] font-bold text-[var(--error)]">
+                Thanh toán đang chờ quản trị viên đối soát ({formatPaymentExceptionReason(statusInfo?.ledger?.exception_reason)})
+              </p>
+              <p className="text-[14px] text-[var(--ink)]">
+                Số tiền nhận: {formatVnd(statusInfo?.ledger?.amount_received_vnd)}. Vui lòng không chuyển lặp; bạn có thể gửi yêu cầu hỗ trợ để đối soát.
+              </p>
+              <Link className="shared-button secondary" href={`/support/new?engagementId=${engagementId}&type=payment`}>
+                Mở yêu cầu hỗ trợ giao dịch
+              </Link>
+            </Card>
+          ) : null}
 
-      <Card className="space-y-4">
+          <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
@@ -467,6 +494,8 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
           </div>
         </Card>
       ) : null}
+        </>
+      )}
     </div>
   );
 }

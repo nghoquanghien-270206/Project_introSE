@@ -225,7 +225,7 @@ function WeekdayCombobox({
                 onClick={() => selectIndex(idx)}
                 className={`weekday-option flex min-h-[44px] items-center justify-between rounded-[var(--radius-control)] px-3 py-2 text-[14px] ${
                   disabled
-                    ? "cursor-not-allowed text-[var(--muted)] opacity-60 bg-[var(--soft)]"
+                    ? "cursor-not-allowed select-none opacity-45 bg-[var(--soft)] text-[var(--muted)]"
                     : highlighted
                       ? "cursor-pointer bg-[var(--sage)] text-[var(--accent)] font-bold"
                       : "cursor-pointer text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -233,7 +233,7 @@ function WeekdayCombobox({
               >
                 <span>{formatWeekdayVi(day)}</span>
                 {disabled ? (
-                  <span className="text-[13px] font-normal">Đã chọn ở buổi khác</span>
+                  <span className="text-[13px] font-normal">Đã chọn</span>
                 ) : selected ? (
                   <span className="text-[13px] font-bold">Đang chọn</span>
                 ) : null}
@@ -322,6 +322,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   const needsWeekdays = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
   const needsTrial = ctx.applicable_case === "postpaid_fixed" || ctx.applicable_case === "postpaid_flexible";
   const needsWeeklyTimes = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
+  const enforceDistinctWeekdays = ctx.available_weekdays.length >= ctx.sessions_per_week;
 
   const validateBeforeReview = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];
@@ -332,7 +333,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
         }
       });
       const chosen = weekdays.filter(Boolean);
-      if (!needsWeeklyTimes && new Set(chosen).size !== chosen.length) {
+      if (enforceDistinctWeekdays && new Set(chosen).size !== chosen.length) {
         errs.push({ fieldId: "weekday-0", message: "Mỗi buổi học hàng tuần phải là một thứ khác nhau." });
       }
     }
@@ -605,9 +606,9 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
               </div>
               <div className="space-y-3">
                 {weekdays.map((day, idx) => {
-                  const chosenElsewhere = needsWeeklyTimes
-                    ? new Set<string>()
-                    : new Set(weekdays.filter((d, i) => d && i !== idx));
+                  const chosenElsewhere = enforceDistinctWeekdays
+                    ? new Set(weekdays.filter((d, i) => d && i !== idx))
+                    : new Set<string>();
                   const err = validationErrors.find((e) => e.fieldId === `weekday-${idx}`)?.message;
                   return (
                     <div key={idx} className="space-y-2">
