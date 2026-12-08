@@ -174,7 +174,7 @@ This inventory records backend, database, authentication, authorization, and sto
 | Evidence Level | Meaning in This Inventory |
 | :--- | :--- |
 | **Active in Code** | Implemented and wired in source under `src/backend/`, `src/frontend/`, and `src/supabase/`. |
-| **Provisioned in Migrations & Local PGlite** | Defined in the 16 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 6 local PGlite test suites (`src/supabase/tests/`). |
+| **Provisioned in Migrations & Local PGlite** | Defined in the 19 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 8 local PGlite test suites (`src/supabase/tests/`). |
 | **Configurable External Integration (Default Sandbox / Disabled)** | Implemented behind backend provider flags (`PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`), requiring live credentials and operational activation in hosted environments. |
 | **Not Verified on Remote / Staging** | Live cloud state (remote parity for migrations `#9`–`#16`, live SePay webhook callbacks, live Gemini API quota/key activation, and scheduled external cron execution) is outside static repository inspection. |
 
@@ -204,13 +204,13 @@ The backend is a Python **FastAPI** application. Dependencies declared in [requi
 - **Application instance:** `app = FastAPI(title="Tutor Bridge API", lifespan=lifespan)` in [main.py](../../../src/backend/main.py).
 - **Startup lifecycle (`lifespan`):** Reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (falling back to `SUPABASE_ANON_KEY`), raises `RuntimeError` if missing, and initializes a shared `httpx.AsyncClient(base_url=url, headers={"apikey": key}, timeout=10)` stored at `app.state.supabase`.
 - **CORS hardening (`parse_allowed_origins`):** Reads comma-separated `FRONTEND_ORIGIN` (defaulting to `["http://localhost:3000", "http://127.0.0.1:3000"]`), deduplicates entries, and fails fast with `ValueError` on wildcard `*`, embedded userinfo, paths, queries, fragments, or non-`http`/`https` schemes. Configured middleware allows `allow_credentials=True`, `allow_methods=["GET", "PATCH", "POST", "DELETE", "OPTIONS"]`, and `allow_headers=["Authorization", "Content-Type"]`.
-- **Registered routers (`13` routers, `76` HTTP endpoints, `21` service modules, `16` backend unit-test files):** `auth_router`, `tuition_requests_router`, `classes_router`, `applications_router`, `tutor_profiles_router`, `tutor_cv_router`, `ai_assistant_router`, `bookings_router`, `transactions_router`, `payments_router`, `support_router`, `admin_disputes_router`, and `internal_jobs_router`.
+- **Registered routers (`15` routers, `85` HTTP endpoints, `22` service modules, `20` backend unit-test files):** `auth_router`, `tuition_requests_router`, `classes_router`, `applications_router`, `tutor_profiles_router`, `payout_accounts_router`, `tutor_cv_router`, `ai_assistant_router`, `bookings_router`, `transactions_router`, `payments_router`, `support_router`, `admin_disputes_router`, `internal_jobs_router`, and `notifications_router`.
 
 #### 2.2.3. Backend Modules & Endpoint Map
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-| Domain | Router & Prefix | Endpoints (`76` Total) | Services (`21`) & Schemas (`10`) |
+| Domain | Router & Prefix | Endpoints (`85` Total) | Services (`22`) & Schemas (`10`) |
 | :--- | :--- | :--- | :--- |
 | **Auth & Account** | [routers/auth.py](../../../src/backend/routers/auth.py) *(no router prefix)* | **3:** `GET /api/auth/me`, `PATCH /api/account/role`, `PATCH /api/account/profile` | [dependencies/auth.py](../../../src/backend/dependencies/auth.py), [schemas/auth.py](../../../src/backend/schemas/auth.py), [auth.py](../../../src/backend/auth.py) *(compatibility shim)* |
 | **Tuition Requests (Learner & Admin Selection)** | [routers/tuition_requests.py](../../../src/backend/routers/tuition_requests.py) (`/api/requests`) | **7:** `POST ""`, `GET /mine`, `GET /by-publication/{publication_key}`, `PATCH /{request_id}/close`, `GET /admin/queue` *(Admin)*, `GET /{request_id}/applications`, `POST /{request_id}/select` *(Admin)* | [services/tuition_requests.py](../../../src/backend/services/tuition_requests.py), [services/candidate_queue.py](../../../src/backend/services/candidate_queue.py), [services/tuition_validation.py](../../../src/backend/services/tuition_validation.py), [services/supabase_proxy.py](../../../src/backend/services/supabase_proxy.py), [schemas/tuition_requests.py](../../../src/backend/schemas/tuition_requests.py), [schemas/candidate_queue.py](../../../src/backend/schemas/candidate_queue.py), [schemas/tuition_common.py](../../../src/backend/schemas/tuition_common.py) |
@@ -244,7 +244,7 @@ Only variable names and roles are recorded here (no secret values):
 
 Database configuration is defined in [config.toml](../../../src/supabase/config.toml) (local `project_id = "src"`, PostgreSQL major version 17, API schemas `["public", "graphql_public"]`, `max_rows = 1000`).
 
-#### 2.3.1. Complete 16-File SQL Migration Chain
+#### 2.3.1. Complete 19-File SQL Migration Chain
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
@@ -268,35 +268,40 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 | **14** | [20261204120000_count_only_succeeded_cv_generations.sql](../../../src/supabase/migrations/20261204120000_count_only_succeeded_cv_generations.sql) | Tutor AI CV Quota | Revokes direct `authenticated` `INSERT`/`UPDATE` on `tutor_ai_cv_generations` (retaining `SELECT`), adds `guard_tutor_cv_generation_transition()` trigger and `tutor_ai_cv_success_has_output` check, and updates `reserve_tutor_cv_generation()` so only `'succeeded'`/`'applied'` rows consume the 3-attempt quota and layouts (releasing stale `pending > 150s` rows and blocking concurrent in-flight `pending` requests). |
 | **15** | [20261205120000_transfer_candidate_selection_to_admin.sql](../../../src/supabase/migrations/20261205120000_transfer_candidate_selection_to_admin.sql) | Admin Candidate Selection (`UC-16`) | Transfers `select_tuition_candidate()` authorization from Learner request owners to verified Administrators (`is_current_user_admin()`), keeping Learner queue inspection read-only. |
 | **16** | [20261205180000_tutor_suspension_management.sql](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql) | Tutor Suspension & Referrals (`UC-09.2` / `UC-22`) | Creates `public.tutor_suspension_referrals`, adds `trg_tutor_profiles_sync_suspension` (`sync_tutor_suspension_to_profile()`), updates `approve_tutor_profile_revision()`, and adds 4 atomic Admin `SECURITY DEFINER` RPCs (`create_tutor_suspension_referral`, `suspend_tutor_profile`, `dismiss_tutor_suspension_referral`, `reinstate_tutor_profile`). |
+| **17** | [20261206120000_pa5_integration_stabilization.sql](../../../src/supabase/migrations/20261206120000_pa5_integration_stabilization.sql) | PA5 Integration Stabilization (`Wave 006`) | Adds `public.ticket_supplements` & `supplement_support_ticket()`, enforces column-level `SELECT` isolation on `arbitration_decisions` & `deposit_refunds` with Admin reader RPCs, enables suspended-tutor payout account continuity (`X2`), updates `record_arbitration_decision` & `reopen_engagement_recruitment`, and adds `get_payment_pilot_clock()`. |
+| **18** | [20261207120000_create_user_notifications.sql](../../../src/supabase/migrations/20261207120000_create_user_notifications.sql) | In-App Notification Bell (`Wave 006`) | Creates `public.user_notifications` with owner-only `X2` RLS and atomic `mark_user_notifications_read(uuid)` RPC paired with the `email_notifications` deduplication key. |
+| **19** | [20261207180000_sync_exception_and_pause_states.sql](../../../src/supabase/migrations/20261207180000_sync_exception_and_pause_states.sql) | Payment Exception & Pause Sync (`Wave 006`) | Enforces single-overload `resolve_payment_exception` & `record_arbitration_decision` (including `p_ledger_id` & `accept_late_reinstatement` pause cleanup), clears stuck `'exception'` obligations on `complete_manual_disbursement`, clears pause state on `close_tuition_request`, guarantees `'recruitment_reopened'` events in `reopen_engagement_recruitment`, and runs idempotent backfill. |
 
-#### 2.3.2. Schema Summary (`26` Base Tables, `3` Security-Barrier Views, RPCs & Triggers)
+#### 2.3.2. Schema Summary (`28` Base Tables, `3` Security-Barrier Views, RPCs & Triggers)
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-| Domain | Base Tables (`26`) | Views (`3`) | Key RPCs & Triggers |
+| Domain | Base Tables (`28`) | Views (`3`) | Key RPCs & Triggers |
 | :--- | :--- | :--- | :--- |
 | **Auth (`1`)** | `profiles` | `public_tutor_identities` | `provision_account_profile()` trigger on `auth.users`; `is_current_user_admin()` helper. |
 | **Tutor (`7`)** | `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials`, `tutor_ai_cv_generations`, `tutor_payout_accounts`, `tutor_suspension_referrals` | `public_tutors` *(verified, `is_public = true`, includes `approved_gender`, excludes `hourly_rate_vnd` & PII)* | `SECURITY INVOKER`: `submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials`<br>`SECURITY DEFINER`: `approve_tutor_application`, `reject_tutor_application`, `approve_tutor_profile_revision`, `reject_tutor_profile_revision`, `create_tutor_suspension_referral`, `suspend_tutor_profile`, `dismiss_tutor_suspension_referral`, `reinstate_tutor_profile`, `review_tutor_payout_account`, `reserve_tutor_cv_generation`, `is_tutor_credential_path_referenced`<br>Triggers: `trg_tutor_credentials_verify_storage_object`, `guard_tutor_cv_generation_transition`, `trg_tutor_profiles_sync_suspension` |
 | **Tuition (`5`)** | `tuition_requests`, `tuition_request_private_details`, `availability_slots`, `class_applications`, `tuition_request_events` | — | `publish_tuition_request`, `select_tuition_candidate` *(Admin-only)*, `withdraw_tuition_application`, `close_tuition_request`, `reopen_tuition_recruitment`, `validate_tuition_schedule()`; `guard_tuition_application()`, `record_tuition_application_result()` triggers. |
-| **Managing & Insurance (`12`)** | `class_engagements`, `schedule_reports`, `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `insurance_claims`, `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | `tutor_schedule_overview` *(UC-11 read-only view for verified tutors)* | `get_released_engagement_contact`, `ensure_engagement_for_application`, `commit_engagement_plan`, `confirm_postpaid_continuation`, `submit_support_ticket`, `submit_insurance_claim`, `record_arbitration_decision`, `review_deposit_refund`, `resolve_payment_exception`, `complete_manual_disbursement`, `reopen_engagement_recruitment`, `round_vnd_to_thousand`, `is_insurance_storage_path_referenced`; `trg_insurance_claims_pre_decision_guard`, `trg_payment_exception_disposition_integrity`. |
-| **Shared `X5` Email (`1`)** | `email_notifications` | — | Deduplication key `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`; written/read strictly via `service_role`. |
+| **Managing & Insurance (`13`)** | `class_engagements`, `schedule_reports`, `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `ticket_supplements`, `insurance_claims`, `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | `tutor_schedule_overview` *(UC-11 read-only view for verified tutors)* | `get_released_engagement_contact`, `ensure_engagement_for_application`, `commit_engagement_plan`, `confirm_postpaid_continuation`, `submit_support_ticket`, `supplement_support_ticket`, `submit_insurance_claim`, `record_arbitration_decision`, `review_deposit_refund`, `resolve_payment_exception`, `complete_manual_disbursement`, `reopen_engagement_recruitment`, `get_admin_arbitration_notes`, `get_admin_deposit_refund_notes`, `get_payment_pilot_clock`, `round_vnd_to_thousand`, `is_insurance_storage_path_referenced`; `trg_insurance_claims_pre_decision_guard`, `trg_payment_exception_disposition_integrity`. |
+| **Shared Notifications (`2`)** | `email_notifications`, `user_notifications` | — | Deduplication key `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`; `email_notifications` via `service_role`; `user_notifications` owner-only RLS + `mark_user_notifications_read(uuid)`. |
 
 #### 2.3.3. Local Verification Suites & Remote Sync Status
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-Six automated PGlite SQL/RLS verification suites exist under `src/supabase/tests/`:
+Eight automated PGlite SQL/RLS verification suites exist under `src/supabase/tests/`:
 
 | Suite File | Scope Covered | Environment Note |
 | :--- | :--- | :--- |
-| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **16 migrations (`#1`–`#16`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension and referrals. | Local PGlite verification. |
+| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **19 migrations (`#1`–`#19`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, and suspended-tutor payout continuity. | Local PGlite verification. |
 | [tutor_credential_storage_guard.test.mjs](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs) | Replays migrations `#1`–`#11` in PGlite to verify `verify_tutor_credential_storage_object` and unreferenced-only Storage `DELETE`. | Local PGlite verification. |
 | [tuition_rls_and_invariants.test.mjs](../../../src/supabase/tests/tuition_rls_and_invariants.test.mjs) | Replays migrations `#1`–`#12` in PGlite to verify Tuition RLS, `get_released_engagement_contact` cancellation cutoff, and `recruitment_paused_at` isolation. | Local PGlite verification. |
-| [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 16-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
+| [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 19-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
 | [cv_generation_quota.test.mjs](../../../src/supabase/tests/cv_generation_quota.test.mjs) | Dynamically replays the ordered migration chain in PGlite to verify Migrations `#12` and `#14` (`reserve_tutor_cv_generation` success-only 3-attempt quota, stale `pending > 150s` recovery, concurrent `pending` guard, and `guard_tutor_cv_generation_transition`). | Local PGlite verification. |
 | [tuition_admin_selection.test.mjs](../../../src/supabase/tests/tuition_admin_selection.test.mjs) | Replays migrations `#1`–`#15` in PGlite to verify Admin-only `select_tuition_candidate` enforcement and Learner read-only candidate queue boundaries (`UC-16`). | Local PGlite verification. |
+| [pa5_migration_17.test.mjs](../../../src/supabase/tests/pa5_migration_17.test.mjs) | Replays migrations `#1`–`#17` in PGlite to verify `ticket_supplements`, column-level `SELECT` isolation + Admin reader RPCs, `accept_late_reinstatement`, `reopen_engagement_recruitment`, and suspended-tutor payout account continuity. | Local PGlite verification. |
+| [pa5_migration_19.test.mjs](../../../src/supabase/tests/pa5_migration_19.test.mjs) | Replays migrations `#1`–`#19` in PGlite to verify single-overload RPCs, `resolve_payment_exception`, `record_arbitration_decision` (`p_ledger_id` + `accept_late_reinstatement`), `reopen_engagement_recruitment` events, `close_tuition_request`, and idempotent backfill. | Local PGlite verification. |
 
-> **Deployment Limit:** Migrations `#9`–`#16` are verified in local PGlite suites; complete remote cloud parity on the shared Supabase project requires separate operational confirmation.
+> **Deployment Limit:** Migrations `#9`–`#19` are verified in local PGlite suites; complete remote cloud parity on the shared Supabase project requires separate operational confirmation.
 
 ### 2.4. Authentication, Authorization, and Access Control
 
@@ -468,10 +473,10 @@ flowchart LR
 
 #### 3.3.2. Supabase PostgreSQL & PostgREST Data API
 
-- **Status:** Active in Code (16 ordered SQL migrations verified across 6 PGlite suites).
-- **Purpose:** Single relational source of truth across all domains (**26 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`12` tables, `1` view), and Shared `X5` Email (`1` table).
+- **Status:** Active in Code (19 ordered SQL migrations verified across 8 PGlite suites).
+- **Purpose:** Single relational source of truth across all domains (**28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` view), and Shared Notifications (`2` tables: `email_notifications` & `user_notifications`).
 - **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py`. Next.js `middleware.ts` reads `profiles.is_admin`, and `AuthContext` retains read/role fallback paths for backend outages.
-- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#16`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
+- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#19`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
 
 #### 3.3.3. Supabase Storage (3 Active Buckets)
 
@@ -525,7 +530,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 1. **Least-Privilege User-JWT APIs & Isolated `service_role` Boundary:** All ordinary user and Admin CRUD endpoints forward the caller's Bearer JWT + publishable/anon key so PostgreSQL `X2` RLS enforces ownership and Dual-Role isolation. `SUPABASE_SERVICE_ROLE_KEY` is declared in `src/backend/.env.example` and isolated exclusively inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) for webhooks, cron workers, outbox email/Auth Admin lookups, post-auth 120 s `insurance-evidence` signed URLs, and post-reservation AI CV finalization.
 2. **Unified Backend Write Path & Race-Safe Avatar Cleanup:** Account profile and role writes flow through FastAPI (`accountMutation.ts`) with `A -> B` session-switch and generation guards, cleaning up uploaded avatars only on definitive server rejections (`400`/`403`/`422`).
-3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **16 backend unit-test suites** under `src/backend/tests/` and **6 PGlite database/RLS suites** under `src/supabase/tests/`.
+3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **8 PGlite database/RLS suites** under `src/supabase/tests/`.
 4. **Private Storage Isolation & Pre-Gemini PII Guardrails:** `tutor-credentials` and `insurance-evidence` enforce `public = false`, 10 MB server limits, MIME/magic-byte validation, 120 s signed URLs, and unreferenced-only `DELETE`. Both `UC-24` (`ai_guardrails.py`) and `UC-25` (`gemini_cv.py`) strip or block private PII before calling Google Gemini API.
 5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
 
@@ -564,7 +569,7 @@ flowchart TB
     end
 
     subgraph TB["TutorBridge System Boundary"]
-        SYS["TutorBridge Application<br/>(Next.js 15.5.29 on Vercel tutorbridge-web +<br/>FastAPI 13 Routers / 76 Endpoints on Vercel tutorbridge-api)<br/>Auth & Home (UC-01..06, UC-26), Tutor Verification/Suspension & Schedule (UC-07..11, UC-09.2),<br/>Tuition Requests, Class Board & Admin Selection (UC-12..16),<br/>Schedule Reports, Fees, 30-Day Insurance & Disputes (UC-17a..22),<br/>AI Search Assistant (UC-24) & AI Tutor CV (UC-25)"]
+        SYS["TutorBridge Application<br/>(Next.js 15.5.29 on Vercel tutorbridge-web +<br/>FastAPI 15 Routers / 85 Endpoints on Vercel tutorbridge-api)<br/>Auth & Home (UC-01..06, UC-26), Tutor Verification/Suspension & Schedule (UC-07..11, UC-09.2),<br/>Tuition Requests, Class Board & Admin Selection (UC-12..16),<br/>Schedule Reports, Fees, 30-Day Insurance & Disputes (UC-17a..22),<br/>AI Search Assistant (UC-24) & AI Tutor CV (UC-25)"]
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
@@ -653,7 +658,7 @@ flowchart TB
 | Section | Unified System Facts Aligned Across Section B |
 | :--- | :--- |
 | **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `35` App Router pages + `/auth/callback`, `14` component directories, `12` npm scripts, `12` frontend test suites, live `HomeMarketplace` (`PREVIEW_LIMIT = 6`), global `UC-24` widget, 4-tab Admin Portal, and direct Browser/SSR Supabase paths operating inside the logical TutorBridge boundary. |
-| **`B2` (Backend, DB, Auth & Storage)** | FastAPI over `httpx` (zero vendor SDKs), `13` mounted routers (`76` endpoints), `21` services, `16` backend unit-test files, `16` SQL migrations, `26` base tables, `3` security-barrier views, `3` Storage buckets (10 MB), `6` PGlite suites, User-JWT `X2` RLS enforcement, and strictly isolated `privileged_supabase.py`. |
+| **`B2` (Backend, DB, Auth & Storage)** | FastAPI over `httpx` (zero vendor SDKs), `15` mounted routers (`85` endpoints), `22` services, `20` backend unit-test files, `19` SQL migrations, `28` base tables, `3` security-barrier views, `3` Storage buckets (10 MB), `8` PGlite suites, User-JWT `X2` RLS enforcement, and strictly isolated `privileged_supabase.py`. |
 | **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`sandbox` default), and `X5` outbox (`EMAIL_PROVIDER=disabled` in PA4). |
 
 ### 4.5. Runtime Integration Boundaries & Traceability

@@ -151,9 +151,9 @@
 - **`POST /api/support/tickets/{ticket_id}/supplement`**:
   - Invokes `public.supplement_support_ticket` RPC with `operation_id`, `p_note`, and `p_evidence_paths`, durably persisting text and transitioning `awaiting_evidence -> under_review`.
 - **`POST /api/admin/disputes/{ticket_id}/decisions` & `POST /api/admin/deposit-refunds/{id}/review` & `POST /api/admin/payment-exceptions/{id}/resolve`**:
-  - Forwards `p_internal_note` and `p_admin_contact_record` to `record_arbitration_decision`, `p_internal_note` to `review_deposit_refund`, and `p_learner_reopen_consent` (9th arg) to `resolve_payment_exception`.
-  - When `action == "approve_unapplied_payment_refund"`, returns `disposition_id` from `record_arbitration_decision`.
-  - Dual-channel `arbitration_decided` notifications on `insurance`/`deposit` tickets never notify Learners on `request_clarification`, and Learner class-status notifications on those tickets link to `/bookings` (`learner_href`) without Tutor fee/refund terms (`NFR-11`).
+  - Forwards `p_internal_note`, `p_admin_contact_record`, and optional `p_ledger_id` (from `ledger_id`) to `record_arbitration_decision`, `p_internal_note` to `review_deposit_refund`, and `p_learner_reopen_consent` (9th arg) to `resolve_payment_exception`.
+  - When `action == "approve_unapplied_payment_refund"`, targets `p_ledger_id` when supplied (or otherwise selects the newest non-completed `'exception'` ledger, preferring un-dispositioned rows) and returns `disposition_id` from `record_arbitration_decision`.
+  - Dual-channel `arbitration_decided` notifications on `insurance`/`deposit`/`payment` tickets never notify Learners on `request_clarification`, and Learner class-status notifications on those tickets link to `/bookings` (`learner_href`) without Tutor fee/refund terms (`NFR-11`).
 - **`POST /api/admin/payouts/{kind}/{record_id}/complete`**:
   - Dispatches `payout_completed` strictly to `result.get("tutor_id")` (never falling back to Admin `context.user.id`) with empty synthetic email fallback (`recipient_email=""`).
 
@@ -174,12 +174,12 @@
 
 - **`GET /api/notifications`** (`limit` `1..50`):
   - **Auth**: `Authenticated` (User-JWT RLS on `public.user_notifications`). Returns `{ items, unread_count }`.
-- **`POST /api/notifications/{notification_id}/read`**, **`POST /api/notifications/read`** (`{ notification_id? }`), & **`POST /api/notifications/read-all`**:
+- **`POST /api/notifications/{notification_id}/read`** & **`POST /api/notifications/read-all`**:
   - **Auth**: `Authenticated`. Invokes `public.mark_user_notifications_read(...)` and returns `{ updated_count, unread_count }`.
 - **Notification Delivery Hygiene (`services/notifications.py`)**:
   - Supports 18 Vietnamese templates (mapping `target_area` across `learner`, `tutor`, `admin`, `account`, isolating Learner expiry/arbitration copy from Tutor brokerage fees).
   - Callers pass `recipient_email=""`; `enqueue_notification` resolves confirmed account emails via Auth Admin API and never writes `.local` fallback rows even when `EMAIL_PROVIDER=disabled`.
   - `deliver_notification_row` abandons any legacy/synthetic address missing `@` or ending in `.local` (`status = "abandoned"`) prior to external provider calls.
-  - `dispatch_pending_notifications` exits immediately with `{"processed": 0, ...}` when `EMAIL_PROVIDER == "disabled"` and filters `(next_retry_at.is.null,next_retry_at.lte.<now>)` at the PostgREST query layer when enabled.
+  - `dispatch_pending_notifications` exits immediately with `{"checked": 0, ...}` when `EMAIL_PROVIDER == "disabled"` and filters `(next_retry_at.is.null,next_retry_at.lte.<now>)` at the PostgREST query layer when enabled.
 - **`POST /api/requests` (`routers/tuition_requests.py`)**:
   - Schedules `notify_matching_tutors` via FastAPI `BackgroundTasks` after `publish_tuition_request` succeeds so `201 Created` returns without blocking on sequential matching-tutor fan-out HTTP calls.
