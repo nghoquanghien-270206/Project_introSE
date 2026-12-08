@@ -4,8 +4,8 @@
 
 > **Task ID:** `X2` (Shared Database RLS & Access Control Audit — PA5 Baseline)  
 > **Date:** 07/12/2026  
-> **Baseline Audited:** 18 SQL migrations (`20261116090000` through `20261207120000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
-> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#18`)  
+> **Baseline Audited:** 19 SQL migrations (`20261116090000` through `20261207180000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
+> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#19`)  
 > **Automated Role-Matrix Test Suite:** [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs)  
 > **Companion Architecture Doc:** [x1_shared_database_schema.md](./x1_shared_database_schema.md)
 
@@ -13,7 +13,7 @@
 
 ## 1. Audit Scope and Methodology
 
-This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #18**:
+This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #19**:
 
 - **28 PostgreSQL tables** across 5 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), and Shared Notifications (`email_notifications` & `user_notifications`) (2).
 - **3 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, and `public.tutor_schedule_overview`.
@@ -59,7 +59,7 @@ Legend:
 | `public.public_tutor_identities` *(View)* | **ALLOW** `SELECT` verified tutors `(id, display_name, avatar_url)` only. **DENY** writes. | **ALLOW** `SELECT` verified tutors only (hides learners and suspended tutors). | **ALLOW** `SELECT` verified tutors only. | Excluded from view (`is_tutor = false`). **ALLOW** `SELECT` others. | **ALLOW** `SELECT` verified tutors. |
 | `storage.objects` (`avatars` bucket) | **ALLOW** `SELECT` public objects. **DENY** `INSERT`/`UPDATE`/`DELETE`. | **ALLOW** `SELECT` all; `INSERT`/`UPDATE`/`DELETE` strictly under `{auth.uid()}/%`. **DENY** other prefixes; server enforces <= 10 MB and `image/png`, `image/jpeg`. | Same as `learner`. | Same as `learner`. | Same as `learner` (own prefix for writes). |
 
-### 3.2. Tutor Profile, Verification & Payout Domain (6 Tables, 1 View, 1 Bucket, 5 RPCs)
+### 3.2. Tutor Profile, Verification & Payout Domain (7 Tables, 1 View, 1 Bucket, 5 RPCs)
 
 | Object | `anon` | `learner` / `unverified_applicant` | `verified_tutor` (`learner` mode vs `tutor` mode) | `suspended_tutor` | `admin` (User-JWT) |
 | :--- | :--- | :--- | :--- | :--- | :--- |

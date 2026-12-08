@@ -8,7 +8,7 @@
 
 ## Summary
 
-Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live evaluation and staging verification by remediating all P0/P1/P2 integration defects across **Candidate Selection → Transactions (`UC-16` → `UC-18`)**, **Tutor Payout Account Readiness (`FR-018`)**, **Live SePay / VietQR Reconciliation & Non-Production Sandbox Simulation (`UC-18`)**, **Schedule Reporting & Tutor Teaching Calendar (`UC-17a`, `UC-11`)**, **30-Day Class Insurance, Support Tickets & Ticket Supplementation (`UC-19`, `UC-21`)**, **Admin Dispute Arbitration & Deferred Reopening (`UC-22`, `22-A5`)**, **Suspended Tutor Admin Visibility (`UC-09.2`)**, **AI Guardrails & UX (`UC-24`, `UC-25`)**, **Next.js 15 Dev-Overlay Stability & UI Hygiene**, and **Automated Lint, Component, Contract & Migration #17 Regression Coverage** (including forward-compatible `email_notifications` schema columns for Wave 007).
+Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live evaluation and staging verification by remediating all integration defects across **Candidate Selection → Transactions (`UC-16` → `UC-18`)**, **Tutor Payout Account Readiness (`FR-018`)**, **Live SePay / VietQR Reconciliation & Sandbox Simulation (`UC-18`)**, **Schedule Reporting & Tutor Teaching Calendar (`UC-17a`, `UC-11`)**, **30-Day Class Insurance, Support Tickets, Ticket Supplementation & Verdict UI (`UC-19`, `UC-21`)**, **Admin Dispute Arbitration, Inline `22-A8` Referral Opt-In & Deferred Reopening (`UC-22`, `22-A5`, `22-A8`)**, **Dual-Channel Notification Bell & Live-Safe `X5` Email Delivery (`Migration #18`, `18` templates)**, **Payment Exception & Recruitment Pause Synchronization (`Migration #19`)**, **Suspended Tutor Admin Visibility (`UC-09.2`)**, **AI Guardrails & UX (`UC-24`, `UC-25`)**, **PA5 UI Hygiene (`Inter`, Landing Trust Bar, Streamlined `/transactions` & `/admin`)**, and **Automated Lint, Component, Contract & 19-Step PGlite Regression Coverage**.
 
 ---
 
@@ -20,12 +20,12 @@ Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live ev
 - *Backend*: `fastapi`, `httpx`, `pydantic` v2, `python-dotenv`, `uvicorn`, Python stdlib `decimal.Decimal`, `re`, `hmac`, `hashlib`, `zoneinfo.ZoneInfo("Asia/Ho_Chi_Minh")` (zero new runtime PyPI dependencies required)
 - *Frontend*: `next@15.5.29`, `react@19`, `tailwindcss`, `lucide-react`, `zod`, `react-hook-form`, `@hookform/resolvers`, `@supabase/ssr`, `@supabase/supabase-js`; *Dev/Test*: `eslint` / `eslint-config-next`, `vitest`, `@testing-library/react`, `playwright`, `@electric-sql/pglite`
 
-**Storage**: Supabase PostgreSQL (24 existing X1/X2 tables + new `public.ticket_supplements` table and additive columns/indexes/RPCs in forward-only Migration #17 `20261206120000_pa5_integration_stabilization.sql`; Migrations `1`–`16` strictly untouched) + Supabase Private Storage buckets (`tutor-credentials`, `insurance-evidence`) and public `avatars` bucket
+**Storage**: Supabase PostgreSQL (`28` base tables, `3` security-barrier views, forward-only Migrations `#17`–`#19`: `20261206120000_pa5_integration_stabilization.sql`, `20261207120000_create_user_notifications.sql`, and `20261207180000_sync_exception_and_pause_states.sql`; Migrations `1`–`16` strictly untouched) + Supabase Private Storage buckets (`tutor-credentials`, `insurance-evidence`) and public `avatars` bucket
 
 **Testing**:
-- *Database / RLS*: `node --test supabase/tests/*.test.mjs` with `@electric-sql/pglite` replaying Migrations `1`–`17`
-- *Backend*: `python -m unittest discover -s backend/tests -t backend -p "test_*.py" -v` (`112` existing + new Wave 006 unit/contract suites)
-- *Frontend*: `npm run lint` (non-interactive ESLint), `npx tsc --noEmit --incremental false`, `npm run test:unit`, `npm run test:components` (Vitest suites for 7 Insurance/Managing components), `npm run build`, and live Playwright dev-overlay probe against `next dev --turbo`
+- *Database / RLS*: `node --test supabase/tests/*.test.mjs` with `@electric-sql/pglite` replaying Migrations `1`–`19`
+- *Backend*: `python -m unittest discover -s backend/tests -t backend -p "test_*.py" -v`
+- *Frontend*: `npm run lint` (non-interactive ESLint), `npx tsc --noEmit --incremental false`, `npm run test:unit`, `npm run test:components` (Vitest), `node --test frontend/scripts/*.test.mjs`, and `npm run build`
 
 **Target Platform**: Dual Vercel staging projects (`tutorbridge-web` + `tutorbridge-api`) + Supabase Cloud + local Windows/macOS/Linux developer environments
 
@@ -34,12 +34,12 @@ Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live ev
 **Performance Goals**: Page & API reads `< 2s` (`NFR-03`, `NFR-04`); SePay webhook & status reconciliation `< 1s` (`{"success": true}`); AI Search `< 5s` & AI CV `< 15s` (`NFR-06`); 4 new composite PostgreSQL indexes eliminating sequential scans on high-traffic application/ticket/session lookups
 
 **Constraints**:
-- **Forward-Only Migration Rule**: Never modify historical Migrations `1`–`16` under `src/supabase/migrations/`; consolidate all Wave 006 fixes + Wave 007 outbox schema readiness into Migration #17 (`20261206120000_pa5_integration_stabilization.sql`).
-- **Privilege & Side-Effect Isolation**: User/Admin mutations execute via User-JWT + RLS / `SECURITY DEFINER` RPCs; missing `SUPABASE_SERVICE_ROLE_KEY` must degrade optional side effects (`enqueue_notification`, `create_signed_evidence_url`) gracefully with logged warnings rather than throwing post-commit `503`s.
+- **Forward-Only Migration Rule**: Never modify historical Migrations `1`–`16` under `src/supabase/migrations/`; consolidate all Wave 006 fixes into forward-only Migrations `#17`, `#18` (`user_notifications`), and `#19` (`sync_exception_and_pause_states`, idempotent for re-application on shared staging).
+- **Privilege & Side-Effect Isolation**: User/Admin mutations execute via User-JWT + RLS / `SECURITY DEFINER` RPCs; missing `SUPABASE_SERVICE_ROLE_KEY` must degrade optional side effects (`enqueue_notification`, `create_signed_evidence_url`) gracefully with logged warnings rather than throwing post-commit `503`s; `.local` recipient addresses must never be dispatched via SMTP/Resend.
 - **Non-Production Sandbox Boundary**: Payment simulation (`timely`, `late`, `underpaid`, `duplicate`) is server-blocked (`404`/`403`) and UI-hidden whenever `APP_ENV == "production"`, `VERCEL_ENV == "production"`, or `PAYMENT_PROVIDER_MODE != "sandbox"`.
-- **Wave Boundaries**: Live `X5` email delivery activation and external Cron scheduling belong to Wave 007; `UC-20` (`/messages`) and `UC-23` are excluded from Wave 006.
+- **Wave Boundaries**: Wave 006 covers `Migrations #17`–`#19` (`user_notifications` + live-safe `X5` email + payment exception/pause convergence); **Wave 007 (`Migration #20`)** is reserved strictly for `UC-20` (`/messages`) and `UC-23` (Verified Ratings & Reviews).
 
-**Scale/Scope**: 1 forward-only SQL migration (#17), ~16 backend router/service/schema modules, ~23 frontend components/pages/utilities, 1 synced policy catalogue, and comprehensive SQL + Backend + Vitest + Playwright regression suites
+**Scale/Scope**: 3 forward-only SQL migrations (`#17`–`#19`, `28` base tables), `NotificationBell.tsx` + `/api/notifications` + `_background_maintenance_loop`, 18 `X5` email templates, backend routers/services, frontend pages/components (`Inter` typography, Landing Trust Bar, streamlined `/transactions` & `/admin`, inline `22-A8` opt-in, Ticket Verdict UI), and comprehensive PGlite + Backend + Vitest + script regression suites
 
 ---
 
@@ -50,12 +50,12 @@ Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live ev
 | Principle | Constitution Requirement | Wave 006 Plan Compliance | Status |
 | :--- | :--- | :--- | :---: |
 | **I. Decoupled Multi-Tier Architecture** | Strict Frontend / Backend / Data+RLS / server-only AI separation; zero client service keys. | Frontend communicates strictly via FastAPI REST contracts (`apiClient.ts`); FastAPI enforces validation and invokes PostgreSQL RLS / `SECURITY DEFINER` RPCs; `service_role` remains strictly server-isolated and fault-tolerant. | **PASS** |
-| **II. RBAC & Dual-Role Context Isolation** | Strict isolation across `Guest`, `Learner Mode`, `Tutor Mode`, `Applicant`, `Admin`; suspended tutor lockout. | Fixes cross-role/admin leakage on `/bookings` and `/transactions`; hides Tutor-only ticket categories in `Learner Mode`; adds `VerifiedTutorProfileAccount` (`tutor_profiles.verification_status in ('verified', 'suspended')`, independent of `active_role` and `profiles.is_tutor`) strictly for `/account/settings` payout-account management & `X2` refund continuity while rejecting unverified learners (`403`) and keeping suspended tutors blocked from Postpaid selection on new classes; distinguishes suspended-tutor lockouts. | **PASS** |
+| **II. RBAC & Dual-Role Context Isolation** | Strict isolation across `Guest`, `Learner Mode`, `Tutor Mode`, `Applicant`, `Admin`; suspended tutor lockout. | Fixes cross-role/admin leakage across `/bookings`, `/transactions`, `GET /api/support/tickets/{id}`, `TicketDetailView.tsx`, and `arbitration_decided` alerts (`NFR-11`); adds `VerifiedTutorProfileAccount` (`tutor_profiles.verification_status in ('verified', 'suspended')`, independent of `active_role` and `profiles.is_tutor`) strictly for `/account/settings` payout-account management & `X2` refund continuity; isolates `NotificationBell` across `A -> B` account switches and fixes newly-approved Tutor notification switching in `Header.tsx`. | **PASS** |
 | **III. Credential, PII & Secrets Protection** | Private storage (`public = false`) via short-lived signed URLs; contact privacy/revocation; zero secrets in Git. | Fault-isolates `create_signed_evidence_url`; revokes/unlocks contacts deterministically across `accept_late_reinstatement` & cancellations; scrubs `+84`/formatted phones & 12-digit CCCDs before Gemini/PNG in `UC-25`; protects Admin `internal_note` from participant reads. | **PASS** |
 | **IV. Financial Consistency & Class Insurance** | Exact Vision fee/pilot/insurance formulas; immutable `payment_ledger`; separated routine deposit vs arbitrated refunds. | Single PostgreSQL ICT clock for `[2026-12-01, 2027-02-01)` pilot quotes/commits; `Decimal` SePay parsing + `UTC+7` timestamp normalization; duplicate-safe `assigned` protection; unblocked Prepaid `UC-19` estimator + `pre_start -> in_coverage` arbitration promotion; end-to-end `FR-018` payout accounts. | **PASS** |
 | **V. Deterministic Assignment & Schedule Sync** | Atomic contention-safe selection/assignment; reserve `Pending` preservation; `UC-17a`/`UC-11` schedule sync. | `select_tuition_candidate` atomically creates `class_engagements`; `deadline_sweep` syncs `closed_unselected` and skips `prepaid_fixed` reminders; `22-A5` reopen & `reinstate_with_learner_consent` synchronize `tuition_requests` & `class_applications`; `UC-11` projects `flexible` & `prepaid_fixed` lessons. | **PASS** |
 | **VI. Bounded AI Assistance** | Server-only Gemini calls; schema-validated outputs; human override; graceful degradation. | `UC-25` defaults `gemini-3.6-flash` + `0.25` temperature; `UC-24` updates `UC-16` policy catalogue, hardens spoof-resistant rate limiting, raises synthesis budget to `768` tokens, pushes PostgREST filters, and fixes widget Enter/area/retry/support UX. | **PASS** |
-| **VII. Test-Driven Verification & DoD** | Automated tests for BE/FE/DB, PR review workflow, `Author | Reviewer | Editor` metadata, clean English Markdown. | Adds non-interactive ESLint, 7 Vitest Insurance UI component suites, backend unit/contract tests, PGlite Migration `1`–`17` replay verification, and Playwright zero-red-`'N'` check; all artifacts carry attribution metadata. | **PASS** |
+| **VII. Test-Driven Verification & DoD** | Automated tests for BE/FE/DB, PR review workflow, `Author | Reviewer | Editor` metadata, clean English Markdown. | Configures ESLint, Vitest component suites, backend `unittest` suites, PGlite Migration `1`–`19` (`rls_x2_audit` + `pa5_migration_17` + `pa5_migration_19`), frontend `test:unit` + smoke scripts, and `next build`; keeps all docs clean and synchronized at `19 Migrations / 28 Tables`. | **PASS** |
 
 ---
 
@@ -65,10 +65,10 @@ Stabilize TutorBridge's end-to-end cross-module runtime ahead of the PA5 live ev
 
 ```text
 specs/006-pa5-integration-stabilization/
-├── spec.md                      # Clarified Wave 006 specification (US1–US8, FR-001–FR-025)
+├── spec.md                      # Synchronized Wave 006 specification (US1–US10, FR-001–FR-033)
 ├── plan.md                      # This implementation plan
 ├── research.md                  # Phase 0 architectural decisions & rationales (R1–R7)
-├── data-model.md                # Phase 1 Migration #17 schema, RLS, indexes & RPC specifications
+├── data-model.md                # Phase 1 Migrations #17–#19 schema, RLS, indexes & RPC specifications
 ├── quickstart.md                # Phase 1 runnable DB, Backend, Frontend & Playwright verification guide
 ├── checklists/
 │   └── requirements.md          # Validated 16/16 Spec Quality Checklist
@@ -86,11 +86,14 @@ specs/006-pa5-integration-stabilization/
 supabase/
 ├── migrations/
 │   ├── ... (Migrations 1–16: STRICTLY UNMODIFIED)
-│   ├── 20261206120000_pa5_integration_stabilization.sql [NEW: Migration #17 — atomic select_tuition_candidate -> class_engagements, tutor_payout_accounts active/review columns + RPCs, schedule_reports status GRANT, guard_insurance_claim_pre_decision & record_arbitration_decision fixes, 22-A5 reopen & resolve_payment_exception fixes, ticket_supplements table + RLS + supplement_support_ticket RPC, Wave 007 email_notifications columns/constraint & complete_manual_disbursement tutor_id return, get_payment_pilot_clock RPC, tutor_credentials RLS & dismiss_tutor_suspension_referral dedup fix, 4 composite indexes]
-│   └── README.md                                [MODIFY: register Migration #17 in canonical execution order]
+│   ├── 20261206120000_pa5_integration_stabilization.sql [Migration #17 — atomic select_tuition_candidate -> class_engagements, tutor_payout_accounts, schedule_reports grant, ticket_supplements, pre_start promotion, admin_notes confidentiality, email_notifications extensions, lookup indexes]
+│   ├── 20261207120000_create_user_notifications.sql     [Migration #18 — public.user_notifications + X2 RLS + mark_user_notifications_read RPC]
+│   ├── 20261207180000_sync_exception_and_pause_states.sql [Migration #19 — 9-param resolve_payment_exception, complete_manual_disbursement exception cleanup, record_arbitration_decision pause & approve_unapplied_payment_refund sync, close_tuition_request cleanup, reopen-preserving backfill]
+│   └── README.md                                [MODIFY: register Migrations #17–#19 in canonical execution order]
 └── tests/
-    ├── rls_x2_audit.test.mjs                    [MODIFY: add Migration #17 to MIGRATION_FILES; verify 6-role matrix across 27 tables incl. ticket_supplements, column-level SELECT on arbitration_decisions/deposit_refunds, and suspended-tutor payout-account continuity]
-    └── pa5_migration_17.test.mjs                [NEW: PGlite replay & RPC assertions for Migration #17]
+    ├── rls_x2_audit.test.mjs                    [MODIFY: replay 1–19; verify 6-role matrix across 28 tables]
+    ├── pa5_migration_17.test.mjs                [PGlite replay & RPC assertions for Migration #17]
+    └── pa5_migration_19.test.mjs                [PGlite replay & RPC assertions for Migration #19]
 
 backend/
 ├── main.py                                      [MODIFY: mount new tutor/admin payout-account routes if in dedicated router]
@@ -181,11 +184,11 @@ frontend/
 
 ## Implementation Workstreams (for `/speckit-tasks`)
 
-1. **Workstream 1 — Database Foundation (Migration #17 & PGlite Verification)**: Author `20261206120000_pa5_integration_stabilization.sql`, update `src/supabase/migrations/README.md`, and verify full `1`–`17` replay + RPC/RLS edge cases in `@electric-sql/pglite`.
-2. **Workstream 2 — Backend Resilience, Financial/SePay, Payout Accounts & Support/Arbitration**: Fault-isolate `privileged_supabase.py` & `notifications.py`; harden `payments.py`, `payment_provider.py`, `transactions.py`, `bookings.py`, `support.py`, `admin_disputes.py`, `deadline_sweep.py`, and `payout_accounts.py` + backend unit/contract tests.
-3. **Workstream 3 — Backend Cross-Module Tutor & AI Hardening (`UC-09.2`, `UC-11`, `UC-24`, `UC-25`)**: Update `tutor_profiles.py`, `tutor_schedule.py`, `gemini_cv.py`, `tutor_cv.py`, `ai_assistant.py`, `mcp_assistant_tools.py`, and synced `learner-public-policy-catalogue.md` + backend AI/schedule/suspension tests.
-4. **Workstream 4 — Frontend Dev-Overlay Hygiene, Insurance/Admin Contracts & Cross-Module UI**: Configure ESLint; eliminate all red `'N'` triggers & `/messages` `404`; update `apiClient.ts`, `MyApplicationsList`, `/account/settings` + `/admin?view=transactions` payout-account UI, `VietQrPaymentView`, `InsuranceEstimatorView`, `TicketFormStepper`, `TicketDetailView`, `AdminDisputeDetail`, `ScheduleReportForm`, `TutorScheduleCalendar`, `TutorSearchAssistantWidget`, `ai-cv/page.tsx`, and shared copy/tokens.
-5. **Workstream 5 — Vitest Insurance Component Suites & Live Playwright Zero-Overlay Verification**: Add Vitest component/contract tests across all 7 Managing/Insurance components and run full lint + typecheck + unit/component + PGlite + build + live Playwright `next dev --turbo` verification per [quickstart.md](quickstart.md).
+1. **Workstream 1 — Database Foundation (Migrations #17–#19 & PGlite Verification)**: Maintain `20261206120000_pa5_integration_stabilization.sql` (`#17`), `20261207120000_create_user_notifications.sql` (`#18`), and `20261207180000_sync_exception_and_pause_states.sql` (`#19`), keep `src/supabase/migrations/README.md` synced, and verify full `1`–`19` replay + RPC/RLS/backfill invariants in `@electric-sql/pglite`.
+2. **Workstream 2 — Backend Resilience, Financial/SePay, Payout Accounts, Notifications & Arbitration**: Fault-isolate `privileged_supabase.py` & `notifications.py` (with `.local` abandonment, disabled early-return, PostgREST `next_retry_at` filter, and background class-match dispatch); harden `payments.py`, `payment_provider.py`, `transactions.py`, `bookings.py`, `support.py` (`insurance_claim` Learner isolation), `admin_disputes.py` (`payment_exception_dispositions` on ticket detail, role-safe arbitration alerts, no Admin payout fallback), `deadline_sweep.py`, and `payout_accounts.py`.
+3. **Workstream 3 — Backend Cross-Module Tutor & AI Hardening (`UC-09.2`, `UC-11`, `UC-24`, `UC-25`)**: Update `tutor_profiles.py`, `tutor_schedule.py`, `gemini_cv.py`, `tutor_cv.py`, `ai_assistant.py`, `mcp_assistant_tools.py`, `tuition_requests.py` (`BackgroundTasks`), and synced `learner-public-policy-catalogue.md`.
+4. **Workstream 4 — Frontend Dev-Overlay Hygiene, Dual-Channel Bell, Insurance/Admin Contracts & Cross-Module UI**: Configure ESLint; update `NotificationBell.tsx` (account-switch isolation), `Header.tsx` (Tutor notification role sync), `TicketDetailView.tsx` (verdict card + `!hideTutorFinancialTerms`), `AdminDisputeDetail.tsx` (`22-A8` inline opt-in + ticket disbursement), `TransactionListView`, `AdminDisputeQueue`, `layout.tsx` (`Inter`), Landing Trust Bar, and cross-module components.
+5. **Workstream 5 — Regression & 7-Gate Verification**: Run full PGlite (`1`–`19`), Backend `unittest`, TypeScript `tsc`, `eslint`, Vitest (`test:components`), `test:unit` + smoke scripts (`verify-tuition-m1-m3.mjs`, `verify-pa5-dev-overlay.mjs`), and isolated `next build`.
 
 ---
 

@@ -9,8 +9,8 @@
 ## 1. Authoritative X1 Supabase Baseline
 
 All core tables, views, Admin RPCs, and the private storage bucket are deployed on top of the 14 existing SQL migrations applied on `main` (immutable baseline):
-- [20261126090000_create_tutor_foundation.sql](../../../supabase/migrations/20261126090000_create_tutor_foundation.sql)
-- [20261126092000_create_insurance_and_notifications_foundation.sql](../../../supabase/migrations/20261126092000_create_insurance_and_notifications_foundation.sql)
+- [20261126090000_create_tutor_foundation.sql](../../supabase/migrations/20261126090000_create_tutor_foundation.sql)
+- [20261126092000_create_insurance_and_notifications_foundation.sql](../../supabase/migrations/20261126092000_create_insurance_and_notifications_foundation.sql)
 
 Out-of-scope X1 tables (`public.tutor_ai_cv_generations`, `public.tutor_payout_accounts`) remain untouched by `002-tutor-profiles`.
 

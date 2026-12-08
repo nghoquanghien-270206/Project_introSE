@@ -69,12 +69,15 @@
   - Load user's engagements from `GET /api/bookings/overview` into a `<select id="ticket-engagement">` dropdown displaying `{class_title} · {status_label} (#{id.slice(0, 8)})` (supporting preselected `?engagementId=` or `?engagement_id=` and `?category=` or `?type=`, parsing `sessionsTaught` with `Number.isFinite` fallback to `0`).
   - In `Tutor Mode`, when `category === "insurance"` and a valid `engagementId` is chosen, clicking continue navigates directly to `/transactions/${engagementId}/insurance` (Clarified Q3).
 - `TicketDetailView.tsx`:
-  - Render `data.supplements` chronologically (displaying author role badge `Người học` / `Gia sư` / `Quản trị viên`, timestamp, and note text).
+  - Enforce `!hideTutorFinancialTerms` (`isAdmin || mode === "tutor"`) around the `insurance_claim` summary block (`NFR-11`).
+  - Render explicit header & decision outcome badges (`getArbitrationOutcomeUi`), semantic card tones, outcome consequence summary, labeled **Lý do từ quản trị viên**, claim-status-aware refund lines (`0 ₫ (Yêu cầu bị từ chối)` on `rejected`), and chronological `data.supplements` (`Người học` / `Gia sư` / `Quản trị viên`).
 
-### 3.6. `/admin/disputes/{caseId}` (`AdminDisputeDetail.tsx`, `US5`)
+### 3.6. `/admin/disputes/{caseId}` (`AdminDisputeDetail.tsx`, `US5`, `US10`)
 - Replace legacy ticket action values with exact backend enum values:
   - `"approve_insurance_refund"`, `"approve_deposit_refund"`, `"reverse_deposit_forfeiture"`, `"reject"`, `"request_clarification"`, `"no_payout"`, `"accept_late_reinstatement"`, `"approve_unapplied_payment_refund"`.
   - Separate `learner_reopen_consent` checkbox (enabled on terminating actions) and `learner_reinstatement_consent` checkbox (required on `accept_late_reinstatement`).
+  - On actionable unreferred `kind=ticket` cases (when `action !== "request_clarification"`), render an unchecked opt-in checkbox inside **Biên bản quyết định của quản trị viên** revealing the `10..1,000`-char violation summary and chaining decision + `POST /api/tutors/admin/suspension-referrals` in one submit with inline partial-failure retry recovery (`22-A8`).
+  - When `payment_exception_dispositions` contains an approved/processing/failed/completed `refund_unapplied_transfer` row on either `kind=payment_exception` or `kind=ticket`, render **Hoàn trả khoản chuyển khoản chưa áp dụng** with the manual disbursement completion trigger (`payoutKind: "payment_exception"`).
 - Send `approved_refund_vnd: isRefundApproveAction ? parsedAmount : 0` (never `null` on `PaymentExceptionResolveRequest`).
 - Read canonical DTO fields: `res.insurance_claim.official_start_date`, `res.insurance_claim.sessions_taught`, `res.ticket.description`, file basename from `ev.storage_path.split("/").pop()`, and `****${acc.account_number_last4}`.
 - Remove duplicate `submit-action` class on `<Button>` in `AdminDisputeDetail.tsx` and `ManualPayoutModal.tsx`.
@@ -83,3 +86,14 @@
 - `TutorSearchAssistantWidget.tsx`: Ignore `Enter` keypress when `isSending` is true; show **Bỏ lọc khu vực** whenever `Boolean(activeCriteria.teaching_area) || areaAmbiguous`; clear/sync composer state cleanly on Retry; route **Mở kênh Hỗ trợ** cleanly for Guests (via sign-in redirect to `/support/new`) and Learners.
 - `app/tutor/ai-cv/page.tsx`: Fix stale `savedCvs.length` closure, remove hardcoded `"Nguyễn Minh Anh"` fallback badge when unconfigured, and show suspended-tutor notice when `verification_status === "suspended"`.
 - `Header.tsx`, `TutorAccessGuard.tsx`, `globals.css`, `PublicClassDetail.tsx`, `ReopenRecruitmentCard.tsx`, `TransactionListView.tsx`: Highlight default `/admin` tab (`view || "disputes"`), point `TutorAccessGuard` link to `/verification-status`, define `--surface-muted: var(--soft);`, distinguish suspended-tutor lockouts, and replace pre-`UC-16` `"người học chọn"` copy with `"quản trị viên chọn"`.
+
+---
+
+### 3.8. Dual-Channel Notification Bell, Header Role Sync & PA5 UI Polish (`FR-026`, `FR-027`, `FR-032`)
+- **`NotificationBell.tsx`**:
+  - Clears `items`, `unreadCount`, `error`, and loading flags immediately when `!enabled || !userId` or whenever `userId` changes (`A -> B` account switch) and cancels/ignores out-of-date async responses (`requestSeqRef` + `activeUserIdRef`).
+  - Polls every `60,000 ms` only while `document.visibilityState === "visible"` and supports single-item read and **Đánh dấu đã đọc tất cả**.
+- **`Header.tsx`**:
+  - Renders `<NotificationBell />` for signed-in accounts; on notification click (`handleSelectNotification`), gates `target_area === "tutor"` with `if (!isSupabaseConfigured && !isTutor)` (mirroring `chooseMode`) so newly approved Tutors with stale client `isTutor === false` can invoke `await switchMode("tutor")` and navigate cleanly.
+- **PA5 UI Hygiene (`FR-032`)**:
+  - Uses `Inter` (`next/font/google`), restores Landing Trust Bar, keeps `/transactions` clean without the redundant intro subtitle or 4-stat-card grid (`TransactionListView.tsx`), and renders streamlined route-matched headers on `/admin?view=disputes|transactions`.

@@ -146,11 +146,16 @@
   - On `409` existing claim/ticket conflict, returns JSON detail object / body containing `"existing_id": "<ticket_id>"` so `apiClient.ts` populates `ApiClientError.existingId`.
 - **`GET /api/support/tickets/{ticket_id}` & `GET /api/admin/disputes/{ticket_id}`**:
   - Returns `"supplements": [{ "id", "author_id", "author_role", "note", "evidence_paths", "created_at" }]` ordered chronologically (`created_at asc`).
-  - Participant view (`GET /api/support/tickets/{ticket_id}`) excludes Admin `internal_note` and `admin_contact_record`; Admin view (`GET /api/admin/disputes/{ticket_id}`) includes them.
+  - Participant view (`GET /api/support/tickets/{ticket_id}`) excludes Admin `internal_note` and `admin_contact_record`, and withholds `insurance_claim` alongside `payout` whenever the caller is neither Admin nor Verified Tutor in `Tutor Mode` (`NFR-11`).
+  - Admin view (`GET /api/admin/disputes/{ticket_id}`) includes `internal_note`, `admin_contact_record`, `suspension_referral`, and `payment_exception_dispositions` (with `proof_signed_url`) for the engagement.
 - **`POST /api/support/tickets/{ticket_id}/supplement`**:
   - Invokes `public.supplement_support_ticket` RPC with `operation_id`, `p_note`, and `p_evidence_paths`, durably persisting text and transitioning `awaiting_evidence -> under_review`.
-- **`POST /api/admin/disputes/{ticket_id}/decision` & `POST /api/admin/deposit-refunds/{id}/review`**:
-  - Forwards `p_internal_note` and `p_admin_contact_record` to `record_arbitration_decision`, and `p_internal_note` to `review_deposit_refund`.
+- **`POST /api/admin/disputes/{ticket_id}/decisions` & `POST /api/admin/deposit-refunds/{id}/review` & `POST /api/admin/payment-exceptions/{id}/resolve`**:
+  - Forwards `p_internal_note` and `p_admin_contact_record` to `record_arbitration_decision`, `p_internal_note` to `review_deposit_refund`, and `p_learner_reopen_consent` (9th arg) to `resolve_payment_exception`.
+  - When `action == "approve_unapplied_payment_refund"`, returns `disposition_id` from `record_arbitration_decision`.
+  - Dual-channel `arbitration_decided` notifications on `insurance`/`deposit` tickets never notify Learners on `request_clarification`, and Learner class-status notifications on those tickets link to `/bookings` (`learner_href`) without Tutor fee/refund terms (`NFR-11`).
+- **`POST /api/admin/payouts/{kind}/{record_id}/complete`**:
+  - Dispatches `payout_completed` strictly to `result.get("tutor_id")` (never falling back to Admin `context.user.id`) with empty synthetic email fallback (`recipient_email=""`).
 
 ---
 
@@ -162,3 +167,19 @@
   - Uses `DEFAULT_GEMINI_CV_MODEL = "gemini-3.6-flash"` when `GEMINI_MODEL` is unset; returns clean Vietnamese `503` guidance if `SUPABASE_SERVICE_ROLE_KEY` is missing; strips formatted `+84` / dotted / dashed phone numbers, emails, and 12-digit CCCDs via shared regexes; uses `temperature = 0.25` and whitespace/boilerplate-normalized validation.
 - **`POST /api/ai/assistant` (`UC-24`)**:
   - Uses direct `request.client.host` rate-limit bucketing by default (ignoring untrusted `X-Forwarded-For` headers unless `TRUST_PROXY_HEADERS=true`) with TTL pruning + `max_buckets = 2048` eviction; uses `maxOutputTokens = 768` and strips markdown code fences in policy synthesis; applies PostgREST filter pushdowns in `mcp_assistant_tools.py`; serves updated `UC-16` Admin-selection policy excerpt.
+
+---
+
+### 2.6. Dual-Channel In-App Notifications, Live-Safe `X5` Email & Background Match Alerts (`FR-026`, `FR-029`)
+
+- **`GET /api/notifications`** (`limit` `1..50`):
+  - **Auth**: `Authenticated` (User-JWT RLS on `public.user_notifications`). Returns `{ items, unread_count }`.
+- **`POST /api/notifications/{notification_id}/read`**, **`POST /api/notifications/read`** (`{ notification_id? }`), & **`POST /api/notifications/read-all`**:
+  - **Auth**: `Authenticated`. Invokes `public.mark_user_notifications_read(...)` and returns `{ updated_count, unread_count }`.
+- **Notification Delivery Hygiene (`services/notifications.py`)**:
+  - Supports 18 Vietnamese templates (mapping `target_area` across `learner`, `tutor`, `admin`, `account`, isolating Learner expiry/arbitration copy from Tutor brokerage fees).
+  - Callers pass `recipient_email=""`; `enqueue_notification` resolves confirmed account emails via Auth Admin API and never writes `.local` fallback rows even when `EMAIL_PROVIDER=disabled`.
+  - `deliver_notification_row` abandons any legacy/synthetic address missing `@` or ending in `.local` (`status = "abandoned"`) prior to external provider calls.
+  - `dispatch_pending_notifications` exits immediately with `{"processed": 0, ...}` when `EMAIL_PROVIDER == "disabled"` and filters `(next_retry_at.is.null,next_retry_at.lte.<now>)` at the PostgREST query layer when enabled.
+- **`POST /api/requests` (`routers/tuition_requests.py`)**:
+  - Schedules `notify_matching_tutors` via FastAPI `BackgroundTasks` after `publish_tuition_request` succeeds so `201 Created` returns without blocking on sequential matching-tutor fan-out HTTP calls.

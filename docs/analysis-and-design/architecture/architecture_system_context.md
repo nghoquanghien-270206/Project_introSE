@@ -48,7 +48,7 @@ The shared UI layer consists of local React primitives under `src/frontend/src/c
 
 Although the root [README.md](../../../README.md) still mentions `shadcn/ui`, the implemented frontend has no `components.json` or Radix UI dependency and relies on local React components with Tailwind utilities (`src/README.md`, `constitution.md`, and `vision_document.md` have already removed `shadcn/ui`).
 
-The [shared UI/UX standards](../shared-ui-ux-guidelines.md) and [shared prototype](../prototype-shared-ui-ux.html) define presentation and interaction rules. [globals.css](../../../src/frontend/src/app/globals.css) defines shared color, spacing, and radius tokens, suppresses browser-native duplicate password reveal buttons (`::-ms-reveal`), includes `prefers-reduced-motion` overrides, and loads self-hosted **Bridge Sans** Regular/Bold fonts packaged locally under [public/fonts](../../../src/frontend/public/fonts) with zero external font CDN calls.
+The [shared UI/UX standards](../shared-ui-ux-guidelines.md) and [shared prototype](../prototype-shared-ui-ux.html) define presentation and interaction rules. [globals.css](../../../src/frontend/src/app/globals.css) defines shared color, spacing, and radius tokens, suppresses browser-native duplicate password reveal buttons (`::-ms-reveal`), includes `prefers-reduced-motion` overrides, and applies self-hosted **Inter** typography loaded via `next/font/google` in production (while offline HTML prototypes retain local [public/fonts](../../../src/frontend/public/fonts) `Bridge Sans` assets).
 
 ### 1.3. Application Structure and Responsibilities
 
@@ -59,7 +59,7 @@ src/frontend/
 ├── tsconfig.json                           TypeScript config and @/* alias
 ├── tailwind.config.ts                      Tailwind source scan and token aliases
 ├── postcss.config.mjs                      PostCSS / Autoprefixer configuration
-├── public/fonts/                           Self-hosted Bridge Sans fonts and license
+├── public/fonts/                           Prototype Bridge Sans font assets and license (production uses next/font/google Inter)
 ├── scripts/                                17 Node & Playwright QA/verification scripts
 └── src/
     ├── app/                                35 App Router page.tsx routes, layout.tsx & auth/callback/route.ts
@@ -352,7 +352,7 @@ flowchart LR
     FastAPI["FastAPI Backend (13 Routers, src/backend/main.py)"]
 
     SupaAuth["Supabase Auth (GoTrue / PKCE / OTP)"]
-    SupaDB["Supabase PostgreSQL (26 Tables, 3 Views, 16 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL (28 Tables, 3 Views, 19 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage (avatars, tutor-credentials, insurance-evidence — 10 MB)"]
 
     Gemini["Google Gemini API (UC-24 AI Chatbot & UC-25 Tutor CV)"]
@@ -403,7 +403,7 @@ flowchart LR
 | # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, SSR route guards, and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
-| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(16 SQL migrations; 6 PGlite suites)* | Hosts **26 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and `X5` outbox | `src/supabase/migrations/` (`#1`–`#16`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(19 SQL migrations; PGlite suites)* | Hosts **28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and Dual-Channel Notifications | `src/supabase/migrations/` (`#1`–`#19`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
 | **3** | **Supabase Storage** *(3 Buckets: `avatars`, `tutor-credentials`, `insurance-evidence`)* | Object Storage | **Active in Code** *(all 3 buckets wired, 10 MB server limits)* | Public `avatars` bucket for cropped profile photos; private `tutor-credentials` and `insurance-evidence` buckets with 120 s signed-URL access and orphan-only delete guards | Migrations `#2`, `#3`, `#4`, `#6`, `#7`, `#8`, `#9`, `#10`; `accountMutation.ts`, `tutor_credentials.py`, `PrivateEvidenceUploader.tsx`, `privileged_supabase.py` |
 | **4** | **Google OAuth 2.0** *(via Supabase Auth Provider)* | External Identity Provider | **Active in Code** *(connected via Supabase Dashboard)* | One-click Google sign-in via server-side PKCE exchange and automatic `full_name`/`picture` sync into `public.profiles` | `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/frontend/src/context/AuthContext.tsx` |
 | **5** | **Supabase Built-in Auth Mailer** | Auth Email Delivery | **Active via Supabase Auth** | Delivers 6-digit registration OTP emails and PKCE password recovery links (authentication flows only; not business workflow alerts) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
@@ -413,7 +413,7 @@ flowchart LR
 | **9** | **Transactional Email / SMTP Service (`X5`)** | External Messaging (`X5`) | **Outbox Active in Code — Disabled in PA4 Runtime** | Deduplicated `email_notifications` outbox & Resend/SMTP adapters wired in backend (`EMAIL_PROVIDER=disabled` in PA4 runtime; Tutor `UC-09`/`UC-09.2` and Insurance enqueue outbox rows, Tuition `UC-16` records internal `tuition_request_events` only) | `src/backend/services/notifications.py`, `src/backend/routers/internal_jobs.py`, `src/backend/.env.example` |
 | **10** | **External Cron Scheduler** | Operational Automation | **Code Ready — Not Scheduled** | Triggers periodic `POST /api/internal/jobs/deadline-sweep` and `POST /api/internal/jobs/notifications-dispatch` authenticated with `X-Cron-Secret` | `src/backend/routers/internal_jobs.py`, `src/backend/services/deadline_sweep.py` |
 | **11** | **Cloudflare R2** | Object Storage (Future Option) | **Not Used** | Reserved only as a non-default check-constraint enum value (`storage_provider = 'cloudflare_r2'`) on `tutor_credentials`; zero R2 SDK or credentials exist | `src/supabase/migrations/20261126090000_create_tutor_foundation.sql` |
-| **12** | **External Font / Static Asset CDNs** | Static Delivery | **Not Used** | `Bridge Sans` (400/700) is self-hosted locally in `src/frontend/public/fonts/` with zero external Google Fonts or CDN requests | `src/frontend/public/fonts/`, `src/frontend/src/app/globals.css` |
+| **12** | **External Font / Static Asset CDNs** | Static Delivery | **Not Used** | `Inter` is self-hosted locally via `next/font/google` compilation (offline prototypes retain `Bridge Sans` in `src/frontend/public/fonts/`) with zero runtime external font CDN requests | `src/frontend/src/app/layout.tsx`, `src/frontend/src/app/globals.css` |
 
 ### 3.2. Verified Runtime System-to-Cloud Data Flow
 
@@ -426,7 +426,7 @@ flowchart LR
     FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 13 Routers, 76 Endpoints)"]
 
     SupaAuth["Supabase Auth<br/>(/auth/v1/* & Built-in Auth Mailer)"]
-    SupaDB["Supabase PostgreSQL & PostgREST<br/>(26 Tables, 3 Views, 16 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL & PostgREST<br/>(28 Tables, 3 Views, 19 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage<br/>(avatars Public 10 MB; tutor-credentials & insurance-evidence Private 10 MB)"]
 
     GoogleOAuth["Google OAuth 2.0<br/>(Identity Provider)"]
@@ -527,7 +527,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 2. **Unified Backend Write Path & Race-Safe Avatar Cleanup:** Account profile and role writes flow through FastAPI (`accountMutation.ts`) with `A -> B` session-switch and generation guards, cleaning up uploaded avatars only on definitive server rejections (`400`/`403`/`422`).
 3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **16 backend unit-test suites** under `src/backend/tests/` and **6 PGlite database/RLS suites** under `src/supabase/tests/`.
 4. **Private Storage Isolation & Pre-Gemini PII Guardrails:** `tutor-credentials` and `insurance-evidence` enforce `public = false`, 10 MB server limits, MIME/magic-byte validation, 120 s signed URLs, and unreferenced-only `DELETE`. Both `UC-24` (`ai_guardrails.py`) and `UC-25` (`gemini_cv.py`) strip or block private PII before calling Google Gemini API.
-5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Bridge Sans` fonts are self-hosted locally in `src/frontend/public/fonts/`.
+5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
 
 ---
 
@@ -537,7 +537,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 > **Scope:** System Context (C4 Model Level 1) for **TutorBridge**, covering all PA1–PA4 domains: Public Landing, Authentication & Dual-Role Switching (`UC-01`–`UC-06`, `UC-26` / `HOME-01`), Tutor Onboarding, Verification, Suspension & Teaching Schedule (`UC-07`–`UC-11`, `UC-09.2`), Tuition Requests, Class Board, Non-Rate Tutor Discovery & Admin Candidate Selection (`UC-12`–`UC-16`), Schedule Reporting, Brokerage Fees, 30-Day Insurance & Dispute Arbitration (`UC-17a`, `UC-17b`, `UC-17c`, `UC-18`, `UC-19`, `UC-21`, `UC-22`), and AI Tools (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV). `UC-20` (Direct Messaging) and `UC-23` (Verified Ratings & Reviews) are modeled and prototyped in PA4 with runtime implementation deferred post-PA4.
 >
-> **Audit & Connector Rule:** Reflects the finalized PA4 `main` codebase (`13` FastAPI routers, `76` endpoints, `35` Next.js pages, `16` SQL migrations, `26` base tables, `3` security-barrier views, `3` Storage buckets). Solid connectors indicate active runtime/code-wired paths; dashed connectors indicate sandbox/disabled provider adapters or unscheduled cron paths awaiting live operational activation.
+> **Audit & Connector Rule:** Reflects the PA5 Wave 006 codebase (`28` base tables, `3` security-barrier views, `19` SQL migrations, `3` Storage buckets). Solid connectors indicate active runtime/code-wired paths; dashed connectors indicate sandbox/disabled provider adapters or unscheduled cron paths awaiting live operational activation.
 
 ### 4.1. System Overview & Context Boundary
 
@@ -568,7 +568,7 @@ flowchart TB
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
-            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(26 Base Tables, 3 Views, 16 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
+            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(28 Base Tables, 3 Views, 19 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
         end
     end
 
@@ -630,14 +630,14 @@ flowchart TB
    - **Role:** Primary identity service managing Email/Password sign-up, 6-digit email OTP verification, PKCE password recovery, `@supabase/ssr` cookie sessions, and JWT verification (`GET /auth/v1/user`) for FastAPI endpoints. Its built-in mailer delivers **authentication emails only** (OTP and reset links).
 2. **Supabase PostgreSQL, PostgREST & Storage**
    - **System Boundary:** Managed data and storage services inside TutorBridge.
-   - **Role:** Hosts **26 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `12` Managing/Insurance, `1` Shared `X5` Email), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **16 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
+   - **Role:** Hosts **28 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **19 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
    - **Security Boundary:** Ordinary user/Admin API operations forward the caller's Bearer JWT under `X2` RLS. Server-only `service_role` access is strictly isolated in `services/privileged_supabase.py` for inbound payment webhooks, deadline/outbox workers, `resolve_confirmed_account_email`, post-reservation AI CV finalization, and 120 s `insurance-evidence` signed URLs after User-JWT authorization.
 3. **Google OAuth 2.0**
    - **Role:** External identity provider connected via Supabase Auth PKCE flow (`/auth/callback` -> `exchangeCodeForSession`), hydrating `public.profiles`.
 4. **Google Gemini API (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV)**
    - **Role:** External LLM service invoked strictly server-side from FastAPI over `httpx` REST (never directly from the browser). Both **`UC-25`** (`routers/tutor_cv.py`, `services/gemini_cv.py`, `GEMINI_MODEL`, atomic 3-success quota) and **`UC-24`** (`routers/ai_assistant.py`, `services/ai_assistant.py`, `services/ai_guardrails.py`, `GEMINI_CHAT_MODEL`, pre-Gemini PII blocker, read-only public tutor & policy grounding) are integrated on `main`. Live availability depends on `GEMINI_API_KEY` configuration in the hosted backend environment.
 5. **Cloud Hosting Runtime — Vercel Staging**
-   - **Role:** Supersedes the earlier Cloudflare Pages / Railway draft. Staging deploys as two separate Vercel Hobby projects: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `APP_ENV=staging`), backed by Supabase Cloud (`tutorbridge-pa3-dev`). Self-hosted `Bridge Sans` fonts eliminate external font CDN dependencies.
+   - **Role:** Supersedes the earlier Cloudflare Pages / Railway draft. Staging deploys as two separate Vercel Hobby projects: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `APP_ENV=staging`), backed by Supabase Cloud (`tutorbridge-pa3-dev`). Next.js `next/font/google` self-hosts `Inter` fonts without external runtime font CDN requests.
 
 #### 4.4.2. Payment Reconciliation & Transactional Email Integrations (Sandbox / Disabled in PA4)
 

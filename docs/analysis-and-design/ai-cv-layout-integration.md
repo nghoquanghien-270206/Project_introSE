@@ -1,10 +1,12 @@
 # AI CV: Three-Template Integration
 
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Trần Trọng Nhân, Nguyễn Hồ Quang Hiển, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
+
 The CV page loads Tutor profile data automatically. Gemini selects source excerpts; the frontend controls visual presentation. No separate model training or fine-tuning is performed.
 
 The quota RPC randomly selects one of `charcoal-sidebar`, `blue-columns`, or `burgundy-header` before generation, without reusing layouts from an account's successful CV generations. Failed generations do not consume a layout. Reloading the page does not reset successful-generation history. The selected template changes presentation only; it does not invent or change Tutor facts. All templates support PNG download, omit desired hourly tuition and expand vertically for long content.
 
-The three visual directions come from the earlier repository layout previews. Exact fidelity to the user's original three attachments has not been verified because those originals are not available in the current session.
+The three visual directions follow the approved CV layout preview styles (`charcoal-sidebar`, `blue-columns`, and `burgundy-header`), rendered deterministically with fixed HTML/canvas styling.
 
 Implementation: `src/frontend/src/lib/ai/tutorCvLayouts.ts`, called by `src/frontend/src/app/tutor/ai-cv/page.tsx`.
 

@@ -2,6 +2,7 @@
 
 **Author:** Nguyễn Thúy Hiền  
 **Reviewer:** Nguyễn Hồ Quang Hiển  
+**Editor:** Nguyễn Thúy Hiền  
 **Date:** 30 November 2026  
 
 > [!NOTE]

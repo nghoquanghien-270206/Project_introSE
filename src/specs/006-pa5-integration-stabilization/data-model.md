@@ -1,7 +1,7 @@
-# Phase 1 Data Model & Forward-Only Migration #17: PA5 Integration Stabilization
+# Phase 1 Data Model & Forward-Only Migrations #17–#19: PA5 Integration Stabilization
 
 **Feature Directory**: `specs/006-pa5-integration-stabilization`<br>
-**Migration Target**: `src/supabase/migrations/20261206120000_pa5_integration_stabilization.sql` (Migration #17)<br>
+**Migration Targets**: `20261206120000_pa5_integration_stabilization.sql` (Migration #17), `20261207120000_create_user_notifications.sql` (Migration #18), `20261207180000_sync_exception_and_pause_states.sql` (Migration #19)<br>
 **Historical Invariant**: Migrations `1`–`16` (`20261116090000` through `20261205180000`) MUST NOT be modified.<br>
 **Author**: Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Hồ Quang Hiển
 
@@ -142,3 +142,32 @@ create index if not exists ticket_supplements_ticket_created_idx
 - **`reopen_engagement_recruitment`** (`22-A5`): branches into the post-assignment/post-cancellation reopen path whenever `v_req.status in ('assigned', 'cancelled')` (restoring `closed_by_assignment_id` reserve rows to `'pending'`, setting `tuition_requests.status = 'available'`, `recruitment_paused_at = null`, `recruitment_pause_reason = ''`, `closed_at = null`), and updates `reopen_tuition_recruitment` to clear `recruitment_paused_at = null, recruitment_pause_reason = ''` on pre-assignment paused requests.
 - **`resolve_payment_exception`** (`reinstate_with_learner_consent`): clears `tuition_requests.recruitment_paused_at = null, recruitment_pause_reason = ''`; for `postpaid_deposit`, restores `class_applications` (`id = v_ce.selected_application_id`) to `'selected'`; for `prepaid_fee` / `postpaid_fee`, sets `class_applications` (`id = v_ce.selected_application_id`) to `'assigned'`, closes `'pending'` reserves (`closed_by_assignment_id = v_ce.selected_application_id`), and sets `tuition_requests.status = 'assigned'`. Also filters `tpa.is_active = true` on `refund_unapplied_transfer`.
 - **`complete_manual_disbursement`**: resolves `v_tutor_id` and `v_amount_vnd` for `'payout'`, `'deposit_refund'`, and `'payment_exception'` and returns `'tutor_id'`, `'amount_vnd'`, and `'transfer_reference'` in both fresh and deduplicated JSONB responses.
+
+---
+
+## 4. Migration #18 — Shared In-App Notification Bell (`20261207120000_create_user_notifications.sql`, `FR-026`)
+
+| Target Object | Change Type | Purpose & Access Control |
+|---|---|---|
+| `public.user_notifications` | **NEW TABLE (#28)** | Dual-channel in-app notification bell records paired with `email_notifications` via `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`. Enforces `target_area in ('learner', 'tutor', 'admin', 'account')`, non-empty `title` (`1..160`), `body` (`1..600`), and internal-route-only `action_href` (`left(action_href, 1) = '/'`). Indexed on `(recipient_id, created_at desc)` and partial unread `(recipient_id) where read_at is null`. |
+| `user_notifications` RLS & Grants | **FAIL-CLOSED X2** | `REVOKE ALL` from `public, anon, authenticated`; `GRANT SELECT` to `authenticated`; policy `user_notifications_owner_select` (`recipient_id = (select auth.uid())`). Server-side writes use `service_role`. |
+| `public.mark_user_notifications_read(p_notification_id uuid default null)` | **NEW RPC (`SECURITY DEFINER`)** | Atomically sets `read_at = coalesce(read_at, now())` for one notification or all unread rows scoped strictly to `recipient_id = auth.uid()` and returns `{ updated_count, unread_count }`. |
+
+---
+
+## 5. Migration #19 — Payment Exception, Cancellation & Pause Sync (`20261207180000_sync_exception_and_pause_states.sql`, `FR-030`)
+
+1. **`public.resolve_payment_exception` (Single 9-Parameter Overload)**:
+   - Drops the prior 8-parameter overload and adds `p_learner_reopen_consent boolean default false` (verified via `pg_proc` single-overload check).
+   - Cancels `payment_obligations.status` (`'exception' -> 'cancelled'`) on non-reinstated resolutions when the obligation is not already `'paid'` (preserving `'paid'` obligations on duplicate-transfer exceptions).
+   - Cancels non-assigned `'disputed'` engagements (`status -> 'cancelled'`), closes `selected`/`trial_scheduled` applications (`status -> 'closed_unselected'`), refreshes `tuition_requests.recruitment_pause_reason = 'class_cancelled'` (preserving `'selection_expired'`), and invokes `reopen_engagement_recruitment(v_ce.id, p_operation_id, true)` immediately when `p_learner_reopen_consent = true` on `assigned_at is null`.
+2. **`public.complete_manual_disbursement`**:
+   - When completing a `'payment_exception'` disbursement (`disposition <> 'reinstate_with_learner_consent'`), also cancels any still-stuck `'exception'` `payment_obligations` row linked to the ledger entry.
+3. **`public.record_arbitration_decision`**:
+   - On `accept_late_reinstatement` for `prepaid_fee` / `postpaid_fee` obligations, restores `class_applications` (`'assigned'`), closes pending reserve applications (`closed_by_assignment_id`), sets `tuition_requests.status = 'assigned'`, and clears `recruitment_paused_at = null, recruitment_pause_reason = ''` uniformly across all obligation kinds.
+   - On `approve_unapplied_payment_refund`, locates the latest `payment_ledger` row with `status = 'exception'` for `v_ce.id`, validates positive `v_refund = coalesce(p_approved_refund_vnd, v_exc_ledger.amount_received_vnd)` and an active verified `tutor_payout_accounts` row (`v_ce.tutor_id`), creates/updates `public.payment_exception_dispositions` (`disposition = 'refund_unapplied_transfer'`, `status = 'approved'`, `approved_refund_vnd = v_refund`, `operation_id = p_operation_id`), records `arbitration_decisions` (`outcome = 'no_payout'`, `ticket.status = 'resolved'`), and includes `'disposition_id'` in the returned JSONB.
+   - When terminating `v_next_ce_status = 'cancelled'`, cancels remaining `'exception'` obligations and normalizes `tuition_requests.recruitment_pause_reason = 'class_cancelled'`.
+4. **`public.close_tuition_request`**:
+   - Explicitly clears `recruitment_paused_at = null` and `recruitment_pause_reason = ''` when the Learner closes a tuition request with `closure_reason`.
+5. **Idempotent Backfill**:
+   - Cancels stuck `'exception'` obligations and unassigned `'disputed'` engagements for already-resolved non-reinstated payment exceptions, clears stale pause flags on explicitly Learner-closed requests, and pauses non-reinstated cancelled exception requests **excluding** any request that already recorded a subsequent `tuition_request_events` (`event_type = 'recruitment_reopened'`, `created_at >= ped.created_at`) so legitimately reopened requests stay active.

@@ -341,7 +341,7 @@ This section defines the non-functional requirements of the Tutor Bridge system,
 | NFR-08 | Users shall authenticate securely using Email & Password (with mandatory 6-digit Email OTP verification upon registration) or Google OAuth 2.0. |
 | NFR-09 | The system shall enforce role-based access control across Guests, Learners, Tutor Applicants, Tutors, and Administrators, including restricting suspended tutors from public discovery and new class applications. |
 | NFR-10 | Uploaded CCCD images, supporting academic or professional evidence, and private dispute or payout evidence shall be stored securely and kept private. Only the authorized owners and administrators shall be allowed to access these documents. |
-| NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied and shall be revoked if the engagement is cancelled. Tutor brokerage fee and payout records shall remain isolated from learners. |
+| NFR-11 | Payment records, personal contact information, and private messages shall be accessible only to authorized users based on their roles and permissions. Learner contact details shall only be disclosed to tutors after the required matching and payment conditions are satisfied and shall be revoked if the engagement is cancelled. Tutor brokerage fee and payout records shall remain isolated from learners across APIs, emails, and in-app notifications. |
 
 ### 6.4. Platform Requirements
 

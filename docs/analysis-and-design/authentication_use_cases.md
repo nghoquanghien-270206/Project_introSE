@@ -284,5 +284,5 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - Removed all mock/demo privilege escalation code to enforce true role-based access control.
 - Confirmed module destinations with teammate owners: `/admin`, `/applications`, `/bookings`, `/requests`, `/classes`, `/tutors`, `/tutors/schedule`, `/messages`, `/transactions`, `/tutor/profile`, `/verification-status`.
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.
-- Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with bundled Bridge Sans typography and design tokens.
+- Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with **Inter** typography (`next/font/google`) and shared design tokens (offline prototypes retain bundled `Bridge Sans`).
 - Validated TypeScript types (`npx tsc --noEmit`), Vitest suites (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and production build (`npm run build`) passing with zero errors.

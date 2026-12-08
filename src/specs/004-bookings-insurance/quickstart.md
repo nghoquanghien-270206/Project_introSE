@@ -96,7 +96,7 @@ Correct backend discovery command: `python -m unittest discover -s backend/tests
 
 PGlite dependency was reused from the existing Antigravity scratch installation via NODE_PATH; the C:\tmp example above is an installation example, not an existing dependency on every machine. Set NODE_PATH to your installed `@electric-sql/pglite` parent node_modules directory.
 
-Screenshots for this run: `C:\Users\ASUS\.codex\visualizations\2026\11\12\01a1d07e-ac34-7510-b660-e4dae2ab40b1\insurance-final-qa` (16 PNGs). Override with `QA_SCREENSHOT_DIR`; the script defaults to ignored `frontend/.qa-screenshots`. Optional `QA_PORT` defaults to 3107.
+Screenshots for this run: `src/frontend/.qa-screenshots` (16 PNGs). Override with `QA_SCREENSHOT_DIR`; optional `QA_PORT` defaults to `3107`.
 
 Issues corrected during verification:
 - Status badges and payment/reference controls could overflow at 390px with 200% text. Badges and button labels now wrap; copy-reference row wraps and buttons retain 44px minimum targets.
