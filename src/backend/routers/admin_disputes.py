@@ -591,6 +591,7 @@ async def decide_admin_dispute(
             "p_learner_reinstatement_consent": payload.learner_reinstatement_consent,
             "p_internal_note": payload.internal_note,
             "p_admin_contact_record": payload.admin_contact_record,
+            "p_ledger_id": str(payload.ledger_id) if payload.ledger_id else None,
         },
     )
     if not result.get("deduplicated"):
@@ -601,7 +602,7 @@ async def decide_admin_dispute(
             if ticket_rows:
                 t = ticket_rows[0]
                 ticket_category = str(t.get("category") or "").strip().lower()
-                is_tutor_financial_ticket = ticket_category in ("insurance", "deposit")
+                is_tutor_financial_ticket = ticket_category in ("insurance", "deposit", "payment")
                 next_eng_status = str(result.get("engagement_status") or "").strip().lower()
                 event_id = result.get("decision_id") or result.get("supplement_id") or str(ticket_id)
                 recipients: list[tuple[str, str | None]] = []

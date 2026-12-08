@@ -308,6 +308,9 @@ async def submit_schedule_report(
         slot_weekdays = [slot.weekday for slot in payload.weekly_slots]
         unique_slot_weekdays = list(dict.fromkeys(slot_weekdays))
 
+        if len(available_weekdays) >= sessions_per_week and len(unique_slot_weekdays) != sessions_per_week:
+            raise HTTPException(422, f"Vui lòng chọn đủ {sessions_per_week} thứ khác nhau trong tuần.")
+
         if payload.weekly_weekdays is not None and payload.weekly_weekdays not in (slot_weekdays, unique_slot_weekdays):
             raise HTTPException(422, "Thứ trong lịch hàng tuần phải khớp các buổi đã chọn.")
 

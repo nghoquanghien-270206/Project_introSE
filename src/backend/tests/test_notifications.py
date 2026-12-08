@@ -254,6 +254,19 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Thứ 2 (19:00–20:30)", multi_slot["body"])
         self.assertIn("/bookings", render_body("schedule_report_submitted"))
 
+        payment_learner = build_notification_content(
+            "arbitration_decided",
+            body_context={
+                "ticket_id": str(EVENT_ID),
+                "recipient_role": "learner",
+                "ticket_category": "payment",
+                "action": "approve_unapplied_payment_refund",
+            },
+        )
+        self.assertEqual(payment_learner["action_href"], "/bookings")
+        self.assertEqual(payment_learner["target_area"], "learner")
+        self.assertNotIn("hoàn phí", payment_learner["body"].lower())
+
     async def test_class_match_notifications_skip_owner_and_match_normalized_area(self):
         fake_req = type("Req", (), {"app": app})()
         tuition = {

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -38,6 +40,7 @@ from services.privileged_supabase import create_signed_evidence_url
 from services.supabase_client import user_rest_get, user_rpc
 
 router = APIRouter(prefix="/api/transactions", tags=["Transactions & Insurance"])
+logger = logging.getLogger(__name__)
 
 DEPOSIT_REFUND_PUBLIC_SELECT = (
     "id,engagement_id,deposit_ledger_id,approved_amount_vnd,return_due_at,"
@@ -192,116 +195,144 @@ async def list_transactions(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=50),
 ) -> dict[str, Any]:
-    await sweep_overdue_opening_windows(
-        request,
-        tutor_id=context.user.id,
-        reconcile_callback=reconcile_transfer_event,
-    )
-    engagements = await user_rest_get(
-        request,
-        context.access_token,
-        "class_engagements",
-        {
-            "tutor_id": f"eq.{context.user.id}",
-            "order": "created_at.desc",
-        },
-    )
-    eng_ids = [str(ce["id"]) for ce in engagements]
-    obligations: list[dict[str, Any]] = []
-    deposit_refunds: list[dict[str, Any]] = []
-    payouts: list[dict[str, Any]] = []
-    refund_engagement_ids: set[str] = set()
+    try:
+        await sweep_overdue_opening_windows(
+            request,
+            tutor_id=context.user.id,
+            reconcile_callback=reconcile_transfer_event,
+        )
+    except Exception as exc:  # noqa: BLE001 - non-blocking maintenance sweep
+        logger.warning("Non-blocking sweep_overdue_opening_windows failed in list_transactions: %s", exc)
 
-    if eng_ids:
-        eng_filter = f"in.({','.join(eng_ids)})"
-        obligations = await user_rest_get(
+    try:
+        engagements = await user_rest_get(
             request,
             context.access_token,
-            "payment_obligations",
+            "class_engagements",
             {
-                "engagement_id": eng_filter,
-                "select": "id,engagement_id,kind,amount_due_vnd,open_due_at,status,created_at",
+                "tutor_id": f"eq.{context.user.id}",
+                "order": "created_at.desc",
             },
         )
-        deposit_refunds = await user_rest_get(
-            request,
-            context.access_token,
-            "deposit_refunds",
-            {
-                "engagement_id": eng_filter,
-                "select": "id,engagement_id,approved_amount_vnd,status,return_due_at,completed_at,review_reason",
-            },
-        )
-        for dr in deposit_refunds:
-            refund_engagement_ids.add(str(dr["engagement_id"]))
+        eng_ids = [str(ce["id"]) for ce in engagements]
+        req_ids = list({e["tuition_request_id"] for e in engagements})
+        obligations: list[dict[str, Any]] = []
+        deposit_refunds: list[dict[str, Any]] = []
+        payouts: list[dict[str, Any]] = []
+        refund_engagement_ids: set[str] = set()
+        req_map: dict[str, dict[str, Any]] = {}
 
-        claims = await user_rest_get(
-            request,
-            context.access_token,
-            "insurance_claims",
-            {"engagement_id": eng_filter, "select": "id,engagement_id,ticket_id,status"},
-        )
-        for cl in claims:
-            refund_engagement_ids.add(str(cl["engagement_id"]))
-
-        disps = await user_rest_get(
-            request,
-            context.access_token,
-            "payment_exception_dispositions",
-            {"engagement_id": eng_filter, "select": "id,engagement_id,approved_refund_vnd,status"},
-        )
-        for dp in disps:
-            if int(dp.get("approved_refund_vnd") or 0) > 0:
-                refund_engagement_ids.add(str(dp["engagement_id"]))
-
-        tickets = await user_rest_get(
-            request,
-            context.access_token,
-            "support_tickets",
-            {"engagement_id": eng_filter, "select": "id,engagement_id"},
-        )
-        tkt_to_eng = {str(t["id"]): str(t["engagement_id"]) for t in tickets}
-        if tkt_to_eng:
-            decisions = await user_rest_get(
-                request,
-                context.access_token,
-                "arbitration_decisions",
-                {
-                    "ticket_id": f"in.({','.join(tkt_to_eng.keys())})",
-                    "select": "id,ticket_id",
-                },
-            )
-            dec_to_eng = {str(d["id"]): tkt_to_eng[str(d["ticket_id"])] for d in decisions if str(d["ticket_id"]) in tkt_to_eng}
-            if dec_to_eng:
-                payouts = await user_rest_get(
+        if eng_ids:
+            eng_filter = f"in.({','.join(eng_ids)})"
+            req_coro = (
+                user_rest_get(
                     request,
                     context.access_token,
-                    "payouts",
+                    "tuition_requests",
+                    {"id": f"in.({','.join(req_ids)})", "select": "id,title,subject,grade,district"},
+                )
+                if req_ids
+                else asyncio.sleep(0, result=[])
+            )
+            obligations, deposit_refunds, claims, disps, tickets, reqs = await asyncio.gather(
+                user_rest_get(
+                    request,
+                    context.access_token,
+                    "payment_obligations",
                     {
-                        "decision_id": f"in.({','.join(dec_to_eng.keys())})",
-                        "select": "id,decision_id,kind,amount_vnd,status,completed_at",
+                        "engagement_id": eng_filter,
+                        "select": "id,engagement_id,kind,amount_due_vnd,open_due_at,status,created_at",
+                    },
+                ),
+                user_rest_get(
+                    request,
+                    context.access_token,
+                    "deposit_refunds",
+                    {
+                        "engagement_id": eng_filter,
+                        "select": "id,engagement_id,approved_amount_vnd,status,return_due_at,completed_at,review_reason",
+                    },
+                ),
+                user_rest_get(
+                    request,
+                    context.access_token,
+                    "insurance_claims",
+                    {"engagement_id": eng_filter, "select": "id,engagement_id,ticket_id,status"},
+                ),
+                user_rest_get(
+                    request,
+                    context.access_token,
+                    "payment_exception_dispositions",
+                    {"engagement_id": eng_filter, "select": "id,engagement_id,approved_refund_vnd,status"},
+                ),
+                user_rest_get(
+                    request,
+                    context.access_token,
+                    "support_tickets",
+                    {"engagement_id": eng_filter, "select": "id,engagement_id"},
+                ),
+                req_coro,
+            )
+            req_map = {r["id"]: r for r in reqs}
+            for dr in deposit_refunds:
+                refund_engagement_ids.add(str(dr["engagement_id"]))
+            for cl in claims:
+                refund_engagement_ids.add(str(cl["engagement_id"]))
+            for dp in disps:
+                if int(dp.get("approved_refund_vnd") or 0) > 0:
+                    refund_engagement_ids.add(str(dp["engagement_id"]))
+
+            tkt_to_eng = {str(t["id"]): str(t["engagement_id"]) for t in tickets}
+            if tkt_to_eng:
+                decisions = await user_rest_get(
+                    request,
+                    context.access_token,
+                    "arbitration_decisions",
+                    {
+                        "ticket_id": f"in.({','.join(tkt_to_eng.keys())})",
+                        "select": "id,ticket_id",
                     },
                 )
-                for pay in payouts:
-                    eng_id_for_pay = dec_to_eng.get(str(pay["decision_id"]))
-                    if eng_id_for_pay:
-                        refund_engagement_ids.add(eng_id_for_pay)
+                dec_to_eng = {
+                    str(d["id"]): tkt_to_eng[str(d["ticket_id"])]
+                    for d in decisions
+                    if str(d["ticket_id"]) in tkt_to_eng
+                }
+                if dec_to_eng:
+                    payouts = await user_rest_get(
+                        request,
+                        context.access_token,
+                        "payouts",
+                        {
+                            "decision_id": f"in.({','.join(dec_to_eng.keys())})",
+                            "select": "id,decision_id,kind,amount_vnd,status,completed_at",
+                        },
+                    )
+                    for pay in payouts:
+                        eng_id_for_pay = dec_to_eng.get(str(pay["decision_id"]))
+                        if eng_id_for_pay:
+                            refund_engagement_ids.add(eng_id_for_pay)
+        elif req_ids:
+            reqs = await user_rest_get(
+                request,
+                context.access_token,
+                "tuition_requests",
+                {"id": f"in.({','.join(req_ids)})", "select": "id,title,subject,grade,district"},
+            )
+            req_map = {r["id"]: r for r in reqs}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Failed to load transaction list from Supabase: %s", exc)
+        raise HTTPException(
+            503,
+            "Hệ thống tạm thời chưa tải được danh sách giao dịch. Vui lòng thử lại sau.",
+        ) from exc
 
     obs_by_eng: dict[str, list[dict[str, Any]]] = {}
     for ob in obligations:
         obs_by_eng.setdefault(ob["engagement_id"], []).append(ob)
     dr_by_eng = {dr["engagement_id"]: dr for dr in deposit_refunds}
-
-    req_ids = list({e["tuition_request_id"] for e in engagements})
-    req_map: dict[str, dict[str, Any]] = {}
-    if req_ids:
-        reqs = await user_rest_get(
-            request,
-            context.access_token,
-            "tuition_requests",
-            {"id": f"in.({','.join(req_ids)})", "select": "id,title,subject,grade,district"},
-        )
-        req_map = {r["id"]: r for r in reqs}
 
     items = []
     total_paid_vnd = 0

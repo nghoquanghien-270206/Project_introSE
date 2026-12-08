@@ -164,6 +164,7 @@ class ArbitrationDecisionRequest(BaseModel):
     approved_refund_vnd: int | None = Field(default=None, ge=0)
     learner_reopen_consent: bool = False
     learner_reinstatement_consent: bool = False
+    ledger_id: UUID | None = None
 
     @field_validator("participant_reason")
     @classmethod

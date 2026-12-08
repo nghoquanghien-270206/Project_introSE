@@ -9,6 +9,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 from uuid import UUID
 
 import httpx
@@ -401,7 +402,14 @@ class Pa5BookingsSupportDisputesRegressionTest(unittest.IsolatedAsyncioTestCase)
             self.rpc_calls.append(("record_arbitration_decision", args))
             return httpx.Response(
                 200,
-                json={"ticket_id": str(TKT_ID), "decision_id": "dec-2", "payout_id": str(PAY_ID), "ticket_status": "resolved", "deduplicated": False},
+                json={
+                    "ticket_id": str(TKT_ID),
+                    "decision_id": "dec-2",
+                    "payout_id": str(PAY_ID),
+                    "ticket_status": "resolved",
+                    "engagement_status": "cancelled" if args.get("p_action") == "approve_unapplied_payment_refund" else "assigned",
+                    "deduplicated": False,
+                },
             )
         if path == "/rest/v1/rpc/complete_manual_disbursement":
             args = json.loads(req.content)
@@ -632,6 +640,67 @@ class Pa5BookingsSupportDisputesRegressionTest(unittest.IsolatedAsyncioTestCase)
         self.assertEqual(comp_res.status_code, 200)
         self.assertEqual(len(self.emails), 1)
         self.assertEqual(self.emails[0]["recipient_id"], str(TUTOR_ID))
+
+    async def test_schedule_report_rejects_duplicate_weekday_when_enough_distinct_days_available(self):
+        self.availability_slots = [
+            {"day_of_week": "tuesday", "start_time": "17:00", "end_time": "21:00"},
+            {"day_of_week": "thursday", "start_time": "17:00", "end_time": "21:00"},
+            {"day_of_week": "saturday", "start_time": "08:00", "end_time": "18:00"},
+        ]
+        future_day = (datetime.now(timezone.utc) + timedelta(days=2)).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        )
+        dup_weekday_res = await self.client.post(
+            f"/api/bookings/engagements/{ENG_ID}/schedule-report",
+            headers={"Authorization": "Bearer tutor-token"},
+            json={
+                "operation_id": "88888888-8888-4888-8888-888888888888",
+                "first_trial_start_at": future_day.isoformat(),
+                "first_trial_end_at": (future_day + timedelta(minutes=90)).isoformat(),
+                "weekly_slots": [
+                    {"weekday": "saturday", "start_time": "08:30", "end_time": "10:00"},
+                    {"weekday": "saturday", "start_time": "14:00", "end_time": "15:30"},
+                ],
+            },
+        )
+        self.assertEqual(dup_weekday_res.status_code, 422)
+        self.assertIn("khác nhau", dup_weekday_res.json()["detail"])
+
+    async def test_admin_disputes_forwards_ledger_id_and_isolates_payment_ticket_learner_notifications(self):
+        self.caller_id = ADMIN_ID
+        self.is_admin = True
+        self.tickets[0]["category"] = "payment"
+        target_ledger_id = "99999999-9999-4999-8999-999999999991"
+
+        res = await self.client.post(
+            f"/api/admin/disputes/{TKT_ID}/decisions",
+            headers={"Authorization": "Bearer admin-token"},
+            json={
+                "operation_id": "99999999-9999-4999-8999-999999999992",
+                "action": "approve_unapplied_payment_refund",
+                "participant_reason": "Hoàn tiền khoản chuyển khoản ngoại lệ cũ chưa xử lý.",
+                "approved_refund_vnd": 480_000,
+                "learner_reopen_consent": True,
+                "ledger_id": target_ledger_id,
+            },
+        )
+        self.assertEqual(res.status_code, 201)
+        rec_args = dict(self.rpc_calls)["record_arbitration_decision"]
+        self.assertEqual(rec_args["p_ledger_id"], target_ledger_id)
+
+        learner_emails = [em for em in self.emails if em.get("recipient_id") == str(LEARNER_ID)]
+        self.assertEqual(len(learner_emails), 1)
+        self.assertEqual(learner_emails[0]["body_context"]["learner_href"], "/bookings")
+        self.assertEqual(learner_emails[0]["body_context"]["ticket_category"], "payment")
+
+    async def test_transactions_list_survives_non_blocking_sweep_failure(self):
+        with patch("routers.transactions.sweep_overdue_opening_windows", side_effect=RuntimeError("transient sweep timeout")):
+            res = await self.client.get(
+                "/api/transactions?type=refund",
+                headers={"Authorization": "Bearer tutor-token"},
+            )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([item["engagement_id"] for item in res.json()["items"]], [str(ENG_ID)])
 
 
 if __name__ == "__main__":

@@ -268,7 +268,7 @@ def build_notification_content(
         act = str(ctx.get("action") or "").strip().lower()
         category = str(ctx.get("ticket_category") or "").strip().lower()
         learner_href = str(ctx.get("learner_href") or "").strip()
-        if role == "learner" and (category in ("insurance", "deposit") or learner_href == "/bookings"):
+        if role == "learner" and (category in ("insurance", "deposit", "payment") or learner_href == "/bookings"):
             return {
                 "title": "Cập nhật trạng thái lớp học",
                 "body": "Trạng thái lớp học của bạn vừa được quản trị viên cập nhật sau quá trình xử lý yêu cầu liên quan. Vui lòng kiểm tra thông tin mới nhất tại Lịch học.",
