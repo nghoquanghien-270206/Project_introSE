@@ -93,7 +93,7 @@ async function bootThrough18Migrations() {
 
   const allSql = fs
     .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && f <= "20261207180000_sync_exception_and_pause_states.sql")
     .sort();
   assert.equal(allSql.length, 19, `Expected 19 SQL migrations, found ${allSql.length}`);
   assert.equal(allSql[18], "20261207180000_sync_exception_and_pause_states.sql");

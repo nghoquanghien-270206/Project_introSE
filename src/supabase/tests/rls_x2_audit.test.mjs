@@ -42,6 +42,7 @@ const MIGRATION_FILES = [
   "20261206120000_pa5_integration_stabilization.sql",
   "20261207120000_create_user_notifications.sql",
   "20261207180000_sync_exception_and_pause_states.sql",
+  "20261208180000_sync_payment_ticket_and_intrial_close.sql",
 ];
 
 const ACTORS = {
