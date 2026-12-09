@@ -52,6 +52,17 @@ export interface ScheduleReportContext {
 
 const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value);
 
+function computeAutoEndTime(startHhmm: string, durationMinutes: number): string {
+  if (!startHhmm || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return "";
+  const [hStr, mStr] = startHhmm.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isInteger(h) || !Number.isInteger(m)) return "";
+  const endMin = h * 60 + m + durationMinutes;
+  if (endMin >= 24 * 60 || endMin % 15 !== 0) return "";
+  return `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+}
+
 function Time24Select({ id, value, onChange }: { id: string; value: string; onChange: (next: string) => void }) {
   return (
     <select
@@ -604,6 +615,23 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                   {needsWeeklyTimes ? "Chọn thứ và giờ học cho từng buổi trong tuần." : "Chọn thứ học cho từng buổi trong tuần."}
                 </p>
               </div>
+              {Array.isArray(ctx.posted_slots) && ctx.posted_slots.length > 0 ? (
+                <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[14px] font-bold text-[var(--ink)]">Khung giờ rảnh người học đã đăng</p>
+                    <Badge variant="neutral">
+                      Thời lượng mỗi buổi: {formatDurationMinutesVi(ctx.session_duration_minutes)}
+                    </Badge>
+                  </div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[14px] text-[var(--ink)]">
+                    {ctx.posted_slots.map((slot, slotIdx) => (
+                      <li key={slotIdx} className="rounded-[var(--radius-control)] bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 font-medium">
+                        {formatWeekdayVi(slot.day_of_week)}: {String(slot.start_time).slice(0, 5)} – {String(slot.end_time).slice(0, 5)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div className="space-y-3">
                 {weekdays.map((day, idx) => {
                   const chosenElsewhere = enforceDistinctWeekdays
@@ -627,7 +655,18 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                     {needsWeeklyTimes ? (
                       <div className="grid grid-cols-2 gap-3">
                         <label className="text-[14px]">Giờ bắt đầu
-                          <Time24Select id={`weekly-start-${idx}`} value={weeklyTimes[idx]?.start ?? ""} onChange={(next) => setWeeklyTimes((prev) => prev.map((v, i) => i === idx ? { ...v, start: next } : v))} />
+                          <Time24Select
+                            id={`weekly-start-${idx}`}
+                            value={weeklyTimes[idx]?.start ?? ""}
+                            onChange={(next) => {
+                              const suggestedEnd = computeAutoEndTime(next, ctx.session_duration_minutes);
+                              setWeeklyTimes((prev) =>
+                                prev.map((v, i) =>
+                                  i === idx ? { start: next, end: next ? suggestedEnd || v.end : "" } : v,
+                                ),
+                              );
+                            }}
+                          />
                         </label>
                         <label className="text-[14px]">Giờ kết thúc
                           <Time24Select id={`weekly-end-${idx}`} value={weeklyTimes[idx]?.end ?? ""} onChange={(next) => setWeeklyTimes((prev) => prev.map((v, i) => i === idx ? { ...v, end: next } : v))} />
@@ -682,7 +721,19 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                   <label htmlFor="trial-start" className="block text-[14px] font-bold">
                     Giờ bắt đầu <span className="text-[var(--error)]">*</span>
                   </label>
-                  <Time24Select id="trial-start" value={trialStartTime} onChange={setTrialStartTime} />
+                  <Time24Select
+                    id="trial-start"
+                    value={trialStartTime}
+                    onChange={(next) => {
+                      setTrialStartTime(next);
+                      if (!next) {
+                        setTrialEndTime("");
+                        return;
+                      }
+                      const suggestedEnd = computeAutoEndTime(next, ctx.session_duration_minutes);
+                      if (suggestedEnd) setTrialEndTime(suggestedEnd);
+                    }}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="trial-end" className="block text-[14px] font-bold">

@@ -232,6 +232,57 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
     );
   }
 
+  const renderPaidConfirmationCard = ({
+    amountVnd,
+    bankCompletedAt,
+    reconciledAt,
+    headingTag = "h2",
+  }: {
+    amountVnd: number;
+    bankCompletedAt?: string | null;
+    reconciledAt?: string | null;
+    headingTag?: "h1" | "h2";
+  }) => {
+    const isDeposit = obligationKind === "postpaid_deposit";
+    const isPostpaidFee = obligationKind === "postpaid_fee";
+    const title = isDeposit ? "Thanh toán tiền cọc thành công" : "Đóng phí nhận lớp thành công";
+    const primaryLabel = isPostpaidFee ? "Về chi tiết giao dịch" : "Xem thông tin người học";
+    const Heading = headingTag;
+
+    return (
+      <Card className="border-[var(--success-line)] bg-[var(--success-bg)] p-6 sm:p-8 text-center space-y-4 tb-alert-reveal">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--success-line)]">
+          <CheckCircle2 className="h-7 w-7 text-[var(--success)]" aria-hidden="true" />
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-center">
+            <Badge variant="success">Đã đối soát thanh toán thành công</Badge>
+          </div>
+          <Heading className="text-xl font-bold text-[var(--success)]">{title}</Heading>
+          <p className="text-[15px] font-bold text-[var(--ink)]">
+            Số tiền đã thanh toán: {formatVnd(amountVnd)}
+          </p>
+          {bankCompletedAt || reconciledAt ? (
+            <p className="text-[14px] text-[var(--muted)]">
+              {bankCompletedAt ? `Ngân hàng hoàn tất lúc ${formatVnDateTimeIct(bankCompletedAt)}` : "Hệ thống đã ghi nhận hoàn tất"}
+              {reconciledAt ? ` · Hệ thống đối soát lúc ${formatVnDateTimeIct(reconciledAt)}` : ""}.
+            </p>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Link className="shared-button" href={`/transactions/${engagementId}`}>
+            {primaryLabel}
+          </Link>
+          {!isPostpaidFee ? (
+            <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
+              Thông báo lịch học
+            </Link>
+          ) : null}
+        </div>
+      </Card>
+    );
+  };
+
   if (state === "paid_receipt") {
     return (
       <div className="py-8 form-shell space-y-6">
@@ -239,26 +290,11 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Quay lại chi tiết giao dịch
         </Link>
-        <Card className="border-[var(--success-line)] bg-[var(--success-bg)] space-y-4 tb-alert-reveal">
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="h-6 w-6 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-1">
-              <h1 className="text-xl font-bold text-[var(--success)]">Đã đối soát thanh toán thành công</h1>
-              <p className="text-[14px] text-[var(--ink)]">
-                Khoản thanh toán {paidReceiptMeta ? formatVnd(paidReceiptMeta.amount_vnd) : ""} đã được hệ thống ghi nhận hoàn tất
-                {paidReceiptMeta?.reconciled_at ? ` lúc ${formatVnDateTimeIct(paidReceiptMeta.reconciled_at)}` : ""}.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link className="shared-button" href={`/transactions/${engagementId}`}>
-              Xem liên hệ người học &amp; chi tiết
-            </Link>
-            <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
-              Thông báo lịch học
-            </Link>
-          </div>
-        </Card>
+        {renderPaidConfirmationCard({
+          amountVnd: paidReceiptMeta?.amount_vnd ?? 0,
+          reconciledAt: paidReceiptMeta?.reconciled_at,
+          headingTag: "h1",
+        })}
       </div>
     );
   }
@@ -285,7 +321,6 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
   const isMatched = statusInfo?.ledger?.status === "matched" || qrData.session.status === "paid";
   const isException = statusInfo?.ledger?.status === "exception";
   const isExpired = secondsLeft === 0 && !isMatched && !isException;
-  const isPrepaidPaid = isMatched && obligationKind === "prepaid_fee";
 
   return (
     <div className="py-8 form-shell space-y-6">
@@ -299,54 +334,15 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
         </h1>
       </div>
 
-      {isPrepaidPaid ? (
-        <Card className="border-[var(--success-line)] bg-[var(--success-bg)] p-6 sm:p-8 text-center space-y-4 tb-alert-reveal">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--success-line)]">
-            <CheckCircle2 className="h-7 w-7 text-[var(--success)]" aria-hidden="true" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold text-[var(--success)]">Đóng phí nhận lớp thành công</h2>
-            <p className="text-[15px] font-bold text-[var(--ink)]">
-              Số tiền đã thanh toán: {formatVnd(statusInfo?.ledger?.amount_received_vnd ?? qrData.qr.amount_vnd)}
-            </p>
-            <p className="text-[14px] text-[var(--muted)]">
-              Ngân hàng hoàn tất lúc {formatVnDateTimeIct(statusInfo?.bank_completed_at)} · Hệ thống đối soát lúc{" "}
-              {formatVnDateTimeIct(statusInfo?.payment_reconciled_at)}.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link className="shared-button" href={`/transactions/${engagementId}`}>
-              Xem thông tin người học
-            </Link>
-            <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
-              Thông báo lịch học
-            </Link>
-          </div>
-        </Card>
+      {isMatched ? (
+        renderPaidConfirmationCard({
+          amountVnd: statusInfo?.ledger?.amount_received_vnd ?? qrData.qr.amount_vnd,
+          bankCompletedAt: statusInfo?.bank_completed_at,
+          reconciledAt: statusInfo?.payment_reconciled_at,
+          headingTag: "h2",
+        })
       ) : (
         <>
-          {isMatched ? (
-            <Card className="border-[var(--success-line)] bg-[var(--success-bg)] space-y-3 tb-alert-reveal">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-6 w-6 text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
-                <div className="space-y-1">
-                  <h2 className="text-lg font-bold text-[var(--success)]">Đã đối soát thanh toán thành công</h2>
-                  <p className="text-[14px]">
-                    Ngân hàng hoàn tất lúc {formatVnDateTimeIct(statusInfo?.bank_completed_at)} · Hệ thống đối soát lúc{" "}
-                    {formatVnDateTimeIct(statusInfo?.payment_reconciled_at)}.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Link className="shared-button" href={`/transactions/${engagementId}`}>
-                  Xem liên hệ người học &amp; chi tiết
-                </Link>
-                <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
-                  Thông báo lịch học
-                </Link>
-              </div>
-            </Card>
-          ) : null}
 
           {isException ? (
             <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-2">

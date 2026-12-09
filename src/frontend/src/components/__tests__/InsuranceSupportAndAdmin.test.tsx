@@ -1241,8 +1241,9 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     });
     expect(ledgerSelect.value).toBe("led-open-2");
     expect((container.querySelector("#approved-refund-vnd") as HTMLInputElement).value).toBe("320000");
-    expect(ledgerSelect.options[0].disabled).toBe(true);
-    expect(ledgerSelect.options[1].disabled).toBe(false);
+    expect(ledgerSelect.options.length).toBe(1);
+    expect(ledgerSelect.options[0].value).toBe("led-open-2");
+    expect(ledgerSelect.options[0].disabled).toBe(false);
 
     fireEvent.change(container.querySelector("#participant-reason") as HTMLTextAreaElement, {
       target: { value: "Hoàn trả khoản chuyển khoản thiếu đang treo trên sổ cái." },
@@ -1255,5 +1256,66 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
       expect(decisionBodies[0].ledger_id).toBe("led-open-2");
       expect(decisionBodies[0].approved_refund_vnd).toBe(320000);
     });
+  });
+
+  test("AdminDisputeDetail disables approve_unapplied_payment_refund and defaults to no_payout when all exception ledgers are completed", async () => {
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          item_kind: "ticket",
+          ticket: {
+            id: "tkt-exc-all-done",
+            engagement_id: "eng-exc-done",
+            category: "payment",
+            description: "Khoản ngoại lệ đã hoàn tiền xong.",
+            status: "open",
+            created_at: "2026-12-08T10:00:00Z",
+          },
+          engagement: {
+            id: "eng-exc-done",
+            tutor_id: "tutor-exc-2",
+            status: "cancelled",
+            monthly_tuition_vnd: 1600000,
+            fee_due_vnd: 560000,
+          },
+          ledger: [
+            {
+              id: "led-done-only",
+              status: "exception",
+              amount_received_vnd: 100000,
+              exception_reason: "late",
+              provider_transaction_id: "105992318",
+            },
+          ],
+          payment_exception_dispositions: [
+            {
+              id: "disp-done-only",
+              ledger_id: "led-done-only",
+              disposition: "refund_unapplied_transfer",
+              status: "completed",
+              approved_refund_vnd: 100000,
+            },
+          ],
+          verified_payout_accounts: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const { container } = render(<AdminDisputeDetail caseId="tkt-exc-all-done" caseKind="ticket" />);
+    const actionSelect = await waitFor(() => {
+      const el = container.querySelector("#decision-action") as HTMLSelectElement | null;
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(actionSelect.value).toBe("no_payout");
+    const unappliedOption = Array.from(actionSelect.options).find(
+      (o) => o.value === "approve_unapplied_payment_refund",
+    );
+    expect(unappliedOption?.disabled).toBe(true);
+    expect(container.querySelector("#exception-ledger-select")).toBeNull();
   });
 });

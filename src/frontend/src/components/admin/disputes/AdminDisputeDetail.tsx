@@ -185,6 +185,18 @@ export function AdminDisputeDetail({
       const res = await apiFetch<any>(path);
       setData(res);
 
+      const completedLedgerIds = new Set(
+        (Array.isArray(res.payment_exception_dispositions) ? res.payment_exception_dispositions : [])
+          .filter((d: any) => d?.status === "completed")
+          .map((d: any) => String(d?.ledger_id || ""))
+          .filter(Boolean),
+      );
+      const eligibleExceptionLedgers = Array.isArray(res.ledger)
+        ? res.ledger.filter(
+            (l: any) => l?.status === "exception" && Boolean(l?.id) && !completedLedgerIds.has(String(l.id)),
+          )
+        : [];
+
       // Seed default action & numeric fields gently only when untouched/blank
       if (caseKind === "ticket" && res.ticket && !actionTouchedRef.current) {
         if (res.ticket.category === "insurance") {
@@ -192,7 +204,7 @@ export function AdminDisputeDetail({
         } else if (res.ticket.category === "deposit") {
           setAction("approve_deposit_refund");
         } else if (res.ticket.category === "payment") {
-          setAction("approve_unapplied_payment_refund");
+          setAction(eligibleExceptionLedgers.length > 0 ? "approve_unapplied_payment_refund" : "no_payout");
         } else {
           setAction("no_payout");
         }
@@ -214,22 +226,11 @@ export function AdminDisputeDetail({
       } else if (caseKind === "payment_exception" && res.ledger) {
         setApprovedRefundVnd((prev) => prev || String(res.ledger.amount_received_vnd ?? 0));
       } else if (caseKind === "ticket" && Array.isArray(res.ledger)) {
-        const dispsList = Array.isArray(res.payment_exception_dispositions)
-          ? res.payment_exception_dispositions
-          : [];
-        const completedLedgerIds = new Set(
-          dispsList
-            .filter((d: any) => d?.status === "completed")
-            .map((d: any) => d?.ledger_id)
-            .filter(Boolean),
-        );
-        const exceptionLedgers = res.ledger.filter((l: any) => l?.status === "exception");
-        const preferredLedger =
-          exceptionLedgers.find((l: any) => l?.id && !completedLedgerIds.has(l.id)) ??
-          exceptionLedgers.find((l: any) => Boolean(l?.id));
-        if (preferredLedger?.id) {
-          setSelectedExceptionLedgerId((prev) => prev || String(preferredLedger.id));
-        }
+        const preferredLedger = eligibleExceptionLedgers[0] ?? null;
+        setSelectedExceptionLedgerId((prev) => {
+          if (prev && eligibleExceptionLedgers.some((l: any) => String(l.id) === prev)) return prev;
+          return preferredLedger?.id ? String(preferredLedger.id) : "";
+        });
         if (preferredLedger?.amount_received_vnd != null) {
           setApprovedRefundVnd((prev) => prev || String(preferredLedger.amount_received_vnd));
         }
@@ -270,6 +271,23 @@ export function AdminDisputeDetail({
     ) {
       setSubmitError("Thao tác phục hồi giao lớp bắt buộc xác nhận người học đã đồng ý rõ ràng.");
       return;
+    }
+
+    if (caseKind === "ticket" && action === "approve_unapplied_payment_refund") {
+      const doneIds = new Set<string>(
+        Array.isArray(data?.payment_exception_dispositions)
+          ? data.payment_exception_dispositions
+              .filter((d: any) => d?.status === "completed" && d?.ledger_id)
+              .map((d: any) => String(d.ledger_id))
+          : [],
+      );
+      const hasEligible =
+        Array.isArray(data?.ledger) &&
+        data.ledger.some((l: any) => l?.status === "exception" && l?.id && !doneIds.has(String(l.id)));
+      if (!hasEligible) {
+        setSubmitError("Không còn khoản chuyển khoản ngoại lệ nào đủ điều kiện hoàn tiền.");
+        return;
+      }
     }
 
     const wantsInlineReferral =
@@ -515,6 +533,10 @@ export function AdminDisputeDetail({
           .map((d: any) => String(d.ledger_id))
       : [],
   );
+  const eligibleExceptionLedgers = ticketExceptionLedgers.filter(
+    (l: any) => !completedExceptionLedgerIds.has(String(l.id)),
+  );
+  const hasEligibleExceptionLedger = eligibleExceptionLedgers.length > 0;
   const payout = data.payout;
   const suspensionReferral: SuspensionReferralSummary | null = data.suspension_referral ?? null;
   const firstVerifiedAccount: AdminPayoutAccountSummary | null = Array.isArray(data.verified_payout_accounts)
@@ -1286,7 +1308,10 @@ export function AdminDisputeDetail({
                     <option value="accept_late_reinstatement">
                       Phục hồi giao lớp đối với chuyển khoản trễ (cần người học đồng ý)
                     </option>
-                    <option value="approve_unapplied_payment_refund">Chấp thuận hoàn khoản chuyển chưa áp dụng</option>
+                    <option value="approve_unapplied_payment_refund" disabled={!hasEligibleExceptionLedger}>
+                      Chấp thuận hoàn khoản chuyển chưa áp dụng
+                      {!hasEligibleExceptionLedger ? " (Không còn khoản ngoại lệ chờ hoàn)" : ""}
+                    </option>
                     <option value="request_clarification">Yêu cầu người tham gia bổ sung thông tin / minh chứng</option>
                     <option value="no_payout">Giải quyết đóng hồ sơ · Không phát sinh chi hoàn</option>
                     <option value="reject">Từ chối yêu cầu</option>
@@ -1366,7 +1391,7 @@ export function AdminDisputeDetail({
                 </div>
               ) : null}
 
-              {caseKind === "ticket" && action === "approve_unapplied_payment_refund" && ticketExceptionLedgers.length > 0 ? (
+              {caseKind === "ticket" && action === "approve_unapplied_payment_refund" && eligibleExceptionLedgers.length > 0 ? (
                 <FormField
                   id="exception-ledger-select"
                   label="Khoản chuyển khoản ngoại lệ cần hoàn"
@@ -1378,23 +1403,19 @@ export function AdminDisputeDetail({
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setSelectedExceptionLedgerId(nextId);
-                      const chosen = ticketExceptionLedgers.find((l: any) => String(l.id) === nextId);
+                      const chosen = eligibleExceptionLedgers.find((l: any) => String(l.id) === nextId);
                       if (chosen?.amount_received_vnd != null) {
                         setApprovedRefundVnd(String(chosen.amount_received_vnd));
                       }
                     }}
                     className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)]"
                   >
-                    {ticketExceptionLedgers.map((l: any) => {
-                      const isCompleted = completedExceptionLedgerIds.has(String(l.id));
-                      return (
-                        <option key={l.id} value={l.id} disabled={isCompleted}>
-                          {formatVnd(l.amount_received_vnd)} · {l.exception_reason || "exception"} ·{" "}
-                          {l.provider_transaction_id || String(l.id).slice(0, 8)}
-                          {isCompleted ? " (Đã hoàn tất)" : ""}
-                        </option>
-                      );
-                    })}
+                    {eligibleExceptionLedgers.map((l: any) => (
+                      <option key={l.id} value={l.id}>
+                        {formatVnd(l.amount_received_vnd)} · {l.exception_reason || "exception"} ·{" "}
+                        {l.provider_transaction_id || String(l.id).slice(0, 8)}
+                      </option>
+                    ))}
                   </select>
                 </FormField>
               ) : null}

@@ -999,4 +999,125 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     const satOption2 = screen.getByRole("option", { name: /Thứ Bảy/i });
     expect(satOption2).toHaveAttribute("aria-disabled", "false");
   });
+
+  test("VietQrPaymentView hides QR and Sandbox and shows tailored success card for postpaid_deposit and postpaid_fee", async () => {
+    const user = userEvent.setup();
+    const dueAtIso = new Date(Date.now() + 600_000).toISOString();
+
+    const makeMockFetch = (engId: string, kind: "postpaid_deposit" | "postpaid_fee", amount: number) =>
+      vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        if (u.endsWith(`/api/transactions/${engId}`)) {
+          return new Response(
+            JSON.stringify({
+              engagement: { id: engId, payment_plan: "postpaid", status: "selected_pending_payment" },
+              obligations: [{ id: `ob-${engId}`, kind, amount_due_vnd: amount, status: "open" }],
+              ledger: [],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (u.endsWith(`/api/payments/${engId}/sessions`) && init?.method === "POST") {
+          return new Response(
+            JSON.stringify({
+              session: {
+                id: `sess-${engId}`,
+                reference: `TB-${engId}`,
+                amount_vnd: amount,
+                qr_created_at: new Date().toISOString(),
+                payment_due_at: dueAtIso,
+                status: "open",
+              },
+              qr: {
+                bank_bin: "970422",
+                bank_name: "MB Bank",
+                account_no: "0312345678",
+                account_name: "TUTORBRIDGE",
+                amount_vnd: amount,
+                reference: `TB-${engId}`,
+                qr_image_url: "data:image/png;base64,iVBORw0KGgo=",
+                qr_payload: "VIETQR|POSTPAID",
+              },
+              sandbox_enabled: true,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (u.includes("/sandbox-simulate")) {
+          return new Response(JSON.stringify({ matched: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        if (u.endsWith(`/api/payments/sessions/sess-${engId}/status`)) {
+          return new Response(
+            JSON.stringify({
+              session: { id: `sess-${engId}`, status: "paid", payment_due_at: dueAtIso },
+              ledger: { status: "matched", amount_received_vnd: amount },
+              bank_completed_at: "2026-12-08T10:01:00Z",
+              payment_reconciled_at: "2026-12-08T10:01:02Z",
+              sandbox_enabled: true,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response("{}", { status: 200 });
+      }) as unknown as typeof fetch;
+
+    globalThis.fetch = makeMockFetch("eng-dep-1", "postpaid_deposit", 100000);
+    const { unmount } = render(<VietQrPaymentView engagementId="eng-dep-1" />);
+    expect(await screen.findByText(/Mã chuyển khoản VietQR/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Mô phỏng thanh toán đúng hạn \(Sandbox\)/i }));
+    expect(await screen.findByRole("heading", { name: "Thanh toán tiền cọc thành công" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem thông tin người học" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Thông báo lịch học" })).toBeInTheDocument();
+    expect(screen.queryByText(/Mã chuyển khoản VietQR/i)).toBeNull();
+    expect(screen.queryByText(/Chế độ thử nghiệm \(Sandbox\)/i)).toBeNull();
+    unmount();
+
+    globalThis.fetch = makeMockFetch("eng-fee-1", "postpaid_fee", 700000);
+    render(<VietQrPaymentView engagementId="eng-fee-1" />);
+    expect(await screen.findByText(/Mã chuyển khoản VietQR/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Mô phỏng thanh toán đúng hạn \(Sandbox\)/i }));
+    expect(await screen.findByRole("heading", { name: "Đóng phí nhận lớp thành công" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Về chi tiết giao dịch" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thông báo lịch học" })).toBeNull();
+    expect(screen.queryByText(/Mã chuyển khoản VietQR/i)).toBeNull();
+    expect(screen.queryByText(/Chế độ thử nghiệm \(Sandbox\)/i)).toBeNull();
+  });
+
+  test("ScheduleReportForm displays posted_slots reference in flexible schedule and auto-suggests end time", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: { id: "eng-sched-slots" },
+          class_title: "Hóa 11 · Lịch linh hoạt",
+          schedule_type: "flexible",
+          payment_plan: "postpaid",
+          applicable_case: "postpaid_flexible",
+          sessions_per_week: 2,
+          session_duration_minutes: 120,
+          available_weekdays: ["tuesday", "thursday"],
+          posted_slots: [
+            { day_of_week: "tuesday", start_time: "18:00:00", end_time: "21:00:00" },
+            { day_of_week: "thursday", start_time: "18:30:00", end_time: "21:30:00" },
+          ],
+          contact_released: true,
+          paid_at: "2026-12-08T08:10:00Z",
+          report_due_at: "2026-12-09T08:10:00Z",
+          is_overdue: false,
+          submitted_report: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const { container } = render(<ScheduleReportForm engagementId="eng-sched-slots" />);
+    expect(await screen.findByText(/Khung giờ rảnh người học đã đăng/i)).toBeInTheDocument();
+    expect(screen.getByText(/Thứ Ba: 18:00 – 21:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/Thứ Năm: 18:30 – 21:30/i)).toBeInTheDocument();
+    expect(screen.getByText(/Thời lượng mỗi buổi:\s*2 giờ \(120 phút\)/i)).toBeInTheDocument();
+
+    const startSelect = container.querySelector("#weekly-start-0") as HTMLSelectElement;
+    const endSelect = container.querySelector("#weekly-end-0") as HTMLSelectElement;
+    fireEvent.change(startSelect, { target: { value: "18:00" } });
+    expect(endSelect.value).toBe("20:00");
+  });
 });
