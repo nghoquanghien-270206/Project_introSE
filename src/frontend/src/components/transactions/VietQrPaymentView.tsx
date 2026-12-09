@@ -162,12 +162,14 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
     [pushToast, qrData],
   );
 
+  const isQrExpired = secondsLeft <= 0;
+
   // Auto-poll every 5 seconds while QR is active and unsettled
   useEffect(() => {
     if (
       state !== "ready" ||
       !qrData ||
-      secondsLeft <= 0 ||
+      isQrExpired ||
       statusInfo?.ledger?.status === "matched" ||
       statusInfo?.ledger?.status === "exception"
     ) {
@@ -177,7 +179,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
       void checkStatus(true);
     }, 5000);
     return () => clearInterval(pollId);
-  }, [checkStatus, qrData, secondsLeft, state, statusInfo?.ledger?.status]);
+  }, [checkStatus, isQrExpired, qrData, state, statusInfo?.ledger?.status]);
 
   const handleRegenerateQr = () => {
     const freshOpId = createOperationId();

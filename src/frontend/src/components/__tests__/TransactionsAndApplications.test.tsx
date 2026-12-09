@@ -1083,6 +1083,103 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(screen.queryByText(/Chế độ thử nghiệm \(Sandbox\)/i)).toBeNull();
   });
 
+  test("VietQrPaymentView auto-polls status after 5 seconds while countdown ticks every second and switches to confirmation card on match", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-09T10:00:00.000Z"));
+      const dueAtIso = "2026-12-09T10:15:00.000Z";
+      let statusCalls = 0;
+
+      globalThis.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        if (u.endsWith("/api/transactions/eng-autopoll")) {
+          return new Response(
+            JSON.stringify({
+              engagement: { id: "eng-autopoll", payment_plan: "postpaid", status: "selected_pending_payment" },
+              obligations: [{ id: "ob-autopoll", kind: "postpaid_deposit", amount_due_vnd: 100000, status: "open" }],
+              ledger: [],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (u.endsWith("/api/payments/eng-autopoll/sessions") && init?.method === "POST") {
+          return new Response(
+            JSON.stringify({
+              session: {
+                id: "sess-autopoll",
+                reference: "TB-AUTOPOLL",
+                amount_vnd: 100000,
+                qr_created_at: "2026-12-09T10:00:00.000Z",
+                payment_due_at: dueAtIso,
+                status: "open",
+              },
+              qr: {
+                bank_bin: "970422",
+                bank_name: "MB Bank",
+                account_no: "0312345678",
+                account_name: "TUTORBRIDGE",
+                amount_vnd: 100000,
+                reference: "TB-AUTOPOLL",
+                qr_image_url: "data:image/png;base64,iVBORw0KGgo=",
+                qr_payload: "VIETQR|AUTOPOLL",
+              },
+              sandbox_enabled: true,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (u.endsWith("/api/payments/sessions/sess-autopoll/status")) {
+          statusCalls += 1;
+          return new Response(
+            JSON.stringify({
+              session: { id: "sess-autopoll", status: "paid", payment_due_at: dueAtIso },
+              ledger: { status: "matched", exception_reason: null, amount_received_vnd: 100000 },
+              bank_completed_at: "2026-12-09T10:00:04Z",
+              payment_reconciled_at: "2026-12-09T10:00:05Z",
+              sandbox_enabled: true,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response("{}", { status: 200 });
+      }) as unknown as typeof fetch;
+
+      render(<VietQrPaymentView engagementId="eng-autopoll" />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.getByText(/Mã chuyển khoản VietQR/i)).toBeInTheDocument();
+      expect(screen.getByText("15:00")).toBeInTheDocument();
+      expect(statusCalls).toBe(0);
+
+      for (let s = 0; s < 4; s++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(screen.getByText("14:56")).toBeInTheDocument();
+      expect(statusCalls).toBe(0);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+
+      expect(statusCalls).toBe(1);
+      expect(screen.getByRole("heading", { name: "Thanh toán tiền cọc thành công" })).toBeInTheDocument();
+      expect(screen.queryByText(/Mã chuyển khoản VietQR/i)).toBeNull();
+      expect(screen.queryByText("14:55")).toBeNull();
+      expect(screen.queryByText(/Chế độ thử nghiệm \(Sandbox\)/i)).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(statusCalls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("ScheduleReportForm displays posted_slots reference in flexible schedule and auto-suggests end time", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(
