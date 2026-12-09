@@ -425,6 +425,54 @@ class Pa5PaymentsAndPayoutsRegressionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.obligations[0]["status"], "paid")
         self.assertEqual(self.engagement["status"], "assigned")
 
+    async def test_sepay_same_minute_truncated_seconds_matches_and_after_due_stays_late(self):
+        self.sessions[0]["qr_created_at"] = "2026-12-08T15:30:24.760598+00:00"
+        self.sessions[0]["payment_due_at"] = "2026-12-08T15:45:24.760598+00:00"
+        self.obligations[0]["amount_due_vnd"] = 100_000
+        self.obligations[0]["kind"] = "postpaid_deposit"
+        self.sessions[0]["amount_vnd"] = 100_000
+
+        # Bank webhook truncates seconds to :00 within the first minute (22:30:00 ICT == 15:30:00Z < 15:30:24.76Z)
+        res_ok = await self.client.post(
+            "/api/webhooks/payments/sepay",
+            headers={"Authorization": "Apikey sepay-test-secret"},
+            json={
+                "id": 771100,
+                "transferType": "in",
+                "transferAmount": "100000.00",
+                "content": "TB0123456789ABCD coc",
+                "transactionDate": "2026-12-08 22:30:00",
+            },
+        )
+        self.assertEqual(res_ok.status_code, 200)
+        self.assertEqual(res_ok.json()["status"], "matched")
+        self.assertEqual(self.ledger[0]["status"], "matched")
+        self.assertIsNone(self.ledger[0].get("exception_reason"))
+
+        # Reset for after-due check: 22:46:00 ICT == 15:46:00Z > 15:45:24.76Z -> MUST be marked 'late'
+        self.ledger.clear()
+        self.obligations[0]["status"] = "pending"
+        self.sessions[0]["status"] = "open"
+        self.engagement["status"] = "fee_pending"
+        self.engagement["contact_released_at"] = None
+        self.engagement["assigned_at"] = None
+
+        res_late = await self.client.post(
+            "/api/webhooks/payments/sepay",
+            headers={"Authorization": "Apikey sepay-test-secret"},
+            json={
+                "id": 771101,
+                "transferType": "in",
+                "transferAmount": "100000.00",
+                "content": "TB0123456789ABCD coc tre",
+                "transactionDate": "2026-12-08 22:46:00",
+            },
+        )
+        self.assertEqual(res_late.status_code, 200)
+        self.assertEqual(res_late.json()["status"], "recorded_exception")
+        self.assertEqual(self.ledger[0]["status"], "exception")
+        self.assertEqual(self.ledger[0]["exception_reason"], "late")
+
     async def test_duplicate_transfer_preserves_paid_obligation_and_assigned_engagement(self):
         self.obligations[0]["status"] = "paid"
         self.sessions[0]["status"] = "paid"

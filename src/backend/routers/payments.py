@@ -361,8 +361,11 @@ async def reconcile_transfer_event(
         )
         ce = ce_res.json()[0]
 
-        # Check timeliness strictly by bank_completed_at against [qr_created_at, payment_due_at]
+        # Check timeliness by bank_completed_at against [qr_created_floor, payment_due_at]
+        # Floor qr_created_at to the start of the minute minus a 2-minute tolerance so
+        # bank webhooks that truncate seconds to :00 within the first minute are not falsely marked late.
         qr_created = datetime.fromisoformat(sess["qr_created_at"].replace("Z", "+00:00"))
+        qr_created_floor = qr_created.replace(second=0, microsecond=0) - timedelta(minutes=2)
         qr_due = datetime.fromisoformat(sess["payment_due_at"].replace("Z", "+00:00"))
         bank_dt = event.bank_completed_at if event.bank_completed_at.tzinfo else event.bank_completed_at.replace(tzinfo=timezone.utc)
 
@@ -371,7 +374,7 @@ async def reconcile_transfer_event(
             exception_reason = "underpaid"
         elif event.amount_received_vnd > int(ob["amount_due_vnd"]):
             exception_reason = "overpaid"
-        elif bank_dt > qr_due or bank_dt < qr_created:
+        elif bank_dt > qr_due or bank_dt < qr_created_floor:
             exception_reason = "late"
         elif ob["kind"] == "postpaid_deposit" and not is_within_launch_window_ict(bank_dt):
             exception_reason = "wrong_reference"
