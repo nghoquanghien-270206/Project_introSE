@@ -6,7 +6,7 @@
 
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-**Scope:** Frameworks, libraries, application structure, API communication, verification tooling, and frontend deployment evidence for the finalized PA4 frontend (`src/frontend/`). This inventory reflects the integrated source code and lockfile configuration on `main`.
+**Scope:** Frameworks, libraries, application structure, API communication, verification tooling, and frontend deployment evidence for the PA5 Wave 006 frontend (`src/frontend/`). This inventory reflects the integrated source code and lockfile configuration.
 
 ### 1.1. Evidence and Scope Levels
 
@@ -163,18 +163,18 @@ Local development serves Next.js at `http://localhost:3000` paired with FastAPI 
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-**Scope:** Finalized FastAPI backend runtime and components, PostgreSQL/Supabase schema and 16-migration chain, four-layer authentication and authorization boundaries, Supabase Storage buckets and access paths, and code-wired inter-component connections across all PA4 domains (including `UC-24` AI Tutor Search Assistant, Admin `UC-16` candidate selection, `UC-09.2` tutor suspension management, and `UC-22` suspension referral integration).
+**Scope:** PA5 Wave 006 FastAPI backend runtime and components, PostgreSQL/Supabase schema and 20-migration chain, four-layer authentication and authorization boundaries, Supabase Storage buckets and access paths, and code-wired inter-component connections across all PA5 domains (including `UC-24` AI Tutor Search Assistant, Admin `UC-16` candidate selection, `UC-09.2` tutor suspension management, and `UC-22` suspension referral integration).
 
 ### 2.1. Evidence Levels and Scope
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-This inventory records backend, database, authentication, authorization, and storage components implemented in the finalized PA4 codebase.
+This inventory records backend, database, authentication, authorization, and storage components implemented in the PA5 Wave 006 codebase.
 
 | Evidence Level | Meaning in This Inventory |
 | :--- | :--- |
 | **Active in Code** | Implemented and wired in source under `src/backend/`, `src/frontend/`, and `src/supabase/`. |
-| **Provisioned in Migrations & Local PGlite** | Defined in the 19 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 8 local PGlite test suites (`src/supabase/tests/`). |
+| **Provisioned in Migrations & Local PGlite** | Defined in the 20 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 9 local PGlite test suites (`src/supabase/tests/`). |
 | **Configurable External Integration (Default Sandbox / Disabled)** | Implemented behind backend provider flags (`PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`), requiring live credentials and operational activation in hosted environments. |
 | **Not Verified on Remote / Staging** | Live cloud state (remote parity for migrations `#9`–`#16`, live SePay webhook callbacks, live Gemini API quota/key activation, and scheduled external cron execution) is outside static repository inspection. |
 
@@ -271,6 +271,7 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 | **17** | [20261206120000_pa5_integration_stabilization.sql](../../../src/supabase/migrations/20261206120000_pa5_integration_stabilization.sql) | PA5 Integration Stabilization (`Wave 006`) | Adds `public.ticket_supplements` & `supplement_support_ticket()`, enforces column-level `SELECT` isolation on `arbitration_decisions` & `deposit_refunds` with Admin reader RPCs, enables suspended-tutor payout account continuity (`X2`), updates `record_arbitration_decision` & `reopen_engagement_recruitment`, and adds `get_payment_pilot_clock()`. |
 | **18** | [20261207120000_create_user_notifications.sql](../../../src/supabase/migrations/20261207120000_create_user_notifications.sql) | In-App Notification Bell (`Wave 006`) | Creates `public.user_notifications` with owner-only `X2` RLS and atomic `mark_user_notifications_read(uuid)` RPC paired with the `email_notifications` deduplication key. |
 | **19** | [20261207180000_sync_exception_and_pause_states.sql](../../../src/supabase/migrations/20261207180000_sync_exception_and_pause_states.sql) | Payment Exception & Pause Sync (`Wave 006`) | Enforces single-overload `resolve_payment_exception` & `record_arbitration_decision` (including `p_ledger_id` & `accept_late_reinstatement` pause cleanup), clears stuck `'exception'` obligations on `complete_manual_disbursement`, clears pause state on `close_tuition_request`, guarantees `'recruitment_reopened'` events in `reopen_engagement_recruitment`, and runs idempotent backfill. |
+| **20** | [20261208180000_sync_payment_ticket_and_intrial_close.sql](../../../src/supabase/migrations/20261208180000_sync_payment_ticket_and_intrial_close.sql) | Payment Ticket & `in_trial` Close Sync (`Wave 006`) | Auto-resolves open `'payment'` `support_tickets` (`no_payout`) in `complete_manual_disbursement` & `resolve_payment_exception` when zero open exception ledgers remain, lowers paused Postpaid `'in_trial'` requests to `'available'` on non-consent cancellation, permits `close_tuition_request` on paused `'in_trial'` requests without active applications, and runs idempotent backfill. |
 
 #### 2.3.2. Schema Summary (`28` Base Tables, `3` Security-Barrier Views, RPCs & Triggers)
 
@@ -288,20 +289,21 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-Eight automated PGlite SQL/RLS verification suites exist under `src/supabase/tests/`:
+Nine automated PGlite SQL/RLS verification suites exist under `src/supabase/tests/`:
 
 | Suite File | Scope Covered | Environment Note |
 | :--- | :--- | :--- |
-| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **19 migrations (`#1`–`#19`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, and suspended-tutor payout continuity. | Local PGlite verification. |
+| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **20 migrations (`#1`–`#20`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, and suspended-tutor payout continuity. | Local PGlite verification. |
 | [tutor_credential_storage_guard.test.mjs](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs) | Replays migrations `#1`–`#11` in PGlite to verify `verify_tutor_credential_storage_object` and unreferenced-only Storage `DELETE`. | Local PGlite verification. |
 | [tuition_rls_and_invariants.test.mjs](../../../src/supabase/tests/tuition_rls_and_invariants.test.mjs) | Replays migrations `#1`–`#12` in PGlite to verify Tuition RLS, `get_released_engagement_contact` cancellation cutoff, and `recruitment_paused_at` isolation. | Local PGlite verification. |
-| [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 19-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
+| [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 20-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
 | [cv_generation_quota.test.mjs](../../../src/supabase/tests/cv_generation_quota.test.mjs) | Dynamically replays the ordered migration chain in PGlite to verify Migrations `#12` and `#14` (`reserve_tutor_cv_generation` success-only 3-attempt quota, stale `pending > 150s` recovery, concurrent `pending` guard, and `guard_tutor_cv_generation_transition`). | Local PGlite verification. |
 | [tuition_admin_selection.test.mjs](../../../src/supabase/tests/tuition_admin_selection.test.mjs) | Replays migrations `#1`–`#15` in PGlite to verify Admin-only `select_tuition_candidate` enforcement and Learner read-only candidate queue boundaries (`UC-16`). | Local PGlite verification. |
 | [pa5_migration_17.test.mjs](../../../src/supabase/tests/pa5_migration_17.test.mjs) | Replays migrations `#1`–`#17` in PGlite to verify `ticket_supplements`, column-level `SELECT` isolation + Admin reader RPCs, `accept_late_reinstatement`, `reopen_engagement_recruitment`, and suspended-tutor payout account continuity. | Local PGlite verification. |
 | [pa5_migration_19.test.mjs](../../../src/supabase/tests/pa5_migration_19.test.mjs) | Replays migrations `#1`–`#19` in PGlite to verify single-overload RPCs, `resolve_payment_exception`, `record_arbitration_decision` (`p_ledger_id` + `accept_late_reinstatement`), `reopen_engagement_recruitment` events, `close_tuition_request`, and idempotent backfill. | Local PGlite verification. |
+| [pa5_migration_20.test.mjs](../../../src/supabase/tests/pa5_migration_20.test.mjs) | Replays migrations `#1`–`#20` in PGlite to verify automatic `'payment'` ticket resolution across finalized exceptions, non-consent cancellation lowering paused Postpaid `'in_trial'` requests to `'available'`, closing paused `'in_trial'` requests without active applications, and idempotent backfill. | Local PGlite verification. |
 
-> **Deployment Limit:** Migrations `#9`–`#19` are verified in local PGlite suites; complete remote cloud parity on the shared Supabase project requires separate operational confirmation.
+> **Deployment Limit:** Migrations `#9`–`#20` are verified in local PGlite suites; complete remote cloud parity on the shared Supabase project requires separate operational confirmation.
 
 ### 2.4. Authentication, Authorization, and Access Control
 
@@ -354,10 +356,10 @@ The table and diagram below record integration paths implemented in source code;
 flowchart LR
     Browser["User Browser (Next.js 15 Client)"]
     NextServer["Next.js Server (Middleware & /auth/callback)"]
-    FastAPI["FastAPI Backend (13 Routers, src/backend/main.py)"]
+    FastAPI["FastAPI Backend (15 Routers, src/backend/main.py)"]
 
     SupaAuth["Supabase Auth (GoTrue / PKCE / OTP)"]
-    SupaDB["Supabase PostgreSQL (28 Tables, 3 Views, 19 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL (28 Tables, 3 Views, 20 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage (avatars, tutor-credentials, insurance-evidence — 10 MB)"]
 
     Gemini["Google Gemini API (UC-24 AI Chatbot & UC-25 Tutor CV)"]
@@ -401,14 +403,14 @@ flowchart LR
 
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-> **Audit Rule:** Services actively wired in the finalized PA4 `main` codebase and migrations are marked **Active in Code** (or **Deployed — Staging** where hosted staging infrastructure is live). Flag-gated adapters running in sandbox/disabled mode or reserved non-active providers are marked transparently so Sections B, C, and D remain 100% consistent.
+> **Audit Rule:** Services actively wired in the PA5 Wave 006 codebase and migrations are marked **Active in Code** (or **Deployed — Staging** where hosted staging infrastructure is live). Flag-gated adapters running in sandbox/disabled mode or reserved non-active providers are marked transparently so Sections B, C, and D remain 100% consistent.
 
 ### 3.1. Summary Inventory
 
 | # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, SSR route guards, and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
-| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(19 SQL migrations; PGlite suites)* | Hosts **28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and Dual-Channel Notifications | `src/supabase/migrations/` (`#1`–`#19`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(20 SQL migrations; 9 PGlite suites)* | Hosts **28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and Dual-Channel Notifications | `src/supabase/migrations/` (`#1`–`#20`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
 | **3** | **Supabase Storage** *(3 Buckets: `avatars`, `tutor-credentials`, `insurance-evidence`)* | Object Storage | **Active in Code** *(all 3 buckets wired, 10 MB server limits)* | Public `avatars` bucket for cropped profile photos; private `tutor-credentials` and `insurance-evidence` buckets with 120 s signed-URL access and orphan-only delete guards | Migrations `#2`, `#3`, `#4`, `#6`, `#7`, `#8`, `#9`, `#10`; `accountMutation.ts`, `tutor_credentials.py`, `PrivateEvidenceUploader.tsx`, `privileged_supabase.py` |
 | **4** | **Google OAuth 2.0** *(via Supabase Auth Provider)* | External Identity Provider | **Active in Code** *(connected via Supabase Dashboard)* | One-click Google sign-in via server-side PKCE exchange and automatic `full_name`/`picture` sync into `public.profiles` | `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/frontend/src/context/AuthContext.tsx` |
 | **5** | **Supabase Built-in Auth Mailer** | Auth Email Delivery | **Active via Supabase Auth** | Delivers 6-digit registration OTP emails and PKCE password recovery links (authentication flows only; not business workflow alerts) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
@@ -428,10 +430,10 @@ The diagram below shows all cloud and third-party integration paths wired on fin
 flowchart LR
     Browser["User Browser<br/>(Chrome / Edge / Safari / Firefox — Next.js 15 Client)"]
     NextServer["Vercel Web Node: tutorbridge-web<br/>(Next.js 15.5.29 SSR, Middleware & /auth/callback)"]
-    FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 13 Routers, 76 Endpoints)"]
+    FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 15 Routers, 85 Endpoints)"]
 
     SupaAuth["Supabase Auth<br/>(/auth/v1/* & Built-in Auth Mailer)"]
-    SupaDB["Supabase PostgreSQL & PostgREST<br/>(28 Tables, 3 Views, 19 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL & PostgREST<br/>(28 Tables, 3 Views, 20 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage<br/>(avatars Public 10 MB; tutor-credentials & insurance-evidence Private 10 MB)"]
 
     GoogleOAuth["Google OAuth 2.0<br/>(Identity Provider)"]
@@ -473,7 +475,7 @@ flowchart LR
 
 #### 3.3.2. Supabase PostgreSQL & PostgREST Data API
 
-- **Status:** Active in Code (19 ordered SQL migrations verified across 8 PGlite suites).
+- **Status:** Active in Code (20 ordered SQL migrations verified across 9 PGlite suites).
 - **Purpose:** Single relational source of truth across all domains (**28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` view), and Shared Notifications (`2` tables: `email_notifications` & `user_notifications`).
 - **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py`. Next.js `middleware.ts` reads `profiles.is_admin`, and `AuthContext` retains read/role fallback paths for backend outages.
 - **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#19`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
@@ -530,7 +532,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 1. **Least-Privilege User-JWT APIs & Isolated `service_role` Boundary:** All ordinary user and Admin CRUD endpoints forward the caller's Bearer JWT + publishable/anon key so PostgreSQL `X2` RLS enforces ownership and Dual-Role isolation. `SUPABASE_SERVICE_ROLE_KEY` is declared in `src/backend/.env.example` and isolated exclusively inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) for webhooks, cron workers, outbox email/Auth Admin lookups, post-auth 120 s `insurance-evidence` signed URLs, and post-reservation AI CV finalization.
 2. **Unified Backend Write Path & Race-Safe Avatar Cleanup:** Account profile and role writes flow through FastAPI (`accountMutation.ts`) with `A -> B` session-switch and generation guards, cleaning up uploaded avatars only on definitive server rejections (`400`/`403`/`422`).
-3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **8 PGlite database/RLS suites** under `src/supabase/tests/`.
+3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **9 PGlite database/RLS suites** under `src/supabase/tests/`.
 4. **Private Storage Isolation & Pre-Gemini PII Guardrails:** `tutor-credentials` and `insurance-evidence` enforce `public = false`, 10 MB server limits, MIME/magic-byte validation, 120 s signed URLs, and unreferenced-only `DELETE`. Both `UC-24` (`ai_guardrails.py`) and `UC-25` (`gemini_cv.py`) strip or block private PII before calling Google Gemini API.
 5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
 
@@ -573,7 +575,7 @@ flowchart TB
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
-            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(28 Base Tables, 3 Views, 19 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
+            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(28 Base Tables, 3 Views, 20 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
         end
     end
 
@@ -635,7 +637,7 @@ flowchart TB
    - **Role:** Primary identity service managing Email/Password sign-up, 6-digit email OTP verification, PKCE password recovery, `@supabase/ssr` cookie sessions, and JWT verification (`GET /auth/v1/user`) for FastAPI endpoints. Its built-in mailer delivers **authentication emails only** (OTP and reset links).
 2. **Supabase PostgreSQL, PostgREST & Storage**
    - **System Boundary:** Managed data and storage services inside TutorBridge.
-   - **Role:** Hosts **28 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **19 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
+   - **Role:** Hosts **28 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **20 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
    - **Security Boundary:** Ordinary user/Admin API operations forward the caller's Bearer JWT under `X2` RLS. Server-only `service_role` access is strictly isolated in `services/privileged_supabase.py` for inbound payment webhooks, deadline/outbox workers, `resolve_confirmed_account_email`, post-reservation AI CV finalization, and 120 s `insurance-evidence` signed URLs after User-JWT authorization.
 3. **Google OAuth 2.0**
    - **Role:** External identity provider connected via Supabase Auth PKCE flow (`/auth/callback` -> `exchangeCodeForSession`), hydrating `public.profiles`.
@@ -663,6 +665,6 @@ flowchart TB
 
 ### 4.5. Runtime Integration Boundaries & Traceability
 
-- **Source Code Fidelity vs. Operational Activation:** This Section B document reflects the finalized PA4 `main` source codebase across all four sub-inventories (`B1`–`B4`) with unified metrics. Operational activation on hosted environments (remote Supabase parity for migrations `#9`–`#16`, live SePay webhooks, live Gemini API keys/quotas, external cron triggers, and live `X5` SMTP delivery) is tracked separately from source completeness.
+- **Source Code Fidelity vs. Operational Activation:** This Section B document reflects the PA5 Wave 006 source codebase across all four sub-inventories (`B1`–`B4`) with unified metrics. Operational activation on hosted environments (remote Supabase parity for migrations `#9`–`#20`, live SePay webhooks, live Gemini API keys/quotas, external cron triggers, and live `X5` SMTP delivery) is tracked separately from source completeness.
 - **Key Domain Invariants Preserved:** Public tutor profiles and `UC-12`/`UC-13` search omit Tutor pricing and price filters; per-session tuition (`VND/session`) and uniform `session_minutes` belong solely to Learner tuition requests (`UC-14`); `UC-16` candidate selection is enforced strictly for Administrators; `UC-20` (Messaging) and `UC-23` (Ratings/Reviews) remain specification/prototype-only until post-PA4 implementation.
 - **Companion PA4 Architecture Documents:** Section C Container & Component Diagrams (`architecture_container_and_component.md`), Section D Deployment Diagram & Verification (`architecture_deployment.md`), [X1 - Shared Database Schema](x1_shared_database_schema.md), and [X2 - RLS Access Control Audit](x2_rls_access_control_audit.md).

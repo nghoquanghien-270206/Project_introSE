@@ -1,7 +1,7 @@
-# Phase 1 Data Model & Forward-Only Migrations #17–#19: PA5 Integration Stabilization
+# Phase 1 Data Model & Forward-Only Migrations #17–#20: PA5 Integration Stabilization
 
 **Feature Directory**: `specs/006-pa5-integration-stabilization`<br>
-**Migration Targets**: `20261206120000_pa5_integration_stabilization.sql` (Migration #17), `20261207120000_create_user_notifications.sql` (Migration #18), `20261207180000_sync_exception_and_pause_states.sql` (Migration #19)<br>
+**Migration Targets**: `20261206120000_pa5_integration_stabilization.sql` (Migration #17), `20261207120000_create_user_notifications.sql` (Migration #18), `20261207180000_sync_exception_and_pause_states.sql` (Migration #19), `20261208180000_sync_payment_ticket_and_intrial_close.sql` (Migration #20)<br>
 **Historical Invariant**: Migrations `1`–`16` (`20261116090000` through `20261205180000`) MUST NOT be modified.<br>
 **Author**: Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Hồ Quang Hiển
 
@@ -171,3 +171,19 @@ create index if not exists ticket_supplements_ticket_created_idx
    - Explicitly clears `recruitment_paused_at = null` and `recruitment_pause_reason = ''` when the Learner closes a tuition request with `closure_reason`.
 5. **Idempotent Backfill**:
    - Cancels stuck `'exception'` obligations and unassigned `'disputed'` engagements for already-resolved non-reinstated payment exceptions, clears stale pause flags on explicitly Learner-closed requests, and pauses non-reinstated cancelled exception requests **excluding** any request that already recorded a subsequent `tuition_request_events` (`event_type = 'recruitment_reopened'`, `created_at >= ped.created_at`) so legitimately reopened requests stay active.
+
+---
+
+## 6. Migration #20 — Payment Ticket Auto-Resolution & Paused `in_trial` Close Sync (`20261208180000_sync_payment_ticket_and_intrial_close.sql`, `FR-030`)
+
+1. **`public.complete_manual_disbursement` (5-Parameter Signature Preserved)**:
+   - When completing a `'payment_exception'` disbursement (`disposition <> 'reinstate_with_learner_consent'`), if zero open unresolved `'exception'` `payment_ledger` rows remain on the engagement (ledgers lacking a finalized or `'reinstate_with_learner_consent'` disposition), automatically resolves open (`'open'`, `'in_progress'`, `'under_review'`, `'awaiting_evidence'`) `category = 'payment'` `support_tickets` on that engagement to `'resolved'` and inserts `arbitration_decisions` (`outcome = 'no_payout'`) when absent.
+2. **`public.resolve_payment_exception`**:
+   - On non-consent cancellation, lowers paused Postpaid `tuition_requests` (`status = 'in_trial'`) to `'available'` alongside setting `recruitment_paused_at` and `recruitment_pause_reason = 'class_cancelled'`, so the Learner can either reopen recruitment or explicitly close the request.
+   - On `apply_or_close_no_refund`, checks remaining open exception ledgers on the engagement and auto-resolves open `'payment'` `support_tickets` (`outcome = 'no_payout'`) when none remain.
+3. **`public.record_arbitration_decision`**:
+   - When terminating an engagement (`v_next_ce_status = 'cancelled'`) without `p_learner_reopen_consent`, lowers any paused `'in_trial'` `tuition_requests` row to `'available'` while keeping pause metadata intact.
+4. **`public.close_tuition_request`**:
+   - Permits closing paused `'in_trial'` `tuition_requests` (`recruitment_paused_at is not null`) provided no active `'pending'`, `'selected'`, `'trial_scheduled'`, or `'assigned'` `class_applications` row remains on the request, clearing pause flags on close.
+5. **Idempotent Backfill**:
+   - Lowers pre-Migration `#20` paused `'in_trial'` cancelled requests (without active applications) to `'available'` and auto-resolves pre-Migration `#20` open `'payment'` tickets whose exception ledgers are already finalized (`completed` / `no_refund` with zero open exceptions).

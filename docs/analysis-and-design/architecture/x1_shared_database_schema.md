@@ -10,11 +10,11 @@
 > - Tutor Profile, Verification, Schedule & AI CV proposal: [pa4_tutor_profile_schedule_schema_proposal.md](../pa4_tutor_profile_schedule_schema_proposal.md) (Nguyễn Trần Trọng Nhân)
 > - Tuition Requests handoff & integration contract (Ức Nguyễn Anh Võ)
 > - Managing, 30-Day Insurance & X5 Email proposal: [pa4_insurance_schema_proposal.md](../pa4_insurance_schema_proposal.md) (Nguyễn Thúy Hiền)
-> - PA5 Integration Stabilization, Shared In-App Notification Bell & Exception/Pause Sync (`Migration #17`, `Migration #18`, `Migration #19`)
+> - PA5 Integration Stabilization, Shared In-App Notification Bell & Exception/Pause Sync (`Migration #17`, `Migration #18`, `Migration #19`, `Migration #20`)
 
 ---
 
-## 1. Official SQL Migration Execution Order (19 Migrations)
+## 1. Official SQL Migration Execution Order (20 Migrations)
 
 All migrations in `src/supabase/migrations/` execute strictly in ascending UTC timestamp order without circular foreign keys or duplicate table definitions:
 
@@ -39,6 +39,7 @@ All migrations in `src/supabase/migrations/` execute strictly in ascending UTC t
 | **17** | `20261206120000_pa5_integration_stabilization.sql` | Cross-Module Stabilization | Atomic `select_tuition_candidate()` `class_engagements` provisioning (`UC-16 -> UC-18`), `get_payment_pilot_clock()`, single-active `tutor_payout_accounts` lifecycle (`verified` & `suspended`) + `upsert`/`deactivate`/`review` RPCs, `schedule_reports` `status` `INSERT` grant, `ticket_supplements` + `supplement_support_ticket()`, `pre_start -> in_coverage` claim promotion, column-level `admin_notes` confidentiality + Admin note RPCs, `email_notifications` outbox columns (`body_context`, `next_retry_at`, `'abandoned'`), `complete_manual_disbursement()` `tutor_id` return, and lookup indexes |
 | **18** | `20261207120000_create_user_notifications.sql` | Shared Notifications (In-App Bell) | Creates `public.user_notifications` with `(source_event_type, source_event_id, recipient_id, template_key)` deduplication, recipient-only `SELECT` RLS, and `mark_user_notifications_read(uuid)` atomic RPC for the shared Header Notification Bell |
 | **19** | `20261207180000_sync_exception_and_pause_states.sql` | Insurance & Tuition Sync | Replaces `resolve_payment_exception` with single 9-parameter overload (`p_learner_reopen_consent`), updates `complete_manual_disbursement` & `record_arbitration_decision` (`accept_late_reinstatement` pause cleanup + `approve_unapplied_payment_refund` disposition creation), clears pause state in `close_tuition_request()`, and runs idempotent backfill preserving validly reopened requests |
+| **20** | `20261208180000_sync_payment_ticket_and_intrial_close.sql` | Insurance & Tuition Sync | Auto-resolves open `'payment'` `support_tickets` (`no_payout`) in `complete_manual_disbursement` & `resolve_payment_exception` when zero open exception ledgers remain, lowers paused Postpaid `'in_trial'` requests to `'available'` on non-consent cancellation, allows `close_tuition_request` to close paused `'in_trial'` requests without active applications, and runs idempotent backfill |
 
 ---
 

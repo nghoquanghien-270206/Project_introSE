@@ -45,7 +45,7 @@
   - Map all `payment_exception_dispositions` statuses (`approved`, `processing`, `completed`, `failed`, `closed_no_payout`) in `insuranceStatus.ts` / `AdminDisputeQueue.tsx`.
 
 ### 3.3. `/transactions/{engagementId}/pay` (`VietQrPaymentView.tsx`, `US2`, Clarified Q4)
-- If `detail.obligations` shows the target obligation is already `paid` (on mount or browser refresh), render a clean confirmed paid-receipt card (`Đã đối soát thanh toán thành công`) with a link back to `/transactions/${engagementId}` instead of calling `POST /sessions` and hitting `409`.
+- Across all three payment types (`prepaid_fee`, `postpaid_deposit`, `postpaid_fee`), whenever `isMatched === true` (on initial mount from already-paid obligations, browser refresh, or after Sandbox/webhook match) or `state === "paid_receipt"`, hide the VietQR image, countdown timer, and Sandbox bar, and render a centered paid-confirmation card (`Thanh toán tiền cọc thành công` for `postpaid_deposit`; `Đóng phí nhận lớp thành công` for `prepaid_fee` and `postpaid_fee`) with transaction/session summary and a link back to `/transactions/${engagementId}` instead of calling `POST /sessions` and hitting `409`.
 - Initialize `secondsLeft` directly from `qrData.session.payment_due_at` upon receiving `qrData` (no initial `secondsLeft === 0` expired flash while loading).
 - Auto-poll `GET /api/payments/sessions/${sessionId}/status` every `5,000 ms` while `state === "ready"`, `secondsLeft > 0`, and `ledger?.status !== "matched"`.
 - When `secondsLeft === 0` and no matched/exception ledger exists, render **Tạo mã QR mới** which generates a fresh `createOperationId()` before calling `POST /api/payments/${engagementId}/sessions`.
@@ -53,6 +53,7 @@
 
 ### 3.4. `/bookings/{engagementId}/schedule-report` & `/tutors/schedule` (`US3`)
 - `ScheduleReportForm.tsx`:
+  - Inside **1. Lịch học hàng tuần**, display a reference box listing `ctx.posted_slots` (Learner's posted availability windows) alongside `ctx.session_duration_minutes`, auto-suggest `end = start + session_duration_minutes` when entering start times (`#weekly-start-${idx}` and `#trial-start`), and label already-taken start options cleanly as `Đã chọn`.
   - Allow selecting multiple non-overlapping time slots on the same weekday when `available_weekdays.length < sessions_per_week` as long as slots fit posted Learner availability windows; fall back cleanly across `slot.weekday ?? slot.day_of_week`.
   - Update **Quay lại Lịch dạy** links (`L431`, `L515`) from `/bookings` to `/tutors/schedule`.
 - `TutorScheduleCalendar.tsx`:
@@ -69,7 +70,7 @@
   - Load user's engagements from `GET /api/bookings/overview` into a `<select id="ticket-engagement">` dropdown displaying `{class_title} · {status_label} (#{id.slice(0, 8)})` (supporting preselected `?engagementId=` or `?engagement_id=` and `?category=` or `?type=`, parsing `sessionsTaught` with `Number.isFinite` fallback to `0`).
   - In `Tutor Mode`, when `category === "insurance"` and a valid `engagementId` is chosen, clicking continue navigates directly to `/transactions/${engagementId}/insurance` (Clarified Q3).
 - `TicketDetailView.tsx`:
-  - Enforce `!hideTutorFinancialTerms` (`isAdmin || mode === "tutor"`) around the `insurance_claim` summary block (`NFR-11`).
+  - Enforce `!hideTutorFinancialTerms` (`isAdmin || mode === "tutor"`) around the `insurance_claim` and `payout` summary blocks (`NFR-11`).
   - Render explicit header & decision outcome badges (`getArbitrationOutcomeUi`), semantic card tones, outcome consequence summary, labeled **Lý do từ quản trị viên**, claim-status-aware refund lines (`0 ₫ (Yêu cầu bị từ chối)` on `rejected`), and chronological `data.supplements` (`Người học` / `Gia sư` / `Quản trị viên`).
 
 ### 3.6. `/admin/disputes/{caseId}` (`AdminDisputeDetail.tsx`, `US5`, `US10`)
@@ -78,6 +79,7 @@
   - Separate `learner_reopen_consent` checkbox (enabled on terminating actions) and `learner_reinstatement_consent` checkbox (required on `accept_late_reinstatement`).
   - On actionable unreferred `kind=ticket` cases (when `action !== "request_clarification"`), render an unchecked opt-in checkbox inside **Biên bản quyết định của quản trị viên** revealing the `10..1,000`-char violation summary and chaining decision + `POST /api/tutors/admin/suspension-referrals` in one submit with inline partial-failure retry recovery (`22-A8`).
   - When `payment_exception_dispositions` contains an approved/processing/failed/completed `refund_unapplied_transfer` row on either `kind=payment_exception` or `kind=ticket`, render **Hoàn trả khoản chuyển khoản chưa áp dụng** with the manual disbursement completion trigger (`payoutKind: "payment_exception"`).
+  - Exclude already-finalized (`completed`) ledgers from `#exception-ledger-select`; when no eligible exception ledger remains, disable `approve_unapplied_payment_refund` (with submit guard) and default open `payment` tickets to `no_payout`.
 - Send `approved_refund_vnd: isRefundApproveAction ? parsedAmount : 0` (never `null` on `PaymentExceptionResolveRequest`).
 - Read canonical DTO fields: `res.insurance_claim.official_start_date`, `res.insurance_claim.sessions_taught`, `res.ticket.description`, file basename from `ev.storage_path.split("/").pop()`, and `****${acc.account_number_last4}`.
 - Remove duplicate `submit-action` class on `<Button>` in `AdminDisputeDetail.tsx` and `ManualPayoutModal.tsx`.
@@ -92,7 +94,7 @@
 ### 3.8. Dual-Channel Notification Bell, Header Role Sync & PA5 UI Polish (`FR-026`, `FR-027`, `FR-032`)
 - **`NotificationBell.tsx`**:
   - Clears `items`, `unreadCount`, `error`, and loading flags immediately when `!enabled || !userId` or whenever `userId` changes (`A -> B` account switch) and cancels/ignores out-of-date async responses (`requestSeqRef` + `activeUserIdRef`).
-  - Polls every `60,000 ms` only while `document.visibilityState === "visible"` and supports single-item read and **Đánh dấu đã đọc tất cả**.
+  - Preserves the existing `items` list on transient polling errors instead of wiping the rendered feed, polls every `60,000 ms` only while `document.visibilityState === "visible"`, and supports single-item read and **Đánh dấu đã đọc tất cả**.
 - **`Header.tsx`**:
   - Renders `<NotificationBell />` for signed-in accounts; on notification click (`handleSelectNotification`), gates `target_area === "tutor"` with `if (!isSupabaseConfigured && !isTutor)` (mirroring `chooseMode`) so newly approved Tutors with stale client `isTutor === false` can invoke `await switchMode("tutor")` and navigate cleanly.
 - **PA5 UI Hygiene (`FR-032`)**:

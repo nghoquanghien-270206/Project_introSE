@@ -30,12 +30,12 @@ flowchart TB
 
         subgraph VercelWS["Vercel Cloud — Hobby Workspace (Tutor Bridge)"]
             VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>35 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
-            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>13 Routers / 76 Endpoints | Env: APP_ENV=staging | Source: GitHub main (src/backend)"]
+            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>15 Routers / 85 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
         end
 
         subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
             SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>28 Base Tables, 3 Views, 19 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>28 Base Tables, 3 Views, 20 SQL Migrations, Strict X2 RLS & RPCs"]
             SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
         end
 
