@@ -25,6 +25,7 @@ const authState = {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/requests/req-1/applications",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -60,6 +61,7 @@ vi.mock("@/lib/supabase", () => ({
 
 const fetchCandidateQueueMock = vi.fn();
 const selectCandidateMock = vi.fn();
+const fetchAdminTuitionQueueMock = vi.fn();
 
 vi.mock("@/lib/tuition/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tuition/api")>("@/lib/tuition/api");
@@ -67,10 +69,12 @@ vi.mock("@/lib/tuition/api", async () => {
     ...actual,
     fetchCandidateQueue: (...args: unknown[]) => fetchCandidateQueueMock(...args),
     selectCandidate: (...args: unknown[]) => selectCandidateMock(...args),
+    fetchAdminTuitionQueue: (...args: unknown[]) => fetchAdminTuitionQueueMock(...args),
   };
 });
 
 import { TuitionApiError } from "@/lib/tuition/api";
+import { AdminCandidateSelectionPortal } from "@/components/admin/selections/AdminCandidateSelectionPortal";
 import { CandidateQueueView } from "../CandidateQueueView";
 import type { CandidateQueueResponse } from "@/lib/tuition/constants";
 
@@ -346,5 +350,65 @@ describe("T034: CandidateQueueView", () => {
     } finally {
       globalThis.fetch = prevFetch;
     }
+  });
+
+  test("B7: CandidateQueueView & AdminCandidateSelectionPortal highlight preferred tutor summary and matching applicant badge while keeping UC-16 Admin-only", async () => {
+    authState.isAdmin = true;
+    authState.profile.is_admin = true;
+    authState.mode = "learner";
+
+    const nominatedQueue = makeQueue({
+      preferred_tutor_profile_id: "tp-a",
+      preferred_tutor: {
+        profile_id: "tp-a",
+        display_name: "Gia sư Lan",
+        avatar_url: "",
+      },
+      items: [
+        { ...makeQueue().items[0], is_preferred_tutor: true },
+        { ...makeQueue().items[1], is_preferred_tutor: false },
+      ],
+    });
+    fetchCandidateQueueMock.mockResolvedValueOnce(nominatedQueue);
+
+    const { unmount } = render(<CandidateQueueView requestId="req-1" isAdminMode />);
+    await screen.findByText("Gia sư người học đề xuất:");
+    expect(screen.getByRole("link", { name: "Gia sư Lan" })).toHaveAttribute(
+      "href",
+      "/tutors/tp-a?from=admin-selections&requestId=req-1",
+    );
+    const badges = screen.getAllByTestId("preferred-tutor-applicant-badge");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveTextContent("Người học đề xuất");
+    expect(screen.getAllByRole("button", { name: /Chọn gia sư/ })).toHaveLength(2);
+    unmount();
+
+    // Admin portal request list also renders Người học đề xuất meta line
+    fetchAdminTuitionQueueMock.mockResolvedValueOnce([
+      {
+        id: "req-1",
+        user_id: "learner-1",
+        title: "Toán 12 ôn thi THPT",
+        subject: "Toán",
+        grade: "grade_12",
+        learning_mode: "in_person",
+        schedule_type: "fixed",
+        sessions_per_week: 2,
+        session_minutes: 90,
+        budget: 250000,
+        price_unit: "session",
+        four_week_estimate_vnd: 2000000,
+        status: "available",
+        public_location: "Quận 5",
+        application_count: 2,
+        pending_count: 2,
+        has_active_selection: false,
+        preferred_tutor_profile_id: "tp-a",
+        preferred_tutor: { profile_id: "tp-a", display_name: "Gia sư Lan", avatar_url: "" },
+        created_at: "2026-12-01T08:00:00Z",
+      },
+    ]);
+    render(<AdminCandidateSelectionPortal />);
+    expect(await screen.findByText(/Người học đề xuất: Gia sư Lan/)).toBeInTheDocument();
   });
 });

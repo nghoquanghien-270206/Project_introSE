@@ -82,7 +82,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-64 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
     );
@@ -90,7 +90,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
 
   if (state === "error" || !data) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -127,7 +127,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
       : { href: "/bookings", label: "Quay lại Lịch học" };
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link href={backLink.href} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -203,17 +203,17 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[12px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                    <span className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">
                       Quyết định:
                     </span>
                     <Badge variant={outcomeUi.variant}>{outcomeUi.label}</Badge>
                   </div>
-                  <p className="text-[12px] text-[var(--muted)]">Ghi nhận lúc {formatVnDateTimeIct(d.decided_at)}</p>
+                  <p className="text-sm text-[var(--muted)]">Ghi nhận lúc {formatVnDateTimeIct(d.decided_at)}</p>
                 </div>
                 <p className="text-[14px] text-[var(--ink)]">{outcomeUi.summary}</p>
                 {reasonText ? (
                   <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] p-2.5 text-[14px]">
-                    <p className="text-[12px] font-bold text-[var(--muted)]">Lý do từ quản trị viên</p>
+                    <p className="text-sm font-bold text-[var(--muted)]">Lý do từ quản trị viên</p>
                     <p className="mt-1 whitespace-pre-wrap font-medium text-[var(--ink)]">{reasonText}</p>
                   </div>
                 ) : null}
@@ -257,7 +257,7 @@ export function TicketDetailView({ ticketId }: { ticketId: string }) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant={s.author_role === "admin" ? "accent" : "neutral"}>{roleLabel}</Badge>
-                    <span className="text-[12px] text-[var(--muted)]">{formatVnDateTimeIct(s.created_at)}</span>
+                    <span className="text-sm text-[var(--muted)]">{formatVnDateTimeIct(s.created_at)}</span>
                   </div>
                   <p className="whitespace-pre-wrap text-[var(--ink)]">{s.note}</p>
                 </div>

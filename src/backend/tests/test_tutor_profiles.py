@@ -383,6 +383,7 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
                 "application_phone": p["application_phone"],
                 "application_email": p["application_email"],
                 "gender": p["gender"],
+                "tutor_avatar_url": p.get("tutor_avatar_url"),
                 "applicant_group": p["applicant_group"],
                 "institution": p["institution"],
                 "academic_details": p["academic_details"],
@@ -1820,5 +1821,130 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rec_rein.status_code, 200)
         self.assertEqual(rec_rein.json()["state"], "recorded")
         self.assertEqual(rec_rein.json()["resource_type"], "profile")
+
+    async def test_r5_r6_tutor_avatar_url_validation_immediate_update_and_tutor_code_search(self):
+        # 1. Invalid tutor_avatar_url is rejected with 422 on application submit
+        bad_payload = {
+            "client_submission_id": str(uuid4()),
+            "declared_full_name": "Trần Văn Tuấn",
+            "application_phone": "0909123456",
+            "application_email": "owner@example.test",
+            "gender": "male",
+            "tutor_avatar_url": "javascript:alert(1)",
+            "applicant_group": "professional",
+            "institution": "ĐH Sư phạm TP.HCM",
+            "academic_details": "Thạc sĩ Toán học",
+            "proposed_subjects": ["Toán"],
+            "proposed_grade_levels": ["grade_12"],
+            "teaching_formats": ["online"],
+            "teaching_areas": [],
+            "bio": "Kinh nghiệm giảng dạy Toán THPT hơn 10 năm.",
+            "teaching_methods": "Truyền đạt dễ hiểu, bám sát cấu trúc đề thi.",
+            "strengths": "Tận tâm, kiên nhẫn.",
+            "has_experience": False,
+            "credentials": [
+                {
+                    "category": "cccd_front",
+                    "file_name": "front.jpg",
+                    "mime_type": "image/jpeg",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/front.jpg",
+                },
+                {
+                    "category": "cccd_back",
+                    "file_name": "back.jpg",
+                    "mime_type": "image/jpeg",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/back.jpg",
+                },
+                {
+                    "category": "degree_cert",
+                    "file_name": "deg.jpg",
+                    "mime_type": "image/jpeg",
+                    "file_size_bytes": 100,
+                    "storage_path": f"{OWNER_ID}/deg.jpg",
+                },
+            ],
+        }
+        bad_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=bad_payload,
+        )
+        self.assertEqual(bad_res.status_code, 422)
+
+        # 2. Valid HTTPS tutor_avatar_url is forwarded into submit_tutor_application RPC
+        jpeg_bytes = b"\xff\xd8\xff\xe0" + b"\x00" * 96
+        for name in ("front.jpg", "back.jpg", "deg.jpg"):
+            self.storage_objects[f"{OWNER_ID}/{name}"] = jpeg_bytes
+        ok_payload = {**bad_payload, "tutor_avatar_url": "https://cdn.example.test/avatars/card-3x4.jpg"}
+        ok_res = await self.local.post(
+            "/api/tutors/applications",
+            headers={"Authorization": "Bearer owner"},
+            json=ok_payload,
+        )
+        self.assertEqual(ok_res.status_code, 201, ok_res.text)
+        submit_call = next(body for fn, body in self.rpc_calls if fn == "submit_tutor_application")
+        self.assertEqual(submit_call["p_payload"]["tutor_avatar_url"], "https://cdn.example.test/avatars/card-3x4.jpg")
+
+        # 3. Verified tutor can immediately update tutor_avatar_url via PATCH /api/tutors/me/profile
+        self.user_state["owner"]["is_tutor"] = True
+        self.user_state["owner"]["active_role"] = "tutor"
+        self.profiles = [
+            {
+                "id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "tutor_code": "100016",
+                "tutor_avatar_url": "https://cdn.example.test/avatars/card-3x4.jpg",
+                "verification_status": "verified",
+                "is_public": True,
+                "teaching_formats": ["online"],
+                "teaching_areas": [],
+                "draft_teaching_areas": [],
+                "approved_applicant_group": "professional",
+                "approved_gender": "male",
+                "approved_institution": "ĐH Sư phạm TP.HCM",
+                "approved_academic_details": "Thạc sĩ Toán học",
+                "approved_subjects": ["Toán"],
+                "approved_grade_levels": ["grade_12"],
+                "approved_bio": "Kinh nghiệm giảng dạy Toán THPT hơn 10 năm.",
+                "approved_teaching_methods": "Truyền đạt dễ hiểu, bám sát cấu trúc đề thi.",
+                "approved_strengths": "Tận tâm, kiên nhẫn.",
+                "approved_has_experience": False,
+                "approved_experience_workplace": None,
+                "approved_experience_period": None,
+                "approved_experience_summary": None,
+                "verified_at": NOW_ISO,
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        ]
+        me_res = await self.local.get(
+            "/api/tutors/me/profile",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(me_res.status_code, 200, me_res.text)
+        self.assertEqual(me_res.json()["avatar_url"], "https://cdn.example.test/avatars/card-3x4.jpg")
+        self.assertEqual(me_res.json()["profile"]["tutor_code"], "100016")
+
+        patch_res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {
+                    "tutor_avatar_url": "https://cdn.example.test/avatars/new-card-3x4.jpg",
+                },
+            },
+        )
+        self.assertEqual(patch_res.status_code, 200, patch_res.text)
+        save_call = next(body for fn, body in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertEqual(save_call["p_immediate"]["tutor_avatar_url"], "https://cdn.example.test/avatars/new-card-3x4.jpg")
+
+        # 4. GET /api/tutors?q=100016 includes tutor_code in PostgREST OR filter
+        pub_res = await self.local.get("/api/tutors", params={"q": "100016"})
+        self.assertEqual(pub_res.status_code, 200, pub_res.text)
+        pub_req = next(r for r in reversed(self.requests) if r.url.path == "/rest/v1/public_tutors")
+        self.assertIn("tutor_code.ilike.*100016*", pub_req.url.params.get("or", ""))
 
 

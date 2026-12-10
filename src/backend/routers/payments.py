@@ -511,6 +511,7 @@ async def reconcile_transfer_event(
                         await priv.post(
                             "/rest/v1/deposit_refunds",
                             headers={"Prefer": "resolution=ignore-duplicates"},
+                            params={"on_conflict": "deposit_ledger_id"},
                             json={
                                 "engagement_id": ce["id"],
                                 "deposit_ledger_id": dep_leds[0]["id"],

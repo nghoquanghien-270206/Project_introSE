@@ -29,6 +29,9 @@ SUPABASE_ERROR_MAP: tuple[tuple[str, int, str], ...] = (
     ("tutor approval required", 422, "Ứng viên này hiện chưa đủ trạng thái Gia sư đã duyệt."),
     ("verified tutor required", 403, "Chỉ Gia sư ở chế độ Gia sư mới thực hiện được thao tác rút đơn."),
     ("only pending applications can be withdrawn", 409, "Chỉ có thể rút đơn khi đơn đang ở trạng thái Đang chờ."),
+    ("cannot prefer your own tutor profile", 422, "Bạn không thể tự đề xuất chính hồ sơ gia sư của mình cho yêu cầu học này."),
+    ("preferred tutor must be a verified public tutor", 422, "Gia sư được đề xuất hiện chưa được xác minh hoặc không còn công khai."),
+    ("preferred tutor selection is immutable", 409, "Thông tin gia sư đề xuất không thể thay đổi sau khi yêu cầu học đã được đăng."),
 )
 
 

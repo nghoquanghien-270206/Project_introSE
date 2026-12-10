@@ -30,11 +30,22 @@ const authState = {
   switchMode: switchModeMock,
 };
 
+let mockSearch = "";
+const getPublicTutorDetailMock = vi.fn();
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, refresh: refreshMock }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockSearch),
   usePathname: () => "/requests/new",
 }));
+
+vi.mock("@/lib/tutors/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/tutors/api")>("@/lib/tutors/api");
+  return {
+    ...actual,
+    getPublicTutorDetail: (...args: unknown[]) => getPublicTutorDetailMock(...args),
+  };
+});
 
 vi.mock("next/link", () => ({
   default: ({
@@ -79,9 +90,11 @@ import type { OwnedTuitionRequest } from "@/lib/tuition/constants";
 describe("T011: TuitionRequestWizard & MyRequestsList", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearch = "";
     authState.mode = "learner";
     authState.profile.active_role = "learner";
     authState.profile.id = "11111111-1234-4123-8123-111111111111";
+    authState.user.id = "11111111-1234-4123-8123-111111111111";
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.history.replaceState({}, "", "/requests/new");
@@ -280,13 +293,44 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(screen.getByText(/Ước tính 4 tuần \(không phải hóa đơn tháng thực tế\)/)).toBeInTheDocument();
     expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
 
-    // Manually breaking fixed duration to mismatch 90m is rejected without silent substitution
-    await pickTime(endThu, "20", "00");
-    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
-    expect(screen.getAllByText(/chưa khớp 90 phút\/buổi/i).length).toBeGreaterThanOrEqual(1);
+    // B4: Editing end time auto-calculates start time bidirectionally (20:15 - 90m -> 18:45)
+    await pickTime(endThu, "20", "15");
+    expect(startThu).toHaveTextContent("18:45");
+    expect(endThu).toHaveTextContent("20:15");
 
-    // Fix back to 20:30 -> advance to Step 3 -> go Back preserves draft
-    await pickTime(endThu, "20", "30");
+    // B4: 15-minute picker options (00/15/30/45) and disabled midnight-overflow choices (hour 23 disabled for 90m start)
+    await user.click(startThu);
+    const pickerDialog = screen.getByRole("dialog", { name: "Chọn giờ 24h" });
+    expect(within(pickerDialog).getByRole("button", { name: "Chọn phút 00" })).toBeInTheDocument();
+    expect(within(pickerDialog).getByRole("button", { name: "Chọn phút 15" })).toBeInTheDocument();
+    expect(within(pickerDialog).getByRole("button", { name: "Chọn phút 30" })).toBeInTheDocument();
+    expect(within(pickerDialog).getByRole("button", { name: "Chọn phút 45" })).toBeInTheDocument();
+    expect(within(pickerDialog).queryByRole("button", { name: "Chọn phút 05" })).toBeNull();
+    expect(within(pickerDialog).getByRole("button", { name: "Chọn giờ 23" })).toBeDisabled();
+    await user.click(within(pickerDialog).getByRole("button", { name: "Xong" }));
+
+    // B4: Changing duration from 90 -> 120 preserves per-day anchors:
+    // Tuesday anchored on start (18:30 -> 20:30); Thursday anchored on end (20:15 -> 18:15)
+    const step2Dur = screen.getByLabelText(/Thời lượng\/buổi đồng nhất/i);
+    await user.clear(step2Dur);
+    await user.type(step2Dur, "120");
+    expect(screen.getByLabelText(/Kết thúc · Thứ 3/i)).toHaveTextContent("20:30");
+    expect(startThu).toHaveTextContent("18:15");
+    expect(endThu).toHaveTextContent("20:15");
+
+    // B4: Increasing duration to 400 overflows Tuesday (18:30 + 400 > 23:59), clears derived end, blocks Step 2 without 23:59 clamping
+    await user.clear(step2Dur);
+    await user.type(step2Dur, "400");
+    expect(screen.getByLabelText(/Kết thúc · Thứ 3/i)).toHaveTextContent("Chưa chọn");
+    expect(screen.getByRole("alert")).toHaveTextContent(/vượt quá 23:59/i);
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getByRole("heading", { name: "Lịch học chính thức" })).toBeInTheDocument();
+
+    // Restore valid 90m duration -> recalculates cleanly -> advance to Step 3
+    await user.clear(step2Dur);
+    await user.type(step2Dur, "90");
+    expect(screen.getByLabelText(/Kết thúc · Thứ 3/i)).toHaveTextContent("20:00");
+    expect(startThu).toHaveTextContent("18:45");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(screen.getByRole("heading", { name: "Kiểm tra yêu cầu trước khi đăng" })).toBeInTheDocument();
 
@@ -332,6 +376,12 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
         student_notes: "",
         schedule_slots: [{ day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" }],
         application_count: 1,
+        preferred_tutor_profile_id: "tp-pref-1",
+        preferred_tutor: {
+          profile_id: "tp-pref-1",
+          display_name: "Gia sư Minh Châu",
+          avatar_url: "",
+        },
       },
       {
         id: "req-2",
@@ -431,18 +481,113 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       expect(screen.getByText("Toán 12 mới (available)")).toBeInTheDocument();
     });
 
-    // All 4 statuses visible in filter bar and cards, and legacy 'hour' shown as ₫/giờ
-    expect(screen.getByRole("button", { name: "Đang tuyển" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đang học thử" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đã giao lớp" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đã đóng" })).toBeInTheDocument();
+    // B6: Exactly 4 filter tabs (no 'Đang học thử'), legacy 'in_trial' shown under 'Tất cả' with neutral/warning label
+    const filterGroup = screen.getByRole("group", { name: "Lọc theo trạng thái" });
+    expect(within(filterGroup).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Tất cả",
+      "Đang tuyển",
+      "Đã giao lớp",
+      "Đã đóng",
+    ]);
+    expect(screen.queryByRole("button", { name: "Đang học thử" })).toBeNull();
+    expect(screen.getByText("Văn 9 cũ (in_trial)")).toBeInTheDocument();
+    expect(screen.getByText("Chờ cập nhật trạng thái")).toBeInTheDocument();
     expect(screen.getByText(/250\.000 ₫\/buổi/)).toBeInTheDocument();
     expect(screen.getByText(/190\.000 ₫\/giờ/)).toBeInTheDocument();
+
+    // B7: Nominated tutor link renders on request card with /requests returnTo round-trip
+    expect(screen.getByRole("link", { name: "Gia sư Minh Châu" })).toHaveAttribute(
+      "href",
+      "/tutors/tp-pref-1?returnTo=%2Frequests",
+    );
 
     // Open close modal -> mandatory closure reason check
     await user.click(screen.getByRole("button", { name: "Đóng yêu cầu" }));
     await user.click(screen.getByRole("button", { name: "Xác nhận đóng" }));
     expect(screen.getByText("Vui lòng nhập lý do đóng yêu cầu học.")).toBeInTheDocument();
     expect(closeTuitionRequestMock).not.toHaveBeenCalled();
+  });
+
+  test("B7: TuitionRequestWizard loads preferred tutor summary, prefills untouched fields, allows removal, guards self/unavailable, and submits preferred_tutor_profile_id", async () => {
+    const validTutor = {
+      profile_id: "prof-b7-1",
+      account_id: "tutor-account-other",
+      display_name: "Gia sư Hoàng Nam",
+      avatar_url: "",
+      approved_applicant_group: "student" as const,
+      approved_gender: "male" as const,
+      approved_institution: "ĐH Bách khoa TP.HCM",
+      approved_academic_details: "Sinh viên năm 4",
+      teaching_formats: ["online"] as Array<"online" | "in_person">,
+      teaching_areas: [],
+      approved_subjects: ["Vật lý"],
+      approved_grade_levels: ["grade_11"] as Array<"grade_11">,
+      approved_bio: "Tận tâm",
+      approved_teaching_methods: "Trực quan",
+      approved_strengths: "",
+      approved_has_experience: false,
+      approved_experience_workplace: "",
+      approved_experience_period: "",
+      approved_experience_summary: "",
+    };
+
+    // 1. Valid preferred tutor loads summary, prefills subject/grade/online, shows in Step 3, submits ID cleanly
+    mockSearch = "preferredTutorProfileId=prof-b7-1";
+    getPublicTutorDetailMock.mockResolvedValueOnce(validTutor);
+    publishTuitionRequestMock.mockResolvedValueOnce({ id: "req-new-b7" });
+
+    const user = userEvent.setup();
+    const { unmount } = render(<TuitionRequestWizard />);
+
+    const card = await screen.findByTestId("preferred-tutor-summary-card");
+    expect(card).toHaveTextContent("Gia sư Hoàng Nam");
+    expect(screen.getByLabelText(/Môn học chính/i)).toHaveValue("Vật lý");
+    expect(screen.getByLabelText(/Trình độ \/ Lớp/i)).toHaveValue("grade_11");
+    expect(screen.getByLabelText(/Hình thức học/i)).toHaveValue("online");
+
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Lý 11 online");
+    await user.type(screen.getByLabelText(/Học phí\/buổi/i), "260000");
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thứ 4" }));
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+
+    expect(screen.getByText("Gia sư đề xuất")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Đăng lên bảng tin" }));
+
+    await waitFor(() => {
+      expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);
+    });
+    const payload = publishTuitionRequestMock.mock.calls[0][0];
+    expect(payload.preferred_tutor_profile_id).toBe("prof-b7-1");
+    // Ensure local anchor state never leaks into API schedule_slots payload
+    expect(Object.keys(payload.schedule_slots[0]).sort()).toEqual(["day_of_week", "end_time", "start_time"]);
+    unmount();
+
+    // 2. Self-nomination shows clear warning and suppresses summary card
+    mockSearch = "preferredTutorProfileId=prof-self";
+    getPublicTutorDetailMock.mockResolvedValueOnce({
+      ...validTutor,
+      profile_id: "prof-self",
+      account_id: authState.profile.id,
+    });
+    const selfRender = render(<TuitionRequestWizard />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/không thể đề xuất hồ sơ gia sư của chính mình/i);
+    expect(screen.queryByTestId("preferred-tutor-summary-card")).toBeNull();
+    selfRender.unmount();
+
+    // 3. Unavailable/404 tutor shows warning and lets learner continue; clicking Bỏ đề xuất clears nomination
+    mockSearch = "preferredTutorProfileId=prof-404";
+    getPublicTutorDetailMock.mockRejectedValueOnce(new Error("Not found"));
+    const missingRender = render(<TuitionRequestWizard />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/không khả dụng hoặc không còn công khai/i);
+    missingRender.unmount();
+
+    // 4. Bỏ đề xuất removes preferred tutor
+    mockSearch = "preferredTutorProfileId=prof-b7-1";
+    getPublicTutorDetailMock.mockResolvedValueOnce(validTutor);
+    render(<TuitionRequestWizard />);
+    await screen.findByTestId("preferred-tutor-summary-card");
+    await user.click(screen.getByRole("button", { name: "Bỏ đề xuất" }));
+    expect(screen.queryByTestId("preferred-tutor-summary-card")).toBeNull();
   });
 });

@@ -40,6 +40,12 @@ export interface ScheduleSlot {
   end_time: string;
 }
 
+export interface PreferredTutorSummary {
+  profile_id: string;
+  display_name: string;
+  avatar_url: string;
+}
+
 export interface CreateTuitionRequestPayload {
   publication_key: string;
   title: string;
@@ -60,6 +66,7 @@ export interface CreateTuitionRequestPayload {
   tutor_requirements: string;
   student_notes: string;
   schedule_slots: ScheduleSlot[];
+  preferred_tutor_profile_id?: string | null;
 }
 
 export interface OwnedTuitionRequest {
@@ -92,6 +99,8 @@ export interface OwnedTuitionRequest {
   student_notes: string;
   schedule_slots: ScheduleSlot[];
   application_count: number;
+  preferred_tutor_profile_id?: string | null;
+  preferred_tutor?: PreferredTutorSummary | null;
 }
 
 export const GRADE_OPTIONS: ReadonlyArray<{ value: GradeLevel; label: string }> = [
@@ -278,6 +287,7 @@ export interface ClassViewerState {
   reason: ViewerEligibilityReason;
   message: string;
   existing_application: ClassApplicationSummary | null;
+  is_preferred_tutor?: boolean;
 }
 
 export const AREA_FILTER_OPTIONS: readonly string[] = [
@@ -357,6 +367,7 @@ export interface CandidateQueueApplicant {
   applied_at: string;
   updated_at: string;
   selected_at: string | null;
+  is_preferred_tutor?: boolean;
 }
 
 export interface CandidateQueueResponse {
@@ -382,6 +393,8 @@ export interface CandidateQueueResponse {
   engagement_status: string | null;
   reopenable_engagement_id?: string | null;
   released_contact: ReleasedEngagementContact | null;
+  preferred_tutor_profile_id?: string | null;
+  preferred_tutor?: PreferredTutorSummary | null;
   items: CandidateQueueApplicant[];
 }
 
@@ -413,6 +426,8 @@ export interface AdminTuitionQueueItem {
   application_count: number;
   pending_count: number;
   has_active_selection: boolean;
+  preferred_tutor_profile_id?: string | null;
+  preferred_tutor?: PreferredTutorSummary | null;
   created_at: string;
 }
 

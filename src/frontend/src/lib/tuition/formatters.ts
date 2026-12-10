@@ -74,16 +74,50 @@ export function parseHhmmToMinutes(raw: string): number | null {
   return hh * 60 + mm;
 }
 
+export const MAX_SAME_DAY_MINUTES = 24 * 60 - 1; // 23:59
+
+export function formatMinutesToHhmm(totalMinutes: number): string {
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+  const mm = String(totalMinutes % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
 export function addMinutesToHhmm(startHhmm: string, durationMinutes: number): string {
   const start = parseHhmmToMinutes(startHhmm);
   if (start === null || !Number.isFinite(durationMinutes) || durationMinutes <= 0) {
     return "";
   }
   const end = start + Math.round(durationMinutes);
-  if (end >= 24 * 60) return "23:59";
-  const hh = String(Math.floor(end / 60)).padStart(2, "0");
-  const mm = String(end % 60).padStart(2, "0");
-  return `${hh}:${mm}`;
+  if (end > MAX_SAME_DAY_MINUTES) return "";
+  return formatMinutesToHhmm(end);
+}
+
+export function subtractMinutesFromHhmm(endHhmm: string, durationMinutes: number): string {
+  const end = parseHhmmToMinutes(endHhmm);
+  if (end === null || !Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+    return "";
+  }
+  const start = end - Math.round(durationMinutes);
+  if (start < 0) return "";
+  return formatMinutesToHhmm(start);
+}
+
+export function computeSameDayTimeBounds(durationMinutes: number): {
+  startMin: number;
+  startMax: number;
+  endMin: number;
+  endMax: number;
+} {
+  if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+    return { startMin: 0, startMax: MAX_SAME_DAY_MINUTES, endMin: 0, endMax: MAX_SAME_DAY_MINUTES };
+  }
+  const dur = Math.round(durationMinutes);
+  return {
+    startMin: 0,
+    startMax: MAX_SAME_DAY_MINUTES - dur,
+    endMin: dur,
+    endMax: MAX_SAME_DAY_MINUTES,
+  };
 }
 
 export function computeSlotDurationMinutes(slot: Pick<ScheduleSlot, "start_time" | "end_time">): number | null {
@@ -195,6 +229,10 @@ export function validateStep2(draft: RequestWizardDraft): Record<string, string>
 
   for (const slot of slots) {
     const dayLabel = DAY_LABEL_BY_VALUE[slot.day_of_week];
+    if (!slot.start_time || !slot.end_time) {
+      errors.schedule = `${dayLabel}: vui lòng chọn đầy đủ giờ bắt đầu và giờ kết thúc hợp lệ trong cùng ngày (00:00–23:59).`;
+      return errors;
+    }
     const startMin = parseHhmmToMinutes(slot.start_time);
     const endMin = parseHhmmToMinutes(slot.end_time);
     if (startMin === null || endMin === null) {

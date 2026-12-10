@@ -11,7 +11,7 @@ from schemas.tuition_common import (
     ScheduleType,
     TuitionStatus,
 )
-from schemas.tuition_requests import ScheduleSlotPayload
+from schemas.tuition_requests import PreferredTutorSummary, ScheduleSlotPayload
 
 
 class ReleasedEngagementContact(BaseModel):
@@ -48,6 +48,7 @@ class CandidateQueueApplicant(BaseModel):
     applied_at: str
     updated_at: str
     selected_at: str | None = None
+    is_preferred_tutor: bool = False
 
 
 class CandidateQueueResponse(BaseModel):
@@ -75,6 +76,8 @@ class CandidateQueueResponse(BaseModel):
     engagement_status: str | None = None
     reopenable_engagement_id: UUID | None = None
     released_contact: ReleasedEngagementContact | None = None
+    preferred_tutor_profile_id: UUID | None = None
+    preferred_tutor: PreferredTutorSummary | None = None
     items: list[CandidateQueueApplicant]
 
 
@@ -116,6 +119,8 @@ class AdminTuitionQueueItem(BaseModel):
     application_count: int = 0
     pending_count: int = 0
     has_active_selection: bool = False
+    preferred_tutor_profile_id: UUID | None = None
+    preferred_tutor: PreferredTutorSummary | None = None
     created_at: str
 
 

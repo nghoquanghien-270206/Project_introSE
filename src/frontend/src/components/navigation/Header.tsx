@@ -36,6 +36,10 @@ function HeaderContent() {
   const bellPanelRef = useRef<HTMLDivElement>(null);
   const compactButton = useRef<HTMLButtonElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
+  const switchSeqRef = useRef(0);
+  const sessionKey = user?.id ?? profile?.id ?? "";
+  const sessionKeyRef = useRef(sessionKey);
   const [compact, setCompact] = useState(false);
   const isResetPassword = pathname.startsWith("/reset-password");
   const signedIn = Boolean(user || profile) && !isResetPassword;
@@ -111,10 +115,23 @@ function HeaderContent() {
   }, [isTutor, restricted, signedIn]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      switchSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionKeyRef.current = sessionKey;
+    switchSeqRef.current += 1;
     setAccountOpen(false);
     setMobileOpen(false);
     setBellOpen(false);
-  }, [user?.id]);
+    setBusy(false);
+    setError("");
+    setRestricted(false);
+  }, [sessionKey]);
 
   const closeMenus = () => {
     setAccountOpen(false);
@@ -134,6 +151,8 @@ function HeaderContent() {
     closeMenus();
     void notifications.markOneRead(item.id);
     const safeHref = item.action_href && item.action_href.startsWith("/") ? item.action_href : "/";
+    const seq = ++switchSeqRef.current;
+    const sessionAtStart = sessionKeyRef.current;
     if (!isAdmin) {
       if (item.target_area === "tutor" && mode === "learner") {
         if (!isSupabaseConfigured && !isTutor) {
@@ -141,6 +160,9 @@ function HeaderContent() {
           return;
         }
         const switched = await switchMode("tutor");
+        if (!mountedRef.current || switchSeqRef.current !== seq || sessionKeyRef.current !== sessionAtStart) {
+          return;
+        }
         if (!switched.success) {
           if (switched.restricted) setRestricted(true);
           else setError(switched.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
@@ -148,11 +170,17 @@ function HeaderContent() {
         }
       } else if (item.target_area === "learner" && mode === "tutor") {
         const switched = await switchMode("learner");
+        if (!mountedRef.current || switchSeqRef.current !== seq || sessionKeyRef.current !== sessionAtStart) {
+          return;
+        }
         if (!switched.success) {
           setError(switched.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
           return;
         }
       }
+    }
+    if (!mountedRef.current || switchSeqRef.current !== seq || sessionKeyRef.current !== sessionAtStart) {
+      return;
     }
     router.push(safeHref);
   };
@@ -160,32 +188,34 @@ function HeaderContent() {
     if (busy || target === mode) return;
     closeMenus();
     if (!isSupabaseConfigured && target === "tutor" && !isTutor) { setRestricted(true); return; }
+    const seq = ++switchSeqRef.current;
+    const sessionAtStart = sessionKeyRef.current;
     setBusy(true);
     setError("");
     try {
       const result = await switchMode(target);
+      if (!mountedRef.current || switchSeqRef.current !== seq || sessionKeyRef.current !== sessionAtStart) {
+        return;
+      }
       if (!result.success) {
         if (result.restricted && target === "tutor") setRestricted(true);
         else setError(result.error || "Chưa chuyển được chế độ. Vui lòng thử lại.");
-      } else if (
-        target === "learner" &&
-        (pathname.startsWith("/transactions") ||
-          pathname.startsWith("/applications") ||
-          pathname.startsWith("/tutors/schedule") ||
-          pathname.startsWith("/tutor/ai-cv"))
-      ) {
+      } else {
         router.push("/");
-      } else if (
-        target === "tutor" &&
-        (pathname === "/requests" || pathname.startsWith("/requests/"))
-      ) {
-        router.push("/classes");
       }
-    } catch { setError("Chưa chuyển được chế độ. Vui lòng thử lại."); }
-    finally { setBusy(false); }
+    } catch {
+      if (mountedRef.current && switchSeqRef.current === seq && sessionKeyRef.current === sessionAtStart) {
+        setError("Chưa chuyển được chế độ. Vui lòng thử lại.");
+      }
+    } finally {
+      if (mountedRef.current && switchSeqRef.current === seq) {
+        setBusy(false);
+      }
+    }
   };
 
   const logout = async () => {
+    switchSeqRef.current += 1;
     setBusy(true);
     setError("");
     try {
@@ -243,7 +273,7 @@ function HeaderContent() {
     <div className="account-details"><strong>{profile?.display_name || "Chưa đặt tên"}</strong><span>{isAdmin ? "Quản trị viên" : isTutor ? "Gia sư đã duyệt" : "Người học"}</span></div>
     <Link href="/account/settings" onClick={closeMenus}>Thông tin tài khoản</Link>
     {isAdmin ? <Link href="/admin" onClick={closeMenus}>Quản trị</Link> : <>
-      <Link href="/tutor/profile" onClick={closeMenus}>Hồ sơ gia sư</Link>
+      {mode === "tutor" && <Link href="/tutor/profile" onClick={closeMenus}>Hồ sơ gia sư</Link>}
       <Link href="/verification-status" onClick={closeMenus}>Trạng thái xác minh</Link>
     </>}
     <button type="button" className="account-signout" disabled={busy} onClick={logout}>Đăng xuất</button>

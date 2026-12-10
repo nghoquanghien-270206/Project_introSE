@@ -105,3 +105,4 @@ class ClassViewerState(BaseModel):
     reason: ViewerEligibilityReason
     message: str
     existing_application: ClassApplicationSummary | None = None
+    is_preferred_tutor: bool = False

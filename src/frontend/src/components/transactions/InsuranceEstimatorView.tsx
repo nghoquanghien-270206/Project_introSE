@@ -217,7 +217,7 @@ export function InsuranceEstimatorView({
 
   if (state === "loading") {
     return (
-      <p role="status" className="py-8 form-shell">
+      <p role="status" className="py-4 sm:py-5 form-shell">
         Đang tải thông tin bảo hiểm…
       </p>
     );
@@ -225,7 +225,7 @@ export function InsuranceEstimatorView({
 
   if (state === "error" || !ctx) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-3">
           <p role="alert">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -237,7 +237,7 @@ export function InsuranceEstimatorView({
   const existingTicket = ticketId || conflictTicketId || ctx.existing_claim?.ticket_id;
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-2">
         <Link
           href={`/transactions/${engagementId}`}
@@ -352,7 +352,7 @@ export function InsuranceEstimatorView({
                 <div className="space-y-1">
                   <p className="text-xl font-bold text-[var(--ink)]">{formatVnd(estimate.estimated_refund_vnd)}</p>
                   {estimate.coverage_end_at ? (
-                    <p className="text-[13px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       Hiệu lực bảo hiểm 30 ngày đến: {formatVnDateTimeIct(estimate.coverage_end_at)}
                     </p>
                   ) : null}

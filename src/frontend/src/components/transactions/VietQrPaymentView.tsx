@@ -227,7 +227,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-8 w-64 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-80 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
@@ -252,7 +252,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
     const Heading = headingTag;
 
     return (
-      <Card className="border-[var(--success-line)] bg-[var(--success-bg)] p-6 sm:p-8 text-center space-y-4 tb-alert-reveal">
+      <Card className="border-[var(--success-line)] bg-[var(--success-bg)] p-5 sm:p-6 text-center space-y-4 tb-alert-reveal">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--success-line)]">
           <CheckCircle2 className="h-7 w-7 text-[var(--success)]" aria-hidden="true" />
         </div>
@@ -287,7 +287,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
 
   if (state === "paid_receipt") {
     return (
-      <div className="py-8 form-shell space-y-6">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <Link href={`/transactions/${engagementId}`} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Quay lại chi tiết giao dịch
@@ -303,7 +303,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
 
   if (state === "error" || !qrData) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <h1 className="text-xl font-bold text-[var(--error)]">Không thể mở mã thanh toán QR</h1>
           <p className="text-[15px] text-[var(--ink)]">{errorMessage}</p>
@@ -325,7 +325,7 @@ export function VietQrPaymentView({ engagementId }: { engagementId: string }) {
   const isExpired = secondsLeft === 0 && !isMatched && !isException;
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link href={`/transactions/${engagementId}`} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

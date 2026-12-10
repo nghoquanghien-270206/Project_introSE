@@ -112,7 +112,7 @@ function ApplicationsListBody() {
 
   if (mode !== "tutor" || !isTutor) {
     return (
-      <section className="mx-auto max-w-[760px] py-8 px-4">
+      <section className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Cần chế độ Gia sư để xem đơn ứng tuyển</h1>
           <p className="text-sm text-muted">
@@ -202,15 +202,15 @@ function ApplicationsListBody() {
   };
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="w-full py-4 sm:py-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink">Ứng tuyển của tôi</h1>
-          <p className="text-sm text-muted mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">Ứng tuyển của tôi</h1>
+          <p className="text-sm text-muted mt-0.5">
             Theo dõi các đơn đã gửi, học phí đúng đơn vị và rút đơn khi còn ở trạng thái Đang chờ.
           </p>
         </div>
-        <Link href="/classes" className="shared-button whitespace-nowrap">
+        <Link href="/#market" className="shared-button whitespace-nowrap">
           Xem bảng tin lớp
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
@@ -240,7 +240,7 @@ function ApplicationsListBody() {
               role="tab"
               aria-selected={active}
               onClick={() => setStatusFilter(tab.value)}
-              className={`min-h-[44px] px-4 rounded-full text-sm font-bold border transition-colors ${
+              className={`min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border transition-colors ${
                 active
                   ? "bg-accent text-white border-accent"
                   : "bg-surface text-ink border-line hover:bg-soft"
@@ -286,14 +286,14 @@ function ApplicationsListBody() {
                 : "Chọn bộ lọc Tất cả để xem lại toàn bộ các đơn ứng tuyển đã gửi."}
             </p>
           </div>
-          <Link href="/classes" className="shared-button inline-flex">
+          <Link href="/#market" className="shared-button inline-flex">
             Xem bảng tin lớp
           </Link>
         </div>
       )}
 
       {!loading && !error && filteredItems.length > 0 && (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredItems.map((item) => {
             const cls = item.class_summary;
             const badge = getApplicationBadge(item);
@@ -306,7 +306,7 @@ function ApplicationsListBody() {
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-sm space-y-4"
+                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -411,7 +411,7 @@ function ApplicationsListBody() {
                 )}
 
                 <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <span className="text-xs text-muted">
+                  <span className="text-sm text-muted">
                     Mã đơn: <code>{item.id.slice(0, 8)}</code>
                   </span>
                   <div className="flex flex-wrap gap-2">

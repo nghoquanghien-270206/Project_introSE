@@ -37,7 +37,9 @@ import {
   type TeachingFormat,
   type VerificationStatusResponse,
 } from "@/lib/tutors/types";
-import { Check, ChevronLeft, ChevronRight, FileCheck2, Info, ShieldCheck } from "lucide-react";
+import { Camera, Check, ChevronLeft, ChevronRight, FileCheck2, Info, ShieldCheck } from "lucide-react";
+import { AvatarCropModal } from "@/components/ui/AvatarCropModal";
+import { uploadTutorCardAvatar, validateTutorAvatarFile } from "@/lib/tutors/avatarUpload";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
 import { CredentialUploader, type UploadedFileItem } from "./CredentialUploader";
 import { StatusBadge, TutorSkeleton } from "./StatusBadge";
@@ -57,6 +59,7 @@ const STEPS = [
 interface WizardDraft {
   declared_full_name: string;
   gender: GenderOption | "";
+  tutor_avatar_url: string;
   application_phone: string;
   application_email: string;
   applicant_group: ApplicantGroup;
@@ -80,6 +83,7 @@ interface WizardDraft {
 const INITIAL_DRAFT: WizardDraft = {
   declared_full_name: "",
   gender: "",
+  tutor_avatar_url: "",
   application_phone: "",
   application_email: "",
   applicant_group: "student",
@@ -144,6 +148,10 @@ export function TutorRegistrationWizard() {
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
   const [policyOpen, setPolicyOpen] = useState(false);
   const [discardTargetHref, setDiscardTargetHref] = useState<string | null>(null);
+  const [rawAvatarForCrop, setRawAvatarForCrop] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUploadError, setAvatarUploadError] = useState("");
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const previousAccountRef = useRef<string>(accountId);
 
   // Clear private in-memory drafts, object URLs & recovery keys on sign-out or account change
@@ -204,6 +212,7 @@ export function TutorRegistrationWizard() {
         setDraft({
           declared_full_name: prev.declared_full_name,
           gender: prev.gender || "",
+          tutor_avatar_url: prev.tutor_avatar_url || "",
           application_phone: prev.application_phone,
           application_email: prev.application_email,
           applicant_group: prev.applicant_group,
@@ -337,6 +346,9 @@ export function TutorRegistrationWizard() {
           errs[String(issue.path[0])] = issue.message;
         }
       }
+      if (!draft.tutor_avatar_url.trim()) {
+        errs.tutor_avatar_url = "Vui lòng tải ảnh thẻ đại diện gia sư (tỉ lệ 3×4) trước khi tiếp tục.";
+      }
     } else if (targetStep === 2) {
       const res = step2Schema.safeParse({
         proposed_subjects: draft.proposed_subjects,
@@ -377,6 +389,44 @@ export function TutorRegistrationWizard() {
     return Object.keys(errs).length === 0;
   }
 
+  function handleSelectAvatarFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const validationErr = validateTutorAvatarFile(file);
+    if (validationErr) {
+      setAvatarUploadError(validationErr);
+      return;
+    }
+    setAvatarUploadError("");
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setRawAvatarForCrop(reader.result);
+      }
+    };
+    reader.onerror = () => {
+      setAvatarUploadError("Không thể đọc tệp ảnh vừa chọn. Vui lòng thử ảnh khác.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleApplyCroppedAvatar(croppedDataUrl: string) {
+    setRawAvatarForCrop(null);
+    setAvatarUploadError("");
+    setUploadingAvatar(true);
+    try {
+      const publicUrl = await uploadTutorCardAvatar(croppedDataUrl, accountId || "applicant");
+      updateDraft("tutor_avatar_url", publicUrl);
+    } catch (err) {
+      setAvatarUploadError(
+        err instanceof Error ? err.message : "Chưa tải được ảnh thẻ gia sư. Vui lòng thử lại."
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
   function handleNext() {
     if (validateStep(step)) {
       setStep((s) => Math.min(5, s + 1));
@@ -412,6 +462,7 @@ export function TutorRegistrationWizard() {
         application_phone: draft.application_phone.trim(),
         application_email: draft.application_email.trim(),
         gender: draft.gender || null,
+        tutor_avatar_url: draft.tutor_avatar_url.trim() || null,
         applicant_group: draft.applicant_group,
         institution: draft.institution.trim(),
         academic_details: draft.academic_details.trim(),
@@ -503,7 +554,7 @@ export function TutorRegistrationWizard() {
 
   if (loadingInitial) {
     return (
-      <div className="mx-auto max-w-[720px] space-y-4 py-8" role="status" aria-label="Đang tải hồ sơ">
+      <div className="w-full space-y-4 py-8" role="status" aria-label="Đang tải hồ sơ">
         <TutorSkeleton className="h-10 w-64" />
         <TutorSkeleton className="h-6 w-full" />
         <TutorSkeleton className="h-64 w-full" />
@@ -515,7 +566,7 @@ export function TutorRegistrationWizard() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[720px] rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
+        className="w-full rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
       >
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Đăng ký làm gia sư</h1>
         <p className="text-[16px] text-[var(--error)]">{loadError}</p>
@@ -529,7 +580,7 @@ export function TutorRegistrationWizard() {
   // Alternative flow 1a: initial application already pending
   if (existingStatus?.current_verification?.status === "pending" && !existingStatus.is_verified_tutor) {
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Đăng ký làm gia sư</h1>
           <StatusBadge tone="pending" label="Chờ xét duyệt" />
@@ -552,7 +603,7 @@ export function TutorRegistrationWizard() {
   // Alternative flow 1b / 1e: already verified tutor
   if (existingStatus?.is_verified_tutor) {
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Tài khoản đã xác minh</h1>
           <StatusBadge tone="approved" label="Đã xác minh" />
@@ -577,7 +628,7 @@ export function TutorRegistrationWizard() {
   // Submission success screen
   if (submittedCode) {
     return (
-      <section className="mx-auto max-w-[720px] tutor-step-enter rounded-2xl border border-[var(--success-line)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
+      <section className="w-full tutor-step-enter rounded-2xl border border-[var(--success-line)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
         <div className="flex items-center gap-3">
           <span className="tutor-check-pop grid h-12 w-12 place-items-center rounded-full bg-[var(--success-bg)] text-[var(--success)]">
             <ShieldCheck size={24} aria-hidden="true" />
@@ -606,13 +657,13 @@ export function TutorRegistrationWizard() {
   const hasInPerson = draft.teaching_formats.includes("in_person");
 
   return (
-    <div className="mx-auto max-w-[720px] space-y-6">
+    <div className="w-full py-4 sm:py-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
             Đăng ký làm gia sư
           </h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
+          <p className="text-[14px] text-[var(--muted)] mt-0.5">
             Hoàn thành 5 bước thông tin và minh chứng để quản trị viên xét duyệt hồ sơ của bạn.
           </p>
         </div>
@@ -671,7 +722,7 @@ export function TutorRegistrationWizard() {
                   onClick={() => {
                     if (item.id < step) setStep(item.id);
                   }}
-                  className={`flex w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[12px] font-bold transition-colors ${
+                  className={`flex w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-sm font-bold transition-colors ${
                     current
                       ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
                       : done
@@ -722,9 +773,70 @@ export function TutorRegistrationWizard() {
             <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 text-[14px]">
               <span className="text-[var(--muted)]">Tên hiển thị tài khoản (chỉ đọc): </span>
               <strong className="text-[var(--ink)]">{profile?.display_name || "Chưa đặt tên"}</strong>
-              <p className="text-[12px] text-[var(--muted)] mt-1">
-                Họ và tên theo CCCD bên dưới chỉ dùng để quản trị viên đối chiếu giấy tờ, không thay đổi tên tài khoản hay ảnh đại diện của bạn.
+              <p className="text-[14px] text-[var(--muted)] mt-1">
+                Họ và tên theo CCCD bên dưới chỉ dùng để quản trị viên đối chiếu giấy tờ, không thay đổi tên tài khoản hay ảnh đại diện tài khoản của bạn.
               </p>
+            </div>
+
+            {/* Mandatory 3:4 Tutor Card Portrait Upload (R5) */}
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="w-[108px] aspect-[3/4] shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--paper)] flex items-center justify-center">
+                  {draft.tutor_avatar_url ? (
+                    <img
+                      src={draft.tutor_avatar_url}
+                      alt="Ảnh thẻ đại diện gia sư 3×4"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="px-2 text-center text-[14px] font-medium text-[var(--muted)]">
+                      Ảnh thẻ 3×4
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="text-[14px] font-bold text-[var(--ink)]">
+                    Ảnh thẻ đại diện gia sư (tỉ lệ 3×4) <span className="text-[var(--error)]">*</span>
+                  </p>
+                  <p className="text-[14px] text-[var(--muted)]">
+                    Khuyến khích tải ảnh thẻ hoặc ảnh chân dung rõ mặt tỉ lệ 3×4. Mọi ảnh tải lên đều được tự động mở khung cắt chuẩn 3×4 để hiển thị công khai trên hồ sơ gia sư (độc lập với ảnh tài khoản).
+                  </p>
+                  <input
+                    ref={avatarInputRef}
+                    id="tutor-card-avatar-input"
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={handleSelectAvatarFile}
+                    className="sr-only"
+                  />
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={uploadingAvatar}
+                      onClick={() => avatarInputRef.current?.click()}
+                      className="shared-button secondary min-h-[44px] text-[14px]"
+                    >
+                      <Camera size={16} aria-hidden="true" />
+                      {uploadingAvatar
+                        ? "Đang tải ảnh thẻ…"
+                        : draft.tutor_avatar_url
+                          ? "Đổi ảnh thẻ 3×4"
+                          : "Tải ảnh thẻ 3×4"}
+                    </button>
+                    {draft.tutor_avatar_url && (
+                      <span className="text-[14px] font-semibold text-[var(--success)]">
+                        Đã chuẩn hóa ảnh 3×4
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {(avatarUploadError || fieldErrors.tutor_avatar_url) && (
+                <p role="alert" className="text-[14px] font-medium text-[var(--error)]">
+                  {avatarUploadError || fieldErrors.tutor_avatar_url}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -1016,7 +1128,7 @@ export function TutorRegistrationWizard() {
                   Khu vực dạy trực tiếp {hasInPerson && <span className="text-[var(--error)]">*</span>}
                 </span>
                 {!hasInPerson && (
-                  <span className="text-[12px] font-bold text-[var(--muted)]">
+                  <span className="text-sm font-bold text-[var(--muted)]">
                     Không áp dụng khi chỉ dạy trực tuyến
                   </span>
                 )}
@@ -1435,13 +1547,24 @@ export function TutorRegistrationWizard() {
           <div className="space-y-5">
             <h2 className="text-[20px] font-bold text-[var(--ink)]">5. Kiểm tra &amp; gửi hồ sơ</h2>
 
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2 text-[14px]">
-              <p><strong>Họ tên theo CCCD:</strong> {draft.declared_full_name}</p>
-              <p><strong>Giới tính:</strong> {formatGenderLabel(draft.gender || null)}</p>
-              <p><strong>Số điện thoại / Email:</strong> {draft.application_phone} · {draft.application_email}</p>
-              <p><strong>Nhóm ứng viên:</strong> {APPLICANT_GROUP_LABELS[draft.applicant_group]}</p>
-              <p><strong>Đơn vị:</strong> {draft.institution}</p>
-              <p><strong>Học vấn / Chuyên môn:</strong> {draft.academic_details}</p>
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 flex flex-col sm:flex-row gap-4 text-[14px]">
+              {draft.tutor_avatar_url && (
+                <div className="w-[96px] aspect-[3/4] shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white">
+                  <img
+                    src={draft.tutor_avatar_url}
+                    alt="Ảnh thẻ gia sư 3×4"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              <div className="space-y-2 min-w-0 flex-1">
+                <p><strong>Họ tên theo CCCD:</strong> {draft.declared_full_name}</p>
+                <p><strong>Giới tính:</strong> {formatGenderLabel(draft.gender || null)}</p>
+                <p><strong>Số điện thoại / Email:</strong> {draft.application_phone} · {draft.application_email}</p>
+                <p><strong>Nhóm ứng viên:</strong> {APPLICANT_GROUP_LABELS[draft.applicant_group]}</p>
+                <p><strong>Đơn vị:</strong> {draft.institution}</p>
+                <p><strong>Học vấn / Chuyên môn:</strong> {draft.academic_details}</p>
+              </div>
             </div>
 
             <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2 text-[14px]">
@@ -1585,6 +1708,14 @@ export function TutorRegistrationWizard() {
         </div>
       </div>
 
+      {rawAvatarForCrop && (
+        <AvatarCropModal
+          aspectRatio="3:4"
+          imageSrc={rawAvatarForCrop}
+          onClose={() => setRawAvatarForCrop(null)}
+          onApply={(cropped) => void handleApplyCroppedAvatar(cropped)}
+        />
+      )}
       <CredentialPreviewDialog target={previewTarget} onClose={() => setPreviewTarget(null)} />
       <TutorPolicyDialog open={policyOpen} onClose={() => setPolicyOpen(false)} />
       <UnsavedChangesDialog

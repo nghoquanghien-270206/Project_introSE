@@ -66,7 +66,7 @@ export function VerificationStatusView() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[820px] space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
+      <div className="w-full space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
         <TutorSkeleton className="h-10 w-60" />
         <TutorSkeleton className="h-44 w-full" />
         <TutorSkeleton className="h-36 w-full" />
@@ -78,7 +78,7 @@ export function VerificationStatusView() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[720px] rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
+        className="w-full rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
       >
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Trạng thái xác minh</h1>
         <p className="text-[16px] text-[var(--error)]">
@@ -102,9 +102,9 @@ export function VerificationStatusView() {
   const suspendedAt = supp?.suspended_at || data.tutor_profile?.suspended_at;
 
   return (
-    <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
-      <div className="space-y-1">
-        <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+    <div className="w-full py-4 sm:py-5 space-y-4 tutor-view-fade">
+      <div className="space-y-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
           Trạng thái xác minh
         </h1>
         <p className="text-[14px] text-[var(--muted)]">
@@ -113,12 +113,12 @@ export function VerificationStatusView() {
       </div>
 
       {!data.has_application && !data.is_verified_tutor ? (
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+            <h2 className="text-lg font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
             <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
           </div>
-          <p className="text-[16px] text-[var(--muted)]">
+          <p className="text-[15px] text-[var(--muted)]">
             Bạn chưa gửi hồ sơ đăng ký làm gia sư. Hoàn thành 5 bước thông tin và giấy tờ để được xét duyệt.
           </p>
           <Link href="/tutors/register" className="shared-button tutor-btn-press">
@@ -128,12 +128,12 @@ export function VerificationStatusView() {
       ) : (
         <>
           {/* Section 1: Xác minh hiện tại */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+          <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+                <h2 className="text-lg font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
                 {app && (
-                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                  <p className="text-[14px] text-[var(--muted)] mt-0.5">
                     Mã hồ sơ: {app.application_code} · Gửi lúc {formatDateTimeVn(app.created_at)}
                   </p>
                 )}
@@ -160,12 +160,12 @@ export function VerificationStatusView() {
                   {supp?.suspended_by_display ? ` (${supp.suspended_by_display})` : ""}.
                 </p>
                 <div className="rounded-lg border border-[var(--error-line)] bg-[var(--surface)] p-3 space-y-1">
-                  <p className="text-[12px] font-bold text-[var(--muted)]">Lý do tạm ngưng</p>
+                  <p className="text-sm font-bold text-[var(--muted)]">Lý do tạm ngưng</p>
                   <p className="text-[14px] text-[var(--ink)]">
                     {suspendedReason || "Chưa có lý do chi tiết."}
                   </p>
                 </div>
-                <p className="text-[12px] text-[var(--muted)]">
+                <p className="text-sm text-[var(--muted)]">
                   Thông báo tạm ngưng đã được gửi tới email tài khoản đã xác thực (không đính kèm giấy tờ cá nhân). Bạn vẫn có thể nộp lại hồ sơ mới để được xem xét lại hoặc chờ Quản trị viên gỡ tạm ngưng.
                 </p>
               </div>
@@ -285,7 +285,7 @@ export function VerificationStatusView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[20px] font-bold text-[var(--ink)]">Yêu cầu cập nhật</h2>
-                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                  <p className="text-sm text-[var(--muted)] mt-0.5">
                     Phiên bản #{rev.review_version} · Gửi lúc {formatDateTimeVn(rev.created_at)}
                   </p>
                 </div>

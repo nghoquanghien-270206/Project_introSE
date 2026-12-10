@@ -5,14 +5,22 @@ import { APPLICATION_STATUS_META, GRADE_OPTIONS, normalizeAreaName } from "../co
 import {
   addMinutesToHhmm,
   computeFourWeekEstimateFromDraft,
+  computeSameDayTimeBounds,
   createInitialWizardDraft,
   formatDurationMinutes,
   formatPublicClassLocation,
   formatScheduleSummary,
   formatTuitionRate,
+  subtractMinutesFromHhmm,
   validateStep1,
   validateStep2,
 } from "../formatters";
+import {
+  calculateFourWeekMonthlyTuition,
+  calculateMonthlyIncomeEstimate,
+  countWeekdayOccurrencesInMonth,
+  getCurrentVietnamMonth,
+} from "../monthlyIncome";
 
 test("GRADE_OPTIONS contains all 14 distinct levels including 'other'", () => {
   assert.equal(GRADE_OPTIONS.length, 14);
@@ -136,4 +144,185 @@ test("APPLICATION_STATUS_META provides 6 mutually exclusive Vietnamese labels", 
   assert.equal(APPLICATION_STATUS_META.selected.label, "Đã được chọn");
   assert.equal(APPLICATION_STATUS_META.assigned.label, "Đã nhận lớp");
   assert.equal(APPLICATION_STATUS_META.withdrawn.label, "Đã rút đơn");
+});
+
+test("B3 monthlyIncome computes exact calendar-month weekday occurrences, fixed session, legacy hourly, and flexible undetermined states", () => {
+  // Vietnam UTC+7 month rollover check
+  assert.deepEqual(getCurrentVietnamMonth(new Date("2026-11-30T16:30:00Z")), { year: 2026, month: 11 });
+  assert.deepEqual(getCurrentVietnamMonth(new Date("2026-11-30T17:30:00Z")), { year: 2026, month: 12 });
+
+  // Dec 2026 starts on Tuesday (31 days): 5 Tuesdays (1,8,15,22,29), 5 Thursdays (3,10,17,24,31), 4 Fridays (4,11,18,25)
+  assert.equal(countWeekdayOccurrencesInMonth(2026, 12, "tuesday"), 5);
+  assert.equal(countWeekdayOccurrencesInMonth(2026, 12, "thursday"), 5);
+  assert.equal(countWeekdayOccurrencesInMonth(2026, 12, "friday"), 4);
+  // Feb 2027 (non-leap, 28 days) has 4 Tuesdays and 4 Thursdays => 8 sessions
+  assert.equal(countWeekdayOccurrencesInMonth(2027, 2, "tuesday"), 4);
+  assert.equal(countWeekdayOccurrencesInMonth(2027, 2, "thursday"), 4);
+  // Feb 2028 (leap year, 29 days, starts Tuesday) has 5 Tuesdays and 4 Thursdays => 9 sessions
+  assert.equal(countWeekdayOccurrencesInMonth(2028, 2, "tuesday"), 5);
+  assert.equal(countWeekdayOccurrencesInMonth(2028, 2, "thursday"), 4);
+
+  const fixedSessionClass = {
+    schedule_type: "fixed" as const,
+    schedule_slots: [
+      { day_of_week: "tuesday" as const, start_time: "18:30", end_time: "20:00" },
+      { day_of_week: "friday" as const, start_time: "18:30", end_time: "20:00" },
+    ],
+    budget: 250000,
+    price_unit: "session" as const,
+    session_minutes: 90,
+  };
+
+  const decEstimate = calculateMonthlyIncomeEstimate(fixedSessionClass, { year: 2026, month: 12 });
+  assert.equal(decEstimate.status, "determined");
+  if (decEstimate.status === "determined") {
+    assert.equal(decEstimate.monthLabel, "12/2026");
+    assert.equal(decEstimate.sessionCount, 9);
+    assert.equal(decEstimate.estimatedVnd, 2250000);
+    assert.equal(decEstimate.isLegacyHourly, false);
+  }
+
+  const febEstimate = calculateMonthlyIncomeEstimate(fixedSessionClass, { year: 2027, month: 2 });
+  assert.equal(febEstimate.status, "determined");
+  if (febEstimate.status === "determined") {
+    assert.equal(febEstimate.monthLabel, "02/2027");
+    assert.equal(febEstimate.sessionCount, 8);
+    assert.equal(febEstimate.estimatedVnd, 2000000);
+  }
+
+  // Legacy hourly fixed class uses actual slot duration (1.5h) * rate * exact weekday count without unit conversion
+  const legacyHourlyClass = {
+    ...fixedSessionClass,
+    budget: 200000,
+    price_unit: "hour" as const,
+  };
+  const hourlyDec = calculateMonthlyIncomeEstimate(legacyHourlyClass, { year: 2026, month: 12 });
+  assert.equal(hourlyDec.status, "determined");
+  if (hourlyDec.status === "determined") {
+    assert.equal(hourlyDec.sessionCount, 9);
+    assert.equal(hourlyDec.estimatedVnd, 2700000);
+    assert.equal(hourlyDec.isLegacyHourly, true);
+  }
+
+  // Flexible schedule with valid sessions_per_week => 4-week equivalent (sessions_per_week * 4)
+  const flexSessionEst = calculateMonthlyIncomeEstimate(
+    { ...fixedSessionClass, schedule_type: "flexible", sessions_per_week: 3 },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexSessionEst.status, "determined");
+  if (flexSessionEst.status === "determined") {
+    assert.equal(flexSessionEst.sessionCount, 12);
+    assert.equal(flexSessionEst.estimatedVnd, 3000000);
+    assert.equal(flexSessionEst.isLegacyHourly, false);
+    assert.equal(flexSessionEst.isFlexibleEstimate, true);
+  }
+
+  // Flexible legacy hourly class uses sessions_per_week * 4 * (session_minutes / 60) * budget
+  const flexHourlyEst = calculateMonthlyIncomeEstimate(
+    { ...legacyHourlyClass, schedule_type: "flexible", sessions_per_week: 2, session_minutes: 90 },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexHourlyEst.status, "determined");
+  if (flexHourlyEst.status === "determined") {
+    assert.equal(flexHourlyEst.sessionCount, 8);
+    assert.equal(flexHourlyEst.estimatedVnd, 2400000);
+    assert.equal(flexHourlyEst.isLegacyHourly, true);
+    assert.equal(flexHourlyEst.isFlexibleEstimate, true);
+  }
+
+  // Flexible schedule missing sessions_per_week => undetermined
+  const flexMissingSpw = calculateMonthlyIncomeEstimate(
+    { ...fixedSessionClass, schedule_type: "flexible" },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexMissingSpw.status, "undetermined");
+  if (flexMissingSpw.status === "undetermined") {
+    assert.equal(flexMissingSpw.reason, "flexible_schedule");
+  }
+
+  // Flexible hourly missing session_minutes => undetermined
+  const flexMissingMin = calculateMonthlyIncomeEstimate(
+    { ...legacyHourlyClass, schedule_type: "flexible", sessions_per_week: 2, session_minutes: null },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexMissingMin.status, "undetermined");
+  if (flexMissingMin.status === "undetermined") {
+    assert.equal(flexMissingMin.reason, "incomplete_schedule");
+  }
+
+  // Incomplete / empty slots => undetermined
+  const emptyEst = calculateMonthlyIncomeEstimate(
+    { ...fixedSessionClass, schedule_slots: [] },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(emptyEst.status, "undetermined");
+  if (emptyEst.status === "undetermined") {
+    assert.equal(emptyEst.reason, "incomplete_schedule");
+  }
+});
+
+test("B4 bidirectional same-day time math rejects midnight overflow without 23:59 clamping", () => {
+  assert.equal(addMinutesToHhmm("18:30", 90), "20:00");
+  assert.equal(addMinutesToHhmm("18:30", 75), "19:45");
+  assert.equal(addMinutesToHhmm("18:30", 100), "20:10");
+  assert.equal(addMinutesToHhmm("22:29", 90), "23:59");
+  assert.equal(addMinutesToHhmm("22:30", 90), "");
+  assert.equal(addMinutesToHhmm("23:30", 90), "");
+
+  assert.equal(subtractMinutesFromHhmm("20:15", 90), "18:45");
+  assert.equal(subtractMinutesFromHhmm("01:30", 90), "00:00");
+  assert.equal(subtractMinutesFromHhmm("01:00", 90), "");
+
+  assert.deepEqual(computeSameDayTimeBounds(90), {
+    startMin: 0,
+    startMax: 1349,
+    endMin: 90,
+    endMax: 1439,
+  });
+
+  const overflowDraft = createInitialWizardDraft();
+  overflowDraft.sessionMinutes = "90";
+  overflowDraft.scheduleType = "fixed";
+  overflowDraft.fixedSlots = {
+    monday: { start_time: "23:00", end_time: "" },
+  };
+  const step2Err = validateStep2(overflowDraft);
+  assert.ok(step2Err.schedule);
+  assert.match(step2Err.schedule, /00:00–23:59/);
+});
+
+test("F2 calculateFourWeekMonthlyTuition computes uniform 4-week tuition (sessions_per_week × 4) for session & hourly classes", () => {
+  const sessionClass = calculateFourWeekMonthlyTuition({
+    budget: 250000,
+    price_unit: "session",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(sessionClass.status, "determined");
+  if (sessionClass.status === "determined") {
+    assert.equal(sessionClass.sessionCount, 8);
+    assert.equal(sessionClass.estimatedVnd, 2000000);
+    assert.equal(sessionClass.isLegacyHourly, false);
+  }
+
+  const hourlyClass = calculateFourWeekMonthlyTuition({
+    budget: 200000,
+    price_unit: "hour",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(hourlyClass.status, "determined");
+  if (hourlyClass.status === "determined") {
+    assert.equal(hourlyClass.sessionCount, 8);
+    assert.equal(hourlyClass.estimatedVnd, 2400000);
+    assert.equal(hourlyClass.isLegacyHourly, true);
+  }
+
+  const invalidBudget = calculateFourWeekMonthlyTuition({
+    budget: 0,
+    price_unit: "session",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(invalidBudget.status, "undetermined");
 });

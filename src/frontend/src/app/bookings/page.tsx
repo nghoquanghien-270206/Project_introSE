@@ -42,7 +42,7 @@ function BookingsContent() {
 
   if (state === "loading") {
     return (
-      <div className="py-8 space-y-4">
+      <div className="py-4 sm:py-5 space-y-4">
         <div className="h-9 w-48 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-40 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
@@ -51,7 +51,7 @@ function BookingsContent() {
 
   if (state === "error" || !data) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -61,11 +61,11 @@ function BookingsContent() {
   }
 
   return (
-    <div className="py-8 space-y-6">
+    <div className="py-4 sm:py-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Lịch học</h1>
-          <p className="text-[15px] text-[var(--muted)] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Lịch học</h1>
+          <p className="text-sm text-[var(--muted)] mt-0.5">
             {data.role === "tutor"
               ? "Tổng hợp lịch giảng dạy và báo lịch hàng tuần cho các lớp đã mở khóa liên hệ."
               : "Theo dõi lịch học các lớp đã chọn gia sư, xác nhận mở lại tuyển hoặc gửi yêu cầu hỗ trợ."}
@@ -89,7 +89,7 @@ function BookingsContent() {
 
       {/* Classes & Schedule Overview */}
       {data.items.length === 0 ? (
-        <Card className="text-center py-10 space-y-2">
+        <Card className="text-center py-6 space-y-2">
           <Calendar className="h-8 w-8 text-[var(--muted)] mx-auto" aria-hidden="true" />
           <h2 className="text-lg font-bold text-[var(--ink)]">Chưa có lớp học nào</h2>
           <p className="text-[15px] text-[var(--muted)]">
@@ -99,13 +99,13 @@ function BookingsContent() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.items.map((item) => {
             const st = getStatusUi(ENGAGEMENT_STATUS_UI, item.engagement_status || item.status);
             const weekdays: string[] | null = item.weekly_weekdays || item.schedule_report?.weekly_weekdays || null;
             const trialStart = item.first_trial_start_at || item.schedule_report?.first_trial_start_at;
             return (
-              <Card key={item.engagement_id} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <Card key={item.engagement_id} className="flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>
@@ -152,8 +152,8 @@ function BookingsContent() {
       {/* Participant Support Tickets */}
       {data.tickets.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--ink)]">Yêu cầu hỗ trợ của bạn</h2>
-          <div className="space-y-2">
+          <h2 className="text-base sm:text-lg font-bold text-[var(--ink)]">Yêu cầu hỗ trợ của bạn</h2>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {data.tickets.map((t) => {
               const st = getStatusUi(TICKET_STATUS_UI, t.status);
               return (

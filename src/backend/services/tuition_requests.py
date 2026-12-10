@@ -9,6 +9,7 @@ from schemas.tuition_common import TuitionStatus
 from schemas.tuition_requests import (
     CreateTuitionRequestPayload,
     OwnedTuitionRequest,
+    PreferredTutorSummary,
     ScheduleSlotPayload,
 )
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
@@ -22,7 +23,8 @@ REQUEST_SELECT = (
     "id,user_id,publication_key,title,subject,additional_subjects,grade,budget,"
     "price_unit,learning_mode,status,recruitment_paused_at,recruitment_pause_reason,"
     "schedule_type,sessions_per_week,session_minutes,public_street,district,public_area,"
-    "student_information,tutor_requirements,student_notes,closure_reason,closed_at,created_at"
+    "student_information,tutor_requirements,student_notes,closure_reason,closed_at,created_at,"
+    "preferred_tutor_profile_id"
 )
 
 
@@ -36,6 +38,99 @@ def require_learner_mode(auth: AuthContext) -> None:
 
 def _in_filter(values: list[str]) -> str:
     return f"in.({','.join(values)})"
+
+
+async def fetch_preferred_tutor_summaries(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    profile_ids: list[str],
+    *,
+    is_admin: bool = False,
+) -> dict[str, PreferredTutorSummary]:
+    """Resolve PII-safe public preferred tutor summaries with post-suspension fallback."""
+    unique_ids = list(dict.fromkeys(str(pid).strip() for pid in profile_ids if str(pid or "").strip()))
+    if not unique_ids:
+        return {}
+
+    summaries: dict[str, PreferredTutorSummary] = {}
+    try:
+        pt_resp = await client.get(
+            "/rest/v1/public_tutors",
+            headers=headers,
+            params={
+                "profile_id": _in_filter(unique_ids),
+                "select": "profile_id,display_name,avatar_url",
+            },
+        )
+        if pt_resp.is_success and isinstance(pt_resp.json(), list):
+            for row in pt_resp.json():
+                pid = str(row.get("profile_id") or "").strip()
+                if not pid:
+                    continue
+                summaries[pid] = PreferredTutorSummary(
+                    profile_id=UUID(pid),
+                    display_name=str(row.get("display_name") or "").strip() or "Gia sư đã xác minh",
+                    avatar_url=str(row.get("avatar_url") or ""),
+                )
+    except (httpx.RequestError, ValueError):
+        pass
+
+    missing_ids = [pid for pid in unique_ids if pid not in summaries]
+    if missing_ids and is_admin:
+        try:
+            tp_resp = await client.get(
+                "/rest/v1/tutor_profiles",
+                headers=headers,
+                params={
+                    "id": _in_filter(missing_ids),
+                    "select": "id,account_id",
+                },
+            )
+            account_by_profile: dict[str, str] = {}
+            if tp_resp.is_success and isinstance(tp_resp.json(), list):
+                for row in tp_resp.json():
+                    pid = str(row.get("id") or "").strip()
+                    aid = str(row.get("account_id") or "").strip()
+                    if pid and aid:
+                        account_by_profile[pid] = aid
+            if account_by_profile:
+                acc_ids = list(dict.fromkeys(account_by_profile.values()))
+                prof_resp = await client.get(
+                    "/rest/v1/profiles",
+                    headers=headers,
+                    params={
+                        "id": _in_filter(acc_ids),
+                        "select": "id,display_name,avatar_url",
+                    },
+                )
+                prof_by_id: dict[str, dict] = {}
+                if prof_resp.is_success and isinstance(prof_resp.json(), list):
+                    for prow in prof_resp.json():
+                        aid = str(prow.get("id") or "").strip()
+                        if aid:
+                            prof_by_id[aid] = prow
+                for pid, aid in account_by_profile.items():
+                    prow = prof_by_id.get(aid) or {}
+                    summaries[pid] = PreferredTutorSummary(
+                        profile_id=UUID(pid),
+                        display_name=str(prow.get("display_name") or "").strip() or "Gia sư đã đề xuất",
+                        avatar_url=str(prow.get("avatar_url") or ""),
+                    )
+        except (httpx.RequestError, ValueError):
+            pass
+
+    for pid in unique_ids:
+        if pid not in summaries:
+            try:
+                summaries[pid] = PreferredTutorSummary(
+                    profile_id=UUID(pid),
+                    display_name="Gia sư đã đề xuất",
+                    avatar_url="",
+                )
+            except ValueError:
+                continue
+
+    return summaries
 
 
 async def _hydrate_owned_requests(
@@ -84,6 +179,18 @@ async def _hydrate_owned_requests(
     for item in apps_resp.json():
         app_counts[str(item["request_id"])] += 1
 
+    preferred_ids = [
+        str(row["preferred_tutor_profile_id"])
+        for row in rows
+        if row.get("preferred_tutor_profile_id")
+    ]
+    preferred_by_id = await fetch_preferred_tutor_summaries(
+        client,
+        headers,
+        preferred_ids,
+        is_admin=auth.user.is_admin,
+    )
+
     hydrated: list[OwnedTuitionRequest] = []
     for row in rows:
         req_id = str(row["id"])
@@ -96,6 +203,7 @@ async def _hydrate_owned_requests(
             schedule_type=str(row["schedule_type"]),
             slots=slots,
         )
+        pref_pid = str(row["preferred_tutor_profile_id"]) if row.get("preferred_tutor_profile_id") else None
         hydrated.append(
             OwnedTuitionRequest(
                 id=row["id"],
@@ -127,6 +235,8 @@ async def _hydrate_owned_requests(
                 student_notes=row.get("student_notes") or "",
                 schedule_slots=slots,
                 application_count=app_counts.get(req_id, 0),
+                preferred_tutor_profile_id=row.get("preferred_tutor_profile_id"),
+                preferred_tutor=preferred_by_id.get(pref_pid) if pref_pid else None,
             )
         )
     return hydrated
@@ -214,6 +324,11 @@ async def publish_tuition_request(
             "student_information": normalized.student_information,
             "tutor_requirements": normalized.tutor_requirements,
             "student_notes": normalized.student_notes,
+            **(
+                {"preferred_tutor_profile_id": str(payload.preferred_tutor_profile_id)}
+                if payload.preferred_tutor_profile_id is not None
+                else {}
+            ),
         },
         "p_slots": [slot.model_dump() for slot in normalized.slots],
         "p_private_address": normalized.full_address,

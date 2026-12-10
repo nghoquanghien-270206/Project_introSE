@@ -251,4 +251,13 @@ describe("T028: MyApplicationsList", () => {
     expect(alerts[0]).toHaveTextContent("Không thể khởi tạo");
   });
 
+  test("B3: Tutor-mode class board links point to /#market while preserving engagement recovery", async () => {
+    fetchMyApplicationsMock.mockResolvedValueOnce([]);
+    render(<MyApplicationsList />);
+    await screen.findByText("Bạn chưa gửi đơn ứng tuyển");
+    const boardLinks = screen.getAllByRole("link", { name: "Xem bảng tin lớp" });
+    expect(boardLinks).toHaveLength(2);
+    boardLinks.forEach((link) => expect(link).toHaveAttribute("href", "/#market"));
+  });
+
 });

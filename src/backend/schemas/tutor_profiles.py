@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -71,6 +72,20 @@ def _clean_string_list(values: list[str]) -> list[str]:
         if item and item not in seen:
             seen.append(item)
     return seen
+
+
+def _validate_tutor_avatar_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    trimmed = value.strip()
+    if trimmed == "":
+        return ""
+    parsed = urlsplit(trimmed)
+    if parsed.scheme == "https" and parsed.netloc:
+        return trimmed
+    if parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1"):
+        return trimmed
+    raise ValueError("Đường dẫn ảnh thẻ gia sư không hợp lệ.")
 
 
 def _validate_formats_and_areas(
@@ -146,6 +161,7 @@ class SubmitApplicationRequest(BaseModel):
     application_phone: Annotated[str, Field(min_length=8, max_length=32)]
     application_email: Annotated[str, Field(min_length=5, max_length=254)]
     gender: GenderOption | None = None
+    tutor_avatar_url: Annotated[str | None, Field(max_length=2048)] = None
     applicant_group: ApplicantGroup
     institution: Annotated[str, Field(min_length=2, max_length=200)]
     academic_details: Annotated[str, Field(min_length=2, max_length=1500)]
@@ -176,6 +192,11 @@ class SubmitApplicationRequest(BaseModel):
         if "@" not in value or "." not in value.split("@")[-1]:
             raise ValueError("Email liên hệ không đúng định dạng.")
         return value
+
+    @field_validator("tutor_avatar_url")
+    @classmethod
+    def validate_tutor_avatar_url(cls, value: str | None) -> str | None:
+        return _validate_tutor_avatar_url(value)
 
     @field_validator("strengths")
     @classmethod
@@ -236,6 +257,7 @@ class ApplicationRecord(BaseModel):
     application_phone: str
     application_email: str
     gender: GenderOption | None = None
+    tutor_avatar_url: str | None = None
     applicant_group: ApplicantGroup
     institution: str
     academic_details: str
@@ -299,6 +321,8 @@ class TutorProfileRecord(BaseModel):
 
     id: UUID
     account_id: UUID
+    tutor_code: str | None = None
+    tutor_avatar_url: str | None = None
     verification_status: Literal["verified", "suspended"]
     current_application_id: UUID | None = None
     verified_at: datetime | None = None
@@ -365,6 +389,12 @@ class ImmediateProfileChanges(BaseModel):
     teaching_formats: list[TeachingFormat] | None = None
     teaching_areas: list[str] | None = None
     draft_teaching_areas: list[str] | None = None
+    tutor_avatar_url: Annotated[str | None, Field(max_length=2048)] = None
+
+    @field_validator("tutor_avatar_url")
+    @classmethod
+    def validate_tutor_avatar_url(cls, value: str | None) -> str | None:
+        return _validate_tutor_avatar_url(value)
 
     @field_validator("teaching_areas", "draft_teaching_areas")
     @classmethod
@@ -470,8 +500,10 @@ class PublicTutorSummary(BaseModel):
 
     profile_id: UUID
     account_id: UUID
+    tutor_code: str | None = None
     display_name: str
     avatar_url: str = ""
+    tutor_avatar_url: str | None = None
     approved_applicant_group: ApplicantGroup
     approved_gender: GenderOption | None = None
     approved_institution: str
@@ -520,6 +552,8 @@ class AdminRejectRequest(BaseModel):
 class AdminTutorProfileSummary(BaseModel):
     id: UUID
     account_id: UUID
+    tutor_code: str | None = None
+    tutor_avatar_url: str | None = None
     account_display_name: str = ""
     verification_status: Literal["verified", "suspended"]
     is_public: bool = False

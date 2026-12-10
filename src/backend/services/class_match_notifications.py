@@ -61,7 +61,69 @@ def matches_tutor(tutor: dict[str, Any], tuition: dict[str, Any]) -> bool:
     return True
 
 
-async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> int:
+async def notify_preferred_tutor(request: Request, tuition: dict[str, Any]) -> str | None:
+    """Enqueue a dedicated dual-channel direct invitation for a nominated verified public tutor.
+
+    Returns the nominated tutor's account_id when resolved so general class_match_alert
+    can skip sending a duplicate alert to the same tutor.
+    """
+    request_id = str(tuition.get("id") or "").strip()
+    preferred_profile_id = str(tuition.get("preferred_tutor_profile_id") or "").strip()
+    if (
+        not request_id
+        or not preferred_profile_id
+        or _normalized(tuition.get("status")) != "available"
+        or tuition.get("recruitment_paused_at")
+        or tuition.get("needs_spec_review")
+    ):
+        return None
+
+    async with privileged_client(request) as client:
+        response = await client.get(
+            "/rest/v1/tutor_profiles",
+            params={
+                "select": "id,account_id,verification_status,is_public",
+                "id": f"eq.{preferred_profile_id}",
+                "verification_status": "eq.verified",
+                "is_public": "eq.true",
+                "limit": "1",
+            },
+        )
+        if not response.is_success:
+            logger.warning(
+                "Preferred-tutor lookup failed for request %s / profile %s: %s",
+                request_id,
+                preferred_profile_id,
+                response.status_code,
+            )
+            return None
+        rows = response.json()
+        if not isinstance(rows, list) or not rows:
+            return None
+        tutor = rows[0] if isinstance(rows[0], dict) else {}
+        account_id = str(tutor.get("account_id") or "").strip()
+        if not account_id or account_id == str(tuition.get("user_id") or "").strip():
+            return None
+
+        await enqueue_notification(
+            request,
+            source_event_type="preferred_tutor_invite",
+            source_event_id=request_id,
+            recipient_id=account_id,
+            recipient_email="",
+            template_key="preferred_tutor_invite",
+            deliver_now=False,
+            db_client=client,
+        )
+        return account_id
+
+
+async def notify_matching_tutors(
+    request: Request,
+    tuition: dict[str, Any],
+    *,
+    exclude_account_ids: set[str] | None = None,
+) -> int:
     """Scan verified public tutors and enqueue dual-channel alerts without blocking class publication."""
     request_id = str(tuition.get("id") or "").strip()
     if (
@@ -72,6 +134,7 @@ async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> i
     ):
         return 0
 
+    excluded = {str(aid).strip() for aid in (exclude_account_ids or set()) if str(aid).strip()}
     queued = 0
     offset = 0
     async with privileged_client(request) as client:
@@ -97,7 +160,7 @@ async def notify_matching_tutors(request: Request, tuition: dict[str, Any]) -> i
                 if not isinstance(tutor, dict) or not matches_tutor(tutor, tuition):
                     continue
                 account_id = str(tutor.get("account_id") or "").strip()
-                if not account_id:
+                if not account_id or account_id in excluded:
                     continue
                 result = await enqueue_notification(
                     request,

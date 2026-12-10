@@ -244,9 +244,9 @@ function WeekdayCombobox({
               >
                 <span>{formatWeekdayVi(day)}</span>
                 {disabled ? (
-                  <span className="text-[13px] font-normal">Đã chọn</span>
+                  <span className="text-sm font-normal">Đã chọn</span>
                 ) : selected ? (
-                  <span className="text-[13px] font-bold">Đang chọn</span>
+                  <span className="text-sm font-bold">Đang chọn</span>
                 ) : null}
               </li>
             );
@@ -312,7 +312,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-8 w-64 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-72 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
@@ -321,7 +321,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   if (state === "error" || !ctx) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -466,7 +466,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   };
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link href="/tutors/schedule" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

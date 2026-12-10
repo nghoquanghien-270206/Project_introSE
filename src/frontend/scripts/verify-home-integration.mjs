@@ -20,7 +20,13 @@ let groups = 0;
 try {
   fixture = fork(path.join(frontend, "scripts/verify-tuition-m1-m3.mjs"), ["--serve-only"], {
     cwd: frontend, stdio: ["ignore", "pipe", "pipe", "ipc"], windowsHide: true,
-    env: { ...process.env, TUITION_WEB_PORT: "3117", TUITION_API_PORT: "8022", TUITION_STUB_PORT: "54444", TUITION_NEXT_DIST_DIR: distDir },
+    env: {
+      ...process.env,
+      HTTP_PROXY: "", HTTPS_PROXY: "", ALL_PROXY: "",
+      http_proxy: "", https_proxy: "", all_proxy: "",
+      NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost",
+      TUITION_WEB_PORT: "3117", TUITION_API_PORT: "8022", TUITION_STUB_PORT: "54444", TUITION_NEXT_DIST_DIR: distDir,
+    },
   });
   fixture.stdout.pipe(log); fixture.stderr.pipe(log);
   const deadline = Date.now() + 90000;
@@ -36,16 +42,41 @@ try {
   const page = await context.newPage();
   const errors = []; page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(base);
-  await page.getByRole("region", { name: "Gia sư đã xác minh" }).getByRole("link", { name: "Gia sư Lan", exact: true }).waitFor();
+  await page.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.locator("main").count(), 1);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Home overflow at ${width}`);
-    const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
+    const overflowInfo = await page.evaluate(() => {
+      const overflow = document.documentElement.scrollWidth > innerWidth;
+      if (!overflow) return null;
+      const offenders = [...document.querySelectorAll("*")]
+        .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 8)
+        .map((el) => ({
+          tag: el.tagName,
+          cls: String(el.className || "").slice(0, 80),
+          right: Math.round(el.getBoundingClientRect().right),
+          text: (el.textContent || "").trim().slice(0, 50),
+        }));
+      return { scrollWidth: document.documentElement.scrollWidth, innerWidth, offenders };
+    });
+    assert.equal(overflowInfo, null, `Home overflow at ${width}: ${JSON.stringify(overflowInfo)}`);
+    if (width === 1440) {
+      const heroWidth = await page.getByTestId("home-hero-banner").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(heroWidth >= 1400, `Expected full-bleed Hero (>=1400px) at 1440px, got ${heroWidth}`);
+      const contentWidth = await page.getByTestId("home-content-container").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(contentWidth <= 1205, `Expected centered content container (<=1200px) at 1440px, got ${contentWidth}`);
+    }
+    const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ text: (el.textContent || "").trim().slice(0, 40), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
     const minHeight = width < 768 ? 44 : 36;
-    assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}`);
-    assert.equal(await page.getByRole("button", { name: /Gia sư tiêu biểu/ }).count(), 1);
-    assert.equal(await page.getByRole("button", { name: /Lớp học đang tuyển/ }).count(), 1);
+    assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}: ${JSON.stringify(controls.filter((c) => !(c.width >= 44 && c.height >= minHeight && c.font >= 14)))}`);
+    assert.equal(await page.getByTestId("home-featured-tutors-strip").count(), 1, `Featured tutors avatar strip missing at ${width}`);
+    assert.equal(await page.getByTestId("home-tutor-directory").count(), 1, `Embedded tutor directory missing at ${width}`);
+    assert.equal(await page.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 0, `Embedded tutor directory heading should be omitted at ${width}`);
+    assert.equal(await page.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0, `Trust bar should be removed at ${width}`);
+    assert.equal(await page.getByRole("tab", { name: /Bảng tin lớp/ }).count(), 0, `Redundant homepage class tab should be removed at ${width}`);
+    assert.equal(await page.locator('section[aria-labelledby="hero-title"] form').count(), 0, `Hero should not embed inline search form at ${width}`);
+    assert.doesNotMatch(await page.locator("main").innerText(), /học thử/i, `Homepage should omit trial wording at ${width}`);
     await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true }); groups++;
   }
   await page.setViewportSize({ width: 390, height: 900 });
@@ -58,8 +89,8 @@ try {
   assert.equal(await page.getByRole("link", { name: "Đăng nhập", exact: true }).getAttribute("href"), "/sign-in?next=%2Ftutor%2Fprofile");
   await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "detached" });
   assert.equal(await onboarding.evaluate((el) => el === document.activeElement), true); groups++;
-  const tutorHref = await page.getByRole("region", { name: "Gia sư đã xác minh" }).getByRole("link", { name: "Gia sư Lan", exact: true }).getAttribute("href");
-  assert.ok(tutorHref.startsWith("/tutors/33333333"));
+  const tutorHref = await page.getByTestId("home-featured-tutors-strip").getByRole("link").first().getAttribute("href");
+  assert.ok(tutorHref && tutorHref.startsWith("/tutors/33333333"));
   await page.goto(base + "/?view=classes&action=apply-class&classId=class-1#market");
   await page.waitForURL((url) => url.pathname === "/classes"); groups++;
 

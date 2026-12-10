@@ -334,7 +334,7 @@ async def _evaluate_tutor_eligibility(
             headers=headers,
             params={
                 "id": f"eq.{request_id}",
-                "select": "id,user_id,status,needs_spec_review,recruitment_paused_at,price_unit",
+                "select": "id,user_id,status,needs_spec_review,recruitment_paused_at,price_unit,preferred_tutor_profile_id",
                 "limit": "1",
             },
         )
@@ -401,6 +401,14 @@ async def _evaluate_tutor_eligibility(
         )
 
     is_owner = str(req["user_id"]) == str(auth.user.id)
+    req_preferred_profile_id = str(req.get("preferred_tutor_profile_id") or "").strip()
+    is_preferred_viewer = bool(
+        not is_owner
+        and tutor_verified
+        and tutor_profile_id
+        and req_preferred_profile_id
+        and tutor_profile_id == req_preferred_profile_id
+    )
     if is_owner:
         return _EligibilityContext(
             state=ClassViewerState(
@@ -408,6 +416,7 @@ async def _evaluate_tutor_eligibility(
                 reason="self_owned",
                 message="Bạn là người đăng yêu cầu học này nên không thể tự ứng tuyển vào lớp của mình.",
                 existing_application=existing_app,
+                is_preferred_tutor=False,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -420,6 +429,7 @@ async def _evaluate_tutor_eligibility(
                 reason="not_tutor_role",
                 message="Chỉ tài khoản ở chế độ Gia sư đã được xác minh mới có thể ứng tuyển lớp học.",
                 existing_application=existing_app,
+                is_preferred_tutor=is_preferred_viewer,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -432,6 +442,7 @@ async def _evaluate_tutor_eligibility(
                 reason="not_verified_tutor",
                 message="Hồ sơ gia sư của bạn chưa ở trạng thái đã xác minh để ứng tuyển lớp học.",
                 existing_application=existing_app,
+                is_preferred_tutor=False,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -444,6 +455,7 @@ async def _evaluate_tutor_eligibility(
                 reason="already_applied",
                 message="Bạn đã gửi đơn ứng tuyển cho lớp học này rồi.",
                 existing_application=existing_app,
+                is_preferred_tutor=is_preferred_viewer,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -456,6 +468,7 @@ async def _evaluate_tutor_eligibility(
                 reason="class_not_available",
                 message="Lớp học hiện không còn mở nhận đơn ứng tuyển.",
                 existing_application=None,
+                is_preferred_tutor=is_preferred_viewer,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -468,6 +481,7 @@ async def _evaluate_tutor_eligibility(
                 reason="recruitment_paused",
                 message="Lớp học hiện đang tạm dừng nhận đơn ứng tuyển mới.",
                 existing_application=None,
+                is_preferred_tutor=is_preferred_viewer,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -479,6 +493,7 @@ async def _evaluate_tutor_eligibility(
             reason="ok",
             message="Tài khoản Gia sư đã xác minh đủ điều kiện gửi đơn ứng tuyển.",
             existing_application=None,
+            is_preferred_tutor=is_preferred_viewer,
         ),
         target_price_unit=target_unit,
         tutor_profile_id=tutor_profile_id,

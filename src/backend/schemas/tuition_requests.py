@@ -22,6 +22,14 @@ class ScheduleSlotPayload(BaseModel):
     end_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
+class PreferredTutorSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: UUID
+    display_name: str
+    avatar_url: str = ""
+
+
 class CreateTuitionRequestPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -44,6 +52,7 @@ class CreateTuitionRequestPayload(BaseModel):
     tutor_requirements: str = Field(default="", max_length=1000)
     student_notes: str = Field(default="", max_length=1000)
     schedule_slots: list[ScheduleSlotPayload] = Field(min_length=1, max_length=28)
+    preferred_tutor_profile_id: UUID | None = None
 
 
 class CloseRequestPayload(BaseModel):
@@ -84,6 +93,8 @@ class OwnedTuitionRequest(BaseModel):
     student_notes: str = ""
     schedule_slots: list[ScheduleSlotPayload]
     application_count: int = Field(default=0, ge=0)
+    preferred_tutor_profile_id: UUID | None = None
+    preferred_tutor: PreferredTutorSummary | None = None
 
 
 class OwnedTuitionRequestListResponse(BaseModel):

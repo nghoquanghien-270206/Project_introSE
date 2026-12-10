@@ -101,6 +101,7 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
                 "student_information": details.get("student_information", ""),
                 "tutor_requirements": details.get("tutor_requirements", ""),
                 "student_notes": details.get("student_notes", ""),
+                "preferred_tutor_profile_id": details.get("preferred_tutor_profile_id"),
                 "closure_reason": "",
                 "closed_at": None,
                 "created_at": "2026-11-30T08:00:00Z",
@@ -154,6 +155,15 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
                     for req_id, addr in self.private_details.items()
                     if req_id in allowed
                 ],
+            )
+
+        if path == "/rest/v1/public_tutors":
+            id_filter = request.url.params.get("profile_id", "")
+            allowed = set(id_filter[4:-1].split(",")) if id_filter.startswith("in.(") else set()
+            public_rows = getattr(self, "public_tutors", [])
+            return httpx.Response(
+                200,
+                json=[pt for pt in public_rows if str(pt["profile_id"]) in allowed],
             )
 
         if path == "/rest/v1/class_applications":
@@ -426,3 +436,65 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
         mock_notify.assert_awaited_once()
         _, passed_snapshot = mock_notify.await_args.args
         self.assertEqual(passed_snapshot["id"], resp.json()["id"])
+
+    async def test_create_request_with_preferred_tutor_hydrates_summary_and_deduplicates_alerts(self):
+        pref_profile_id = str(uuid4())
+        pref_account_id = str(uuid4())
+        self.public_tutors = [
+            {
+                "profile_id": pref_profile_id,
+                "display_name": "Gia sư Minh Khuê",
+                "avatar_url": "https://cdn.example.test/minh-khue.png",
+            }
+        ]
+        mock_pref_notify = AsyncMock(return_value=pref_account_id)
+        mock_match_notify = AsyncMock(return_value=2)
+        with (
+            patch("routers.tuition_requests.notify_preferred_tutor", mock_pref_notify),
+            patch("routers.tuition_requests.notify_matching_tutors", mock_match_notify),
+        ):
+            resp = await self.local.post(
+                "/api/requests",
+                headers={"Authorization": "Bearer verified"},
+                json=self._valid_payload(preferred_tutor_profile_id=pref_profile_id),
+            )
+        self.assertEqual(resp.status_code, 201, resp.text)
+        body = resp.json()
+        self.assertEqual(body["preferred_tutor_profile_id"], pref_profile_id)
+        self.assertEqual(body["preferred_tutor"]["display_name"], "Gia sư Minh Khuê")
+        self.assertEqual(
+            self.last_rpc_payload["p_details"]["preferred_tutor_profile_id"],
+            pref_profile_id,
+        )
+        mock_pref_notify.assert_awaited_once()
+        mock_match_notify.assert_awaited_once()
+        self.assertEqual(
+            mock_match_notify.await_args.kwargs.get("exclude_account_ids"),
+            {pref_account_id},
+        )
+
+        # Post-suspension / missing from public_tutors still hydrates graceful fallback without 500
+        self.public_tutors = []
+        mine = await self.local.get(
+            "/api/requests/mine",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(mine.status_code, 200, mine.text)
+        item = mine.json()["items"][0]
+        self.assertEqual(item["preferred_tutor_profile_id"], pref_profile_id)
+        self.assertEqual(item["preferred_tutor"]["display_name"], "Gia sư đã đề xuất")
+
+    async def test_preferred_tutor_sql_guard_errors_map_to_vietnamese_422(self):
+        from services.supabase_proxy import raise_for_supabase_error
+        from fastapi import HTTPException
+
+        for msg, expected_code in (
+            ("Cannot prefer your own tutor profile", 422),
+            ("Preferred tutor must be a verified public tutor", 422),
+            ("Preferred tutor selection is immutable after publication", 409),
+        ):
+            resp = httpx.Response(400, json={"message": msg})
+            with self.assertRaises(HTTPException) as ctx:
+                raise_for_supabase_error(resp, fallback_detail="Fallback")
+            self.assertEqual(ctx.exception.status_code, expected_code)
+            self.assertNotIn("preferred_tutor", ctx.exception.detail.lower())

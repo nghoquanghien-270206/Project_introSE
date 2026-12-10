@@ -202,6 +202,16 @@ def build_notification_content(
             "action_href": f"/classes/{safe_id}" if safe_id else "/classes",
             "target_area": "tutor",
         }
+    if key == "preferred_tutor_invite":
+        return {
+            "title": "Người học đề xuất mời bạn ứng tuyển lớp mới",
+            "body": (
+                "Một người học vừa đăng yêu cầu học mới và đề xuất mời bạn ứng tuyển. "
+                "Mở chi tiết lớp để xem lịch học, học phí và gửi đơn ứng tuyển nếu phù hợp."
+            ),
+            "action_href": f"/classes/{safe_id}" if safe_id else "/classes",
+            "target_area": "tutor",
+        }
     if key == "candidate_selected":
         return {
             "title": "Bạn đã được chọn cho một lớp học",
@@ -390,6 +400,9 @@ async def enqueue_notification(
                 res = await client.post(
                     "/rest/v1/user_notifications",
                     headers={"Prefer": "resolution=ignore-duplicates,return=representation"},
+                    params={
+                        "on_conflict": "source_event_type,source_event_id,recipient_id,template_key",
+                    },
                     json=in_app_payload,
                 )
                 if res.is_success:
@@ -431,6 +444,9 @@ async def enqueue_notification(
                 "/rest/v1/email_notifications",
                 headers={
                     "Prefer": "resolution=ignore-duplicates,return=representation",
+                },
+                params={
+                    "on_conflict": "source_event_type,source_event_id,recipient_id,template_key",
                 },
                 json=row_payload,
             )

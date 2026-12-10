@@ -24,7 +24,7 @@ from services.candidate_queue import (
     list_admin_tuition_requests,
     select_candidate_for_request,
 )
-from services.class_match_notifications import notify_matching_tutors
+from services.class_match_notifications import notify_matching_tutors, notify_preferred_tutor
 from services.notifications import enqueue_notification
 from services.privileged_supabase import privileged_client
 from services.supabase_client import user_rest_get
@@ -41,8 +41,26 @@ router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
 
 async def _dispatch_class_match_alerts(request: Request, tuition_snapshot: dict) -> None:
+    exclude_account_ids: set[str] = set()
+    if tuition_snapshot.get("preferred_tutor_profile_id"):
+        try:
+            preferred_account_id = await notify_preferred_tutor(request, tuition_snapshot)
+            if preferred_account_id:
+                exclude_account_ids.add(preferred_account_id)
+        except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
+            logger.exception(
+                "Preferred-tutor invitation failed for tuition request %s",
+                tuition_snapshot.get("id"),
+            )
     try:
-        await notify_matching_tutors(request, tuition_snapshot)
+        if exclude_account_ids:
+            await notify_matching_tutors(
+                request,
+                tuition_snapshot,
+                exclude_account_ids=exclude_account_ids,
+            )
+        else:
+            await notify_matching_tutors(request, tuition_snapshot)
     except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
         logger.exception("Class-match alert failed for tuition request %s", tuition_snapshot.get("id"))
 

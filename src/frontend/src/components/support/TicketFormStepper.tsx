@@ -228,7 +228,7 @@ export function TicketFormStepper({
     Boolean(initialEngagementId) && !engagementOptions.some((o) => o.engagement_id === initialEngagementId);
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link
           href={isTutorMode ? "/transactions" : "/bookings"}

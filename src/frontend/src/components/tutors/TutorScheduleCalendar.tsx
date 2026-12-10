@@ -138,7 +138,7 @@ export function TutorScheduleCalendar() {
       suspendedInfo?.suspension?.suspended_reason ||
       suspendedInfo?.tutor_profile?.suspended_reason;
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
             Tài khoản gia sư đang bị tạm ngưng
@@ -168,7 +168,7 @@ export function TutorScheduleCalendar() {
 
   if (!isTutor || mode !== "tutor") {
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Lịch dạy</h1>
         <p className="text-[16px] text-[var(--muted)]">
           {!isTutor
@@ -197,11 +197,11 @@ export function TutorScheduleCalendar() {
   }
 
   return (
-    <div className="space-y-6 tutor-view-fade">
-      <section className="rounded-2xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+    <div className="py-4 sm:py-5 space-y-4 tutor-view-fade">
+      <section className="rounded-xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Lịch dạy</h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Lịch dạy</h1>
+          <p className="text-[14px] text-[var(--muted)] mt-0.5">
             Lịch chỉ đọc theo múi giờ Việt Nam (UTC+7) trong giai đoạn theo dõi 30 ngày đầu của từng lớp.
           </p>
         </div>
@@ -337,13 +337,13 @@ export function TutorScheduleCalendar() {
                   >
                     <div className="border-b border-[var(--line)] pb-2">
                       <p className="text-[14px] font-bold text-[var(--ink)]">{WEEKDAY_VI[idx]}</p>
-                      <p className="text-[12px] text-[var(--muted)]">{formatDateVn(isoDate)}</p>
+                      <p className="text-sm text-[var(--muted)]">{formatDateVn(isoDate)}</p>
                     </div>
 
                     {dayOverlays.map((ov, ovIdx) => (
                       <div
                         key={`${ov.engagement_id}-${ovIdx}`}
-                        className="tutor-item-enter rounded-xl border-2 border-dashed border-[var(--accent)] bg-[var(--soft)] p-2.5 space-y-1.5 text-[12px]"
+                        className="tutor-item-enter rounded-xl border-2 border-dashed border-[var(--accent)] bg-[var(--soft)] p-2.5 space-y-1.5 text-sm"
                       >
                         <p className="font-bold text-[var(--accent)]">
                           Giờ rảnh của người học · Chưa thống nhất lịch
@@ -374,7 +374,7 @@ export function TutorScheduleCalendar() {
                     {dayLessons.map((lesson) => (
                       <div
                         key={lesson.entry_id}
-                        className={`rounded-xl border p-2.5 space-y-1 text-[12px] ${
+                        className={`rounded-xl border p-2.5 space-y-1 text-sm ${
                           lesson.status === "cancelled"
                             ? "border-[var(--line)] bg-[var(--paper)] opacity-75"
                             : "border-[var(--line)] bg-[var(--surface)] shadow-sm"
@@ -434,7 +434,7 @@ export function TutorScheduleCalendar() {
                         {ov.segments.map((seg, sIdx) => (
                           <span
                             key={sIdx}
-                            className={`rounded-lg px-2.5 py-1 text-[12px] font-bold ${
+                            className={`rounded-lg px-2.5 py-1 text-sm font-bold ${
                               seg.kind === "conflict"
                                 ? "bg-[var(--warning-bg)] text-[var(--warning)]"
                                 : "bg-[var(--surface)] text-[var(--ink)]"
@@ -463,7 +463,7 @@ export function TutorScheduleCalendar() {
                         <span className="font-bold text-[var(--ink)]">
                           {lesson.start_time} – {lesson.end_time} · {lesson.class_title}
                         </span>
-                        <span className="text-[12px] font-bold text-[var(--muted)]">
+                        <span className="text-sm font-bold text-[var(--muted)]">
                           {formatLessonTypeLabel(lesson.lesson_type)} ·{" "}
                           {lesson.status === "cancelled" ? "Đã hủy" : "Đã ghi nhận"}
                         </span>
@@ -473,7 +473,7 @@ export function TutorScheduleCalendar() {
                         {TEACHING_FORMAT_LABELS[lesson.learning_mode]} ·{" "}
                         {formatScheduleModeLabel(lesson.schedule_type)}
                       </p>
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)]">
                         Gói phí:{" "}
                         {formatPaymentPlanLabel(lesson.payment_plan, lesson.commission_rate)} · Theo dõi:{" "}
                         {lesson.monitoring_start_date && lesson.monitoring_end_date
@@ -485,7 +485,7 @@ export function TutorScheduleCalendar() {
                       {lesson.overlap_warnings.map((w, wIdx) => (
                         <p
                           key={wIdx}
-                          className="flex items-center gap-1.5 rounded-lg bg-[var(--warning-bg)] px-3 py-1.5 text-[12px] font-bold text-[var(--warning)]"
+                          className="flex items-center gap-1.5 rounded-lg bg-[var(--warning-bg)] px-3 py-1.5 text-sm font-bold text-[var(--warning)]"
                         >
                           <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
                           <span>
@@ -547,7 +547,7 @@ export function TutorScheduleCalendar() {
                     {formatPaymentPlanLabel(cls.payment_plan, cls.commission_rate)} ·{" "}
                     {formatScheduleModeLabel(cls.schedule_type)}
                   </p>
-                  <p className="text-[12px] text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)]">
                     Đã mở liên hệ · Cần báo lịch
                   </p>
                   <div>
@@ -562,7 +562,7 @@ export function TutorScheduleCalendar() {
                 </section>
               ))}
             </div>
-            <p className="text-[12px] text-[var(--muted)]">
+            <p className="text-sm text-[var(--muted)]">
               Các lớp trả trước lịch cố định, đã báo lịch hoặc chưa mở liên hệ không hiển thị tại đây.
             </p>
             <div className="flex justify-end">
