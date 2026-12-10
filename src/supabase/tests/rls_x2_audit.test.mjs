@@ -43,6 +43,7 @@ const MIGRATION_FILES = [
   "20261207120000_create_user_notifications.sql",
   "20261207180000_sync_exception_and_pause_states.sql",
   "20261208180000_sync_payment_ticket_and_intrial_close.sql",
+  "20261210120000_add_preferred_tutor_nomination.sql",
 ];
 
 const ACTORS = {
@@ -2538,5 +2539,89 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
     );
     assert.equal(Number(allRead.rows[0].res.updated_count), 1);
     assert.equal(Number(allRead.rows[0].res.unread_count), 0);
+  });
+
+  await t.test("12. Migration #21: preferred_tutor_profile_id X2 guards & immutability", async () => {
+    const tutorProfileRes = await db.query(
+      "select id from public.tutor_profiles where account_id = $1 limit 1",
+      [ACTORS.tutor],
+    );
+    const verifiedProfileId = tutorProfileRes.rows[0]?.id;
+    assert.ok(verifiedProfileId, "Verified tutor profile should exist from prior setup");
+
+    const suspProfileRes = await db.query(
+      "select id from public.tutor_profiles where account_id = $1 limit 1",
+      [ACTORS.suspendedTutor],
+    );
+    const suspendedProfileId = suspProfileRes.rows[0]?.id;
+
+    // Learner can nominate a verified public tutor via publish_tuition_request
+    const validKey = "77777777-7777-4777-8777-777777777701";
+    const created = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          $1::uuid,
+          jsonb_build_object(
+            'title', 'Lớp Toán 12 đề xuất gia sư X2',
+            'subject', 'Toán',
+            'grade', 'grade_12',
+            'budget', 250000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online',
+            'preferred_tutor_profile_id', $2::text
+          ),
+          '[{"day_of_week":"monday","start_time":"18:30","end_time":"20:00"}]'::jsonb,
+          ''
+        ) as id`,
+        [validKey, verifiedProfileId],
+      ),
+    );
+    const preferredReqId = created.rows[0].id;
+    const saved = await db.query(
+      "select preferred_tutor_profile_id from public.tuition_requests where id = $1",
+      [preferredReqId],
+    );
+    assert.equal(saved.rows[0].preferred_tutor_profile_id, verifiedProfileId);
+
+    // Suspended tutor nomination rejected
+    if (suspendedProfileId) {
+      await expectDenied(
+        db,
+        "authenticated",
+        ACTORS.learner,
+        `select public.publish_tuition_request(
+          '77777777-7777-4777-8777-777777777702'::uuid,
+          jsonb_build_object(
+            'title', 'Lớp đề xuất gia sư tạm ngưng',
+            'subject', 'Toán',
+            'grade', 'grade_12',
+            'budget', 250000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online',
+            'preferred_tutor_profile_id', $1::text
+          ),
+          '[{"day_of_week":"monday","start_time":"18:30","end_time":"20:00"}]'::jsonb,
+          ''
+        )`,
+        [suspendedProfileId],
+        /verified public tutor/i,
+      );
+    }
+
+    // Authenticated learner cannot mutate preferred_tutor_profile_id after publication
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "update public.tuition_requests set preferred_tutor_profile_id = null where id = $1",
+      [preferredReqId],
+      /permission denied|immutable/i,
+    );
   });
 });

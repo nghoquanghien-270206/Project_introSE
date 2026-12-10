@@ -97,7 +97,7 @@ async function bootThrough19Migrations() {
 
   const allSql = fs
     .readdirSync(migrationsDir)
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && f <= "20261208180000_sync_payment_ticket_and_intrial_close.sql")
     .sort();
   assert.equal(allSql.length, 20, `Expected 20 SQL migrations, found ${allSql.length}`);
   assert.equal(allSql[19], "20261208180000_sync_payment_ticket_and_intrial_close.sql");
