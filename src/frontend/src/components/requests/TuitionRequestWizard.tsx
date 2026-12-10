@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Info, ShieldCheck, Sparkles, X } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { TimePicker24h } from "@/components/requests/TimePicker24h";
+import { AvatarImage } from "@/components/ui/AvatarImage";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { getPublicTutorDetail } from "@/lib/tutors/api";
+import type { PublicTutorSummary } from "@/lib/tutors/types";
 import { useWizardLeaveGuard } from "@/lib/tuition/useWizardLeaveGuard";
 import {
   publishTuitionRequest,
@@ -30,6 +33,7 @@ import {
 import {
   addMinutesToHhmm,
   computeFourWeekEstimateFromDraft,
+  computeSameDayTimeBounds,
   computeSlotDurationMinutes,
   createInitialWizardDraft,
   extractSelectedSlots,
@@ -37,10 +41,13 @@ import {
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
   parseAdditionalSubjects,
+  subtractMinutesFromHhmm,
   validateStep1,
   validateStep2,
   type RequestWizardDraft,
 } from "@/lib/tuition/formatters";
+
+type SlotAnchor = "start" | "end";
 
 const STEP_LABELS = ["Thông tin lớp học", "Lịch học mong muốn", "Kiểm tra & đăng"] as const;
 
@@ -55,11 +62,67 @@ function createUuid(): string {
   });
 }
 
-function WizardBody() {
+function recalculateFixedSlotsForDuration(
+  slots: RequestWizardDraft["fixedSlots"],
+  anchors: Partial<Record<DayOfWeek, SlotAnchor>>,
+  durationMinutes: number,
+): {
+  nextSlots: RequestWizardDraft["fixedSlots"];
+  nextOverflow: Partial<Record<DayOfWeek, string>>;
+} {
+  const nextSlots: RequestWizardDraft["fixedSlots"] = { ...slots };
+  const nextOverflow: Partial<Record<DayOfWeek, string>> = {};
+  if (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > 1440) {
+    return { nextSlots, nextOverflow };
+  }
+
+  for (const [dayKey, slot] of Object.entries(slots) as Array<
+    [DayOfWeek, { start_time: string; end_time: string } | undefined]
+  >) {
+    if (!slot) continue;
+    const anchor: SlotAnchor = anchors[dayKey] ?? "start";
+    const dayLabel = DAY_LABEL_BY_VALUE[dayKey];
+    if (anchor === "end") {
+      if (!slot.end_time) continue;
+      const computedStart = subtractMinutesFromHhmm(slot.end_time, durationMinutes);
+      if (computedStart) {
+        nextSlots[dayKey] = { start_time: computedStart, end_time: slot.end_time };
+      } else {
+        nextSlots[dayKey] = { start_time: "", end_time: slot.end_time };
+        nextOverflow[dayKey] =
+          `${dayLabel}: giờ bắt đầu lùi qua 00:00 trong cùng ngày. Vui lòng chọn giờ kết thúc muộn hơn hoặc giảm thời lượng/buổi.`;
+      }
+    } else {
+      if (!slot.start_time) continue;
+      const computedEnd = addMinutesToHhmm(slot.start_time, durationMinutes);
+      if (computedEnd) {
+        nextSlots[dayKey] = { start_time: slot.start_time, end_time: computedEnd };
+      } else {
+        nextSlots[dayKey] = { start_time: slot.start_time, end_time: "" };
+        nextOverflow[dayKey] =
+          `${dayLabel}: giờ kết thúc vượt quá 23:59 trong cùng ngày. Vui lòng chọn giờ bắt đầu sớm hơn hoặc giảm thời lượng/buổi.`;
+      }
+    }
+  }
+
+  return { nextSlots, nextOverflow };
+}
+
+function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: string }) {
   const router = useRouter();
-  const { profile, mode, switchMode } = useAuth();
+  const { user, profile, mode, switchMode } = useAuth();
+  const currentUserId = profile?.id ?? user?.id;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [draft, setDraft] = useState<RequestWizardDraft>(createInitialWizardDraft);
+  const [baselineDraft, setBaselineDraft] = useState<RequestWizardDraft>(createInitialWizardDraft);
+  const [fixedSlotAnchors, setFixedSlotAnchors] = useState<Partial<Record<DayOfWeek, SlotAnchor>>>({});
+  const [fixedSlotOverflowErrors, setFixedSlotOverflowErrors] = useState<
+    Partial<Record<DayOfWeek, string>>
+  >({});
+  const [preferredTutor, setPreferredTutor] = useState<PublicTutorSummary | null>(null);
+  const [preferredTutorLoading, setPreferredTutorLoading] = useState(false);
+  const [preferredTutorWarning, setPreferredTutorWarning] = useState("");
+  const [preferredTutorDismissed, setPreferredTutorDismissed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -71,20 +134,107 @@ function WizardBody() {
 
   const publicationKeyRef = useRef<string>(createUuid());
   const errorSummaryRef = useRef<HTMLDivElement>(null);
-  const prevProfileIdRef = useRef<string | undefined>(profile?.id);
+  const prevProfileIdRef = useRef<string | undefined>(currentUserId);
   const prevModeRef = useRef(mode);
   const operationVersion = useRef(0);
   const mounted = useRef(true);
-  const identity = useRef({ id: profile?.id, mode });
-  identity.current = { id: profile?.id, mode };
+  const touchedFieldsRef = useRef<Set<keyof RequestWizardDraft>>(new Set());
+  const prefilledForProfileRef = useRef<string | null>(null);
+  const fixedSlotAnchorsRef = useRef<Partial<Record<DayOfWeek, SlotAnchor>>>({});
+  fixedSlotAnchorsRef.current = fixedSlotAnchors;
+  const identity = useRef({ id: currentUserId, mode });
+  identity.current = { id: currentUserId, mode };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  // Reset dismissed/prefill tracking if query param changes.
+  useEffect(() => {
+    setPreferredTutorDismissed(false);
+    setPreferredTutor(null);
+    setPreferredTutorWarning("");
+    prefilledForProfileRef.current = null;
+  }, [preferredTutorProfileId]);
+
+  // Load & validate preferred tutor profile from query param (B7).
+  useEffect(() => {
+    if (!preferredTutorProfileId || preferredTutorDismissed || mode !== "learner") {
+      setPreferredTutorLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setPreferredTutorLoading(true);
+    setPreferredTutorWarning("");
+    getPublicTutorDetail(preferredTutorProfileId)
+      .then((tutor) => {
+        if (cancelled) return;
+        if (currentUserId && tutor.account_id && tutor.account_id === currentUserId) {
+          setPreferredTutor(null);
+          setPreferredTutorWarning(
+            "Bạn không thể đề xuất hồ sơ gia sư của chính mình. Bạn vẫn có thể tiếp tục đăng yêu cầu học thông thường.",
+          );
+          return;
+        }
+        setPreferredTutor(tutor);
+        setPreferredTutorWarning("");
+        if (prefilledForProfileRef.current !== tutor.profile_id) {
+          prefilledForProfileRef.current = tutor.profile_id;
+          const applyPrefill = (prev: RequestWizardDraft): RequestWizardDraft => {
+            const next = { ...prev };
+            if (
+              !touchedFieldsRef.current.has("subject") &&
+              prev.subject.trim() === "" &&
+              tutor.approved_subjects.length > 0
+            ) {
+              next.subject = tutor.approved_subjects[0];
+            }
+            if (
+              !touchedFieldsRef.current.has("grade") &&
+              prev.grade === "" &&
+              tutor.approved_grade_levels.length > 0
+            ) {
+              next.grade = tutor.approved_grade_levels[0];
+            }
+            if (!touchedFieldsRef.current.has("learningMode")) {
+              const hasOnline = tutor.teaching_formats.includes("online");
+              const hasInPerson = tutor.teaching_formats.includes("in_person");
+              if (hasOnline && !hasInPerson) {
+                next.learningMode = "online";
+              } else if (hasInPerson && !hasOnline) {
+                next.learningMode = "in_person";
+              }
+            }
+            return next;
+          };
+          setDraft((prev) => applyPrefill(prev));
+          setBaselineDraft((prev) => applyPrefill(prev));
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPreferredTutor(null);
+        setPreferredTutorWarning(
+          "Gia sư được đề xuất hiện không khả dụng hoặc không còn công khai. Bạn vẫn có thể tiếp tục đăng yêu cầu học thông thường.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setPreferredTutorLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, mode, preferredTutorDismissed, preferredTutorProfileId]);
 
   // Clear ephemeral in-memory draft if account changes or signs out.
   useEffect(() => {
-    if (prevProfileIdRef.current !== profile?.id || (prevModeRef.current === "learner" && mode !== "learner")) {
-      prevProfileIdRef.current = profile?.id;
+    if (prevProfileIdRef.current !== currentUserId || (prevModeRef.current === "learner" && mode !== "learner")) {
+      prevProfileIdRef.current = currentUserId;
       operationVersion.current++;
-      setDraft(createInitialWizardDraft());
+      const fresh = createInitialWizardDraft();
+      setDraft(fresh);
+      setBaselineDraft(fresh);
+      setFixedSlotAnchors({});
+      setFixedSlotOverflowErrors({});
+      touchedFieldsRef.current = new Set();
+      prefilledForProfileRef.current = null;
       setErrors({});
       setStep(1);
       setSubmitError("");
@@ -95,21 +245,25 @@ function WizardBody() {
       publicationKeyRef.current = createUuid();
     }
     prevModeRef.current = mode;
-  }, [profile?.id, mode]);
+  }, [currentUserId, mode]);
 
   const isDirty = useMemo(() => {
-    const initial = createInitialWizardDraft();
-    return JSON.stringify(draft) !== JSON.stringify(initial);
-  }, [draft]);
+    return JSON.stringify(draft) !== JSON.stringify(baselineDraft);
+  }, [baselineDraft, draft]);
 
   const leave = useWizardLeaveGuard({
     dirty: isDirty,
     active: mode === "learner",
-    accountId: profile?.id,
+    accountId: currentUserId,
     navigate: (href) => router.push(href),
     discard: () => {
       operationVersion.current++;
-      setDraft(createInitialWizardDraft());
+      const fresh = createInitialWizardDraft();
+      setDraft(fresh);
+      setBaselineDraft(fresh);
+      setFixedSlotAnchors({});
+      setFixedSlotOverflowErrors({});
+      touchedFieldsRef.current = new Set();
       setStep(1);
       setErrors({});
       setSubmitError("");
@@ -170,7 +324,19 @@ function WizardBody() {
   };
 
   const updateField = <K extends keyof RequestWizardDraft>(key: K, value: RequestWizardDraft[K]) => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
+    touchedFieldsRef.current.add(key);
+    if (key === "sessionMinutes") {
+      const nextDuration = Number(value);
+      const { nextSlots, nextOverflow } = recalculateFixedSlotsForDuration(
+        draft.fixedSlots,
+        fixedSlotAnchorsRef.current,
+        nextDuration,
+      );
+      setFixedSlotOverflowErrors(nextOverflow);
+      setDraft((prev) => ({ ...prev, sessionMinutes: value as string, fixedSlots: nextSlots }));
+    } else {
+      setDraft((prev) => ({ ...prev, [key]: value }));
+    }
     setErrors((prev) => {
       if (!prev[key] && !prev.schedule) return prev;
       const next = { ...prev };
@@ -184,11 +350,25 @@ function WizardBody() {
 
   const toggleDay = (day: DayOfWeek, checked: boolean) => {
     const durationNum = Number(draft.sessionMinutes) > 0 ? Number(draft.sessionMinutes) : 90;
-    const defaultStart = draft.scheduleType === "fixed" ? "18:30" : "18:00";
-    const defaultEnd =
+    let defaultStart = draft.scheduleType === "fixed" ? "18:30" : "18:00";
+    let defaultEnd =
       draft.scheduleType === "fixed"
-        ? addMinutesToHhmm(defaultStart, durationNum) || "20:00"
+        ? addMinutesToHhmm(defaultStart, durationNum)
         : "21:00";
+
+    let overflowMsg = "";
+    if (draft.scheduleType === "fixed" && checked && !defaultEnd) {
+      const fallbackStart = "08:00";
+      const fallbackEnd = addMinutesToHhmm(fallbackStart, durationNum);
+      if (fallbackEnd) {
+        defaultStart = fallbackStart;
+        defaultEnd = fallbackEnd;
+      } else {
+        defaultStart = "08:00";
+        defaultEnd = "";
+        overflowMsg = `${DAY_LABEL_BY_VALUE[day]}: giờ kết thúc vượt quá 23:59 trong cùng ngày. Vui lòng chọn giờ bắt đầu sớm hơn hoặc giảm thời lượng/buổi.`;
+      }
+    }
 
     setDraft((prev) => {
       const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
@@ -200,6 +380,22 @@ function WizardBody() {
       }
       return { ...prev, [targetKey]: nextMap };
     });
+
+    if (draft.scheduleType === "fixed") {
+      setFixedSlotAnchors((prev) => {
+        const next = { ...prev };
+        if (checked) next[day] = "start";
+        else delete next[day];
+        return next;
+      });
+      setFixedSlotOverflowErrors((prev) => {
+        const next = { ...prev };
+        if (checked && overflowMsg) next[day] = overflowMsg;
+        else delete next[day];
+        return next;
+      });
+    }
+
     setErrors((prev) => {
       if (!prev.schedule) return prev;
       const next = { ...prev };
@@ -209,25 +405,62 @@ function WizardBody() {
   };
 
   const updateSlotTime = (day: DayOfWeek, field: "start_time" | "end_time", value: string) => {
-    setDraft((prev) => {
-      const targetKey = prev.scheduleType === "fixed" ? "fixedSlots" : "flexibleSlots";
-      const current = prev[targetKey][day] || { start_time: "18:30", end_time: "20:00" };
-      const updated = { ...current, [field]: value };
-      if (prev.scheduleType === "fixed" && field === "start_time") {
-        const dur = Number(prev.sessionMinutes);
+    const isFixed = draft.scheduleType === "fixed";
+    const dur = Number(draft.sessionMinutes);
+    const dayLabel = DAY_LABEL_BY_VALUE[day];
+    const targetKey = isFixed ? "fixedSlots" : "flexibleSlots";
+    const current = draft[targetKey][day] || { start_time: "", end_time: "" };
+    const updated = { ...current, [field]: value };
+
+    if (isFixed) {
+      const anchor: SlotAnchor = field === "start_time" ? "start" : "end";
+      setFixedSlotAnchors((prev) => ({ ...prev, [day]: anchor }));
+
+      if (field === "start_time") {
         const autoEnd = dur > 0 ? addMinutesToHhmm(value, dur) : "";
         if (autoEnd) {
           updated.end_time = autoEnd;
+          setFixedSlotOverflowErrors((errPrev) => {
+            if (!errPrev[day]) return errPrev;
+            const next = { ...errPrev };
+            delete next[day];
+            return next;
+          });
+        } else {
+          updated.end_time = "";
+          setFixedSlotOverflowErrors((errPrev) => ({
+            ...errPrev,
+            [day]: `${dayLabel}: giờ kết thúc vượt quá 23:59 trong cùng ngày. Vui lòng chọn giờ bắt đầu sớm hơn hoặc giảm thời lượng/buổi.`,
+          }));
+        }
+      } else {
+        const autoStart = dur > 0 ? subtractMinutesFromHhmm(value, dur) : "";
+        if (autoStart) {
+          updated.start_time = autoStart;
+          setFixedSlotOverflowErrors((errPrev) => {
+            if (!errPrev[day]) return errPrev;
+            const next = { ...errPrev };
+            delete next[day];
+            return next;
+          });
+        } else {
+          updated.start_time = "";
+          setFixedSlotOverflowErrors((errPrev) => ({
+            ...errPrev,
+            [day]: `${dayLabel}: giờ bắt đầu lùi qua 00:00 trong cùng ngày. Vui lòng chọn giờ kết thúc muộn hơn hoặc giảm thời lượng/buổi.`,
+          }));
         }
       }
-      return {
-        ...prev,
-        [targetKey]: {
-          ...prev[targetKey],
-          [day]: updated,
-        },
-      };
-    });
+    }
+
+    setDraft((prev) => ({
+      ...prev,
+      [targetKey]: {
+        ...prev[targetKey],
+        [day]: updated,
+      },
+    }));
+
     setErrors((prev) => {
       if (!prev.schedule) return prev;
       const next = { ...prev };
@@ -237,6 +470,17 @@ function WizardBody() {
   };
 
   const handleLeaveAttempt = leave.request;
+
+  const collectStep2Errors = (): Record<string, string> => {
+    const stepErrors = validateStep2(draft);
+    if (draft.scheduleType === "fixed") {
+      const overflowList = Object.values(fixedSlotOverflowErrors).filter(Boolean);
+      if (overflowList.length > 0 && !stepErrors.schedule) {
+        stepErrors.schedule = overflowList[0]!;
+      }
+    }
+    return stepErrors;
+  };
 
   const handleStepNext = (event: React.FormEvent) => {
     event.preventDefault();
@@ -253,7 +497,7 @@ function WizardBody() {
     }
 
     if (step === 2) {
-      const stepErrors = validateStep2(draft);
+      const stepErrors = collectStep2Errors();
       if (Object.keys(stepErrors).length > 0) {
         setErrors(stepErrors);
         focusSummary();
@@ -269,7 +513,7 @@ function WizardBody() {
     event.preventDefault();
     if (busy || outcomeUnknownKey) return;
 
-    const allErrors = { ...validateStep1(draft), ...validateStep2(draft) };
+    const allErrors = { ...validateStep1(draft), ...collectStep2Errors() };
     if (Object.keys(allErrors).length > 0) {
       setErrors(allErrors);
       focusSummary();
@@ -281,7 +525,7 @@ function WizardBody() {
     const sessionsPerWeek =
       draft.scheduleType === "fixed" ? slots.length : Number(draft.sessionsPerWeek);
     const version = operationVersion.current;
-    const accountId = profile?.id;
+    const accountId = currentUserId;
     const stillCurrent = () => mounted.current && operationVersion.current === version && identity.current.id === accountId && identity.current.mode === "learner";
 
     setBusy(true);
@@ -307,9 +551,14 @@ function WizardBody() {
         tutor_requirements: draft.tutorRequirements.trim(),
         student_notes: draft.studentNotes.trim(),
         schedule_slots: slots,
+        preferred_tutor_profile_id: preferredTutor ? preferredTutor.profile_id : null,
       });
       if (!stillCurrent()) return;
-      setDraft(createInitialWizardDraft());
+      const fresh = createInitialWizardDraft();
+      setDraft(fresh);
+      setBaselineDraft(fresh);
+      setFixedSlotAnchors({});
+      setFixedSlotOverflowErrors({});
       publicationKeyRef.current = createUuid();
       leave.allowNavigation(() => router.push(`/requests?published=${encodeURIComponent(created.id)}`));
     } catch (error) {
@@ -330,7 +579,7 @@ function WizardBody() {
   const handleCheckOutcome = async () => {
     if (!outcomeUnknownKey || checkingOutcome) return;
     const version = operationVersion.current;
-    const accountId = profile?.id;
+    const accountId = currentUserId;
     const stillCurrent = () => mounted.current && operationVersion.current === version && identity.current.id === accountId && identity.current.mode === "learner";
     setCheckingOutcome(true);
     setSubmitError("");
@@ -338,7 +587,11 @@ function WizardBody() {
       const existing = await reconcileRequestByPublicationKey(outcomeUnknownKey);
       if (!stillCurrent()) return;
       if (existing) {
-        setDraft(createInitialWizardDraft());
+        const fresh = createInitialWizardDraft();
+        setDraft(fresh);
+        setBaselineDraft(fresh);
+        setFixedSlotAnchors({});
+        setFixedSlotOverflowErrors({});
         publicationKeyRef.current = createUuid();
         setOutcomeUnknownKey(null);
         leave.allowNavigation(() => router.push(`/requests?published=${encodeURIComponent(existing.id)}`));
@@ -362,6 +615,13 @@ function WizardBody() {
 
   const errorEntries = Object.entries(errors);
   const currentSlotsMap = draft.scheduleType === "fixed" ? draft.fixedSlots : draft.flexibleSlots;
+  const expectedDurationNum = Number(draft.sessionMinutes);
+  const validFixedDuration =
+    Number.isInteger(expectedDurationNum) && expectedDurationNum > 0 && expectedDurationNum <= 1440
+      ? expectedDurationNum
+      : null;
+  const fixedTimeBounds =
+    validFixedDuration !== null ? computeSameDayTimeBounds(validFixedDuration) : null;
 
   return (
     <div className="mx-auto max-w-[760px] py-6 sm:py-8 space-y-6">
@@ -416,6 +676,73 @@ function WizardBody() {
           );
         })}
       </ol>
+
+      {preferredTutorLoading && (
+        <div role="status" className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+          Đang tải thông tin gia sư được đề xuất…
+        </div>
+      )}
+
+      {preferredTutorWarning && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <p>{preferredTutorWarning}</p>
+        </div>
+      )}
+
+      {preferredTutor && (
+        <section
+          aria-label="Gia sư được đề xuất"
+          data-testid="preferred-tutor-summary-card"
+          className="rounded-2xl border border-[#e8c76e] bg-[#fffaf0] p-4 sm:p-5 shadow-sm space-y-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-soft grid place-items-center text-sm font-bold text-accent">
+                <AvatarImage
+                  src={preferredTutor.avatar_url}
+                  alt=""
+                  fallback={(preferredTutor.display_name || "GS").slice(0, 2).toUpperCase()}
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-sm font-bold text-[#805400]">
+                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Đang đề xuất gia sư
+                </p>
+                <p className="text-base font-bold text-ink truncate">{preferredTutor.display_name}</p>
+                <p className="text-sm text-muted truncate">
+                  {preferredTutor.approved_institution || "Gia sư đã xác minh"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#bbdecb] bg-[#e9f5ed] px-2.5 py-1 text-sm font-bold text-[#21573f]">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Đã xác minh
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreferredTutorDismissed(true);
+                  setPreferredTutor(null);
+                  setPreferredTutorWarning("");
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+                Bỏ đề xuất
+              </button>
+            </div>
+          </div>
+          <p className="text-sm text-muted">
+            Gia sư này sẽ nhận lời mời ứng tuyển ngay khi bạn đăng lớp. Quản trị viên vẫn sẽ xem xét toàn bộ hồ sơ ứng viên và chọn gia sư phù hợp.
+          </p>
+        </section>
+      )}
 
       {leave.supported === false && (
         <div
@@ -549,7 +876,7 @@ function WizardBody() {
                   placeholder="Ví dụ: Ngữ văn, Tiếng Anh"
                   className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
-                <p className="text-xs text-muted">Phân cách các môn cùng yêu cầu bằng dấu phẩy.</p>
+                <p className="text-sm text-muted">Phân cách các môn cùng yêu cầu bằng dấu phẩy.</p>
               </div>
 
               <div className="space-y-2">
@@ -618,7 +945,7 @@ function WizardBody() {
                   type="number"
                   min={1}
                   max={1440}
-                  step={5}
+                  step={1}
                   value={draft.sessionMinutes}
                   onChange={(e) => updateField("sessionMinutes", e.target.value)}
                   aria-invalid={Boolean(errors.sessionMinutes)}
@@ -817,10 +1144,10 @@ function WizardBody() {
                   type="number"
                   min={1}
                   max={1440}
-                  step={5}
+                  step={1}
                   value={draft.sessionMinutes}
                   onChange={(e) => updateField("sessionMinutes", e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-sm font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-line bg-surface text-base md:text-sm font-bold"
                 />
               </div>
             </div>
@@ -828,8 +1155,8 @@ function WizardBody() {
             {draft.scheduleType === "fixed" ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted">
-                  Chọn từ <strong>1 đến 7 ngày/tuần</strong> cho lịch học chính thức. Thứ và giờ bắt đầu mỗi ngày có thể khác nhau, nhưng mọi buổi đều phải có thời lượng đúng{" "}
-                  <strong>{formatDurationMinutes(Number(draft.sessionMinutes))}</strong>. Không cần nhập lịch rảnh hay đặt lịch học thử ở đây.
+                  Chọn từ <strong>1 đến 7 ngày/tuần</strong> cho lịch học chính thức. Bạn có thể chọn giờ bắt đầu hoặc giờ kết thúc (hệ thống tự tính đầu còn lại theo{" "}
+                  <strong>{formatDurationMinutes(Number(draft.sessionMinutes))}</strong> trong cùng ngày 00:00–23:59).
                 </p>
                 <div className="space-y-3">
                   {DAY_OPTIONS.map((day) => {
@@ -839,48 +1166,69 @@ function WizardBody() {
                     const expectedDur = Number(draft.sessionMinutes);
                     const durationMismatch =
                       checked && dur !== null && expectedDur > 0 && dur !== expectedDur;
+                    const dayOverflowError = checked ? fixedSlotOverflowErrors[day.value] : undefined;
 
                     return (
                       <div
                         key={day.value}
-                        className="grid grid-cols-1 sm:grid-cols-[120px_1fr_1fr] gap-3 items-end rounded-xl border border-line p-3"
+                        className="rounded-xl border border-line p-3 space-y-2"
                       >
-                        <label className="inline-flex items-center gap-2.5 min-h-[44px] font-bold text-sm cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => toggleDay(day.value, e.target.checked)}
-                            className="w-5 h-5 accent-[#214aa5]"
-                          />
-                          {day.label}
-                        </label>
-                        <div>
-                          <label htmlFor={`start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
-                            Bắt đầu · {day.label}
+                        <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr_1fr] gap-3 items-end">
+                          <label className="inline-flex items-center gap-2.5 min-h-[44px] font-bold text-sm cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => toggleDay(day.value, e.target.checked)}
+                              className="w-5 h-5 accent-[#214aa5]"
+                            />
+                            {day.label}
                           </label>
-                          <TimePicker24h
-                            id={`start-${day.value}`}
-                            disabled={!checked}
-                            value={slot?.start_time ?? "18:30"}
-                            onChange={(next) => updateSlotTime(day.value, "start_time", next)}
-                          />
+                          <div>
+                            <label htmlFor={`start-${day.value}`} className="block text-sm font-bold text-muted mb-1">
+                              Bắt đầu · {day.label}
+                            </label>
+                            <TimePicker24h
+                              id={`start-${day.value}`}
+                              disabled={!checked}
+                              minMinutes={fixedTimeBounds?.startMin}
+                              maxMinutes={fixedTimeBounds?.startMax}
+                              placeholder="Chưa chọn"
+                              value={checked ? (slot?.start_time ?? "") : "18:30"}
+                              onChange={(next) => updateSlotTime(day.value, "start_time", next)}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
+                              Kết thúc · {day.label}
+                              {checked && dur !== null && (
+                                <span className={durationMismatch ? "text-[#8a242b] ml-1" : "text-[#21573f] ml-1"}>
+                                  ({dur} phút)
+                                </span>
+                              )}
+                            </label>
+                            <TimePicker24h
+                              id={`end-${day.value}`}
+                              disabled={!checked}
+                              minMinutes={fixedTimeBounds?.endMin}
+                              maxMinutes={fixedTimeBounds?.endMax}
+                              placeholder="Chưa chọn"
+                              value={
+                                checked
+                                  ? (slot?.end_time ?? "")
+                                  : addMinutesToHhmm("18:30", validFixedDuration || 90)
+                              }
+                              onChange={(next) => updateSlotTime(day.value, "end_time", next)}
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label htmlFor={`end-${day.value}`} className="block text-sm font-bold text-muted mb-1">
-                            Kết thúc · {day.label}
-                            {checked && dur !== null && (
-                              <span className={durationMismatch ? "text-[#8a242b] ml-1" : "text-[#21573f] ml-1"}>
-                                ({dur} phút)
-                              </span>
-                            )}
-                          </label>
-                          <TimePicker24h
-                            id={`end-${day.value}`}
-                            disabled={!checked}
-                            value={slot?.end_time ?? addMinutesToHhmm("18:30", expectedDur || 90)}
-                            onChange={(next) => updateSlotTime(day.value, "end_time", next)}
-                          />
-                        </div>
+                        {dayOverflowError && (
+                          <p
+                            role="alert"
+                            className="rounded-lg border border-[#edc6c2] bg-[#fff0ef] px-3 py-2 text-sm text-[#8a242b]"
+                          >
+                            {dayOverflowError}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
@@ -1069,6 +1417,15 @@ function WizardBody() {
                   {draft.studentNotes.trim() || "Không có ghi chú bổ sung"}
                 </dd>
               </div>
+              {preferredTutor && (
+                <div className="sm:col-span-2">
+                  <dt className="text-muted">Gia sư đề xuất</dt>
+                  <dd className="font-bold text-ink mt-0.5">
+                    {preferredTutor.display_name}
+                    {preferredTutor.approved_institution ? ` · ${preferredTutor.approved_institution}` : ""}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <div className="rounded-xl border border-line bg-soft p-4 text-sm flex items-start gap-2.5 text-ink">
@@ -1162,10 +1519,30 @@ function WizardBody() {
   );
 }
 
+function TuitionRequestWizardContent() {
+  const searchParams = useSearchParams();
+  const preferredTutorProfileId = (searchParams.get("preferredTutorProfileId") || "").trim();
+  const nextHref = preferredTutorProfileId
+    ? `/requests/new?preferredTutorProfileId=${encodeURIComponent(preferredTutorProfileId)}`
+    : "/requests/new";
+
+  return (
+    <PrivateArea action="đăng yêu cầu học mới" next={nextHref}>
+      <WizardBody preferredTutorProfileId={preferredTutorProfileId} />
+    </PrivateArea>
+  );
+}
+
 export function TuitionRequestWizard() {
   return (
-    <PrivateArea action="đăng yêu cầu học mới" next="/requests/new">
-      <WizardBody />
-    </PrivateArea>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[760px] py-8 text-sm text-muted">
+          Đang chuẩn bị biểu mẫu đăng yêu cầu học…
+        </div>
+      }
+    >
+      <TuitionRequestWizardContent />
+    </Suspense>
   );
 }

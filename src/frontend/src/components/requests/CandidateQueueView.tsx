@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, RotateCcw, ShieldAlert, UserCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, RotateCcw, ShieldAlert, Sparkles, UserCheck } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -218,7 +218,7 @@ function CandidateQueueBody({
       <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
@@ -252,7 +252,7 @@ function CandidateQueueBody({
       <div>
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
@@ -293,6 +293,20 @@ function CandidateQueueBody({
         {queue.request_schedule_slots.length > 0 && (
           <p className="text-sm text-muted">
             Lịch học: {formatScheduleSummary(queue.request_schedule_slots)}
+          </p>
+        )}
+        {queue.preferred_tutor && (
+          <p className="inline-flex flex-wrap items-center gap-2 pt-1 text-sm text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-3 py-1 text-sm font-bold text-[#805400]">
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Gia sư người học đề xuất:
+            </span>
+            <Link
+              href={`/tutors/${encodeURIComponent(queue.preferred_tutor.profile_id)}?from=${isAdminMode ? "admin-selections" : "applications"}&requestId=${encodeURIComponent(requestId)}`}
+              className="font-bold text-accent hover:underline"
+            >
+              {queue.preferred_tutor.display_name}
+            </Link>
           </p>
         )}
       </div>
@@ -340,7 +354,7 @@ function CandidateQueueBody({
             Các ứng viên còn lại vẫn được giữ ở trạng thái Đang chờ (dự phòng). Lựa chọn này chưa tự giao lớp hay mở khóa thông tin liên hệ riêng tư.
           </p>
           {queue.engagement_id && (
-            <p className="text-xs">
+            <p className="text-sm">
               Mã phiên kết nối: <code>{queue.engagement_id}</code>
             </p>
           )}
@@ -446,6 +460,15 @@ function CandidateQueueBody({
                       >
                         {badge.label}
                       </span>
+                      {applicant.is_preferred_tutor && (
+                        <span
+                          data-testid="preferred-tutor-applicant-badge"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] text-sm font-bold text-[#805400] whitespace-nowrap"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Người học đề xuất
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm text-muted">
                       {applicant.tutor_school || "Hồ sơ gia sư đã xác minh"}

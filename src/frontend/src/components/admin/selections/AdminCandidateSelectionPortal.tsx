@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { RotateCcw, Users } from "lucide-react";
+import { RotateCcw, Sparkles, Users } from "lucide-react";
 import { CandidateQueueView } from "@/components/requests/CandidateQueueView";
 import { fetchAdminTuitionQueue, TuitionApiError } from "@/lib/tuition/api";
 import {
@@ -137,6 +137,14 @@ export function AdminCandidateSelectionPortal() {
                       <code>REQ-{item.id.slice(0, 6).toUpperCase()}</code> · {item.subject} ·{" "}
                       {GRADE_LABEL_BY_VALUE[item.grade]} · {item.public_location}
                     </p>
+                    {item.preferred_tutor && (
+                      <p className="inline-flex flex-wrap items-center gap-1.5 pt-1 text-sm">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Người học đề xuất: {item.preferred_tutor.display_name}
+                        </span>
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <span

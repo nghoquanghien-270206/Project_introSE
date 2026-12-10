@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Plus, RotateCcw } from "lucide-react";
+import { CheckCircle2, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
@@ -26,13 +26,24 @@ import {
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
 } from "@/lib/tuition/formatters";
 
-const FILTER_TABS: ReadonlyArray<{ value: "all" | TuitionStatus; label: string }> = [
+type RequestFilterTab = "all" | "available" | "assigned" | "cancelled";
+
+const FILTER_TABS: ReadonlyArray<{ value: RequestFilterTab; label: string }> = [
   { value: "all", label: "Tất cả" },
   { value: "available", label: "Đang tuyển" },
-  { value: "in_trial", label: "Đang học thử" },
   { value: "assigned", label: "Đã giao lớp" },
   { value: "cancelled", label: "Đã đóng" },
 ];
+
+function getRequestStatusDisplay(status: TuitionStatus): {
+  label: string;
+  tone: "success" | "warning" | "neutral";
+} {
+  if (status === "in_trial") {
+    return { label: "Chờ cập nhật trạng thái", tone: "warning" };
+  }
+  return TUITION_STATUS_META[status];
+}
 
 const BADGE_CLASSES: Record<"success" | "warning" | "neutral", string> = {
   success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
@@ -45,7 +56,7 @@ function RequestsListBody() {
   const publishedId = searchParams.get("published");
   const { mode, switchMode } = useAuth();
   const [items, setItems] = useState<OwnedTuitionRequest[]>([]);
-  const [statusFilter, setStatusFilter] = useState<"all" | TuitionStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<RequestFilterTab>("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [closingItem, setClosingItem] = useState<OwnedTuitionRequest | null>(null);
@@ -225,7 +236,7 @@ function RequestsListBody() {
       ) : (
         <div className="space-y-4">
           {filteredItems.map((item) => {
-            const statusMeta = TUITION_STATUS_META[item.status];
+            const statusMeta = getRequestStatusDisplay(item.status);
             const isOwnerLegacyHour = item.price_unit === "hour";
             return (
               <article
@@ -242,9 +253,23 @@ function RequestsListBody() {
                         ? "Online"
                         : [item.public_street, item.district, item.public_area].filter(Boolean).join(", ")}
                     </p>
+                    {item.preferred_tutor && (
+                      <p className="inline-flex flex-wrap items-center gap-1.5 pt-1 text-sm text-ink">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Gia sư đề xuất:
+                        </span>
+                        <Link
+                          href={`/tutors/${encodeURIComponent(item.preferred_tutor.profile_id)}?returnTo=%2Frequests`}
+                          className="font-bold text-accent hover:underline"
+                        >
+                          {item.preferred_tutor.display_name}
+                        </Link>
+                      </p>
+                    )}
                   </div>
                   <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border w-max ${
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border w-fit max-w-full ${
                       item.recruitment_paused_at
                         ? BADGE_CLASSES.warning
                         : BADGE_CLASSES[statusMeta.tone]
@@ -375,7 +400,7 @@ function RequestsListBody() {
                   setCloseError("");
                 }}
                 placeholder="Ví dụ: Đã sắp xếp được lịch học khác."
-                className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-sm"
+                className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base md:text-sm"
               />
               {closeError && <p className="text-sm text-[#8a242b]">{closeError}</p>}
             </div>
