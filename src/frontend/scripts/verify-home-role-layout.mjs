@@ -725,9 +725,14 @@ try {
     Math.abs(sidebarLayout.asideTop - sidebarLayout.marketTop) <= 4,
     `Right search panel should sit flush with top of left Featured sidebar: ${JSON.stringify(sidebarLayout)}`,
   );
+  // F6: Featured Tutors sidebar strictly displays up to 6 portraits with zero "Xem tất cả" footer button
   assert.equal(
     await guestPage.getByTestId("home-featured-tutors-strip").getByRole("button", { name: /Xem tất cả/i }).count(),
-    1,
+    0,
+  );
+  assert.ok(
+    (await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").count()) <= 6,
+    "Featured Tutors sidebar should display at most 6 portraits",
   );
   await snapVisual(guestPage, "01-guest-home-1280x720.png", { width: 1280, height: 720 });
   await guestPage.setViewportSize({ width: 1440, height: 900 });

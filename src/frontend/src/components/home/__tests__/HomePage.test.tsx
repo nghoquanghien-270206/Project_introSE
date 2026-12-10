@@ -143,7 +143,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(screen.getByTestId("home-hero-banner")).toBeInTheDocument();
     expect(screen.getByTestId("home-content-container")).toBeInTheDocument();
 
-    // D3 & R3: Sticky left 2x3 Featured Tutors avatar-only sidebar (up to 6 clickable portrait links, zero text metadata, Xem tất cả button)
+    // D3, R3 & F6: Sticky left 2x3 Featured Tutors avatar-only sidebar (up to 6 clickable portrait links, zero text metadata, zero "Xem tất cả" button)
     const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
     await waitFor(() => {
       expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
@@ -153,7 +153,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(featuredLinks[0]).toHaveAttribute("aria-label", expect.stringContaining("Public Tutor 1"));
     expect(within(featuredStrip).queryByText("Public Tutor 1")).toBeNull();
     expect(within(featuredStrip).queryByText("Xem hồ sơ")).toBeNull();
-    expect(within(featuredStrip).getByRole("button", { name: /Xem tất cả/i })).toBeInTheDocument();
+    expect(within(featuredStrip).queryByRole("button", { name: /Xem tất cả/i })).toBeNull();
 
     // R2 & F5: Page-scrolling Tutor Directory (no inner max-h scroll box, omits embedded heading/subtitle/result count)
     const directoryContainer = screen.getByTestId("home-tutor-directory");

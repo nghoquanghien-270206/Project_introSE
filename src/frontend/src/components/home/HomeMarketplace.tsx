@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
-  ArrowRight,
   GraduationCap,
   Send,
   Star,
@@ -253,13 +252,6 @@ export function HomeMarketplace() {
 
   const featuredReturnTo = rawQuery ? `/?${rawQuery}#market` : "/#market";
 
-  const handleViewAllTutors = () => {
-    const target = document.getElementById("market");
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
   return (
     <div className="w-full space-y-6 pb-10">
       {/* 1. Full-Bleed Guest / Learner Hero Banner (original display height) */}
@@ -352,28 +344,18 @@ export function HomeMarketplace() {
                   Chưa có gia sư công khai.
                 </p>
               ) : (
-                <>
-                  <div
-                    data-testid="home-featured-tutors-grid"
-                    className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2"
-                  >
-                    {featuredTutors.map((tutor) => (
-                      <FeaturedTutorAvatarCard
-                        key={tutor.profile_id}
-                        tutor={tutor}
-                        returnTo={featuredReturnTo}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleViewAllTutors}
-                    className="inline-flex w-full min-h-[44px] md:min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-gold-line bg-paper px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:bg-warm/60 cursor-pointer"
-                  >
-                    <ArrowRight className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                    Xem tất cả
-                  </button>
-                </>
+                <div
+                  data-testid="home-featured-tutors-grid"
+                  className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2"
+                >
+                  {featuredTutors.map((tutor) => (
+                    <FeaturedTutorAvatarCard
+                      key={tutor.profile_id}
+                      tutor={tutor}
+                      returnTo={featuredReturnTo}
+                    />
+                  ))}
+                </div>
               )}
             </div>
           </aside>
