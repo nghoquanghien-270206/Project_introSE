@@ -248,11 +248,11 @@ function CandidateQueueBody({
   const isPaused = Boolean(queue.request_recruitment_paused_at);
 
   return (
-    <div className="w-full py-8 space-y-6">
+    <div className="w-full py-4 sm:py-5 space-y-4">
       <div>
         <Link
           href={backHref}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
+          className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {backLabel}
@@ -260,13 +260,13 @@ function CandidateQueueBody({
       </div>
 
       {!isAdminMode && (
-        <div className="rounded-xl border border-line bg-soft p-4 text-sm text-ink">
+        <div className="rounded-xl border border-line bg-soft p-3.5 text-sm text-ink">
           <strong>Chế độ theo dõi kết quả:</strong> Quản trị viên TutorBridge sẽ xem xét hồ sơ ứng viên và chọn gia sư phù hợp cho lớp của bạn. Bạn có thể theo dõi trạng thái hàng đợi và kết quả chọn lớp tại đây.
         </div>
       )}
 
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-ink">
+      <div className="space-y-1.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink">
           Ứng viên cho {queue.request_title}
         </h1>
         <p className="text-sm text-muted">

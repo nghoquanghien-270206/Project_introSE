@@ -663,11 +663,54 @@ try {
   );
   const trackers = { consoleErrors: [], pageErrors: [] };
 
-  // 1. Guest Full-Width Homepage (R1-R3, R8) + Multi-Viewport + 200% Zoom + Filter/Return Restore
+  const visualQaDir = process.env.VISUAL_QA_DIR || "";
+  if (visualQaDir) mkdirSync(visualQaDir, { recursive: true });
+  async function snapVisual(page, fileName, viewport) {
+    if (!visualQaDir) return;
+    if (viewport) await page.setViewportSize(viewport);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(visualQaDir, fileName), fullPage: false });
+  }
+
+  // 1. Guest Full-Width Homepage (R1-R3, R8, D1-D5) + Laptop 1280x720 + Multi-Viewport + 200% Zoom + Filter/Return Restore
   const guestPage = await context.newPage();
   attachTrackers(guestPage, trackers);
+  await guestPage.setViewportSize({ width: 1280, height: 720 });
   await guestPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor({ timeout: 30000 });
+  // D1: Compact desktop header height <= 64px at 1280x720
+  const guestHeaderHeight = await guestPage.locator("header").first().evaluate((el) => el.getBoundingClientRect().height);
+  assert.ok(guestHeaderHeight <= 64, `Expected compact desktop header <= 64px at 1280x720, got ${guestHeaderHeight}`);
+  // D3: Sticky left 2x3 Featured Tutors sidebar positioned beside #market on desktop (1280px)
+  const sidebarLayout = await guestPage.evaluate(() => {
+    const aside = document.querySelector('[data-testid="home-featured-tutors-strip"]');
+    const market = document.getElementById("market");
+    const grid = document.querySelector('[data-testid="home-featured-tutors-grid"]');
+    const cols = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0;
+    return {
+      asideRight: aside ? aside.getBoundingClientRect().right : 9999,
+      marketLeft: market ? market.getBoundingClientRect().left : 0,
+      marketTop: market ? market.getBoundingClientRect().top : 9999,
+      cols,
+    };
+  });
+  assert.equal(sidebarLayout.cols, 2, `Expected 2-column Featured Tutors sidebar grid on desktop, got ${sidebarLayout.cols}`);
+  assert.ok(
+    sidebarLayout.asideRight <= sidebarLayout.marketLeft + 8,
+    `Featured sidebar should sit left of #market on desktop: ${JSON.stringify(sidebarLayout)}`,
+  );
+  assert.ok(
+    sidebarLayout.marketTop < 460,
+    `Discovery workspace should begin above the fold on 1280x720, got top=${sidebarLayout.marketTop}`,
+  );
+  assert.equal(
+    await guestPage.getByTestId("home-featured-tutors-strip").getByRole("button", { name: /Xem tất cả/i }).count(),
+    1,
+  );
+  await snapVisual(guestPage, "01-guest-home-1280x720.png", { width: 1280, height: 720 });
+  await guestPage.setViewportSize({ width: 1440, height: 900 });
+  await snapVisual(guestPage, "01-guest-home-1440x900.png", { width: 1440, height: 900 });
   // R1: Full-width layout (> 1280px at 1440px viewport)
   const guestMainWidth = await guestPage.locator("main").evaluate((el) => el.getBoundingClientRect().width);
   assert.ok(guestMainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${guestMainWidth}`);
@@ -726,11 +769,13 @@ try {
   // R8: Learner can switch to Bảng tin lớp tab on homepage
   await learnerPage.getByRole("tab", { name: /Bảng tin lớp/ }).click();
   await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 20000 });
+  await snapVisual(learnerPage, "02-learner-classes-tab-1280x720.png", { width: 1280, height: 720 });
   await learnerPage.getByRole("tab", { name: /Tìm gia sư/ }).click();
-  await assertViewportLayout(learnerPage, "LearnerHome", [1440, 390]);
+  await assertViewportLayout(learnerPage, "LearnerHome", [1440, 1280, 390]);
 
   await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/tutors/${TUTOR_PROFILE_ID}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await learnerPage.getByRole("heading", { name: "THÔNG TIN GIA SƯ" }).waitFor({ timeout: 30000 });
+  await snapVisual(learnerPage, "04-tutor-detail-1280x720.png", { width: 1280, height: 720 });
   const detailText = await learnerPage.locator("main").innerText();
   assert.match(detailText, /Mã số:\s*100001/);
   assert.match(detailText, /Tên gia sư:\s*Gia sư Lan/);
@@ -748,6 +793,7 @@ try {
 
   await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/requests`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 30000 });
+  await snapVisual(learnerPage, "05-learner-requests-1280x720.png", { width: 1280, height: 720 });
   const requestsText = await learnerPage.locator("main").innerText();
   assert.match(requestsText, /Tất cả/);
   assert.match(requestsText, /Đang tuyển/);
@@ -759,10 +805,43 @@ try {
   console.log("  ✔ Learner homepage, /tutors/[id], B7 wizard, and /requests 4-tab multi-viewport checks");
   await learnerPage.close();
 
-  // 3. Tutor Homepage (Class Board + Monthly Income) + B5/B7 Class Detail + Manual Role Switch vs Notification Bell Deep Link
+  // 3. Tutor Homepage (Class Board + Monthly Income + D1/D2 Single-Line Hero + D4 Compact Card)
   const tutorPage = await signInAs(context, "tutor@roleqa.test", trackers);
+  await tutorPage.setViewportSize({ width: 1280, height: 720 });
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await tutorPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 30000 });
+  // D2: Assert Tutor Hero accent phrase & subtitle render on 1 unbroken line (0 orphan wrapping) at 1280x720 and 1440x900
+  for (const vp of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+    await tutorPage.setViewportSize(vp);
+    const heroCheck = await tutorPage.evaluate(() => {
+      const accent = document.querySelector('[data-testid="tutor-hero-accent"]');
+      const subtitle = document.querySelector('[data-testid="tutor-hero-subtitle"]');
+      const market = document.getElementById("market");
+      const header = document.querySelector("header");
+      const singleLine = (el) => {
+        if (!el) return { ok: false, height: 0, lineHeight: 0 };
+        const rect = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25;
+        return { ok: rect.height <= lh * 1.45, height: rect.height, lineHeight: lh };
+      };
+      return {
+        accent: singleLine(accent),
+        subtitle: singleLine(subtitle),
+        marketTop: market ? market.getBoundingClientRect().top : 9999,
+        headerHeight: header ? header.getBoundingClientRect().height : 9999,
+      };
+    });
+    assert.ok(heroCheck.accent.ok, `Tutor hero accent wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.accent)}`);
+    assert.ok(heroCheck.subtitle.ok, `Tutor hero subtitle wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.subtitle)}`);
+    assert.ok(heroCheck.headerHeight <= 64, `Tutor desktop header > 64px at ${vp.width}px: ${heroCheck.headerHeight}`);
+    assert.ok(heroCheck.marketTop < 380, `Tutor Class Board should begin above the fold at ${vp.width}x${vp.height}, got top=${heroCheck.marketTop}`);
+  }
+  await snapVisual(tutorPage, "03-tutor-home-1280x720.png", { width: 1280, height: 720 });
+  await snapVisual(tutorPage, "03-tutor-home-1440x900.png", { width: 1440, height: 900 });
+  // D4: Single shared monthly-income disclaimer banner at board top
+  assert.equal(await tutorPage.getByTestId("class-board-income-disclaimer").count(), 1);
+  assert.ok((await tutorPage.getByTestId("class-board-card").count()) >= 2);
   const tutorNavText = await tutorPage.locator("header nav").first().innerText();
   assert.ok(
     tutorNavText.includes("Trang chủ") &&
@@ -822,6 +901,7 @@ try {
   });
   await adminPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await adminPage.getByRole("heading", { name: /Chào mừng Quản trị viên/ }).waitFor({ timeout: 30000 });
+  await snapVisual(adminPage, "06-admin-home-1280x720.png", { width: 1280, height: 720 });
   assert.deepEqual(publicApiFetches, [], `Admin homepage must not fetch public tutor/class APIs: ${JSON.stringify(publicApiFetches)}`);
   assert.equal(await adminPage.getByTestId("home-featured-tutors-strip").count(), 0);
   const adminNavText = await adminPage.locator("header nav").first().innerText();

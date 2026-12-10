@@ -259,41 +259,41 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const isPreferredTutor = Boolean(!authLoading && signedIn && viewerState?.is_preferred_tutor === true);
 
   return (
-    <div className="w-full py-8 space-y-6">
+    <div className="w-full py-4 sm:py-5 space-y-4">
       <div>
         <Link
           href={backToBoardHref}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
+          className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Bảng tin lớp
         </Link>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-bold ${
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-bold ${
               detail.recruitment_paused ? BADGE_CLASSES.warning : BADGE_CLASSES[statusMeta.tone]
             }`}
           >
             {detail.recruitment_paused ? "Đang tạm dừng tuyển" : statusMeta.label}
           </span>
-          <span className="inline-flex items-center rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink">
+          <span className="inline-flex items-center rounded-full border border-line bg-soft px-2.5 py-0.5 text-sm font-bold text-ink">
             {detail.schedule_type === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"}
           </span>
           <span className="text-sm font-mono text-muted">{shortCode}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">{detail.title}</h1>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">{detail.title}</h1>
         <p className="text-sm text-muted">
           {allSubjects} · {GRADE_LABEL_BY_VALUE[detail.grade]} ·{" "}
           {detail.learning_mode === "online" ? "Trực tuyến (Online)" : "Trực tiếp (tại nhà)"}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr] items-start">
-        <section className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-6">
-          <h2 className="text-xl font-bold text-ink">Thông tin lớp học</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.65fr_1fr] items-start">
+        <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-xs space-y-4">
+          <h2 className="text-lg font-bold text-ink">Thông tin lớp học</h2>
 
           <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
             <div>

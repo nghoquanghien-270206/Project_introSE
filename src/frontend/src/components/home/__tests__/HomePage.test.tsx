@@ -144,7 +144,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(within(trustBar).getByText("Báo cáo tiến độ 30 ngày đầu")).toBeInTheDocument();
     expect(trustBar.textContent).not.toMatch(/học thử/i);
 
-    // R3: Avatar-only Featured Tutors strip (up to 6 clickable portrait links, zero text metadata lines)
+    // D3 & R3: Sticky left 2x3 Featured Tutors avatar-only sidebar (up to 6 clickable portrait links, zero text metadata, Xem tất cả button)
     const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
     await waitFor(() => {
       expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
@@ -154,6 +154,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(featuredLinks[0]).toHaveAttribute("aria-label", expect.stringContaining("Public Tutor 1"));
     expect(within(featuredStrip).queryByText("Public Tutor 1")).toBeNull();
     expect(within(featuredStrip).queryByText("Xem hồ sơ")).toBeNull();
+    expect(within(featuredStrip).getByRole("button", { name: /Xem tất cả/i })).toBeInTheDocument();
 
     // R2: Page-scrolling Tutor Directory (no inner max-h scroll box)
     const directoryContainer = screen.getByTestId("home-tutor-directory");
@@ -225,7 +226,9 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
 
     expect(await screen.findByText("Public Class 1")).toBeInTheDocument();
     expect(screen.getByLabelText("Tháng dự kiến")).toBeInTheDocument();
-    expect(screen.getByText(/Lương tháng \d{2}\/\d{4} dự kiến/)).toBeInTheDocument();
+    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
+      /Lương tháng \d{2}\/\d{4} dự kiến/,
+    );
     // Single duration unit (no duplicated "/ buổi")
     expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
   });

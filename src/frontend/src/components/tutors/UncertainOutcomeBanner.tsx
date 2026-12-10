@@ -32,7 +32,7 @@ export function UncertainOutcomeBanner({
             {statusMessage ||
               "Kết nối bị gián đoạn khi đang lưu dữ liệu. Vui lòng kiểm tra trạng thái trước khi gửi lại để tránh trùng lặp."}
           </p>
-          <p className="text-[12px] text-[var(--muted)]">Mã đối chiếu: {operationId}</p>
+          <p className="text-sm text-[var(--muted)]">Mã đối chiếu: {operationId}</p>
         </div>
       </div>
 

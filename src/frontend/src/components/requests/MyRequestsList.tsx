@@ -146,13 +146,13 @@ function RequestsListBody() {
   };
 
   return (
-    <div className="w-full py-6 sm:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full py-4 sm:py-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
             Yêu cầu học của tôi
           </h1>
-          <p className="text-sm text-muted mt-1">
+          <p className="text-sm text-muted mt-0.5">
             Theo dõi lịch học chính thức, học phí/buổi, thời lượng/buổi và trạng thái từng lớp đã đăng.
           </p>
         </div>
@@ -184,7 +184,7 @@ function RequestsListBody() {
             type="button"
             aria-pressed={statusFilter === tab.value}
             onClick={() => setStatusFilter(tab.value)}
-            className={`min-h-[44px] px-4 rounded-full text-sm font-bold border transition-colors ${
+            className={`min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border transition-colors ${
               statusFilter === tab.value
                 ? "bg-accent text-white border-accent"
                 : "bg-surface text-muted border-line hover:bg-soft"
@@ -209,11 +209,11 @@ function RequestsListBody() {
           </button>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface p-8 sm:p-10 text-center space-y-4">
-          <h2 className="text-xl font-bold text-ink">
+        <div className="rounded-xl border border-line bg-surface p-6 text-center space-y-3">
+          <h2 className="text-lg font-bold text-ink">
             {items.length === 0 ? "Bạn chưa có yêu cầu học nào" : "Không có yêu cầu ở trạng thái này"}
           </h2>
-          <p className="text-sm text-muted max-w-md mx-auto">
+          <p className="text-sm text-muted">
             {items.length === 0
               ? "Tạo yêu cầu học với mức học phí/buổi, thời lượng/buổi đồng nhất và lịch học chính thức để gia sư phù hợp ứng tuyển."
               : "Chọn trạng thái khác hoặc tạo yêu cầu học mới."}
@@ -234,14 +234,14 @@ function RequestsListBody() {
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredItems.map((item) => {
             const statusMeta = getRequestStatusDisplay(item.status);
             const isOwnerLegacyHour = item.price_unit === "hour";
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-sm space-y-4"
+                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1">

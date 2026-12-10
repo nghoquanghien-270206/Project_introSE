@@ -46,7 +46,21 @@ try {
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.locator("main").count(), 1);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Home overflow at ${width}`);
+    const overflowInfo = await page.evaluate(() => {
+      const overflow = document.documentElement.scrollWidth > innerWidth;
+      if (!overflow) return null;
+      const offenders = [...document.querySelectorAll("*")]
+        .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 8)
+        .map((el) => ({
+          tag: el.tagName,
+          cls: String(el.className || "").slice(0, 80),
+          right: Math.round(el.getBoundingClientRect().right),
+          text: (el.textContent || "").trim().slice(0, 50),
+        }));
+      return { scrollWidth: document.documentElement.scrollWidth, innerWidth, offenders };
+    });
+    assert.equal(overflowInfo, null, `Home overflow at ${width}: ${JSON.stringify(overflowInfo)}`);
     if (width === 1440) {
       const mainWidth = await page.locator("main").evaluate((el) => el.getBoundingClientRect().width);
       assert.ok(mainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${mainWidth}`);

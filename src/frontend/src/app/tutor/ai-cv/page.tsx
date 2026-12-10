@@ -330,9 +330,9 @@ function TutorAiCvContent() {
     }
 
     return (
-      <div className="w-full pb-16 pt-10">
-        <section className="rounded-3xl border border-gold-line bg-warm p-8 shadow-sm">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-accent">
+      <div className="w-full py-4 sm:py-5">
+        <section className="rounded-2xl border border-gold-line bg-warm p-5 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wider text-accent">
             <ShieldCheck size={16} /> Giao diện dành riêng cho Gia sư
           </span>
           <h1 className="mt-3 text-2xl font-extrabold text-ink">
@@ -371,7 +371,7 @@ function TutorAiCvContent() {
   }
 
   return (
-    <div className="pb-16 pt-8 md:pt-12">
+    <div className="py-4 sm:py-5">
       <div className="mb-4 text-sm text-muted">
         <Link href="/tutor/profile" className="font-bold text-accent hover:underline">
           Hồ sơ gia sư
@@ -380,27 +380,27 @@ function TutorAiCvContent() {
       </div>
 
       {/* Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-gold-line bg-warm p-6 shadow-sm md:p-8">
+      <section className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm p-4 sm:p-5 shadow-xs">
         <div
           className="absolute -right-12 -top-14 h-48 w-48 rounded-full border border-gold-line opacity-60"
           aria-hidden="true"
         />
-        <div className="relative max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-accent">
-            <Sparkles size={16} /> Công cụ dành riêng cho Gia sư
+        <div className="relative w-full">
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wider text-accent">
+            <Sparkles size={15} /> Công cụ dành riêng cho Gia sư
           </span>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+          <h1 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-ink">
             Tạo ảnh CV từ hồ sơ gia sư
           </h1>
-          <p className="mt-2 leading-7 text-muted">
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
             Hệ thống tự động lấy dữ liệu học vấn, môn dạy và kinh nghiệm từ <strong>Hồ sơ gia sư</strong> của bạn để tạo thành hình ảnh CV chuyên nghiệp — bạn không cần nhập lại thông tin.
           </p>
         </div>
       </section>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[0.92fr_1.08fr]">
         {/* Cột trái: Dữ liệu đồng bộ tự động từ Hồ sơ của Nhân */}
-        <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+        <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-ink">Thông tin từ Hồ sơ gia sư</h2>
             {syncedProfile && isSupabaseConfigured && Boolean(user) ? (
@@ -455,7 +455,7 @@ function TutorAiCvContent() {
                   </span>
                   <div>
                     <p className="text-base font-extrabold text-ink">{syncedProfile.full_name}</p>
-                    <p className="text-xs font-semibold text-muted">
+                    <p className="text-sm font-semibold text-muted">
                       {syncedProfile.applicant_group_label} · {syncedProfile.verified_badge}
                     </p>
                   </div>
@@ -463,19 +463,19 @@ function TutorAiCvContent() {
 
                 <dl className="space-y-3 border-t border-line pt-4 text-sm">
                   <div>
-                    <dt className="text-xs font-bold text-muted">Trường &amp; Chuyên môn</dt>
+                    <dt className="text-sm font-bold text-muted">Trường &amp; Chuyên môn</dt>
                     <dd className="mt-0.5 font-semibold text-ink">
                       {syncedProfile.institution} · {syncedProfile.academic_details}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Môn dạy &amp; Khối lớp</dt>
+                    <dt className="text-sm font-bold text-muted">Môn dạy &amp; Khối lớp</dt>
                     <dd className="mt-1.5 flex flex-wrap gap-1.5">
                       {syncedProfile.subjects.map((sub) => (
                         <span
                           key={sub}
-                          className="rounded-full border border-gold-line bg-warm px-2.5 py-0.5 text-xs font-bold text-ink"
+                          className="rounded-full border border-gold-line bg-warm px-2.5 py-0.5 text-sm font-bold text-ink"
                         >
                           {sub}
                         </span>
@@ -483,7 +483,7 @@ function TutorAiCvContent() {
                       {syncedProfile.grade_levels_display.map((gr) => (
                         <span
                           key={gr}
-                          className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-muted"
+                          className="rounded-full border border-line bg-white px-2.5 py-0.5 text-sm font-semibold text-muted"
                         >
                           {gr}
                         </span>
@@ -492,7 +492,7 @@ function TutorAiCvContent() {
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Hình thức &amp; Khu vực giảng dạy</dt>
+                    <dt className="text-sm font-bold text-muted">Hình thức &amp; Khu vực giảng dạy</dt>
                     <dd className="mt-0.5 text-ink">
                       {syncedProfile.teaching_formats_display.join(", ")}
                       {syncedProfile.teaching_areas.length > 0 && ` (${syncedProfile.teaching_areas.join(", ")})`}
@@ -500,7 +500,7 @@ function TutorAiCvContent() {
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Giới thiệu &amp; Kinh nghiệm</dt>
+                    <dt className="text-sm font-bold text-muted">Giới thiệu &amp; Kinh nghiệm</dt>
                     <dd className="mt-0.5 leading-6 text-ink">{syncedProfile.bio_summary}</dd>
                   </div>
                 </dl>

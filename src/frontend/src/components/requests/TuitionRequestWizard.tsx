@@ -624,20 +624,20 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
     validFixedDuration !== null ? computeSameDayTimeBounds(validFixedDuration) : null;
 
   return (
-    <div className="w-full py-6 sm:py-8 space-y-6">
+    <div className="w-full py-4 sm:py-5 space-y-4">
       <div>
         <button
           type="button"
           onClick={() => handleLeaveAttempt("/requests")}
-          className="inline-flex items-center gap-2 text-sm font-bold text-accent hover:underline min-h-[44px]"
+          className="inline-flex items-center gap-2 text-sm font-bold text-accent hover:underline min-h-[44px] md:min-h-[36px]"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Yêu cầu học của tôi
         </button>
-        <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight mt-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight mt-0.5">
           Đăng yêu cầu học
         </h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-muted mt-0.5">
           Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu học phí theo buổi, thời lượng và lịch học chính thức của bạn.
         </p>
       </div>

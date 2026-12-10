@@ -409,7 +409,7 @@ export function AdminVerificationPortal() {
           >
             <div className="min-w-0">
               <p className="font-bold text-[var(--ink)]">{CREDENTIAL_CATEGORY_LABELS[cred.category]}</p>
-              <p className="truncate text-[12px] text-[var(--muted)]">{cred.file_name}</p>
+              <p className="truncate text-sm text-[var(--muted)]">{cred.file_name}</p>
             </div>
             <button
               type="button"
@@ -439,10 +439,10 @@ export function AdminVerificationPortal() {
   const pendingReferralsCount = referrals.filter((r) => r.status === "pending").length;
 
   return (
-    <div className="space-y-6 tutor-view-fade">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="py-4 sm:py-5 space-y-4 tutor-view-fade">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
             Xác minh gia sư
           </h1>
           <p className="text-[14px] text-[var(--muted)]">
@@ -492,7 +492,7 @@ export function AdminVerificationPortal() {
             <h2 className="text-[18px] font-bold text-[var(--ink)]">
               Hồ sơ đề xuất tạm ngưng ({pendingReferralsCount} chờ xử lý / {referrals.length} tổng)
             </h2>
-            <p className="text-[12px] text-[var(--muted)]">
+            <p className="text-sm text-[var(--muted)]">
               Các trường hợp vi phạm nghiêm trọng được chuyển từ trang xử lý tranh chấp để Quản trị viên xác minh lần cuối trước khi khóa quyền gia sư.
             </p>
           </div>
@@ -533,7 +533,7 @@ export function AdminVerificationPortal() {
                     <td className="p-3 text-[var(--muted)] max-w-[340px]">
                       <p className="line-clamp-2">{ref.reason_summary}</p>
                     </td>
-                    <td className="p-3 text-[12px] text-[var(--muted)] whitespace-nowrap">
+                    <td className="p-3 text-sm text-[var(--muted)] whitespace-nowrap">
                       {formatDateTimeVn(ref.referred_at)}
                     </td>
                     <td className="p-3 whitespace-nowrap">
@@ -558,7 +558,7 @@ export function AdminVerificationPortal() {
                       <div className="inline-flex flex-wrap items-center justify-end gap-2">
                         <Link
                           href={`/admin/disputes/${ref.source_ticket_id}?kind=ticket`}
-                          className="shared-button secondary px-3 text-[13px]"
+                          className="shared-button secondary px-3 text-sm"
                         >
                           <ExternalLink size={14} aria-hidden="true" />
                           Xem tranh chấp gốc
@@ -566,7 +566,7 @@ export function AdminVerificationPortal() {
                         <button
                           type="button"
                           onClick={() => void openDetail("referral", ref.id)}
-                          className="shared-button tutor-btn-press px-3 text-[13px]"
+                          className="shared-button tutor-btn-press px-3 text-sm"
                         >
                           Xem &amp; quyết định
                         </button>
@@ -708,7 +708,7 @@ export function AdminVerificationPortal() {
                         <span className="font-bold text-[16px] text-[var(--ink)]">
                           {item.declared_full_name}
                         </span>
-                        <span className="text-[12px] font-bold text-[var(--muted)]">
+                        <span className="text-sm font-bold text-[var(--muted)]">
                           {item.status === "pending"
                             ? "Chờ xét duyệt"
                             : item.status === "approved"
@@ -719,7 +719,7 @@ export function AdminVerificationPortal() {
                       <p className="text-[14px] text-[var(--muted)]">
                         {APPLICANT_GROUP_LABELS[item.applicant_group]} · {item.proposed_subjects.join(", ")}
                       </p>
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)]">
                         {item.application_code} · {formatDateTimeVn(item.created_at)}
                       </p>
                     </button>
@@ -750,7 +750,7 @@ export function AdminVerificationPortal() {
                         <span className="font-bold text-[16px] text-[var(--ink)]">
                           Cập nhật #{rev.review_version}
                         </span>
-                        <span className="text-[12px] font-bold text-[var(--muted)]">
+                        <span className="text-sm font-bold text-[var(--muted)]">
                           {rev.status === "pending"
                             ? "Đang chờ duyệt"
                             : rev.status === "approved"
@@ -761,7 +761,7 @@ export function AdminVerificationPortal() {
                       <p className="text-[14px] text-[var(--muted)]">
                         Môn đề xuất: {rev.proposed_subjects.join(", ")}
                       </p>
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)]">
                         Gửi lúc {formatDateTimeVn(rev.created_at)}
                       </p>
                     </button>
@@ -812,7 +812,7 @@ export function AdminVerificationPortal() {
                       <p className="text-[14px] text-[var(--muted)] line-clamp-2">
                         {item.reason_summary}
                       </p>
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)]">
                         Chuyển lúc {formatDateTimeVn(item.referred_at)}
                       </p>
                     </button>
@@ -893,7 +893,7 @@ export function AdminVerificationPortal() {
                     <h2 className="text-[20px] font-bold text-[var(--ink)]">
                       {appDetail.declared_full_name}
                     </h2>
-                    <p className="text-[12px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       {appDetail.application_code} · Phiên bản xét duyệt #{appDetail.review_version}
                     </p>
                   </div>
@@ -1000,7 +1000,7 @@ export function AdminVerificationPortal() {
                     <h2 className="text-[20px] font-bold text-[var(--ink)]">
                       Đối chiếu yêu cầu cập nhật ({revDetail.account_display_name || "Gia sư"})
                     </h2>
-                    <p className="text-[12px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       Phiên bản xét duyệt #{revDetail.revision.review_version}
                     </p>
                   </div>
@@ -1096,7 +1096,7 @@ export function AdminVerificationPortal() {
                     <button
                       type="button"
                       onClick={() => void openDetail("profile", revDetail.approved_profile.id)}
-                      className="shared-button secondary px-3 text-[13px]"
+                      className="shared-button secondary px-3 text-sm"
                     >
                       Xem hồ sơ gia sư
                     </button>
@@ -1105,7 +1105,7 @@ export function AdminVerificationPortal() {
 
                 {revDetail.revision.status === "pending" && (
                   <div className="space-y-3 border-t border-[var(--line)] pt-4">
-                    <p className="text-[12px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       Thông báo kết quả sẽ được gửi tới email tài khoản đã xác thực của gia sư (không đính kèm giấy tờ cá nhân).
                     </p>
                     <div className="flex flex-wrap gap-3">
@@ -1139,7 +1139,7 @@ export function AdminVerificationPortal() {
                     <h2 className="text-[20px] font-bold text-[var(--ink)]">
                       Đề xuất tạm ngưng: {refDetail.profile.account_display_name || "Gia sư TutorBridge"}
                     </h2>
-                    <p className="text-[12px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       Chuyển lúc {formatDateTimeVn(refDetail.referral.referred_at)} · Phiên bản #{refDetail.referral.review_version}
                     </p>
                   </div>
@@ -1176,7 +1176,7 @@ export function AdminVerificationPortal() {
                   </div>
                   <p className="text-[14px] text-[var(--ink)]">{refDetail.referral.reason_summary}</p>
                   {refDetail.referral.decision_note && (
-                    <p className="text-[12px] text-[var(--muted)] pt-1">
+                    <p className="text-sm text-[var(--muted)] pt-1">
                       <strong>Ghi chú quyết định:</strong> {refDetail.referral.decision_note}
                     </p>
                   )}
@@ -1199,7 +1199,7 @@ export function AdminVerificationPortal() {
                     {refDetail.profile.is_public ? "Đang hiển thị công khai" : "Đang ẩn"}
                   </p>
                   {refDetail.profile.has_pending_revision && (
-                    <p className="text-[12px] text-[var(--warning)] font-bold">
+                    <p className="text-sm text-[var(--warning)] font-bold">
                       Hồ sơ này đang có bản cập nhật chuyên môn chờ duyệt.
                     </p>
                   )}
@@ -1211,7 +1211,7 @@ export function AdminVerificationPortal() {
                 </div>
 
                 <div className="space-y-3 border-t border-[var(--line)] pt-4">
-                  <p className="text-[12px] text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)]">
                     Thông báo kết quả sẽ được gửi qua email tài khoản đã xác thực của gia sư (không đính kèm giấy tờ cá nhân hoặc ghi chú nội bộ).
                   </p>
                   <div className="flex flex-wrap gap-3">
@@ -1258,7 +1258,7 @@ export function AdminVerificationPortal() {
                     <h2 className="text-[20px] font-bold text-[var(--ink)]">
                       Hồ sơ gia sư: {profDetail.account_display_name || "Gia sư TutorBridge"}
                     </h2>
-                    <p className="text-[12px] text-[var(--muted)]">
+                    <p className="text-sm text-[var(--muted)]">
                       Phiên bản tạm ngưng #{profDetail.suspension_version} · {APPLICANT_GROUP_LABELS[profDetail.approved_applicant_group]}
                     </p>
                   </div>
@@ -1304,7 +1304,7 @@ export function AdminVerificationPortal() {
                 )}
 
                 <div className="space-y-3 border-t border-[var(--line)] pt-4">
-                  <p className="text-[12px] text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)]">
                     Thông báo kết quả sẽ được gửi qua email tài khoản đã xác thực của gia sư (không đính kèm giấy tờ cá nhân hoặc ghi chú nội bộ).
                   </p>
                   <div className="flex flex-wrap gap-3">
@@ -1419,7 +1419,7 @@ export function AdminVerificationPortal() {
       {/* Suspend Tutor Dialog (560 px accessible modal) */}
       {suspendModalOpen && selected && (
         <Dialog title="Tạm ngưng gia sư" onClose={() => setSuspendModalOpen(false)}>
-          <div className="w-full max-w-[560px] space-y-4">
+          <div className="w-full space-y-4">
             <p className="text-[14px] text-[var(--muted)]">
               Tạm ngưng sẽ ẩn hồ sơ khỏi danh sách công khai và thu hồi quyền chuyển sang chế độ Gia sư ngay lập tức. Lý do dưới đây sẽ hiển thị cho gia sư và trong email thông báo.
             </p>
@@ -1444,7 +1444,7 @@ export function AdminVerificationPortal() {
                 </p>
               )}
             </div>
-            <p className="text-[12px] text-[var(--muted)]">
+            <p className="text-sm text-[var(--muted)]">
               Thông báo qua email tài khoản đã xác thực không đính kèm giấy tờ cá nhân.
             </p>
             <div className="flex flex-wrap gap-3">
@@ -1472,7 +1472,7 @@ export function AdminVerificationPortal() {
       {/* Dismiss Referral Dialog ("Không tạm ngưng", 560 px) */}
       {dismissModalOpen && selected?.kind === "referral" && (
         <Dialog title="Không tạm ngưng" onClose={() => setDismissModalOpen(false)}>
-          <div className="w-full max-w-[560px] space-y-4">
+          <div className="w-full space-y-4">
             <p className="text-[14px] text-[var(--muted)]">
               Đóng đề xuất này mà vẫn giữ nguyên trạng thái Đã xác minh và quyền hoạt động của gia sư.
             </p>
@@ -1514,7 +1514,7 @@ export function AdminVerificationPortal() {
       {/* Reinstate Tutor Dialog ("Gỡ tạm ngưng", 560 px) */}
       {reinstateModalOpen && selected && (
         <Dialog title="Gỡ tạm ngưng" onClose={() => setReinstateModalOpen(false)}>
-          <div className="w-full max-w-[560px] space-y-4">
+          <div className="w-full space-y-4">
             <p className="text-[14px] text-[var(--muted)]">
               Khôi phục trạng thái Đã xác minh và mở lại quyền chuyển sang chế độ Gia sư cho tài khoản này.
             </p>

@@ -123,9 +123,9 @@ export function CredentialUploader({
             {displayLabel}
             {required && <span className="ml-1 text-[var(--error)]">*</span>}
           </p>
-          {hint && <p className="text-[12px] text-[var(--muted)] mt-0.5">{hint}</p>}
+          {hint && <p className="text-sm text-[var(--muted)] mt-0.5">{hint}</p>}
         </div>
-        <span className="text-[12px] text-[var(--muted)]">PDF, PNG, JPG · Tối đa 10 MB/tệp</span>
+        <span className="text-sm text-[var(--muted)]">PDF, PNG, JPG · Tối đa 10 MB/tệp</span>
       </div>
 
       <div
@@ -191,7 +191,7 @@ export function CredentialUploader({
                   <p className="truncate text-[14px] font-bold text-[var(--ink)]">
                     {item.file_name}
                   </p>
-                  <p className="text-[12px] text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)]">
                     {formatBytes(item.file_size_bytes)}
                   </p>
                 </div>

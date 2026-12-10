@@ -657,13 +657,13 @@ export function TutorRegistrationWizard() {
   const hasInPerson = draft.teaching_formats.includes("in_person");
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full py-4 sm:py-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
             Đăng ký làm gia sư
           </h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
+          <p className="text-[14px] text-[var(--muted)] mt-0.5">
             Hoàn thành 5 bước thông tin và minh chứng để quản trị viên xét duyệt hồ sơ của bạn.
           </p>
         </div>
@@ -722,7 +722,7 @@ export function TutorRegistrationWizard() {
                   onClick={() => {
                     if (item.id < step) setStep(item.id);
                   }}
-                  className={`flex w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[12px] font-bold transition-colors ${
+                  className={`flex w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-sm font-bold transition-colors ${
                     current
                       ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
                       : done
@@ -1128,7 +1128,7 @@ export function TutorRegistrationWizard() {
                   Khu vực dạy trực tiếp {hasInPerson && <span className="text-[var(--error)]">*</span>}
                 </span>
                 {!hasInPerson && (
-                  <span className="text-[12px] font-bold text-[var(--muted)]">
+                  <span className="text-sm font-bold text-[var(--muted)]">
                     Không áp dụng khi chỉ dạy trực tuyến
                   </span>
                 )}

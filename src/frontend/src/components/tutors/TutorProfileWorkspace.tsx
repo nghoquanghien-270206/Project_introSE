@@ -587,14 +587,14 @@ export function TutorProfileWorkspace() {
   }
 
   return (
-    <div className="w-full space-y-6 tutor-view-fade">
+    <div className="w-full py-4 sm:py-5 space-y-4 tutor-view-fade">
       {/* Page Banner aligned with UC-10 prototype */}
-      <section className="rounded-2xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <section className="rounded-xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
             Hồ sơ gia sư
           </h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
+          <p className="text-[14px] text-[var(--muted)] mt-0.5">
             Thông tin giảng dạy được hiển thị với người học.
           </p>
         </div>
@@ -703,7 +703,7 @@ export function TutorProfileWorkspace() {
               <p className="text-[14px] text-[var(--muted)]">
                 {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]}
               </p>
-              <p className="text-[12px] text-[var(--muted)]">
+              <p className="text-sm text-[var(--muted)]">
                 {prof.is_public ? "Đang công khai trên danh sách" : "Đang tạm ẩn khỏi danh sách"}
               </p>
 
@@ -724,7 +724,7 @@ export function TutorProfileWorkspace() {
               <div className="pt-2 border-t border-[var(--line)]">
                 <Link
                   href="/account/settings"
-                  className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--accent)] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--accent)] hover:underline"
                 >
                   <ExternalLink size={14} aria-hidden="true" />
                   Cài đặt tài khoản
@@ -756,19 +756,19 @@ export function TutorProfileWorkspace() {
 
                   <dl className="grid gap-3 sm:grid-cols-2 pt-2 text-[14px]">
                     <div className="rounded-xl bg-[var(--paper)] p-3">
-                      <dt className="text-[12px] font-bold text-[var(--muted)]">Cấp học</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Cấp học</dt>
                       <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
                         {prof.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
                       </dd>
                     </div>
                     <div className="rounded-xl bg-[var(--paper)] p-3">
-                      <dt className="text-[12px] font-bold text-[var(--muted)]">Hình thức dạy</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Hình thức dạy</dt>
                       <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
                         {prof.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}
                       </dd>
                     </div>
                     <div className="rounded-xl bg-[var(--paper)] p-3">
-                      <dt className="text-[12px] font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
                       <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
                         {prof.teaching_formats.includes("in_person")
                           ? prof.teaching_areas.join(", ")
@@ -776,7 +776,7 @@ export function TutorProfileWorkspace() {
                       </dd>
                     </div>
                     <div className="rounded-xl bg-[var(--paper)] p-3">
-                      <dt className="text-[12px] font-bold text-[var(--muted)]">Giới tính</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Giới tính</dt>
                       <dd className="text-[15px] font-bold text-[var(--ink)] mt-1">
                         {formatGenderLabel(prof.approved_gender)}
                       </dd>
@@ -808,13 +808,13 @@ export function TutorProfileWorkspace() {
                 <h2 className="text-[20px] font-bold text-[var(--ink)]">Phương pháp và điểm mạnh</h2>
                 <dl className="grid gap-4 sm:grid-cols-2 text-[14px]">
                   <div>
-                    <dt className="text-[12px] font-bold text-[var(--muted)]">Phương pháp</dt>
+                    <dt className="text-sm font-bold text-[var(--muted)]">Phương pháp</dt>
                     <dd className="text-[15px] text-[var(--ink)] mt-1 whitespace-pre-line">
                       {prof.approved_teaching_methods}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] font-bold text-[var(--muted)]">Điểm mạnh</dt>
+                    <dt className="text-sm font-bold text-[var(--muted)]">Điểm mạnh</dt>
                     <dd className="text-[15px] text-[var(--ink)] mt-1 whitespace-pre-line">
                       {prof.approved_strengths || "Chưa bổ sung"}
                     </dd>
@@ -871,7 +871,7 @@ export function TutorProfileWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
             <div>
               <h2 className="text-[20px] font-bold text-[var(--ink)]">Chỉnh sửa hồ sơ</h2>
-              <p className="text-[13px] text-[var(--muted)]">
+              <p className="text-sm text-[var(--muted)]">
                 Bước {editStep}/3 ·{" "}
                 {editStep === 1
                   ? "Môn học và hình thức"
@@ -880,7 +880,7 @@ export function TutorProfileWorkspace() {
                     : "Kiểm tra và lưu"}
               </p>
             </div>
-            <div className="flex items-center gap-1.5 text-[13px] font-bold">
+            <div className="flex items-center gap-1.5 text-sm font-bold">
               {([1, 2, 3] as const).map((s) => (
                 <span
                   key={s}
@@ -1021,7 +1021,7 @@ export function TutorProfileWorkspace() {
                   <div className="flex items-center justify-between">
                     <span className="text-[14px] font-bold">Khu vực giảng dạy</span>
                     {!editor.teaching_formats.includes("in_person") && (
-                      <span className="text-[12px] text-[var(--muted)]">Không áp dụng</span>
+                      <span className="text-sm text-[var(--muted)]">Không áp dụng</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1353,25 +1353,25 @@ export function TutorProfileWorkspace() {
               </p>
               <dl className="grid gap-3 sm:grid-cols-2 rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 text-[14px]">
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Môn học</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Môn học</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {editor.proposed_subjects.join(", ")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Cấp học</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Cấp học</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {editor.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Hình thức dạy</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Hình thức dạy</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {editor.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(", ")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Khu vực giảng dạy</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {editor.teaching_formats.includes("in_person")
                       ? editor.teaching_areas.join(", ")
@@ -1379,13 +1379,13 @@ export function TutorProfileWorkspace() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Giới tính</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Giới tính</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {formatGenderLabel((editor.proposed_gender || null) as GenderOption | null)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Kinh nghiệm</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Kinh nghiệm</dt>
                   <dd className="font-bold text-[var(--ink)] mt-1">
                     {editor.proposed_has_experience
                       ? `${editor.proposed_experience_workplace} (${editor.proposed_experience_period})`
@@ -1393,17 +1393,17 @@ export function TutorProfileWorkspace() {
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Giới thiệu</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Giới thiệu</dt>
                   <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">{editor.proposed_bio}</dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Phương pháp</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Phương pháp</dt>
                   <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">
                     {editor.proposed_teaching_methods}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-bold text-[var(--muted)]">Điểm mạnh</dt>
+                  <dt className="text-sm font-bold text-[var(--muted)]">Điểm mạnh</dt>
                   <dd className="text-[var(--ink)] mt-1 whitespace-pre-line">
                     {editor.proposed_strengths || "Chưa bổ sung"}
                   </dd>

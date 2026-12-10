@@ -148,13 +148,13 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.getByText(/90 phút\/buổi/)).toBeInTheDocument();
     expect(screen.getByText(/200\.000 ₫\/giờ/)).toBeInTheDocument();
     expect(screen.queryByText(/full_address/i)).toBeNull();
-    expect(screen.getByText("Học sinh cần củng cố hình học.")).toBeInTheDocument();
+    // D4: Compact scannable cards show populated requirements and omit empty placeholder filler lines
     expect(screen.getByText("Có kinh nghiệm luyện thi THPT.")).toBeInTheDocument();
-    expect(screen.getByText("Mục tiêu đạt 8 điểm.")).toBeInTheDocument();
     expect(screen.getByText(/18:30.*20:00/)).toBeInTheDocument();
     expect(screen.getByText(/19:00.*21:00/)).toBeInTheDocument();
-    expect(screen.getByText("Chưa cung cấp.")).toBeInTheDocument();
-    expect(screen.getByText("Chưa có yêu cầu bổ sung.")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa cung cấp.")).toBeNull();
+    expect(screen.queryByText("Chưa có yêu cầu bổ sung.")).toBeNull();
+    expect(screen.queryByText("Chưa có ghi chú bổ sung.")).toBeNull();
 
     // Filter to empty result -> renders empty state 'Chưa có lớp học nào'
     await user.selectOptions(screen.getByLabelText("Môn học"), "Tin học");
@@ -463,19 +463,25 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     const monthInput = screen.getByLabelText("Tháng dự kiến");
     fireEvent.change(monthInput, { target: { value: "2026-12" } });
 
-    expect(screen.getAllByText("Lương tháng 12/2026 dự kiến")).toHaveLength(3);
+    // D4: Single shared disclaimer at board top + compact inline monthly estimate on every card
+    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
+      /Lương tháng 12\/2026 dự kiến/,
+    );
+    expect(screen.getAllByText(/Lương tháng 12\/2026:/)).toHaveLength(3);
     expect(screen.getByText(/2\.250\.000 ₫/)).toBeInTheDocument();
     expect(screen.getByText(/2\.700\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getAllByText(/9 buổi trong tháng 12\/2026/)).toHaveLength(2);
+    expect(screen.getAllByText(/9 buổi/)).toHaveLength(2);
     // R7: Flexible class computes 4-week equivalent (2 sessions/week * 4 = 8 * 220,000 = 1,760,000 ₫)
     expect(screen.getByText(/1\.760\.000 ₫/)).toBeInTheDocument();
     expect(screen.getByText(/8 buổi quy đổi 4 tuần/)).toBeInTheDocument();
-    expect(screen.getByText(/Ước tính quy đổi theo 4 tuần/)).toBeInTheDocument();
 
     fireEvent.change(monthInput, { target: { value: "2027-02" } });
-    expect(screen.getAllByText("Lương tháng 02/2027 dự kiến")).toHaveLength(3);
+    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
+      /Lương tháng 02\/2027 dự kiến/,
+    );
+    expect(screen.getAllByText(/Lương tháng 02\/2027:/)).toHaveLength(3);
     expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getAllByText(/8 buổi trong tháng 02\/2027/)).toHaveLength(2);
+    expect(screen.getAllByText(/8 buổi/)).toHaveLength(3);
   });
 
   test("B5 & B7: PublicClassDetail removes duplicate schedule line, uses Fixed vs Flexible headings, routes Tutor back link to /#market, and isolates preferred tutor invitation banner", async () => {

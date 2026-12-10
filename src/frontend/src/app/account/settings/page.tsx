@@ -440,13 +440,13 @@ function AccountSettingsContent() {
   };
 
   return (
-    <div className="account-settings py-8 sm:py-10 w-full space-y-6">
+    <div className="account-settings py-4 sm:py-5 w-full space-y-4">
       {/* Title */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
           {isEditing ? "Chỉnh sửa tài khoản" : "Tài khoản"}
         </h1>
-        <p className="text-sm text-muted mt-1">
+        <p className="text-sm text-muted mt-0.5">
           {isEditing
             ? "Thông tin liên hệ ở đây độc lập với email dùng để đăng nhập."
             : "Quản lý thông tin cá nhân và chi tiết liên hệ."}
@@ -458,7 +458,7 @@ function AccountSettingsContent() {
 
       {!isEditing ? (
         /* View Mode */
-        <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-sm space-y-6">
+        <div className="bg-surface p-4 sm:p-5 rounded-xl border border-line shadow-xs space-y-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-sage text-accent border border-gold-line font-bold text-xl grid place-items-center shrink-0 overflow-hidden">
               <AvatarImage src={profile?.avatar_url} alt={profile?.display_name || "Ảnh đại diện"} fallback={getInitials(profile?.display_name || "Người học")} />
@@ -518,7 +518,7 @@ function AccountSettingsContent() {
         </div>
       ) : (
         /* Edit Mode Form */
-        <div className="bg-surface p-6 sm:p-8 rounded-2xl border border-line shadow-sm space-y-6">
+        <div className="bg-surface p-4 sm:p-5 rounded-xl border border-line shadow-xs space-y-4">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1">
               <label htmlFor="display_name" className="block text-sm font-bold text-ink">
