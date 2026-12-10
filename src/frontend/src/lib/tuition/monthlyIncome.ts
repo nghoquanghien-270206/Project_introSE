@@ -268,3 +268,59 @@ export function calculateMonthlyIncomeEstimate(
     isFlexibleEstimate: false,
   };
 }
+
+export type FourWeekMonthlyTuition =
+  | {
+      status: "determined";
+      sessionCount: number;
+      estimatedVnd: number;
+      isLegacyHourly: boolean;
+    }
+  | {
+      status: "undetermined";
+      reason: MonthlyIncomeUndeterminedReason;
+    };
+
+/**
+ * Uniform 4-week monthly tuition estimate (`sessions_per_week × 4`) used on
+ * PublicClassBoard cards for both fixed and flexible schedules.
+ */
+export function calculateFourWeekMonthlyTuition(cls: {
+  budget: number;
+  price_unit: PriceUnit;
+  sessions_per_week?: number | null;
+  session_minutes?: number | null;
+}): FourWeekMonthlyTuition {
+  if (!Number.isFinite(cls.budget) || cls.budget <= 0) {
+    return { status: "undetermined", reason: "invalid_budget" };
+  }
+
+  const spw = cls.sessions_per_week;
+  if (typeof spw !== "number" || !Number.isInteger(spw) || spw < 1 || spw > 7) {
+    return { status: "undetermined", reason: "incomplete_schedule" };
+  }
+
+  const sessionCount = spw * 4;
+  if (cls.price_unit === "hour") {
+    if (
+      typeof cls.session_minutes !== "number" ||
+      !Number.isFinite(cls.session_minutes) ||
+      cls.session_minutes <= 0
+    ) {
+      return { status: "undetermined", reason: "incomplete_schedule" };
+    }
+    return {
+      status: "determined",
+      sessionCount,
+      estimatedVnd: Math.round(sessionCount * (cls.session_minutes / 60) * cls.budget),
+      isLegacyHourly: true,
+    };
+  }
+
+  return {
+    status: "determined",
+    sessionCount,
+    estimatedVnd: Math.round(sessionCount * cls.budget),
+    isLegacyHourly: false,
+  };
+}

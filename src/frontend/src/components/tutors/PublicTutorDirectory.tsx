@@ -325,21 +325,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
   const directoryContent = (
     <div className={embedded ? "space-y-4 tutor-view-fade" : "py-4 sm:py-5 space-y-4 tutor-view-fade"}>
-      {embedded ? (
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
-              Tìm kiếm gia sư đầy đủ
-            </h2>
-            <p className="text-[14px] text-[var(--muted)] mt-0.5">
-              Lọc theo môn học, khối lớp, giới tính, trường đào tạo, khu vực và hình thức dạy.
-            </p>
-          </div>
-          <span role="status" aria-live="polite" className="text-[14px] font-bold text-[var(--muted)]">
-            {total} kết quả
-          </span>
-        </div>
-      ) : (
+      {!embedded && (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">

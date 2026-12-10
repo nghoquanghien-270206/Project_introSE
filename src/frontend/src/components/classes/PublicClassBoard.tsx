@@ -34,14 +34,7 @@ import {
   formatTuitionRate,
   formatVnd,
 } from "@/lib/tuition/formatters";
-import {
-  calculateMonthlyIncomeEstimate,
-  formatMonthInputValue,
-  formatMonthLabel,
-  getCurrentVietnamMonth,
-  parseMonthInputValue,
-  type CalendarMonthValue,
-} from "@/lib/tuition/monthlyIncome";
+import { calculateFourWeekMonthlyTuition } from "@/lib/tuition/monthlyIncome";
 
 export interface PublicClassBoardProps {
   embedded?: boolean;
@@ -80,9 +73,6 @@ function ClassBoardContent({
       : 12;
 
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [selectedMonth, setSelectedMonth] = useState<CalendarMonthValue>(() =>
-    getCurrentVietnamMonth(),
-  );
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<PublicClassSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -162,7 +152,7 @@ function ClassBoardContent({
     if (filters.scheduleType) {
       chips.push({
         key: "scheduleType",
-        label: `Loại lịch: ${filters.scheduleType === "fixed" ? "Lịch cố định" : "Giờ rảnh linh hoạt"}`,
+        label: `Loại lịch: ${filters.scheduleType === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}`,
       });
     }
     if (filters.priceUnit) {
@@ -190,9 +180,6 @@ function ClassBoardContent({
     setFilters(INITIAL_FILTERS);
   };
 
-  const selectedMonthInputValue = formatMonthInputValue(selectedMonth);
-  const selectedMonthLabel = formatMonthLabel(selectedMonth);
-
   return (
     <div
       className={
@@ -201,55 +188,20 @@ function ClassBoardContent({
           : "w-full py-4 sm:py-5 space-y-4"
       }
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
-        <div className="min-w-0 flex-1">
-          {embedded ? (
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-              Bảng tin lớp
-            </h2>
-          ) : (
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-              Bảng tin lớp
-            </h1>
-          )}
-          <p className="mt-0.5 text-sm text-muted">
-            Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Thông tin địa chỉ riêng tư không được công khai tại đây.
-          </p>
-        </div>
-
-        {showMonthlyIncome && (
-          <div className="flex w-full sm:w-auto sm:shrink-0 min-w-0 flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 sm:justify-end">
-            <label
-              htmlFor="class-board-income-month"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-ink sm:whitespace-nowrap"
-            >
-              <CalendarDays className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
-              Tháng dự kiến
-            </label>
-            <input
-              id="class-board-income-month"
-              type="month"
-              aria-label="Tháng dự kiến"
-              value={selectedMonthInputValue}
-              onChange={(event) => {
-                const parsed = parseMonthInputValue(event.target.value);
-                if (parsed) setSelectedMonth(parsed);
-              }}
-              className="w-full sm:w-[196px] sm:shrink-0 max-w-full min-w-0 min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm font-bold text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            />
-          </div>
+      <div className="min-w-0">
+        {embedded ? (
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            Bảng tin lớp
+          </h2>
+        ) : (
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            Bảng tin lớp
+          </h1>
         )}
-      </div>
-
-      {showMonthlyIncome && (
-        <p
-          data-testid="class-board-income-disclaimer"
-          className="rounded-lg border border-line bg-soft/70 px-3 py-2 text-sm text-muted"
-        >
-          <strong className="text-ink">Lương tháng {selectedMonthLabel} dự kiến:</strong>{" "}
-          Lịch cố định tính theo đúng số buổi thực tế trong tháng dương lịch; lịch linh hoạt quy đổi 4 tuần từ số buổi/tuần đăng ký (chưa trừ phí nhận lớp, thu nhập thực tế phụ thuộc số buổi đã dạy).
+        <p className="mt-0.5 text-sm text-muted">
+          Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Thông tin địa chỉ riêng tư không được công khai tại đây.
         </p>
-      )}
+      </div>
 
       <section
         aria-label="Bộ lọc lớp học"
@@ -325,7 +277,7 @@ function ClassBoardContent({
             >
               <option value="">Tất cả loại lịch</option>
               <option value="fixed">Lịch cố định</option>
-              <option value="flexible">Giờ rảnh linh hoạt</option>
+              <option value="flexible">Lịch sắp xếp</option>
             </select>
           </div>
 
@@ -461,7 +413,7 @@ function ClassBoardContent({
                 const allSubjects = [item.subject, ...item.additional_subjects].join(", ");
                 const shortCode = `REQ-${item.id.slice(0, 6).toUpperCase()}`;
                 const monthlyEstimate = showMonthlyIncome
-                  ? calculateMonthlyIncomeEstimate(item, selectedMonth)
+                  ? calculateFourWeekMonthlyTuition(item)
                   : null;
                 const requirementText = (item.tutor_requirements || "").trim();
 
@@ -478,7 +430,7 @@ function ClassBoardContent({
                           MS: {shortCode}
                         </span>
                         <span className="truncate text-sm font-semibold text-white/95">
-                          {statusMeta.label} · {item.schedule_type === "fixed" ? "Lịch cố định" : "Linh hoạt"}
+                          {statusMeta.label} · {item.schedule_type === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}
                         </span>
                       </header>
 
@@ -515,23 +467,17 @@ function ClassBoardContent({
                             {monthlyEstimate ? (
                               monthlyEstimate.status === "determined" ? (
                                 <>
-                                  <strong className="font-semibold text-muted">
-                                    Lương tháng {monthlyEstimate.monthLabel}:{" "}
-                                  </strong>
+                                  <strong className="font-semibold text-muted">Học phí: </strong>
                                   <strong className="font-bold text-[var(--error)]">
-                                    {formatVnd(monthlyEstimate.estimatedVnd)}
+                                    {formatVnd(monthlyEstimate.estimatedVnd)}/tháng
                                   </strong>{" "}
                                   <span className="text-muted">
-                                    ({formatTuitionRate(item.budget, item.price_unit)} ·{" "}
-                                    {monthlyEstimate.sessionCount} buổi
-                                    {monthlyEstimate.isFlexibleEstimate ? " quy đổi 4 tuần" : ""})
+                                    ({formatTuitionRate(item.budget, item.price_unit)})
                                   </span>
                                 </>
                               ) : (
                                 <>
-                                  <strong className="font-semibold text-muted">
-                                    Lương tháng {monthlyEstimate.monthLabel}:{" "}
-                                  </strong>
+                                  <strong className="font-semibold text-muted">Học phí: </strong>
                                   <strong className="font-bold text-ink">Chưa xác định</strong>{" "}
                                   <span className="text-muted">
                                     ({formatTuitionRate(item.budget, item.price_unit)})

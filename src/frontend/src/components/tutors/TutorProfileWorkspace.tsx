@@ -703,9 +703,11 @@ export function TutorProfileWorkspace() {
               <p className="text-[14px] text-[var(--muted)]">
                 {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]}
               </p>
-              <p className="text-sm text-[var(--muted)]">
-                {prof.is_public ? "Đang công khai trên danh sách" : "Đang tạm ẩn khỏi danh sách"}
-              </p>
+              {!prof.is_public && (
+                <p className="text-sm text-[var(--muted)]">
+                  Đang tạm ẩn khỏi danh sách
+                </p>
+              )}
 
               {mode === "tutor" && (
                 <div className="pt-2">
@@ -825,9 +827,6 @@ export function TutorProfileWorkspace() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Link href="/tutors/register" className="shared-button secondary tutor-btn-press">
-              Cập nhật giấy tờ xác minh
-            </Link>
             <Link href="/verification-status" className="shared-button secondary tutor-btn-press">
               Trạng thái xác minh
             </Link>
