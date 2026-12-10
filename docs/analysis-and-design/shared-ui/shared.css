@@ -8,7 +8,7 @@
 .button,.icon-button,.nav-link,.segment button{transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,transform var(--motion-fast) var(--ease-standard)}.button:active:not(:disabled){transform:scale(.98)}.tutor-card{transition:transform var(--motion-base) var(--ease-standard),box-shadow var(--motion-base) var(--ease-standard),border-color var(--motion-fast) ease}.tutor-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #1d294314}.dialog{animation:overlayIn var(--motion-base) var(--ease-standard) both}.toast:not([hidden]){animation:toastIn var(--motion-fast) var(--ease-standard) both}
 .sample-title{font-size:32px;font-weight:700;line-height:1.25}@media(max-width:1023px){.sample-title{font-size:24px}}
 
-.header-inner{height:auto;min-height:76px}.header.compact .header-inner{height:auto;min-height:64px}@media(max-width:1023px){.header-inner{height:auto;min-height:64px}}
+.header-inner{height:auto;min-height:60px}.header.compact .header-inner{height:auto;min-height:58px}@media(max-width:1023px){.header-inner{height:auto;min-height:58px}}
 
 .tutor-card>.between{flex-wrap:wrap}
 .submit-action{display:inline-grid}.submit-action>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:8px}.submit-loading{visibility:hidden}.submit-action[aria-busy=true] .submit-label{visibility:hidden}.submit-action[aria-busy=true] .submit-loading{visibility:visible}.recovery-notice{margin-bottom:24px}
