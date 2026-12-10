@@ -115,8 +115,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "search_sort_salary_asc.png",
@@ -192,8 +193,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "trial_coordination_handoff.png",
@@ -210,14 +212,15 @@
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=learner&sample=1&view=%2Frequests%2Fnew",
       "fullPage": true,
       "width": 1440,
-      "height": 1873,
+      "height": 2074,
       "interaction": "Open the scoped PA3 case request-adult",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "post_tuition_request_schedule.png",
@@ -231,8 +234,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "schedule_fixed_2_sessions.png",
@@ -272,15 +276,16 @@
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=request-review",
       "fullPage": true,
       "width": 1440,
-      "height": 1394,
+      "height": 1511,
       "reviewFollowup": "21/11/2026: tuition frequency/duration and monthly brokerage basis",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "schedule_fixed_zero_validation.png",
@@ -343,8 +348,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "candidate_confirm_assigned.png",
@@ -372,14 +378,15 @@
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&case=tutor-board",
       "fullPage": true,
       "width": 1440,
-      "height": 1307,
+      "height": 1471,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "tutor_apply_confirmation.png",
@@ -402,8 +409,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "account_menu.png",
@@ -562,8 +570,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "request_outcome_unknown.png",
@@ -651,8 +660,9 @@
       "scope": "PA3 specification mockup: four owned feature areas only",
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "candidate_selection_payment_notice.png",
@@ -677,8 +687,9 @@
       "height": 2791,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "my_requests_mobile.png",
@@ -690,8 +701,9 @@
       "height": 844,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "request_information_mobile.png",
@@ -700,12 +712,13 @@
       "interaction": "Open the scoped PA3 case request-adult",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2617,
+      "height": 2881,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "request_review_mobile.png",
@@ -714,12 +727,13 @@
       "interaction": "Open the scoped PA3 case request-review",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 2024,
+      "height": 2297,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "candidate_queue_mobile.png",
@@ -728,11 +742,12 @@
       "interaction": "Open the scoped PA3 case queue-trial",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1699,
+      "height": 1475,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
-      "referencedByCurrentPa4Spec": true,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03"
+      "referencedByCurrentPa4Spec": false,
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "class_board_mobile.png",
@@ -741,12 +756,13 @@
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 3287,
+      "height": 3673,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "applications_mobile.png",
@@ -759,30 +775,33 @@
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "class_details_desktop.png",
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-201",
       "fullPage": true,
       "width": 1440,
-      "height": 1120,
+      "height": 1388,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "class_details_mobile.png",
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-202",
       "fullPage": true,
       "width": 390,
-      "height": 1793,
+      "height": 1936,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "applications_selected_desktop.png",
@@ -792,8 +811,9 @@
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "applications_selected_mobile.png",
@@ -803,8 +823,9 @@
       "height": 906,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "applications_assigned_mobile.png",
@@ -814,8 +835,9 @@
       "height": 844,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     },
     {
       "file": "applications_assigned_desktop.png",
@@ -825,8 +847,9 @@
       "height": 1000,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
-      "evidenceStatus": "PA4-aligned local fixture capture, 2026-12-03",
-      "referencedByCurrentPa4Spec": true
+      "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
+      "referencedByCurrentPa4Spec": false,
+      "referencedByCurrentPa5Spec": true
     }
   ],
   "pa3ScopedVerification": {
@@ -2041,6 +2064,282 @@
       "No tutor pricing or fabricated reviews",
       "New request uses session unit only",
       "Unequal fixed durations rejected",
+      "No horizontal overflow in referenced desktop/mobile captures",
+      "No browser exceptions"
+    ]
+  },
+  "pa5Refresh": {
+    "date": "2026-12-10",
+    "scope": "Local fixture prototype aligned with PA5 tuition specifications (role navigation, B3 calendar-month income, B4 15-min steps, B5 schedule deduplication, B6 4-tab requests & legacy status rename, B7 preferred tutor nomination)",
+    "captures": [
+      {
+        "file": "search_filter_tutors.png",
+        "params": {
+          "case": "search"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "search_mobile.png",
+        "params": {
+          "case": "adult"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_profile_modal.png",
+        "params": {
+          "case": "profile"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_published.png",
+        "params": {
+          "case": "request-published"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "my_requests_mobile.png",
+        "params": {
+          "case": "my-requests"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_information.png",
+        "params": {
+          "role": "learner",
+          "sample": "1",
+          "view": "/requests/new"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_information_mobile.png",
+        "params": {
+          "role": "learner",
+          "sample": "1",
+          "view": "/requests/new"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "post_tuition_request_schedule.png",
+        "params": {
+          "case": "request-fixed"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "schedule_mobile.png",
+        "params": {
+          "case": "request-fixed"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_review.png",
+        "params": {
+          "case": "request-review"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "request_review_mobile.png",
+        "params": {
+          "case": "request-review"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "candidate_applications_queue.png",
+        "params": {
+          "case": "queue-trial"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "candidate_queue_mobile.png",
+        "params": {
+          "case": "queue"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_mode_class_board.png",
+        "params": {
+          "case": "tutor-board"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_board_mobile.png",
+        "params": {
+          "case": "tutor-board"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_details_desktop.png",
+        "params": {
+          "role": "tutor",
+          "view": "/classes/CLS-201"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "class_details_mobile.png",
+        "params": {
+          "role": "tutor",
+          "view": "/classes/CLS-202"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "tutor_applications.png",
+        "params": {
+          "case": "tutor-applied"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_mobile.png",
+        "params": {
+          "case": "tutor-applied"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_selected_desktop.png",
+        "params": {
+          "case": "tutor-selected"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_selected_mobile.png",
+        "params": {
+          "case": "tutor-selected"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_assigned_desktop.png",
+        "params": {
+          "case": "tutor-assigned"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "fullPage": true
+      },
+      {
+        "file": "applications_assigned_mobile.png",
+        "params": {
+          "case": "tutor-assigned"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "fullPage": true
+      }
+    ],
+    "checks": [
+      "No tutor pricing or fabricated reviews",
+      "New request uses session unit only",
+      "Consolidated PA5 role navigation without /messages",
+      "B3 Vietnam UTC+7 calendar-month income estimate on fixed classes",
+      "B5 fixed/flexible schedule headings without duplication",
+      "B6 4-tab My Requests and legacy status rename",
+      "B7 preferred tutor CTA, prefill banner, queue badge, and private tutor invitation banner",
       "No horizontal overflow in referenced desktop/mobile captures",
       "No browser exceptions"
     ]

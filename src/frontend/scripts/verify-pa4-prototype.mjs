@@ -1,4 +1,4 @@
-/** PA4 prototype regression checks and local fixture captures; no network or Supabase writes. */
+/** PA5 prototype regression checks and local fixture captures; no network or Supabase writes. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -54,11 +54,36 @@ try {
   assert.equal(await search.locator('#filter-budget, #filter-sort').count(),0);
   assert.doesNotMatch(await search.locator('main').innerText(),/₫|★|18 đánh giá/);
   assert.match(await search.locator('main').innerText(),/Chưa có đánh giá xác thực/);
+  assert.doesNotMatch(await search.locator('.desktop-nav').innerText(),/Tin nhắn|Tìm gia sư/);
   await search.close();
+  const profilePage = await open({case:'profile'});
+  assert.match(await profilePage.locator('main').innerText(),/Đăng yêu cầu học cùng gia sư này/);
+  await profilePage.close();
   const form = await open({case:'request-new'});
   assert.equal(await form.locator('[name="unit"]').count(),0);
   assert.match(await form.locator('main').innerText(),/Học phí\/buổi/);
   await form.close();
+  const myReqs = await open({case:'my-requests'});
+  const myReqsText = await myReqs.locator('main').innerText();
+  assert.match(myReqsText,/Tất cả/);
+  assert.match(myReqsText,/Đang tìm gia sư/);
+  assert.match(myReqsText,/Đã có gia sư/);
+  assert.match(myReqsText,/Đã đóng/);
+  assert.match(myReqsText,/Đã đề xuất: Nguyễn Văn A/);
+  await myReqs.close();
+  const queuePage = await open({case:'queue-trial'});
+  const queueText = await queuePage.locator('main').innerText();
+  assert.match(queueText,/Người học đề xuất/);
+  assert.match(queueText,/Chờ cập nhật trạng thái/);
+  assert.doesNotMatch(queueText,/Đang học thử/);
+  await queuePage.close();
+  const classDetail = await open({role:'tutor', view:'/classes/CLS-201'});
+  const classDetailText = await classDetail.locator('main').innerText();
+  assert.match(classDetailText,/Người học đã đề xuất bạn cho lớp này/);
+  assert.match(classDetailText,/Lịch học cố định/);
+  assert.match(classDetailText,/Thu nhập dự kiến tháng này/);
+  assert.match(await classDetail.locator('.desktop-nav').innerText(),/Trang chủ[\s\S]*Ứng tuyển của tôi[\s\S]*Lịch dạy[\s\S]*Giao dịch/);
+  await classDetail.close();
   const schedule = await open({case:'request-fixed'});
   await schedule.locator('#end-1').fill('19:30');
   await schedule.getByRole('button',{name:'Tiếp tục',exact:true}).click();
@@ -67,9 +92,9 @@ try {
   assert.deepEqual(errors,[]);
   const manifestPath=path.join(imageDir,'manifest.json');
   const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
-  manifest.pa4Refresh={date:'2026-12-03',scope:'Local fixture prototype aligned with PA4 tuition specifications; not live Supabase acceptance',captures,checks:['No tutor pricing or fabricated reviews','New request uses session unit only','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
+  manifest.pa5Refresh={date:'2026-12-10',scope:'Local fixture prototype aligned with PA5 tuition specifications (role navigation, B3 calendar-month income, B4 15-min steps, B5 schedule deduplication, B6 4-tab requests & legacy status rename, B7 preferred tutor nomination)',captures,checks:['No tutor pricing or fabricated reviews','New request uses session unit only','Consolidated PA5 role navigation without /messages','B3 Vietnam UTC+7 calendar-month income estimate on fixed classes','B5 fixed/flexible schedule headings without duplication','B6 4-tab My Requests and legacy status rename','B7 preferred tutor CTA, prefill banner, queue badge, and private tutor invitation banner','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
   delete manifest.baselineCommit;
-  for(const capture of captures){const old=manifest.screenshots.find(s=>s.file===capture.file);if(old){old.referencedByCurrentPa3Spec=false;old.referencedByCurrentPa4Spec=true;old.evidenceStatus='PA4-aligned local fixture capture, 2026-12-03';old.url='docs/analysis-and-design/prototype_tuition_request_search.html?'+new URLSearchParams({capture:'1',...capture.params});const png=readFileSync(path.join(imageDir,capture.file));old.width=png.readUInt32BE(16);old.height=png.readUInt32BE(20);}}
+  for(const capture of captures){const old=manifest.screenshots.find(s=>s.file===capture.file);if(old){old.referencedByCurrentPa3Spec=false;old.referencedByCurrentPa4Spec=false;old.referencedByCurrentPa5Spec=true;old.evidenceStatus='PA5-aligned local fixture capture, 2026-12-10';old.url='docs/analysis-and-design/prototype_tuition_request_search.html?'+new URLSearchParams({capture:'1',...capture.params});const png=readFileSync(path.join(imageDir,capture.file));old.width=png.readUInt32BE(16);old.height=png.readUInt32BE(20);}}
   writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
-  console.log(`PASS: ${captures.length} PA4 prototype captures and regression checks.`);
+  console.log(`PASS: ${captures.length} PA5 prototype captures and regression checks.`);
 } finally {await browser.close();}
