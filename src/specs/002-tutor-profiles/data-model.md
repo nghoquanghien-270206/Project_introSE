@@ -9,8 +9,8 @@
 ## 1. Authoritative X1 Supabase Baseline
 
 All core tables, views, Admin RPCs, and the private storage bucket are deployed on top of the 14 existing SQL migrations applied on `main` (immutable baseline):
-- [20261126090000_create_tutor_foundation.sql](../../../supabase/migrations/20261126090000_create_tutor_foundation.sql)
-- [20261126092000_create_insurance_and_notifications_foundation.sql](../../../supabase/migrations/20261126092000_create_insurance_and_notifications_foundation.sql)
+- [20261126090000_create_tutor_foundation.sql](../../supabase/migrations/20261126090000_create_tutor_foundation.sql)
+- [20261126092000_create_insurance_and_notifications_foundation.sql](../../supabase/migrations/20261126092000_create_insurance_and_notifications_foundation.sql)
 
 Out-of-scope X1 tables (`public.tutor_ai_cv_generations`, `public.tutor_payout_accounts`) remain untouched by `002-tutor-profiles`.
 
@@ -177,7 +177,7 @@ Applied baseline files on `main` (immutable):
 - `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (#9 strictly additive migration running before #10 Insurance)
 - `src/supabase/migrations/20261130100000_deprecate_tutor_desired_hourly_rate.sql` (#11 alignment running after #10 Insurance: relaxes `NOT NULL` on `proposed_hourly_rate_vnd` & `hourly_rate_vnd`, removes `hourly_rate_vnd` from `public.public_tutors`, and updates `submit_tutor_application` & `save_tutor_profile_changes` RPCs to omit desired hourly tuition)
 
-Planned additive Migration `#15` (`YYYYMMDDHHMMSS_tutor_suspension_management.sql` with timestamp > `20261204120000`):
+Implemented additive Migration `#16` (`20261205180000_tutor_suspension_management.sql`):
 1. **Additive Columns & Constraints on `public.tutor_profiles`**:
    - `suspended_reason text NULL`
    - `suspended_at timestamptz NULL`

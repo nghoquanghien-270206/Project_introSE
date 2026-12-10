@@ -84,7 +84,10 @@ async def generate_tutor_cv_image_data(
     profile_row = await _load_verified_tutor_profile(client, headers, user.id)
     if getattr(request.app.state, "supabase_privileged", None) is None:
         if not os.getenv("SUPABASE_URL", "").strip() or not os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip():
-            raise HTTPException(503, "Dịch vụ lưu kết quả CV tạm thời chưa sẵn sàng. Vui lòng thử lại sau.")
+            raise HTTPException(
+                503,
+                "Dịch vụ lưu kết quả CV tạm thời chưa sẵn sàng do chưa cấu hình khóa dịch vụ máy chủ (SUPABASE_SERVICE_ROLE_KEY). Vui lòng thử lại sau.",
+            )
 
     cv_card = build_tutor_cv_card(
         display_name=user.display_name,

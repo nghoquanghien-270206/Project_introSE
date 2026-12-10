@@ -163,10 +163,24 @@
         }
       }
     },
+    "/api/requests/admin/queue": {
+      "get": {
+        "operationId": "listAdminCandidateQueue",
+        "summary": "UC-16 List open tuition requests for Administrator candidate selection",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "status", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Admin tuition request queue items" },
+          "403": { "description": "Administrator privileges required" }
+        }
+      }
+    },
     "/api/requests/{request_id}/applications": {
       "get": {
         "operationId": "listRequestApplications",
-        "summary": "UC-16 View tutor applications for learner's owned request",
+        "summary": "UC-16 View tutor applications for request owner or Administrator",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }

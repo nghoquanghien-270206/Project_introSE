@@ -2,14 +2,187 @@
 
 from __future__ import annotations
 
+import logging
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
 
 from fastapi import Request
 
 from services.notifications import enqueue_notification
 from services.payment_provider import WebhookTransferEvent, lookup_transfer_by_reference
 from services.privileged_supabase import privileged_client
+
+logger = logging.getLogger(__name__)
+
+
+def has_privileged_access(request: Request | None) -> bool:
+    injected = getattr(getattr(request, "app", None), "state", None)
+    if injected is not None and getattr(injected, "supabase_privileged", None) is not None:
+        return True
+    return bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip())
+
+
+def _parse_iso_utc(value: Any) -> datetime | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+async def sweep_overdue_opening_windows(
+    request: Request | None,
+    *,
+    engagement_id: str | UUID | None = None,
+    tutor_id: str | UUID | None = None,
+    learner_id: str | UUID | None = None,
+    reconcile_callback=None,
+) -> int:
+    """Reactively expire overdue 24h opening windows (FR-013 guarded) without surfacing 5xx on read endpoints."""
+    if not has_privileged_access(request):
+        return 0
+
+    try:
+        now = datetime.now(timezone.utc)
+        now_iso = now.isoformat()
+        eng_params: dict[str, str] = {
+            "status": "in.(selected,awaiting_payment)",
+            "select": "id,tuition_request_id,selected_application_id,learner_id,tutor_id,selected_at,status",
+        }
+        if engagement_id is not None:
+            eng_params["id"] = f"eq.{engagement_id}"
+        if tutor_id is not None:
+            eng_params["tutor_id"] = f"eq.{tutor_id}"
+        if learner_id is not None:
+            eng_params["learner_id"] = f"eq.{learner_id}"
+
+        cancelled_count = 0
+        async with privileged_client(request) as client:
+            eng_res = await client.get("/rest/v1/class_engagements", params=eng_params)
+            if not eng_res.is_success or not isinstance(eng_res.json(), list):
+                return 0
+            engagements = eng_res.json()
+            if not engagements:
+                return 0
+
+            for ce in engagements:
+                ob_res = await client.get(
+                    "/rest/v1/payment_obligations",
+                    params={
+                        "engagement_id": f"eq.{ce['id']}",
+                        "kind": "in.(prepaid_fee,postpaid_deposit)",
+                        "select": "id,kind,open_due_at,status",
+                    },
+                )
+                obs = ob_res.json() if ob_res.is_success and isinstance(ob_res.json(), list) else []
+                if any(ob.get("status") == "paid" for ob in obs):
+                    continue
+
+                active_obs = [ob for ob in obs if ob.get("status") in ("pending", "open")]
+                has_protected_session_or_ledger = False
+                for ob in active_obs:
+                    sess_res = await client.get(
+                        "/rest/v1/payment_sessions",
+                        params={
+                            "obligation_id": f"eq.{ob['id']}",
+                            "status": "in.(open,uncertain)",
+                            "select": "id,obligation_id,reference,amount_vnd,qr_created_at,payment_due_at,status",
+                        },
+                    )
+                    sessions = sess_res.json() if sess_res.is_success and isinstance(sess_res.json(), list) else []
+                    for sess in sessions:
+                        if sess.get("status") == "uncertain":
+                            has_protected_session_or_ledger = True
+                            continue
+                        due_dt = _parse_iso_utc(sess.get("payment_due_at"))
+                        if due_dt is not None and due_dt >= now:
+                            has_protected_session_or_ledger = True
+                            continue
+
+                        led_sess = await client.get(
+                            "/rest/v1/payment_ledger",
+                            params={"session_id": f"eq.{sess['id']}", "limit": "1"},
+                        )
+                        has_sess_ledger = bool(
+                            led_sess.is_success and isinstance(led_sess.json(), list) and led_sess.json()
+                        )
+                        if not has_sess_ledger and reconcile_callback is not None:
+                            tx_event = await lookup_transfer_by_reference(request, sess["reference"])
+                            if tx_event is not None:
+                                await reconcile_callback(request, tx_event)
+                                has_protected_session_or_ledger = True
+                                continue
+                        await client.patch(
+                            "/rest/v1/payment_sessions",
+                            params={"id": f"eq.{sess['id']}", "status": "in.(open,uncertain)"},
+                            json={"status": "expired", "updated_at": now_iso},
+                        )
+
+                    led_res = await client.get(
+                        "/rest/v1/payment_ledger",
+                        params={"obligation_id": f"eq.{ob['id']}", "status": "in.(received,matched)", "limit": "1"},
+                    )
+                    if led_res.is_success and isinstance(led_res.json(), list) and led_res.json():
+                        has_protected_session_or_ledger = True
+
+                if has_protected_session_or_ledger:
+                    continue
+
+                deadline_dt: datetime | None = None
+                for ob in active_obs:
+                    ob_due = _parse_iso_utc(ob.get("open_due_at"))
+                    if ob_due is not None and (deadline_dt is None or ob_due > deadline_dt):
+                        deadline_dt = ob_due
+                if deadline_dt is None:
+                    sel_dt = _parse_iso_utc(ce.get("selected_at"))
+                    if sel_dt is not None:
+                        deadline_dt = sel_dt + timedelta(hours=24)
+
+                if deadline_dt is None or now <= deadline_dt:
+                    continue
+
+                for ob in active_obs:
+                    await client.patch(
+                        "/rest/v1/payment_obligations",
+                        params={"id": f"eq.{ob['id']}", "status": "in.(pending,open)"},
+                        json={"status": "expired", "updated_at": now_iso},
+                    )
+                ce_patch = await client.patch(
+                    "/rest/v1/class_engagements",
+                    headers={"Prefer": "return=representation"},
+                    params={"id": f"eq.{ce['id']}", "status": "in.(selected,awaiting_payment)"},
+                    json={"status": "cancelled", "updated_at": now_iso},
+                )
+                ce_rows = ce_patch.json() if ce_patch.is_success and isinstance(ce_patch.json(), list) else []
+                if ce_rows:
+                    updated_ce = ce_rows[0]
+                    cancelled_count += 1
+                    if updated_ce.get("selected_application_id"):
+                        await client.patch(
+                            "/rest/v1/class_applications",
+                            params={"id": f"eq.{updated_ce['selected_application_id']}", "status": "eq.selected"},
+                            json={"status": "closed_unselected", "updated_at": now_iso},
+                        )
+                    await client.patch(
+                        "/rest/v1/tuition_requests",
+                        params={"id": f"eq.{updated_ce['tuition_request_id']}", "status": "eq.available"},
+                        json={
+                            "recruitment_paused_at": now_iso,
+                            "recruitment_pause_reason": "selection_expired",
+                            "updated_at": now_iso,
+                        },
+                    )
+                    await notify_parties_on_expiry(request, client, updated_ce)
+
+        return cancelled_count
+    except Exception as exc:  # noqa: BLE001 - non-blocking reactive sweep on read paths
+        logger.warning("Reactive overdue opening-window sweep skipped: %s", exc)
+        return 0
 
 
 async def run_deadline_sweep(
@@ -118,6 +291,12 @@ async def run_deadline_sweep(
             if ce_rows:
                 ce = ce_rows[0]
                 stats["cancelled_open_windows"] += 1
+                if ce.get("selected_application_id"):
+                    await client.patch(
+                        "/rest/v1/class_applications",
+                        params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
+                        json={"status": "closed_unselected", "updated_at": now_iso},
+                    )
                 await client.patch(
                     "/rest/v1/tuition_requests",
                     params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
@@ -137,7 +316,7 @@ async def run_deadline_sweep(
             params={
                 "status": "eq.selected",
                 "selected_at": f"lt.{sel_cutoff}",
-                "select": "id,tuition_request_id,learner_id,tutor_id,selected_at",
+                "select": "id,tuition_request_id,selected_application_id,learner_id,tutor_id,selected_at",
             },
         )
         stale_selected = sel_res.json() if sel_res.is_success and isinstance(sel_res.json(), list) else []
@@ -147,6 +326,12 @@ async def run_deadline_sweep(
                 params={"id": f"eq.{ce['id']}", "status": "eq.selected"},
                 json={"status": "cancelled", "updated_at": now_iso},
             )
+            if ce.get("selected_application_id"):
+                await client.patch(
+                    "/rest/v1/class_applications",
+                    params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
+                    json={"status": "closed_unselected", "updated_at": now_iso},
+                )
             await client.patch(
                 "/rest/v1/tuition_requests",
                 params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
@@ -168,7 +353,7 @@ async def run_deadline_sweep(
             params={
                 "payment_plan": "eq.postpaid",
                 "status": "in.(trial_pending,awaiting_postpaid_fee)",
-                "select": "id,tuition_request_id,learner_id,tutor_id,status",
+                "select": "id,tuition_request_id,selected_application_id,learner_id,tutor_id,status",
             },
         )
         trial_engagements = trial_res.json() if trial_res.is_success and isinstance(trial_res.json(), list) else []
@@ -235,6 +420,12 @@ async def run_deadline_sweep(
                 params={"id": f"eq.{ce['id']}"},
                 json={"status": "cancelled", "updated_at": now_iso},
             )
+            if ce.get("selected_application_id"):
+                await client.patch(
+                    "/rest/v1/class_applications",
+                    params={"id": f"eq.{ce['selected_application_id']}", "status": "in.(selected,trial_scheduled)"},
+                    json={"status": "closed_unselected", "updated_at": now_iso},
+                )
             await client.patch(
                 "/rest/v1/deposit_refunds",
                 params={"engagement_id": f"eq.{ce['id']}", "status": "eq.pending_review"},
@@ -252,18 +443,26 @@ async def run_deadline_sweep(
             )
             stats["forfeited_continuations"] += 1
 
-        # 5. Schedule report overdue notices (FR-007: NEVER cancel an already-paid engagement!)
+        # 5. Schedule report overdue notices (FR-007: NEVER cancel an already-paid engagement; exclude prepaid_fixed!)
         sr_due_cutoff = (now - timedelta(hours=24)).isoformat()
         paid_res = await client.get(
             "/rest/v1/class_engagements",
             params={
                 "contact_released_at": f"lt.{sr_due_cutoff}",
                 "status": "in.(trial_pending,assigned)",
-                "select": "id,tutor_id",
+                "select": "id,tutor_id,payment_plan,tuition_request_id",
             },
         )
         paid_engs = paid_res.json() if paid_res.is_success and isinstance(paid_res.json(), list) else []
         for ce in paid_engs:
+            if ce.get("payment_plan") == "prepaid" and ce.get("tuition_request_id"):
+                req_res = await client.get(
+                    "/rest/v1/tuition_requests",
+                    params={"id": f"eq.{ce['tuition_request_id']}", "select": "schedule_type", "limit": "1"},
+                )
+                req_rows = req_res.json() if req_res.is_success and isinstance(req_res.json(), list) else []
+                if req_rows and req_rows[0].get("schedule_type") == "fixed":
+                    continue
             has_rep = await client.get(
                 "/rest/v1/schedule_reports",
                 params={"engagement_id": f"eq.{ce['id']}", "status": "eq.submitted", "limit": "1"},
@@ -274,7 +473,7 @@ async def run_deadline_sweep(
                     source_event_type="schedule_report_overdue",
                     source_event_id=ce["id"],
                     recipient_id=ce["tutor_id"],
-                    recipient_email=f"tutor-{ce['tutor_id']}@tutorbridge.local",
+                    recipient_email="",
                     template_key="schedule_report_overdue",
                 )
                 stats["overdue_schedule_notices"] += 1
@@ -295,12 +494,18 @@ async def run_deadline_sweep(
 
 
 async def notify_parties_on_expiry(request: Request | None, client: Any, ce: dict[str, Any]) -> None:
-    for role_key, uid in (("tutor", ce["tutor_id"]), ("learner", ce["learner_id"])):
+    role_templates = (
+        ("tutor", ce["tutor_id"], "selection_expired_cancelled_tutor"),
+        ("learner", ce["learner_id"], "selection_expired_cancelled_learner"),
+    )
+    for role_key, uid, tpl_key in role_templates:
         await enqueue_notification(
             request,
             source_event_type="selection_expired_cancelled",
             source_event_id=ce["id"],
             recipient_id=uid,
-            recipient_email=f"{role_key}-{uid}@tutorbridge.local",
-            template_key="selection_expired_cancelled",
+            recipient_email="",
+            template_key=tpl_key,
+            body_context={"recipient_role": role_key},
+            db_client=client,
         )

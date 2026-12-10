@@ -7,10 +7,10 @@ The canonical shared interaction and visual reference is [the shared UI/UX proto
 
 ## 1. Shared Font and Typography
 
-- Use **Bridge Sans**, the embedded font family in the shared HTML reference, throughout the application. The embedded font is DejaVu Sans under the project alias Bridge Sans. Package the font locally with its license; do not depend on a font being installed on the user's computer or a third-party font request succeeding.
-- Load the family once in the root layout. Define one family token, `--font-ui`, and map Tailwind `font-sans` to it. Use the fallback stack `"Bridge Sans", "Segoe UI", Arial, sans-serif`. Headings, body text, navigation, buttons, inputs, selects, textareas, tables, dialogs and toasts inherit this family.
-- Do not mix page-specific Inter, Roboto or serif headings with the shared family. Intentional brand artwork and provider logos are assets, not exceptions for page text.
-- Use the two actual bundled weights **400** (regular) and **700** (bold). DejaVu Sans has no separate Semibold asset here; labels and actions use the real Bold face instead of synthesizing 600. Do not introduce arbitrary weights such as 775. Assets and their license are packaged in `shared-ui/fonts/`.
+- Use **Inter** (`latin` and `vietnamese` subsets, loaded via `next/font/google` in the root layout so Next.js self-hosts the font files at build time with zero third-party runtime font latency) throughout the web application. Historical standalone single-file HTML prototypes may retain their embedded **Bridge Sans** (`DejaVu Sans`) subset for offline portability.
+- Load the family once in the root layout. Define one family token, `--font-ui`, and map Tailwind `font-sans` to it. Use the stack `var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. Headings, body text, navigation, buttons, inputs, selects, textareas, tables, dialogs and toasts inherit this family.
+- Do not mix page-specific Roboto, serif headings, or unrelated decorative fonts with the shared family. Intentional brand artwork and provider logos are assets, not exceptions for page text.
+- Use genuine bundled weights **400** (regular), **500** (medium), **600** (semibold), **700** (bold), and **800** (extrabold) without flattening `font-medium` or `font-semibold` to 700. Do not introduce arbitrary non-standard weights.
 
 | Text role | Size | Weight | Line height |
 |---|---|---|---|
@@ -56,12 +56,18 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 
 | Account state | Identity controls and behavior |
 |---|---|
-| Session loading | Preserve the identity area's space with a loading placeholder. Do not briefly show sign-in, Admin actions or a different role before resolving the session. |
-| Guest | Show the far-right **Đăng nhập** action; hide account and role controls. |
-| Signed-in Learner or unverified applicant | Show **Người học** as the active mode and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
-| Verified Tutor | Show the mode switch and account menu; identify the active mode explicitly. Switching mode preserves the same account. |
-| Admin | Show the account menu without a mode/area toggle; its **Quản trị** link opens the Admin area. Verify Admin permission independently of the visible controls. |
-| Expired session | Withhold private records and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
+| Session loading | Preserve the identity area's space with a loading placeholder. Do not briefly show sign-in, Admin actions, notification bells, or a different role before resolving the session. |
+| Guest | Show the far-right **Đăng nhập** action; hide account, notification bell, and role controls. |
+| Signed-in Learner or unverified applicant | Show **Người học** as the active mode, the **In-App Notification Bell**, and the account menu. Attempting to enter Tutor Mode explains the verification requirement and links to application/status; it does not switch the mode. |
+| Verified Tutor | Show the mode switch, the **In-App Notification Bell**, and the account menu; identify the active mode explicitly. Switching mode preserves the same account. |
+| Admin | Show the **In-App Notification Bell** and account menu without a mode/area toggle; its **Quản trị** link opens the Admin area. Verify Admin permission independently of the visible controls. |
+| Expired session | Withhold private records, notifications, and actions. Explain the expiry and offer sign-in using section 9; do not leave stale account controls appearing usable. |
+
+**Shared In-App Notification Bell (`NotificationBell`)**
+
+- **Placement & Visibility:** Hidden for `Guest` and `Expired session`, and covered by the session-loading placeholder until auth resolves. For all authenticated states, render the bell control inside `[data-identity]` immediately before the **Tài khoản** trigger on desktop, and render it directly on the compact/mobile header bar beside the **Menu** trigger (with its mobile disclosure panel rendered as a direct child of `<header>` below `.header-row` so compact-row clipping never cuts off notifications).
+- **Touch Target, Badge & Keyboard Contract:** Minimum `44 × 44 px` trigger button with a `3 px` `--focus-ring`, accessible label (`Thông báo (N chưa đọc)` when unread items exist), and unread badge (`1`–`9`, `9+`). Opening the bell disclosure closes any open **Tài khoản** or **Menu** disclosure (and vice versa). Pressing `Escape` closes the disclosure and restores focus to the active bell trigger.
+- **Content, Role Separation & Cross-Mode Navigation:** Display a Vietnamese title, concise summary (never exposing raw backend enum codes, template keys, or Tutor brokerage fees/deposits to Learner accounts), role context badge (**Người học**, **Gia sư**, **Quản trị**, or **Tài khoản**), timestamp, unread indicator, and **Đánh dấu tất cả đã đọc**. When a verified dual-role user selects a notification targeting their other permitted mode, switch mode automatically before navigating to the target route. Provide all four boundary states (loading, empty, recoverable error with **Thử lại**, and bounded scrollable list) and clear all notification state immediately upon sign-out or account change.
 
 | Area | Main navigation |
 |---|---|
@@ -71,9 +77,10 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 | Admin | **Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions. |
 
 - Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học** (note: **Hồ sơ gia sư** omits a duplicate schedule link and relies directly on the **Lịch dạy** header tab).
+- When switching modes via **Người học / Gia sư** on a role-exclusive workspace route, redirect automatically to an authorized landing route for the newly selected mode (`/` when switching to **Người học** from Tutor-only routes such as `/transactions*`, `/applications*`, `/tutors/schedule`, or `/tutor/ai-cv`; `/classes` when switching to **Gia sư** from Learner-only `/requests*` routes) instead of trapping the user on a mode-mismatch guard screen.
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.
 - The shared navigation configuration owns labels, destinations, visibility and active-state matching. Features must reuse it rather than copy a header or invent another path for the same screen.
-- Mark the active link visually and with `aria-current="page"` by its actual destination, not a shared page renderer or a loosely matched URL. Account settings and verification status are separate destinations from public Tutor profiles and Learner requests; leave unrelated main navigation unselected. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later.
+- Mark the active link visually and with `aria-current="page"` by its actual destination, not a shared page renderer or a loosely matched URL. Account settings and verification status are separate destinations from public Tutor profiles and Learner requests; leave unrelated main navigation unselected. Use links for navigation and buttons for actions. Provide direct routes for notification destinations and pages needed later. On cross-role shared detail views (such as support ticket details), route the top back link dynamically to the active user's owning workspace (**Bảo hiểm & tranh chấp** for Admin, **Chi tiết giao dịch** / **Giao dịch** for Verified Tutor in Tutor Mode, and **Lịch học** for Learner Mode) instead of hardcoding a Learner-only route.
 - On sign-out or a change of account, clear private in-memory form drafts, selected files, submission/decision states and account details; revoke temporary file-preview URLs and close private previews. Ignore late responses from the previous session. Preserving a draft across accounts is not a shared default; durable drafts follow the owning feature and authenticated account.
 - Preserve filters, sorting and list scroll position when returning from details. Display applied filters and provide individual removal and clear-all controls.
 
@@ -102,10 +109,10 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 | Page type | Illustrative inner content; composition remains with the feature owner |
 |---|---|
 | Discovery | Page title or introduction, one primary discovery action, then supporting content. |
-| List/search | Title and optional create action, filters, applied filters, then results. Use cards for individual actions and tables for comparisons. |
+| List/search | Title and optional create action, filters, applied filters, then results. Use cards for individual actions and tables for comparisons. On Tutor **Giao dịch**, display the **Giao dịch** title and **Làm mới** action directly above category tabs, search/filter controls, and list items without a top descriptive paragraph or four-card summary metric/skeleton grid. |
 | Details | Title and status, key information, available actions, then secondary details/history. |
 | Form | Title, labeled fields in logical groups, then form actions. Long tasks use a dedicated multi-step page. |
-| Admin queue | Shared area navigation, filters and records with plain-text status; open a detail view for decisions and provide a way back. |
+| Admin queue | Shared area navigation keeps **Giao dịch** (screen title **Quản trị giao dịch**) and **Tranh chấp và hoàn phí** (screen title **Bảo hiểm & tranh chấp**). Each screen shows only its matching page title alongside **Làm mới dữ liệu**—omitting an umbrella eyebrow line, shared multi-purpose description, and duplicate two-tab bar below the header without leaving empty spacing—followed directly by that screen's sub-tabs (such as **Danh sách dòng tiền & nghĩa vụ** and **Tài khoản nhận hoàn của gia sư** on **Giao dịch**), filters, and records with plain-text status. |
 
 
 **Visual reference**
@@ -156,9 +163,10 @@ The following paths are the canonical implementation targets. Existing matching 
 | Auth layout and account-creation toggle | `src/frontend/src/components/auth/` | Shared Auth shell; the sign-in/sign-up selector belongs in Auth page content, not the global header. |
 
 - Buttons use `primary`, `secondary`, `ghost` or `destructive` variants. Use one primary action per action group. Use 44 px standard height, 48 px large height and 36 px compact height only for desktop dense views; mobile hit areas remain at least 44 × 44 px. Pill buttons use the pill radius, and text inputs use the control radius.
-- Define default, hover, focus-visible, disabled and loading states in the component. A loading action retains its width and height, communicates progress and prevents duplicate activation. Reserve space for both the resting and loading labels in the same grid cell (hide the inactive label visually and from assistive technology), or use an appropriate responsive minimum size; replacing text alone must not move adjacent controls. Do not change its appearance by copying utility-class strings into a page.
+- Define default, hover, focus-visible, disabled and loading states in the component. Use `cursor: pointer` on enabled interactive buttons, `cursor: not-allowed` on disabled controls, `cursor: wait` while a submission is in flight, and always apply a visible high-contrast outline color (`>= 3:1`, e.g., `--accent`) rather than an alpha shadow token inside CSS `outline`. A loading action retains its width and height, communicates progress and prevents duplicate activation. Reserve space for both the resting and loading labels in the same grid cell (hide the inactive label visually and from assistive technology), or use an appropriate responsive minimum size; replacing text alone must not move adjacent controls. Do not change its appearance by copying utility-class strings into a page.
+- Admin manual-disbursement and beneficiary inspection views should pair unmasked bank account numbers with a one-click **Sao chép số TK** action (`44 × 44 px` mobile target and inline confirmation feedback) to prevent transcription errors. Applied filter removal chips on queues and search views must render standardized Vietnamese status labels rather than raw backend enum codes and maintain at least `44 × 44 px` hit areas on mobile (`36 px` compact minimum only at `sm:`/`>= 640 px` desktop breakpoints).
 - Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
-- Status badges use **14 px**, including on mobile; 12 px is reserved for nonessential metadata.
+- Status badges, validation alerts, rejection/suspension reasons, and form labels use **at least 14 px**, including on mobile; 12 px is reserved strictly for nonessential secondary captions. Form text inputs, selects, and textareas use **16 px** on mobile viewports (`< 768 px`) to prevent automatic browser zoom.
 - Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
 - Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
 
@@ -212,7 +220,7 @@ The following paths are the canonical implementation targets. Existing matching 
 - Use one active modal. Close an open navigation menu before opening it. A dialog transition replaces the active dialog rather than accumulating uncoordinated backdrops.
 - Lock background scrolling while a modal is open and restore it on close. Keep 16 px viewport clearance; use a maximum dialog width of 560 px, or the approved wide variant of 720 px. Limit height to the viewport minus that clearance and scroll the dialog content, keeping its title and actions reachable.
 - Give dialogs an accessible title, dialog semantics and modal state. Move focus inside, trap Tab navigation, support a labeled close control and Escape, and restore focus to the trigger or next logical element. Ask before discarding unsaved changes.
-- Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**.
+- Destructive confirmations identify the affected record and consequences. For a trial cancellation, show the date/time, offer **Giữ lịch** and **Hủy lịch học thử**, and initially focus **Giữ lịch**. For removing a registered Tutor payout bank account on `/account/settings`, open a confirmation `<Dialog>` naming the bank and last four account digits (`****1234`), warning that removing it disables new Postpaid selection until another account is verified, and initially focusing the safe **Giữ lại** action.
 - Toasts use the shared host, must not block dialog controls, and are announced to assistive technology. Modal/overlay styling is never reimplemented per feature.
 
 

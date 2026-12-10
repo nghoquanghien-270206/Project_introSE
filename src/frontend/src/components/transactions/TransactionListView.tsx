@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
@@ -21,6 +21,20 @@ interface TransactionListItem {
   fee_due_vnd: number;
   status: string;
   selected_at: string;
+  obligations?: Array<{ kind: string; status: string; open_due_at?: string | null }>;
+}
+
+function isInitialSelectionExpired(item: TransactionListItem): boolean {
+  if (item.status === "selected") {
+    const selMs = new Date(item.selected_at).getTime();
+    return !Number.isNaN(selMs) && Date.now() > selMs + 24 * 3600 * 1000;
+  }
+  if (item.status === "awaiting_payment" && Array.isArray(item.obligations)) {
+    return item.obligations.some(
+      (ob) => (ob.kind === "prepaid_fee" || ob.kind === "postpaid_deposit") && ob.status === "expired",
+    );
+  }
+  return false;
 }
 
 interface TransactionListResponse {
@@ -54,7 +68,13 @@ export function TransactionListView() {
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<TransactionListResponse | null>(null);
 
+  const abortRef = useRef<AbortController | null>(null);
+
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setState("loading");
     setErrorMessage("");
     try {
@@ -65,10 +85,16 @@ export function TransactionListView() {
       });
       if (statusFilter) params.set("status", statusFilter);
       if (appliedSearch) params.set("search", appliedSearch);
-      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`);
+      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       setData(res);
       setState("ready");
     } catch (err) {
+      if (controller.signal.aborted || (err instanceof ApiClientError && err.code === "aborted")) {
+        return;
+      }
       if (err instanceof ApiClientError && err.kind === "forbidden") {
         setState("forbidden");
         setErrorMessage(err.message);
@@ -81,6 +107,9 @@ export function TransactionListView() {
 
   useEffect(() => {
     void load();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   if (state === "forbidden") {
@@ -103,44 +132,11 @@ export function TransactionListView() {
   return (
     <div className="py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
-          <p className="text-[15px] text-[var(--muted)] mt-1">
-            Theo dõi phí nhận lớp, khoản cọc trả sau, đối soát thanh toán và yêu cầu hoàn phí.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
         <Button variant="secondary" onClick={() => void load()} disabled={state === "loading"}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Làm mới
         </Button>
-      </div>
-
-      {/* Summary Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {state === "loading" && !data ? (
-          Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-[104px] rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
-          ))
-        ) : (
-          <>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Tổng phí đã đối soát</p>
-              <p className="text-xl font-bold text-[var(--ink)] mt-1">{formatVnd(data?.summary.total_paid_vnd)}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Giao dịch đang chờ</p>
-              <p className="text-xl font-bold text-[var(--warning)] mt-1">{data?.summary.pending_count ?? 0}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Tiền cọc đang giữ</p>
-              <p className="text-xl font-bold text-[var(--ink)] mt-1">{formatVnd(data?.summary.held_deposit_vnd)}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Chờ hoàn cọc / hoàn phí</p>
-              <p className="text-xl font-bold text-[var(--accent)] mt-1">{formatVnd(data?.summary.pending_refund_vnd)}</p>
-            </Card>
-          </>
-        )}
       </div>
 
       {/* Filter Bar */}
@@ -251,7 +247,7 @@ export function TransactionListView() {
           <p className="text-[15px] text-[var(--muted)]">
             {hasFilters
               ? "Bộ lọc hiện tại vẫn được giữ nguyên. Bạn có thể điều chỉnh từ khóa hoặc xóa bộ lọc."
-              : "Khi người học chọn bạn ở một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
+              : "Khi quản trị viên chọn bạn cho một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
           </p>
           {hasFilters ? (
             <Button
@@ -273,7 +269,11 @@ export function TransactionListView() {
       {state === "ready" && data && data.items.length > 0 ? (
         <div className="space-y-3">
           {data.items.map((item) => {
-            const st = getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
+            const expired = isInitialSelectionExpired(item);
+            const isBlockedCancelled = item.status === "cancelled" || expired;
+            const st = expired
+              ? { label: "Đã quá hạn 24 giờ · Đã hủy", variant: "error" as const }
+              : getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
             return (
               <Card key={item.engagement_id} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
@@ -290,12 +290,12 @@ export function TransactionListView() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
-                  {item.status === "selected" ? (
+                  {!isBlockedCancelled && item.status === "selected" ? (
                     <Link className="shared-button" href={`/transactions/${item.engagement_id}/plans`}>
                       Chọn phương án phí
                     </Link>
                   ) : null}
-                  {item.status === "awaiting_payment" || item.status === "awaiting_postpaid_fee" ? (
+                  {!isBlockedCancelled && (item.status === "awaiting_payment" || item.status === "awaiting_postpaid_fee") ? (
                     <Link className="shared-button" href={`/transactions/${item.engagement_id}/pay`}>
                       Mở QR thanh toán
                     </Link>

@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task ID:** `C1` (PA4 Part C - Container & Component Architecture)  
 > **Baseline Date:** 01/12/2026 *(audited directly against `main` at commit `77d486e`, incorporating PR #81 Tutor + AI CV `X4` and PR #64 AI CV specs)*  
 > **Completion Status:** **~95% Complete (All Runtime Containers Present on `main`)**  

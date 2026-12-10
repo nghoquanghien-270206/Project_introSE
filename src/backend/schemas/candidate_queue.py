@@ -73,6 +73,7 @@ class CandidateQueueResponse(BaseModel):
     selected_application_id: UUID | None = None
     engagement_id: UUID | None = None
     engagement_status: str | None = None
+    reopenable_engagement_id: UUID | None = None
     released_contact: ReleasedEngagementContact | None = None
     items: list[CandidateQueueApplicant]
 

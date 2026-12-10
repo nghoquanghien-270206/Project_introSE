@@ -40,7 +40,7 @@ function formatPaymentPlanLabel(plan: string | null | undefined, rate: number | 
 
 function formatScheduleModeLabel(mode: string): string {
   if (mode === "fixed") return "Lịch cố định";
-  if (mode === "arrange_later") return "Thỏa thuận sau";
+  if (mode === "flexible" || mode === "arrange_later") return "Lịch linh hoạt";
   return "Chưa rõ hình thức xếp lịch";
 }
 
@@ -51,7 +51,7 @@ function formatLessonTypeLabel(lessonType: ScheduleLessonEntry["lesson_type"]): 
 }
 
 export function TutorScheduleCalendar() {
-  const { user, isTutor, mode } = useAuth();
+  const { user, isTutor, mode, switchMode } = useAuth();
   const accountId = user?.id || "";
   const [weekStart, setWeekStart] = useState<string | undefined>(undefined);
   const [monitoringFilter, setMonitoringFilter] = useState<MonitoringFilter>("monitoring");
@@ -150,7 +150,7 @@ export function TutorScheduleCalendar() {
         </p>
         {reasonText && (
           <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-1">
-            <p className="text-[12px] font-bold text-[var(--error)]">Lý do tạm ngưng</p>
+            <p className="text-sm font-bold text-[var(--error)]">Lý do tạm ngưng</p>
             <p className="text-[14px] text-[var(--ink)]">{reasonText}</p>
           </div>
         )}
@@ -176,10 +176,19 @@ export function TutorScheduleCalendar() {
             : "Vui lòng chuyển sang chế độ Gia sư trên thanh điều hướng để xem lịch dạy."}
         </p>
         <div className="flex flex-wrap gap-3">
+          {isTutor ? (
+            <button
+              type="button"
+              onClick={() => void switchMode("tutor")}
+              className="shared-button tutor-btn-press"
+            >
+              Chuyển sang chế độ Gia sư
+            </button>
+          ) : null}
           <Link href="/verification-status" className="shared-button secondary">
             Xem trạng thái xác minh
           </Link>
-          <Link href="/" className="shared-button">
+          <Link href="/" className={isTutor ? "shared-button secondary" : "shared-button"}>
             Về trang chủ
           </Link>
         </div>
@@ -213,7 +222,7 @@ export function TutorScheduleCalendar() {
             <button
               type="button"
               onClick={() => setViewMode("week")}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
                 viewMode === "week" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
               }`}
             >
@@ -223,7 +232,7 @@ export function TutorScheduleCalendar() {
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
                 viewMode === "list" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
               }`}
             >

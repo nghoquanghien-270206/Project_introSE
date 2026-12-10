@@ -32,15 +32,14 @@ class ScheduleReportCreate(BaseModel):
     first_trial_start_at: datetime | None = None
     first_trial_end_at: datetime | None = None
 
-    @field_validator("weekly_weekdays")
-    @classmethod
-    def check_unique_weekdays(cls, value: list[WeekdayCode] | None) -> list[WeekdayCode] | None:
-        if value is not None and len(set(value)) != len(value):
-            raise ValueError("Các thứ trong tuần không được trùng nhau.")
-        return value
-
     @model_validator(mode="after")
-    def check_trial_range(self) -> "ScheduleReportCreate":
+    def check_trial_and_weekday_rules(self) -> "ScheduleReportCreate":
+        if (
+            self.weekly_weekdays is not None
+            and not self.weekly_slots
+            and len(set(self.weekly_weekdays)) != len(self.weekly_weekdays)
+        ):
+            raise ValueError("Các thứ trong tuần không được trùng nhau khi chưa khai báo khung giờ chi tiết.")
         if (self.first_trial_start_at is None) != (self.first_trial_end_at is None):
             raise ValueError("Cần nhập đầy đủ giờ bắt đầu và kết thúc buổi học đầu tiên.")
         if self.first_trial_start_at and self.first_trial_end_at:
@@ -165,6 +164,7 @@ class ArbitrationDecisionRequest(BaseModel):
     approved_refund_vnd: int | None = Field(default=None, ge=0)
     learner_reopen_consent: bool = False
     learner_reinstatement_consent: bool = False
+    ledger_id: UUID | None = None
 
     @field_validator("participant_reason")
     @classmethod
@@ -193,6 +193,7 @@ class PaymentExceptionResolveRequest(BaseModel):
     internal_note: str | None = Field(default=None, max_length=2000)
     approved_refund_vnd: int = Field(default=0, ge=0)
     learner_consent: bool = False
+    learner_reopen_consent: bool = False
 
 
 class ManualPayoutCompleteRequest(BaseModel):
@@ -214,3 +215,47 @@ class ManualPayoutCompleteRequest(BaseModel):
         if value.lower().startswith(("http://", "https://")):
             raise ValueError("Đường dẫn chứng từ phải là khóa lưu trữ nội bộ.")
         return value
+
+
+class PayoutAccountUpsertRequest(BaseModel):
+    bank_code: str = Field(min_length=1, max_length=32)
+    bank_name: str = Field(min_length=1, max_length=120)
+    account_number: str = Field(min_length=6, max_length=34)
+    account_holder_name: str = Field(min_length=1, max_length=160)
+
+    @field_validator("bank_code", "bank_name", "account_holder_name")
+    @classmethod
+    def check_non_empty_text(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Vui lòng điền đầy đủ thông tin tài khoản ngân hàng.")
+        return trimmed
+
+    @field_validator("account_number")
+    @classmethod
+    def check_account_number(cls, value: str) -> str:
+        cleaned = "".join(value.split())
+        if len(cleaned) < 6 or len(cleaned) > 34:
+            raise ValueError("Số tài khoản ngân hàng phải có từ 6 đến 34 ký tự.")
+        return cleaned
+
+
+class PayoutAccountReviewRequest(BaseModel):
+    status: Literal["verified", "rejected"]
+    rejection_reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def check_rejection_reason(self) -> "PayoutAccountReviewRequest":
+        cleaned = (self.rejection_reason or "").strip()
+        if self.status == "rejected":
+            if len(cleaned) < 5:
+                raise ValueError("Vui lòng nhập lý do từ chối tối thiểu 5 ký tự.")
+            self.rejection_reason = cleaned
+        else:
+            self.rejection_reason = None
+        return self
+
+
+class SandboxSimulateRequest(BaseModel):
+    operation_id: UUID
+    scenario: Literal["timely", "late", "underpaid", "duplicate"] = "timely"

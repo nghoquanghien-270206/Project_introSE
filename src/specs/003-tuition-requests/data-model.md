@@ -82,7 +82,7 @@ profiles.id (account_id)
 - **State Transitions**:
   - Tutor applies -> Trigger `guard_tuition_application` + RLS `applications_insert` validate verified Tutor Mode, open `'available'` request (`not needs_spec_review`), and non-self ownership.
   - Tutor withdraws -> `withdraw_tuition_application(p_application)` transitions `'pending'` -> `'withdrawn'` and logs `'application_withdrawn'`.
-  - Learner selects candidate -> `select_tuition_candidate(p_application)` atomically sets application `'selected'`, keeps reserve applicants `'pending'`, emits `'candidate_selected'` event with `tuition_monthly_estimate(r.id)` (returns `void`; does NOT create `class_engagements` yet — `class_engagements` & `contact_released_at` are managed downstream in Insurance / `UC-18`).
+  - Administrator selects candidate -> `select_tuition_candidate(p_application)` (restricted to `is_current_user_admin()`, blocking paused requests and unverified/suspended tutors) atomically sets application `'selected'`, keeps reserve applicants `'pending'`, emits `'candidate_selected'` event with `tuition_monthly_estimate(r.id)`, and provisions the `public.class_engagements` snapshot (`UC-16 -> UC-18`).
   - Learner closes request -> `close_tuition_request(p_request, p_reason)`.
 
 ## 3. Transient Wizard Leave State (Not Persisted)
@@ -99,6 +99,6 @@ The leave-guard and homepage/handoff slices introduced no backend entity, draft 
 
 ## 4. Public Preview & Engagement Handoff
 
-Homepage previews reuse `PublicTutorSummary` and `PublicClassSummary` only, bounded to three per list; no new DTO or local marketplace records.
+Homepage previews reuse `PublicTutorSummary` and `PublicClassSummary` only, bounded by `PREVIEW_LIMIT = 6` per list; no new DTO or local marketplace records.
 
 Offer one read-only “Xem kết nối lớp học” link to `/transactions/{engagementId}` only when the application is `selected`, `trial_scheduled` or `assigned`, has a nonblank server-returned engagement ID, and its server-returned engagement status is one of `selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`, `assigned`, `disputed`. Missing ID/status, `cancelled`, unknown status, or `pending`/`withdrawn`/`closed_unselected` applications receive no link. Application status or ID alone never establishes payment/report eligibility. Opening the link performs no financial, schedule, contact-release or engagement-creation mutation. The destination uses TutorAccessGuard and backend ownership/RLS and decides all available plan/payment/report actions.

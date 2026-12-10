@@ -19,9 +19,9 @@ function AdminContent() {
   }
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-76px)] max-w-[1200px] px-4 py-8 sm:px-6">
+    <div className="min-h-[calc(100vh-76px)] py-8">
       <AdminVerificationPortal />
-    </main>
+    </div>
   );
 }
 

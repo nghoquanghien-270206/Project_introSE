@@ -632,21 +632,41 @@ async def _fetch_display_name_map(
             ids.append(val)
     if not ids:
         return {}
-    try:
-        res = await client.get(
-            "/rest/v1/public_tutor_identities",
-            headers=auth_headers(context),
-            params={"id": f"in.({','.join(ids)})", "select": "id,display_name"},
-        )
-    except httpx.RequestError:
-        return {}
-    if not res.is_success or not isinstance(res.json(), list):
-        return {}
-    return {
-        str(row["id"]): str(row.get("display_name") or "")
-        for row in res.json()
-        if row.get("id")
-    }
+
+    result: dict[str, str] = {}
+    if context.user.is_admin:
+        try:
+            prof_res = await client.get(
+                "/rest/v1/profiles",
+                headers=auth_headers(context),
+                params={"id": f"in.({','.join(ids)})", "select": "id,display_name"},
+            )
+            if prof_res.is_success and isinstance(prof_res.json(), list):
+                for row in prof_res.json():
+                    if isinstance(row, dict) and row.get("id") and row.get("display_name"):
+                        result[str(row["id"])] = str(row["display_name"])
+        except httpx.RequestError:
+            pass
+
+    missing_ids = [uid for uid in ids if uid not in result]
+    if missing_ids:
+        try:
+            res = await client.get(
+                "/rest/v1/public_tutor_identities",
+                headers=auth_headers(context),
+                params={"id": f"in.({','.join(missing_ids)})", "select": "id,display_name"},
+            )
+            if res.is_success and isinstance(res.json(), list):
+                for row in res.json():
+                    if isinstance(row, dict) and row.get("id") and row.get("display_name"):
+                        result[str(row["id"])] = str(row["display_name"])
+        except httpx.RequestError:
+            pass
+
+    if str(context.user.id) in ids and str(context.user.id) not in result and context.user.display_name:
+        result[str(context.user.id)] = context.user.display_name
+
+    return result
 
 
 def _format_utc7_timestamp(raw_dt: datetime | str | None) -> str:
@@ -693,15 +713,13 @@ async def _dispatch_tutor_decision_email(
             return False
 
         confirmed_email = await resolve_confirmed_account_email(request, resolved_account_id)
-        if not confirmed_email:
-            return False
 
         enqueued = await enqueue_notification(
             request,
             source_event_type=source_event_type,
             source_event_id=source_event_id,
             recipient_id=resolved_account_id,
-            recipient_email=confirmed_email,
+            recipient_email=confirmed_email or "",
             template_key=template_key,
             body_context=body_context,
         )
@@ -970,26 +988,20 @@ async def get_admin_revision_detail(
             raise api_error(404, "REVISION_NOT_FOUND", "Không tìm thấy yêu cầu cập nhật.")
         rev_row = rev_rows[0]
 
-        prof_res, name_res, creds = await asyncio.gather(
+        prof_res, name_map, creds = await asyncio.gather(
             client.get(
                 "/rest/v1/tutor_profiles",
                 headers=auth_headers(context),
                 params={"id": f"eq.{rev_row['tutor_profile_id']}", "limit": "1"},
             ),
-            client.get(
-                "/rest/v1/public_tutor_identities",
-                headers=auth_headers(context),
-                params={"id": f"eq.{rev_row['account_id']}", "select": "display_name", "limit": "1"},
-            ),
+            _fetch_display_name_map(client, context, [rev_row.get("account_id")]),
             _fetch_credentials_for_parent(client, context, revision_id=revision_id, active_only=True),
         )
         if not prof_res.is_success or not prof_res.json():
             raise api_error(404, "PROFILE_NOT_FOUND", "Không tìm thấy hồ sơ gia sư gốc.")
         prof = TutorProfileRecord.model_validate(prof_res.json()[0])
 
-        acc_display_name = ""
-        if name_res.is_success and name_res.json():
-            acc_display_name = str(name_res.json()[0].get("display_name") or "")
+        acc_display_name = name_map.get(str(rev_row.get("account_id") or ""), "")
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải chi tiết bản cập nhật.") from exc
 

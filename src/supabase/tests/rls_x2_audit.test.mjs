@@ -1,9 +1,9 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays all 11 committed migrations on a real PostgreSQL engine (PGlite) and executes real
+ * Replays all 19 committed migrations on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
- * and `SET LOCAL ROLE service_role` across all 24 public tables, 3 security-barrier views,
+ * and `SET LOCAL ROLE service_role` across all 27 public tables, 3 security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
  *
  * Run:
@@ -39,6 +39,10 @@ const MIGRATION_FILES = [
   "20261204120000_count_only_succeeded_cv_generations.sql",
   "20261205120000_transfer_candidate_selection_to_admin.sql",
   "20261205180000_tutor_suspension_management.sql",
+  "20261206120000_pa5_integration_stabilization.sql",
+  "20261207120000_create_user_notifications.sql",
+  "20261207180000_sync_exception_and_pause_states.sql",
+  "20261208180000_sync_payment_ticket_and_intrial_close.sql",
 ];
 
 const ACTORS = {
@@ -176,7 +180,7 @@ async function bootstrapDatabase(migrationFiles = MIGRATION_FILES) {
   return db;
 }
 
-test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buckets, and RPCs", async (t) => {
+test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buckets, and RPCs", async (t) => {
   const db = await bootstrapDatabase();
   t.after(() => db.close());
 
@@ -933,19 +937,33 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
   });
 
   await t.test("5. Insurance RLS: Tutor-only brokerage/refunds, Dual-Role reports, Active-ticket evidence, Cancelled PII cutoff & Admin JWT", async () => {
-    // Seed engagement, obligations, session, matched deposit ledger, deposit_refund, and insurance claim via service_role
+    // Seed engagement (atomically created by select_tuition_candidate in Test 4 under Migration #17),
+    // obligations, session, matched deposit ledger, deposit_refund, and insurance claim via service_role
     await asRole(db, "service_role", null, async () => {
+      const existingEng = await db.query(
+        "select id, status from public.class_engagements where selected_application_id = $1",
+        [state.classAppId],
+      );
+      assert.equal(existingEng.rows.length, 1);
+      assert.equal(existingEng.rows[0].status, "selected");
+
       const eng = await db.query(
-        `insert into public.class_engagements (
-          tuition_request_id, selected_application_id, learner_id, tutor_id, selected_at,
-          payment_plan, commission_rate, tuition_amount_vnd, tuition_unit,
-          sessions_per_week, session_duration_minutes, monthly_tuition_vnd, fee_due_vnd,
-          status, contact_released_at, official_start_date
-        ) values (
-          $1, $2, $3, $4, now(), 'postpaid', 0.3500, 200000, 'hour',
-          2, 90, 2400000, 840000, 'assigned', now(), '2026-12-01'
-        ) returning id`,
-        [state.requestId, state.classAppId, ACTORS.learner, ACTORS.tutor],
+        `update public.class_engagements
+         set
+           payment_plan = 'postpaid',
+           commission_rate = 0.3500,
+           tuition_amount_vnd = 200000,
+           tuition_unit = 'hour',
+           sessions_per_week = 2,
+           session_duration_minutes = 90,
+           monthly_tuition_vnd = 2400000,
+           fee_due_vnd = 840000,
+           status = 'assigned',
+           contact_released_at = now(),
+           official_start_date = '2026-12-01'
+         where selected_application_id = $1
+         returning id`,
+        [state.classAppId],
       );
       state.engagementId = eng.rows[0].id;
 
@@ -2002,6 +2020,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
         ),
       );
       assert.equal(dismissReplay.rows[0].res.status, "dismissed");
+      assert.equal(dismissReplay.rows[0].res.deduplicated, true);
 
       // Re-referring the dismissed ticket is rejected with REFERRAL_ALREADY_DECIDED
       await expectDenied(
@@ -2197,5 +2216,327 @@ test("X2 Full 6-Role RLS & Access Control Audit across 24 tables, 3 views, 3 buc
     } finally {
       await m16Db.close();
     }
+  });
+
+  await t.test("10. Migration #17: 27-table RLS invariant, ticket_supplements 6-role matrix, column-level Admin-note protection & suspended-tutor payout continuity", async () => {
+    // 10a. All 28 public tables MUST exist and have relrowsecurity = true
+    const tblCheck = await db.query(`
+      select c.relname, c.relrowsecurity
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'
+      order by c.relname
+    `);
+    assert.equal(tblCheck.rows.length, 28, `Expected 28 public tables, found ${tblCheck.rows.length}`);
+    for (const row of tblCheck.rows) {
+      assert.equal(row.relrowsecurity, true, `RLS must be enabled on public.${row.relname}`);
+    }
+    assert.ok(tblCheck.rows.some((r) => r.relname === "ticket_supplements"));
+
+    // 10b. Column-level SELECT protection (U1) on arbitration_decisions & deposit_refunds + Admin SECURITY DEFINER readers
+    await asRole(db, "service_role", null, async () => {
+      await db.query(
+        "update public.arbitration_decisions set internal_note = 'Ghi chú nội bộ X2', admin_contact_record = 'Đã gọi xác minh 2 bên' where id = $1",
+        [state.decisionId],
+      );
+      await db.query(
+        "update public.deposit_refunds set review_reason = 'Hoàn cọc hợp lệ', internal_note = 'Nội bộ kế toán cọc' where id = $1",
+        [state.depositRefundId],
+      );
+    });
+
+    for (const actorId of [ACTORS.learner, ACTORS.tutor, ACTORS.admin]) {
+      await expectDenied(
+        db,
+        "authenticated",
+        actorId,
+        "select internal_note from public.arbitration_decisions where id = $1",
+        [state.decisionId],
+        /permission denied/i,
+      );
+      await expectDenied(
+        db,
+        "authenticated",
+        actorId,
+        "select admin_contact_record from public.arbitration_decisions where id = $1",
+        [state.decisionId],
+        /permission denied/i,
+      );
+      await expectDenied(
+        db,
+        "authenticated",
+        actorId,
+        "select internal_note from public.deposit_refunds where id = $1",
+        [state.depositRefundId],
+        /permission denied/i,
+      );
+    }
+
+    // Non-admins DENIED calling Admin note reader RPCs; Admin ALLOWED
+    for (const nonAdminId of [ACTORS.learner, ACTORS.tutor, ACTORS.otherLearner]) {
+      await expectDenied(
+        db,
+        "authenticated",
+        nonAdminId,
+        "select public.get_admin_arbitration_notes($1)",
+        [state.ticketId],
+        /Admin privileges required/i,
+      );
+      await expectDenied(
+        db,
+        "authenticated",
+        nonAdminId,
+        "select public.get_admin_deposit_refund_notes($1)",
+        [state.depositRefundId],
+        /Admin privileges required/i,
+      );
+    }
+
+    const adminArbNotes = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.get_admin_arbitration_notes($1) as notes", [state.ticketId]),
+    );
+    assert.equal(adminArbNotes.rows[0].notes[0].internal_note, "Ghi chú nội bộ X2");
+    assert.equal(adminArbNotes.rows[0].notes[0].admin_contact_record, "Đã gọi xác minh 2 bên");
+
+    const adminDrNotes = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.get_admin_deposit_refund_notes($1) as notes", [state.depositRefundId]),
+    );
+    assert.equal(adminDrNotes.rows[0].notes.review_reason, "Hoàn cọc hợp lệ");
+    assert.equal(adminDrNotes.rows[0].notes.internal_note, "Nội bộ kế toán cọc");
+
+    // 10c. 27th table public.ticket_supplements 6-role matrix & Dual-Role isolation
+    let openTicketId;
+    await asRole(db, "service_role", null, async () => {
+      await db.query("update public.profiles set is_tutor = true, active_role = 'tutor' where id = $1", [ACTORS.tutor]);
+      await db.query("update public.tutor_profiles set verification_status = 'verified' where account_id = $1", [
+        ACTORS.tutor,
+      ]);
+      const tk = await db.query(
+        `insert into public.support_tickets (engagement_id, opened_by, category, description, status)
+         values ($1, $2, 'general', 'Ticket kiểm tra bổ sung X2', 'awaiting_evidence') returning id`,
+        [state.engagementId, ACTORS.learner],
+      );
+      openTicketId = tk.rows[0].id;
+    });
+
+    // Direct INSERT denied for authenticated; must go through supplement_support_ticket RPC
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      `insert into public.ticket_supplements (ticket_id, author_id, author_role, note)
+       values ($1, $2, 'learner', 'Bypass')`,
+      [openTicketId, ACTORS.learner],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.otherLearner,
+      "select public.supplement_support_ticket($1, gen_random_uuid(), 'Người lạ bổ sung', array[]::text[])",
+      [openTicketId],
+      /Participant in active role or Administrator required/i,
+    );
+
+    const suppRes = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        "select public.supplement_support_ticket($1, 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'::uuid, 'Phụ huynh gửi bổ sung xác nhận lịch', array[]::text[]) as res",
+        [openTicketId],
+      ),
+    );
+    assert.equal(suppRes.rows[0].res.ticket_status, "under_review");
+
+    await expectDenied(db, "anon", null, "select * from public.ticket_supplements");
+    const otherSupp = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select id from public.ticket_supplements where ticket_id = $1", [openTicketId]),
+    );
+    assert.equal(otherSupp.rows.length, 0);
+
+    const learnerSupp = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select note, author_role from public.ticket_supplements where ticket_id = $1", [openTicketId]),
+    );
+    assert.equal(learnerSupp.rows.length, 1);
+    assert.equal(learnerSupp.rows[0].author_role, "learner");
+
+    const tutorModeSupp = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select id from public.ticket_supplements where ticket_id = $1", [openTicketId]),
+    );
+    assert.equal(tutorModeSupp.rows.length, 1);
+
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutor]),
+    );
+    const tutorInLearnerModeSupp = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select id from public.ticket_supplements where ticket_id = $1", [openTicketId]),
+    );
+    assert.equal(tutorInLearnerModeSupp.rows.length, 0);
+
+    const adminSupp = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select id from public.ticket_supplements where ticket_id = $1", [openTicketId]),
+    );
+    assert.equal(adminSupp.rows.length, 1);
+
+    // 10d. X2 suspended-tutor payout-account continuity:
+    // UC-09.2 suspended tutor (is_tutor = false, verification_status = 'suspended') CAN upsert, read, and deactivate own payout accounts,
+    // while unverified learner (no tutor_profiles row) is DENIED!
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "select public.upsert_tutor_payout_account('970436', 'Vietcombank', '0071009998888', 'NGUOI HOC CHUA DUYET')",
+      [],
+      /Verified tutor account required/i,
+    );
+
+    await asRole(db, "service_role", null, async () => {
+      await db.query(
+        "update public.tutor_profiles set verification_status = 'suspended', suspended_reason = 'Tạm ngưng chờ đối soát hoàn phí' where account_id = $1",
+        [ACTORS.suspendedTutor],
+      );
+    });
+
+    const suspProfileCheck = await db.query(
+      "select is_tutor, active_role from public.profiles where id = $1",
+      [ACTORS.suspendedTutor],
+    );
+    assert.equal(suspProfileCheck.rows[0].is_tutor, false);
+    assert.equal(suspProfileCheck.rows[0].active_role, "learner");
+
+    const suspUpsert = await asRole(db, "authenticated", ACTORS.suspendedTutor, () =>
+      db.query(
+        "select public.upsert_tutor_payout_account('970422', 'MB Bank', '888877776666', 'GIA SU TAM NGUNG') as acc",
+      ),
+    );
+    const suspAccId = suspUpsert.rows[0].acc.id;
+    assert.equal(suspUpsert.rows[0].acc.account_number_last4, "6666");
+    assert.equal(suspUpsert.rows[0].acc.verification_status, "pending");
+
+    const suspReadOwn = await asRole(db, "authenticated", ACTORS.suspendedTutor, () =>
+      db.query("select id, verification_status from public.tutor_payout_accounts where account_id = $1 and is_active = true", [
+        ACTORS.suspendedTutor,
+      ]),
+    );
+    assert.equal(suspReadOwn.rows.length, 1);
+
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.review_tutor_payout_account($1::uuid, 'verified', null)", [suspAccId]),
+    );
+
+    const suspDeactivate = await asRole(db, "authenticated", ACTORS.suspendedTutor, () =>
+      db.query("select public.deactivate_tutor_payout_account($1::uuid) as res", [suspAccId]),
+    );
+    assert.equal(suspDeactivate.rows[0].res.deactivated, true);
+  });
+
+  await t.test("11. Migration #18: user_notifications 6-role isolation, deduplication & mark_user_notifications_read RPC", async () => {
+    await expectDenied(db, "anon", null, "select * from public.user_notifications");
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+       values ($1, 'learner', 'manual', gen_random_uuid(), 'ticket_submitted', 'Test', 'Bypass', '/')`,
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "update public.user_notifications set read_at = now() where recipient_id = $1",
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "delete from public.user_notifications where recipient_id = $1",
+      [ACTORS.learner],
+      /permission denied/i,
+    );
+
+    const ev1 = "11111111-1111-4111-8111-111111111111";
+    const ev2 = "22222222-2222-4222-8222-222222222222";
+    const ev3 = "33333333-3333-4333-8333-333333333333";
+    let learnerNotif1Id;
+
+    // External action_href rejected by CHECK (left(action_href, 1) = '/')
+    await expectDenied(
+      db,
+      "service_role",
+      null,
+      `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+       values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Bad href', 'Body', 'https://evil.example')`,
+      [ACTORS.learner, ev1],
+      /check constraint|violates check/i,
+    );
+
+    await asRole(db, "service_role", null, async () => {
+      const n1 = await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Lịch học mới', 'Gia sư đã báo lịch học.', '/bookings')
+         returning id`,
+        [ACTORS.learner, ev1],
+      );
+      learnerNotif1Id = n1.rows[0].id;
+
+      // Duplicate key ignored cleanly via ON CONFLICT DO NOTHING
+      const dup = await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'schedule_report_submitted', $2::uuid, 'schedule_report_submitted', 'Lịch học mới', 'Gia sư đã báo lịch học.', '/bookings')
+         on conflict on constraint user_notifications_dedup_unique do nothing
+         returning id`,
+        [ACTORS.learner, ev1],
+      );
+      assert.equal(dup.rows.length, 0);
+
+      await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'learner', 'selection_expired', $2::uuid, 'selection_expired_cancelled_learner', 'Ứng viên quá hạn', 'Mời mở lại tuyển dụng.', '/bookings')`,
+        [ACTORS.learner, ev2],
+      );
+
+      await db.query(
+        `insert into public.user_notifications (recipient_id, target_area, source_event_type, source_event_id, template_key, title, body, action_href)
+         values ($1, 'tutor', 'candidate_selected', $2::uuid, 'candidate_selected', 'Bạn được chọn', 'Quản trị viên đã chọn bạn.', '/applications')`,
+        [ACTORS.tutor, ev3],
+      );
+    });
+
+    const learnerRows = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select id, template_key from public.user_notifications order by created_at asc"),
+    );
+    assert.equal(learnerRows.rows.length, 2);
+
+    const otherLearnerRows = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select id from public.user_notifications"),
+    );
+    assert.equal(otherLearnerRows.rows.length, 0);
+
+    const adminRows = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select id from public.user_notifications"),
+    );
+    assert.equal(adminRows.rows.length, 0);
+
+    // Cross-user mark_user_notifications_read affects 0 rows
+    const crossRead = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select public.mark_user_notifications_read($1::uuid) as res", [learnerNotif1Id]),
+    );
+    assert.equal(Number(crossRead.rows[0].res.updated_count), 0);
+
+    // Owner marks single notification read -> 1 updated, 1 remaining unread
+    const singleRead = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select public.mark_user_notifications_read($1::uuid) as res", [learnerNotif1Id]),
+    );
+    assert.equal(Number(singleRead.rows[0].res.updated_count), 1);
+    assert.equal(Number(singleRead.rows[0].res.unread_count), 1);
+
+    // Owner marks remaining notifications read -> 1 updated, 0 remaining unread
+    const allRead = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query("select public.mark_user_notifications_read(null) as res"),
+    );
+    assert.equal(Number(allRead.rows[0].res.updated_count), 1);
+    assert.equal(Number(allRead.rows[0].res.unread_count), 0);
   });
 });

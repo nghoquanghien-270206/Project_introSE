@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task ID:** `D1` (PA4 Part D - Deployment Architecture)  
 > **Deployment Date:** 01/12/2026 *(deployed from `main` @ `5db0151` + trigger commit)*  
 > **Live Staging URLs (Ready for `D2` Verification & `X8` Smoke Test):**

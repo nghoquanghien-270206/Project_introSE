@@ -177,7 +177,8 @@
           "participant_reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
           "internal_note": { "type": "string", "maxLength": 2000 },
           "approved_refund_vnd": { "type": "integer", "format": "int64", "minimum": 0 },
-          "learner_consent": { "type": "boolean" }
+          "learner_consent": { "type": "boolean" },
+          "learner_reopen_consent": { "type": "boolean" }
         }
       },
       "ManualPayoutCompleteRequest": {
@@ -244,10 +245,10 @@
     },
     "/api/bookings/engagements/{engagement_id}/reopen": {
       "post": {
-        "summary": "UC-16 Handoff: Learner confirms reopening paused recruitment after cancelled/expired engagement",
+        "summary": "UC-16 Handoff: Learner owner (Learner Mode) or Admin confirms reopening paused recruitment after cancelled/expired engagement with explicit Learner consent",
         "security": [{ "BearerAuth": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReopenRecruitmentRequest" } } } },
-        "responses": { "200": { "description": "Recruitment reopened" }, "403": { "description": "Learner owner in Learner Mode required" }, "409": { "description": "Engagement not eligible or missing consent" } }
+        "responses": { "200": { "description": "Recruitment reopened" }, "403": { "description": "Learner owner in Learner Mode or Admin required" }, "409": { "description": "Engagement not eligible or missing consent" } }
       }
     },
     "/api/transactions": {
@@ -377,7 +378,7 @@
     },
     "/api/admin/transactions": {
       "get": {
-        "summary": "UC-22 Admin Monitor: Paginated view of fee obligations, payment QR sessions, payment ledger settlements, exceptions, and deposit refunds for /admin?view=transactions",
+        "summary": "UC-22 Admin Monitor: Paginated view of fee obligations (including synced exception_disposition when resolved), payment QR sessions, payment ledger settlements, exceptions, and deposit refunds for /admin?view=transactions",
         "security": [{ "BearerAuth": [] }],
         "parameters": [
           { "name": "kind", "in": "query", "schema": { "type": "string", "enum": ["all", "prepaid_fee", "postpaid_deposit", "postpaid_fee", "deposit_refund", "exception"] } },

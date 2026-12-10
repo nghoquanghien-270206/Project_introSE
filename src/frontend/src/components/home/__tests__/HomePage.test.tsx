@@ -152,4 +152,14 @@ describe("PA4 real homepage", () => {
     await user.click(within(section).getByRole("button", { name: "Thử lại" }));
     await screen.findByText("Chưa có lớp học công khai."); expect(tutors).toHaveBeenCalledTimes(1);
   });
+
+  test("renders 4 PA4 Trust Bar commitments below the Hero without adding textbox inputs", () => {
+    render(<HomePage />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const trustBar = screen.getByRole("region", { name: "Cam kết nền tảng TutorBridge" });
+    expect(within(trustBar).getByText("Xác minh hồ sơ học thuật")).toBeInTheDocument();
+    expect(within(trustBar).getByText("Kết nối miễn phí cho người học")).toBeInTheDocument();
+    expect(within(trustBar).getByText("Bảo hiểm phí nhận lớp 30 ngày")).toBeInTheDocument();
+    expect(within(trustBar).getByText("Báo cáo tiến độ 30 ngày đầu")).toBeInTheDocument();
+  });
 });

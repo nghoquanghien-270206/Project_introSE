@@ -8,7 +8,7 @@
 
 ## 1. Conventions & Security Headers
 
-- **Base Mount & Route Ordering**: All routes live in `src/backend/routers/tutor_profiles.py` with prefix `/api/tutors`, registered in `src/backend/main.py`. `GET /api/tutors/{profile_id}` MUST be registered **last** in `routers/tutor_profiles.py` so it never shadows static routes (`/verification-status`, `/me/*`, `/admin/*`, `/operations/*`).
+- **Base Mount & Route Ordering**: Tutor routes live in `src/backend/routers/tutor_profiles.py` with prefix `/api/tutors`, registered in `src/backend/main.py` (`GET /api/tutors/{profile_id}` MUST be registered **last**). Companion `UC-25` AI CV endpoints live in `src/backend/routers/tutor_cv.py` with prefix `/api/ai/tutor-cv`.
 - **HTTP Verbs**: Strictly `GET`, `POST`, and `PATCH` (matching existing `main.py` CORS `allow_methods`).
 - **Cache Control**: Every authenticated or private endpoint sets `Cache-Control: private, no-store`. Public directory/detail endpoints (`GET /api/tutors`, `GET /api/tutors/{profile_id}`) use `Cache-Control: public, max-age=30`.
 - **Authentication & Authorization**:
@@ -43,6 +43,13 @@
 | UC-09 | `GET /api/tutors/admin/revisions/{revision_id}` | System Admin (`is_admin`) | Side-by-side approved vs proposed diff + credentials |
 | UC-09 | `POST /api/tutors/admin/revisions/{revision_id}/approve` | System Admin (`is_admin`) | `review_version` + `decision_operation_id` (preserves immediate fields) |
 | UC-09.1 | `POST /api/tutors/admin/revisions/{revision_id}/reject` | System Admin (`is_admin`) | Mandatory `rejection_feedback` + `review_version` + `decision_operation_id` |
+| UC-09.2 | `GET /api/tutors/admin/suspension-referrals` | System Admin (`is_admin`) | Lists `UC-22 -> UC-09.2` serious-violation referrals |
+| UC-09.2 | `POST /api/tutors/admin/suspension-referrals` | System Admin (`is_admin`) | Idempotent referral creation (`source_ticket_id` unique) |
+| UC-09.2 | `POST /api/tutors/admin/suspension-referrals/{referral_id}/dismiss` | System Admin (`is_admin`) | Dismisses referral with `review_version` & `operation_id` |
+| UC-09.2 | `POST /api/tutors/admin/{profile_id}/suspend` | System Admin (`is_admin`) | Mandatory `reason`, `suspension_version`, `operation_id`; emits In-App + Email alert |
+| UC-09.2 | `POST /api/tutors/admin/{profile_id}/reinstate` | System Admin (`is_admin`) | `suspension_version`, `operation_id`, optional note; emits In-App + Email alert |
+| UC-25 | `GET /api/ai/tutor-cv/quota` | Verified Tutor (`Tutor Mode`) | Remaining quota (`3` succeeded max) & saved CV generations |
+| UC-25 | `POST /api/ai/tutor-cv/generate` | Verified Tutor (`Tutor Mode`) | Advisory-locked slot reservation + distinct layout PNG JSON (`three-templates-v1`) |
 
 ---
 

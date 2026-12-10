@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, ClipboardList, RotateCcw } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { apiFetch } from "@/lib/apiClient";
 import {
   fetchMyApplications,
   TuitionApiError,
@@ -65,6 +67,7 @@ function engagementHref(item: TutorApplicationItem): string | null {
 }
 
 function ApplicationsListBody() {
+  const router = useRouter();
   const { mode, isTutor, switchMode } = useAuth();
   const [items, setItems] = useState<TutorApplicationItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus>("all");
@@ -77,6 +80,8 @@ function ApplicationsListBody() {
   const [withdrawError, setWithdrawError] = useState("");
   const [withdrawUncertain, setWithdrawUncertain] = useState(false);
   const [statusNotice, setStatusNotice] = useState("");
+  const [provisioningId, setProvisioningId] = useState<string | null>(null);
+  const [provisionError, setProvisionError] = useState<{ applicationId: string; message: string } | null>(null);
 
   const loadApplications = useCallback(async () => {
     if (mode !== "tutor" || !isTutor) return;
@@ -147,6 +152,30 @@ function ApplicationsListBody() {
       </section>
     );
   }
+
+  const handleProvisionEngagement = async (applicationId: string) => {
+    if (provisioningId) return;
+    setProvisioningId(applicationId);
+    setProvisionError(null);
+    try {
+      const res = await apiFetch<{ engagement_id: string }>(
+        `/api/transactions/from-application/${encodeURIComponent(applicationId)}`,
+        { method: "POST" },
+      );
+      if (res?.engagement_id) {
+        router.push(`/transactions/${encodeURIComponent(res.engagement_id)}`);
+        return;
+      }
+      await loadApplications();
+    } catch (err) {
+      setProvisionError({
+        applicationId,
+        message: err instanceof Error ? err.message : "Chưa thể khởi tạo kết nối lớp học. Vui lòng thử lại.",
+      });
+    } finally {
+      setProvisioningId(null);
+    }
+  };
 
   const handleConfirmWithdraw = async () => {
     if (!withdrawingItem || withdrawingBusy) return;
@@ -360,7 +389,24 @@ function ApplicationsListBody() {
                     {handoffHref ? <>
                       <Link href={handoffHref} aria-describedby={handoffDescId} className="shared-button secondary">Xem kết nối lớp học</Link>
                       <p id={handoffDescId}>Mở trang để xem trạng thái và các bước khả dụng. Việc mở trang không thực hiện thanh toán hoặc thay đổi lịch học.</p>
-                    </> : <p>Chưa có kết nối lớp học khả dụng. Vui lòng tải lại danh sách để kiểm tra.</p>}
+                    </> : (
+                      <div className="space-y-2.5">
+                        <p>Chưa có kết nối lớp học khả dụng. Vui lòng tải lại danh sách để kiểm tra.</p>
+                        {item.status === "selected" && !item.engagement_id?.trim() ? (
+                          <button
+                            type="button"
+                            disabled={provisioningId === item.id}
+                            onClick={() => void handleProvisionEngagement(item.id)}
+                            className="shared-button"
+                          >
+                            {provisioningId === item.id ? "Đang khởi tạo…" : "Khởi tạo kết nối lớp học"}
+                          </button>
+                        ) : null}
+                        {provisionError?.applicationId === item.id && provisioningId === null ? (
+                          <p role="alert" className="text-sm font-bold text-[#8a242b]">{provisionError.message}</p>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
                 )}
 

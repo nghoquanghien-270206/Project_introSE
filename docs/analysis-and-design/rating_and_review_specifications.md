@@ -18,6 +18,7 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 | Format & 7-day edit rule | Standard **1-to-5 star rating** (mandatory) + **written comment** (optional, up to `1,000` characters). Once submitted, the Learner may **edit the review within 7 days**, after which the review is permanently locked. |
 | **Featured Tutor** threshold | A verified Tutor receives the **Gia sư nổi bật (`Featured Tutor`)** badge when they have at least one active review and an average score of **`4.00` stars or higher**. Dropping below `4.00` (via edit or cancellation revocation) automatically removes the badge. |
 | Learner name masking | Public Tutor profiles partially mask the Learner's display name (e.g., `"Nguyễn Minh Anh"` → `"Nguyễn M*** A***"`, `"Lê Hoàng"` → `"Lê H***"`), never exposing full names, account identifiers, phone numbers, or addresses. |
+| Notification integration (PA5) | Submitting or updating a verified review surfaces an **In-App Notification Bell** alert (`target_area = 'tutor'`, `action_href = '/tutors/[profile_id]'`) to the reviewed Tutor alongside recalculated public score/badge metrics. |
 
 ---
 

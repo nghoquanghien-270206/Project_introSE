@@ -11,12 +11,15 @@ Never import or use for ordinary user/admin CRUD queries.
 
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
 import httpx
 from fastapi import HTTPException, Request
+
+logger = logging.getLogger(__name__)
 
 
 def get_service_role_key() -> str:
@@ -60,20 +63,24 @@ async def create_signed_evidence_url(
     if expires_in_seconds <= 0 or expires_in_seconds > 300:
         expires_in_seconds = 120
 
-    async with privileged_client(request) as client:
-        res = await client.post(
-            f"/storage/v1/object/sign/insurance-evidence/{cleaned}",
-            json={"expiresIn": expires_in_seconds},
-        )
-        if not res.is_success:
-            return None
-        data: dict[str, Any] = res.json()
-        signed_path = data.get("signedURL") or data.get("signedUrl")
-        if not signed_path or not isinstance(signed_path, str):
-            return None
-        if signed_path.startswith("http://") or signed_path.startswith("https://"):
-            return signed_path
-        base_url = str(client.base_url).rstrip("/")
-        if not signed_path.startswith("/storage/v1"):
-            signed_path = f"/storage/v1{signed_path if signed_path.startswith('/') else '/' + signed_path}"
-        return f"{base_url}{signed_path}"
+    try:
+        async with privileged_client(request) as client:
+            res = await client.post(
+                f"/storage/v1/object/sign/insurance-evidence/{cleaned}",
+                json={"expiresIn": expires_in_seconds},
+            )
+            if not res.is_success:
+                return None
+            data: dict[str, Any] = res.json()
+            signed_path = data.get("signedURL") or data.get("signedUrl")
+            if not signed_path or not isinstance(signed_path, str):
+                return None
+            if signed_path.startswith("http://") or signed_path.startswith("https://"):
+                return signed_path
+            base_url = str(client.base_url).rstrip("/")
+            if not signed_path.startswith("/storage/v1"):
+                signed_path = f"/storage/v1{signed_path if signed_path.startswith('/') else '/' + signed_path}"
+            return f"{base_url}{signed_path}"
+    except Exception as exc:  # noqa: BLE001 - non-blocking evidence URL signing
+        logger.warning("Failed to create signed evidence URL for %s: %s", cleaned, exc)
+        return None

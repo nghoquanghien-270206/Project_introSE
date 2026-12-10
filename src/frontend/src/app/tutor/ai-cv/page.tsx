@@ -17,9 +17,9 @@ import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck, Wa
 type SyncedTutorCvData = TutorCvData;
 type SavedCv = { generation_id: string; layout_id: CvLayout; cv_card: TutorCvData; created_at: string };
 
-const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
-  full_name: "Nguyễn Minh Anh",
-  initials: "MA",
+const LOCAL_PREVIEW_FALLBACK: SyncedTutorCvData = {
+  full_name: "Bản xem trước CV Gia sư",
+  initials: "TB",
   headline: "Gia sư Toán THCS",
   applicant_group_label: "Học sinh / sinh viên",
   institution: "Đại học Sư phạm TP.HCM",
@@ -33,7 +33,7 @@ const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
   teaching_methods: "Kiểm tra lỗ hổng kiến thức, luyện tập theo chuyên đề từ cơ bản đến nâng cao.",
   strengths: "Kiên nhẫn, truyền đạt dễ hiểu, báo cáo tiến độ định kỳ cho phụ huynh",
   experience_summary: "Hơn 2 năm gia sư kèm 1-1 môn Toán THCS tại TP.HCM.",
-  verified_badge: "Đã xác minh trên TutorBridge",
+  verified_badge: "Chế độ xem trước cục bộ",
 };
 
 export default function TutorAiCvPage() {
@@ -78,6 +78,8 @@ function TutorAiCvContent() {
   const [syncedProfile, setSyncedProfile] = useState<SyncedTutorCvData | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [missingProfile, setMissingProfile] = useState(false);
+  const [isSuspendedTutor, setIsSuspendedTutor] = useState(false);
+  const [suspendedTutorReason, setSuspendedTutorReason] = useState<string | null>(null);
 
   const [cvImageUrl, setCvImageUrl] = useState<string>("");
   const [savedCvs, setSavedCvs] = useState<SavedCv[]>([]);
@@ -91,18 +93,23 @@ function TutorAiCvContent() {
   const loadProfileFromNhanModule = useCallback(async () => {
     setLoadingProfile(true);
     setMissingProfile(false);
+    setIsSuspendedTutor(false);
+    setSuspendedTutorReason(null);
 
     if (!isSupabaseConfigured || !user) {
       // Bản xem trước cục bộ khi chưa bật kết nối Supabase thật
-      const displayName = profile?.display_name || DEMO_PROFILE_FALLBACK.full_name;
+      const displayName = profile?.display_name || LOCAL_PREVIEW_FALLBACK.full_name;
       const parts = displayName.trim().split(/\s+/).filter(Boolean);
       const initials = parts.length >= 2 ? (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase() : "TB";
-      setSyncedProfile({ ...DEMO_PROFILE_FALLBACK, full_name: displayName, initials });
+      setSyncedProfile({ ...LOCAL_PREVIEW_FALLBACK, full_name: displayName, initials });
       setLoadingProfile(false);
       return;
     }
 
     try {
+      if (!isTutor) {
+        throw new Error("CHECK_VERIFICATION_STATUS");
+      }
       const myProfile = await getMyTutorProfile();
       const p = myProfile.profile;
       const cleanName = myProfile.display_name || profile?.display_name || "Gia sư TutorBridge";
@@ -135,6 +142,17 @@ function TutorAiCvContent() {
     } catch {
       try {
         const verification = await getVerificationStatus();
+        const suspended =
+          verification.tutor_profile?.verification_status === "suspended" ||
+          verification.suspension?.verification_status === "suspended";
+        if (suspended) {
+          setIsSuspendedTutor(true);
+          setSuspendedTutorReason(
+            verification.suspension?.suspended_reason || verification.tutor_profile?.suspended_reason || null,
+          );
+          setSyncedProfile(null);
+          return;
+        }
         const app = verification.current_verification;
         if (!app) {
           setMissingProfile(true);
@@ -168,7 +186,7 @@ function TutorAiCvContent() {
     } finally {
       setLoadingProfile(false);
     }
-  }, [profile?.display_name, user]);
+  }, [isTutor, profile?.display_name, user]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -176,17 +194,18 @@ function TutorAiCvContent() {
     }
   }, [isLoading, loadProfileFromNhanModule]);
 
+  const userId = user?.id;
   useEffect(() => {
     let live = true;
     setRemaining(null);
     setQuotaError(null);
-    if (!user || mode !== "tutor") return;
+    if (!userId || mode !== "tutor") return;
     setSavedCvs([]);
     setSelectedCvIndex(null);
     setCvImageUrl("");
     void refreshQuota().catch(error => {if(live) {setQuotaError(error.message); setFeedback({text:error.message,kind:"error"});}});
     return () => {live=false;};
-  }, [user?.id, mode, refreshQuota]);
+  }, [userId, mode, refreshQuota]);
 
   useEffect(() => {
     const selected = selectedCvIndex === null ? null : savedCvs[selectedCvIndex];
@@ -226,13 +245,19 @@ function TutorAiCvContent() {
         const payload = await res.json();
         if (!payload?.cv_card) throw new Error("Chưa nhận được nội dung CV hợp lệ.");
         if (!CV_LAYOUTS.includes(payload.layout_id)) throw new Error("Mẫu CV không hợp lệ.");
-        setSavedCvs(previous => [...previous.filter(item => item.generation_id !== payload.generation_id), {
-          generation_id: payload.generation_id,
-          layout_id: payload.layout_id,
-          cv_card: payload.cv_card,
-          created_at: payload.generated_at,
-        }]);
-        setSelectedCvIndex(savedCvs.length);
+        setSavedCvs((previous) => {
+          const next = [
+            ...previous.filter((item) => item.generation_id !== payload.generation_id),
+            {
+              generation_id: payload.generation_id,
+              layout_id: payload.layout_id,
+              cv_card: payload.cv_card,
+              created_at: payload.generated_at,
+            },
+          ];
+          setSelectedCvIndex(next.length - 1);
+          return next;
+        });
         setRemaining(payload.remaining_generations);
       }
       if (currentId !== requestCounter.current) return;
@@ -265,8 +290,45 @@ function TutorAiCvContent() {
     setDownloaded(true);
   };
 
-  // Chặn hiển thị công cụ tạo CV ở giao diện Người học
+  // Chặn hiển thị công cụ tạo CV ở giao diện Người học (ưu tiên thông báo riêng nếu hồ sơ đang tạm ngưng)
   if (!isLoading && mode !== "tutor") {
+    if (isSuspendedTutor) {
+      return (
+        <div className="mx-auto max-w-2xl pb-16 pt-10">
+          <section className="rounded-3xl border border-[var(--error-line)] bg-[var(--error-bg)] p-8 shadow-sm">
+            <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-widest text-[var(--error)]">
+              <ShieldCheck size={16} /> Trạng thái tài khoản gia sư
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold text-[var(--ink)]">
+              Hồ sơ gia sư đang tạm ngưng hoạt động
+            </h1>
+            <p className="mt-2 leading-7 text-[var(--error)]">
+              Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư của bạn đang bị tạm ngưng.
+            </p>
+            {suspendedTutorReason ? (
+              <p className="mt-3 rounded-xl border border-[var(--error-line)] bg-surface px-4 py-2.5 text-sm text-[var(--error)]">
+                Lý do tạm ngưng: {suspendedTutorReason}
+              </p>
+            ) : null}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/verification-status"
+                className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+              >
+                Xem trạng thái xác minh
+              </Link>
+              <Link
+                href="/"
+                className="rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink hover:bg-soft"
+              >
+                Về trang chủ
+              </Link>
+            </div>
+          </section>
+        </div>
+      );
+    }
+
     return (
       <div className="mx-auto max-w-2xl pb-16 pt-10">
         <section className="rounded-3xl border border-gold-line bg-warm p-8 shadow-sm">
@@ -341,11 +403,15 @@ function TutorAiCvContent() {
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-ink">Thông tin từ Hồ sơ gia sư</h2>
-            {syncedProfile && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f5ed] px-3 py-1 text-xs font-bold text-success">
+            {syncedProfile && isSupabaseConfigured && Boolean(user) ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-3 py-1 text-sm font-bold text-success">
                 <UserCheck size={14} /> Đã đồng bộ
               </span>
-            )}
+            ) : syncedProfile ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-muted">
+                Chế độ xem trước
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 text-sm text-muted">
             Dữ liệu được đọc tự động từ hồ sơ của bạn (ẩn số điện thoại, email và giấy tờ tùy thân).
@@ -355,13 +421,27 @@ function TutorAiCvContent() {
             <div className="mt-5 rounded-xl border border-line bg-soft p-6 text-sm text-muted">
               Đang tải thông tin từ Hồ sơ gia sư…
             </div>
+          ) : isSuspendedTutor ? (
+            <div className="mt-5 rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-5 text-sm text-[var(--ink)]">
+              <p className="font-bold">Tài khoản gia sư của bạn hiện đang tạm ngưng hoạt động.</p>
+              <p className="mt-1">
+                Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư đang bị tạm ngưng.
+                {suspendedTutorReason ? ` Lý do: ${suspendedTutorReason}` : ""}
+              </p>
+              <Link
+                href="/verification-status"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
+              >
+                Xem trạng thái tài khoản gia sư
+              </Link>
+            </div>
           ) : missingProfile || !syncedProfile ? (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+            <div className="mt-5 rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-5 text-sm text-[var(--error)]">
               <p className="font-bold">Chưa tìm thấy thông tin Hồ sơ gia sư.</p>
               <p className="mt-1">Vui lòng khai báo thông tin giảng dạy tại trang Hồ sơ gia sư trước khi tạo ảnh CV.</p>
               <Link
                 href="/tutor/profile"
-                className="mt-4 inline-block rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
               >
                 Đi tới Hồ sơ gia sư
               </Link>
@@ -453,9 +533,9 @@ function TutorAiCvContent() {
                   role="status"
                   className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium ${
                     feedback.kind === "success"
-                      ? "border-[#bbdecb] bg-[#e9f5ed] text-success"
+                      ? "border-[var(--success-line)] bg-[var(--success-bg)] text-success"
                       : feedback.kind === "error"
-                      ? "border-red-200 bg-red-50 text-red-700"
+                      ? "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]"
                       : "border-line bg-soft text-ink"
                   }`}
                 >
@@ -476,9 +556,9 @@ function TutorAiCvContent() {
               </p>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
+              className={`rounded-full px-3 py-1 text-sm font-bold ${
                 downloaded
-                  ? "bg-[#e9f5ed] text-success"
+                  ? "bg-[var(--success-bg)] text-success"
                   : cvImageUrl
                   ? "border border-gold-line bg-warm text-ink"
                   : "border border-line bg-soft text-muted"

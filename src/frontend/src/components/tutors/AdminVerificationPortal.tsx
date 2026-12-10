@@ -675,7 +675,7 @@ export function AdminVerificationPortal() {
                         {APPLICANT_GROUP_LABELS[prof.approved_applicant_group]} · {prof.approved_subjects.join(", ")}
                       </p>
                       {prof.suspended_reason && prof.verification_status === "suspended" && (
-                        <p className="text-[12px] text-[var(--error)] line-clamp-2">
+                        <p className="text-sm text-[var(--error)] line-clamp-2">
                           Lý do: {prof.suspended_reason}
                         </p>
                       )}

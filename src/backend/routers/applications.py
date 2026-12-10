@@ -4,8 +4,10 @@ import httpx
 from fastapi import APIRouter, Request, Response
 
 from dependencies.auth import Authenticated
+from routers.payments import reconcile_transfer_event
 from schemas.applications import TutorApplicationListResponse, WithdrawApplicationResponse
 from services.applications import list_my_applications, withdraw_my_application
+from services.deadline_sweep import sweep_overdue_opening_windows
 
 router = APIRouter(prefix="/api/applications", tags=["Tutor Applications"])
 
@@ -21,6 +23,11 @@ async def list_tutor_applications(
     auth: Authenticated,
 ) -> TutorApplicationListResponse:
     _no_store(response)
+    await sweep_overdue_opening_windows(
+        request,
+        tutor_id=auth.user.id,
+        reconcile_callback=reconcile_transfer_event,
+    )
     client: httpx.AsyncClient = request.app.state.supabase
     items = await list_my_applications(client, auth)
     return TutorApplicationListResponse(items=items)

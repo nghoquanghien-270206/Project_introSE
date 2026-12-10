@@ -27,8 +27,8 @@ These requirements define presentation, interaction, fields, permissions and bus
 
 **Typography and user-facing language**
 
-- Match the shared HTML layout and approved Tutor prototype: use the same **Bridge Sans** font asset across body text, headings, navigation, form controls, buttons, status cards and dialogs. Package the font with the application so rendering does not depend on whether it is installed on the user's computer. Avoid unrelated serif headings or competing page-level font families.
-- Load the shared local Regular **400** and Bold **700** assets; do not synthesize 600 or introduce arbitrary weights. Use 16 px body/field values, 14 px labels/actions/status badges/step names and required instructions, 20 px section headings, and 32 px desktop / 24 px compact page titles. Reserve 12 px for nonessential metadata. Use shared typography tokens for font family, size, weight and line height. Vietnamese accents and the characters `Đ`, `đ` and `₫` must render correctly at normal and bold weights on desktop and mobile.
+- Match the shared HTML layout and approved Tutor prototype: use the shared **Inter** typography via `next/font/google` (`400`/`500`/`600`/`700`/`800`, with Vietnamese glyph support; offline HTML prototypes retain their bundled `Bridge Sans` asset) across body text, headings, navigation, form controls, buttons, status cards and dialogs. Avoid unrelated serif headings or competing page-level font families.
+- Load weights strictly from the shared typography configuration without introducing unapproved font families. Use 16 px body/field values, 14 px labels/actions/status badges/step names and required instructions, 20 px section headings, and 32 px desktop / 24 px compact page titles. Reserve 12 px for nonessential metadata. Use shared typography tokens for font family, size, weight and line height. Vietnamese accents and the characters `Đ`, `đ` and `₫` must render correctly at normal and bold weights on desktop and mobile.
 - User-facing titles, labels, instructions, notifications and errors must use clear Vietnamese. Do not display use-case IDs such as `UC-07` or `UC-10`, module labels such as **Phân hệ 2**, API paths, mock-state notes or developer implementation instructions. Keep these identifiers in specifications, code comments and test documentation for traceability.
 - For example, display **Đăng ký làm gia sư** instead of **Đăng ký gia sư (UC-07)**. For a mixed profile update, display **Hình thức và khu vực giảng dạy đã được cập nhật. Thay đổi môn dạy đang chờ xét duyệt.** instead of an explanation beginning **Theo quy tắc UC-10...**
 - The HTML prototype and its linked screenshots illustrate Tutor-owned screens and user-facing copy. Authentication is supplied by the shared/Auth layer; real session validation, API authorization and durable storage remain implementation requirements. Reviewer controls may select an authenticated fixture without implementing sign-in, sign-out or account-management screens.
@@ -317,7 +317,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 - Signed-in Administrators use the shared header without a home/Admin or Learner/Tutor mode switch. The logo opens home and **Tài khoản → Quản trị** opens `/admin`, preserving the same account and permissions.
 - A route guard checks access to the Admin Portal and its subroutes. Server-side role-based access control (RBAC) checks access to Admin review records and credentials (NFR-10) and permission to approve or reject an application.
 - Verified Tutor status and Tutor Mode eligibility must reflect the same recorded verification decision.
-- Every verification and moderation decision (approval in `UC-09`, rejection with feedback in `UC-09.1`, and suspension or reinstatement in `UC-09.2`) dispatches an **email notification** via the **Email Service** to the user's confirmed account email address in addition to updating the recorded status in `UC-08`. Identity documents (CCCD) and private verification credentials must never be attached to or exposed in notification emails.
+- Every verification and moderation decision (approval in `UC-09`, rejection with feedback in `UC-09.1`, and suspension or reinstatement in `UC-09.2`) dispatches synchronized **In-App Notification Bell** alerts and **transactional email notifications** to the affected user in addition to updating the recorded status in `UC-08`. Identity documents (CCCD) and private verification credentials must never be attached to or exposed in notification payloads or emails.
 
 **Prototype screens**
 
@@ -353,7 +353,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 1. TutorBridge opens a rejection form with a required **Phản hồi cho gia sư** field.
 2. The Administrator enters feedback and submits the decision. TutorBridge rechecks permission and application status, then records **Rejected**, the feedback, reviewer, and decision time.
-3. TutorBridge shows the saved rejection, makes the feedback and resubmission action available in UC-08, and sends a rejection notification email containing the feedback via the Email Service.
+3. TutorBridge shows the saved rejection, makes the feedback and resubmission action available in UC-08, and sends a rejection alert (In-App Notification Bell + Email) containing the feedback.
 
 **Alternative flows**
 
@@ -389,7 +389,7 @@ These branch screenshots supplement the student-group five-step walkthrough. Ste
 
 1. From a Verified Tutor's detail view in **Xác minh gia sư** (opened directly from the Tutor list or via **Xem đề xuất** in **Hồ sơ đề xuất tạm ngưng**), the Administrator selects **Tạm ngưng gia sư**. TutorBridge opens a suspension dialog with a mandatory **Lý do tạm ngưng** field and explains the immediate effects (hiding the public profile, revoking Tutor Mode / blocking new class applications, and notifying the Tutor via their confirmed account email address).
 2. The Administrator enters the suspension reason and selects **Xác nhận tạm ngưng**. TutorBridge rechecks Administrator permissions and the current Tutor profile state/version, atomically records status `suspended` (**Tạm ngưng**), the suspension reason, acting Administrator, and decision timestamp (`UTC+7`), closes any matching pending **Hồ sơ đề xuất tạm ngưng** referral as **Đã tạm ngưng**, hides the Tutor from public discovery (`UC-12`, `UC-13`, `UC-24`), revokes Tutor Mode eligibility (`is_tutor = false` and switches active mode to Learner), blocks teaching-profile mutations (`UC-10`), AI Tutor CV generation (`UC-25`), and new class applications (`UC-15`), and blocks approving pending profile revisions.
-3. TutorBridge displays the saved **Tạm ngưng** status and audit details, updates UC-08 to show the suspension status and reason, and sends a suspension notification email to the Tutor's confirmed account email address via the Email Service without attaching CCCD or private documents.
+3. TutorBridge displays the saved **Tạm ngưng** status and audit details, updates UC-08 to show the suspension status and reason, and sends a suspension alert (In-App Notification Bell + Email) to the Tutor without attaching CCCD or private documents.
 
 **Alternative flows**
 

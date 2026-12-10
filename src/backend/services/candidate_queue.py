@@ -85,6 +85,32 @@ async def _fetch_active_engagement(
     return rows[0] if isinstance(rows, list) and rows else None
 
 
+async def _fetch_latest_cancelled_engagement(
+    client: httpx.AsyncClient,
+    auth: AuthContext,
+    request_id: UUID,
+) -> dict | None:
+    try:
+        resp = await client.get(
+            "/rest/v1/class_engagements",
+            headers=auth_headers(auth.access_token),
+            params={
+                "tuition_request_id": f"eq.{request_id}",
+                "status": "eq.cancelled",
+                "select": "id,status",
+                "order": "created_at.desc",
+                "limit": "1",
+            },
+        )
+    except httpx.RequestError:
+        return None
+
+    if not resp.is_success:
+        return None
+    rows = resp.json()
+    return rows[0] if isinstance(rows, list) and rows else None
+
+
 def _format_public_location(row: dict) -> str:
     if row.get("learning_mode") == "online":
         return "Trực tuyến (Online)"
@@ -377,6 +403,13 @@ async def get_request_candidate_queue(
         )
 
     engagement_row = await _fetch_active_engagement(client, auth, request_id)
+    reopenable_engagement_row = None
+    if (
+        engagement_row is None
+        and req_row.get("recruitment_paused_at") is not None
+        and not str(req_row.get("closure_reason") or "").strip()
+    ):
+        reopenable_engagement_row = await _fetch_latest_cancelled_engagement(client, auth, request_id)
     released_contact = await _fetch_released_contact_if_any(client, auth, engagement_row)
 
     estimate = compute_four_week_estimate(
@@ -409,6 +442,9 @@ async def get_request_candidate_queue(
         selected_application_id=active_selection_app_id,
         engagement_id=UUID(str(engagement_row["id"])) if engagement_row else None,
         engagement_status=str(engagement_row["status"]) if engagement_row else None,
+        reopenable_engagement_id=(
+            UUID(str(reopenable_engagement_row["id"])) if reopenable_engagement_row else None
+        ),
         released_contact=released_contact,
         items=applicants,
     )

@@ -1,3 +1,6 @@
+> [!WARNING]
+> **ARCHIVED DRAFT — Superseded by [project_plan.md](project_plan.md).** Do not use this draft for Sprint 5 scheduling, task tracking, or PA5 submission packaging.
+
 # Project Plan: TutorBridge
 
 > **Author:** Nguyễn Thúy Hiền, Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển

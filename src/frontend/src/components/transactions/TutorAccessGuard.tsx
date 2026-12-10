@@ -28,8 +28,8 @@ function TutorRoleCheck({ children }: { children: React.ReactNode }) {
                 Chỉ gia sư đã được quản trị viên xác minh mới có thể xem nghĩa vụ phí môi giới, lịch sử thanh toán hoặc bảo hiểm lớp học.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link className="shared-button" href="/account/settings">
-                  Xem tài khoản & trạng thái xác minh
+                <Link className="shared-button" href="/verification-status">
+                  Xem hồ sơ & trạng thái xác minh
                 </Link>
                 <Link className="shared-button secondary" href="/bookings">
                   Về Lịch học

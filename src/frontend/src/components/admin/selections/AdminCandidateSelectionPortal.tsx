@@ -146,7 +146,11 @@ export function AdminCandidateSelectionPortal() {
                           : BADGE_CLASSES[statusMeta.tone]
                       }`}
                     >
-                      {item.recruitment_paused_at ? "Đang tạm dừng tuyển" : statusMeta.label}
+                      {item.recruitment_paused_at
+                        ? item.status === "cancelled"
+                          ? "Đã hủy lượt · Tạm dừng tuyển"
+                          : "Đang tạm dừng tuyển"
+                        : statusMeta.label}
                     </span>
                     {item.has_active_selection && (
                       <span className="inline-flex items-center px-3 py-1 rounded-full border text-sm font-bold bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]">

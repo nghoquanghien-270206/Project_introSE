@@ -8,7 +8,7 @@
 
 This document records all **Project Assignment 4 (PA4)** revisions, refinements, and additions for **Schedule Reporting, Managing, Fee Settlement, 30-Day Class Insurance (`UC-17`–`UC-19`, `UC-21`–`UC-22`)**, **Payment & Hosting Architecture**, **Vision / Use-Case Model Scope**, and **AI Tutor CV (`UC-25`)** compared directly against the **PA3 submission baseline** ([`insurance-specifications.md`](../Submission/PA3-Group10_WINRAR/use_cases/insurance-specifications.md), [`prototype-insurance.html`](../Submission/PA3-Group10_WINRAR/use_cases/prototype-insurance.html), [`prototype-schedule-report.html`](../Submission/PA3-Group10_WINRAR/use_cases/prototype-schedule-report.html), [`vision_document.md`](../Submission/PA3-Group10_WINRAR/vision_document/vision_document.md), and [`use_case_model.md`](../Submission/PA3-Group10_WINRAR/use_cases/use_case_model.md)).
 
-> **Historical archive note:** Prior PA3-vs-PA2 revisions for the Project Plan and Vision Document are no longer duplicated here and remain archived in [`Changes.md`](Changes.md) and [`Submission/PA3-Group10_WINRAR/pa-reports/Changes.md`](../Submission/PA3-Group10_WINRAR/pa-reports/Changes.md).
+> **Historical archive note:** Prior PA3-vs-PA2 revisions for the Project Plan and Vision Document are no longer duplicated here and remain archived in [`Submission/PA3-Group10_WINRAR/pa-reports/Changes.md`](../Submission/PA3-Group10_WINRAR/pa-reports/Changes.md) (with the consolidated PA4 baseline archived in [`Submission/PA4-Group10_WINRAR/pa-reports/Changes.md`](../Submission/PA4-Group10_WINRAR/pa-reports/Changes.md)).
 
 This PA4-vs-PA3 changelog covers:
 - **Section 2:** Architecture, Vision & Use-Case Model Updates (`PA4-ARCH-01`, `PA4-INT-01`, `PA4-UCM-01`, `PA4-DOC-01`)

@@ -184,6 +184,25 @@ class McpToolRegistry:
         if supabase is None:
             raise DownstreamServiceError("Supabase client is unavailable.")
 
+        subject_variants_map: dict[str, tuple[str, ...]] = {
+            "Toán": ("Toán", "Toán học"),
+            "Vật lý": ("Vật lý", "Vật lí", "Lý"),
+            "Hóa học": ("Hóa học", "Hóa"),
+            "Sinh học": ("Sinh học", "Sinh"),
+            "Ngữ văn": ("Ngữ văn", "Văn"),
+            "Tiếng Anh": ("Tiếng Anh", "Anh văn"),
+            "Lịch sử": ("Lịch sử", "Sử"),
+            "Địa lý": ("Địa lý", "Địa lí", "Địa"),
+            "Tin học": ("Tin học", "Tin"),
+        }
+        subj_variants = subject_variants_map.get(subject, (subject,))
+        pg_subject_array = "{" + ",".join(f'"{v}"' for v in subj_variants) + "}"
+        group_filter = (
+            f"eq.{applicant_groups[0]}"
+            if len(applicant_groups) == 1
+            else f"in.({','.join(applicant_groups)})"
+        )
+
         all_rows: list[dict[str, Any]] = []
         offset = 0
         try:
@@ -192,6 +211,9 @@ class McpToolRegistry:
                     "/rest/v1/public_tutors",
                     params={
                         "select": PUBLIC_TUTOR_SELECT,
+                        "approved_applicant_group": group_filter,
+                        "approved_subjects": f"ov.{pg_subject_array}",
+                        "approved_grade_levels": f"cs.{{{grade_level}}}",
                         # Stable key ordering solely for deterministic pagination; never used for ranking.
                         "order": "profile_id.asc",
                         "limit": str(TUTOR_PAGE_SIZE),

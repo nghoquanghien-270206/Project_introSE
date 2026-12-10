@@ -57,12 +57,12 @@ The local defaults assume the browser calls FastAPI directly using `NEXT_PUBLIC_
 
 **Author** Nguyễn Hồ Quang Hiển · **Reviewer** Ức Nguyễn Anh Võ · **Editor** Nguyễn Hồ Quang Hiển
 
-| Owner | Schema area |
+| Owner | Schema & API area |
 | --- | --- |
-| Nguyễn Hồ Quang Hiển | Shared account profiles, Auth and role data |
-| Nguyễn Trần Trọng Nhân | Tutor profiles, teaching schedule, attendance and related storage |
-| Ức Nguyễn Anh Võ | Tuition requests, subjects and availability |
-| Nguyễn Thúy Hiền | Trial bookings, queues, insurance and refunds |
+| Nguyễn Hồ Quang Hiển | Shared account profiles, Auth, role data, shared In-App Notification Bell (`user_notifications`), and `notifications.py` / `auth.py` |
+| Nguyễn Trần Trọng Nhân | Tutor profiles, onboarding, academic verification, read-only teaching schedule (`UC-11`), AI Search Assistant (`ai_assistant.py`), and `tutor-credentials` storage |
+| Ức Nguyễn Anh Võ | Tuition requests, subjects, learner availability slots, class applications, and Admin candidate selection (`UC-12`–`UC-16`) |
+| Nguyễn Thúy Hiền | Class engagements, schedule reports, SePay fee settlement, 30-day insurance, dispute support/arbitration, manual refunds, AI Tutor CV (`tutor_cv.py`), and shared `X5` transactional notifications (`email_notifications`) |
 
 1. Start from the latest `main` and follow the [migration naming convention](supabase/migrations/README.md). Check the timestamp order against existing migrations before merging.
 2. For a cross-module foreign key, agree with the referenced table owner on the table, target column, column type and delete behavior. Apply the target table migration first. If the two modules develop in parallel, add the foreign key in a later migration after both tables exist.

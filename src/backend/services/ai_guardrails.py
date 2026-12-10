@@ -442,21 +442,46 @@ def verify_policy_synthesis_output(
 
 
 class AssistantRateLimiter:
-    """In-memory sliding-window rate limiter keyed by user ID or client IP."""
+    """Bounded in-memory sliding-window rate limiter keyed by user ID or client IP."""
 
-    def __init__(self, max_requests: int = 20, window_seconds: int = 60) -> None:
+    def __init__(
+        self,
+        max_requests: int = 20,
+        window_seconds: int = 60,
+        max_buckets: int = 2048,
+    ) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.max_buckets = max_buckets
         self._buckets: dict[str, deque[float]] = {}
         self._lock = Lock()
+
+    def _prune_stale_locked(self, cutoff: float) -> None:
+        stale_keys = [k for k, dq in self._buckets.items() if not dq or dq[-1] <= cutoff]
+        for k in stale_keys:
+            self._buckets.pop(k, None)
 
     def allow(self, key: str) -> bool:
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
-            q = self._buckets.setdefault(key, deque())
-            while q and q[0] <= cutoff:
-                q.popleft()
+            if key not in self._buckets and len(self._buckets) >= self.max_buckets:
+                self._prune_stale_locked(cutoff)
+                while len(self._buckets) >= self.max_buckets:
+                    oldest_key = next(iter(self._buckets))
+                    self._buckets.pop(oldest_key, None)
+
+            q = self._buckets.get(key)
+            if q is None:
+                q = deque()
+                self._buckets[key] = q
+            else:
+                while q and q[0] <= cutoff:
+                    q.popleft()
+                # Refresh LRU insertion order
+                self._buckets.pop(key, None)
+                self._buckets[key] = q
+
             if len(q) >= self.max_requests:
                 return False
             q.append(now)
