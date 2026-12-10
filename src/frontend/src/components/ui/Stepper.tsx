@@ -33,7 +33,7 @@ export function Stepper({
             >
               <span
                 className={cn(
-                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px]",
+                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-sm",
                   isCompleted && "bg-[var(--success)] text-white",
                   isCurrent && "bg-[var(--accent)] text-white",
                   !isCompleted && !isCurrent && "bg-[var(--soft)] text-[var(--muted)]",

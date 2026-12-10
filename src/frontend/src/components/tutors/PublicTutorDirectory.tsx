@@ -25,8 +25,8 @@ import {
   normalizeSubjectName,
 } from "@/lib/tuition/constants";
 import { AvatarImage } from "@/components/ui/AvatarImage";
-import { MapPin, RotateCcw, Search, ShieldCheck } from "lucide-react";
-import { StatusBadge, TutorSkeleton } from "./StatusBadge";
+import { ArrowRight, BookOpen, GraduationCap, MapPin, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { TutorSkeleton } from "./StatusBadge";
 import "./tutor-motion.css";
 
 export const PUBLIC_TUTORS_PAGE_SIZE = 10;
@@ -324,14 +324,14 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
   };
 
   const directoryContent = (
-    <div className="space-y-5 tutor-view-fade">
+    <div className={embedded ? "space-y-4 tutor-view-fade" : "py-4 sm:py-5 space-y-4 tutor-view-fade"}>
       {embedded ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-[22px] sm:text-[26px] font-bold text-[var(--ink)]">
+            <h2 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
               Tìm kiếm gia sư đầy đủ
             </h2>
-            <p className="text-[14px] text-[var(--muted)] mt-1">
+            <p className="text-[14px] text-[var(--muted)] mt-0.5">
               Lọc theo môn học, khối lớp, giới tính, trường đào tạo, khu vực và hình thức dạy.
             </p>
           </div>
@@ -340,16 +340,16 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </span>
         </div>
       ) : (
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
               Tìm gia sư
             </h1>
-            <p className="text-[14px] text-[var(--muted)] mt-1">
+            <p className="text-[14px] text-[var(--muted)] mt-0.5">
               Tìm người dạy đã được xác minh phù hợp với mục tiêu và lịch học của bạn.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link href="/requests/new" className="shared-button tutor-btn-press whitespace-nowrap">
               Đăng yêu cầu học
             </Link>
@@ -359,32 +359,32 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
       <section
         aria-label="Bộ lọc gia sư"
-        className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-4 shadow-sm"
+        className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 sm:p-4 space-y-3 shadow-xs"
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             updateFilter("q", qInput.trim());
           }}
-          className="flex flex-col sm:flex-row gap-3"
+          className="flex flex-col sm:flex-row gap-2.5"
         >
-          <div className="flex-1 flex items-center gap-2 rounded-[10px] border border-[var(--line)] px-3 bg-[var(--surface)] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
-            <Search size={18} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 bg-[var(--surface)] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
+            <Search size={16} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
             <input
               type="search"
               aria-label="Tìm theo từ khóa"
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Tìm theo tên, mã số gia sư, trường học hoặc mô tả…"
-              className="w-full min-h-[44px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
+              className="w-full min-h-[44px] md:min-h-[38px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
             />
           </div>
-          <button type="submit" className="shared-button tutor-btn-press min-h-[44px] px-5">
+          <button type="submit" className="shared-button tutor-btn-press px-5">
             Tìm kiếm
           </button>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-subject" className="block text-[14px] font-bold text-[var(--ink)]">
               Môn học
@@ -394,7 +394,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Lọc theo môn học"
               value={filters.subject}
               onChange={(e) => updateFilter("subject", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả môn học</option>
               {SUBJECT_FILTER_CHOICES.map((s) => (
@@ -414,7 +414,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Lọc theo trình độ"
               value={filters.grade}
               onChange={(e) => updateFilter("grade", e.target.value as GradeLevel | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trình độ</option>
               {GRADE_LEVEL_OPTIONS.map((option) => (
@@ -434,7 +434,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Lọc theo giới tính"
               value={filters.gender}
               onChange={(e) => updateFilter("gender", e.target.value as PublicGenderFilter)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả giới tính</option>
               <option value="male">Nam</option>
@@ -444,15 +444,15 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
 
           <div className="space-y-1 min-w-0">
-            <label htmlFor="tutor-filter-school" className="block text-[14px] font-bold text-[var(--ink)]">
-              Trường / Đơn vị đào tạo
+            <label htmlFor="tutor-filter-school" className="block text-[14px] font-bold text-[var(--ink)] xl:whitespace-nowrap">
+              Trường đào tạo
             </label>
             <select
               id="tutor-filter-school"
               aria-label="Lọc theo trường"
               value={filters.school}
               onChange={(e) => updateFilter("school", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trường</option>
               {schoolOptions.map((inst) => (
@@ -472,7 +472,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Lọc theo khu vực"
               value={filters.area}
               onChange={(e) => updateFilter("area", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả khu vực</option>
               {AREA_FILTER_CHOICES.map((area) => (
@@ -492,7 +492,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Lọc theo hình thức dạy"
               value={filters.format}
               onChange={(e) => updateFilter("format", e.target.value as TeachingFormat | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Mọi hình thức</option>
               <option value="online">Học trực tuyến (Online)</option>
@@ -501,40 +501,40 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          {activeChips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              aria-label={`Bỏ lọc ${chip.label}`}
-              onClick={() => {
-                if (chip.key === "q") setQInput("");
-                updateFilter(chip.key, "");
-              }}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1.5 text-[14px] font-normal text-[var(--ink)] hover:opacity-85"
-            >
-              <span>{chip.label}</span>
-              <span aria-hidden="true">×</span>
-            </button>
-          ))}
-          {activeChips.length > 0 && (
+        {activeChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {activeChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                aria-label={`Bỏ lọc ${chip.label}`}
+                onClick={() => {
+                  if (chip.key === "q") setQInput("");
+                  updateFilter(chip.key, "");
+                }}
+                className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-[14px] font-normal text-[var(--ink)] hover:opacity-85 cursor-pointer"
+              >
+                <span>{chip.label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--soft)]"
+              className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--soft)] cursor-pointer"
             >
               <RotateCcw size={14} aria-hidden="true" />
               Đặt lại bộ lọc
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-3">
         {!embedded && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[20px] font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
-            <span role="status" aria-live="polite" className="text-[14px] text-[var(--muted)]">
+            <h2 className="text-base sm:text-lg font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
+            <span role="status" aria-live="polite" className="text-[14px] font-semibold text-[var(--muted)]">
               {total} kết quả
             </span>
           </div>
@@ -542,17 +542,17 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
         {loading ? (
           <div
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${embedded ? "" : "2xl:grid-cols-4"}`}
             role="status"
             aria-label="Đang tải danh sách gia sư"
           >
-            <TutorSkeleton className="h-64 w-full" />
-            <TutorSkeleton className="h-64 w-full" />
-            <TutorSkeleton className="h-64 w-full" />
+            <TutorSkeleton className="h-52 w-full" />
+            <TutorSkeleton className="h-52 w-full" />
+            <TutorSkeleton className="h-52 w-full" />
           </div>
         ) : error ? (
-          <div role="alert" className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3">
-            <p className="text-[16px] text-[var(--error)]">{error}</p>
+          <div role="alert" className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2.5">
+            <p className="text-[15px] text-[var(--error)]">{error}</p>
             <button
               type="button"
               onClick={() => setReloadNonce((n) => n + 1)}
@@ -562,12 +562,12 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center space-y-3">
-            <p className="text-[16px] font-bold text-[var(--ink)]">Không tìm thấy gia sư phù hợp</p>
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center space-y-2.5">
+            <p className="text-base font-bold text-[var(--ink)]">Không tìm thấy gia sư phù hợp</p>
             <p className="text-[14px] text-[var(--muted)]">
               Thử bỏ bớt tiêu chí hoặc đặt lại bộ lọc. Các lựa chọn phía trên vẫn được giữ để bạn điều chỉnh.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               {filters.page > 1 && (
                 <button
                   type="button"
@@ -589,95 +589,120 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {items.map((tutor) => (
-                <article
-                  key={tutor.profile_id}
-                  className="tutor-card-interactive flex flex-col justify-between gap-4 rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-5 shadow-sm min-w-0"
-                >
-                  <div className="space-y-3 min-w-0">
-                    <div className="flex flex-wrap items-start justify-between gap-2.5">
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className="w-[56px] aspect-[3/4] shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--soft)] grid place-items-center font-bold text-[var(--accent)]">
+          <div className="space-y-4">
+            <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${embedded ? "" : "2xl:grid-cols-4"}`}>
+              {items.map((tutor) => {
+                const subjectsLabel = tutor.approved_subjects.join(", ");
+                const gradesLabel = tutor.approved_grade_levels
+                  .map((g) => GRADE_LEVEL_LABELS[g] || g)
+                  .join(", ");
+                const locationParts = [
+                  tutor.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(" · "),
+                  tutor.teaching_areas.length > 0 ? tutor.teaching_areas.join(", ") : "",
+                ].filter(Boolean);
+                const locationLabel = locationParts.join(" · ");
+
+                return (
+                  <article
+                    key={tutor.profile_id}
+                    data-testid="tutor-directory-card"
+                    className="tutor-card-interactive flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--line)] border-t-[3px] border-t-[var(--accent)] bg-[var(--surface)] p-3.5 shadow-xs transition-shadow hover:shadow-md min-w-0"
+                  >
+                    <div className="space-y-2.5 min-w-0">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-[52px] aspect-[3/4] shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
                           <AvatarImage
                             src={tutor.tutor_avatar_url || tutor.avatar_url}
                             alt=""
                             fallback={(tutor.display_name || "GS").slice(0, 2).toUpperCase()}
                           />
                         </div>
-                        <div className="min-w-0">
-                          <h3 className="text-[18px] font-bold leading-snug text-[var(--ink)] break-words">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h3
+                            className="text-base font-bold leading-snug text-[var(--ink)] line-clamp-1"
+                            title={tutor.display_name}
+                          >
                             {tutor.display_name}
                           </h3>
                           {tutor.tutor_code && (
-                            <p className="text-[14px] font-bold text-[var(--accent)]">
+                            <p className="text-sm font-bold text-[var(--accent)] leading-snug">
                               Mã số: {tutor.tutor_code}
                             </p>
                           )}
-                          <p className="text-[14px] text-[var(--muted)] break-words">
+                          <p
+                            className="text-sm text-[var(--muted)] line-clamp-1 leading-snug"
+                            title={tutor.approved_institution}
+                          >
                             {tutor.approved_institution}
                           </p>
                         </div>
                       </div>
-                      <StatusBadge tone="approved" label="Đã xác minh" />
+
+                      <div className="space-y-1 border-t border-[var(--line)] pt-2 text-sm leading-snug text-[var(--ink)]">
+                        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span className="inline-flex items-center gap-1 font-bold text-[var(--success)]">
+                            <ShieldCheck size={14} aria-hidden="true" />
+                            <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+                          </span>
+                          <span className="text-[var(--muted)]">
+                            · Giới tính: {formatGenderLabel(tutor.approved_gender)}
+                          </span>
+                        </p>
+
+                        <p className="flex items-start gap-1.5">
+                          <BookOpen size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                          <span className="min-w-0 line-clamp-1" title={subjectsLabel}>
+                            <strong className="font-semibold text-[var(--muted)]">Môn dạy: </strong>
+                            <strong className="font-bold text-[var(--ink)]">{subjectsLabel}</strong>
+                          </span>
+                        </p>
+
+                        <p className="flex items-start gap-1.5">
+                          <GraduationCap size={14} className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                          <span className="min-w-0 line-clamp-1" title={gradesLabel}>
+                            <strong className="font-semibold text-[var(--muted)]">Nhận dạy: </strong>
+                            {gradesLabel}
+                          </span>
+                        </p>
+
+                        <p className="flex items-start gap-1.5">
+                          <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                          <span className="min-w-0 line-clamp-1" title={locationLabel}>
+                            <strong className="font-semibold text-[var(--muted)]">Khu vực: </strong>
+                            {locationLabel}
+                          </span>
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[14px]">
-                      <span className="inline-flex items-center gap-1.5 font-bold text-[var(--success)]">
-                        <ShieldCheck size={15} aria-hidden="true" />
-                        <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 min-w-0">
+                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate">
+                        Chưa có đánh giá xác thực
                       </span>
-                      <span className="text-[var(--muted)]">
-                        · Giới tính: {formatGenderLabel(tutor.approved_gender)}
-                      </span>
+                      <Link
+                        href={detailHrefFor(tutor.profile_id)}
+                        onClick={saveScrollPosition}
+                        className="shared-button secondary tutor-btn-press shrink-0 px-3 py-1.5"
+                      >
+                        Xem hồ sơ
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
                     </div>
-
-                    <p className="text-[14px] font-bold text-[var(--ink)]">
-                      {tutor.approved_subjects.join(" · ")}
-                    </p>
-                    <p className="text-[14px] text-[var(--muted)]">
-                      {tutor.approved_grade_levels.map((g) => GRADE_LEVEL_LABELS[g] || g).join(", ")}
-                    </p>
-
-                    <p className="line-clamp-3 text-[14px] text-[var(--muted)]">{tutor.approved_bio}</p>
-
-                    <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--muted)]">
-                      <span>{tutor.teaching_formats.map((f) => TEACHING_FORMAT_LABELS[f]).join(" · ")}</span>
-                      {tutor.teaching_areas.length > 0 && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin size={14} aria-hidden="true" />
-                          {tutor.teaching_areas.join(", ")}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-[14px] text-[var(--muted)]">Chưa có đánh giá xác thực</p>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-3 border-t border-[var(--line)] pt-3">
-                    <Link
-                      href={detailHrefFor(tutor.profile_id)}
-                      onClick={saveScrollPosition}
-                      className="shared-button secondary tutor-btn-press min-h-[44px]"
-                    >
-                      Xem hồ sơ
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
 
             {(filters.page > 1 || total > PUBLIC_TUTORS_PAGE_SIZE) && (
               <nav
                 aria-label="Phân trang danh sách gia sư"
-                className="flex flex-wrap items-center justify-between gap-3 pt-2"
+                className="flex flex-wrap items-center justify-between gap-3 pt-1"
               >
                 <button
                   type="button"
                   disabled={filters.page <= 1}
                   onClick={() => navigateWithFilters({ ...filters, page: Math.max(1, filters.page - 1) })}
-                  className="shared-button secondary tutor-btn-press min-h-[44px]"
+                  className="shared-button secondary tutor-btn-press"
                 >
                   Trang trước
                 </button>
@@ -688,7 +713,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   type="button"
                   disabled={filters.page * PUBLIC_TUTORS_PAGE_SIZE >= total}
                   onClick={() => navigateWithFilters({ ...filters, page: filters.page + 1 })}
-                  className="shared-button secondary tutor-btn-press min-h-[44px]"
+                  className="shared-button secondary tutor-btn-press"
                 >
                   Trang sau
                 </button>

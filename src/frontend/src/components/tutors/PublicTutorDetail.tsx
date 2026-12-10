@@ -227,11 +227,11 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
   };
 
   return (
-    <div className="w-full py-6 space-y-5 tutor-view-fade">
+    <div className="w-full py-4 space-y-4 tutor-view-fade">
       <div>
         <Link
           href={backTarget.href}
-          className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-bold text-[var(--accent)]"
+          className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-2 text-[14px] font-bold text-[var(--accent)]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           {backTarget.label}
@@ -239,20 +239,20 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
       </div>
 
       {/* Structured THÔNG TIN GIA SƯ Card (R6) */}
-      <article className="w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm">
+      <article className="w-full overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-sm">
         {/* Top Blue Header Bar */}
-        <header className="bg-[var(--accent)] px-5 py-3.5 text-center text-white">
-          <h1 className="text-[18px] sm:text-[22px] font-bold uppercase tracking-wide">
+        <header className="bg-[var(--accent)] px-5 py-2.5 text-center text-white">
+          <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wide">
             THÔNG TIN GIA SƯ
           </h1>
         </header>
 
         {/* Card Body */}
-        <div className="p-5 sm:p-7 space-y-6">
+        <div className="p-4 sm:p-5 space-y-5">
           {/* Upper 2-Column Identity Block */}
-          <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-7">
+          <div className="flex flex-col sm:flex-row items-start gap-5">
             {/* Left 3:4 Portrait Photo with Verified Badge */}
-            <div className="relative w-[168px] sm:w-[192px] aspect-[3/4] shrink-0 mx-auto sm:mx-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--soft)] shadow-xs">
+            <div className="relative w-[156px] sm:w-[176px] aspect-[3/4] shrink-0 mx-auto sm:mx-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--soft)] shadow-xs">
               <span className="grid h-full w-full place-items-center text-[32px] font-bold text-[var(--accent)]">
                 <AvatarImage
                   src={portraitSrc}
@@ -374,19 +374,19 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
 
         {/* Bottom Centered B7 CTA Footer */}
         {showNominationCta && (
-          <footer className="border-t border-[var(--line)] bg-[var(--paper)]/70 px-5 py-5 text-center space-y-2.5">
+          <footer className="border-t border-[var(--line)] bg-[var(--paper)]/70 px-4 py-4 text-center space-y-2">
             <div className="flex justify-center">
               <button
                 type="button"
                 disabled={authLoading}
                 onClick={handleRequestWithTutor}
-                className="tutor-btn-press inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--success)] bg-[var(--success)] px-7 py-2.5 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#194531] disabled:cursor-not-allowed disabled:opacity-65 whitespace-normal text-center"
+                className="tutor-btn-press inline-flex min-h-[44px] md:min-h-[40px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--success)] bg-[var(--success)] px-6 py-2 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#194531] disabled:cursor-not-allowed disabled:opacity-65 whitespace-normal text-center"
               >
                 <Check size={18} className="shrink-0" aria-hidden="true" />
                 Đăng yêu cầu học cùng gia sư này
               </button>
             </div>
-            <p className="mx-auto max-w-xl text-[14px] text-[var(--muted)]">
+            <p className="w-full text-[14px] text-[var(--muted)]">
               Gia sư sẽ nhận lời mời ứng tuyển lớp của bạn. Quản trị viên sẽ xem xét và chọn gia sư phù hợp.
             </p>
           </footer>

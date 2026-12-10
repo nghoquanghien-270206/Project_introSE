@@ -31,10 +31,10 @@ export default function RootLayout({
         <AuthProvider>
           <ToastProvider>
             <Header />
-            <main id="main" tabIndex={-1} className="flex-1 w-full px-4 sm:px-6 lg:px-8 xl:px-10 focus:outline-none">
+            <main id="main" tabIndex={-1} className="flex-1 w-full px-4 sm:px-5 lg:px-7 xl:px-8 focus:outline-none">
               {children}
             </main>
-            <footer className="py-6 border-t border-gold-line text-center text-sm text-muted">
+            <footer className="py-4 border-t border-gold-line text-center text-sm text-muted">
               © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
             </footer>
             <TutorSearchAssistantWidget />
