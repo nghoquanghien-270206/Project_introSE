@@ -4,14 +4,38 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 let mockSearch = "";
+const pushMock = vi.fn();
+const switchModeMock = vi.fn();
 const replaceMock = vi.fn((url: string) => {
   const idx = url.indexOf("?");
   mockSearch = idx >= 0 ? url.slice(idx + 1) : "";
 });
 
+const authState: {
+  user: { id: string } | null;
+  profile: { id: string; is_admin?: boolean } | null;
+  mode: "learner" | "tutor";
+  isAdmin: boolean;
+  isTutor: boolean;
+  isLoading: boolean;
+  switchMode: typeof switchModeMock;
+} = {
+  user: null,
+  profile: null,
+  mode: "learner",
+  isAdmin: false,
+  isTutor: false,
+  isLoading: false,
+  switchMode: switchModeMock,
+};
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock, push: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock, push: pushMock }),
   useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => authState,
 }));
 
 vi.mock("next/link", () => ({
@@ -75,6 +99,13 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearch = "";
+    authState.user = null;
+    authState.profile = null;
+    authState.mode = "learner";
+    authState.isAdmin = false;
+    authState.isTutor = false;
+    authState.isLoading = false;
+    switchModeMock.mockResolvedValue({ success: true });
   });
 
   test("renders 10/page limit, neutral gender labels, honest review notice, no nested main, no per-card CTA, and URL filter preservation", async () => {
@@ -243,5 +274,127 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     );
     expect(screen.queryByRole("link", { name: "Đăng yêu cầu học" })).toBeNull();
     expect(container.querySelector('a[href="/requests/new"]')).toBeNull();
+  });
+
+  test("B1/B7: PublicTutorDetail restores homepage returnTo, rejects unsafe // returnTo, and handles nomination CTA by role", async () => {
+    const tutor = makeTutor({
+      profile_id: "prof-b7",
+      account_id: "tutor-account-b7",
+      display_name: "Gia sư Bảy",
+    });
+    getPublicTutorDetailMock.mockResolvedValue(tutor);
+
+    // 1. Safe homepage returnTo -> "Quay lại trang chủ"
+    mockSearch = "returnTo=%2F%3Fsubject%3DTo%25C3%25A1n%26page%3D2%23tutor-search";
+    const user = userEvent.setup();
+    const { rerender } = render(<PublicTutorDetail profileId="prof-b7" />);
+
+    await screen.findByText("Gia sư Bảy");
+    expect(screen.getByRole("link", { name: "Quay lại trang chủ" })).toHaveAttribute(
+      "href",
+      "/?subject=To%C3%A1n&page=2#tutor-search",
+    );
+
+    // Guest clicking B7 CTA opens SignInRequired preserving preferredTutorProfileId
+    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    expect(screen.getByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+      "href",
+      `/sign-in?next=${encodeURIComponent("/requests/new?preferredTutorProfileId=prof-b7")}`,
+    );
+    await user.click(screen.getByRole("button", { name: "Quay lại" }));
+
+    // 2. Unsafe protocol-relative returnTo falls back safely to /tutors
+    mockSearch = "returnTo=%2F%2Fevil.example%2Fphish";
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    expect(screen.getByRole("link", { name: "Quay lại kết quả" })).toHaveAttribute("href", "/tutors");
+
+    // 3. Learner Mode navigates directly to wizard with preferredTutorProfileId
+    authState.user = { id: "learner-1" };
+    authState.profile = { id: "learner-1" };
+    authState.mode = "learner";
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    expect(pushMock).toHaveBeenCalledWith("/requests/new?preferredTutorProfileId=prof-b7");
+
+    // 4. Tutor Mode viewing another tutor switches to Learner Mode then navigates
+    pushMock.mockClear();
+    authState.user = { id: "other-tutor-account" };
+    authState.profile = { id: "other-tutor-account" };
+    authState.mode = "tutor";
+    authState.isTutor = true;
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    expect(screen.getByRole("heading", { name: "Chuyển sang chế độ Người học" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Chuyển sang Người học và tiếp tục" }));
+    await waitFor(() => {
+      expect(switchModeMock).toHaveBeenCalledWith("learner");
+      expect(pushMock).toHaveBeenCalledWith("/requests/new?preferredTutorProfileId=prof-b7");
+    });
+
+    // 5. Own profile hides CTA
+    authState.user = { id: "tutor-account-b7" };
+    authState.profile = { id: "tutor-account-b7" };
+    authState.mode = "learner";
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+
+    // 6. Admin hides CTA
+    authState.user = { id: "admin-1" };
+    authState.profile = { id: "admin-1", is_admin: true };
+    authState.isAdmin = true;
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+
+    // 7. from=admin-selections hides CTA
+    authState.user = { id: "learner-1" };
+    authState.profile = { id: "learner-1", is_admin: false };
+    authState.isAdmin = false;
+    mockSearch = "from=admin-selections&requestId=req-1";
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+
+    // 8. returnTo=/requests renders "Quay lại yêu cầu học của tôi" pointing back to /requests
+    mockSearch = "returnTo=%2Frequests";
+    rerender(<PublicTutorDetail profileId="prof-b7" />);
+    expect(screen.getByRole("link", { name: "Quay lại yêu cầu học của tôi" })).toHaveAttribute(
+      "href",
+      "/requests",
+    );
+  });
+
+  test("T052: PublicTutorDetail ignores late switchMode('learner') resolution after account change or unmount", async () => {
+    const tutor = makeTutor({
+      profile_id: "prof-stale",
+      account_id: "tutor-account-stale",
+      display_name: "Gia sư Chín",
+    });
+    getPublicTutorDetailMock.mockResolvedValue(tutor);
+
+    const pending: { resolve?: (val: { success: boolean }) => void } = {};
+    switchModeMock.mockImplementationOnce(
+      () =>
+        new Promise<{ success: boolean }>((resolve) => {
+          pending.resolve = resolve;
+        }),
+    );
+
+    authState.user = { id: "tutor-account-A" };
+    authState.profile = { id: "tutor-account-A" };
+    authState.mode = "tutor";
+    authState.isTutor = true;
+    mockSearch = "";
+
+    const user = userEvent.setup();
+    const { unmount } = render(<PublicTutorDetail profileId="prof-stale" />);
+    await screen.findByText("Gia sư Chín");
+
+    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    await user.click(screen.getByRole("button", { name: "Chuyển sang Người học và tiếp tục" }));
+
+    unmount();
+    pending.resolve?.({ success: true });
+    await Promise.resolve();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

@@ -31,6 +31,11 @@ import "./tutor-motion.css";
 
 export const PUBLIC_TUTORS_PAGE_SIZE = 10;
 const SCROLL_STORAGE_KEY = "tb_tutors_scroll_state";
+const EMBEDDED_SCROLL_STORAGE_KEY = "tb_home_tutors_scroll_state";
+
+export interface PublicTutorDirectoryProps {
+  embedded?: boolean;
+}
 
 type PublicGenderFilter = "" | "male" | "female" | "other";
 
@@ -116,10 +121,12 @@ function buildSearchQuery(filters: TutorSearchFilters): string {
   return sp.toString();
 }
 
-export function PublicTutorDirectory() {
+export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawQuery = searchParams.toString();
+  const basePath = embedded ? "/" : "/tutors";
+  const scrollStorageKey = embedded ? EMBEDDED_SCROLL_STORAGE_KEY : SCROLL_STORAGE_KEY;
 
   const filters = useMemo(
     () => parseFiltersFromSearchParams(new URLSearchParams(rawQuery)),
@@ -135,6 +142,7 @@ export function PublicTutorDirectory() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const requestCtrlRef = useRef(createLatestRequestController());
   const latestFiltersRef = useRef<TutorSearchFilters>(filters);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     latestFiltersRef.current = filters;
@@ -144,7 +152,7 @@ export function PublicTutorDirectory() {
   const navigateWithFilters = (next: TutorSearchFilters) => {
     latestFiltersRef.current = next;
     const qs = buildSearchQuery(next);
-    const target = qs ? `/tutors?${qs}` : "/tutors";
+    const target = qs ? `${basePath}?${qs}` : basePath;
     router.replace(target, { scroll: false });
   };
 
@@ -235,19 +243,33 @@ export function PublicTutorDirectory() {
   useEffect(() => {
     if (loading || typeof window === "undefined") return;
     try {
-      const raw = window.sessionStorage.getItem(SCROLL_STORAGE_KEY);
+      const raw = window.sessionStorage.getItem(scrollStorageKey);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { query?: string; y?: number };
-      if (parsed.query === rawQuery && typeof parsed.y === "number" && Number.isFinite(parsed.y)) {
-        window.sessionStorage.removeItem(SCROLL_STORAGE_KEY);
-        if (typeof window.scrollTo === "function") {
+      const parsed = JSON.parse(raw) as {
+        basePath?: string;
+        query?: string;
+        y?: number;
+        containerTop?: number;
+      };
+      const matchesBase = !parsed.basePath || parsed.basePath === basePath;
+      if (matchesBase && parsed.query === rawQuery) {
+        window.sessionStorage.removeItem(scrollStorageKey);
+        if (
+          embedded &&
+          scrollContainerRef.current &&
+          typeof parsed.containerTop === "number" &&
+          Number.isFinite(parsed.containerTop)
+        ) {
+          scrollContainerRef.current.scrollTop = parsed.containerTop;
+        }
+        if (typeof parsed.y === "number" && Number.isFinite(parsed.y) && typeof window.scrollTo === "function") {
           window.scrollTo({ top: parsed.y });
         }
       }
     } catch {
       // Ignore storage access failures cleanly
     }
-  }, [loading, rawQuery]);
+  }, [basePath, embedded, loading, rawQuery, scrollStorageKey]);
 
   const schoolOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -287,8 +309,13 @@ export function PublicTutorDirectory() {
     if (typeof window === "undefined") return;
     try {
       window.sessionStorage.setItem(
-        SCROLL_STORAGE_KEY,
-        JSON.stringify({ query: rawQuery, y: window.scrollY || 0 })
+        scrollStorageKey,
+        JSON.stringify({
+          basePath,
+          query: rawQuery,
+          y: window.scrollY || 0,
+          containerTop: embedded ? scrollContainerRef.current?.scrollTop ?? 0 : 0,
+        })
       );
     } catch {
       // Ignore storage access failures cleanly
@@ -296,27 +323,49 @@ export function PublicTutorDirectory() {
   };
 
   const detailHrefFor = (profileId: string): string => {
-    const returnTarget = rawQuery ? `/tutors?${rawQuery}` : "/tutors";
+    const returnTarget = embedded
+      ? rawQuery
+        ? `/?${rawQuery}#tutor-search`
+        : "/#tutor-search"
+      : rawQuery
+      ? `/tutors?${rawQuery}`
+      : "/tutors";
     return `/tutors/${encodeURIComponent(profileId)}?returnTo=${encodeURIComponent(returnTarget)}`;
   };
 
-  return (
-    <div className="space-y-6 tutor-view-fade">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
-            Tìm gia sư
-          </h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
-            Tìm người dạy đã được xác minh phù hợp với mục tiêu và lịch học của bạn.
-          </p>
+  const directoryContent = (
+    <div className="space-y-5 tutor-view-fade">
+      {embedded ? (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[22px] sm:text-[26px] font-bold text-[var(--ink)]">
+              Tìm kiếm gia sư đầy đủ
+            </h2>
+            <p className="text-[14px] text-[var(--muted)] mt-1">
+              Lọc theo môn học, khối lớp, giới tính, trường đào tạo, khu vực và hình thức dạy.
+            </p>
+          </div>
+          <span role="status" aria-live="polite" className="text-[14px] font-bold text-[var(--muted)]">
+            {total} kết quả
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/requests/new" className="shared-button tutor-btn-press whitespace-nowrap">
-            Đăng yêu cầu học
-          </Link>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+              Tìm gia sư
+            </h1>
+            <p className="text-[14px] text-[var(--muted)] mt-1">
+              Tìm người dạy đã được xác minh phù hợp với mục tiêu và lịch học của bạn.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/requests/new" className="shared-button tutor-btn-press whitespace-nowrap">
+              Đăng yêu cầu học
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
 
       <section
         aria-label="Bộ lọc gia sư"
@@ -337,7 +386,7 @@ export function PublicTutorDirectory() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Tìm theo tên, trường học hoặc mô tả…"
-              className="w-full min-h-[44px] bg-transparent text-base sm:text-sm outline-none text-[var(--ink)]"
+              className="w-full min-h-[44px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
             />
           </div>
           <button type="submit" className="shared-button tutor-btn-press min-h-[44px] px-5">
@@ -345,7 +394,13 @@ export function PublicTutorDirectory() {
           </button>
         </form>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={
+            embedded
+              ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+              : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          }
+        >
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-subject" className="block text-[14px] font-bold text-[var(--ink)]">
               Môn học
@@ -355,7 +410,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo môn học"
               value={filters.subject}
               onChange={(e) => updateFilter("subject", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả môn học</option>
               {SUBJECT_FILTER_CHOICES.map((s) => (
@@ -375,7 +430,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo trình độ"
               value={filters.grade}
               onChange={(e) => updateFilter("grade", e.target.value as GradeLevel | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trình độ</option>
               {GRADE_LEVEL_OPTIONS.map((option) => (
@@ -395,7 +450,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo giới tính"
               value={filters.gender}
               onChange={(e) => updateFilter("gender", e.target.value as PublicGenderFilter)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả giới tính</option>
               <option value="male">Nam</option>
@@ -413,7 +468,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo trường"
               value={filters.school}
               onChange={(e) => updateFilter("school", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trường</option>
               {schoolOptions.map((inst) => (
@@ -433,7 +488,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo khu vực"
               value={filters.area}
               onChange={(e) => updateFilter("area", e.target.value)}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả khu vực</option>
               {AREA_FILTER_CHOICES.map((area) => (
@@ -453,7 +508,7 @@ export function PublicTutorDirectory() {
               aria-label="Lọc theo hình thức dạy"
               value={filters.format}
               onChange={(e) => updateFilter("format", e.target.value as TeachingFormat | "")}
-              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="w-full min-h-[44px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-base md:text-sm font-bold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Mọi hình thức</option>
               <option value="online">Học trực tuyến (Online)</option>
@@ -472,7 +527,7 @@ export function PublicTutorDirectory() {
                 if (chip.key === "q") setQInput("");
                 updateFilter(chip.key, "");
               }}
-              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1.5 text-[14px] font-normal text-[var(--ink)] hover:opacity-85"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1.5 text-[14px] font-normal text-[var(--ink)] hover:opacity-85"
             >
               <span>{chip.label}</span>
               <span aria-hidden="true">×</span>
@@ -482,7 +537,7 @@ export function PublicTutorDirectory() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--soft)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1.5 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--soft)]"
             >
               <RotateCcw size={14} aria-hidden="true" />
               Đặt lại bộ lọc
@@ -492,18 +547,24 @@ export function PublicTutorDirectory() {
       </section>
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[20px] font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
-          <span role="status" aria-live="polite" className="text-[14px] text-[var(--muted)]">
-            {total} kết quả
-          </span>
-        </div>
+        {!embedded && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[20px] font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
+            <span role="status" aria-live="polite" className="text-[14px] text-[var(--muted)]">
+              {total} kết quả
+            </span>
+          </div>
+        )}
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Đang tải danh sách gia sư">
+          <div
+            className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}
+            role="status"
+            aria-label="Đang tải danh sách gia sư"
+          >
             <TutorSkeleton className="h-64 w-full" />
             <TutorSkeleton className="h-64 w-full" />
-            <TutorSkeleton className="h-64 w-full" />
+            {!embedded && <TutorSkeleton className="h-64 w-full" />}
           </div>
         ) : error ? (
           <div role="alert" className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3">
@@ -545,7 +606,7 @@ export function PublicTutorDirectory() {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={embedded ? "grid gap-5 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
               {items.map((tutor) => (
                 <article
                   key={tutor.profile_id}
@@ -647,6 +708,24 @@ export function PublicTutorDirectory() {
           </div>
         )}
       </section>
+    </div>
+  );
+
+  if (!embedded) {
+    return directoryContent;
+  }
+
+  return (
+    <div
+      id="tutor-search"
+      ref={scrollContainerRef}
+      tabIndex={0}
+      role="region"
+      aria-label="Tìm kiếm gia sư đầy đủ"
+      data-testid="home-tutor-directory-scroll"
+      className="min-w-0 rounded-2xl lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+    >
+      {directoryContent}
     </div>
   );
 }

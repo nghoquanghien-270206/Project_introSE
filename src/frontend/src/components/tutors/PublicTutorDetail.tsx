@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getPublicTutorDetail } from "@/lib/tutors/api";
 import {
   APPLICANT_GROUP_LABELS,
@@ -11,12 +11,22 @@ import {
   formatGenderLabel,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { AvatarImage } from "@/components/ui/AvatarImage";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { useAuth } from "@/context/AuthContext";
+import { ArrowLeft, Send, ShieldCheck } from "lucide-react";
 import { StatusBadge, TutorSkeleton } from "./StatusBadge";
 import "./tutor-motion.css";
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9-]+$/;
+
+function isSafeInternalReturnTo(raw: string): boolean {
+  if (!raw.startsWith("/") || raw.startsWith("//")) return false;
+  if (/^\/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return false;
+  if (raw.includes("\\")) return false;
+  return true;
+}
 
 function resolveBackTarget(sp: Readonly<URLSearchParams>): { href: string; label: string } {
   const from = sp.get("from");
@@ -35,11 +45,25 @@ function resolveBackTarget(sp: Readonly<URLSearchParams>): { href: string; label
   }
 
   const returnTo = (sp.get("returnTo") || "").trim();
-  if (returnTo.startsWith("/tutors") && !returnTo.startsWith("//")) {
-    return {
-      href: returnTo,
-      label: "Quay lại kết quả",
-    };
+  if (isSafeInternalReturnTo(returnTo)) {
+    if (returnTo.startsWith("/tutors")) {
+      return {
+        href: returnTo,
+        label: "Quay lại kết quả",
+      };
+    }
+    if (returnTo === "/requests" || returnTo.startsWith("/requests?")) {
+      return {
+        href: returnTo,
+        label: "Quay lại yêu cầu học của tôi",
+      };
+    }
+    if (returnTo === "/" || returnTo.startsWith("/?") || returnTo.startsWith("/#")) {
+      return {
+        href: returnTo,
+        label: "Quay lại trang chủ",
+      };
+    }
   }
 
   return {
@@ -49,8 +73,11 @@ function resolveBackTarget(sp: Readonly<URLSearchParams>): { href: string; label
 }
 
 export function PublicTutorDetail({ profileId }: { profileId: string }) {
+  const router = useRouter();
+  const { user, profile, mode, isAdmin, isLoading: authLoading, switchMode } = useAuth();
   const searchParams = useSearchParams();
   const rawQuery = searchParams.toString();
+  const fromParam = searchParams.get("from");
   const backTarget = useMemo(
     () => resolveBackTarget(new URLSearchParams(rawQuery)),
     [rawQuery]
@@ -59,6 +86,32 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
   const [tutor, setTutor] = useState<PublicTutorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+  const [showSwitchDialog, setShowSwitchDialog] = useState(false);
+  const [switchingToLearner, setSwitchingToLearner] = useState(false);
+  const [switchError, setSwitchError] = useState("");
+
+  const signedIn = Boolean(user || profile);
+  const currentUserId = user?.id ?? profile?.id ?? null;
+  const mountedRef = useRef(true);
+  const switchSeqRef = useRef(0);
+  const currentUserIdRef = useRef<string | null>(currentUserId);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      switchSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUserId;
+    switchSeqRef.current += 1;
+    setSwitchingToLearner(false);
+    setSwitchError("");
+    setShowSwitchDialog(false);
+  }, [currentUserId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,6 +168,60 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
       ? "Học trực tuyến (Online)"
       : "Chưa cập nhật";
 
+  const isOwnProfile = Boolean(currentUserId && tutor.account_id && currentUserId === tutor.account_id);
+  const showNominationCta = !isAdmin && fromParam !== "admin-selections" && !isOwnProfile;
+  const nominationHref = `/requests/new?preferredTutorProfileId=${encodeURIComponent(tutor.profile_id)}`;
+
+  const handleRequestWithTutor = () => {
+    if (authLoading) return;
+    if (!signedIn) {
+      setShowSignInPrompt(true);
+      return;
+    }
+    if (mode === "tutor") {
+      setSwitchError("");
+      setShowSwitchDialog(true);
+      return;
+    }
+    router.push(nominationHref);
+  };
+
+  const handleConfirmSwitchAndRequest = async () => {
+    if (switchingToLearner) return;
+    const seq = ++switchSeqRef.current;
+    const sessionAtStart = currentUserIdRef.current;
+    setSwitchingToLearner(true);
+    setSwitchError("");
+    try {
+      const result = await switchMode("learner");
+      if (
+        !mountedRef.current ||
+        switchSeqRef.current !== seq ||
+        currentUserIdRef.current !== sessionAtStart
+      ) {
+        return;
+      }
+      if (!result.success) {
+        setSwitchError(result.error || "Chưa chuyển sang chế độ Người học. Vui lòng thử lại.");
+        return;
+      }
+      setShowSwitchDialog(false);
+      router.push(nominationHref);
+    } catch {
+      if (
+        mountedRef.current &&
+        switchSeqRef.current === seq &&
+        currentUserIdRef.current === sessionAtStart
+      ) {
+        setSwitchError("Chưa chuyển sang chế độ Người học. Vui lòng thử lại.");
+      }
+    } finally {
+      if (mountedRef.current && switchSeqRef.current === seq) {
+        setSwitchingToLearner(false);
+      }
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
       <div>
@@ -129,7 +236,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
 
       <section className="rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6 space-y-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex flex-wrap items-center gap-4 min-w-0">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-[18px] font-bold text-[var(--accent)]">
               <AvatarImage
                 src={tutor.avatar_url}
@@ -151,10 +258,34 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
           </div>
         </div>
 
+        {showNominationCta && (
+          <div className="rounded-xl border border-[var(--gold-line)] bg-[var(--warm)] p-4 sm:p-5 space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <p className="text-[15px] font-bold text-[var(--ink)]">
+                  Muốn mời {tutor.display_name} ứng tuyển lớp của bạn?
+                </p>
+                <p className="text-[14px] text-[var(--muted)]">
+                  Gia sư sẽ nhận lời mời ứng tuyển lớp của bạn. Quản trị viên sẽ xem xét và chọn gia sư phù hợp.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={handleRequestWithTutor}
+                className="shared-button tutor-btn-press min-h-[44px] w-full sm:w-auto max-w-full shrink-0 whitespace-normal text-center"
+              >
+                <Send size={16} className="shrink-0" aria-hidden="true" />
+                Đăng yêu cầu học cùng gia sư này
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
           <div className="flex flex-wrap items-center gap-3 text-[14px]">
-            <span className="inline-flex items-center gap-2 font-bold text-[var(--success)]">
-              <ShieldCheck size={18} aria-hidden="true" />
+            <span className="inline-flex max-w-full items-center gap-2 font-bold text-[var(--success)]">
+              <ShieldCheck size={18} className="shrink-0" aria-hidden="true" />
               <span>{APPLICANT_GROUP_LABELS[tutor.approved_applicant_group]}</span>
             </span>
             <span className="text-[var(--muted)]">
@@ -227,6 +358,57 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
           </aside>
         </div>
       </section>
+
+      {showSignInPrompt && (
+        <SignInRequired
+          action="đăng yêu cầu học cùng gia sư này"
+          next={nominationHref}
+          onClose={() => setShowSignInPrompt(false)}
+        />
+      )}
+
+      {showSwitchDialog && (
+        <Dialog
+          title="Chuyển sang chế độ Người học"
+          onClose={() => {
+            if (!switchingToLearner) setShowSwitchDialog(false);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-[14px] text-[var(--muted)]">
+              Bạn đang ở chế độ <strong>Gia sư</strong>. Để đăng yêu cầu học và đề xuất{" "}
+              <strong className="text-[var(--ink)]">{tutor.display_name}</strong>, hệ thống cần chuyển sang chế độ{" "}
+              <strong>Người học</strong>.
+            </p>
+            {switchError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] px-3.5 py-2.5 text-[14px] text-[var(--error)]"
+              >
+                {switchError}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={switchingToLearner}
+                onClick={() => void handleConfirmSwitchAndRequest()}
+                className="shared-button min-h-[44px]"
+              >
+                {switchingToLearner ? "Đang chuyển chế độ…" : "Chuyển sang Người học và tiếp tục"}
+              </button>
+              <button
+                type="button"
+                disabled={switchingToLearner}
+                onClick={() => setShowSwitchDialog(false)}
+                className="shared-button secondary min-h-[44px]"
+              >
+                Quay lại
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
