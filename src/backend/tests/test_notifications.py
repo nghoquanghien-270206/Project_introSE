@@ -43,6 +43,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.user_notifications: list[dict] = []
         self.email_notifications: list[dict] = []
+        self.notification_post_params: list[tuple[str, dict[str, str]]] = []
         self.email_get_calls: int = 0
         self.last_email_get_params: dict[str, str] = {}
         self.rpc_calls: list[tuple[str, dict]] = []
@@ -134,6 +135,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json=rows)
         if path == "/rest/v1/user_notifications":
             if request.method == "POST":
+                self.notification_post_params.append((path, dict(request.url.params)))
                 body = json.loads(request.content.decode("utf-8"))
                 for existing in self.user_notifications:
                     if (
@@ -142,6 +144,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                         and existing["recipient_id"] == body["recipient_id"]
                         and existing["template_key"] == body["template_key"]
                     ):
+                        if request.url.params.get("on_conflict") != "source_event_type,source_event_id,recipient_id,template_key":
+                            return httpx.Response(409, json={"code": "23505", "message": "duplicate key"})
                         return httpx.Response(201, json=[])
                 row = {
                     "id": str(NOTIF_ID) if not self.user_notifications else f"33333333-3333-4333-8333-00000000000{len(self.user_notifications)}",
@@ -158,6 +162,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(200, json=list(reversed(self.user_notifications)))
         if path == "/rest/v1/email_notifications":
             if request.method == "POST":
+                self.notification_post_params.append((path, dict(request.url.params)))
                 body = json.loads(request.content.decode("utf-8"))
                 for existing in self.email_notifications:
                     if (
@@ -166,6 +171,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                         and existing["recipient_id"] == body["recipient_id"]
                         and existing["template_key"] == body["template_key"]
                     ):
+                        if request.url.params.get("on_conflict") != "source_event_type,source_event_id,recipient_id,template_key":
+                            return httpx.Response(409, json={"code": "23505", "message": "duplicate key"})
                         return httpx.Response(201, json=[])
                 row = {
                     "id": f"em-{len(self.email_notifications) + 1}",
@@ -480,6 +487,36 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.user_notifications), 2)
         self.assertEqual(by_recipient[str(TUTOR_ID)]["template_key"], "preferred_tutor_invite")
         self.assertEqual(by_recipient[str(other_tutor_id)]["template_key"], "class_match_alert")
+
+    async def test_duplicate_schedule_report_overdue_uses_on_conflict_without_warnings(self):
+        fake_req = type("Req", (), {"app": app})()
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            with self.assertNoLogs("services.notifications", level="WARNING"):
+                first = await enqueue_notification(
+                    fake_req,
+                    source_event_type="schedule_report_overdue",
+                    source_event_id=EVENT_ID,
+                    recipient_id=TUTOR_ID,
+                    template_key="schedule_report_overdue",
+                    deliver_now=False,
+                )
+                second = await enqueue_notification(
+                    fake_req,
+                    source_event_type="schedule_report_overdue",
+                    source_event_id=EVENT_ID,
+                    recipient_id=TUTOR_ID,
+                    template_key="schedule_report_overdue",
+                    deliver_now=False,
+                )
+
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertEqual(len(self.user_notifications), 1)
+        self.assertEqual(len(self.email_notifications), 1)
+        expected_conflict = "source_event_type,source_event_id,recipient_id,template_key"
+        for post_path, post_params in self.notification_post_params:
+            self.assertIn(post_path, ("/rest/v1/user_notifications", "/rest/v1/email_notifications"))
+            self.assertEqual(post_params.get("on_conflict"), expected_conflict)
 
 
 if __name__ == "__main__":

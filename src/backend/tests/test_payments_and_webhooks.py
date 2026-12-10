@@ -89,6 +89,7 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
         self.sessions: list[dict] = []
         self.ledger: list[dict] = []
         self.deposit_refunds: list[dict] = []
+        self.deposit_refund_post_params: list[dict[str, str]] = []
         self.emails: list[dict] = []
         self.applications = [
             {"id": str(APP_ID), "request_id": str(REQ_ID), "tutor_id": str(TUTOR_ID), "status": "selected"},
@@ -229,6 +230,7 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(201, json=[row])
         if path == "/rest/v1/deposit_refunds":
             if req.method == "POST":
+                self.deposit_refund_post_params.append(dict(req.url.params))
                 body = json.loads(req.content)
                 if not self.deposit_refunds:
                     self.deposit_refunds.append({"id": "77777777-7777-4777-8777-777777777777", **body})
@@ -423,6 +425,66 @@ class PaymentsAndWebhooksTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(res_u.status_code, 200)
         self.assertEqual(res_u.json()["exception_reason"], "underpaid")
+
+    async def test_postpaid_deposit_refund_uses_on_conflict_deposit_ledger_id(self):
+        now = datetime.now(timezone.utc)
+        self.engagements[0]["status"] = "awaiting_payment"
+        self.engagements[0]["payment_plan"] = "postpaid"
+        self.obligations = [
+            {
+                "id": "44444444-4444-4444-8444-444444444444",
+                "engagement_id": str(ENG_ID),
+                "kind": "postpaid_fee",
+                "amount_due_vnd": 960_000,
+                "open_due_at": (now + timedelta(hours=12)).isoformat(),
+                "status": "pending",
+            },
+            {
+                "id": "44444444-4444-4444-8444-444444444445",
+                "engagement_id": str(ENG_ID),
+                "kind": "postpaid_deposit",
+                "amount_due_vnd": 100_000,
+                "open_due_at": (now - timedelta(hours=24)).isoformat(),
+                "status": "paid",
+            },
+        ]
+        self.ledger = [
+            {
+                "id": "66666666-6666-4666-8666-000000000099",
+                "engagement_id": str(ENG_ID),
+                "obligation_id": "44444444-4444-4444-8444-444444444445",
+                "provider_transaction_id": "TX-DEP-01",
+                "amount_received_vnd": 100_000,
+                "status": "matched",
+            }
+        ]
+        self.sessions = [
+            {
+                "id": "55555555-5555-4555-8555-000000000009",
+                "obligation_id": "44444444-4444-4444-8444-444444444444",
+                "qr_created_at": (now - timedelta(minutes=2)).isoformat(),
+                "payment_due_at": (now + timedelta(minutes=13)).isoformat(),
+                "reference": "TBPOSTPAID1",
+                "amount_vnd": 960_000,
+                "status": "open",
+            }
+        ]
+        wh_body = json.dumps(
+            {
+                "provider_transaction_id": "TX-POSTPAID-FEE-1",
+                "reference": "TBPOSTPAID1",
+                "amount_received_vnd": 960_000,
+                "bank_completed_at": now.isoformat(),
+            }
+        ).encode("utf-8")
+        wh_res = await self.client.post(
+            "/api/webhooks/payments/sepay",
+            headers={"Authorization": "Apikey test-webhook-secret", "Content-Type": "application/json"},
+            content=wh_body,
+        )
+        self.assertEqual(wh_res.status_code, 200, wh_res.text)
+        self.assertEqual(len(self.deposit_refund_post_params), 1)
+        self.assertEqual(self.deposit_refund_post_params[0].get("on_conflict"), "deposit_ledger_id")
 
 
 if __name__ == "__main__":

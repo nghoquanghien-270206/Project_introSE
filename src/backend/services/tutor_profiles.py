@@ -269,6 +269,7 @@ async def submit_tutor_application(
             "application_phone": payload.application_phone,
             "application_email": payload.application_email,
             "gender": payload.gender,
+            "tutor_avatar_url": (payload.tutor_avatar_url or "").strip() or None,
             "applicant_group": payload.applicant_group,
             "institution": payload.institution,
             "academic_details": payload.academic_details,
@@ -742,6 +743,8 @@ def _build_admin_profile_summary(
     return AdminTutorProfileSummary(
         id=row["id"],
         account_id=row["account_id"],
+        tutor_code=row.get("tutor_code"),
+        tutor_avatar_url=row.get("tutor_avatar_url"),
         account_display_name=name_map.get(acc_id, ""),
         verification_status=row["verification_status"],
         is_public=bool(row.get("is_public", False)),
@@ -1666,7 +1669,7 @@ async def list_public_tutors(
         clean_q = _sanitize_postgrest_text(q)
         if clean_q:
             or_groups.append(
-                f"(display_name.ilike.*{clean_q}*,approved_institution.ilike.*{clean_q}*,approved_bio.ilike.*{clean_q}*)"
+                f"(display_name.ilike.*{clean_q}*,approved_institution.ilike.*{clean_q}*,approved_bio.ilike.*{clean_q}*,tutor_code.ilike.*{clean_q}*)"
             )
 
     if len(or_groups) == 1:
@@ -1780,7 +1783,7 @@ async def get_my_tutor_profile(
 
     return MyTutorProfileResponse(
         display_name=context.user.display_name,
-        avatar_url=context.user.avatar_url,
+        avatar_url=(profile.tutor_avatar_url or "").strip() or context.user.avatar_url,
         profile=profile,
         pending_revision=pending_rev,
         latest_rejected_revision=rejected_rev,
@@ -1822,6 +1825,8 @@ async def save_my_tutor_profile(
             "teaching_areas": effective_areas,
             "draft_teaching_areas": draft_areas,
         }
+        if imm.tutor_avatar_url is not None:
+            immediate_dict["tutor_avatar_url"] = imm.tutor_avatar_url
 
     reviewed_dict: dict[str, Any] | None = None
     if payload.reviewed_changes is not None:

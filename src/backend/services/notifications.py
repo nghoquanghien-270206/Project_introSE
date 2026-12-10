@@ -400,6 +400,9 @@ async def enqueue_notification(
                 res = await client.post(
                     "/rest/v1/user_notifications",
                     headers={"Prefer": "resolution=ignore-duplicates,return=representation"},
+                    params={
+                        "on_conflict": "source_event_type,source_event_id,recipient_id,template_key",
+                    },
                     json=in_app_payload,
                 )
                 if res.is_success:
@@ -441,6 +444,9 @@ async def enqueue_notification(
                 "/rest/v1/email_notifications",
                 headers={
                     "Prefer": "resolution=ignore-duplicates,return=representation",
+                },
+                params={
+                    "on_conflict": "source_event_type,source_event_id,recipient_id,template_key",
                 },
                 json=row_payload,
             )
