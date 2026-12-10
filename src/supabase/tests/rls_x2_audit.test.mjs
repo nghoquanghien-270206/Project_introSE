@@ -44,6 +44,7 @@ const MIGRATION_FILES = [
   "20261207180000_sync_exception_and_pause_states.sql",
   "20261208180000_sync_payment_ticket_and_intrial_close.sql",
   "20261210120000_add_preferred_tutor_nomination.sql",
+  "20261211120000_add_tutor_card_avatar_and_code.sql",
 ];
 
 const ACTORS = {
@@ -2623,5 +2624,58 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       [preferredReqId],
       /permission denied|immutable/i,
     );
+  });
+
+  await t.test("13. Migration #22: tutor_code immutability, tutor_avatar_url ownership & public_tutors exposure", async () => {
+    const pub = await asRole(db, "anon", null, () =>
+      db.query(
+        "select tutor_code, tutor_avatar_url, avatar_url from public.public_tutors where account_id = $1",
+        [ACTORS.tutor],
+      ),
+    );
+    assert.equal(pub.rows.length, 1);
+    assert.match(pub.rows[0].tutor_code, /^\d{6,}$/);
+
+    // Tutor cannot mutate tutor_code
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.tutor,
+      "update public.tutor_profiles set tutor_code = '000001' where account_id = $1",
+      [ACTORS.tutor],
+      /permission denied|immutable/i,
+    );
+
+    // Other learner cannot mutate tutor's tutor_avatar_url
+    await asRole(db, "authenticated", ACTORS.otherLearner, async () => {
+      const upd = await db.query(
+        "update public.tutor_profiles set tutor_avatar_url = 'https://evil.example.com/x.jpg' where account_id = $1 returning id",
+        [ACTORS.tutor],
+      );
+      assert.equal(upd.rows.length, 0);
+    });
+
+    // Verified tutor (in Tutor Mode) can update own tutor_avatar_url via save_tutor_profile_changes
+    await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]);
+    const cardUrl = "https://cdn.example.com/x2-card-3x4.jpg";
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query(
+        `select public.save_tutor_profile_changes(
+          '88888888-8888-4888-8888-888888888801'::uuid,
+          jsonb_build_object('tutor_avatar_url', $1::text),
+          null,
+          '[]'::jsonb
+        )`,
+        [cardUrl],
+      ),
+    );
+    const updatedPub = await asRole(db, "anon", null, () =>
+      db.query(
+        "select tutor_avatar_url, avatar_url from public.public_tutors where account_id = $1",
+        [ACTORS.tutor],
+      ),
+    );
+    assert.equal(updatedPub.rows[0].tutor_avatar_url, cardUrl);
+    assert.equal(updatedPub.rows[0].avatar_url, cardUrl);
   });
 });
