@@ -447,3 +447,56 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
             set(sent.keys()),
             {"request_id", "tutor_id", "note", "proposed_rate", "proposed_rate_unit"},
         )
+
+    async def test_viewer_state_exposes_is_preferred_tutor_strictly_to_nominated_verified_tutor(self):
+        self.requests[0]["preferred_tutor_profile_id"] = str(TUTOR_PROFILE_ID)
+
+        # Public endpoints must never leak preferred_tutor_profile_id or preferred_tutor
+        board_resp = await self.local.get("/api/classes")
+        self.assertEqual(board_resp.status_code, 200)
+        for item in board_resp.json()["items"]:
+            self.assertNotIn("preferred_tutor_profile_id", item)
+            self.assertNotIn("preferred_tutor", item)
+
+        detail_resp = await self.local.get(f"/api/classes/{SESSION_CLASS_ID}")
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertNotIn("preferred_tutor_profile_id", detail_resp.json())
+        self.assertNotIn("preferred_tutor", detail_resp.json())
+
+        # Nominated verified tutor sees is_preferred_tutor=True in Tutor Mode AND Learner Mode
+        vs_tutor = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_tutor.status_code, 200)
+        self.assertTrue(vs_tutor.json()["is_preferred_tutor"])
+        self.assertTrue(vs_tutor.json()["can_apply"])
+
+        self.active_role = "learner"
+        vs_learner_mode = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_learner_mode.status_code, 200)
+        self.assertTrue(vs_learner_mode.json()["is_preferred_tutor"])
+        self.assertEqual(vs_learner_mode.json()["reason"], "not_tutor_role")
+
+        # Another tutor profile or suspended/unverified tutor sees is_preferred_tutor=False
+        self.active_role = "tutor"
+        self.requests[0]["preferred_tutor_profile_id"] = "99999999-1234-4123-8123-999999999999"
+        vs_other = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_other.status_code, 200)
+        self.assertFalse(vs_other.json()["is_preferred_tutor"])
+
+        # Owner sees is_preferred_tutor=False
+        self.requests[0]["preferred_tutor_profile_id"] = str(TUTOR_PROFILE_ID)
+        self.user_id = OWNER_ID
+        vs_owner = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_owner.status_code, 200)
+        self.assertFalse(vs_owner.json()["is_preferred_tutor"])

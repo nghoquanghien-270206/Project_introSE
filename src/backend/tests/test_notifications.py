@@ -19,7 +19,11 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from main import app  # noqa: E402
 from routers.admin_disputes import EXCEPTION_REASON_LABELS, format_exception_reason_vi  # noqa: E402
-from services.class_match_notifications import matches_tutor, notify_matching_tutors  # noqa: E402
+from services.class_match_notifications import (
+    matches_tutor,
+    notify_matching_tutors,
+    notify_preferred_tutor,
+)  # noqa: E402
 from services.deadline_sweep import notify_parties_on_expiry  # noqa: E402
 from services.notifications import (  # noqa: E402
     build_notification_content,
@@ -48,6 +52,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         }
         self.tutor_profiles_pool: list[dict] = [
             {
+                "id": "55555555-5555-4555-8555-555555555551",
                 "account_id": str(TUTOR_ID),
                 "verification_status": "verified",
                 "is_public": True,
@@ -57,6 +62,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                 "teaching_areas": ["TP. Thủ Đức"],
             },
             {
+                "id": "55555555-5555-4555-8555-555555555552",
                 "account_id": str(LEARNER_ID),
                 "verification_status": "verified",
                 "is_public": True,
@@ -120,7 +126,12 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                 ],
             )
         if path == "/rest/v1/tutor_profiles":
-            return httpx.Response(200, json=self.tutor_profiles_pool)
+            rows = list(self.tutor_profiles_pool)
+            id_eq = request.url.params.get("id")
+            if id_eq and id_eq.startswith("eq."):
+                target_pid = id_eq[3:]
+                rows = [r for r in rows if str(r.get("id")) == target_pid]
+            return httpx.Response(200, json=rows)
         if path == "/rest/v1/user_notifications":
             if request.method == "POST":
                 body = json.loads(request.content.decode("utf-8"))
@@ -419,6 +430,56 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
             label = format_exception_reason_vi(code)
             self.assertIn(code, EXCEPTION_REASON_LABELS)
             self.assertNotEqual(label.lower(), code)
+
+    async def test_preferred_tutor_invite_template_and_deduplication_with_class_match_alert(self):
+        content = build_notification_content("preferred_tutor_invite", source_event_id=str(EVENT_ID))
+        self.assertEqual(content["target_area"], "tutor")
+        self.assertEqual(content["action_href"], f"/classes/{EVENT_ID}")
+        self.assertIn("mời bạn ứng tuyển", content["title"].lower())
+
+        fake_req = type("Req", (), {"app": app})()
+        other_tutor_id = UUID("00000000-0000-4000-8000-000000000099")
+        self.confirmed_emails[str(other_tutor_id)] = "other-tutor@example.com"
+        self.tutor_profiles_pool.append(
+            {
+                "id": "55555555-5555-4555-8555-555555555553",
+                "account_id": str(other_tutor_id),
+                "verification_status": "verified",
+                "is_public": True,
+                "approved_subjects": ["Toán học"],
+                "approved_grade_levels": ["grade_9"],
+                "teaching_formats": ["in_person"],
+                "teaching_areas": ["TP. Thủ Đức"],
+            }
+        )
+        tuition = {
+            "id": str(EVENT_ID),
+            "user_id": str(LEARNER_ID),
+            "status": "available",
+            "subject": "Toán",
+            "additional_subjects": [],
+            "grade": "grade_9",
+            "learning_mode": "in_person",
+            "district": "Thủ Đức",
+            "recruitment_paused_at": None,
+            "needs_spec_review": False,
+            "preferred_tutor_profile_id": "55555555-5555-4555-8555-555555555551",
+        }
+
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            preferred_acc = await notify_preferred_tutor(fake_req, tuition)
+            self.assertEqual(preferred_acc, str(TUTOR_ID))
+            queued = await notify_matching_tutors(
+                fake_req,
+                tuition,
+                exclude_account_ids={preferred_acc},
+            )
+
+        self.assertEqual(queued, 1)
+        by_recipient = {n["recipient_id"]: n for n in self.user_notifications}
+        self.assertEqual(len(self.user_notifications), 2)
+        self.assertEqual(by_recipient[str(TUTOR_ID)]["template_key"], "preferred_tutor_invite")
+        self.assertEqual(by_recipient[str(other_tutor_id)]["template_key"], "class_match_alert")
 
 
 if __name__ == "__main__":

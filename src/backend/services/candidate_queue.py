@@ -15,7 +15,7 @@ from schemas.tuition_common import TuitionStatus
 from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
-from services.tuition_requests import REQUEST_SELECT, require_learner_mode
+from services.tuition_requests import REQUEST_SELECT, fetch_preferred_tutor_summaries, require_learner_mode
 from services.tuition_validation import compute_four_week_estimate, format_hhmm
 
 
@@ -204,6 +204,18 @@ async def list_admin_tuition_requests(
     for a in apps_resp.json():
         apps_by_req.setdefault(str(a["request_id"]), []).append(a)
 
+    preferred_ids = [
+        str(row["preferred_tutor_profile_id"])
+        for row in req_rows
+        if row.get("preferred_tutor_profile_id")
+    ]
+    preferred_by_id = await fetch_preferred_tutor_summaries(
+        client,
+        headers,
+        preferred_ids,
+        is_admin=True,
+    )
+
     items: list[AdminTuitionQueueItem] = []
     for row in req_rows:
         rid = str(row["id"])
@@ -221,6 +233,7 @@ async def list_admin_tuition_requests(
         has_active = any(
             a.get("status") in ("selected", "trial_scheduled", "assigned") for a in apps
         )
+        pref_pid = str(row["preferred_tutor_profile_id"]) if row.get("preferred_tutor_profile_id") else None
         items.append(
             AdminTuitionQueueItem(
                 id=row["id"],
@@ -242,6 +255,8 @@ async def list_admin_tuition_requests(
                 application_count=len(apps),
                 pending_count=pending_count,
                 has_active_selection=has_active,
+                preferred_tutor_profile_id=row.get("preferred_tutor_profile_id"),
+                preferred_tutor=preferred_by_id.get(pref_pid) if pref_pid else None,
                 created_at=row["created_at"],
             )
         )
@@ -349,6 +364,7 @@ async def get_request_candidate_queue(
             pass
 
         missing_ids = [tid for tid in tutor_ids if tid not in public_tutors_by_account]
+        admin_profile_id_by_account: dict[str, str] = {}
         if missing_ids:
             try:
                 ident_resp = await client.get(
@@ -364,6 +380,41 @@ async def get_request_candidate_queue(
                         identity_by_account[str(ident["id"])] = ident
             except httpx.RequestError:
                 pass
+            if auth.user.is_admin:
+                try:
+                    tp_resp = await client.get(
+                        "/rest/v1/tutor_profiles",
+                        headers=headers,
+                        params={
+                            "account_id": f"in.({','.join(missing_ids)})",
+                            "select": "id,account_id",
+                        },
+                    )
+                    if tp_resp.is_success and isinstance(tp_resp.json(), list):
+                        for tp_row in tp_resp.json():
+                            aid = str(tp_row.get("account_id") or "").strip()
+                            pid = str(tp_row.get("id") or "").strip()
+                            if aid and pid:
+                                admin_profile_id_by_account[aid] = pid
+                except httpx.RequestError:
+                    pass
+    else:
+        admin_profile_id_by_account = {}
+
+    req_pref_pid = (
+        str(req_row["preferred_tutor_profile_id"])
+        if req_row.get("preferred_tutor_profile_id")
+        else None
+    )
+    preferred_tutor_summary = None
+    if req_pref_pid:
+        pref_map = await fetch_preferred_tutor_summaries(
+            client,
+            headers,
+            [req_pref_pid],
+            is_admin=auth.user.is_admin,
+        )
+        preferred_tutor_summary = pref_map.get(req_pref_pid)
 
     applicants: list[CandidateQueueApplicant] = []
     active_selection_app_id: UUID | None = None
@@ -379,12 +430,16 @@ async def get_request_candidate_queue(
         if a["status"] in ("selected", "trial_scheduled", "assigned") and active_selection_app_id is None:
             active_selection_app_id = UUID(str(a["id"]))
 
+        applicant_profile_id = (pt.get("profile_id") if pt else None) or admin_profile_id_by_account.get(tid)
+        is_preferred_applicant = bool(
+            req_pref_pid and applicant_profile_id and str(applicant_profile_id) == req_pref_pid
+        )
         applicants.append(
             CandidateQueueApplicant(
                 id=a["id"],
                 request_id=a["request_id"],
                 tutor_id=a["tutor_id"],
-                tutor_profile_id=pt.get("profile_id") if pt else None,
+                tutor_profile_id=applicant_profile_id,
                 tutor_display_name=display_name,
                 tutor_avatar_url=(pt or ident or {}).get("avatar_url"),
                 tutor_school=(pt or {}).get("approved_institution"),
@@ -399,6 +454,7 @@ async def get_request_candidate_queue(
                 applied_at=a["applied_at"],
                 updated_at=a["updated_at"],
                 selected_at=a.get("selected_at"),
+                is_preferred_tutor=is_preferred_applicant,
             )
         )
 
@@ -446,6 +502,8 @@ async def get_request_candidate_queue(
             UUID(str(reopenable_engagement_row["id"])) if reopenable_engagement_row else None
         ),
         released_contact=released_contact,
+        preferred_tutor_profile_id=req_row.get("preferred_tutor_profile_id"),
+        preferred_tutor=preferred_tutor_summary,
         items=applicants,
     )
 

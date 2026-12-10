@@ -35,6 +35,7 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.simulate_rpc_503 = False
         self.simulate_apps_error = False
         self.simulate_concurrent_conflict = False
+        self.hide_tutor_a_from_public = False
         self.queried_paths: list[str] = []
 
         self.request_row = {
@@ -122,6 +123,18 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
             )
 
         if path == "/rest/v1/profiles":
+            id_param = request.url.params.get("id", "")
+            if id_param.startswith("in.("):
+                return httpx.Response(
+                    200,
+                    json=[
+                        {
+                            "id": str(TUTOR_A_ID),
+                            "display_name": "Nguyễn Văn A",
+                            "avatar_url": "",
+                        }
+                    ],
+                )
             return httpx.Response(
                 200,
                 json=[
@@ -180,27 +193,50 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
                     400,
                     json={"message": "column public_tutors.hourly_rate_vnd does not exist"},
                 )
+            rows = [
+                {
+                    "profile_id": str(TUTOR_A_PROFILE_ID),
+                    "account_id": str(TUTOR_A_ID),
+                    "display_name": "Nguyễn Văn A",
+                    "avatar_url": None,
+                    "approved_institution": "ĐH Bách Khoa TP.HCM",
+                    "approved_subjects": ["Toán", "Vật lý"],
+                    "teaching_areas": ["Quận 5", "Thủ Đức"],
+                },
+                {
+                    "profile_id": str(TUTOR_B_PROFILE_ID),
+                    "account_id": str(TUTOR_B_ID),
+                    "display_name": "Trần Thị B",
+                    "avatar_url": None,
+                    "approved_institution": "ĐH Sư Phạm TP.HCM",
+                    "approved_subjects": ["Toán"],
+                    "teaching_areas": ["Quận 5"],
+                },
+            ]
+            if self.hide_tutor_a_from_public:
+                rows = [r for r in rows if r["profile_id"] != str(TUTOR_A_PROFILE_ID)]
+            return httpx.Response(200, json=rows)
+
+        if path == "/rest/v1/tutor_profiles":
             return httpx.Response(
                 200,
                 json=[
                     {
-                        "profile_id": str(TUTOR_A_PROFILE_ID),
+                        "id": str(TUTOR_A_PROFILE_ID),
                         "account_id": str(TUTOR_A_ID),
-                        "display_name": "Nguyễn Văn A",
-                        "avatar_url": None,
-                        "approved_institution": "ĐH Bách Khoa TP.HCM",
-                        "approved_subjects": ["Toán", "Vật lý"],
-                        "teaching_areas": ["Quận 5", "Thủ Đức"],
-                    },
+                    }
+                ],
+            )
+
+        if path == "/rest/v1/public_tutor_identities":
+            return httpx.Response(
+                200,
+                json=[
                     {
-                        "profile_id": str(TUTOR_B_PROFILE_ID),
-                        "account_id": str(TUTOR_B_ID),
-                        "display_name": "Trần Thị B",
-                        "avatar_url": None,
-                        "approved_institution": "ĐH Sư Phạm TP.HCM",
-                        "approved_subjects": ["Toán"],
-                        "teaching_areas": ["Quận 5"],
-                    },
+                        "id": str(TUTOR_A_ID),
+                        "display_name": "Nguyễn Văn A",
+                        "avatar_url": "",
+                    }
                 ],
             )
 
@@ -424,3 +460,41 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
             json={"application_id": str(APP_A_ID)},
         )
         self.assertEqual(paused_sel.status_code, 409)
+
+    async def test_admin_queue_and_candidate_queue_highlight_preferred_tutor(self):
+        self.request_row["preferred_tutor_profile_id"] = str(TUTOR_A_PROFILE_ID)
+
+        admin_list = await self.local.get(
+            "/api/requests/admin/queue?status=available",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(admin_list.status_code, 200)
+        q_item = admin_list.json()["items"][0]
+        self.assertEqual(q_item["preferred_tutor_profile_id"], str(TUTOR_A_PROFILE_ID))
+        self.assertEqual(q_item["preferred_tutor"]["display_name"], "Nguyễn Văn A")
+
+        apps_resp = await self.local.get(
+            f"/api/requests/{REQUEST_ID}/applications",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(apps_resp.status_code, 200)
+        body = apps_resp.json()
+        self.assertEqual(body["preferred_tutor_profile_id"], str(TUTOR_A_PROFILE_ID))
+        self.assertEqual(body["preferred_tutor"]["display_name"], "Nguyễn Văn A")
+        self.assertTrue(body["items"][0]["is_preferred_tutor"])
+        self.assertFalse(body["items"][1]["is_preferred_tutor"])
+
+    async def test_admin_candidate_queue_preserves_is_preferred_tutor_after_suspension(self):
+        self.request_row["preferred_tutor_profile_id"] = str(TUTOR_A_PROFILE_ID)
+        self.hide_tutor_a_from_public = True
+
+        apps_resp = await self.local.get(
+            f"/api/requests/{REQUEST_ID}/applications",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(apps_resp.status_code, 200)
+        body = apps_resp.json()
+        self.assertEqual(body["preferred_tutor"]["display_name"], "Nguyễn Văn A")
+        self.assertEqual(body["items"][0]["tutor_profile_id"], str(TUTOR_A_PROFILE_ID))
+        self.assertTrue(body["items"][0]["is_preferred_tutor"])
+        self.assertFalse(body["items"][1]["is_preferred_tutor"])

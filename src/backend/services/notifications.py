@@ -202,6 +202,16 @@ def build_notification_content(
             "action_href": f"/classes/{safe_id}" if safe_id else "/classes",
             "target_area": "tutor",
         }
+    if key == "preferred_tutor_invite":
+        return {
+            "title": "Người học đề xuất mời bạn ứng tuyển lớp mới",
+            "body": (
+                "Một người học vừa đăng yêu cầu học mới và đề xuất mời bạn ứng tuyển. "
+                "Mở chi tiết lớp để xem lịch học, học phí và gửi đơn ứng tuyển nếu phù hợp."
+            ),
+            "action_href": f"/classes/{safe_id}" if safe_id else "/classes",
+            "target_area": "tutor",
+        }
     if key == "candidate_selected":
         return {
             "title": "Bạn đã được chọn cho một lớp học",
