@@ -72,7 +72,7 @@ try {
     assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}: ${JSON.stringify(controls.filter((c) => !(c.width >= 44 && c.height >= minHeight && c.font >= 14)))}`);
     assert.equal(await page.getByTestId("home-featured-tutors-strip").count(), 1, `Featured tutors avatar strip missing at ${width}`);
     assert.equal(await page.getByTestId("home-tutor-directory").count(), 1, `Embedded tutor directory missing at ${width}`);
-    assert.equal(await page.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 1, `Embedded tutor directory heading missing at ${width}`);
+    assert.equal(await page.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 0, `Embedded tutor directory heading should be omitted at ${width}`);
     assert.equal(await page.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0, `Trust bar should be removed at ${width}`);
     assert.equal(await page.getByRole("tab", { name: /Bảng tin lớp/ }).count(), 0, `Redundant homepage class tab should be removed at ${width}`);
     assert.equal(await page.locator('section[aria-labelledby="hero-title"] form').count(), 0, `Hero should not embed inline search form at ${width}`);

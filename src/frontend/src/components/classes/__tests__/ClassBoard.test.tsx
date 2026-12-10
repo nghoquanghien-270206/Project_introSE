@@ -460,28 +460,23 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.queryByRole("button", { name: /Đăng yêu cầu học/i })).toBeNull();
     expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
 
-    const monthInput = screen.getByLabelText("Tháng dự kiến");
-    fireEvent.change(monthInput, { target: { value: "2026-12" } });
+    // F1 & F2: Month picker & board disclaimer removed; uniform 4-week Học phí: X ₫/tháng (Y ₫/buổi|giờ) on every card
+    expect(screen.queryByLabelText("Tháng dự kiến")).toBeNull();
+    expect(screen.queryByTestId("class-board-income-disclaimer")).toBeNull();
+    expect(screen.queryByText(/Lương tháng \d{2}\/\d{4}/)).toBeNull();
+    expect(screen.getAllByText(/Học phí:/)).toHaveLength(3);
+    // Fixed per-session: 250,000 × 2 × 4 = 2.000.000 ₫/tháng
+    expect(screen.getByText(/2\.000\.000 ₫\/tháng/)).toBeInTheDocument();
+    // Fixed legacy hourly (90 min = 1.5h): 200,000 × 1.5 × 2 × 4 = 2.400.000 ₫/tháng
+    expect(screen.getByText(/2\.400\.000 ₫\/tháng/)).toBeInTheDocument();
+    // Flexible per-session: 220,000 × 2 × 4 = 1.760.000 ₫/tháng
+    expect(screen.getByText(/1\.760\.000 ₫\/tháng/)).toBeInTheDocument();
 
-    // D4: Single shared disclaimer at board top + compact inline monthly estimate on every card
-    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
-      /Lương tháng 12\/2026 dự kiến/,
-    );
-    expect(screen.getAllByText(/Lương tháng 12\/2026:/)).toHaveLength(3);
-    expect(screen.getByText(/2\.250\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getByText(/2\.700\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getAllByText(/9 buổi/)).toHaveLength(2);
-    // R7: Flexible class computes 4-week equivalent (2 sessions/week * 4 = 8 * 220,000 = 1,760,000 ₫)
-    expect(screen.getByText(/1\.760\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getByText(/8 buổi quy đổi 4 tuần/)).toBeInTheDocument();
-
-    fireEvent.change(monthInput, { target: { value: "2027-02" } });
-    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
-      /Lương tháng 02\/2027 dự kiến/,
-    );
-    expect(screen.getAllByText(/Lương tháng 02\/2027:/)).toHaveLength(3);
-    expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
-    expect(screen.getAllByText(/8 buổi/)).toHaveLength(3);
+    // F3: Fixed stays "Lịch cố định", flexible renders "Lịch sắp xếp"
+    const cards = screen.getAllByTestId("class-board-card");
+    expect(cards[0]).toHaveTextContent("Đang tuyển · Lịch cố định");
+    expect(cards[1]).toHaveTextContent("Đang tuyển · Lịch cố định");
+    expect(cards[2]).toHaveTextContent("Đang tuyển · Lịch sắp xếp");
   });
 
   test("B5 & B7: PublicClassDetail removes duplicate schedule line, uses Fixed vs Flexible headings, routes Tutor back link to /#market, and isolates preferred tutor invitation banner", async () => {

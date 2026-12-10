@@ -696,16 +696,20 @@ try {
   });
   assert.ok(guestHeroMetrics.width >= 1260, `Expected full-bleed Hero at 1280x720, got ${guestHeroMetrics.width}`);
   assert.ok(guestHeroMetrics.h1FontSize >= 48, `Expected original large Hero h1 (>=48px) at 1280px, got ${guestHeroMetrics.h1FontSize}`);
-  // E2 & E3: Trust Bar and redundant homepage [Tìm gia sư | Bảng tin lớp] tab bar removed
+  // E2, E3 & F5: Trust Bar, redundant tab bar, and embedded "Tìm kiếm gia sư đầy đủ" header/subtitle/count removed
   assert.equal(await guestPage.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0);
   assert.equal(await guestPage.getByRole("tablist", { name: "Chuyển mục khám phá" }).count(), 0);
-  // D3: Sticky left 2x3 Featured Tutors sidebar positioned beside #market inside centered 1,200 px container
+  assert.equal(await guestPage.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 0);
+  assert.equal(await guestPage.getByText(/Lọc theo môn học, khối lớp/).count(), 0);
+  assert.equal(await guestPage.getByText(/^\d+\s+kết quả$/).count(), 0);
+  // D3 & F5: Sticky left 2x3 Featured Tutors sidebar positioned flush beside #market inside centered 1,200 px container
   const sidebarLayout = await guestPage.evaluate(() => {
     const aside = document.querySelector('[data-testid="home-featured-tutors-strip"]');
     const market = document.getElementById("market");
     const grid = document.querySelector('[data-testid="home-featured-tutors-grid"]');
     const cols = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0;
     return {
+      asideTop: aside ? aside.getBoundingClientRect().top : 0,
       asideRight: aside ? aside.getBoundingClientRect().right : 9999,
       marketLeft: market ? market.getBoundingClientRect().left : 0,
       marketTop: market ? market.getBoundingClientRect().top : 9999,
@@ -716,6 +720,10 @@ try {
   assert.ok(
     sidebarLayout.asideRight <= sidebarLayout.marketLeft + 8,
     `Featured sidebar should sit left of #market on desktop: ${JSON.stringify(sidebarLayout)}`,
+  );
+  assert.ok(
+    Math.abs(sidebarLayout.asideTop - sidebarLayout.marketTop) <= 4,
+    `Right search panel should sit flush with top of left Featured sidebar: ${JSON.stringify(sidebarLayout)}`,
   );
   assert.equal(
     await guestPage.getByTestId("home-featured-tutors-strip").getByRole("button", { name: /Xem tất cả/i }).count(),
@@ -879,8 +887,9 @@ try {
   }
   await snapVisual(tutorPage, "03-tutor-home-1280x720.png", { width: 1280, height: 720 });
   await snapVisual(tutorPage, "03-tutor-home-1440x900.png", { width: 1440, height: 900 });
-  // D4: Single shared monthly-income disclaimer banner at board top
-  assert.equal(await tutorPage.getByTestId("class-board-income-disclaimer").count(), 1);
+  // F1 & F2: Month picker and top monthly-income disclaimer banner removed; uniform 4-week Học phí on every card
+  assert.equal(await tutorPage.locator("#class-board-income-month").count(), 0);
+  assert.equal(await tutorPage.getByTestId("class-board-income-disclaimer").count(), 0);
   assert.ok((await tutorPage.getByTestId("class-board-card").count()) >= 2);
   const tutorNavText = await tutorPage.locator("header nav").first().innerText();
   assert.ok(
@@ -891,16 +900,27 @@ try {
   );
   assert.ok(!tutorNavText.includes("Bảng tin lớp") && !tutorNavText.includes("Tin nhắn"));
   const tutorHomeText = await tutorPage.locator("main").innerText();
-  assert.match(tutorHomeText, /Lương tháng|Thu nhập dự kiến|ước tính/i);
-  // R7: Flexible class (2 sessions/week * 4 * 200,000 = 1.600.000 ₫) shows 4-week equivalent
-  assert.match(tutorHomeText, /1\.600\.000 ₫/);
-  assert.match(tutorHomeText, /8 buổi quy đổi 4 tuần/);
+  assert.doesNotMatch(tutorHomeText, /Lương tháng \d{2}\/\d{4}/);
+  // F2: Uniform 4-week Học phí (250,000 × 2 × 4 = 2.000.000 ₫/tháng; 200,000 × 2 × 4 = 1.600.000 ₫/tháng)
+  assert.match(tutorHomeText, /Học phí:\s*2\.000\.000 ₫\/tháng/);
+  assert.match(tutorHomeText, /Học phí:\s*1\.600\.000 ₫\/tháng/);
+  // F3: Fixed stays "Lịch cố định", flexible renders "Lịch sắp xếp"
+  assert.match(tutorHomeText, /Đang tuyển · Lịch cố định/);
+  assert.match(tutorHomeText, /Đang tuyển · Lịch sắp xếp/);
   // R4: Account dropdown shows "Hồ sơ gia sư" in Tutor Mode
   await tutorPage.locator("header button.account-trigger").click();
   const tutorAcctMenu = await tutorPage.locator("#account-menu").innerText();
   assert.ok(tutorAcctMenu.includes("Hồ sơ gia sư"), "Tutor account dropdown must show Hồ sơ gia sư");
   await tutorPage.keyboard.press("Escape");
   await assertViewportLayout(tutorPage, "TutorHome");
+
+  // F4: Tutor Profile omits "Cập nhật giấy tờ xác minh" & "Đang công khai trên danh sách" while keeping "Trạng thái xác minh"
+  await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/tutor/profile`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await tutorPage.getByRole("link", { name: "Trạng thái xác minh" }).waitFor({ timeout: 30000 });
+  const tutorProfileText = await tutorPage.locator("main").innerText();
+  assert.doesNotMatch(tutorProfileText, /Cập nhật giấy tờ xác minh/);
+  assert.doesNotMatch(tutorProfileText, /Đang công khai trên danh sách/);
+  await snapVisual(tutorPage, "07-tutor-profile-1280x720.png", { width: 1280, height: 720 });
 
   // Open fixed class detail -> verify B5 heading + B7 private invitation banner + Tutor /#market back link
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/classes/${FIXED_CLASS_ID}`, { waitUntil: "domcontentloaded", timeout: 60000 });

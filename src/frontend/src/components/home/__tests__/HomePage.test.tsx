@@ -155,9 +155,12 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(within(featuredStrip).queryByText("Xem hồ sơ")).toBeNull();
     expect(within(featuredStrip).getByRole("button", { name: /Xem tất cả/i })).toBeInTheDocument();
 
-    // R2: Page-scrolling Tutor Directory (no inner max-h scroll box)
+    // R2 & F5: Page-scrolling Tutor Directory (no inner max-h scroll box, omits embedded heading/subtitle/result count)
     const directoryContainer = screen.getByTestId("home-tutor-directory");
     expect(directoryContainer.className).not.toContain("overflow-y-auto");
+    expect(within(directoryContainer).queryByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" })).toBeNull();
+    expect(within(directoryContainer).queryByText(/Lọc theo môn học, khối lớp/)).toBeNull();
+    expect(within(directoryContainer).queryByText(/kết quả$/i)).toBeNull();
     await within(directoryContainer).findByText("Public Tutor 2");
     expect(within(directoryContainer).getByText("Mã số: 100001")).toBeInTheDocument();
     expect(classes).not.toHaveBeenCalled();
@@ -167,8 +170,9 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(replace).toHaveBeenCalledWith("/?subject=To%C3%A1n", { scroll: false });
     rerender(<HomePage />);
     await waitFor(() => {
-      expect(within(directoryContainer).getByText("1 kết quả")).toBeInTheDocument();
+      expect(within(directoryContainer).queryByText("Public Tutor 2")).toBeNull();
     });
+    expect(within(directoryContainer).getByText("Public Tutor 1")).toBeInTheDocument();
     expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
     expect(within(directoryContainer).getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute(
       "href",
@@ -220,10 +224,10 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(tutors).not.toHaveBeenCalled();
 
     expect(await screen.findByText("Public Class 1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tháng dự kiến")).toBeInTheDocument();
-    expect(screen.getByTestId("class-board-income-disclaimer")).toHaveTextContent(
-      /Lương tháng \d{2}\/\d{4} dự kiến/,
-    );
+    // F1 & F2: Month selector and board disclaimer removed; 4-week Học phí displayed cleanly
+    expect(screen.queryByLabelText("Tháng dự kiến")).toBeNull();
+    expect(screen.queryByTestId("class-board-income-disclaimer")).toBeNull();
+    expect(screen.getByText(/2\.000\.000 ₫\/tháng/)).toBeInTheDocument();
     // Single duration unit (no duplicated "/ buổi")
     expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
   });

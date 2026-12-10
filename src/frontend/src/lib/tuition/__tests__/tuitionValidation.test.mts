@@ -16,6 +16,7 @@ import {
   validateStep2,
 } from "../formatters";
 import {
+  calculateFourWeekMonthlyTuition,
   calculateMonthlyIncomeEstimate,
   countWeekdayOccurrencesInMonth,
   getCurrentVietnamMonth,
@@ -288,4 +289,40 @@ test("B4 bidirectional same-day time math rejects midnight overflow without 23:5
   const step2Err = validateStep2(overflowDraft);
   assert.ok(step2Err.schedule);
   assert.match(step2Err.schedule, /00:00–23:59/);
+});
+
+test("F2 calculateFourWeekMonthlyTuition computes uniform 4-week tuition (sessions_per_week × 4) for session & hourly classes", () => {
+  const sessionClass = calculateFourWeekMonthlyTuition({
+    budget: 250000,
+    price_unit: "session",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(sessionClass.status, "determined");
+  if (sessionClass.status === "determined") {
+    assert.equal(sessionClass.sessionCount, 8);
+    assert.equal(sessionClass.estimatedVnd, 2000000);
+    assert.equal(sessionClass.isLegacyHourly, false);
+  }
+
+  const hourlyClass = calculateFourWeekMonthlyTuition({
+    budget: 200000,
+    price_unit: "hour",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(hourlyClass.status, "determined");
+  if (hourlyClass.status === "determined") {
+    assert.equal(hourlyClass.sessionCount, 8);
+    assert.equal(hourlyClass.estimatedVnd, 2400000);
+    assert.equal(hourlyClass.isLegacyHourly, true);
+  }
+
+  const invalidBudget = calculateFourWeekMonthlyTuition({
+    budget: 0,
+    price_unit: "session",
+    sessions_per_week: 2,
+    session_minutes: 90,
+  });
+  assert.equal(invalidBudget.status, "undetermined");
 });
