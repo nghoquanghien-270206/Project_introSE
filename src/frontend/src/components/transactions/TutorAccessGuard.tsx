@@ -18,7 +18,7 @@ function TutorRoleCheck({ children }: { children: React.ReactNode }) {
 
   if (!isTutor) {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-4">
           <div className="flex items-start gap-3">
             <ShieldAlert className="h-6 w-6 text-[var(--warning)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -44,7 +44,7 @@ function TutorRoleCheck({ children }: { children: React.ReactNode }) {
 
   if (mode !== "tutor") {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-4">
           <div className="flex items-start gap-3">
             <ArrowLeftRight className="h-6 w-6 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />

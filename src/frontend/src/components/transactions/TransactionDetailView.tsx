@@ -74,7 +74,7 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
 
   if (state === "forbidden") {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-3">
           <h1 className="text-xl font-bold">Bạn không có quyền truy cập giao dịch này</h1>
           <p className="text-[15px] text-[var(--muted)]">{errorMessage}</p>
@@ -88,7 +88,7 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
 
   if (state === "loading") {
     return (
-      <div className="py-8 space-y-4">
+      <div className="py-4 sm:py-5 space-y-4">
         <div className="h-10 w-64 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-44 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
         <div className="h-44 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
@@ -98,7 +98,7 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
 
   if (state === "error" || !data) {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage || "Không tìm thấy giao dịch."}</p>
           <div className="flex gap-3">
@@ -214,7 +214,7 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
   const feePaid = ledger.some((l) => l.status === "matched" && obligations.some((o) => o.id === l.obligation_id && o.kind !== "postpaid_deposit"));
 
   return (
-    <div className="py-8 space-y-6">
+    <div className="py-4 sm:py-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <Link href="/transactions" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">

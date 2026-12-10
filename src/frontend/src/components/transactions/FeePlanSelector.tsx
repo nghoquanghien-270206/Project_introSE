@@ -110,7 +110,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-8 w-56 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-64 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
@@ -119,7 +119,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
 
   if (state === "error" && !data) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -137,7 +137,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
     !data.offers.some((o) => o.selectable);
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link href={`/transactions/${engagementId}`} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

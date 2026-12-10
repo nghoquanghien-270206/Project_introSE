@@ -72,9 +72,9 @@ export function AdminCandidateSelectionPortal() {
   }
 
   return (
-    <div className="w-full py-8 space-y-6">
-      <div className="space-y-1.5">
-        <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+    <div className="w-full py-4 sm:py-5 space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
           Chọn gia sư cho lớp học
         </h1>
         <p className="text-sm text-muted">
@@ -93,8 +93,8 @@ export function AdminCandidateSelectionPortal() {
             onClick={() => setStatusFilter(tab.value)}
             className={
               statusFilter === tab.value
-                ? "shared-button min-h-[44px]"
-                : "shared-button secondary min-h-[44px]"
+                ? "shared-button"
+                : "shared-button secondary"
             }
           >
             {tab.label}
@@ -103,13 +103,13 @@ export function AdminCandidateSelectionPortal() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
+        <div className="rounded-xl border border-line bg-surface p-5 text-center text-sm text-muted">
           Đang tải danh sách lớp học...
         </div>
       ) : error ? (
         <div
           role="alert"
-          className="rounded-2xl border border-[#edc6c2] bg-[#fff0ef] p-6 space-y-3 text-sm text-[#8a242b]"
+          className="rounded-xl border border-[#edc6c2] bg-[#fff0ef] p-4 space-y-3 text-sm text-[#8a242b]"
         >
           <p className="font-bold">{error}</p>
           <button type="button" onClick={loadQueue} className="shared-button secondary">
@@ -118,17 +118,17 @@ export function AdminCandidateSelectionPortal() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
+        <div className="rounded-xl border border-line bg-surface p-5 text-center text-sm text-muted">
           Không có lớp học nào ở trạng thái này.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {items.map((item) => {
             const statusMeta = TUITION_STATUS_META[item.status];
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-sm space-y-4"
+                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">

@@ -114,7 +114,7 @@ export function TransactionListView() {
 
   if (state === "forbidden") {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-3">
           <h1 className="text-xl font-bold">Bạn không có quyền truy cập trang này</h1>
           <p className="text-[15px] text-[var(--muted)]">{errorMessage}</p>
@@ -130,9 +130,9 @@ export function TransactionListView() {
   const hasFilters = tab !== "all" || Boolean(statusFilter) || Boolean(appliedSearch);
 
   return (
-    <div className="py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h1 className="text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
+    <div className="py-4 sm:py-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
         <Button variant="secondary" onClick={() => void load()} disabled={state === "loading"}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Làm mới
@@ -140,7 +140,7 @@ export function TransactionListView() {
       </div>
 
       {/* Filter Bar */}
-      <Card className="space-y-4">
+      <Card className="space-y-3">
         <div role="tablist" aria-label="Phân loại giao dịch" className="flex flex-wrap gap-2">
           {TYPE_TABS.map((t) => {
             const active = tab === t.key;
@@ -154,7 +154,7 @@ export function TransactionListView() {
                   setTab(t.key);
                   setPage(1);
                 }}
-                className={`pill-tab min-h-[44px] rounded-[var(--radius-pill)] border px-4 py-2 text-[14px] font-bold ${
+                className={`pill-tab min-h-[44px] md:min-h-[36px] rounded-[var(--radius-pill)] border px-3.5 py-1.5 text-[14px] font-bold ${
                   active
                     ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                     : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -240,7 +240,7 @@ export function TransactionListView() {
       ) : null}
 
       {state === "ready" && data && data.items.length === 0 ? (
-        <Card className="text-center py-10 space-y-3">
+        <Card className="text-center py-6 space-y-3">
           <h2 className="text-lg font-bold text-[var(--ink)]">
             {hasFilters ? "Không tìm thấy giao dịch phù hợp" : "Chưa có giao dịch nhận lớp nào"}
           </h2>
@@ -267,7 +267,7 @@ export function TransactionListView() {
       ) : null}
 
       {state === "ready" && data && data.items.length > 0 ? (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.items.map((item) => {
             const expired = isInitialSelectionExpired(item);
             const isBlockedCancelled = item.status === "cancelled" || expired;
@@ -275,7 +275,7 @@ export function TransactionListView() {
               ? { label: "Đã quá hạn 24 giờ · Đã hủy", variant: "error" as const }
               : getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
             return (
-              <Card key={item.engagement_id} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <Card key={item.engagement_id} className="flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>

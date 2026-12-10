@@ -490,7 +490,7 @@ export function AdminDisputeDetail({
 
   if (loading) {
     return (
-      <section className="w-full py-8" aria-busy="true">
+      <section className="w-full py-4 sm:py-5" aria-busy="true">
         <div className="tb-skeleton mb-4 h-10 w-64 rounded-[var(--radius-control)]" />
         <div className="tb-skeleton h-64 rounded-[var(--radius-card)]" />
       </section>
@@ -499,7 +499,7 @@ export function AdminDisputeDetail({
 
   if (loadError || !data) {
     return (
-      <section className="w-full py-8">
+      <section className="w-full py-4 sm:py-5">
         <Alert type="error">{loadError || "Không tìm thấy hồ sơ thẩm định."}</Alert>
         <div className="mt-4">
           <Link href="/admin?view=disputes" className="inline-flex min-h-[44px] items-center gap-2 font-bold text-[var(--accent)]">
@@ -571,8 +571,8 @@ export function AdminDisputeDetail({
       : null;
 
   return (
-    <section className="w-full py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <section className="w-full py-4 sm:py-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin?view=disputes"
           className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-bold text-[var(--ink)] hover:text-[var(--accent)]"
@@ -597,9 +597,9 @@ export function AdminDisputeDetail({
         </Alert>
       ) : null}
 
-      <div className={canShowDecisionForm ? "grid gap-6 lg:grid-cols-[1.25fr_1fr]" : "space-y-6"}>
+      <div className={canShowDecisionForm ? "grid gap-4 lg:grid-cols-[1.25fr_1fr]" : "space-y-4"}>
         {/* Left column: Case summary, evidence, ledger & history */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card>
             <div className="flex flex-wrap items-center gap-2">
               {caseKind === "ticket" && ticket ? (
@@ -859,7 +859,7 @@ export function AdminDisputeDetail({
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
                       ) : (
-                        <span className="text-[13px] text-[var(--muted)]">Chưa tạo được liên kết xem</span>
+                        <span className="text-sm text-[var(--muted)]">Chưa tạo được liên kết xem</span>
                       )}
                     </li>
                   ))}
@@ -892,7 +892,7 @@ export function AdminDisputeDetail({
                           {roleLabel}
                         </Badge>
                         {supp.created_at ? (
-                          <span className="text-[12px] text-[var(--muted)]">
+                          <span className="text-sm text-[var(--muted)]">
                             Gửi lúc {formatVnDateTimeIct(supp.created_at)}
                           </span>
                         ) : null}
@@ -924,19 +924,19 @@ export function AdminDisputeDetail({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-[var(--ink)]">{outcomeLabel}</span>
                         {dec.decided_at ? (
-                          <span className="text-[12px] text-[var(--muted)]">{formatVnDateTimeIct(dec.decided_at)}</span>
+                          <span className="text-sm text-[var(--muted)]">{formatVnDateTimeIct(dec.decided_at)}</span>
                         ) : null}
                       </div>
                       {decReason ? (
                         <p className="mt-1.5 whitespace-pre-line text-[var(--ink)]">{decReason}</p>
                       ) : null}
                       {dec.internal_note ? (
-                        <p className="mt-1.5 rounded bg-[var(--surface-muted)] px-2.5 py-1.5 text-[13px] text-[var(--muted)]">
+                        <p className="mt-1.5 rounded bg-[var(--surface-muted)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
                           Ghi chú nội bộ: {dec.internal_note}
                         </p>
                       ) : null}
                       {dec.admin_contact_record ? (
-                        <p className="mt-1.5 rounded bg-[var(--surface-muted)] px-2.5 py-1.5 text-[13px] text-[var(--muted)]">
+                        <p className="mt-1.5 rounded bg-[var(--surface-muted)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
                           Biên bản liên hệ: {dec.admin_contact_record}
                         </p>
                       ) : null}
@@ -1181,20 +1181,20 @@ export function AdminDisputeDetail({
 
                   <dl className="space-y-2 rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-[14px]">
                     <div>
-                      <dt className="text-[13px] font-bold text-[var(--muted)]">Tóm tắt căn cứ vi phạm</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Tóm tắt căn cứ vi phạm</dt>
                       <dd className="mt-1 whitespace-pre-line break-words text-[var(--ink)]">
                         {suspensionReferral.reason_summary}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[13px] font-bold text-[var(--muted)]">Thời điểm chuyển hồ sơ</dt>
+                      <dt className="text-sm font-bold text-[var(--muted)]">Thời điểm chuyển hồ sơ</dt>
                       <dd className="mt-0.5 text-[var(--ink)]">
                         {formatVnDateTimeIct(suspensionReferral.referred_at)}
                       </dd>
                     </div>
                     {suspensionReferral.decided_at ? (
                       <div>
-                        <dt className="text-[13px] font-bold text-[var(--muted)]">Thời điểm kết luận</dt>
+                        <dt className="text-sm font-bold text-[var(--muted)]">Thời điểm kết luận</dt>
                         <dd className="mt-0.5 text-[var(--ink)]">
                           {formatVnDateTimeIct(suspensionReferral.decided_at)}
                         </dd>
@@ -1202,7 +1202,7 @@ export function AdminDisputeDetail({
                     ) : null}
                     {suspensionReferral.decision_note ? (
                       <div>
-                        <dt className="text-[13px] font-bold text-[var(--muted)]">Ghi chú quyết định</dt>
+                        <dt className="text-sm font-bold text-[var(--muted)]">Ghi chú quyết định</dt>
                         <dd className="mt-0.5 whitespace-pre-line break-words text-[var(--ink)]">
                           {suspensionReferral.decision_note}
                         </dd>

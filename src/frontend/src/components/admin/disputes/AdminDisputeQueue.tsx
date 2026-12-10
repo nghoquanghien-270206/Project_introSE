@@ -230,9 +230,9 @@ export function AdminDisputeQueue() {
   const totalPages = Math.max(1, Math.ceil(total / 10));
 
   return (
-    <section className="w-full py-8">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
+    <section className="w-full py-4 sm:py-5">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
           {activeTab === "transactions" ? "Quản trị giao dịch" : "Bảo hiểm & tranh chấp"}
         </h1>
         <Button type="button" variant="secondary" onClick={() => void loadData()} disabled={loading}>
@@ -401,10 +401,10 @@ export function AdminDisputeQueue() {
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                        <span className="text-[13px] font-bold text-[var(--accent)]">
+                        <span className="text-sm font-bold text-[var(--accent)]">
                           {ITEM_KIND_LABEL[row.item_kind] ?? row.item_kind}
                         </span>
-                        <span className="text-[13px] text-[var(--muted)]">
+                        <span className="text-sm text-[var(--muted)]">
                           · {CATEGORY_LABEL[row.category] ?? row.category}
                         </span>
                       </div>
@@ -475,7 +475,7 @@ export function AdminDisputeQueue() {
               <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[16px] font-bold text-[var(--ink)]">Xác minh tài khoản ngân hàng nhận hoàn của gia sư</h2>
-                  <p className="text-[13px] text-[var(--muted)]">
+                  <p className="text-sm text-[var(--muted)]">
                     Đối chiếu tên chủ tài khoản khớp với hồ sơ gia sư trước khi phê duyệt để mở khóa phương án Trả sau và hoàn cọc.
                   </p>
                 </div>
@@ -565,7 +565,7 @@ export function AdminDisputeQueue() {
 
                         {rejectingAccountId === acc.id ? (
                           <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3 space-y-2">
-                            <label htmlFor={`reject-reason-${acc.id}`} className="block text-[13px] font-bold text-[var(--ink)]">
+                            <label htmlFor={`reject-reason-${acc.id}`} className="block text-sm font-bold text-[var(--ink)]">
                               Lý do từ chối gửi gia sư <span className="text-[var(--error)]">*</span>
                             </label>
                             <input
