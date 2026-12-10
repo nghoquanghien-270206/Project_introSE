@@ -665,6 +665,7 @@ export function AdminVerificationPortal() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-[16px] text-[var(--ink)]">
                           {prof.account_display_name || "Gia sư TutorBridge"}
+                          {prof.tutor_code ? ` · #${prof.tutor_code}` : ""}
                         </span>
                         <StatusBadge
                           tone={prof.verification_status === "suspended" ? "suspended" : "approved"}
@@ -908,13 +909,28 @@ export function AdminVerificationPortal() {
                   />
                 </div>
 
-                <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 grid gap-2 sm:grid-cols-2 text-[14px]">
-                  <p><strong>Giới tính:</strong> {formatGenderLabel(appDetail.gender)}</p>
-                  <p><strong>Nhóm:</strong> {APPLICANT_GROUP_LABELS[appDetail.applicant_group]}</p>
-                  <p><strong>SĐT:</strong> {appDetail.application_phone}</p>
-                  <p><strong>Email:</strong> {appDetail.application_email}</p>
-                  <p className="sm:col-span-2"><strong>Đơn vị:</strong> {appDetail.institution}</p>
-                  <p className="sm:col-span-2"><strong>Học vấn/Chuyên môn:</strong> {appDetail.academic_details}</p>
+                <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 flex flex-col sm:flex-row gap-4 text-[14px]">
+                  <div className="w-[104px] aspect-[3/4] shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white flex items-center justify-center">
+                    {appDetail.tutor_avatar_url ? (
+                      <img
+                        src={appDetail.tutor_avatar_url}
+                        alt={`Ảnh thẻ 3×4 của ${appDetail.declared_full_name}`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="px-2 text-center text-[14px] text-[var(--muted)]">
+                        Chưa có ảnh thẻ
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 flex-1">
+                    <p><strong>Giới tính:</strong> {formatGenderLabel(appDetail.gender)}</p>
+                    <p><strong>Nhóm:</strong> {APPLICANT_GROUP_LABELS[appDetail.applicant_group]}</p>
+                    <p><strong>SĐT:</strong> {appDetail.application_phone}</p>
+                    <p><strong>Email:</strong> {appDetail.application_email}</p>
+                    <p className="sm:col-span-2"><strong>Đơn vị:</strong> {appDetail.institution}</p>
+                    <p className="sm:col-span-2"><strong>Học vấn/Chuyên môn:</strong> {appDetail.academic_details}</p>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5 text-[14px]">

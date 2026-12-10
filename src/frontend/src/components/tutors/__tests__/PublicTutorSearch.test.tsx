@@ -224,10 +224,12 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     expect(replaceMock).toHaveBeenLastCalledWith("/tutors", { scroll: false });
   });
 
-  test("PublicTutorDetail restores filtered directory returnTo OR CandidateQueue return context without fake reviews/prices", async () => {
+  test("PublicTutorDetail restores filtered directory returnTo OR CandidateQueue return context in structured THÔNG TIN GIA SƯ layout without fake reviews/prices", async () => {
     getPublicTutorDetailMock.mockResolvedValue(
       makeTutor({
         profile_id: "prof-1",
+        tutor_code: "100016",
+        tutor_avatar_url: "https://cdn.example.test/card-100016.jpg",
         approved_gender: "female",
       }),
     );
@@ -238,8 +240,15 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     expect(container.querySelectorAll("main").length).toBe(0);
 
     await waitFor(() => {
-      expect(screen.getByText("Gia sư Minh Anh")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "THÔNG TIN GIA SƯ" })).toBeInTheDocument();
     });
+    expect(screen.getByText("100016")).toBeInTheDocument();
+    expect(screen.getByText("Gia sư Minh Anh")).toBeInTheDocument();
+    expect(screen.getByText("Mã số:")).toBeInTheDocument();
+    expect(screen.getByText("Tên gia sư:")).toBeInTheDocument();
+    expect(screen.getByText("Hiện là:")).toBeInTheDocument();
+    expect(screen.getByText("Nhận dạy:")).toBeInTheDocument();
+    expect(screen.getByText("Các môn:")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Quay lại kết quả" })).toHaveAttribute(
       "href",
       "/tutors?subject=To%C3%A1n&grade=grade_12&page=2",

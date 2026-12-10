@@ -203,6 +203,7 @@ export interface ApplicationRecord {
   application_phone: string;
   application_email: string;
   gender: GenderOption | null;
+  tutor_avatar_url?: string | null;
   applicant_group: ApplicantGroup;
   institution: string;
   academic_details: string;
@@ -230,6 +231,8 @@ export interface ApplicationRecord {
 export interface TutorProfileRecord {
   id: string;
   account_id: string;
+  tutor_code?: string | null;
+  tutor_avatar_url?: string | null;
   verification_status: "verified" | "suspended";
   current_application_id?: string | null;
   verified_at?: string | null;
@@ -330,8 +333,10 @@ export interface MyTutorProfileResponse {
 export interface PublicTutorSummary {
   profile_id: string;
   account_id: string;
+  tutor_code?: string | null;
   display_name: string;
   avatar_url: string;
+  tutor_avatar_url?: string | null;
   approved_applicant_group: ApplicantGroup;
   approved_gender?: GenderOption | null;
   approved_institution: string;
@@ -354,6 +359,8 @@ export interface PublicTutorSummary {
 export interface AdminTutorProfileSummary {
   id: string;
   account_id: string;
+  tutor_code?: string | null;
+  tutor_avatar_url?: string | null;
   account_display_name: string;
   verification_status: "verified" | "suspended";
   is_public: boolean;
