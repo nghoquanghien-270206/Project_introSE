@@ -3,9 +3,9 @@
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
 
 > **Task ID:** `X2` (Shared Database RLS & Access Control Audit — PA5 Baseline)  
-> **Date:** 07/12/2026  
-> **Baseline Audited:** 20 SQL migrations (`20261116090000` through `20261208180000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
-> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#19`)  
+> **Date:** 10/12/2026  
+> **Baseline Audited:** 21 SQL migrations (`20261116090000` through `20261210120000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
+> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#21`)  
 > **Automated Role-Matrix Test Suite:** [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs)  
 > **Companion Architecture Doc:** [x1_shared_database_schema.md](./x1_shared_database_schema.md)
 
@@ -13,7 +13,7 @@
 
 ## 1. Audit Scope and Methodology
 
-This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #20**:
+This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #21**:
 
 - **28 PostgreSQL tables** across 5 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), and Shared Notifications (`email_notifications` & `user_notifications`) (2).
 - **3 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, and `public.tutor_schedule_overview`.
@@ -23,7 +23,7 @@ This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` 
 
 ### Verification Method (Real PostgreSQL Engine, Not Static Review)
 
-Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 7 migrations in official timestamp order (`20261116090000` through `20261128090000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
+Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 21 migrations in official timestamp order (`20261116090000` through `20261210120000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
 
 ---
 
@@ -78,7 +78,7 @@ Legend:
 
 | Object | `anon` | `learner` / `other_learner` | `verified_tutor` (`learner` mode vs `tutor` mode) | `suspended_tutor` | `admin` (User-JWT) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `public.tuition_requests` | **ALLOW** `SELECT` where `not needs_spec_review AND status in ('available', 'in_trial')`. **DENY** `needs_spec_review = true`, closed/cancelled rows, and all writes. | **ALLOW** `SELECT` public + own rows; `INSERT`/`UPDATE` own editable `available` rows when `active_role = 'learner'`. **DENY** editing others or `in_trial`/`assigned` rows. | **ALLOW** `SELECT` public + own + applied requests. `INSERT`/`UPDATE` learner requests **ALLOW** in `learner` mode, **DENY** in `tutor` mode. | Same as `learner`. | **ALLOW** `SELECT` all requests including `needs_spec_review`, `closed`, `cancelled` (`requests_admin_read`). |
+| `public.tuition_requests` | **ALLOW** `SELECT` where `not needs_spec_review AND status in ('available', 'in_trial')` (FastAPI public class endpoints omit `preferred_tutor_profile_id` via explicit `PUBLIC_CLASS_SELECT` + `extra="forbid"`). **DENY** `needs_spec_review = true`, closed/cancelled rows, and all writes. | **ALLOW** `SELECT` public + own rows; `INSERT`/`UPDATE` own editable `available` rows when `active_role = 'learner'`. `preferred_tutor_profile_id` enforces verified, public, non-self nomination on `INSERT` via `guard_tuition_request_preferred_tutor()` and is strictly **DENIED** post-publication mutation (`UPDATE` revoked + trigger block). **DENY** editing others or `in_trial`/`assigned` rows. | **ALLOW** `SELECT` public + own + applied requests. `GET /api/classes/{id}/viewer-state` reveals only boolean `is_preferred_tutor` strictly for the matching verified non-owner tutor. `INSERT`/`UPDATE` learner requests **ALLOW** in `learner` mode, **DENY** in `tutor` mode. | Same as `learner`. | **ALLOW** `SELECT` all requests including `needs_spec_review`, `closed`, `cancelled`, and `preferred_tutor_profile_id` (`requests_admin_read`). |
 | `public.availability_slots` | **ALLOW** `SELECT` **only** for parent requests with `not needs_spec_review AND status in ('available', 'in_trial')`. **DENY** `needs_spec_review` slots and all writes. | **ALLOW** `SELECT` public + own; `INSERT`/`UPDATE`/`DELETE` on own editable `available` request in `learner` mode. **DENY** `other_learner` reading hidden `needs_spec_review` slots or mutating `learner` slots. | **ALLOW** `SELECT` public + own + applied requests. Writes allowed only on own editable request in `learner` mode. | Same as `learner`. | **ALLOW** `SELECT` all slots (`slots_admin_read`, split from `slots_read` so `anon` never evaluates `is_current_user_admin()`). |
 | `public.tuition_request_private_details` | **DENY** all | **ALLOW** `SELECT`/`INSERT`/`UPDATE` strictly for own request (`owns_tuition_request` / `owns_editable_tuition_request`). **DENY** `other_learner` and all Tutors directly (even after engagement; must use `get_released_engagement_contact`). | **DENY** direct table `SELECT` on Learner requests (even when selected). | **DENY** on others' requests. | **ALLOW** `SELECT` all private addresses (`private_admin_read`) for UC-22 dispute arbitration. |
 | `public.class_applications` | **DENY** all | **ALLOW** `SELECT` on own tuition requests only. **DENY** `INSERT` (`is_tutor = false`), **DENY** `other_learner` `SELECT`. | **ALLOW** `SELECT` own applications. `INSERT` (`status = 'pending'`, target `status = 'available' AND not needs_spec_review`, non-self) & `UPDATE`: **DENY** in `learner` mode; **ALLOW** in `tutor` mode. | **DENY** `INSERT`/`UPDATE` (`is_tutor = false`). **ALLOW** `SELECT` own historical applications. | **ALLOW** `SELECT` all applications (`applications_admin_read`). |

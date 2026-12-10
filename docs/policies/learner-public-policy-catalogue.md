@@ -33,14 +33,15 @@ section: Đăng lớp, chọn gia sư và tính học phí
 effective_date: 01/12/2026
 effective_from: 2026-12-01
 effective_until:
-version: PA4-v2
-keywords: dang lop, hoc phi, phi gia su, phi thue gia su, thue gia su, gia gia su, mat phi, mien phi, nguoi hoc, phu huynh, 4 tuan, chon gia su, quan tri vien, duyet ung vien, nhan lop, mo lien he, mo khoa lien he, buoi hoc, da chon
+version: PA5-v1
+keywords: dang lop, hoc phi, phi gia su, phi thue gia su, thue gia su, gia gia su, mat phi, mien phi, nguoi hoc, phu huynh, 4 tuan, chon gia su, quan tri vien, duyet ung vien, nhan lop, mo lien he, mo khoa lien he, buoi hoc, da chon, de xuat gia su, moi ung tuyen, gia su mong muon
 <!-- policy:body -->
 Người học (phụ huynh và học sinh) sử dụng nền tảng TutorBridge để tìm gia sư và đăng yêu cầu học hoàn toàn miễn phí, không phải trả phí môi giới cho nền tảng.
 
 - TutorBridge không có bảng giá học phí cố định; mức học phí do người học đề xuất theo buổi khi đăng yêu cầu (với thời lượng thống nhất cho các buổi trong cùng một yêu cầu) và thỏa thuận trực tiếp với gia sư tùy môn học, khối lớp và trình độ gia sư.
 - Học phí tháng dự kiến 4 tuần làm cơ sở tính phí kết nối cho gia sư được tính theo công thức mỗi buổi: học phí mỗi buổi × số buổi mỗi tuần × 4.
-- Gia sư đã được xác minh sẽ ứng tuyển trên Bảng lớp học đối với yêu cầu học bạn đã đăng; quản trị viên của TutorBridge xét duyệt các đơn ứng tuyển và chọn một ứng viên đã xác minh từ danh sách, còn người học theo dõi trạng thái yêu cầu học ở chế độ chỉ xem (không tự chọn ứng viên). Việc quản trị viên chọn ứng viên mới chỉ đưa hồ sơ sang trạng thái Đã chọn, chưa phải nhận lớp chính thức. Với phương án trả sau có cọc, khoản cọc 100.000 VND chỉ mở khóa thông tin liên hệ để dạy buổi đầu tiên (chưa ghi nhận nhận lớp chính thức và các ứng viên dự bị vẫn giữ trạng thái chờ). Lớp chỉ chuyển sang trạng thái nhận lớp chính thức và đóng hàng đợi ứng viên sau khi hệ thống đối soát và xác minh gia sư đã đóng đủ toàn bộ phí kết nối đúng hạn. Nền tảng không tạo trình đặt lịch học thử tự động trong ứng dụng; hai bên tự trao đổi lịch sau khi mở khóa liên hệ.
+- Khi xem hồ sơ công khai của một gia sư đã xác minh, người học có thể chọn Đăng yêu cầu học cùng gia sư này để đề xuất một gia sư mong muốn cho yêu cầu học mới (chỉ đề xuất 1 gia sư đã xác minh đang công khai, không tự đề xuất hồ sơ của chính mình và không thể thay đổi sau khi đã đăng). Ngay sau khi yêu cầu được đăng công khai, gia sư được đề xuất sẽ nhận lời mời ứng tuyển trực tiếp qua Chuông thông báo trong ứng dụng và Email; tuy nhiên gia sư vẫn cần tự gửi đơn ứng tuyển nếu phù hợp và việc đề xuất không tự động giao lớp.
+- Gia sư đã được xác minh sẽ ứng tuyển trên Bảng lớp học đối với yêu cầu học bạn đã đăng; quản trị viên của TutorBridge xét duyệt toàn bộ đơn ứng tuyển (có đánh dấu rõ nếu ứng viên là gia sư người học đề xuất) và chọn một ứng viên đã xác minh từ danh sách, còn người học theo dõi trạng thái yêu cầu học ở chế độ chỉ xem (không tự chọn ứng viên). Việc quản trị viên chọn ứng viên mới chỉ đưa hồ sơ sang trạng thái Đã chọn, chưa phải nhận lớp chính thức. Với phương án trả sau có cọc, khoản cọc 100.000 VND chỉ mở khóa thông tin liên hệ để dạy buổi đầu tiên (chưa ghi nhận nhận lớp chính thức và các ứng viên dự bị vẫn giữ trạng thái chờ). Lớp chỉ chuyển sang trạng thái nhận lớp chính thức và đóng hàng đợi ứng viên sau khi hệ thống đối soát và xác minh gia sư đã đóng đủ toàn bộ phí kết nối đúng hạn. Nền tảng không tạo trình đặt lịch học thử tự động trong ứng dụng; hai bên tự trao đổi lịch sau khi mở khóa liên hệ.
 <!-- policy:end -->
 
 ---
