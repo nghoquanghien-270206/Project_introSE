@@ -139,6 +139,7 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     const navGuest = screen.getByRole("navigation", { name: "Điều hướng chính" });
     expect(within(navGuest).getAllByRole("link").map((el) => [el.textContent, el.getAttribute("href")])).toEqual([
       ["Trang chủ", "/"],
+      ["Tìm gia sư", "/tutors"],
       ["Bảng tin lớp", "/classes"],
     ]);
     expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
@@ -158,6 +159,7 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     const navLearner = screen.getByRole("navigation", { name: "Điều hướng chính" });
     expect(within(navLearner).getAllByRole("link").map((el) => [el.textContent, el.getAttribute("href")])).toEqual([
       ["Trang chủ", "/"],
+      ["Tìm gia sư", "/tutors"],
       ["Bảng tin lớp", "/classes"],
       ["Yêu cầu học của tôi", "/requests"],
       ["Lịch học", "/bookings"],

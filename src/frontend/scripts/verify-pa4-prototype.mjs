@@ -56,8 +56,8 @@ try {
   assert.match(await search.locator('main').innerText(),/Chưa có đánh giá xác thực/);
   assert.match(await search.locator('main').innerText(),/Mã số: 100001/);
   const learnerDesktopNav = await search.locator('.desktop-nav').innerText();
-  assert.match(learnerDesktopNav,/Trang chủ[\s\S]*Bảng tin lớp[\s\S]*Yêu cầu học của tôi[\s\S]*Lịch học/);
-  assert.doesNotMatch(learnerDesktopNav,/Tin nhắn|Tìm gia sư/);
+  assert.match(learnerDesktopNav,/Trang chủ[\s\S]*Tìm gia sư[\s\S]*Bảng tin lớp[\s\S]*Yêu cầu học của tôi[\s\S]*Lịch học/);
+  assert.doesNotMatch(learnerDesktopNav,/Tin nhắn/);
   await search.locator('.account-trigger').click();
   assert.doesNotMatch(await search.locator('#account-menu').innerText(),/Hồ sơ gia sư/);
   await search.close();

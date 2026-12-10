@@ -679,10 +679,27 @@ try {
   await guestPage.setViewportSize({ width: 1280, height: 720 });
   await guestPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor({ timeout: 30000 });
-  // D1: Compact desktop header height <= 64px at 1280x720
-  const guestHeaderHeight = await guestPage.locator("header").first().evaluate((el) => el.getBoundingClientRect().height);
-  assert.ok(guestHeaderHeight <= 64, `Expected compact desktop header <= 64px at 1280x720, got ${guestHeaderHeight}`);
-  // D3: Sticky left 2x3 Featured Tutors sidebar positioned beside #market on desktop (1280px)
+  // D1 & E1: Compact full-width desktop header (<= 64px) & tall full-bleed Hero at 1280x720
+  const guestHeaderMetrics = await guestPage.locator("header").first().evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    width: el.getBoundingClientRect().width,
+  }));
+  assert.ok(guestHeaderMetrics.height <= 64, `Expected compact desktop header <= 64px at 1280x720, got ${guestHeaderMetrics.height}`);
+  assert.ok(guestHeaderMetrics.width >= 1260, `Expected full-width desktop header at 1280x720, got ${guestHeaderMetrics.width}`);
+  const guestHeroMetrics = await guestPage.evaluate(() => {
+    const hero = document.querySelector('[data-testid="home-hero-banner"]');
+    const h1 = document.getElementById("hero-title");
+    return {
+      width: hero ? hero.getBoundingClientRect().width : 0,
+      h1FontSize: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
+    };
+  });
+  assert.ok(guestHeroMetrics.width >= 1260, `Expected full-bleed Hero at 1280x720, got ${guestHeroMetrics.width}`);
+  assert.ok(guestHeroMetrics.h1FontSize >= 48, `Expected original large Hero h1 (>=48px) at 1280px, got ${guestHeroMetrics.h1FontSize}`);
+  // E2 & E3: Trust Bar and redundant homepage [Tìm gia sư | Bảng tin lớp] tab bar removed
+  assert.equal(await guestPage.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0);
+  assert.equal(await guestPage.getByRole("tablist", { name: "Chuyển mục khám phá" }).count(), 0);
+  // D3: Sticky left 2x3 Featured Tutors sidebar positioned beside #market inside centered 1,200 px container
   const sidebarLayout = await guestPage.evaluate(() => {
     const aside = document.querySelector('[data-testid="home-featured-tutors-strip"]');
     const market = document.getElementById("market");
@@ -700,10 +717,6 @@ try {
     sidebarLayout.asideRight <= sidebarLayout.marketLeft + 8,
     `Featured sidebar should sit left of #market on desktop: ${JSON.stringify(sidebarLayout)}`,
   );
-  assert.ok(
-    sidebarLayout.marketTop < 460,
-    `Discovery workspace should begin above the fold on 1280x720, got top=${sidebarLayout.marketTop}`,
-  );
   assert.equal(
     await guestPage.getByTestId("home-featured-tutors-strip").getByRole("button", { name: /Xem tất cả/i }).count(),
     1,
@@ -711,9 +724,15 @@ try {
   await snapVisual(guestPage, "01-guest-home-1280x720.png", { width: 1280, height: 720 });
   await guestPage.setViewportSize({ width: 1440, height: 900 });
   await snapVisual(guestPage, "01-guest-home-1440x900.png", { width: 1440, height: 900 });
-  // R1: Full-width layout (> 1280px at 1440px viewport)
-  const guestMainWidth = await guestPage.locator("main").evaluate((el) => el.getBoundingClientRect().width);
-  assert.ok(guestMainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${guestMainWidth}`);
+  // E1: Full-width Header & Hero (>=1400px at 1440px), centered <=1200px body content below Hero
+  const guest1440 = await guestPage.evaluate(() => ({
+    headerWidth: document.querySelector("header")?.getBoundingClientRect().width ?? 0,
+    heroWidth: document.querySelector('[data-testid="home-hero-banner"]')?.getBoundingClientRect().width ?? 0,
+    contentWidth: document.querySelector('[data-testid="home-content-container"]')?.getBoundingClientRect().width ?? 0,
+  }));
+  assert.ok(guest1440.headerWidth >= 1400, `Expected full-width header at 1440px, got ${guest1440.headerWidth}`);
+  assert.ok(guest1440.heroWidth >= 1400, `Expected full-bleed Hero at 1440px, got ${guest1440.heroWidth}`);
+  assert.ok(guest1440.contentWidth <= 1205, `Expected centered <=1200px content container at 1440px, got ${guest1440.contentWidth}`);
   // R2: Page-scrolling directory (no inner overflow-y-auto box)
   const dirOverflowY = await guestPage.getByTestId("home-tutor-directory").evaluate((el) => getComputedStyle(el).overflowY);
   assert.notEqual(dirOverflowY, "auto", "Embedded tutor directory should scroll with the page, not inside an inner scroll box");
@@ -731,8 +750,13 @@ try {
     `Featured avatar strip must be avatar-only without text metadata, got: ${JSON.stringify(featuredStripLinksText)}`,
   );
   const guestNavText = await guestPage.locator("header nav").first().innerText();
-  assert.ok(guestNavText.includes("Trang chủ") && guestNavText.includes("Bảng tin lớp"));
-  assert.ok(!guestNavText.includes("Tìm gia sư") && !guestNavText.includes("Tin nhắn"));
+  assert.ok(
+    guestNavText.includes("Trang chủ") &&
+      guestNavText.includes("Tìm gia sư") &&
+      guestNavText.includes("Bảng tin lớp"),
+    `Guest header nav mismatch: ${guestNavText}`,
+  );
+  assert.ok(!guestNavText.includes("Tin nhắn"));
   assert.doesNotMatch(await guestPage.locator("main").innerText(), /học thử/i);
   await assertViewportLayout(guestPage, "GuestHome");
 
@@ -755,23 +779,37 @@ try {
   const learnerNavText = await learnerPage.locator("header nav").first().innerText();
   assert.ok(
     learnerNavText.includes("Trang chủ") &&
+      learnerNavText.includes("Tìm gia sư") &&
       learnerNavText.includes("Bảng tin lớp") &&
       learnerNavText.includes("Yêu cầu học của tôi") &&
       learnerNavText.includes("Lịch học"),
+    `Learner header nav mismatch: ${learnerNavText}`,
   );
   assert.ok(!learnerNavText.includes("Tin nhắn"));
+  // E2 & E3: Learner homepage omits Trust Bar and redundant [Tìm gia sư | Bảng tin lớp] tab bar
+  assert.equal(await learnerPage.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0);
+  assert.equal(await learnerPage.getByRole("tablist", { name: "Chuyển mục khám phá" }).count(), 0);
   // R4: Account dropdown hides "Hồ sơ gia sư" in Learner Mode
   await learnerPage.locator('header button.account-trigger').click();
   const learnerAcctMenu = await learnerPage.locator("#account-menu").innerText();
   assert.ok(learnerAcctMenu.includes("Thông tin tài khoản") && learnerAcctMenu.includes("Trạng thái xác minh"));
   assert.ok(!learnerAcctMenu.includes("Hồ sơ gia sư"), "Learner account dropdown must hide Hồ sơ gia sư");
   await learnerPage.keyboard.press("Escape");
-  // R8: Learner can switch to Bảng tin lớp tab on homepage
-  await learnerPage.getByRole("tab", { name: /Bảng tin lớp/ }).click();
-  await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 20000 });
-  await snapVisual(learnerPage, "02-learner-classes-tab-1280x720.png", { width: 1280, height: 720 });
-  await learnerPage.getByRole("tab", { name: /Tìm gia sư/ }).click();
+  await snapVisual(learnerPage, "02-learner-home-1280x720.png", { width: 1280, height: 720 });
   await assertViewportLayout(learnerPage, "LearnerHome", [1440, 1280, 390]);
+
+  // E3: Learner navigates to Bảng tin lớp (/classes) & Tìm gia sư (/tutors) directly via Header links inside centered 1,200 px shell
+  await learnerPage.locator("header nav").first().getByRole("link", { name: "Bảng tin lớp" }).click();
+  await learnerPage.waitForURL((u) => u.pathname === "/classes", { timeout: 15000 });
+  await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 20000 });
+  await learnerPage.setViewportSize({ width: 1440, height: 900 });
+  const classesMainWidth = await learnerPage.locator("main").evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(classesMainWidth <= 1205, `Expected centered <=1200px <main> on /classes at 1440px, got ${classesMainWidth}`);
+  await snapVisual(learnerPage, "02-learner-classes-1280x720.png", { width: 1280, height: 720 });
+  await learnerPage.locator("header nav").first().getByRole("link", { name: "Tìm gia sư" }).click();
+  await learnerPage.waitForURL((u) => u.pathname === "/tutors", { timeout: 15000 });
+  await learnerPage.getByText("Gia sư Lan").first().waitFor({ timeout: 20000 });
+  await snapVisual(learnerPage, "02-learner-tutors-1280x720.png", { width: 1280, height: 720 });
 
   await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/tutors/${TUTOR_PROFILE_ID}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await learnerPage.getByRole("heading", { name: "THÔNG TIN GIA SƯ" }).waitFor({ timeout: 30000 });
@@ -828,14 +866,16 @@ try {
       return {
         accent: singleLine(accent),
         subtitle: singleLine(subtitle),
-        marketTop: market ? market.getBoundingClientRect().top : 9999,
+        heroWidth: document.querySelector('[data-testid="home-hero-banner"]')?.getBoundingClientRect().width ?? 0,
+        contentWidth: document.querySelector('[data-testid="home-content-container"]')?.getBoundingClientRect().width ?? 0,
         headerHeight: header ? header.getBoundingClientRect().height : 9999,
       };
     });
     assert.ok(heroCheck.accent.ok, `Tutor hero accent wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.accent)}`);
     assert.ok(heroCheck.subtitle.ok, `Tutor hero subtitle wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.subtitle)}`);
     assert.ok(heroCheck.headerHeight <= 64, `Tutor desktop header > 64px at ${vp.width}px: ${heroCheck.headerHeight}`);
-    assert.ok(heroCheck.marketTop < 380, `Tutor Class Board should begin above the fold at ${vp.width}x${vp.height}, got top=${heroCheck.marketTop}`);
+    assert.ok(heroCheck.heroWidth >= vp.width - 20, `Tutor Hero should span full viewport width at ${vp.width}px, got ${heroCheck.heroWidth}`);
+    assert.ok(heroCheck.contentWidth <= 1205, `Tutor Class Board content container should stay centered <=1200px, got ${heroCheck.contentWidth}`);
   }
   await snapVisual(tutorPage, "03-tutor-home-1280x720.png", { width: 1280, height: 720 });
   await snapVisual(tutorPage, "03-tutor-home-1440x900.png", { width: 1440, height: 900 });

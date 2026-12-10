@@ -136,13 +136,12 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(screen.queryByText(/Kết nối học tập/i)).toBeNull();
     expect(screen.queryByRole("link", { name: "Tìm gia sư" })).toBeNull();
 
-    // Trust Bar preserved with item 4 updated to omit "học thử"
-    const trustBar = screen.getByRole("region", { name: "Cam kết nền tảng TutorBridge" });
-    expect(within(trustBar).getByText("Xác minh hồ sơ học thuật")).toBeInTheDocument();
-    expect(within(trustBar).getByText("Kết nối miễn phí cho người học")).toBeInTheDocument();
-    expect(within(trustBar).getByText("Bảo hiểm phí nhận lớp 30 ngày")).toBeInTheDocument();
-    expect(within(trustBar).getByText("Báo cáo tiến độ 30 ngày đầu")).toBeInTheDocument();
-    expect(trustBar.textContent).not.toMatch(/học thử/i);
+    // E2 & E3: Trust Bar and redundant homepage [Tìm gia sư | Bảng tin lớp] tab bar are removed
+    expect(screen.queryByRole("region", { name: "Cam kết nền tảng TutorBridge" })).toBeNull();
+    expect(screen.queryByRole("tablist", { name: "Chuyển mục khám phá" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Bảng tin lớp/i })).toBeNull();
+    expect(screen.getByTestId("home-hero-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("home-content-container")).toBeInTheDocument();
 
     // D3 & R3: Sticky left 2x3 Featured Tutors avatar-only sidebar (up to 6 clickable portrait links, zero text metadata, Xem tất cả button)
     const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
@@ -175,11 +174,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
       "href",
       "/tutors/profile-1?returnTo=%2F%3Fsubject%3DTo%25C3%25A1n%23tutor-search",
     );
-
-    // R8: Learner/Guest can switch homepage tab to "Bảng tin lớp" and view open classes
-    await user.click(screen.getByRole("tab", { name: /Bảng tin lớp/i }));
-    expect(await screen.findByText("Public Class 1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tháng dự kiến")).toBeInTheDocument();
+    expect(classes).not.toHaveBeenCalled();
   });
 
   test("Featured strip error/retry remains independent from embedded tutor directory", async () => {

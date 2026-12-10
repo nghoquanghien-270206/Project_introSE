@@ -62,8 +62,10 @@ try {
     });
     assert.equal(overflowInfo, null, `Home overflow at ${width}: ${JSON.stringify(overflowInfo)}`);
     if (width === 1440) {
-      const mainWidth = await page.locator("main").evaluate((el) => el.getBoundingClientRect().width);
-      assert.ok(mainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${mainWidth}`);
+      const heroWidth = await page.getByTestId("home-hero-banner").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(heroWidth >= 1400, `Expected full-bleed Hero (>=1400px) at 1440px, got ${heroWidth}`);
+      const contentWidth = await page.getByTestId("home-content-container").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(contentWidth <= 1205, `Expected centered content container (<=1200px) at 1440px, got ${contentWidth}`);
     }
     const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ text: (el.textContent || "").trim().slice(0, 40), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
     const minHeight = width < 768 ? 44 : 36;
@@ -71,10 +73,10 @@ try {
     assert.equal(await page.getByTestId("home-featured-tutors-strip").count(), 1, `Featured tutors avatar strip missing at ${width}`);
     assert.equal(await page.getByTestId("home-tutor-directory").count(), 1, `Embedded tutor directory missing at ${width}`);
     assert.equal(await page.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 1, `Embedded tutor directory heading missing at ${width}`);
-    assert.equal(await page.getByRole("tab", { name: /Tìm gia sư/ }).count(), 1, `Tutor tab missing at ${width}`);
-    assert.equal(await page.getByRole("tab", { name: /Bảng tin lớp/ }).count(), 1, `Class board tab missing at ${width}`);
+    assert.equal(await page.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0, `Trust bar should be removed at ${width}`);
+    assert.equal(await page.getByRole("tab", { name: /Bảng tin lớp/ }).count(), 0, `Redundant homepage class tab should be removed at ${width}`);
     assert.equal(await page.locator('section[aria-labelledby="hero-title"] form').count(), 0, `Hero should not embed inline search form at ${width}`);
-    assert.doesNotMatch(await page.locator("main").innerText(), /học thử/i, `Trust bar should omit trial wording at ${width}`);
+    assert.doesNotMatch(await page.locator("main").innerText(), /học thử/i, `Homepage should omit trial wording at ${width}`);
     await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true }); groups++;
   }
   await page.setViewportSize({ width: 390, height: 900 });
