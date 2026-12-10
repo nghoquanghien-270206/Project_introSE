@@ -100,3 +100,24 @@ Add the following entries to `SUPABASE_ERROR_MAP`:
   - `action_href`: `f"/classes/{safe_id}" if safe_id else "/classes"`
   - `target_area`: `"tutor"`
 - Preserves existing `class_match_alert` unchanged for all non-nominated matching verified public tutors, and preserves `.local` email blocking (`FR-029`) and `EMAIL_PROVIDER=disabled` early-return behavior (`FR-029`).
+
+
+---
+
+## 6. PR #141 Review Refinements (`R5`, `R6`, `R9` — Migration `#22` & Backend Conflict Hygiene)
+
+### 6.1. Tutor Registration, Profile Workspace & Public Discovery Extensions (`R5`, `R6`)
+- **`POST /api/tutors/applications` (`SubmitApplicationRequest`)**: accepts optional `tutor_avatar_url: str | None = None` (validated identically to `auth.py`: empty string, `https://...`, or `http://localhost|127.0.0.1...`, max `2048` chars; forwarded into `submit_tutor_application` RPC).
+- **`POST /api/tutors/me/profile/save` (`ImmediateProfileChanges`)**: accepts optional `tutor_avatar_url: str | None = None` (same URL validator; saved immediately via `save_tutor_profile_changes` RPC).
+- **`TutorProfileRecord`, `ApplicationRecord`, `PublicTutorSummary`**:
+  - `ApplicationRecord`: adds `tutor_avatar_url: str | None = None`.
+  - `TutorProfileRecord`: adds `tutor_code: str | None = None` and `tutor_avatar_url: str | None = None`.
+  - `PublicTutorSummary`: adds `tutor_code: str | None = None` and `tutor_avatar_url: str | None = None`; `avatar_url` continues returning `coalesce(nullif(btrim(tp.tutor_avatar_url), ''), pti.avatar_url)` from `public.public_tutors`.
+- **`GET /api/tutors` (`list_public_tutors`)**: keyword search `q` also matches `tutor_code.ilike.*{clean_q}*` alongside `display_name`, `approved_institution`, and `approved_bio`.
+
+### 6.2. PostgREST `on_conflict` Duplicate-Key Hygiene (`R9`)
+- `src/backend/services/notifications.py` (`enqueue_notification`):
+  - `POST /rest/v1/user_notifications` passes `params={"on_conflict": "source_event_type,source_event_id,recipient_id,template_key"}` alongside `Prefer: resolution=ignore-duplicates,return=representation`.
+  - `POST /rest/v1/email_notifications` passes `params={"on_conflict": "source_event_type,source_event_id,recipient_id,template_key"}` alongside `Prefer: resolution=ignore-duplicates,return=representation`.
+- `src/backend/routers/payments.py` (`_reconcile_paid_obligation` postpaid deposit refund insert):
+  - `POST /rest/v1/deposit_refunds` passes `params={"on_conflict": "deposit_ledger_id"}` alongside `Prefer: resolution=ignore-duplicates`.

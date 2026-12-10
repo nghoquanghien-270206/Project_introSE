@@ -16,7 +16,7 @@
 
 ## 2. Automated Verification Gates
 
-### 2.1. Database & RLS Replay (Migrations `#1`–`#21` in PGlite)
+### 2.1. Database & RLS Replay (Migrations `#1`–`#22` in PGlite)
 
 Run from `src/`:
 
@@ -24,7 +24,7 @@ Run from `src/`:
 node --test supabase/tests/*.test.mjs
 ```
 
-**Expected outcome**: All **10** PGlite suites pass (including `rls_x2_audit.test.mjs` replaying Migrations `1`–`21` and new `pa5_migration_21.test.mjs` verifying valid nomination, self-nomination rejection, unverified/suspended/non-public tutor rejection, post-publication immutability, `ON DELETE SET NULL`, and idempotent `publish_tuition_request` replay).
+**Expected outcome**: All **11** PGlite suites pass (including `rls_x2_audit.test.mjs` replaying Migrations `1`–`22`, `pa5_migration_21.test.mjs`, and `pa5_migration_22.test.mjs` verifying `tutor_avatar_url`, sequential immutable `tutor_code` `100001+`, approval sync trigger, updated RPCs, and `public_tutors` fallback).
 
 ### 2.2. Backend Unit & Contract Tests
 
@@ -57,7 +57,7 @@ npm run build
 **Expected outcome**:
 - `0` TypeScript errors, `0` ESLint errors/warnings.
 - All Vitest component suites pass, including `HomePage.test.tsx`, `Header.test.tsx`, `NotificationBell.test.tsx`, `PublicTutorSearch.test.tsx`, `ClassBoard.test.tsx`, `MyApplications.test.tsx`, `RequestWizard.test.tsx`, and `CandidateQueue.test.tsx`.
-- `tuitionValidation.test.mts` verifies `monthlyIncome.ts` (`12/2026` = 9 sessions, `02/2027` = 8 sessions, leap year `02/2028`, legacy hourly, flexible undetermined) and strict same-day `addMinutesToHhmm` / `subtractMinutesFromHhmm` / `computeSameDayTimeBounds` (zero `23:59` truncation).
+- `tuitionValidation.test.mts` verifies `monthlyIncome.ts` (`12/2026` = 9 sessions, `02/2027` = 8 sessions, leap year `02/2028`, legacy hourly, flexible 4-week equivalent `sessions_per_week × 4`, and undetermined fallback on invalid/missing data) and strict same-day `addMinutesToHhmm` / `subtractMinutesFromHhmm` / `computeSameDayTimeBounds` (zero `23:59` truncation).
 - Production `next build` completes cleanly.
 
 ---
@@ -74,9 +74,9 @@ node scripts/verify-pa5-dev-overlay.mjs
 
 Verify the following concrete journeys across **`390 px`**, **`768 px`**, **`1,024 px`**, and **`1,440 px`** (plus `200%` text zoom):
 
-1. **Guest & Learner 30/70 Homepage (`B1`)**: No banner search form, no `"01 / Khám phá TutorBridge"`, `"Kết nối học tập"`, or extra `"Tìm gia sư"` link; Trust Bar renders 4 commitments without `"học thử"`; left 30% Featured Tutors (<= 6) + right 70% full Tutor Directory scroll independently on desktop and stack vertically on `390 px`; filtering updates `/?subject=...&page=...`; opening `/tutors/[id]` and clicking back restores filters, page, and search-column scroll position.
-2. **Admin Homepage (`B1`)**: Admin stays on `/` with banner + Admin header, zero discovery sections, zero public API calls, and clicking logo returns to `/`.
-3. **Header Role Switch & Notification Bell (`B2`)**: Manual **Người học ↔ Gia sư** switch routes to `/` (blocks double-click, ignores stale responses, preserves server-checked suspension modal); clicking a cross-mode Notification Bell item routes directly to its exact `action_href` (`/classes/{id}`, `/transactions/...`, etc.); `/messages` remains hidden.
+1. **Guest & Learner Full-Width Homepage (`B1` + `R1`–`R3`, `R8`)**: Fluid full-width shell without `1,200 px` boxed clamp; no banner search form, no `"01 / Khám phá TutorBridge"`, `"Kết nối học tập"`, or extra `"Tìm gia sư"` link; Trust Bar renders 4 commitments without `"học thử"`; **Gia sư tiêu biểu** renders an avatar-only `3:4` portrait strip (<= 6 verified tutors); full-width page-scrolling 2-tab workspace (**Tìm gia sư** default / **Bảng tin lớp**) with zero inner fixed-height scroll boxes; filtering updates `/?subject=...&page=...`; opening `/tutors/[id]` renders the structured **THÔNG TIN GIA SƯ** card (`R6`) with `Mã số` & `3:4` portrait and clicking back restores filters, page, and `window.scrollY`.
+2. **Admin Homepage (`B1`)**: Admin stays on `/` with full-width banner + Admin header, zero discovery sections, zero public API calls, and clicking logo returns to `/`.
+3. **Header Role Switch, Learner Nav & Account Dropdown (`B2` + `R4`, `R8`)**: Learner header shows `Trang chủ`, `Bảng tin lớp`, `Yêu cầu học của tôi`, `Lịch học` (`/messages` stays hidden); Account dropdown hides **Hồ sơ gia sư** in Learner Mode and shows it only in Tutor Mode; manual **Người học ↔ Gia sư** switch routes to `/` (blocks double-click, ignores stale responses, preserves server-checked suspension modal); clicking a cross-mode Notification Bell item routes directly to its exact `action_href`.
 4. **Tutor Homepage & Monthly Income (`B3`)**: Tutor `/` shows Tutor banner + full `PublicClassBoard` without **Đăng yêu cầu học**; month selector defaults to current Vietnam month and updates **Lương tháng MM/YYYY dự kiến** accurately; `/classes` shows the same selector; Tutor back links from `/classes/[id]` and `/applications` point to `/#market`; `MyApplicationsList` preserves missing-engagement recovery.
 5. **15-Minute Bidirectional Schedule Picker (`B4`)**: Minute list shows `00/15/30/45`; `18:30` + `90` min → `20:00`; `20:15` − `90` min → `18:45`; `23:30` with `90` min disabled; changing duration preserves per-day last-edited anchor and clears + blocks on overflow.
 6. **Class Detail & My Requests (`B5`, `B6`)**: Class Detail removes duplicate summary line, labels **Lịch học cố định** vs **Giờ rảnh của người học**, and preserves simplified apply modal; `MyRequestsList` shows exactly 4 tabs and labels legacy `in_trial` items **Chờ cập nhật trạng thái** under **Tất cả**.
