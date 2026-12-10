@@ -6,15 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
   ArrowRight,
-  BookOpen,
-  CalendarCheck,
   GraduationCap,
   Send,
-  ShieldCheck,
   Star,
-  UserCheck,
-  Users,
-  Wallet,
 } from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { PublicClassBoard } from "@/components/classes/PublicClassBoard";
@@ -30,7 +24,6 @@ const HANDOFFS = {
   "tutor-onboard": { next: "/tutor/profile", action: "đăng ký làm gia sư" },
 };
 type ProtectedEntry = (typeof HANDOFFS)[keyof typeof HANDOFFS];
-type DiscoveryTab = "tutors" | "classes";
 
 function getInitials(name: string): string {
   const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
@@ -38,29 +31,6 @@ function getInitials(name: string): string {
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
 }
-
-const TRUST_COMMITMENTS = [
-  {
-    icon: UserCheck,
-    title: "Xác minh hồ sơ học thuật",
-    detail: "Kiểm duyệt CCCD, thẻ sinh viên hoặc bằng cấp trước khi công khai",
-  },
-  {
-    icon: Wallet,
-    title: "Kết nối miễn phí cho người học",
-    detail: "Phụ huynh và học viên không mất phí đăng yêu cầu hay chọn gia sư",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Bảo hiểm phí nhận lớp 30 ngày",
-    detail: "Chính sách hoàn phí minh bạch khi lớp dừng hợp lệ trong 30 ngày đầu",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Báo cáo tiến độ 30 ngày đầu",
-    detail: "Theo dõi lịch dạy cố định và tiến độ lớp học trong tháng đầu nhận lớp",
-  },
-] as const;
 
 function FeaturedTutorAvatarCard({
   tutor,
@@ -97,12 +67,8 @@ export function HomeMarketplace() {
   const rawQuery = query.toString();
   const action = query.get("action");
   const view = query.get("view");
-  const tabParam = query.get("tab");
 
   const [prompt, setPrompt] = useState<ProtectedEntry | null>(null);
-  const [activeTab, setActiveTab] = useState<DiscoveryTab>(
-    tabParam === "classes" ? "classes" : "tutors"
-  );
 
   const [featuredTutors, setFeaturedTutors] = useState<PublicTutorSummary[]>([]);
   const [featuredLoading, setFeaturedLoading] = useState(false);
@@ -118,14 +84,6 @@ export function HomeMarketplace() {
     : mode === "tutor"
     ? "tutor"
     : "discovery";
-
-  useEffect(() => {
-    if (tabParam === "classes") {
-      setActiveTab("classes");
-    } else if (tabParam === "tutors") {
-      setActiveTab("tutors");
-    }
-  }, [tabParam]);
 
   useEffect(() => {
     if (homeAudience !== "discovery") {
@@ -183,13 +141,14 @@ export function HomeMarketplace() {
 
   if (homeAudience === "loading") {
     return (
-      <div className="w-full space-y-4 pb-8 pt-3">
+      <div className="w-full pb-10">
         <section
           aria-label="Đang tải trang chủ"
-          className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm px-4 py-8 sm:px-6 text-center shadow-[0_6px_20px_rgba(48,32,24,0.06)]"
+          data-testid="home-hero-banner"
+          className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-12 sm:px-8 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
         >
-          <div role="status" aria-live="polite" className="w-full space-y-2">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-accent">
+          <div role="status" aria-live="polite" className="mx-auto w-full max-w-[1200px] space-y-3">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
               TutorBridge · TP. Hồ Chí Minh
             </p>
             <p className="text-base font-bold text-ink">
@@ -203,25 +162,28 @@ export function HomeMarketplace() {
 
   if (homeAudience === "admin") {
     return (
-      <div className="w-full space-y-5 pb-8 pt-3">
+      <div className="w-full pb-10">
         <section
           aria-labelledby="admin-hero-title"
-          className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm px-4 py-7 sm:px-8 sm:py-9 text-center shadow-[0_6px_20px_rgba(48,32,24,0.06)]"
+          data-testid="home-hero-banner"
+          className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-10 sm:px-8 sm:py-14 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
         >
-          <div className="orbit-ring -top-[140px] -right-[95px] hidden sm:block" aria-hidden="true" />
-          <div className="orbit-ring top-[50px] -left-[180px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-          <div className="relative z-10 w-full space-y-2.5">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-accent">
+          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-4">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
               Quản trị nền tảng · TutorBridge
             </p>
             <h1
               id="admin-hero-title"
-              className="break-words text-2xl sm:text-3xl lg:text-[34px] font-bold leading-[1.15] tracking-tight text-ink"
+              className="break-words text-3xl sm:text-5xl font-bold leading-[1.1] tracking-tight text-ink"
             >
-              Chào mừng Quản trị viên <span className="text-accent">TutorBridge</span>
+              Chào mừng Quản trị viên
+              <br />
+              <span className="text-accent">TutorBridge</span>
             </h1>
-            <p className="text-sm sm:text-[15px] text-muted">
+            <p className="text-sm sm:text-base text-muted">
               Sử dụng thanh điều hướng phía trên để xử lý xác minh gia sư, chọn gia sư cho lớp, theo dõi giao dịch và giải quyết tranh chấp.
             </p>
           </div>
@@ -232,21 +194,22 @@ export function HomeMarketplace() {
 
   if (homeAudience === "tutor") {
     return (
-      <div className="w-full space-y-5 pb-8 pt-3">
+      <div className="w-full space-y-6 pb-10">
         <section
           aria-labelledby="tutor-hero-title"
-          className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm px-4 py-5 sm:px-6 sm:py-6 text-center shadow-[0_6px_20px_rgba(48,32,24,0.06)]"
+          data-testid="home-hero-banner"
+          className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
         >
-          <div className="orbit-ring -top-[145px] -right-[100px] hidden sm:block" aria-hidden="true" />
-          <div className="orbit-ring top-[40px] -left-[185px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-          <div className="relative z-10 w-full space-y-2">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-accent">
+          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
               Chế độ Gia sư · TP. Hồ Chí Minh
             </p>
             <h1
               id="tutor-hero-title"
-              className="break-words text-2xl sm:text-3xl lg:text-[34px] font-bold leading-[1.15] tracking-tight text-ink"
+              className="break-words text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-ink"
             >
               Tìm lớp phù hợp
               <br />
@@ -254,20 +217,20 @@ export function HomeMarketplace() {
                 Đồng hành cùng người học
               </span>
             </h1>
-            <p data-testid="tutor-hero-subtitle" className="text-sm sm:text-[15px] text-muted">
+            <p data-testid="tutor-hero-subtitle" className="text-sm sm:text-base text-muted">
               Khám phá bảng tin lớp đang tuyển, ước tính thu nhập theo tháng và gửi đơn ứng tuyển trực tiếp.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <a
                 href="#market"
-                className="shared-button px-5 py-2 text-sm shadow-sm"
+                className="shared-button px-6 py-2.5 text-sm shadow-sm"
               >
                 <ArrowDown aria-hidden="true" className="h-4 w-4 shrink-0" />
                 Xem bảng tin lớp
               </a>
               <Link
                 href="/tutor/profile"
-                className="shared-button secondary border-gold-line px-5 py-2 text-sm"
+                className="shared-button secondary border-gold-line px-6 py-2.5 text-sm"
               >
                 <GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                 Hồ sơ gia sư
@@ -276,9 +239,14 @@ export function HomeMarketplace() {
           </div>
         </section>
 
-        <section id="market" aria-label="Bảng tin lớp học đang tuyển" className="w-full">
-          <PublicClassBoard embedded showMonthlyIncome />
-        </section>
+        <div
+          data-testid="home-content-container"
+          className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
+        >
+          <section id="market" aria-label="Bảng tin lớp học đang tuyển" className="w-full">
+            <PublicClassBoard embedded showMonthlyIncome />
+          </section>
+        </div>
       </div>
     );
   }
@@ -286,7 +254,6 @@ export function HomeMarketplace() {
   const featuredReturnTo = rawQuery ? `/?${rawQuery}#market` : "/#market";
 
   const handleViewAllTutors = () => {
-    setActiveTab("tutors");
     const target = document.getElementById("market");
     if (target) {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -294,32 +261,35 @@ export function HomeMarketplace() {
   };
 
   return (
-    <div className="w-full space-y-4 pb-8 pt-3">
-      {/* 1. Compact Guest / Learner Hero Banner */}
+    <div className="w-full space-y-6 pb-10">
+      {/* 1. Full-Bleed Guest / Learner Hero Banner (original display height) */}
       <section
         aria-labelledby="hero-title"
-        className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm px-4 py-5 sm:px-6 sm:py-6 text-center shadow-[0_6px_20px_rgba(48,32,24,0.06)]"
+        data-testid="home-hero-banner"
+        className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
       >
-        <div className="orbit-ring -top-[145px] -right-[100px] hidden sm:block" aria-hidden="true" />
-        <div className="orbit-ring top-[40px] -left-[185px] hidden sm:block" aria-hidden="true" />
+        <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+        <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-        <div className="relative z-10 w-full space-y-2">
-          <p className="text-sm font-bold uppercase tracking-[0.14em] text-accent">
+        <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
             Học 1 kèm 1 · TP. Hồ Chí Minh
           </p>
 
           <h1
             id="hero-title"
-            className="break-words text-2xl sm:text-3xl lg:text-[34px] font-bold leading-[1.15] tracking-tight text-ink"
+            className="break-words text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-ink"
           >
-            Đúng gia sư · <span className="text-accent">Vững từng bước</span>
+            Đúng gia sư
+            <br />
+            <span className="text-accent">Vững từng bước</span>
           </h1>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => openProtected(HANDOFFS["post-class"])}
-              className="shared-button px-5 py-2 text-sm shadow-sm"
+              className="shared-button px-6 py-2.5 text-sm shadow-sm"
             >
               <Send aria-hidden="true" className="h-4 w-4 shrink-0" />
               Đăng yêu cầu học
@@ -328,7 +298,7 @@ export function HomeMarketplace() {
             <button
               type="button"
               onClick={() => openProtected(HANDOFFS["tutor-onboard"])}
-              className="shared-button secondary border-gold-line px-5 py-2 text-sm"
+              className="shared-button secondary border-gold-line px-6 py-2.5 text-sm"
             >
               <GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
               Trở thành gia sư
@@ -337,151 +307,85 @@ export function HomeMarketplace() {
         </div>
       </section>
 
-      {/* 2. Compact Platform Commitments Trust Bar */}
-      <section
-        aria-label="Cam kết nền tảng TutorBridge"
-        className="grid grid-cols-1 gap-2.5 rounded-xl border border-gold-line bg-surface p-2.5 sm:grid-cols-2 lg:grid-cols-4 sm:p-3 shadow-xs"
+      {/* 2. Centered 1,200 px Workspace: Sticky 2x3 Featured Sidebar + Tutor Discovery */}
+      <div
+        data-testid="home-content-container"
+        className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
       >
-        {TRUST_COMMITMENTS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.title} className="flex items-start gap-2.5 rounded-lg bg-soft/60 p-2.5">
-              <span
-                aria-hidden="true"
-                className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sage text-accent"
-              >
-                <Icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold leading-snug text-ink">{item.title}</h2>
-                <p className="mt-0.5 text-sm leading-snug text-muted">{item.detail}</p>
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* 3. Desktop Asymmetric 2-Column Workspace: Sticky 2x3 Featured Sidebar (D3) + Full-Width Discovery Tabs */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[248px_minmax(0,1fr)] items-start">
-        <aside
-          aria-label="Danh sách gia sư tiêu biểu"
-          data-testid="home-featured-tutors-strip"
-          className="min-w-0 w-full overflow-hidden rounded-xl border border-line bg-surface shadow-sm lg:sticky lg:top-[72px]"
-        >
-          <div className="flex items-center justify-between gap-2 bg-accent px-3.5 py-2.5 text-white">
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-bold tracking-wide">
-              <Star className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
-              Gia sư tiêu biểu
-            </h2>
-            <span className="shrink-0 text-sm font-bold text-white/90">
-              {featuredTutors.length}/{FEATURED_LIMIT}
-            </span>
-          </div>
-
-          <div className="p-2.5 space-y-2.5">
-            {featuredLoading ? (
-              <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
-                Đang tải gia sư tiêu biểu…
-              </p>
-            ) : featuredError ? (
-              <div
-                role="alert"
-                className="space-y-2.5 rounded-lg border border-line bg-paper p-3 text-sm text-ink"
-              >
-                <p>Không tải được danh sách gia sư tiêu biểu.</p>
-                <button
-                  type="button"
-                  className="shared-button secondary w-full"
-                  onClick={() => setFeaturedAttempt((value) => value + 1)}
-                >
-                  Thử lại
-                </button>
-              </div>
-            ) : featuredTutors.length === 0 ? (
-              <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
-                Chưa có gia sư công khai.
-              </p>
-            ) : (
-              <>
-                <div
-                  data-testid="home-featured-tutors-grid"
-                  className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2"
-                >
-                  {featuredTutors.map((tutor) => (
-                    <FeaturedTutorAvatarCard
-                      key={tutor.profile_id}
-                      tutor={tutor}
-                      returnTo={featuredReturnTo}
-                    />
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleViewAllTutors}
-                  className="inline-flex w-full min-h-[44px] md:min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-gold-line bg-paper px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:bg-warm/60 cursor-pointer"
-                >
-                  <ArrowRight className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                  Xem tất cả
-                </button>
-              </>
-            )}
-          </div>
-        </aside>
-
-        <section
-          id="market"
-          aria-label="Khám phá gia sư và bảng tin lớp"
-          className="min-w-0 w-full space-y-4"
-        >
-          <div
-            role="tablist"
-            aria-label="Chuyển mục khám phá"
-            className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-surface p-1 shadow-xs"
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside
+            aria-label="Danh sách gia sư tiêu biểu"
+            data-testid="home-featured-tutors-strip"
+            className="min-w-0 w-full overflow-hidden rounded-xl border border-line bg-surface shadow-sm lg:sticky lg:top-[72px]"
           >
-            <button
-              type="button"
-              role="tab"
-              id="home-tab-tutors"
-              aria-selected={activeTab === "tutors"}
-              aria-controls="home-panel-tutors"
-              onClick={() => setActiveTab("tutors")}
-              className={`inline-flex min-h-[44px] md:min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition-colors cursor-pointer ${
-                activeTab === "tutors"
-                  ? "bg-accent text-white shadow-xs"
-                  : "text-ink hover:bg-soft"
-              }`}
-            >
-              <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Tìm gia sư
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="home-tab-classes"
-              aria-selected={activeTab === "classes"}
-              aria-controls="home-panel-classes"
-              onClick={() => setActiveTab("classes")}
-              className={`inline-flex min-h-[44px] md:min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition-colors cursor-pointer ${
-                activeTab === "classes"
-                  ? "bg-accent text-white shadow-xs"
-                  : "text-ink hover:bg-soft"
-              }`}
-            >
-              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Bảng tin lớp
-            </button>
-          </div>
+            <div className="flex items-center justify-between gap-2 bg-accent px-3.5 py-2.5 text-white">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold tracking-wide">
+                <Star className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                Gia sư tiêu biểu
+              </h2>
+              <span className="shrink-0 text-sm font-bold text-white/90">
+                {featuredTutors.length}/{FEATURED_LIMIT}
+              </span>
+            </div>
 
-          {activeTab === "tutors" ? (
-            <div id="home-panel-tutors" role="tabpanel" aria-labelledby="home-tab-tutors">
-              <PublicTutorDirectory embedded />
+            <div className="p-2.5 space-y-2.5">
+              {featuredLoading ? (
+                <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
+                  Đang tải gia sư tiêu biểu…
+                </p>
+              ) : featuredError ? (
+                <div
+                  role="alert"
+                  className="space-y-2.5 rounded-lg border border-line bg-paper p-3 text-sm text-ink"
+                >
+                  <p>Không tải được danh sách gia sư tiêu biểu.</p>
+                  <button
+                    type="button"
+                    className="shared-button secondary w-full"
+                    onClick={() => setFeaturedAttempt((value) => value + 1)}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              ) : featuredTutors.length === 0 ? (
+                <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
+                  Chưa có gia sư công khai.
+                </p>
+              ) : (
+                <>
+                  <div
+                    data-testid="home-featured-tutors-grid"
+                    className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2"
+                  >
+                    {featuredTutors.map((tutor) => (
+                      <FeaturedTutorAvatarCard
+                        key={tutor.profile_id}
+                        tutor={tutor}
+                        returnTo={featuredReturnTo}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleViewAllTutors}
+                    className="inline-flex w-full min-h-[44px] md:min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-gold-line bg-paper px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:bg-warm/60 cursor-pointer"
+                  >
+                    <ArrowRight className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                    Xem tất cả
+                  </button>
+                </>
+              )}
             </div>
-          ) : (
-            <div id="home-panel-classes" role="tabpanel" aria-labelledby="home-tab-classes">
-              <PublicClassBoard embedded showMonthlyIncome />
-            </div>
-          )}
-        </section>
+          </aside>
+
+          <section
+            id="market"
+            aria-label="Tìm kiếm gia sư đầy đủ"
+            className="min-w-0 w-full"
+          >
+            <PublicTutorDirectory embedded />
+          </section>
+        </div>
       </div>
 
       {prompt && (

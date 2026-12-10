@@ -384,7 +384,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </button>
         </form>
 
-        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-subject" className="block text-[14px] font-bold text-[var(--ink)]">
               Môn học
@@ -542,7 +542,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
         {loading ? (
           <div
-            className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${embedded ? "" : "2xl:grid-cols-4"}`}
+            className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}
             role="status"
             aria-label="Đang tải danh sách gia sư"
           >
@@ -590,7 +590,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
         ) : (
           <div className="space-y-4">
-            <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${embedded ? "" : "2xl:grid-cols-4"}`}>
+            <div className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
               {items.map((tutor) => {
                 const subjectsLabel = tutor.approved_subjects.join(", ");
                 const gradesLabel = tutor.approved_grade_levels

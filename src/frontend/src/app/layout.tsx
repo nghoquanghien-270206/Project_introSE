@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import { Header } from "@/components/navigation/Header";
+import { MainShell } from "@/components/layout/MainShell";
 import { TutorSearchAssistantWidget } from "@/components/ai/TutorSearchAssistantWidget";
 import { ToastProvider } from "@/components/ui/ToastHost";
 import "./globals.css";
@@ -31,9 +32,7 @@ export default function RootLayout({
         <AuthProvider>
           <ToastProvider>
             <Header />
-            <main id="main" tabIndex={-1} className="flex-1 w-full px-4 sm:px-5 lg:px-7 xl:px-8 focus:outline-none">
-              {children}
-            </main>
+            <MainShell>{children}</MainShell>
             <footer className="py-4 border-t border-gold-line text-center text-sm text-muted">
               © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
             </footer>

@@ -248,7 +248,7 @@ html { scroll-padding-top: 72px; }
 /* Managing & Insurance Motion & Form Primitives */
 .skip { position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden; }
 .skip:focus { position:fixed; left:16px; top:16px; z-index:80; width:auto; height:auto; padding:10px 16px; border-radius:var(--radius-pill); background:var(--accent); color:var(--surface); font-size:14px; font-weight:700; box-shadow:var(--shadow-overlay); }
-.form-shell { max-width:none; width:100%; margin-inline:auto; }
+.form-shell { max-width:720px; width:100%; margin-inline:auto; }
 .shared-button, .plan-card, .pill-tab, .accordion-trigger, .accordion-chevron, .weekday-option { transition: background-color var(--motion-micro) var(--ease-standard), border-color var(--motion-micro) var(--ease-standard), color var(--motion-micro) var(--ease-standard), box-shadow var(--motion-micro) var(--ease-standard), transform var(--motion-micro) var(--ease-standard); }
 .shared-button:active:not(:disabled) { transform: translateY(1px); }
 .submit-action { display:inline-grid; min-width:0; max-width:100%; place-items:center; }
