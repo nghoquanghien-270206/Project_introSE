@@ -71,7 +71,7 @@ src/frontend/
     │   ├── auth/                           AuthShell, AuthToggle, PrivateArea, SignInRequired
     │   ├── bookings/                       Class overview, schedule reporting & reopen UI
     │   ├── classes/                        Public Class Board & class detail / apply views
-    │   ├── home/                           Role-tailored HomeMarketplace (30/70 Guest/Learner, Tutor Class Board, Admin banner)
+    │   ├── home/                           Role-tailored full-width HomeMarketplace (avatar-only Featured Tutors + Tutor/Class tabs, Tutor Class Board, Admin banner)
     │   ├── navigation/                     Shared sticky Header, Footer & role navigation
     │   ├── requests/                       3-step UC-14 TuitionRequestWizard, MyRequests & read-only queue
     │   ├── support/                        Support ticket stepper, detail & PrivateEvidenceUploader
@@ -87,7 +87,7 @@ The [root layout](../../../src/frontend/src/app/layout.tsx) owns the document sh
 
 | Route Group / Path (`35` Pages + `1` Route Handler) | Responsibility and Implemented Behavior |
 | :--- | :--- |
-| `/` | Role-tailored homepage (`HomeMarketplace.tsx`) gated behind session resolution (`isLoading`): Guest/Learner renders Hero CTAs, the 4-card Trust Bar (without legacy trial wording), and a simultaneous 30/70 desktop grid pairing independent Featured Tutors (`<= 6`) with embedded full `PublicTutorDirectory` (`/?...` URL filters & scroll restore); Tutor Mode embeds `PublicClassBoard` with Vietnam `UTC+7` calendar-month income estimation (`monthlyIncome.ts`, zero tutor fetches); Administrator stays on `/` with a welcome banner only (`0` public fetches). |
+| `/` | Role-tailored full-width homepage (`HomeMarketplace.tsx`) gated behind session resolution (`isLoading`): Guest/Learner renders Hero CTAs, the 4-card Trust Bar (without legacy trial wording), an avatar-only Featured Tutors `3:4` portrait strip (`<= 6`), and a full-width page-scrolling two-tab workspace (**Tìm gia sư** default embedding `PublicTutorDirectory` with `/?...` URL filters & `window.scrollY` restore; **Bảng tin lớp** embedding `PublicClassBoard`); Tutor Mode embeds full-width `PublicClassBoard` with fixed & flexible 4-week-equivalent monthly income estimation (`monthlyIncome.ts`, zero tutor fetches); Administrator stays on `/` with a welcome banner only (`0` public fetches). |
 | `/sign-in`, `/register`, `/verify`, `/forgot-password`, `/reset-password` | Authentication flows under `app/(auth)/` with shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, validated relative `next` return paths, and direct Administrator redirect to `/admin`. |
 | `/auth/callback` | Next.js server Route Handler (`route.ts`) performing server-side PKCE `exchangeCodeForSession(code)` for Google OAuth and password recovery. |
 | `/account/settings` | Account profile editing (`display_name`, `contact_phone`) and client-side avatar cropping/upload (`avatars` bucket, PNG/JPEG up to 10 MB). |
@@ -174,7 +174,7 @@ This inventory records backend, database, authentication, authorization, and sto
 | Evidence Level | Meaning in This Inventory |
 | :--- | :--- |
 | **Active in Code** | Implemented and wired in source under `src/backend/`, `src/frontend/`, and `src/supabase/`. |
-| **Provisioned in Migrations & Local PGlite** | Defined in the 21 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 10 local PGlite test suites (`src/supabase/tests/`). |
+| **Provisioned in Migrations & Local PGlite** | Defined in the 22 ordered SQL migrations (`src/supabase/migrations/`) and exercised by the 11 local PGlite test suites (`src/supabase/tests/`). |
 | **Configurable External Integration (Default Sandbox / Disabled)** | Implemented behind backend provider flags (`PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled`), requiring live credentials and operational activation in hosted environments. |
 | **Not Verified on Remote / Staging** | Live cloud state (remote parity for migrations `#9`–`#16`, live SePay webhook callbacks, live Gemini API quota/key activation, and scheduled external cron execution) is outside static repository inspection. |
 
@@ -294,7 +294,7 @@ Ten automated PGlite SQL/RLS verification suites exist under `src/supabase/tests
 
 | Suite File | Scope Covered | Environment Note |
 | :--- | :--- | :--- |
-| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **21 migrations (`#1`–`#21`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, suspended-tutor payout continuity, and Migration `#21` `preferred_tutor_profile_id` guards & immutability. | Local PGlite verification. |
+| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **22 migrations (`#1`–`#22`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, suspended-tutor payout continuity, Migration `#21` `preferred_tutor_profile_id` guards & immutability, and Migration `#22` `tutor_code` immutability & `tutor_avatar_url` ownership. | Local PGlite verification. |
 | [tutor_credential_storage_guard.test.mjs](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs) | Replays migrations `#1`–`#11` in PGlite to verify `verify_tutor_credential_storage_object` and unreferenced-only Storage `DELETE`. | Local PGlite verification. |
 | [tuition_rls_and_invariants.test.mjs](../../../src/supabase/tests/tuition_rls_and_invariants.test.mjs) | Replays migrations `#1`–`#12` in PGlite to verify Tuition RLS, `get_released_engagement_contact` cancellation cutoff, and `recruitment_paused_at` isolation. | Local PGlite verification. |
 | [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 20-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
@@ -361,7 +361,7 @@ flowchart LR
     FastAPI["FastAPI Backend (15 Routers, src/backend/main.py)"]
 
     SupaAuth["Supabase Auth (GoTrue / PKCE / OTP)"]
-    SupaDB["Supabase PostgreSQL (28 Tables, 3 Views, 21 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL (28 Tables, 3 Views, 22 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage (avatars, tutor-credentials, insurance-evidence — 10 MB)"]
 
     Gemini["Google Gemini API (UC-24 AI Chatbot & UC-25 Tutor CV)"]
@@ -412,7 +412,7 @@ flowchart LR
 | # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, SSR route guards, and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
-| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(21 SQL migrations; 10 PGlite suites)* | Hosts **28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and Dual-Channel Notifications | `src/supabase/migrations/` (`#1`–`#21`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(22 SQL migrations; 11 PGlite suites)* | Hosts **28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, and Dual-Channel Notifications | `src/supabase/migrations/` (`#1`–`#22`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
 | **3** | **Supabase Storage** *(3 Buckets: `avatars`, `tutor-credentials`, `insurance-evidence`)* | Object Storage | **Active in Code** *(all 3 buckets wired, 10 MB server limits)* | Public `avatars` bucket for cropped profile photos; private `tutor-credentials` and `insurance-evidence` buckets with 120 s signed-URL access and orphan-only delete guards | Migrations `#2`, `#3`, `#4`, `#6`, `#7`, `#8`, `#9`, `#10`; `accountMutation.ts`, `tutor_credentials.py`, `PrivateEvidenceUploader.tsx`, `privileged_supabase.py` |
 | **4** | **Google OAuth 2.0** *(via Supabase Auth Provider)* | External Identity Provider | **Active in Code** *(connected via Supabase Dashboard)* | One-click Google sign-in via server-side PKCE exchange and automatic `full_name`/`picture` sync into `public.profiles` | `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/frontend/src/context/AuthContext.tsx` |
 | **5** | **Supabase Built-in Auth Mailer** | Auth Email Delivery | **Active via Supabase Auth** | Delivers 6-digit registration OTP emails and PKCE password recovery links (authentication flows only; not business workflow alerts) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
@@ -435,7 +435,7 @@ flowchart LR
     FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 15 Routers, 85 Endpoints)"]
 
     SupaAuth["Supabase Auth<br/>(/auth/v1/* & Built-in Auth Mailer)"]
-    SupaDB["Supabase PostgreSQL & PostgREST<br/>(28 Tables, 3 Views, 21 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL & PostgREST<br/>(28 Tables, 3 Views, 22 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage<br/>(avatars Public 10 MB; tutor-credentials & insurance-evidence Private 10 MB)"]
 
     GoogleOAuth["Google OAuth 2.0<br/>(Identity Provider)"]
@@ -477,7 +477,7 @@ flowchart LR
 
 #### 3.3.2. Supabase PostgreSQL & PostgREST Data API
 
-- **Status:** Active in Code (21 ordered SQL migrations verified across 10 PGlite suites).
+- **Status:** Active in Code (22 ordered SQL migrations verified across 11 PGlite suites).
 - **Purpose:** Single relational source of truth across all domains (**28 base tables**, **3 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` view), and Shared Notifications (`2` tables: `email_notifications` & `user_notifications`).
 - **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py`. Next.js `middleware.ts` reads `profiles.is_admin`, and `AuthContext` retains read/role fallback paths for backend outages.
 - **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#21`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
@@ -534,7 +534,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 1. **Least-Privilege User-JWT APIs & Isolated `service_role` Boundary:** All ordinary user and Admin CRUD endpoints forward the caller's Bearer JWT + publishable/anon key so PostgreSQL `X2` RLS enforces ownership and Dual-Role isolation. `SUPABASE_SERVICE_ROLE_KEY` is declared in `src/backend/.env.example` and isolated exclusively inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) for webhooks, cron workers, outbox email/Auth Admin lookups, post-auth 120 s `insurance-evidence` signed URLs, and post-reservation AI CV finalization.
 2. **Unified Backend Write Path & Race-Safe Avatar Cleanup:** Account profile and role writes flow through FastAPI (`accountMutation.ts`) with `A -> B` session-switch and generation guards, cleaning up uploaded avatars only on definitive server rejections (`400`/`403`/`422`).
-3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **10 PGlite database/RLS suites** under `src/supabase/tests/`.
+3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **11 PGlite database/RLS suites** under `src/supabase/tests/`.
 4. **Private Storage Isolation & Pre-Gemini PII Guardrails:** `tutor-credentials` and `insurance-evidence` enforce `public = false`, 10 MB server limits, MIME/magic-byte validation, 120 s signed URLs, and unreferenced-only `DELETE`. Both `UC-24` (`ai_guardrails.py`) and `UC-25` (`gemini_cv.py`) strip or block private PII before calling Google Gemini API.
 5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
 
@@ -552,7 +552,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 **TutorBridge** is a web-based tutoring marketplace and class-management platform connecting Parents/Students (**Learners**) with verified **Tutors**, overseen by **Platform Administrators**. Responsibilities are structured across clear domain boundaries:
 
-- **Public Landing, Authentication & Shared Shell (`UC-01`–`UC-06`, `UC-26`):** Registration with 6-digit email OTP, password & Google OAuth sign-in, password recovery, account settings & 10 MB avatar cropping, Dual-Role switching (`Learner Mode <-> Tutor Mode`, routing manual header switches to `/` while preserving cross-mode In-App Notification Bell deep links), and a role-tailored homepage (`HomeMarketplace`: simultaneous 30/70 Guest/Learner Featured Tutors + embedded Tutor Directory, Tutor embedded Class Board with calendar-month estimated income, and Admin banner-only homepage staying at `/` without public fetches).
+- **Public Landing, Authentication & Shared Shell (`UC-01`–`UC-06`, `UC-26`):** Registration with 6-digit email OTP, password & Google OAuth sign-in, password recovery, account settings & 10 MB avatar cropping (`1:1` account avatar & `3:4` tutor card portrait), Dual-Role switching (`Learner Mode <-> Tutor Mode`, routing manual header switches to `/` while preserving cross-mode In-App Notification Bell deep links and hiding **Hồ sơ gia sư** in Learner Mode), and a full-width role-tailored homepage (`HomeMarketplace`: avatar-only Featured Tutors strip + page-scrolling **Tìm gia sư** & **Bảng tin lớp** tabs for Guests/Learners, Tutor embedded Class Board with fixed & flexible monthly estimated income, and Admin banner-only homepage staying at `/` without public fetches).
 - **Tutor Onboarding, Verification, Suspension & Schedule (`UC-07`–`UC-11`, `UC-09.2`):** 5-step tutor applications with mandatory front/back CCCD and group credentials, verification tracking, Admin credential audit, Admin tutor suspension/reinstatement & `UC-22` referral intake, two-tier teaching profile management, public verified tutor directory (`/tutors`, `/tutors/[id]`), and read-only UTC+7 teaching calendar (`/tutors/schedule`).
 - **Tuition Requests, Class Board & Admin Candidate Selection (`UC-12`–`UC-16`):** Non-rate verified tutor search extensions, 3-step Learner tuition requests (`VND/session`, uniform `session_minutes`, fixed/flexible schedules), public Class Board & verified non-suspended Tutor applications (`/classes`, `/applications`), Learner read-only queue tracking, and **Administrator-operated primary candidate selection** (`/admin?view=selections`).
 - **Schedule Reporting, Fees, 30-Day Insurance, Disputes & AI Tools (`UC-17a`–`UC-25`):** Post-contact-release schedule reporting (`/bookings/*`), launch-period `30%` prepaid / `35%` postpaid + `100,000 VND` commitment deposit settlement via SePay/VietQR, 30-day insurance claims, support tickets, Admin arbitration, severe-violation suspension referrals (`22-A8` -> `UC-09.2`), manual refund/deposit disbursements (`/transactions/*`, `/support/*`, `/admin/disputes/*`), **`UC-24` AI Tutor Search Assistant** (`TutorSearchAssistantWidget` + `/api/ai/assistant`), and **`UC-25` AI Tutor CV Image Generator** (`/tutor/ai-cv`). *(`UC-20` Direct Messaging and `UC-23` Verified Ratings/Reviews are modeled and prototyped in PA4 with runtime implementation deferred post-PA4; public profiles display `"Chưa có đánh giá xác thực"`.)*
@@ -577,7 +577,7 @@ flowchart TB
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
-            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(28 Base Tables, 3 Views, 21 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
+            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(28 Base Tables, 3 Views, 22 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
         end
     end
 
@@ -639,7 +639,7 @@ flowchart TB
    - **Role:** Primary identity service managing Email/Password sign-up, 6-digit email OTP verification, PKCE password recovery, `@supabase/ssr` cookie sessions, and JWT verification (`GET /auth/v1/user`) for FastAPI endpoints. Its built-in mailer delivers **authentication emails only** (OTP and reset links).
 2. **Supabase PostgreSQL, PostgREST & Storage**
    - **System Boundary:** Managed data and storage services inside TutorBridge.
-   - **Role:** Hosts **28 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **21 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
+   - **Role:** Hosts **28 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`), **3 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`), **22 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
    - **Security Boundary:** Ordinary user/Admin API operations forward the caller's Bearer JWT under `X2` RLS. Server-only `service_role` access is strictly isolated in `services/privileged_supabase.py` for inbound payment webhooks, deadline/outbox workers, `resolve_confirmed_account_email`, post-reservation AI CV finalization, and 120 s `insurance-evidence` signed URLs after User-JWT authorization.
 3. **Google OAuth 2.0**
    - **Role:** External identity provider connected via Supabase Auth PKCE flow (`/auth/callback` -> `exchangeCodeForSession`), hydrating `public.profiles`.
@@ -661,7 +661,7 @@ flowchart TB
 
 | Section | Unified System Facts Aligned Across Section B |
 | :--- | :--- |
-| **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `35` App Router pages + `/auth/callback`, `14` component directories, `12` npm scripts, `11` Vitest component suites + unit/script suites, role-tailored `HomeMarketplace` (`FEATURED_LIMIT = 6`, 30/70 discovery, Tutor Class Board with calendar-month income, Admin banner-only `/` landing), global `UC-24` widget, 4-tab Admin Portal, and direct Browser/SSR Supabase paths operating inside the logical TutorBridge boundary. |
+| **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `35` App Router pages + `/auth/callback`, `14` component directories, `12` npm scripts, `12` Vitest component suites + unit/script suites, full-width role-tailored `HomeMarketplace` (`FEATURED_LIMIT = 6` avatar-only strip, page-scrolling **Tìm gia sư** & **Bảng tin lớp** tabs, Tutor Class Board with fixed & flexible monthly income, Admin banner-only `/` landing), global `UC-24` widget, 4-tab Admin Portal, and direct Browser/SSR Supabase paths operating inside the logical TutorBridge boundary. |
 | **`B2` (Backend, DB, Auth & Storage)** | FastAPI over `httpx` (zero vendor SDKs), `15` mounted routers (`85` endpoints), `22` services, `20` backend unit-test files, `21` SQL migrations, `28` base tables, `3` security-barrier views, `3` Storage buckets (10 MB), `10` PGlite suites, User-JWT `X2` RLS enforcement, and strictly isolated `privileged_supabase.py`. |
 | **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`sandbox` default), and `X5` outbox (`EMAIL_PROVIDER=disabled` in PA4). |
 

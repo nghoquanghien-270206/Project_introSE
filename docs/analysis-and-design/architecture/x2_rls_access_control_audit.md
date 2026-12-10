@@ -4,8 +4,8 @@
 
 > **Task ID:** `X2` (Shared Database RLS & Access Control Audit — PA5 Baseline)  
 > **Date:** 10/12/2026  
-> **Baseline Audited:** 21 SQL migrations (`20261116090000` through `20261210120000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
-> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#21`)  
+> **Baseline Audited:** 22 SQL migrations (`20261116090000` through `20261211120000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
+> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#22`)  
 > **Automated Role-Matrix Test Suite:** [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs)  
 > **Companion Architecture Doc:** [x1_shared_database_schema.md](./x1_shared_database_schema.md)
 
@@ -13,7 +13,7 @@
 
 ## 1. Audit Scope and Methodology
 
-This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #21**:
+This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #22**:
 
 - **28 PostgreSQL tables** across 5 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), and Shared Notifications (`email_notifications` & `user_notifications`) (2).
 - **3 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, and `public.tutor_schedule_overview`.
@@ -23,7 +23,7 @@ This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` 
 
 ### Verification Method (Real PostgreSQL Engine, Not Static Review)
 
-Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 21 migrations in official timestamp order (`20261116090000` through `20261210120000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
+Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 22 migrations in official timestamp order (`20261116090000` through `20261211120000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
 
 ---
 
@@ -64,7 +64,7 @@ Legend:
 | Object | `anon` | `learner` / `unverified_applicant` | `verified_tutor` (`learner` mode vs `tutor` mode) | `suspended_tutor` | `admin` (User-JWT) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `public.tutor_applications` | **DENY** all | **ALLOW** `SELECT` own; `INSERT` (`status = 'pending'`, 1 active pending per account). **DENY** other users, **DENY** `UPDATE`/`DELETE`. | **ALLOW** `SELECT` own history. **DENY** `INSERT` new application while `verification_status = 'verified'` (must use revisions). | **ALLOW** `SELECT` own; **ALLOW** `INSERT` new re-application (`status = 'pending'`) for reactivation review. | **ALLOW** `SELECT` all applications. Decisions via atomic RPCs only. |
-| `public.tutor_profiles` | **DENY** all | **DENY** all (no row owned; `INSERT`/`DELETE` revoked). | **ALLOW** `SELECT` own. `UPDATE` immediate fields (`teaching_formats`, `teaching_areas`, `is_public`, etc.): **DENY** in `learner` mode; **ALLOW** in `tutor` mode (`hourly_rate_vnd` deprecated and removed from `public_tutors`). **DENY** `approved_*` and `verification_status` mutation. | **ALLOW** `SELECT` own. **DENY** `UPDATE` (blocked by `verification_status = 'verified'` and `is_tutor = false`). | **ALLOW** `SELECT` all profiles. Approval/revision/suspension/reinstatement updates via atomic RPCs only. |
+| `public.tutor_profiles` | **DENY** all | **DENY** all (no row owned; `INSERT`/`DELETE` revoked). | **ALLOW** `SELECT` own. `UPDATE` immediate fields (`teaching_formats`, `teaching_areas`, `is_public`, `tutor_avatar_url`, etc.): **DENY** in `learner` mode; **ALLOW** in `tutor` mode (`hourly_rate_vnd` deprecated and removed from `public_tutors`). **DENY** `tutor_code` (immutable once assigned), `approved_*`, and `verification_status` mutation. | **ALLOW** `SELECT` own. **DENY** `UPDATE` (blocked by `verification_status = 'verified'` and `is_tutor = false`). | **ALLOW** `SELECT` all profiles. Approval/revision/suspension/reinstatement updates via atomic RPCs only. |
 | `public.tutor_suspension_referrals` | **DENY** all | **DENY** all | **DENY** all | **DENY** all | **ALLOW** `SELECT` all; mutations strictly via `create_tutor_suspension_referral()`, `suspend_tutor_profile()`, `dismiss_tutor_suspension_referral()`, and `reinstate_tutor_profile()`. |
 | `public.tutor_profile_revisions` | **DENY** all | **DENY** `INSERT`/`UPDATE` (no verified `tutor_profiles`). | **ALLOW** `SELECT` own. `INSERT` & `UPDATE` (`status = 'pending'`): **DENY** in `learner` mode; **ALLOW** in `tutor` mode. **DENY** updating approved/rejected revisions. | **ALLOW** `SELECT` own history. **DENY** `INSERT`/`UPDATE`. | **ALLOW** `SELECT` all revisions. Decisions via RPCs only. |
 | `public.tutor_credentials` | **DENY** all | **ALLOW** `SELECT` own; **ALLOW** `INSERT` (`is_active = true`, `{auth.uid()}/%`, non-URL) & `UPDATE (is_active)` **only** while own parent `tutor_applications.status = 'pending'` (locks parent `FOR UPDATE`, rejects finalized parents, auto-bumps `review_version`). **DENY** once parent is `approved`/`rejected`. | **ALLOW** `SELECT` own. For revision credentials: **DENY** in `learner` mode or non-pending revision; **ALLOW** `INSERT` & `UPDATE (is_active)` in `tutor` mode when parent revision is `pending` (locks parent `FOR UPDATE OF trv`, rejects finalized/suspended parents, auto-bumps `review_version`). **DENY** `DELETE`. | **ALLOW** `SELECT` own; **ALLOW** `INSERT`/`UPDATE (is_active)` only on own new `pending` re-application. **DENY** on old finalized records or revisions. | **ALLOW** `SELECT` all credentials for verification review. **DENY** direct mutations. |

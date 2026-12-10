@@ -10,11 +10,11 @@
 > - Tutor Profile, Verification, Schedule & AI CV proposal: [pa4_tutor_profile_schedule_schema_proposal.md](../pa4_tutor_profile_schedule_schema_proposal.md) (Nguyễn Trần Trọng Nhân)
 > - Tuition Requests handoff & integration contract (Ức Nguyễn Anh Võ)
 > - Managing, 30-Day Insurance & X5 Email proposal: [pa4_insurance_schema_proposal.md](../pa4_insurance_schema_proposal.md) (Nguyễn Thúy Hiền)
-> - PA5 Integration Stabilization, Shared In-App Notification Bell, Exception/Pause Sync & Level-2 Preferred Tutor Nomination (`Migration #17`, `Migration #18`, `Migration #19`, `Migration #20`, `Migration #21`)
+> - PA5 Integration Stabilization, Shared In-App Notification Bell, Exception/Pause Sync, Level-2 Preferred Tutor Nomination & 3×4 Tutor Card Portrait / Sequential Tutor Code (`Migration #17`, `Migration #18`, `Migration #19`, `Migration #20`, `Migration #21`, `Migration #22`)
 
 ---
 
-## 1. Official SQL Migration Execution Order (21 Migrations)
+## 1. Official SQL Migration Execution Order (22 Migrations)
 
 All migrations in `src/supabase/migrations/` execute strictly in ascending UTC timestamp order without circular foreign keys or duplicate table definitions:
 
@@ -41,6 +41,7 @@ All migrations in `src/supabase/migrations/` execute strictly in ascending UTC t
 | **19** | `20261207180000_sync_exception_and_pause_states.sql` | Insurance & Tuition Sync | Replaces `resolve_payment_exception` with single 9-parameter overload (`p_learner_reopen_consent`), updates `complete_manual_disbursement` & `record_arbitration_decision` (`accept_late_reinstatement` pause cleanup + `approve_unapplied_payment_refund` disposition creation), clears pause state in `close_tuition_request()`, and runs idempotent backfill preserving validly reopened requests |
 | **20** | `20261208180000_sync_payment_ticket_and_intrial_close.sql` | Insurance & Tuition Sync | Auto-resolves open `'payment'` `support_tickets` (`no_payout`) in `complete_manual_disbursement` & `resolve_payment_exception` when zero open exception ledgers remain, lowers paused Postpaid `'in_trial'` requests to `'available'` on non-consent cancellation, allows `close_tuition_request` to close paused `'in_trial'` requests without active applications, and runs idempotent backfill |
 | **21** | `20261210120000_add_preferred_tutor_nomination.sql` | Tuition (`UC-14` / `UC-16`) | Adds nullable `preferred_tutor_profile_id uuid references public.tutor_profiles(id) on delete set null` and partial index `tuition_requests_preferred_tutor_idx` on `public.tuition_requests`, creates `SECURITY DEFINER` trigger `guard_tuition_request_preferred_tutor()` enforcing verified, public, non-self, and post-publication immutability rules, and updates 4-arg `publish_tuition_request()` to accept optional `preferred_tutor_profile_id` |
+| **22** | `20261211120000_add_tutor_card_avatar_and_code.sql` | Tutor (`UC-07` / `UC-10` / `UC-13`) | Adds dedicated `tutor_avatar_url` on `public.tutor_applications` and `public.tutor_profiles`, adds sequential unique immutable `tutor_code` (`100001+` via `public.tutor_profile_code_seq` + `guard_tutor_profile_code_immutable()`) on `public.tutor_profiles` with deterministic backfill, attaches approval sync trigger `trg_tutor_profiles_sync_avatar_from_app`, extends `submit_tutor_application()` and `save_tutor_profile_changes()` RPCs for `tutor_avatar_url`, and refreshes `public.public_tutors` (`23` public columns exposing `COALESCE(tutor_avatar_url, avatar_url)`, `tutor_code`, and `tutor_avatar_url`) |
 
 ---
 

@@ -35,7 +35,7 @@ flowchart TB
 
         subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
             SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>28 Base Tables, 3 Views, 21 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>28 Base Tables, 3 Views, 22 SQL Migrations, Strict X2 RLS & RPCs"]
             SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
         end
 
