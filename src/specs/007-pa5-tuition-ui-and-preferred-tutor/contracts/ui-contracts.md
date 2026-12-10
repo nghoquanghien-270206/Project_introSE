@@ -203,3 +203,21 @@
 - **D6 — Secondary List & Form Compact Multi-Column Density**:
   - Card-list pages (`MyRequestsList`, `MyApplicationsList`, `AdminCandidateSelectionPortal`, `bookings/page.tsx`, `TransactionListView`) use `grid-cols-1 lg:grid-cols-2 gap-4` with compact `p-4` cards so cards never stretch across 1,400 px single columns.
   - Detail, form, and admin views (`PublicClassDetail`, `PublicTutorDetail`, `CandidateQueueView`, `TuitionRequestWizard`, `TutorRegistrationWizard`, `TutorProfileWorkspace`, `TutorScheduleCalendar`, `VerificationStatusView`, `AdminVerificationPortal`, `AdminDisputeDetail`, `account/settings`, `tutor/ai-cv`, `support/*`, `transactions/[id]/*`, `bookings/[id]/*`) standardize outer spacing `py-4 sm:py-5`, card padding `p-4 sm:p-5`, section gaps `space-y-4`, subpage `h1` `22–24 px`, desktop controls `38 px`, and balanced 2-column desktop grids where appropriate.
+
+---
+
+## 9. PR #141 Layout Polish — Full-Bleed Header & Tall Hero, Centered 1,200 px Content, Trust Bar Removal & Header Navigation (`E1`–`E3`)
+
+- **E1 — Full-Width Header, Full-Bleed Tall Homepage Hero & Centered `1,200 px` Content Shell**:
+  - Global Header (`.header-row`, `.header-feedback` in `globals.css`): remains full viewport width (`width: 100%; max-width: none; padding-inline: clamp(16px, 2vw, 32px)`).
+  - Route-aware `<MainShell>` (`src/frontend/src/components/layout/MainShell.tsx` mounted by `layout.tsx`): applies `flex-1 w-full focus:outline-none` on `/` so ONLY the homepage yellow Hero banner renders `100%` edge-to-edge full-bleed (`border-y border-gold-line bg-warm`, zero horizontal scrollbars), and applies `flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 focus:outline-none` on all other routes. `.form-shell` restores `max-width: 720px; width: 100%; margin-inline: auto;`.
+  - Homepage Yellow Hero (`HomeMarketplace.tsx` for Loading, Admin, Tutor, Guest/Learner): restores original tall display proportions (`py-8 sm:py-10` Guest/Learner/Tutor, `py-10 sm:py-14` Admin, `h1` `text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight`, 2 stacked lines `"Đúng gia sư"` / `"Vững từng bước"` and `"Tìm lớp phù hợp"` / `"Đồng hành cùng người học"` without any narrow `max-w-2xl` clamp so `"Đồng hành cùng người học"` and subtitles never orphan-wrap).
+  - Homepage Content Below Hero (`HomeMarketplace.tsx`): wrapped inside `w-full max-w-[1200px] mx-auto px-4 md:px-6` — preserving the sticky left `2×3` `★ Gia sư tiêu biểu` sidebar (`lg:grid-cols-[240px_minmax(0,1fr)] gap-5`), compact blue-header `PublicClassBoard` cards, and compact `PublicTutorDirectory` cards (using `sm:grid-cols-2 lg:grid-cols-3` filters & `sm:grid-cols-2` embedded cards beside the sidebar, and `sm:grid-cols-2 lg:grid-cols-3` on standalone `/tutors`).
+- **E2 — Trust Bar Removal (`HomeMarketplace.tsx`)**:
+  - Remove the 4-card *Cam kết nền tảng TutorBridge* Trust Bar completely from the homepage for both Guest and signed-in Learner; the centered `★ Gia sư tiêu biểu` + `Tìm kiếm gia sư đầy đủ` workspace renders directly beneath the full-bleed Hero banner.
+- **E3 — Header Navigation Promotion & Homepage Tab Switcher Removal (`navigation.ts`, `HomeMarketplace.tsx`)**:
+  - Remove the `[ Tìm gia sư | Bảng tin lớp ]` pill tab bar (and embedded Class Board tab) from `HomeMarketplace.tsx`.
+  - Update `areaNavigation` in `src/frontend/src/components/navigation/navigation.ts`:
+    - `guest`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`)
+    - `learner`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`), `Yêu cầu học của tôi` (`/requests`), `Lịch học` (`/bookings`) (`/messages` strictly hidden; Learner Account dropdown continues hiding `Hồ sơ gia sư`)
+    - `tutor` & `admin`: unchanged.
