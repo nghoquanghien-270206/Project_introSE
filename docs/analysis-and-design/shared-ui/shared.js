@@ -31,8 +31,8 @@
   function navItems(){
     if(state.role==='admin')return [['Xác minh gia sư','admin'],['Chọn gia sư cho lớp','states'],['Giao dịch','states'],['Tranh chấp và hoàn phí','states']];
     if(state.role==='tutor')return [['Trang chủ','home'],['Ứng tuyển của tôi','states'],['Lịch dạy','states'],['Giao dịch','states']];
-    if(['learner','applicant'].includes(state.role))return [['Trang chủ','home'],['Bảng tin lớp','states'],['Yêu cầu học của tôi','states'],['Lịch học','states']];
-    return [['Trang chủ','home'],['Bảng tin lớp','states']];
+    if(['learner','applicant'].includes(state.role))return [['Trang chủ','home'],['Tìm gia sư','list'],['Bảng tin lớp','states'],['Yêu cầu học của tôi','states'],['Lịch học','states']];
+    return [['Trang chủ','home'],['Tìm gia sư','list'],['Bảng tin lớp','states']];
   }
   function identity(mobile=false){
     if(state.role==='loading')return '<div class="header-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"></div>';
