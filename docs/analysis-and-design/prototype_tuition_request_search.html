@@ -735,19 +735,11 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   const vnMonthNow=()=>{const d=new Date(Date.now()+7*3600000);return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1};};
   const countWeekdaysInMonth=(year,month,weekdays)=>{const totalDays=new Date(Date.UTC(year,month,0)).getUTCDate();let n=0;for(let day=1;day<=totalDays;day++){if(weekdays.includes(new Date(Date.UTC(year,month-1,day)).getUTCDay()))n++;}return n;};
   function classMonthlyIncome(c){
-    const {year,month}=vnMonthNow();const label=String(month).padStart(2,'0')+'/'+year;
-    if(!Number.isFinite(c.rate)||c.rate<=0)return {determined:false,flexible:false,label,text:'Chưa xác định'};
-    if(c.mode!=='Lịch cố định'){
-      if(!Number.isFinite(c.sessions)||c.sessions<1)return {determined:false,flexible:true,label,text:'Chưa xác định'};
-      if(c.unit==='hour'&&(!Number.isFinite(c.sessionHours)||c.sessionHours<=0))return {determined:false,flexible:true,label,text:'Chưa xác định'};
-      const count=Math.round(c.sessions*4);
-      const vnd=c.unit==='hour'?Math.round(count*c.sessionHours*c.rate):Math.round(count*c.rate);
-      return {determined:true,flexible:true,label,count,vnd,text:money(vnd)+' / tháng (~'+count+' buổi, ước tính 4 tuần từ '+c.sessions+' buổi/tuần)'};
-    }
-    if(!Array.isArray(c.weekdays)||!c.weekdays.length)return {determined:false,flexible:false,label,text:'Chưa xác định'};
-    const count=countWeekdaysInMonth(year,month,c.weekdays);
-    const vnd=c.unit==='hour'?Math.round(count*(c.sessionHours||2)*c.rate):Math.round(count*c.rate);
-    return {determined:true,flexible:false,label,count,vnd,text:money(vnd)+' / tháng '+label+' ('+count+' buổi thực tế)'};
+    if(!Number.isFinite(c.rate)||c.rate<=0||!Number.isFinite(c.sessions)||c.sessions<1)return {determined:false,text:'Chưa xác định'};
+    if(c.unit==='hour'&&(!Number.isFinite(c.sessionHours)||c.sessionHours<=0))return {determined:false,text:'Chưa xác định'};
+    const count=Math.round(c.sessions*4);
+    const vnd=c.unit==='hour'?Math.round(count*c.sessionHours*c.rate):Math.round(count*c.rate);
+    return {determined:true,count,vnd,text:money(vnd)+'/tháng'};
   }
   const classFields=(c,includeSchedule=true)=>[
     ['Môn dạy',c.subject],['Lớp dạy',c.grade==='Khác'?'Khác — Người đi làm / Học thêm':c.grade],
@@ -758,7 +750,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     ['Thông tin người học',c.studentInfo||'Chưa cung cấp'],['Yêu cầu gia sư',c.requirements||'Chưa có yêu cầu bổ sung'],
     ['Mục tiêu học tập',c.notes||'Chưa có ghi chú bổ sung'],['Hình thức',c.format==='Online'?'Trực tuyến (Online)':'Trực tiếp (tại nhà)']
   ].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('');
-  const classCard = c => {const inc=classMonthlyIncome(c);return '<article class="panel public-class-card"><div><div class="public-class-card-head"><span>MS: '+esc(c.id)+'</span><span>'+(state.takenClasses.has(c.id)?'Đã có gia sư nhận':'Đang tuyển')+' · '+esc(c.mode==='Lịch cố định'?'Cố định':'Linh hoạt')+'</span></div><div class="public-class-card-body"><p><strong style="color:var(--accent)">Lớp dạy: '+esc(c.subject)+' · '+esc(c.grade==='Khác'?'Khác — Người đi làm / Học thêm':c.grade)+'</strong></p><p><strong>Địa chỉ:</strong> '+esc(publicLocation(c))+'</p><p><strong>Lương tháng '+esc(inc.label)+':</strong> <strong style="color:var(--error)">'+esc(inc.determined?money(inc.vnd):'Chưa xác định')+'</strong> ('+money(c.rate)+'/'+(c.unit==='session'?'buổi':'giờ')+(inc.determined?' · '+inc.count+' buổi'+(inc.flexible?' quy đổi 4 tuần':''):'')+')</p><p><strong>Số buổi:</strong> '+c.sessions+' buổi/tuần · '+esc(c.duration)+'</p><p><strong>Lịch học:</strong> '+esc(c.schedule)+'</p><p><strong>Hình thức:</strong> '+(c.format==='Online'?'Trực tuyến (Online)':'Trực tiếp (tại nhà)')+'</p>'+(c.requirements?'<p><strong>Yêu cầu:</strong> '+esc(c.requirements)+'</p>':'')+'</div></div><div class="public-class-card-foot">'+link('Xem chi tiết','/classes/'+c.id,'primary compact')+'</div></article>';};
+  const classCard = c => {const inc=classMonthlyIncome(c);return '<article class="panel public-class-card"><div><div class="public-class-card-head"><span>MS: '+esc(c.id)+'</span><span>'+(state.takenClasses.has(c.id)?'Đã có gia sư nhận':'Đang tuyển')+' · '+esc(c.mode==='Lịch cố định'?'Lịch cố định':'Lịch sắp xếp')+'</span></div><div class="public-class-card-body"><p><strong style="color:var(--accent)">Lớp dạy: '+esc(c.subject)+' · '+esc(c.grade==='Khác'?'Khác — Người đi làm / Học thêm':c.grade)+'</strong></p><p><strong>Địa chỉ:</strong> '+esc(publicLocation(c))+'</p><p><strong>Học phí:</strong> <strong style="color:var(--error)">'+esc(inc.determined?money(inc.vnd)+'/tháng':'Chưa xác định')+'</strong> ('+money(c.rate)+'/'+(c.unit==='session'?'buổi':'giờ')+')</p><p><strong>Số buổi:</strong> '+c.sessions+' buổi/tuần · '+esc(c.duration)+'</p><p><strong>Lịch học:</strong> '+esc(c.schedule)+'</p><p><strong>Hình thức:</strong> '+(c.format==='Online'?'Trực tuyến (Online)':'Trực tiếp (tại nhà)')+'</p>'+(c.requirements?'<p><strong>Yêu cầu:</strong> '+esc(c.requirements)+'</p>':'')+'</div></div><div class="public-class-card-foot">'+link('Xem chi tiết','/classes/'+c.id,'primary compact')+'</div></article>';};
   const optionList=(pairs,value)=>pairs.map(([v,t])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(t)}</option>`).join('');
   const options=arr=>arr.map(v=>[v,v]);
   const filterDefs=[

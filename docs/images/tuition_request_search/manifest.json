@@ -756,7 +756,7 @@
       "interaction": "Open the scoped PA3 case tutor-board",
       "scope": "PA3 specification mockup: four owned feature areas only",
       "width": 390,
-      "height": 1610,
+      "height": 1568,
       "referencedByCurrentPa3Spec": false,
       "shell": "Complete shared navigation and identity; other-module routes are named integration handoffs.",
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
@@ -784,7 +784,7 @@
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-201",
       "fullPage": true,
       "width": 1440,
-      "height": 1372,
+      "height": 1348,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
       "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
@@ -796,7 +796,7 @@
       "url": "docs/analysis-and-design/prototype_tuition_request_search.html?capture=1&role=tutor&view=%2Fclasses%2FCLS-202",
       "fullPage": true,
       "width": 390,
-      "height": 2009,
+      "height": 1985,
       "artifact": "Self-contained HTML; embedded shared styles, fonts and feature code",
       "referencedByCurrentPa3Spec": false,
       "evidenceStatus": "PA5-aligned local fixture capture, 2026-12-10",
@@ -2070,7 +2070,7 @@
   },
   "pa5Refresh": {
     "date": "2026-12-10",
-    "scope": "Local fixture prototype aligned with PA5 tuition specifications (fluid full-width shell, 4-link Learner navigation & role-scoped account menu, 3x4 tutor card avatar & sequential tutor code, structured tutor profile card, fixed calendar-month & flexible 4-week monthly income, 15-min steps, schedule deduplication, 4-tab requests & legacy status rename, preferred tutor nomination)",
+    "scope": "Local fixture prototype aligned with PA5 tuition specifications (full-width header & centered 1200px body, 5-link Learner & 3-link Guest navigation without /messages, 3x4 tutor card avatar & sequential tutor code, structured tutor profile card, uniform 4-week monthly tuition display & fixed/flexible labels, 15-min steps, schedule deduplication, 4-tab requests & legacy status rename, preferred tutor nomination)",
     "captures": [
       {
         "file": "search_filter_tutors.png",
@@ -2333,12 +2333,12 @@
       }
     ],
     "checks": [
-      "Fluid full-width page shell without narrow boxed clamps",
+      "Full-width header and centered 1200px page container",
       "No tutor pricing or fabricated reviews",
       "New request uses session unit only",
       "Consolidated PA5 role navigation without /messages and Learner account dropdown hiding Tutor Profile",
       "3x4 tutor card portrait, sequential tutor_code, and structured THONG TIN GIA SU profile card",
-      "Vietnam UTC+7 calendar-month income estimate on fixed classes and 4-week equivalent estimate on flexible classes",
+      "Uniform 4-week monthly tuition display and Lich co dinh / Lich sap xep labels",
       "Fixed/flexible schedule headings without duplication",
       "4-tab My Requests and legacy status rename",
       "Preferred tutor CTA, prefill banner, queue badge, and private tutor invitation banner",
