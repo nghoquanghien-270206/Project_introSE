@@ -224,7 +224,7 @@
 
 ---
 
-## 10. PR #141 Final UI Streamlining (`F1`–`F5`)
+## 10. PR #141 Final UI Streamlining (`F1`–`F6`)
 
 - **F1 & F2 — Simplified 4-Week Class Board Tuition (`PublicClassBoard.tsx`, `monthlyIncome.ts`)**:
   - Remove both the **Tháng dự kiến** `<input type="month">` control and the top `class-board-income-disclaimer` banner across both Tutor homepage (`/#market`) and standalone `/classes`.
@@ -236,3 +236,5 @@
   - Omit `"Đang công khai trên danh sách"` on the left identity card (render `"Đang tạm ẩn khỏi danh sách"` only when `!prof.is_public`).
 - **F5 — Flush Embedded Homepage Search (`PublicTutorDirectory.tsx`)**:
   - When `embedded={true}`, omit the top `"Tìm kiếm gia sư đầy đủ"` heading, filter subtitle, and `"{total} kết quả"` counter so the search/filter card aligns flush with the top of the left `★ Gia sư tiêu biểu` sidebar (preserving `<h1>Tìm gia sư</h1>` on standalone `/tutors`).
+- **F6 — Featured Tutors 6-Portrait Cap without "Xem tất cả" Button (`HomeMarketplace.tsx`)**:
+  - Inside `data-testid="home-featured-tutors-strip"`, keep strictly the blue header bar (`★ Gia sư tiêu biểu` + `{n}/6`) and the tight `2×3` grid of up to `6` clickable `3:4` avatar-only portrait links, removing the bottom **`→ Xem tất cả`** button (`handleViewAllTutors` and unused `ArrowRight` import).
