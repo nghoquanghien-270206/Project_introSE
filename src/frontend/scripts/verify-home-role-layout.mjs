@@ -75,8 +75,10 @@ const USERS = {
       id: TUTOR_PROFILE_ID,
       profile_id: TUTOR_PROFILE_ID,
       account_id: "22222222-1234-4123-8123-222222222222",
+      tutor_code: "100001",
       display_name: "Gia sư Lan",
       avatar_url: "",
+      tutor_avatar_url: null,
       verification_status: "verified",
       is_public: true,
       teaching_formats: ["in_person", "online"],
@@ -117,8 +119,10 @@ const EXTRA_PUBLIC_TUTORS = [
     id: TUTOR_2_PROFILE_ID,
     profile_id: TUTOR_2_PROFILE_ID,
     account_id: "22222222-1234-4123-8123-222222222229",
+    tutor_code: "100002",
     display_name: "Thầy Hưng",
     avatar_url: "",
+    tutor_avatar_url: null,
     verification_status: "verified",
     is_public: true,
     teaching_formats: ["online"],
@@ -659,40 +663,79 @@ try {
   );
   const trackers = { consoleErrors: [], pageErrors: [] };
 
-  // 1. Guest 30/70 Homepage + Multi-Viewport + 200% Zoom + Independent Scroll + Filter/Return Restore
+  // 1. Guest Full-Width Homepage (R1-R3, R8) + Multi-Viewport + 200% Zoom + Filter/Return Restore
   const guestPage = await context.newPage();
   attachTrackers(guestPage, trackers);
   await guestPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await guestPage.getByTestId("home-featured-tutors-scroll").getByText("Gia sư Lan").waitFor({ timeout: 30000 });
-  assert.equal(await guestPage.getByTestId("home-featured-tutors-scroll").getAttribute("tabindex"), "0");
-  assert.equal(await guestPage.getByTestId("home-tutor-directory-scroll").getAttribute("tabindex"), "0");
+  await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor({ timeout: 30000 });
+  // R1: Full-width layout (> 1280px at 1440px viewport)
+  const guestMainWidth = await guestPage.locator("main").evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(guestMainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${guestMainWidth}`);
+  // R2: Page-scrolling directory (no inner overflow-y-auto box)
+  const dirOverflowY = await guestPage.getByTestId("home-tutor-directory").evaluate((el) => getComputedStyle(el).overflowY);
+  assert.notEqual(dirOverflowY, "auto", "Embedded tutor directory should scroll with the page, not inside an inner scroll box");
+  // R3: Avatar-only featured strip (no visible text metadata lines or "Xem hồ sơ" buttons)
+  assert.equal(
+    await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link", { name: "Xem hồ sơ", exact: true }).count(),
+    0,
+  );
+  const featuredStripLinksText = await guestPage
+    .getByTestId("home-featured-tutors-strip")
+    .locator("a")
+    .evaluateAll((nodes) => nodes.map((el) => (el.textContent || "").trim()));
+  assert.ok(
+    featuredStripLinksText.every((txt) => !txt.includes("Gia sư Lan") && !txt.includes("ĐH Sư phạm") && !txt.includes("Xem hồ sơ")),
+    `Featured avatar strip must be avatar-only without text metadata, got: ${JSON.stringify(featuredStripLinksText)}`,
+  );
   const guestNavText = await guestPage.locator("header nav").first().innerText();
   assert.ok(guestNavText.includes("Trang chủ") && guestNavText.includes("Bảng tin lớp"));
   assert.ok(!guestNavText.includes("Tìm gia sư") && !guestNavText.includes("Tin nhắn"));
   assert.doesNotMatch(await guestPage.locator("main").innerText(), /học thử/i);
   await assertViewportLayout(guestPage, "GuestHome");
 
-  // Filter on embedded right column & verify returnTo round-trip restores filter
+  // Filter on embedded directory & verify returnTo round-trip restores filter
   await guestPage.locator("#tutor-filter-subject").selectOption("Tiếng Anh");
   await guestPage.waitForFunction(() => window.location.search.includes("subject=Ti"));
-  await guestPage.getByTestId("home-tutor-directory-scroll").getByRole("link", { name: /Xem hồ sơ/ }).first().click();
+  await guestPage.getByTestId("home-tutor-directory").getByRole("link", { name: /Xem hồ sơ/ }).first().click();
   await guestPage.waitForURL((u) => u.pathname === `/tutors/${TUTOR_2_PROFILE_ID}`);
+  await guestPage.getByRole("heading", { name: "THÔNG TIN GIA SƯ" }).waitFor({ timeout: 15000 });
   await guestPage.getByRole("link", { name: /Quay lại/ }).first().click();
   await guestPage.waitForURL((u) => u.pathname === "/" && u.searchParams.get("subject") === "Tiếng Anh");
   assert.equal(await guestPage.locator("#tutor-filter-subject").inputValue(), "Tiếng Anh");
-  console.log("  ✔ Guest 30/70 homepage, multi-viewport + 200% zoom, independent scroll, and filter/return restore");
+  console.log("  ✔ Guest full-width homepage (R1-R3), multi-viewport + 200% zoom, and filter/return restore");
   await guestPage.close();
 
-  // 2. Learner Homepage + Consolidated Header + B7 Nomination CTA & Prefill
+  // 2. Learner Homepage (R4, R6, R8) + Header Nav + Account Dropdown + B7 Nomination CTA & Prefill
   const learnerPage = await signInAs(context, "learner@roleqa.test", trackers);
   await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await learnerPage.getByTestId("home-featured-tutors-scroll").getByText("Gia sư Lan").waitFor({ timeout: 30000 });
+  await learnerPage.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor({ timeout: 30000 });
   const learnerNavText = await learnerPage.locator("header nav").first().innerText();
-  assert.ok(learnerNavText.includes("Yêu cầu học của tôi") && learnerNavText.includes("Lịch học"));
-  assert.ok(!learnerNavText.includes("Tìm gia sư") && !learnerNavText.includes("Tin nhắn"));
+  assert.ok(
+    learnerNavText.includes("Trang chủ") &&
+      learnerNavText.includes("Bảng tin lớp") &&
+      learnerNavText.includes("Yêu cầu học của tôi") &&
+      learnerNavText.includes("Lịch học"),
+  );
+  assert.ok(!learnerNavText.includes("Tin nhắn"));
+  // R4: Account dropdown hides "Hồ sơ gia sư" in Learner Mode
+  await learnerPage.locator('header button.account-trigger').click();
+  const learnerAcctMenu = await learnerPage.locator("#account-menu").innerText();
+  assert.ok(learnerAcctMenu.includes("Thông tin tài khoản") && learnerAcctMenu.includes("Trạng thái xác minh"));
+  assert.ok(!learnerAcctMenu.includes("Hồ sơ gia sư"), "Learner account dropdown must hide Hồ sơ gia sư");
+  await learnerPage.keyboard.press("Escape");
+  // R8: Learner can switch to Bảng tin lớp tab on homepage
+  await learnerPage.getByRole("tab", { name: /Bảng tin lớp/ }).click();
+  await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 20000 });
+  await learnerPage.getByRole("tab", { name: /Tìm gia sư/ }).click();
   await assertViewportLayout(learnerPage, "LearnerHome", [1440, 390]);
 
   await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/tutors/${TUTOR_PROFILE_ID}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await learnerPage.getByRole("heading", { name: "THÔNG TIN GIA SƯ" }).waitFor({ timeout: 30000 });
+  const detailText = await learnerPage.locator("main").innerText();
+  assert.match(detailText, /Mã số:\s*100001/);
+  assert.match(detailText, /Tên gia sư:\s*Gia sư Lan/);
+  assert.match(detailText, /Nhận dạy:/);
+  assert.match(detailText, /Các môn:/);
   const nominateBtn = learnerPage.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }).first();
   await nominateBtn.waitFor({ timeout: 30000 });
   await assertViewportLayout(learnerPage, "PublicTutorDetailB7");
@@ -730,7 +773,14 @@ try {
   assert.ok(!tutorNavText.includes("Bảng tin lớp") && !tutorNavText.includes("Tin nhắn"));
   const tutorHomeText = await tutorPage.locator("main").innerText();
   assert.match(tutorHomeText, /Lương tháng|Thu nhập dự kiến|ước tính/i);
-  assert.match(tutorHomeText, /Lịch linh hoạt chưa chốt ngày học cố định/);
+  // R7: Flexible class (2 sessions/week * 4 * 200,000 = 1.600.000 ₫) shows 4-week equivalent
+  assert.match(tutorHomeText, /1\.600\.000 ₫/);
+  assert.match(tutorHomeText, /8 buổi quy đổi 4 tuần/);
+  // R4: Account dropdown shows "Hồ sơ gia sư" in Tutor Mode
+  await tutorPage.locator("header button.account-trigger").click();
+  const tutorAcctMenu = await tutorPage.locator("#account-menu").innerText();
+  assert.ok(tutorAcctMenu.includes("Hồ sơ gia sư"), "Tutor account dropdown must show Hồ sơ gia sư");
+  await tutorPage.keyboard.press("Escape");
   await assertViewportLayout(tutorPage, "TutorHome");
 
   // Open fixed class detail -> verify B5 heading + B7 private invitation banner + Tutor /#market back link
@@ -741,12 +791,12 @@ try {
   assert.equal(backHref, "/#market", "Tutor class detail back link should point to /#market");
   await assertViewportLayout(tutorPage, "TutorClassDetail", [1440, 390]);
 
-  // Manual mode switch from /applications -> MUST land on / (Learner 30/70 discovery)
+  // Manual mode switch from /applications -> MUST land on / (Learner full-width discovery)
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/applications`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await tutorPage.getByRole("button", { name: "Người học", exact: true }).first().waitFor({ timeout: 30000 });
   await tutorPage.getByRole("button", { name: "Người học", exact: true }).first().click();
   await tutorPage.waitForURL((u) => u.pathname === "/", { timeout: 15000 });
-  await tutorPage.getByTestId("home-featured-tutors-scroll").waitFor();
+  await tutorPage.getByTestId("home-featured-tutors-strip").waitFor();
 
   // Notification Bell cross-mode deep link -> MUST switch to Tutor Mode and navigate to /classes/<FIXED_CLASS_ID> (NOT /)
   const bellBtn = tutorPage.locator('header button[aria-label^="Thông báo"]').first();
@@ -773,7 +823,7 @@ try {
   await adminPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await adminPage.getByRole("heading", { name: /Chào mừng Quản trị viên/ }).waitFor({ timeout: 30000 });
   assert.deepEqual(publicApiFetches, [], `Admin homepage must not fetch public tutor/class APIs: ${JSON.stringify(publicApiFetches)}`);
-  assert.equal(await adminPage.getByTestId("home-featured-tutors-scroll").count(), 0);
+  assert.equal(await adminPage.getByTestId("home-featured-tutors-strip").count(), 0);
   const adminNavText = await adminPage.locator("header nav").first().innerText();
   assert.ok(adminNavText.includes("Xác minh gia sư") && adminNavText.includes("Chọn gia sư cho lớp"));
   assert.ok(!adminNavText.includes("Tin nhắn"));

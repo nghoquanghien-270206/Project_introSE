@@ -369,7 +369,7 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(applyToClassMock).not.toHaveBeenCalled();
   });
 
-  test("B3: PublicClassBoard omits 'Đăng yêu cầu học', calculates monthly income for fixed session/legacy hourly vs flexible Chưa xác định, and avoids duplicate duration text", async () => {
+  test("B3 + R7: PublicClassBoard omits 'Đăng yêu cầu học', calculates monthly income for fixed session/legacy hourly and 4-week equivalent for flexible schedules, and avoids duplicate duration text", async () => {
     fetchPublicClassesMock.mockResolvedValueOnce({
       items: [
         {
@@ -467,8 +467,10 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.getByText(/2\.250\.000 ₫/)).toBeInTheDocument();
     expect(screen.getByText(/2\.700\.000 ₫/)).toBeInTheDocument();
     expect(screen.getAllByText(/9 buổi trong tháng 12\/2026/)).toHaveLength(2);
-    expect(screen.getByText("Chưa xác định")).toBeInTheDocument();
-    expect(screen.getByText(/Lịch linh hoạt chưa chốt ngày học cố định/)).toBeInTheDocument();
+    // R7: Flexible class computes 4-week equivalent (2 sessions/week * 4 = 8 * 220,000 = 1,760,000 ₫)
+    expect(screen.getByText(/1\.760\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getByText(/8 buổi quy đổi 4 tuần/)).toBeInTheDocument();
+    expect(screen.getByText(/Ước tính quy đổi theo 4 tuần/)).toBeInTheDocument();
 
     fireEvent.change(monthInput, { target: { value: "2027-02" } });
     expect(screen.getAllByText("Lương tháng 02/2027 dự kiến")).toHaveLength(3);

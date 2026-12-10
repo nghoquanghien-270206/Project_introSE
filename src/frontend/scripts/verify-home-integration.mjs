@@ -42,18 +42,23 @@ try {
   const page = await context.newPage();
   const errors = []; page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(base);
-  await page.getByTestId("home-featured-tutors-scroll").getByRole("link", { name: /Xem hồ sơ/ }).first().waitFor();
+  await page.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.locator("main").count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Home overflow at ${width}`);
+    if (width === 1440) {
+      const mainWidth = await page.locator("main").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(mainWidth > 1280, `Expected full-width <main> (>1280px) at 1440px, got ${mainWidth}`);
+    }
     const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ text: (el.textContent || "").trim().slice(0, 40), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
     const minHeight = width < 768 ? 44 : 36;
     assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}: ${JSON.stringify(controls.filter((c) => !(c.width >= 44 && c.height >= minHeight && c.font >= 14)))}`);
-    assert.equal(await page.getByTestId("home-featured-tutors-scroll").count(), 1, `Featured tutors column missing at ${width}`);
-    assert.equal(await page.getByTestId("home-tutor-directory-scroll").count(), 1, `Embedded tutor directory scroll missing at ${width}`);
+    assert.equal(await page.getByTestId("home-featured-tutors-strip").count(), 1, `Featured tutors avatar strip missing at ${width}`);
+    assert.equal(await page.getByTestId("home-tutor-directory").count(), 1, `Embedded tutor directory missing at ${width}`);
     assert.equal(await page.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 1, `Embedded tutor directory heading missing at ${width}`);
-    assert.equal(await page.getByRole("button", { name: /Lớp học đang tuyển/ }).count(), 0, `Legacy 2-tab switcher should be removed at ${width}`);
+    assert.equal(await page.getByRole("tab", { name: /Tìm gia sư/ }).count(), 1, `Tutor tab missing at ${width}`);
+    assert.equal(await page.getByRole("tab", { name: /Bảng tin lớp/ }).count(), 1, `Class board tab missing at ${width}`);
     assert.equal(await page.locator('section[aria-labelledby="hero-title"] form').count(), 0, `Hero should not embed inline search form at ${width}`);
     assert.doesNotMatch(await page.locator("main").innerText(), /học thử/i, `Trust bar should omit trial wording at ${width}`);
     await page.screenshot({ path: path.join(output, `home-${width}.png`), fullPage: true }); groups++;
@@ -68,7 +73,7 @@ try {
   assert.equal(await page.getByRole("link", { name: "Đăng nhập", exact: true }).getAttribute("href"), "/sign-in?next=%2Ftutor%2Fprofile");
   await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "detached" });
   assert.equal(await onboarding.evaluate((el) => el === document.activeElement), true); groups++;
-  const tutorHref = await page.getByTestId("home-featured-tutors-scroll").getByRole("link", { name: /Xem hồ sơ/ }).first().getAttribute("href");
+  const tutorHref = await page.getByTestId("home-featured-tutors-strip").getByRole("link").first().getAttribute("href");
   assert.ok(tutorHref && tutorHref.startsWith("/tutors/33333333"));
   await page.goto(base + "/?view=classes&action=apply-class&classId=class-1#market");
   await page.waitForURL((url) => url.pathname === "/classes"); groups++;

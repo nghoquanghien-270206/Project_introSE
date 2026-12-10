@@ -28,6 +28,7 @@ import {
   formatMonthInputValue,
   getCurrentVietnamMonth,
   MONTHLY_INCOME_DISCLAIMER,
+  MONTHLY_INCOME_FLEXIBLE_DISCLAIMER,
   MONTHLY_INCOME_UNDETERMINED_REASONS,
   parseMonthInputValue,
   type CalendarMonthValue,
@@ -192,8 +193,8 @@ function ClassBoardContent({
     <div
       className={
         embedded
-          ? "space-y-6"
-          : "mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:px-8 space-y-6"
+          ? "w-full space-y-6"
+          : "w-full py-8 space-y-6"
       }
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -439,7 +440,7 @@ function ClassBoardContent({
 
         {!loading && !error && items.length > 0 && (
           <>
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {items.map((item) => {
                 const statusMeta = TUITION_STATUS_META[item.status];
                 const allSubjects = [item.subject, ...item.additional_subjects].join(", ");
@@ -531,10 +532,16 @@ function ClassBoardContent({
                                 <dd className="text-sm font-bold text-accent">
                                   {formatVnd(monthlyEstimate.estimatedVnd)}{" "}
                                   <span className="font-normal text-ink">
-                                    ({monthlyEstimate.sessionCount} buổi trong tháng {monthlyEstimate.monthLabel})
+                                    {monthlyEstimate.isFlexibleEstimate
+                                      ? `(${monthlyEstimate.sessionCount} buổi quy đổi 4 tuần · ${item.sessions_per_week} buổi/tuần)`
+                                      : `(${monthlyEstimate.sessionCount} buổi trong tháng ${monthlyEstimate.monthLabel})`}
                                   </span>
                                 </dd>
-                                <dd className="text-sm text-muted">{MONTHLY_INCOME_DISCLAIMER}</dd>
+                                <dd className="text-sm text-muted">
+                                  {monthlyEstimate.isFlexibleEstimate
+                                    ? MONTHLY_INCOME_FLEXIBLE_DISCLAIMER
+                                    : MONTHLY_INCOME_DISCLAIMER}
+                                </dd>
                               </>
                             ) : (
                               <>
@@ -600,7 +607,7 @@ export function PublicClassBoard(props: PublicClassBoardProps = {}) {
   return (
     <Suspense
       fallback={
-        <div className={props.embedded ? "py-4 text-sm text-muted" : "mx-auto max-w-[1180px] px-4 py-8 text-sm text-muted"}>
+        <div className={props.embedded ? "py-4 text-sm text-muted" : "w-full py-8 text-sm text-muted"}>
           Đang tải bảng tin lớp…
         </div>
       }

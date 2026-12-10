@@ -203,14 +203,50 @@ test("B3 monthlyIncome computes exact calendar-month weekday occurrences, fixed 
     assert.equal(hourlyDec.isLegacyHourly, true);
   }
 
-  // Flexible schedule => undetermined
-  const flexEst = calculateMonthlyIncomeEstimate(
+  // Flexible schedule with valid sessions_per_week => 4-week equivalent (sessions_per_week * 4)
+  const flexSessionEst = calculateMonthlyIncomeEstimate(
+    { ...fixedSessionClass, schedule_type: "flexible", sessions_per_week: 3 },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexSessionEst.status, "determined");
+  if (flexSessionEst.status === "determined") {
+    assert.equal(flexSessionEst.sessionCount, 12);
+    assert.equal(flexSessionEst.estimatedVnd, 3000000);
+    assert.equal(flexSessionEst.isLegacyHourly, false);
+    assert.equal(flexSessionEst.isFlexibleEstimate, true);
+  }
+
+  // Flexible legacy hourly class uses sessions_per_week * 4 * (session_minutes / 60) * budget
+  const flexHourlyEst = calculateMonthlyIncomeEstimate(
+    { ...legacyHourlyClass, schedule_type: "flexible", sessions_per_week: 2, session_minutes: 90 },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexHourlyEst.status, "determined");
+  if (flexHourlyEst.status === "determined") {
+    assert.equal(flexHourlyEst.sessionCount, 8);
+    assert.equal(flexHourlyEst.estimatedVnd, 2400000);
+    assert.equal(flexHourlyEst.isLegacyHourly, true);
+    assert.equal(flexHourlyEst.isFlexibleEstimate, true);
+  }
+
+  // Flexible schedule missing sessions_per_week => undetermined
+  const flexMissingSpw = calculateMonthlyIncomeEstimate(
     { ...fixedSessionClass, schedule_type: "flexible" },
     { year: 2026, month: 12 },
   );
-  assert.equal(flexEst.status, "undetermined");
-  if (flexEst.status === "undetermined") {
-    assert.equal(flexEst.reason, "flexible_schedule");
+  assert.equal(flexMissingSpw.status, "undetermined");
+  if (flexMissingSpw.status === "undetermined") {
+    assert.equal(flexMissingSpw.reason, "flexible_schedule");
+  }
+
+  // Flexible hourly missing session_minutes => undetermined
+  const flexMissingMin = calculateMonthlyIncomeEstimate(
+    { ...legacyHourlyClass, schedule_type: "flexible", sessions_per_week: 2, session_minutes: null },
+    { year: 2026, month: 12 },
+  );
+  assert.equal(flexMissingMin.status, "undetermined");
+  if (flexMissingMin.status === "undetermined") {
+    assert.equal(flexMissingMin.reason, "incomplete_schedule");
   }
 
   // Incomplete / empty slots => undetermined

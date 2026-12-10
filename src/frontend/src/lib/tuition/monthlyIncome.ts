@@ -20,6 +20,7 @@ export type MonthlyIncomeEstimate =
       sessionCount: number;
       estimatedVnd: number;
       isLegacyHourly: boolean;
+      isFlexibleEstimate: boolean;
     }
   | {
       status: "undetermined";
@@ -32,9 +33,12 @@ export type MonthlyIncomeEstimate =
 export const MONTHLY_INCOME_DISCLAIMER =
   "Ước tính khi dạy đủ lịch cả tháng, chưa trừ phí nhận lớp; thu nhập thực tế phụ thuộc số buổi đã dạy.";
 
+export const MONTHLY_INCOME_FLEXIBLE_DISCLAIMER =
+  "Ước tính quy đổi theo 4 tuần (số buổi/tuần × 4), chưa trừ phí nhận lớp; thu nhập thực tế phụ thuộc lịch chốt và số buổi đã dạy.";
+
 export const MONTHLY_INCOME_UNDETERMINED_REASONS: Record<MonthlyIncomeUndeterminedReason, string> = {
-  flexible_schedule: "Lịch linh hoạt chưa chốt ngày học cố định",
-  incomplete_schedule: "Chưa đủ thông tin lịch học cố định để tính theo tháng",
+  flexible_schedule: "Chưa đủ thông tin số buổi/tuần để ước tính lương tháng cho lịch linh hoạt",
+  incomplete_schedule: "Chưa đủ thông tin lịch học để tính lương tháng dự kiến",
   invalid_budget: "Học phí chưa hợp lệ để ước tính theo tháng",
 };
 
@@ -124,21 +128,12 @@ export function calculateMonthlyIncomeEstimate(
     schedule_slots: ReadonlyArray<ScheduleSlot>;
     budget: number;
     price_unit: PriceUnit;
+    sessions_per_week?: number | null;
     session_minutes?: number | null;
   },
   monthValue: CalendarMonthValue,
 ): MonthlyIncomeEstimate {
   const monthLabel = formatMonthLabel(monthValue);
-
-  if (cls.schedule_type !== "fixed") {
-    return {
-      status: "undetermined",
-      year: monthValue.year,
-      month: monthValue.month,
-      monthLabel,
-      reason: "flexible_schedule",
-    };
-  }
 
   if (!Number.isFinite(cls.budget) || cls.budget <= 0) {
     return {
@@ -147,6 +142,67 @@ export function calculateMonthlyIncomeEstimate(
       month: monthValue.month,
       monthLabel,
       reason: "invalid_budget",
+    };
+  }
+
+  if (cls.schedule_type === "flexible") {
+    const spw = cls.sessions_per_week;
+    if (typeof spw !== "number" || !Number.isInteger(spw) || spw < 1 || spw > 7) {
+      return {
+        status: "undetermined",
+        year: monthValue.year,
+        month: monthValue.month,
+        monthLabel,
+        reason: "flexible_schedule",
+      };
+    }
+
+    const sessionCount = spw * 4;
+    if (cls.price_unit === "hour") {
+      if (
+        typeof cls.session_minutes !== "number" ||
+        !Number.isFinite(cls.session_minutes) ||
+        cls.session_minutes <= 0
+      ) {
+        return {
+          status: "undetermined",
+          year: monthValue.year,
+          month: monthValue.month,
+          monthLabel,
+          reason: "incomplete_schedule",
+        };
+      }
+      return {
+        status: "determined",
+        year: monthValue.year,
+        month: monthValue.month,
+        monthLabel,
+        sessionCount,
+        estimatedVnd: Math.round(sessionCount * (cls.session_minutes / 60) * cls.budget),
+        isLegacyHourly: true,
+        isFlexibleEstimate: true,
+      };
+    }
+
+    return {
+      status: "determined",
+      year: monthValue.year,
+      month: monthValue.month,
+      monthLabel,
+      sessionCount,
+      estimatedVnd: Math.round(sessionCount * cls.budget),
+      isLegacyHourly: false,
+      isFlexibleEstimate: true,
+    };
+  }
+
+  if (cls.schedule_type !== "fixed") {
+    return {
+      status: "undetermined",
+      year: monthValue.year,
+      month: monthValue.month,
+      monthLabel,
+      reason: "incomplete_schedule",
     };
   }
 
@@ -209,5 +265,6 @@ export function calculateMonthlyIncomeEstimate(
     sessionCount: totalSessions,
     estimatedVnd: Math.round(totalVnd),
     isLegacyHourly: cls.price_unit === "hour",
+    isFlexibleEstimate: false,
   };
 }

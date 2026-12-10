@@ -54,11 +54,24 @@ try {
   assert.equal(await search.locator('#filter-budget, #filter-sort').count(),0);
   assert.doesNotMatch(await search.locator('main').innerText(),/₫|★|18 đánh giá/);
   assert.match(await search.locator('main').innerText(),/Chưa có đánh giá xác thực/);
-  assert.doesNotMatch(await search.locator('.desktop-nav').innerText(),/Tin nhắn|Tìm gia sư/);
+  assert.match(await search.locator('main').innerText(),/Mã số: 100001/);
+  const learnerDesktopNav = await search.locator('.desktop-nav').innerText();
+  assert.match(learnerDesktopNav,/Trang chủ[\s\S]*Bảng tin lớp[\s\S]*Yêu cầu học của tôi[\s\S]*Lịch học/);
+  assert.doesNotMatch(learnerDesktopNav,/Tin nhắn|Tìm gia sư/);
+  await search.locator('.account-trigger').click();
+  assert.doesNotMatch(await search.locator('#account-menu').innerText(),/Hồ sơ gia sư/);
   await search.close();
   const profilePage = await open({case:'profile'});
-  assert.match(await profilePage.locator('main').innerText(),/Đăng yêu cầu học cùng gia sư này/);
+  const profileText = await profilePage.locator('main').innerText();
+  assert.match(profileText,/THÔNG TIN GIA SƯ/);
+  assert.match(profileText,/Mã số: 100001/);
+  assert.match(profileText,/Đăng yêu cầu học cùng gia sư này/);
   await profilePage.close();
+  const flexClassDetail = await open({role:'tutor', view:'/classes/CLS-202'});
+  const flexClassText = await flexClassDetail.locator('main').innerText();
+  assert.match(flexClassText,/ước tính 4 tuần từ 2 buổi\/tuần/);
+  assert.match(flexClassText,/Ước tính quy đổi 4 tuần từ số buổi\/tuần đăng ký/);
+  await flexClassDetail.close();
   const form = await open({case:'request-new'});
   assert.equal(await form.locator('[name="unit"]').count(),0);
   assert.match(await form.locator('main').innerText(),/Học phí\/buổi/);
@@ -92,7 +105,7 @@ try {
   assert.deepEqual(errors,[]);
   const manifestPath=path.join(imageDir,'manifest.json');
   const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
-  manifest.pa5Refresh={date:'2026-12-10',scope:'Local fixture prototype aligned with PA5 tuition specifications (role navigation, B3 calendar-month income, B4 15-min steps, B5 schedule deduplication, B6 4-tab requests & legacy status rename, B7 preferred tutor nomination)',captures,checks:['No tutor pricing or fabricated reviews','New request uses session unit only','Consolidated PA5 role navigation without /messages','B3 Vietnam UTC+7 calendar-month income estimate on fixed classes','B5 fixed/flexible schedule headings without duplication','B6 4-tab My Requests and legacy status rename','B7 preferred tutor CTA, prefill banner, queue badge, and private tutor invitation banner','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
+  manifest.pa5Refresh={date:'2026-12-10',scope:'Local fixture prototype aligned with PA5 tuition specifications (fluid full-width shell, 4-link Learner navigation & role-scoped account menu, 3x4 tutor card avatar & sequential tutor code, structured tutor profile card, fixed calendar-month & flexible 4-week monthly income, 15-min steps, schedule deduplication, 4-tab requests & legacy status rename, preferred tutor nomination)',captures,checks:['Fluid full-width page shell without narrow boxed clamps','No tutor pricing or fabricated reviews','New request uses session unit only','Consolidated PA5 role navigation without /messages and Learner account dropdown hiding Tutor Profile','3x4 tutor card portrait, sequential tutor_code, and structured THONG TIN GIA SU profile card','Vietnam UTC+7 calendar-month income estimate on fixed classes and 4-week equivalent estimate on flexible classes','Fixed/flexible schedule headings without duplication','4-tab My Requests and legacy status rename','Preferred tutor CTA, prefill banner, queue badge, and private tutor invitation banner','No horizontal overflow in referenced desktop/mobile captures','No browser exceptions']};
   delete manifest.baselineCommit;
   for(const capture of captures){const old=manifest.screenshots.find(s=>s.file===capture.file);if(old){old.referencedByCurrentPa3Spec=false;old.referencedByCurrentPa4Spec=false;old.referencedByCurrentPa5Spec=true;old.evidenceStatus='PA5-aligned local fixture capture, 2026-12-10';old.url='docs/analysis-and-design/prototype_tuition_request_search.html?'+new URLSearchParams({capture:'1',...capture.params});const png=readFileSync(path.join(imageDir,capture.file));old.width=png.readUInt32BE(16);old.height=png.readUInt32BE(20);}}
   writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
