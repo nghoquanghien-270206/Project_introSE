@@ -180,7 +180,7 @@ html { scroll-padding-top: 88px; }
 .shared-dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
 .shared-dialog-heading h2 { margin:0; font-size:20px; font-weight:700; line-height:1.4; }
 .shared-header { position:sticky; top:0; z-index:40; border-bottom:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow-panel); }
-.header-row { position:relative; display:flex; align-items:center; gap:24px; max-width:1200px; min-height:76px; padding:12px 24px; margin:auto; }
+.header-row { position:relative; display:flex; align-items:center; gap:24px; width:100%; min-height:76px; padding:12px clamp(16px, 2.5vw, 40px); margin:auto; }
 .header-brand { display:inline-flex; align-items:center; gap:10px; flex-shrink:0; color:var(--ink); font-size:20px; font-weight:700; text-decoration:none; }
 .header-brand>span { display:grid; place-items:center; width:38px; height:38px; border-radius:10px; background:var(--accent); color:var(--surface); }
 .header-brand svg { width:26px; height:26px; }
@@ -234,12 +234,12 @@ html { scroll-padding-top: 88px; }
 .compact-account { display:flex; flex-direction:column; align-items:stretch; gap:8px; margin-top:12px; border-top:1px solid var(--line); padding-top:12px; }
 .compact-account .mode-segment { align-self:flex-start; }
 .identity-loading { width:220px; height:44px; border-radius:var(--radius-pill); background:var(--soft); }
-.header-feedback { margin:0 auto; max-width:1200px; padding:8px 24px; font-size:14px; color:var(--error); }
+.header-feedback { margin:0 auto; width:100%; padding:8px clamp(16px, 2.5vw, 40px); font-size:14px; color:var(--error); }
 
 /* Managing & Insurance Motion & Form Primitives */
 .skip { position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden; }
 .skip:focus { position:fixed; left:16px; top:16px; z-index:80; width:auto; height:auto; padding:10px 16px; border-radius:var(--radius-pill); background:var(--accent); color:var(--surface); font-size:14px; font-weight:700; box-shadow:var(--shadow-overlay); }
-.form-shell { max-width:720px; width:100%; margin-inline:auto; }
+.form-shell { max-width:none; width:100%; margin-inline:auto; }
 .shared-button, .plan-card, .pill-tab, .accordion-trigger, .accordion-chevron, .weekday-option { transition: background-color var(--motion-micro) var(--ease-standard), border-color var(--motion-micro) var(--ease-standard), color var(--motion-micro) var(--ease-standard), box-shadow var(--motion-micro) var(--ease-standard), transform var(--motion-micro) var(--ease-standard); }
 .shared-button:active:not(:disabled) { transform: translateY(1px); }
 .submit-action { display:inline-grid; min-width:0; max-width:100%; place-items:center; }

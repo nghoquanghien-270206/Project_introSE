@@ -94,7 +94,7 @@ function RequestsListBody() {
 
   if (mode !== "learner") {
     return (
-      <section className="mx-auto max-w-[760px] py-8">
+      <section className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Chuyển sang chế độ Người học</h1>
           <p className="text-sm text-muted">
@@ -146,7 +146,7 @@ function RequestsListBody() {
   };
 
   return (
-    <div className="mx-auto max-w-[960px] py-6 sm:py-8 space-y-6">
+    <div className="w-full py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">

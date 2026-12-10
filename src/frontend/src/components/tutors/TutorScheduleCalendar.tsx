@@ -138,7 +138,7 @@ export function TutorScheduleCalendar() {
       suspendedInfo?.suspension?.suspended_reason ||
       suspendedInfo?.tutor_profile?.suspended_reason;
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
             Tài khoản gia sư đang bị tạm ngưng
@@ -168,7 +168,7 @@ export function TutorScheduleCalendar() {
 
   if (!isTutor || mode !== "tutor") {
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Lịch dạy</h1>
         <p className="text-[16px] text-[var(--muted)]">
           {!isTutor

@@ -273,7 +273,7 @@ function HeaderContent() {
     <div className="account-details"><strong>{profile?.display_name || "Chưa đặt tên"}</strong><span>{isAdmin ? "Quản trị viên" : isTutor ? "Gia sư đã duyệt" : "Người học"}</span></div>
     <Link href="/account/settings" onClick={closeMenus}>Thông tin tài khoản</Link>
     {isAdmin ? <Link href="/admin" onClick={closeMenus}>Quản trị</Link> : <>
-      <Link href="/tutor/profile" onClick={closeMenus}>Hồ sơ gia sư</Link>
+      {mode === "tutor" && <Link href="/tutor/profile" onClick={closeMenus}>Hồ sơ gia sư</Link>}
       <Link href="/verification-status" onClick={closeMenus}>Trạng thái xác minh</Link>
     </>}
     <button type="button" className="account-signout" disabled={busy} onClick={logout}>Đăng xuất</button>

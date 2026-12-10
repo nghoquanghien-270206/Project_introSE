@@ -157,6 +157,8 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     rerender(<Header />);
     const navLearner = screen.getByRole("navigation", { name: "Điều hướng chính" });
     expect(within(navLearner).getAllByRole("link").map((el) => [el.textContent, el.getAttribute("href")])).toEqual([
+      ["Trang chủ", "/"],
+      ["Bảng tin lớp", "/classes"],
       ["Yêu cầu học của tôi", "/requests"],
       ["Lịch học", "/bookings"],
     ]);
@@ -335,5 +337,37 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
       expect(routerPush).toHaveBeenCalledWith("/classes/cls-b7");
     });
     expect(routerPush).not.toHaveBeenCalledWith("/");
+  });
+
+  test("R4: Account dropdown hides 'Hồ sơ gia sư' in Learner Mode and shows it only in Tutor Mode", async () => {
+    authState.user = { id: "dual-user", email: "dual@test.local" };
+    authState.profile = {
+      id: "dual-user",
+      display_name: "Người dùng Kép",
+      avatar_url: "",
+      is_tutor: true,
+      is_admin: false,
+      active_role: "learner",
+    };
+    authState.mode = "learner";
+    authState.isTutor = true;
+
+    const user = userEvent.setup();
+    const { rerender } = render(<Header />);
+
+    await user.click(screen.getByRole("button", { name: /Tài khoản/i }));
+    const learnerMenu = document.getElementById("account-menu") as HTMLElement;
+    expect(learnerMenu).not.toBeNull();
+    expect(within(learnerMenu).getByRole("link", { name: "Thông tin tài khoản" })).toBeInTheDocument();
+    expect(within(learnerMenu).getByRole("link", { name: "Trạng thái xác minh" })).toBeInTheDocument();
+    expect(within(learnerMenu).queryByRole("link", { name: "Hồ sơ gia sư" })).toBeNull();
+
+    // Switch to Tutor Mode -> "Hồ sơ gia sư" appears
+    authState.mode = "tutor";
+    authState.profile.active_role = "tutor";
+    rerender(<Header />);
+    const tutorMenu = document.getElementById("account-menu") as HTMLElement;
+    expect(within(tutorMenu).getByRole("link", { name: "Hồ sơ gia sư" })).toHaveAttribute("href", "/tutor/profile");
+    expect(within(tutorMenu).getByRole("link", { name: "Trạng thái xác minh" })).toBeInTheDocument();
   });
 });

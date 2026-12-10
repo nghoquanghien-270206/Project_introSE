@@ -202,7 +202,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="w-full py-8">
         <div className="rounded-xl border border-line bg-surface p-6 text-sm text-muted">
           Đang tải chi tiết lớp học…
         </div>
@@ -212,7 +212,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
   if (error || !detail) {
     return (
-      <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
+      <div className="w-full py-8 space-y-4">
         <Link
           href={backToBoardHref}
           className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
@@ -259,7 +259,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const isPreferredTutor = Boolean(!authLoading && signedIn && viewerState?.is_preferred_tutor === true);
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="w-full py-8 space-y-6">
       <div>
         <Link
           href={backToBoardHref}

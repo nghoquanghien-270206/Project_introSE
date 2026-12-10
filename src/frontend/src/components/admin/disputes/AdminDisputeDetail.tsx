@@ -490,7 +490,7 @@ export function AdminDisputeDetail({
 
   if (loading) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6" aria-busy="true">
+      <section className="w-full py-8" aria-busy="true">
         <div className="tb-skeleton mb-4 h-10 w-64 rounded-[var(--radius-control)]" />
         <div className="tb-skeleton h-64 rounded-[var(--radius-card)]" />
       </section>
@@ -499,7 +499,7 @@ export function AdminDisputeDetail({
 
   if (loadError || !data) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
+      <section className="w-full py-8">
         <Alert type="error">{loadError || "Không tìm thấy hồ sơ thẩm định."}</Alert>
         <div className="mt-4">
           <Link href="/admin?view=disputes" className="inline-flex min-h-[44px] items-center gap-2 font-bold text-[var(--accent)]">

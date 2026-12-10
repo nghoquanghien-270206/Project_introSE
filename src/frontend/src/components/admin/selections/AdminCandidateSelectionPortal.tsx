@@ -72,7 +72,7 @@ export function AdminCandidateSelectionPortal() {
   }
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 space-y-6">
+    <div className="w-full py-8 space-y-6">
       <div className="space-y-1.5">
         <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
           Chọn gia sư cho lớp học

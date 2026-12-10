@@ -142,7 +142,6 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
   const [reloadNonce, setReloadNonce] = useState(0);
   const requestCtrlRef = useRef(createLatestRequestController());
   const latestFiltersRef = useRef<TutorSearchFilters>(filters);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     latestFiltersRef.current = filters;
@@ -254,14 +253,6 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
       const matchesBase = !parsed.basePath || parsed.basePath === basePath;
       if (matchesBase && parsed.query === rawQuery) {
         window.sessionStorage.removeItem(scrollStorageKey);
-        if (
-          embedded &&
-          scrollContainerRef.current &&
-          typeof parsed.containerTop === "number" &&
-          Number.isFinite(parsed.containerTop)
-        ) {
-          scrollContainerRef.current.scrollTop = parsed.containerTop;
-        }
         if (typeof parsed.y === "number" && Number.isFinite(parsed.y) && typeof window.scrollTo === "function") {
           window.scrollTo({ top: parsed.y });
         }
@@ -314,7 +305,6 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           basePath,
           query: rawQuery,
           y: window.scrollY || 0,
-          containerTop: embedded ? scrollContainerRef.current?.scrollTop ?? 0 : 0,
         })
       );
     } catch {
@@ -385,7 +375,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               aria-label="Tìm theo từ khóa"
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
-              placeholder="Tìm theo tên, trường học hoặc mô tả…"
+              placeholder="Tìm theo tên, mã số gia sư, trường học hoặc mô tả…"
               className="w-full min-h-[44px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
             />
           </div>
@@ -394,13 +384,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </button>
         </form>
 
-        <div
-          className={
-            embedded
-              ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
-              : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-          }
-        >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-subject" className="block text-[14px] font-bold text-[var(--ink)]">
               Môn học
@@ -558,13 +542,13 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
         {loading ? (
           <div
-            className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
             role="status"
             aria-label="Đang tải danh sách gia sư"
           >
             <TutorSkeleton className="h-64 w-full" />
             <TutorSkeleton className="h-64 w-full" />
-            {!embedded && <TutorSkeleton className="h-64 w-full" />}
+            <TutorSkeleton className="h-64 w-full" />
           </div>
         ) : error ? (
           <div role="alert" className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3">
@@ -606,7 +590,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
         ) : (
           <div className="space-y-6">
-            <div className={embedded ? "grid gap-5 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {items.map((tutor) => (
                 <article
                   key={tutor.profile_id}
@@ -614,10 +598,10 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                 >
                   <div className="space-y-3 min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="h-[48px] w-[48px] shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center font-bold text-[var(--accent)]">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="w-[56px] aspect-[3/4] shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--soft)] grid place-items-center font-bold text-[var(--accent)]">
                           <AvatarImage
-                            src={tutor.avatar_url}
+                            src={tutor.tutor_avatar_url || tutor.avatar_url}
                             alt=""
                             fallback={(tutor.display_name || "GS").slice(0, 2).toUpperCase()}
                           />
@@ -626,6 +610,11 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                           <h3 className="text-[18px] font-bold leading-snug text-[var(--ink)] break-words">
                             {tutor.display_name}
                           </h3>
+                          {tutor.tutor_code && (
+                            <p className="text-[14px] font-bold text-[var(--accent)]">
+                              Mã số: {tutor.tutor_code}
+                            </p>
+                          )}
                           <p className="text-[14px] text-[var(--muted)] break-words">
                             {tutor.approved_institution}
                           </p>
@@ -718,12 +707,8 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
   return (
     <div
       id="tutor-search"
-      ref={scrollContainerRef}
-      tabIndex={0}
-      role="region"
-      aria-label="Tìm kiếm gia sư đầy đủ"
-      data-testid="home-tutor-directory-scroll"
-      className="min-w-0 rounded-2xl lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      data-testid="home-tutor-directory"
+      className="min-w-0 w-full"
     >
       {directoryContent}
     </div>

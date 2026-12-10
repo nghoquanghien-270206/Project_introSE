@@ -66,7 +66,7 @@ export function VerificationStatusView() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[820px] space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
+      <div className="w-full space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
         <TutorSkeleton className="h-10 w-60" />
         <TutorSkeleton className="h-44 w-full" />
         <TutorSkeleton className="h-36 w-full" />
@@ -78,7 +78,7 @@ export function VerificationStatusView() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[720px] rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
+        className="w-full rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
       >
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Trạng thái xác minh</h1>
         <p className="text-[16px] text-[var(--error)]">
@@ -102,7 +102,7 @@ export function VerificationStatusView() {
   const suspendedAt = supp?.suspended_at || data.tutor_profile?.suspended_at;
 
   return (
-    <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
+    <div className="w-full space-y-6 tutor-view-fade">
       <div className="space-y-1">
         <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
           Trạng thái xác minh

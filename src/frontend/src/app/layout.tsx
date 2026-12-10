@@ -31,7 +31,7 @@ export default function RootLayout({
         <AuthProvider>
           <ToastProvider>
             <Header />
-            <main id="main" tabIndex={-1} className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-6 focus:outline-none">
+            <main id="main" tabIndex={-1} className="flex-1 w-full px-4 sm:px-6 lg:px-8 xl:px-10 focus:outline-none">
               {children}
             </main>
             <footer className="py-6 border-t border-gold-line text-center text-sm text-muted">

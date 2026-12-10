@@ -49,6 +49,7 @@ import HomePage from "@/app/page";
 const tutor = (id: number) => ({
   profile_id: `profile-${id}`,
   account_id: `account-${id}`,
+  tutor_code: `10000${id}`,
   display_name: `Public Tutor ${id}`,
   approved_applicant_group: "student",
   approved_subjects: ["Toán"],
@@ -57,7 +58,8 @@ const tutor = (id: number) => ({
   teaching_areas: [],
   approved_institution: "Trường công khai",
   approved_bio: "Nội dung đã duyệt",
-  avatar_url: "",
+  avatar_url: `https://cdn.example.test/avatar-${id}.jpg`,
+  tutor_avatar_url: `https://cdn.example.test/card-${id}.jpg`,
   approved_gender: null,
 });
 
@@ -112,7 +114,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(screen.queryByRole("region", { name: "Tìm kiếm gia sư đầy đủ" })).toBeNull();
   });
 
-  test("Guest/Learner homepage renders 30/70 simultaneous layout without hero search or redundant labels, updates / URL filters, and preserves Trust Bar without 'học thử'", async () => {
+  test("Guest/Learner homepage renders avatar-only Featured Tutors strip, full-width page-scrolling Tutor Directory & Class Board tabs, updates / URL filters, and preserves Trust Bar without 'học thử'", async () => {
     const user = userEvent.setup();
     tutors.mockImplementation((params: { limit?: number; subject?: string }) => {
       if (params?.limit === 6) {
@@ -123,6 +125,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
       }
       return Promise.resolve({ items: [tutor(1), tutor(2)], total: 2 });
     });
+    classes.mockResolvedValue({ items: [cls(1)], total: 1, page: 1, page_size: 12 });
 
     const { container, rerender } = render(<HomePage />);
     expect(container.querySelectorAll("main")).toHaveLength(0);
@@ -141,38 +144,44 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(within(trustBar).getByText("Báo cáo tiến độ 30 ngày đầu")).toBeInTheDocument();
     expect(trustBar.textContent).not.toMatch(/học thử/i);
 
-    // Simultaneous 30/70 columns with keyboard-focusable independent scroll regions
-    const featuredRegion = screen.getByRole("region", { name: "Danh sách gia sư tiêu biểu" });
-    const directoryRegion = screen.getByRole("region", { name: "Tìm kiếm gia sư đầy đủ" });
-    expect(featuredRegion).toHaveAttribute("tabindex", "0");
-    expect(directoryRegion).toHaveAttribute("tabindex", "0");
+    // R3: Avatar-only Featured Tutors strip (up to 6 clickable portrait links, zero text metadata lines)
+    const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
+    await waitFor(() => {
+      expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
+    });
+    const featuredLinks = within(featuredStrip).getAllByRole("link");
+    expect(featuredLinks[0]).toHaveAttribute("href", "/tutors/profile-1?returnTo=%2F%23market");
+    expect(featuredLinks[0]).toHaveAttribute("aria-label", expect.stringContaining("Public Tutor 1"));
+    expect(within(featuredStrip).queryByText("Public Tutor 1")).toBeNull();
+    expect(within(featuredStrip).queryByText("Xem hồ sơ")).toBeNull();
 
-    await within(featuredRegion).findByText("Public Tutor 1");
-    expect(within(featuredRegion).queryByText("Public Tutor 7")).toBeNull();
-    expect(within(featuredRegion).getAllByText("Chưa có đánh giá xác thực")).toHaveLength(6);
-    expect(within(featuredRegion).getByRole("link", { name: "Public Tutor 1" })).toHaveAttribute(
-      "href",
-      "/tutors/profile-1?returnTo=%2F%23market",
-    );
-
-    await within(directoryRegion).findByText("Public Tutor 2");
+    // R2: Page-scrolling Tutor Directory (no inner max-h scroll box)
+    const directoryContainer = screen.getByTestId("home-tutor-directory");
+    expect(directoryContainer.className).not.toContain("overflow-y-auto");
+    await within(directoryContainer).findByText("Public Tutor 2");
+    expect(within(directoryContainer).getByText("Mã số: 100001")).toBeInTheDocument();
     expect(classes).not.toHaveBeenCalled();
 
-    // Filtering inside embedded directory keeps URL on / (never redirects to /tutors) and leaves featured column independent
-    await user.selectOptions(within(directoryRegion).getByLabelText("Lọc theo môn học"), "Toán");
+    // Filtering inside embedded directory keeps URL on / (never redirects to /tutors) and leaves featured strip independent
+    await user.selectOptions(within(directoryContainer).getByLabelText("Lọc theo môn học"), "Toán");
     expect(replace).toHaveBeenCalledWith("/?subject=To%C3%A1n", { scroll: false });
     rerender(<HomePage />);
     await waitFor(() => {
-      expect(within(directoryRegion).getByText("1 kết quả")).toBeInTheDocument();
+      expect(within(directoryContainer).getByText("1 kết quả")).toBeInTheDocument();
     });
-    expect(within(featuredRegion).getByText("Public Tutor 6")).toBeInTheDocument();
-    expect(within(directoryRegion).getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute(
+    expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
+    expect(within(directoryContainer).getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute(
       "href",
       "/tutors/profile-1?returnTo=%2F%3Fsubject%3DTo%25C3%25A1n%23tutor-search",
     );
+
+    // R8: Learner/Guest can switch homepage tab to "Bảng tin lớp" and view open classes
+    await user.click(screen.getByRole("tab", { name: /Bảng tin lớp/i }));
+    expect(await screen.findByText("Public Class 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tháng dự kiến")).toBeInTheDocument();
   });
 
-  test("Featured column error/retry remains independent from embedded tutor directory", async () => {
+  test("Featured strip error/retry remains independent from embedded tutor directory", async () => {
     const user = userEvent.setup();
     let featuredFailedOnce = false;
     tutors.mockImplementation((params: { limit?: number }) => {
@@ -184,16 +193,18 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     });
 
     render(<HomePage />);
-    const featuredRegion = screen.getByRole("region", { name: "Danh sách gia sư tiêu biểu" });
-    const directoryRegion = screen.getByRole("region", { name: "Tìm kiếm gia sư đầy đủ" });
+    const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
+    const directoryContainer = screen.getByTestId("home-tutor-directory");
 
-    expect(await within(featuredRegion).findByRole("alert")).toHaveTextContent(
+    expect(await within(featuredStrip).findByRole("alert")).toHaveTextContent(
       "Không tải được danh sách gia sư tiêu biểu.",
     );
-    expect(await within(directoryRegion).findByText("Public Tutor 1")).toBeInTheDocument();
+    expect(await within(directoryContainer).findByText("Public Tutor 1")).toBeInTheDocument();
 
-    await user.click(within(featuredRegion).getByRole("button", { name: "Thử lại" }));
-    expect(await within(featuredRegion).findByText("Public Tutor 1")).toBeInTheDocument();
+    await user.click(within(featuredStrip).getByRole("button", { name: "Thử lại" }));
+    await waitFor(() => {
+      expect(within(featuredStrip).getAllByRole("link")).toHaveLength(1);
+    });
   });
 
   test("Tutor Mode homepage embeds full PublicClassBoard with monthly income selector, no 'Đăng yêu cầu học', and zero tutor fetches", async () => {

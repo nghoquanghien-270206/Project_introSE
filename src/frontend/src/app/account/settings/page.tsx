@@ -440,7 +440,7 @@ function AccountSettingsContent() {
   };
 
   return (
-    <div className="account-settings py-8 sm:py-12 max-w-[720px] mx-auto space-y-6">
+    <div className="account-settings py-8 sm:py-10 w-full space-y-6">
       {/* Title */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">

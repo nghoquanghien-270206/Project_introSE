@@ -112,7 +112,7 @@ function ApplicationsListBody() {
 
   if (mode !== "tutor" || !isTutor) {
     return (
-      <section className="mx-auto max-w-[760px] py-8 px-4">
+      <section className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Cần chế độ Gia sư để xem đơn ứng tuyển</h1>
           <p className="text-sm text-muted">
@@ -202,7 +202,7 @@ function ApplicationsListBody() {
   };
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="w-full py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-ink">Ứng tuyển của tôi</h1>

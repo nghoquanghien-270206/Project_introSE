@@ -280,7 +280,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
 
   if (mode !== "learner") {
     return (
-      <section className="mx-auto max-w-[720px] py-8">
+      <section className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Chuyển sang chế độ Người học</h1>
           <p className="text-sm text-muted leading-relaxed">
@@ -624,7 +624,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
     validFixedDuration !== null ? computeSameDayTimeBounds(validFixedDuration) : null;
 
   return (
-    <div className="mx-auto max-w-[760px] py-6 sm:py-8 space-y-6">
+    <div className="w-full py-6 sm:py-8 space-y-6">
       <div>
         <button
           type="button"
@@ -1537,7 +1537,7 @@ export function TuitionRequestWizard() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[760px] py-8 text-sm text-muted">
+        <div className="w-full py-8 text-sm text-muted">
           Đang chuẩn bị biểu mẫu đăng yêu cầu học…
         </div>
       }

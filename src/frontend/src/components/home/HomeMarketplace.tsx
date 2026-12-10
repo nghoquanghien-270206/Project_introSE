@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
+  BookOpen,
   CalendarCheck,
   GraduationCap,
-  MapPin,
   Send,
   ShieldCheck,
   UserCheck,
+  Users,
   Wallet,
 } from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
@@ -20,7 +21,6 @@ import { AvatarImage } from "@/components/ui/AvatarImage";
 import { useAuth } from "@/context/AuthContext";
 import { listPublicTutors } from "@/lib/tutors/api";
 import type { PublicTutorSummary } from "@/lib/tutors/types";
-import { GRADE_LABEL_BY_VALUE } from "@/lib/tuition/constants";
 
 const FEATURED_LIMIT = 6;
 const HANDOFFS = {
@@ -28,54 +28,13 @@ const HANDOFFS = {
   "tutor-onboard": { next: "/tutor/profile", action: "đăng ký làm gia sư" },
 };
 type ProtectedEntry = (typeof HANDOFFS)[keyof typeof HANDOFFS];
+type DiscoveryTab = "tutors" | "classes";
 
 function getInitials(name: string): string {
   const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
   if (words.length === 0) return "GS";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
-}
-
-function formatCompactSubjects(subjects: string[]): string {
-  if (subjects.length === 0) return "Chưa cập nhật môn";
-  if (subjects.length <= 2) return subjects.join(", ");
-  return `${subjects.slice(0, 2).join(", ")} +${subjects.length - 2}`;
-}
-
-function formatCompactGrades(grades: PublicTutorSummary["approved_grade_levels"]): string {
-  if (grades.length === 0) return "Chưa cập nhật lớp";
-  const nums = grades
-    .map((g) => {
-      const m = /^grade_(\d+)$/.exec(g);
-      return m ? Number(m[1]) : null;
-    })
-    .filter((n): n is number => n !== null)
-    .sort((a, b) => a - b);
-
-  if (nums.length === grades.length && nums.length >= 2) {
-    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
-    if (isContiguous) return `Lớp ${nums[0]}–${nums[nums.length - 1]}`;
-  }
-
-  const labels = grades.map((g) => GRADE_LABEL_BY_VALUE[g] || g);
-  if (labels.length <= 2) return labels.join(", ");
-  return `${labels.slice(0, 2).join(", ")} +${labels.length - 2}`;
-}
-
-function formatCompactLocation(
-  formats: PublicTutorSummary["teaching_formats"],
-  areas: string[]
-): string {
-  const hasOnline = formats.includes("online");
-  const hasInPerson = formats.includes("in_person");
-  if (areas.length > 0) {
-    const areaLabel = areas.length <= 2 ? areas.join(", ") : `${areas[0]} +${areas.length - 1}`;
-    return hasOnline ? `${areaLabel} · Online` : areaLabel;
-  }
-  if (hasOnline && hasInPerson) return "Online · Tại nhà";
-  if (hasOnline) return "Online";
-  if (hasInPerson) return "Tại nhà";
-  return "Chưa cập nhật";
 }
 
 const TRUST_COMMITMENTS = [
@@ -101,7 +60,7 @@ const TRUST_COMMITMENTS = [
   },
 ] as const;
 
-function FeaturedTutorCard({
+function FeaturedTutorAvatarCard({
   tutor,
   returnTo,
 }: {
@@ -109,69 +68,23 @@ function FeaturedTutorCard({
   returnTo: string;
 }) {
   const displayName = tutor.display_name.trim() || "Gia sư đã xác minh";
-  const subjectsText = formatCompactSubjects(tutor.approved_subjects);
-  const gradesText = formatCompactGrades(tutor.approved_grade_levels);
-  const locationText = formatCompactLocation(tutor.teaching_formats, tutor.teaching_areas);
   const profileHref = `/tutors/${encodeURIComponent(tutor.profile_id)}?returnTo=${encodeURIComponent(returnTo)}`;
+  const portraitSrc = tutor.tutor_avatar_url || tutor.avatar_url;
+  const accessibleLabel = tutor.tutor_code
+    ? `Xem hồ sơ gia sư ${displayName} (Mã số ${tutor.tutor_code})`
+    : `Xem hồ sơ gia sư ${displayName}`;
 
   return (
-    <article className="flex flex-col justify-between gap-3 rounded-2xl border border-line border-t-4 border-t-accent bg-surface p-4 shadow-sm transition-shadow hover:shadow-md break-words">
-      <div className="space-y-2.5">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-accent/15 bg-sage text-sm font-bold text-accent"
-          >
-            <AvatarImage
-              src={tutor.avatar_url}
-              alt=""
-              fallback={getInitials(displayName)}
-            />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-bold leading-snug text-ink">
-              <Link
-                href={profileHref}
-                className="text-ink underline-offset-4 hover:text-accent hover:underline"
-              >
-                {displayName}
-              </Link>
-            </h3>
-            <p className="truncate text-sm text-muted">
-              {tutor.approved_institution || "Chưa cung cấp cơ sở đào tạo"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="rounded-md bg-soft px-2 py-0.5 font-bold text-ink">
-            {subjectsText} · {gradesText}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-soft px-2 py-0.5 text-muted">
-            <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span>{locationText}</span>
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-bg)] px-2 py-0.5 font-bold text-success">
-            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            Đã xác minh
-          </span>
-        </div>
-
-        {tutor.approved_bio && (
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted">{tutor.approved_bio}</p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
-        <span className="text-sm text-muted">Chưa có đánh giá xác thực</span>
-        <Link
-          href={profileHref}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg border border-accent bg-surface px-3.5 py-1.5 text-sm font-bold text-accent transition-colors hover:bg-soft"
-        >
-          Xem hồ sơ
-        </Link>
-      </div>
-    </article>
+    <Link
+      href={profileHref}
+      aria-label={accessibleLabel}
+      title={displayName}
+      className="group block min-h-[44px] min-w-[44px] overflow-hidden rounded-2xl border-2 border-line bg-surface shadow-xs transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+    >
+      <span className="grid aspect-[3/4] w-full place-items-center overflow-hidden bg-sage text-xl font-bold text-accent">
+        <AvatarImage src={portraitSrc} alt="" fallback={getInitials(displayName)} />
+      </span>
+    </Link>
   );
 }
 
@@ -182,8 +95,12 @@ export function HomeMarketplace() {
   const rawQuery = query.toString();
   const action = query.get("action");
   const view = query.get("view");
+  const tabParam = query.get("tab");
 
   const [prompt, setPrompt] = useState<ProtectedEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<DiscoveryTab>(
+    tabParam === "classes" ? "classes" : "tutors"
+  );
 
   const [featuredTutors, setFeaturedTutors] = useState<PublicTutorSummary[]>([]);
   const [featuredLoading, setFeaturedLoading] = useState(false);
@@ -199,6 +116,14 @@ export function HomeMarketplace() {
     : mode === "tutor"
     ? "tutor"
     : "discovery";
+
+  useEffect(() => {
+    if (tabParam === "classes") {
+      setActiveTab("classes");
+    } else if (tabParam === "tutors") {
+      setActiveTab("tutors");
+    }
+  }, [tabParam]);
 
   useEffect(() => {
     if (homeAudience !== "discovery") {
@@ -256,7 +181,7 @@ export function HomeMarketplace() {
 
   if (homeAudience === "loading") {
     return (
-      <div className="space-y-6 pb-12 pt-3">
+      <div className="w-full space-y-6 pb-12 pt-3">
         <section
           aria-label="Đang tải trang chủ"
           className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-gold-line bg-warm px-4 py-12 sm:px-8 text-center shadow-[0_10px_30px_rgba(48,32,24,0.06)]"
@@ -276,7 +201,7 @@ export function HomeMarketplace() {
 
   if (homeAudience === "admin") {
     return (
-      <div className="space-y-8 pb-12 pt-3">
+      <div className="w-full space-y-8 pb-12 pt-3">
         <section
           aria-labelledby="admin-hero-title"
           className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-gold-line bg-warm px-4 py-10 sm:px-8 sm:py-14 text-center shadow-[0_10px_30px_rgba(48,32,24,0.06)]"
@@ -307,7 +232,7 @@ export function HomeMarketplace() {
 
   if (homeAudience === "tutor") {
     return (
-      <div className="space-y-8 pb-12 pt-3">
+      <div className="w-full space-y-8 pb-12 pt-3">
         <section
           aria-labelledby="tutor-hero-title"
           className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] border border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_10px_30px_rgba(48,32,24,0.06)]"
@@ -349,7 +274,7 @@ export function HomeMarketplace() {
           </div>
         </section>
 
-        <section id="market" aria-label="Bảng tin lớp học đang tuyển" className="pt-1">
+        <section id="market" aria-label="Bảng tin lớp học đang tuyển" className="w-full pt-1">
           <PublicClassBoard embedded showMonthlyIncome />
         </section>
       </div>
@@ -359,7 +284,7 @@ export function HomeMarketplace() {
   const featuredReturnTo = rawQuery ? `/?${rawQuery}#market` : "/#market";
 
   return (
-    <div className="space-y-8 pb-12 pt-3">
+    <div className="w-full space-y-8 pb-12 pt-3">
       {/* 1. Guest / Learner Hero Banner (without inline search form) */}
       <section
         aria-labelledby="hero-title"
@@ -428,73 +353,115 @@ export function HomeMarketplace() {
         })}
       </section>
 
-      {/* 3. Simultaneous 30/70 Dual-Column Discovery Grid */}
+      {/* 3. Avatar-Only Featured Tutors Strip (R3) */}
+      <section
+        aria-label="Danh sách gia sư tiêu biểu"
+        data-testid="home-featured-tutors-strip"
+        className="w-full space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-sm"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-[20px] sm:text-[24px] font-bold text-ink">
+              Gia sư tiêu biểu
+            </h2>
+            <p className="mt-0.5 text-sm text-muted">
+              Nhấn vào ảnh thẻ để xem hồ sơ chi tiết của gia sư đã xác minh.
+            </p>
+          </div>
+          <span className="shrink-0 text-sm font-bold text-muted">
+            {featuredTutors.length}/{FEATURED_LIMIT}
+          </span>
+        </div>
+
+        {featuredLoading ? (
+          <p role="status" className="rounded-xl border border-line bg-paper p-4 text-sm text-muted">
+            Đang tải gia sư tiêu biểu…
+          </p>
+        ) : featuredError ? (
+          <div
+            role="alert"
+            className="space-y-3 rounded-xl border border-line bg-paper p-4 text-sm text-ink"
+          >
+            <p>Không tải được danh sách gia sư tiêu biểu.</p>
+            <button
+              type="button"
+              className="shared-button secondary min-h-[44px]"
+              onClick={() => setFeaturedAttempt((value) => value + 1)}
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : featuredTutors.length === 0 ? (
+          <p role="status" className="rounded-xl border border-line bg-paper p-4 text-sm text-muted">
+            Chưa có gia sư công khai.
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4 lg:max-w-[960px]">
+            {featuredTutors.map((tutor) => (
+              <FeaturedTutorAvatarCard
+                key={tutor.profile_id}
+                tutor={tutor}
+                returnTo={featuredReturnTo}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. Full-Width Page-Scrolling Discovery Workspace with Tutor & Class Board Tabs (R1, R2, R8) */}
       <section
         id="market"
-        aria-label="Khám phá gia sư"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start pt-1"
+        aria-label="Khám phá gia sư và bảng tin lớp"
+        className="w-full space-y-5 pt-1"
       >
-        {/* Left 30% Column: Featured Tutors (up to 6, independent of right-column filters) */}
-        <aside className="min-w-0 space-y-4 lg:col-span-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <h2 className="text-[22px] sm:text-[26px] font-bold text-ink">
-                Gia sư tiêu biểu
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                Hồ sơ đã xác minh nổi bật trên TutorBridge.
-              </p>
-            </div>
-            <span className="shrink-0 text-sm font-bold text-muted">
-              {featuredTutors.length}/{FEATURED_LIMIT}
-            </span>
-          </div>
-
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Danh sách gia sư tiêu biểu"
-            data-testid="home-featured-tutors-scroll"
-            className="space-y-4 rounded-2xl lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto lg:pr-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        <div
+          role="tablist"
+          aria-label="Chuyển mục khám phá"
+          className="inline-flex flex-wrap items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="home-tab-tutors"
+            aria-selected={activeTab === "tutors"}
+            aria-controls="home-panel-tutors"
+            onClick={() => setActiveTab("tutors")}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors ${
+              activeTab === "tutors"
+                ? "bg-accent text-white shadow-xs"
+                : "text-muted hover:bg-soft hover:text-ink"
+            }`}
           >
-            {featuredLoading ? (
-              <p role="status" className="rounded-2xl border border-line bg-surface p-5 text-sm text-muted">
-                Đang tải gia sư tiêu biểu…
-              </p>
-            ) : featuredError ? (
-              <div
-                role="alert"
-                className="space-y-3 rounded-2xl border border-line bg-surface p-5 text-sm text-ink"
-              >
-                <p>Không tải được danh sách gia sư tiêu biểu.</p>
-                <button
-                  type="button"
-                  className="shared-button secondary"
-                  onClick={() => setFeaturedAttempt((value) => value + 1)}
-                >
-                  Thử lại
-                </button>
-              </div>
-            ) : featuredTutors.length === 0 ? (
-              <p role="status" className="rounded-2xl border border-line bg-surface p-5 text-sm text-muted">
-                Chưa có gia sư công khai.
-              </p>
-            ) : (
-              featuredTutors.map((tutor) => (
-                <FeaturedTutorCard
-                  key={tutor.profile_id}
-                  tutor={tutor}
-                  returnTo={featuredReturnTo}
-                />
-              ))
-            )}
-          </div>
-        </aside>
-
-        {/* Right 70% Column: Full Embedded Public Tutor Directory */}
-        <div className="min-w-0 lg:col-span-8">
-          <PublicTutorDirectory embedded />
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Tìm gia sư
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="home-tab-classes"
+            aria-selected={activeTab === "classes"}
+            aria-controls="home-panel-classes"
+            onClick={() => setActiveTab("classes")}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors ${
+              activeTab === "classes"
+                ? "bg-accent text-white shadow-xs"
+                : "text-muted hover:bg-soft hover:text-ink"
+            }`}
+          >
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Bảng tin lớp
+          </button>
         </div>
+
+        {activeTab === "tutors" ? (
+          <div id="home-panel-tutors" role="tabpanel" aria-labelledby="home-tab-tutors" className="w-full">
+            <PublicTutorDirectory embedded />
+          </div>
+        ) : (
+          <div id="home-panel-classes" role="tabpanel" aria-labelledby="home-tab-classes" className="w-full">
+            <PublicClassBoard embedded showMonthlyIncome />
+          </div>
+        )}
       </section>
 
       {prompt && (

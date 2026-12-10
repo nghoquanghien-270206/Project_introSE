@@ -294,7 +294,7 @@ function TutorAiCvContent() {
   if (!isLoading && mode !== "tutor") {
     if (isSuspendedTutor) {
       return (
-        <div className="mx-auto max-w-2xl pb-16 pt-10">
+        <div className="w-full pb-16 pt-10">
           <section className="rounded-3xl border border-[var(--error-line)] bg-[var(--error-bg)] p-8 shadow-sm">
             <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-widest text-[var(--error)]">
               <ShieldCheck size={16} /> Trạng thái tài khoản gia sư
@@ -330,7 +330,7 @@ function TutorAiCvContent() {
     }
 
     return (
-      <div className="mx-auto max-w-2xl pb-16 pt-10">
+      <div className="w-full pb-16 pt-10">
         <section className="rounded-3xl border border-gold-line bg-warm p-8 shadow-sm">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-accent">
             <ShieldCheck size={16} /> Giao diện dành riêng cho Gia sư

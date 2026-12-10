@@ -112,7 +112,7 @@ function CandidateQueueBody({
 
   if (!isAdminMode && mode !== "learner") {
     return (
-      <section className="mx-auto max-w-[760px] py-8 px-4">
+      <section className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8 shadow-sm space-y-4">
           <h1 className="text-2xl font-bold text-ink">Chuyển sang chế độ Người học</h1>
           <p className="text-sm text-muted">
@@ -205,7 +205,7 @@ function CandidateQueueBody({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="w-full py-8">
         <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
           Đang tải hàng đợi ứng viên...
         </div>
@@ -215,7 +215,7 @@ function CandidateQueueBody({
 
   if (error || !queue) {
     return (
-      <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-6 lg:px-8 space-y-4">
+      <div className="w-full py-8 space-y-4">
         <Link
           href={backHref}
           className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-ink"
@@ -248,7 +248,7 @@ function CandidateQueueBody({
   const isPaused = Boolean(queue.request_recruitment_paused_at);
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="w-full py-8 space-y-6">
       <div>
         <Link
           href={backHref}
