@@ -31,14 +31,14 @@
   function navItems(){
     if(state.role==='admin')return [['Xác minh gia sư','admin'],['Chọn gia sư cho lớp','states'],['Giao dịch','states'],['Tranh chấp và hoàn phí','states']];
     if(state.role==='tutor')return [['Trang chủ','home'],['Ứng tuyển của tôi','states'],['Lịch dạy','states'],['Giao dịch','states']];
-    if(['learner','applicant'].includes(state.role))return [['Yêu cầu học của tôi','states'],['Lịch học','states']];
+    if(['learner','applicant'].includes(state.role))return [['Trang chủ','home'],['Bảng tin lớp','states'],['Yêu cầu học của tôi','states'],['Lịch học','states']];
     return [['Trang chủ','home'],['Bảng tin lớp','states']];
   }
   function identity(mobile=false){
     if(state.role==='loading')return '<div class="header-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"></div>';
     if(['guest','expired'].includes(state.role))return button('Đăng nhập','open-signin','primary');
     const segment=state.role==='admin'?'':'<div class="segment" role="group" aria-label="Chế độ sử dụng"><button data-action="mode-learner" aria-pressed="'+(state.role!=='tutor')+'">Người học</button><button data-action="mode-tutor" aria-pressed="'+(state.role==='tutor')+'">Gia sư</button></div>';
-    const menu='<div class="account-full stack"><strong>'+escape(state.profile?.name||'Nguyễn Trần Minh Anh')+'</strong><span class="secondary">'+(state.role==='admin'?'Quản trị viên':state.role==='tutor'?'Chế độ Gia sư':'Chế độ Người học')+'</span></div>'+link('Thông tin tài khoản','account','ghost')+(state.role==='admin'?link('Quản trị','admin','ghost'):(['tutor','applicant'].includes(state.role)?link('Hồ sơ gia sư','form','ghost'):'')+link('Trạng thái xác minh','states','ghost'))+button('Đăng xuất','signout','ghost');
+    const menu='<div class="account-full stack"><strong>'+escape(state.profile?.name||'Nguyễn Trần Minh Anh')+'</strong><span class="secondary">'+(state.role==='admin'?'Quản trị viên':state.role==='tutor'?'Chế độ Gia sư':'Chế độ Người học')+'</span></div>'+link('Thông tin tài khoản','account','ghost')+(state.role==='admin'?link('Quản trị','admin','ghost'):(state.role==='tutor'?link('Hồ sơ gia sư','form','ghost'):'')+link('Trạng thái xác minh','states','ghost'))+button('Đăng xuất','signout','ghost');
     if(mobile)return segment+menu;
     return segment+'<div class="account"><button class="button ghost account-trigger" data-action="account" aria-expanded="'+state.account+'" aria-controls="account-menu"><span class="avatar" aria-hidden="true">MA</span><span class="account-name">Tài khoản</span>'+icon('chevron')+'</button><div class="dropdown" id="account-menu" '+(!state.account?'hidden':'')+'>'+menu+'</div></div>';
   }
