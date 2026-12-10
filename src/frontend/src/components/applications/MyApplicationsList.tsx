@@ -210,7 +210,7 @@ function ApplicationsListBody() {
             Theo dõi các đơn đã gửi, học phí đúng đơn vị và rút đơn khi còn ở trạng thái Đang chờ.
           </p>
         </div>
-        <Link href="/classes" className="shared-button whitespace-nowrap">
+        <Link href="/#market" className="shared-button whitespace-nowrap">
           Xem bảng tin lớp
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
@@ -286,7 +286,7 @@ function ApplicationsListBody() {
                 : "Chọn bộ lọc Tất cả để xem lại toàn bộ các đơn ứng tuyển đã gửi."}
             </p>
           </div>
-          <Link href="/classes" className="shared-button inline-flex">
+          <Link href="/#market" className="shared-button inline-flex">
             Xem bảng tin lớp
           </Link>
         </div>
@@ -411,7 +411,7 @@ function ApplicationsListBody() {
                 )}
 
                 <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <span className="text-xs text-muted">
+                  <span className="text-sm text-muted">
                     Mã đơn: <code>{item.id.slice(0, 8)}</code>
                   </span>
                   <div className="flex flex-wrap gap-2">

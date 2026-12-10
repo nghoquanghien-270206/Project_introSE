@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -367,6 +367,228 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     if (status !== "pending") expect(notice).not.toHaveTextContent("Đang chờ");
     expect(screen.queryByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeNull();
     expect(applyToClassMock).not.toHaveBeenCalled();
+  });
+
+  test("B3: PublicClassBoard omits 'Đăng yêu cầu học', calculates monthly income for fixed session/legacy hourly vs flexible Chưa xác định, and avoids duplicate duration text", async () => {
+    fetchPublicClassesMock.mockResolvedValueOnce({
+      items: [
+        {
+          id: "cls-fixed-session",
+          title: "Toán 12 cố định theo buổi",
+          subject: "Toán",
+          additional_subjects: [],
+          grade: "grade_12",
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 250000,
+          price_unit: "session",
+          four_week_estimate_vnd: 2000000,
+          status: "available",
+          created_at: "2026-12-01T08:00:00Z",
+          student_information: "",
+          tutor_requirements: "",
+          student_notes: "",
+          schedule_slots: [
+            { day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" },
+            { day_of_week: "friday", start_time: "18:30", end_time: "20:00" },
+          ],
+        },
+        {
+          id: "cls-fixed-hour",
+          title: "Lý 11 lớp cũ theo giờ",
+          subject: "Vật lý",
+          additional_subjects: [],
+          grade: "grade_11",
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 200000,
+          price_unit: "hour",
+          four_week_estimate_vnd: null,
+          status: "available",
+          created_at: "2026-12-01T08:00:00Z",
+          student_information: "",
+          tutor_requirements: "",
+          student_notes: "",
+          schedule_slots: [
+            { day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" },
+            { day_of_week: "friday", start_time: "18:30", end_time: "20:00" },
+          ],
+        },
+        {
+          id: "cls-flex",
+          title: "Anh văn linh hoạt",
+          subject: "Tiếng Anh",
+          additional_subjects: [],
+          grade: "other",
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+          schedule_type: "flexible",
+          sessions_per_week: 2,
+          session_minutes: 60,
+          budget: 220000,
+          price_unit: "session",
+          four_week_estimate_vnd: 1760000,
+          status: "available",
+          created_at: "2026-12-01T08:00:00Z",
+          student_information: "",
+          tutor_requirements: "",
+          student_notes: "",
+          schedule_slots: [{ day_of_week: "monday", start_time: "18:00", end_time: "21:00" }],
+        },
+      ],
+      total: 3,
+      page: 1,
+      page_size: 12,
+    });
+
+    render(<PublicClassBoard showMonthlyIncome />);
+    await screen.findByText("Toán 12 cố định theo buổi");
+
+    expect(screen.queryByRole("link", { name: /Đăng yêu cầu học/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Đăng yêu cầu học/i })).toBeNull();
+    expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
+
+    const monthInput = screen.getByLabelText("Tháng dự kiến");
+    fireEvent.change(monthInput, { target: { value: "2026-12" } });
+
+    expect(screen.getAllByText("Lương tháng 12/2026 dự kiến")).toHaveLength(3);
+    expect(screen.getByText(/2\.250\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.700\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getAllByText(/9 buổi trong tháng 12\/2026/)).toHaveLength(2);
+    expect(screen.getByText("Chưa xác định")).toBeInTheDocument();
+    expect(screen.getByText(/Lịch linh hoạt chưa chốt ngày học cố định/)).toBeInTheDocument();
+
+    fireEvent.change(monthInput, { target: { value: "2027-02" } });
+    expect(screen.getAllByText("Lương tháng 02/2027 dự kiến")).toHaveLength(3);
+    expect(screen.getByText(/2\.000\.000 ₫/)).toBeInTheDocument();
+    expect(screen.getAllByText(/8 buổi trong tháng 02\/2027/)).toHaveLength(2);
+  });
+
+  test("B5 & B7: PublicClassDetail removes duplicate schedule line, uses Fixed vs Flexible headings, routes Tutor back link to /#market, and isolates preferred tutor invitation banner", async () => {
+    const fixedDetail: PublicClassDetailType = {
+      id: "cls-b5-fixed",
+      title: "Lớp Toán B5 cố định",
+      subject: "Toán",
+      additional_subjects: [],
+      grade: "grade_12",
+      learning_mode: "online",
+      public_street: "",
+      district: "",
+      public_area: "Online",
+      schedule_type: "fixed",
+      sessions_per_week: 2,
+      session_minutes: 90,
+      budget: 250000,
+      price_unit: "session",
+      four_week_estimate_vnd: 2000000,
+      status: "available",
+      created_at: "2026-12-01T08:00:00Z",
+      student_information: "",
+      tutor_requirements: "",
+      student_notes: "",
+      schedule_slots: [
+        { day_of_week: "tuesday", start_time: "18:30", end_time: "20:00" },
+        { day_of_week: "thursday", start_time: "19:00", end_time: "20:30" },
+      ],
+    };
+
+    // 1. Guest sees Fixed heading, /classes back link, zero duplicated summary string, zero B7 banner
+    fetchPublicClassDetailMock.mockResolvedValueOnce(fixedDetail);
+    const { rerender } = render(<PublicClassDetail classId="cls-b5-fixed" />);
+    await screen.findByText("Lớp Toán B5 cố định");
+    expect(screen.getByRole("heading", { name: "Lịch học cố định" })).toBeInTheDocument();
+    expect(screen.queryByText("Thứ 3 18:30–20:00 · Thứ 5 19:00–20:30")).toBeNull();
+    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/classes");
+    expect(screen.queryByTestId("preferred-tutor-invite-banner")).toBeNull();
+
+    // 2. Nominated Tutor sees Flexible heading on flexible class, /#market back link, and private B7 banner
+    authState.user = { id: "tutor-preferred", email: "pref@test.local" };
+    authState.profile = {
+      id: "tutor-preferred",
+      email: "pref@test.local",
+      display_name: "Gia sư được mời",
+      is_tutor: true,
+      active_role: "tutor",
+    };
+    authState.mode = "tutor";
+    authState.isTutor = true;
+    fetchPublicClassDetailMock.mockResolvedValueOnce({
+      ...fixedDetail,
+      id: "cls-b5-flex",
+      schedule_type: "flexible",
+    });
+    fetchClassViewerStateMock.mockResolvedValue({
+      can_apply: true,
+      reason: "ok",
+      message: "Đủ điều kiện",
+      existing_application: null,
+      is_preferred_tutor: true,
+    });
+
+    rerender(<PublicClassDetail classId="cls-b5-flex" />);
+    await screen.findByRole("heading", { name: "Giờ rảnh của người học" });
+    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/#market");
+    expect(await screen.findByTestId("preferred-tutor-invite-banner")).toHaveTextContent(
+      "Bạn được người học đề xuất cho lớp này",
+    );
+
+    // 3. Another non-preferred Tutor does NOT see the B7 banner
+    fetchPublicClassDetailMock.mockResolvedValueOnce({
+      ...fixedDetail,
+      id: "cls-b5-other",
+    });
+    fetchClassViewerStateMock.mockResolvedValue({
+      can_apply: true,
+      reason: "ok",
+      message: "Đủ điều kiện",
+      existing_application: null,
+      is_preferred_tutor: false,
+    });
+    rerender(<PublicClassDetail classId="cls-b5-other" />);
+    await screen.findByRole("heading", { name: "Lịch học cố định" });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("preferred-tutor-invite-banner")).toBeNull();
+
+    // 4. Nominated verified Tutor currently in Learner Mode sees BOTH private B7 banner AND switch-to-Tutor CTA
+    authState.mode = "learner";
+    authState.isTutor = true;
+    authState.profile = {
+      id: "tutor-preferred",
+      email: "pref@test.local",
+      display_name: "Gia sư được mời",
+      is_tutor: true,
+      active_role: "learner",
+    };
+    fetchPublicClassDetailMock.mockResolvedValueOnce({
+      ...fixedDetail,
+      id: "cls-b5-learner-mode-pref",
+    });
+    fetchClassViewerStateMock.mockResolvedValue({
+      can_apply: false,
+      reason: "not_tutor_role",
+      message: "Chỉ tài khoản ở chế độ Gia sư đã được xác minh mới có thể ứng tuyển lớp học.",
+      existing_application: null,
+      is_preferred_tutor: true,
+    });
+    rerender(<PublicClassDetail classId="cls-b5-learner-mode-pref" />);
+    expect(await screen.findByTestId("preferred-tutor-invite-banner")).toHaveTextContent(
+      "Bạn được người học đề xuất cho lớp này",
+    );
+    expect(await screen.findByRole("button", { name: "Chuyển sang chế độ Gia sư" })).toBeInTheDocument();
   });
 
 });
