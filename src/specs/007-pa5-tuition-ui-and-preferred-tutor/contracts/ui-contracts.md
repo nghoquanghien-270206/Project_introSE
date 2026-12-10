@@ -221,3 +221,18 @@
     - `guest`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`)
     - `learner`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`), `Yêu cầu học của tôi` (`/requests`), `Lịch học` (`/bookings`) (`/messages` strictly hidden; Learner Account dropdown continues hiding `Hồ sơ gia sư`)
     - `tutor` & `admin`: unchanged.
+
+---
+
+## 10. PR #141 Final UI Streamlining (`F1`–`F5`)
+
+- **F1 & F2 — Simplified 4-Week Class Board Tuition (`PublicClassBoard.tsx`, `monthlyIncome.ts`)**:
+  - Remove both the **Tháng dự kiến** `<input type="month">` control and the top `class-board-income-disclaimer` banner across both Tutor homepage (`/#market`) and standalone `/classes`.
+  - Compute monthly tuition uniformly for both fixed and flexible schedules via `calculateFourWeekMonthlyTuition` (`sessions_per_week × 4 × budget`, or `× (session_minutes / 60)` for legacy hourly classes), displaying concisely on every class card as **`Học phí: <VND>/tháng (<rate>)`** (or `Học phí: Chưa xác định (<rate>)` if budget/weekly sessions are invalid).
+- **F3 — Flexible Schedule Label (`PublicClassBoard.tsx`)**:
+  - Keep `schedule_type === "fixed"` labeled **`Lịch cố định`**, and relabel `schedule_type === "flexible"` on the class card blue header bar (and `Loại lịch học` filter option) to **`Lịch sắp xếp`**.
+- **F4 — Tutor Profile Cleanup (`TutorProfileWorkspace.tsx`)**:
+  - Remove the bottom `<Link href="/tutors/register">Cập nhật giấy tờ xác minh</Link>` button (keeping `Trạng thái xác minh`).
+  - Omit `"Đang công khai trên danh sách"` on the left identity card (render `"Đang tạm ẩn khỏi danh sách"` only when `!prof.is_public`).
+- **F5 — Flush Embedded Homepage Search (`PublicTutorDirectory.tsx`)**:
+  - When `embedded={true}`, omit the top `"Tìm kiếm gia sư đầy đủ"` heading, filter subtitle, and `"{total} kết quả"` counter so the search/filter card aligns flush with the top of the left `★ Gia sư tiêu biểu` sidebar (preserving `<h1>Tìm gia sư</h1>` on standalone `/tutors`).
