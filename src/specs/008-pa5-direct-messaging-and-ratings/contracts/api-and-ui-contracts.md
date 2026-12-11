@@ -181,3 +181,26 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
   - Verified rating summary box (`bg-warm border-gold-line`, big score `X.X ★`, gold **`★ Gia sư nổi bật`** pill when `is_featured_tutor === true`, review count) + chronological list of masked review cards (`reviewer_masked_name`, star display, formatted date + `· Đã chỉnh sửa` badge when `is_edited`, comment text). When `rating_count === 0`, retains `"Chưa có đánh giá xác thực"`.
 - **`/tutors` & Homepage (`PublicTutorDirectory.tsx`)**:
   - Card footer replaces `"Chưa có đánh giá xác thực"` with `★ X.X (N đánh giá)` + compact **`Nổi bật`** badge when `rating_count >= 1`; retains `"Chưa có đánh giá xác thực"` when `rating_count === 0`.
+
+---
+
+## 4. Wave 008 Amendment Contracts (Shopee Chat Dock, Header, Google Maps Ratings & Direct Tutor Registration)
+
+- **Header Navigation (`navigation.ts`)**:
+  - `guest` (`3`): `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`)
+  - `learner` (`5`): `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`), `Yêu cầu học của tôi` (`/requests`), `Lịch học` (`/bookings`)
+  - `tutor` (`5`): `Trang chủ` (`/`), `Bảng tin lớp` (`/classes`), `Ứng tuyển của tôi` (`/applications`), `Lịch dạy` (`/tutors/schedule`), `Giao dịch` (`/transactions`)
+  - `admin` (`4`): `Xác minh gia sư`, `Chọn gia sư cho lớp`, `Giao dịch`, `Tranh chấp và hoàn phí`
+- **Floating Chat Dock (`FloatingChatDock.tsx`)**:
+  - Anchored bottom-right globally (`layout.tsx`), hidden on `isAdmin`, `isLoading`, `/messages`, and auth routes.
+  - Left column: search bar + (Guest/Learner only) pinned #1 `Trợ lý AI TutorBridge` + (Learner/Tutor) searchable `UC-20` class conversations + `Hỗ trợ từ Quản trị viên` link (`/support/new`).
+  - Right column: active AI Tutor-Search panel or full text-only `UC-20` conversation panel (`max 2.000` chars, Realtime + 5s polling fallback, expand link to `/messages?thread=...`).
+- **Google Maps Ratings & Direct CTA (`/tutors/[id]`)**:
+  - Remove `"Thông tin xác minh & quyền riêng tư"` `<aside>`.
+  - CTA button renamed **`Đăng ký học với gia sư này`** rendered ABOVE the Ratings section.
+  - Ratings section below CTA renders Google Maps summary (`rating_avg`, 5-star icons, total verified count, **`★ Gia sư nổi bật`** when `is_featured_tutor`) alongside 5 horizontal percentage bars (`5 ★`..`1 ★`), sort tabs, and full-width masked review cards.
+- **Direct Registration API (`/api/classes/*`)**:
+  - `GET /api/classes` & `GET /api/classes/{id}` accept `OptionalAuthenticated`: private `is_direct_booking = true` classes return strictly to the targeted Tutor (pinned first on page 1), owning Learner, or Admin (`404` otherwise).
+  - `POST /api/classes/{request_id}/direct-accept` (`VerifiedTutorAccount`) → `200 OK { engagement_id, request_id, redirect_path: "/transactions/{engagement_id}/plans" }` + Learner notification `direct_booking_accepted`.
+  - `POST /api/classes/{request_id}/direct-decline` (`VerifiedTutorAccount`, optional `{ reason }`) → `200 OK { request_id, status: "cancelled" }` + Learner notification `direct_booking_declined`.
+  - Admin `GET /api/requests/admin/queue` excludes `is_direct_booking = true`.

@@ -118,6 +118,29 @@ description: "Task list for PA5 Wave 008 — Direct In-App Messaging (UC-20) & V
 
 ---
 
+## Phase 8: Wave 008 Amendment — Shopee Floating Chat Dock, Header Revision, Google Maps Ratings & Direct Tutor Registration (`T045`–`T060`)
+
+**Purpose**: Implement all stakeholder-confirmed review refinements cleanly via forward-only Migration `#24`, backend/frontend updates, full test/Playwright/Visual QA gates, PA5 doc sync, `graphify update .`, and final formal `/speckit-converge` (`0` findings).
+
+- [X] T045 Create forward-only Migration `#24` (`src/supabase/migrations/20261213120000_add_direct_tutor_registration_flow.sql`) keeping `#1`–`#23` untouched: `tuition_requests.is_direct_booking` + `direct_booking_expires_at`, `is_targeted_direct_tutor()`, private `requests_read`/`slots_read` RLS, updated 4-arg `publish_tuition_request()`, `guard_tuition_application()` & `select_tuition_candidate()` direct-booking guards, and locking `accept_direct_tuition_request`, `decline_direct_tuition_request`, `expire_direct_tuition_requests` RPCs (`FR-028`)
+- [X] T046 [P] Update `src/supabase/migrations/README.md` (`24` migrations) and create `src/supabase/tests/pa5_migration_24.test.mjs` covering private RLS (`0` rows for Guest & non-targeted users), atomic direct-accept (`selected` app + engagement), decline (`cancelled`), and 7-day auto-expiry (`FR-028`, `SC-008`)
+- [X] T047 [P] Update `src/supabase/tests/rls_x2_audit.test.mjs` for 24 migrations and direct-booking private RLS isolation (`SC-008`)
+- [X] T048 Execute full PGlite verification gate (`src/supabase`: `node --test tests/*.test.mjs`) confirming `13/13` files pass (`SC-008`)
+- [X] T049 Update `src/backend/dependencies/auth.py` (`OptionalAuthenticated`), `src/backend/services/notifications.py` (5 pure Vietnamese direct-booking templates), `src/backend/routers/tuition_requests.py` (single targeted Tutor invite only on direct bookings), and `src/backend/services/candidate_queue.py` (exclude `is_direct_booking = true` from Admin queue) (`FR-029`)
+- [X] T050 Update `src/backend/schemas/{classes.py,tuition_requests.py}`, `src/backend/services/classes.py`, `src/backend/routers/classes.py`, and `src/backend/services/deadline_sweep.py` to support optional-auth private class visibility + targeted-Tutor top pinning, `POST /api/classes/{id}/direct-accept` & `/direct-decline`, 7-day direct-booking expiry sweep, and 24h unpaid private cancellation without public reopen (`FR-029`)
+- [X] T051 Add comprehensive backend test suite `src/backend/tests/test_direct_tutor_registration.py` and run `.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"` (`100%` pass) (`SC-010`)
+- [X] T052 Update `src/frontend/src/components/navigation/navigation.ts` (Learner 5 items without `Tin nhắn`; Tutor 5 items adding `Bảng tin lớp` without `Tin nhắn`; Guest 3; Admin 4) and update `src/frontend/src/components/navigation/__tests__/Header.test.tsx` (`FR-025`, `SC-009`)
+- [X] T053 Build Shopee-style `src/frontend/src/components/chat/FloatingChatDock.tsx` + `src/frontend/src/lib/chat/dockBus.ts`, mount in `src/frontend/src/app/layout.tsx`, integrate `openFloatingChatDock()` into `/bookings`, `/transactions/[engagementId]`, and `NotificationBell`, keep `/messages` intact, and add `src/frontend/src/components/chat/__tests__/FloatingChatDock.test.tsx` (`FR-026`, `SC-009`)
+- [X] T054 Update `src/frontend/src/components/tutors/PublicTutorDetail.tsx` and `PublicTutorSearch.test.tsx`: delete `"Thông tin xác minh & quyền riêng tư"`, rename CTA to **`Đăng ký học với gia sư này`** above Ratings, and redesign Ratings below CTA in Google Maps summary + 5-bar star distribution + sort + full-width masked review cards layout (`FR-027`, `SC-009`)
+- [X] T055 Update `/requests/new` (`TuitionRequestWizard.tsx`), `src/frontend/src/lib/tuition/{api.ts,constants.ts}`, `src/frontend/src/components/classes/{PublicClassBoard.tsx,PublicClassDetail.tsx}` (private top pin, **`Xác nhận dạy`** -> `/transactions/[engagementId]/plans`, **`Từ chối dạy`** confirmation modal + reason), and add/update Vitest component tests (`FR-030`, `SC-010`)
+- [X] T056 Synchronize all affected official PA5 docs (`direct_messaging_specifications.md`, `rating_and_review_specifications.md`, `tuition_request_search_specifications.md`, `shared-ui-ux-guidelines.md`, `architecture/{x1,x2,system_context,container,deployment}`, `project_plan.md`, and `*-pa5.md`) with `0` Spec Kit/PR/SHA/branch leaks and SHA-256 policy catalogue parity (`FR-022`, `SC-007`)
+- [X] T057 Update Playwright scripts (`verify-home-role-layout.mjs`, `verify-messaging-and-reviews.mjs`, `verify-pa5-dev-overlay.mjs`) for updated Header, Shopee Chat Dock, Google Maps Ratings UI, and Direct Registration E2E across `390 px`, `1,280 × 720`, `1,440 × 900` (`SC-009`, `SC-010`)
+- [X] T058 Run full Frontend static, unit, Vitest, script, prototype, and `next build` gates (`100%` pass) (`SC-006`)
+- [X] T059 Run full Playwright browser suites (`verify-home-integration.mjs`, `verify-home-role-layout.mjs`, `verify-messaging-and-reviews.mjs`, `verify-pa5-dev-overlay.mjs`) and execute Live Visual Review Gate opening fresh screenshots with `read_file` (`FR-024`)
+- [X] T060 Run `graphify update .`, verify `0` doc hygiene leaks & policy SHA-256 match, mark `T045`–`T060` `[X]`, and execute formal read-only `/speckit-converge` confirming **`✅ Converged (0 findings)`** across `FR-001`–`FR-030` and `SC-001`–`SC-010` (`SC-007`)
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 (`T001`–`T005`)** MUST complete first — Migration `#23` and PGlite/X2 RLS verification gate all backend & frontend work.

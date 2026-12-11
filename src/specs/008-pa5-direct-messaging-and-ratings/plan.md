@@ -152,6 +152,14 @@ docs/
 
 ---
 
+## Amendment Delta (2026-12-11 — Migration `#24`, Shopee Chat Dock, Google Maps Ratings & Direct Registration)
+
+- **Database (`src/supabase/migrations/20261213120000_add_direct_tutor_registration_flow.sql`, `pa5_migration_24.test.mjs`)**: Forward-only Migration `#24` (leaving `#1`–`#23` intact) adding `is_direct_booking` & `direct_booking_expires_at` (`+ 7 days`) on `tuition_requests`, private targeted-tutor/owner/Admin RLS on `tuition_requests` & `availability_slots`, application/admin-selection guards, and locking `accept_direct_tuition_request`, `decline_direct_tuition_request`, and `expire_direct_tuition_requests` RPCs.
+- **Backend**: Optional auth context on `GET /api/classes` & `GET /api/classes/{id}` with targeted-Tutor top pinning, `POST /api/classes/{id}/direct-accept` & `/direct-decline`, single-recipient `direct_booking_invite` notifications, Admin queue exclusion (`is_direct_booking = false`), and automated 7-day expiry + 24h unpaid private closure in `deadline_sweep.py`, covered by `test_direct_tutor_registration.py`.
+- **Frontend**: `FloatingChatDock.tsx` bottom-right Shopee-style drawer (`AI` pinned first for Guest/Learner, `UC-20` threads below, Tutor Mode without AI, Admin Support link `/support/new`, hidden for Admin), updated Header `navigation.ts` (`Learner 5` without `Tin nhắn`, `Tutor 5` with `Bảng tin lớp` & without `Tin nhắn`), `PublicTutorDetail.tsx` Google Maps ratings below `Đăng ký học với gia sư này` without the verification sidebar, and `/classes` + `/classes/[id]` direct registration `Xác nhận dạy` / `Từ chối dạy` UI.
+
+---
+
 ## Complexity Tracking
 
 No Constitution violations or architectural exceptions are required.

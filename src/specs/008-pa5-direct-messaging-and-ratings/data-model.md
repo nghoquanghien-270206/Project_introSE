@@ -167,3 +167,25 @@ All three RPCs use `SECURITY DEFINER`, `SET search_path = ''`, lock `public.clas
 3. **`public.update_tutor_review(p_review_id uuid, p_stars integer, p_comment text) RETURNS jsonb`**:
    - Guards: `v_uid := auth.uid()` non-null; review exists and `learner_id = v_uid` (else `REVIEW_FORBIDDEN`); locks parent `class_engagements` row; `status <> 'cancelled'` and `is_revoked = false` (else `REVIEW_REVOKED_CANCELLED`); `status = 'assigned'` (else `REVIEW_DISPUTED`); `now() <= edit_deadline_at` (else `REVIEW_EDIT_WINDOW_EXPIRED`); `p_stars BETWEEN 1 AND 5`; `char_length(v_comment) <= 1000`.
    - Updates `stars`, `comment`, `is_edited = true`, `updated_at = v_now`, calls `recalculate_tutor_rating_stats(v_rev.tutor_profile_id)`, returns updated review + recalculated tutor stats.
+
+---
+
+## 8. Migration `#24`: Direct Tutor Registration Flow (`20261213120000_add_direct_tutor_registration_flow.sql`)
+
+Runs strictly AFTER `#23`; Migrations `#1`–`#23` MUST remain untouched.
+
+- **Columns added on `public.tuition_requests`**:
+  - `is_direct_booking boolean NOT NULL DEFAULT false`
+  - `direct_booking_expires_at timestamptz NULL`
+  - Partial lookup index `tuition_requests_direct_booking_tutor_idx ON public.tuition_requests (preferred_tutor_profile_id, status, direct_booking_expires_at) WHERE is_direct_booking = true`.
+- **Private Visibility Helper & RLS**:
+  - `public.is_targeted_direct_tutor(p_tutor_profile_id uuid) RETURNS boolean` (`SECURITY DEFINER`, `SET search_path = ''`): returns `true` iff `auth.uid()` owns `tutor_profiles.id = p_tutor_profile_id`.
+  - Replace `requests_read` (`tuition_requests`) & `slots_read` (`availability_slots`): rows with `is_direct_booking = true` are readable strictly when `user_id = (select auth.uid()) OR public.is_targeted_direct_tutor(preferred_tutor_profile_id) OR public.is_current_user_admin()` (0 rows to `anon` and all other `authenticated` users).
+- **Publication, Application & Selection Guards**:
+  - `publish_tuition_request(uuid, jsonb, jsonb, text)` preserves its single 4-argument signature and sets `is_direct_booking = true, direct_booking_expires_at = now() + interval '7 days'` whenever `preferred_tutor_profile_id IS NOT NULL` (`false / NULL` otherwise).
+  - `guard_tuition_application()` blocks generic `INSERT` into `class_applications` for `is_direct_booking = true` unless invoked inside `accept_direct_tuition_request()` (`current_setting('app.tb_direct_booking_accept', true) = '1'`).
+  - `select_tuition_candidate(uuid)` rejects `is_direct_booking = true` requests (`'Direct booking requests do not use admin selection'`).
+- **Atomic RPCs (`SECURITY DEFINER`, `SET search_path = ''`)**:
+  - `public.accept_direct_tuition_request(p_request uuid) RETURNS uuid`: validates verified targeted Tutor (`is_tutor = true`, `active_role = 'tutor'`, `verification_status = 'verified'`), locks `tuition_requests`, verifies `is_direct_booking = true`, `status = 'available'`, not paused, not expired (`direct_booking_expires_at IS NULL OR direct_booking_expires_at > now()`), idempotently returns existing non-cancelled `engagement_id` or creates `class_applications` (`selected`) + `class_engagements` (`selected`) with pilot-window commission calculation and returns `engagement_id`.
+  - `public.decline_direct_tuition_request(p_request uuid, p_reason text DEFAULT '') RETURNS void`: validates targeted verified Tutor, locks `tuition_requests`, transitions `status = 'cancelled'`, records `closed_at = now()` and Vietnamese `closure_reason`, and emits `'request_closed'` event.
+  - `public.expire_direct_tuition_requests() RETURNS TABLE (request_id uuid, learner_id uuid, title text)` (`service_role` only): cancels overdue (`direct_booking_expires_at <= now()`) unresponded `available` direct bookings cleanly and emits `'request_closed'`.
