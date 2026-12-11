@@ -238,28 +238,58 @@ test("Migration #22: tutor_avatar_url, sequential immutable tutor_code, approval
     assert.equal(newPub.rows[0].tutor_avatar_url, "https://cdn.example.com/tutor-card-3x4.jpg");
     assert.equal(newPub.rows[0].avatar_url, "https://cdn.example.com/tutor-card-3x4.jpg");
 
-    // 5. Verified tutor updates tutor_avatar_url immediately via save_tutor_profile_changes
-    // without touching public.profiles.avatar_url
+    // 5. Verified tutor cannot publish tutor_avatar_url directly via p_immediate;
+    // updates must go through tutor_profile_revisions.proposed_tutor_avatar_url and Admin approval
     const updatedCardUrl = "https://cdn.example.com/tutor-card-updated-3x4.jpg";
-    const saveRes = await asRole(db, "authenticated", ACTORS.tutorNew, () =>
+    await assert.rejects(
+      asRole(db, "authenticated", ACTORS.tutorNew, () =>
+        db.query("update public.tutor_profiles set tutor_avatar_url = $1 where account_id = $2", [
+          updatedCardUrl,
+          ACTORS.tutorNew,
+        ]),
+      ),
+      /permission denied/i,
+    );
+
+    const saveRevRes = await asRole(db, "authenticated", ACTORS.tutorNew, () =>
       db.query(
-        `select public.save_tutor_profile_changes($1::uuid, $2::jsonb, null, '[]'::jsonb) as res`,
+        `select public.save_tutor_profile_changes($1::uuid, null, $2::jsonb, '[]'::jsonb) as res`,
         [
           "20000000-0000-4000-8000-000000000002",
-          JSON.stringify({ tutor_avatar_url: updatedCardUrl }),
+          JSON.stringify({ revision_kind: "profile_update", proposed_tutor_avatar_url: updatedCardUrl }),
         ],
       ),
     );
-    assert.equal(saveRes.rows[0].res.immediate_applied, true);
+    const revId = saveRevRes.rows[0].res.revision_id;
+    const revVer = saveRevRes.rows[0].res.review_version;
+    assert.ok(revId, "Expected pending revision_id for proposed_tutor_avatar_url");
 
-    const afterImmediate = await asRole(db, "anon", null, () =>
+    // Public portrait MUST stay on previously approved photo until Admin approves revision
+    const beforeApprove = await asRole(db, "anon", null, () =>
       db.query(
         `select tutor_code, tutor_avatar_url, avatar_url from public.public_tutors where account_id = $1`,
         [ACTORS.tutorNew],
       ),
     );
-    assert.equal(afterImmediate.rows[0].tutor_avatar_url, updatedCardUrl);
-    assert.equal(afterImmediate.rows[0].avatar_url, updatedCardUrl);
+    assert.equal(beforeApprove.rows[0].tutor_avatar_url, "https://cdn.example.com/tutor-card-3x4.jpg");
+    assert.equal(beforeApprove.rows[0].avatar_url, "https://cdn.example.com/tutor-card-3x4.jpg");
+
+    // Admin approves revision -> public tutor_avatar_url updates cleanly without touching profiles.avatar_url
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query(
+        `select public.approve_tutor_profile_revision($1::uuid, $2::integer, '20000000-0000-4000-8000-000000000098'::uuid)`,
+        [revId, revVer],
+      ),
+    );
+
+    const afterApprove = await asRole(db, "anon", null, () =>
+      db.query(
+        `select tutor_code, tutor_avatar_url, avatar_url from public.public_tutors where account_id = $1`,
+        [ACTORS.tutorNew],
+      ),
+    );
+    assert.equal(afterApprove.rows[0].tutor_avatar_url, updatedCardUrl);
+    assert.equal(afterApprove.rows[0].avatar_url, updatedCardUrl);
 
     const accountProfile = await db.query(
       "select avatar_url from public.profiles where id = $1",

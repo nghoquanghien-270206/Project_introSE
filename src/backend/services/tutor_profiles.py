@@ -1036,6 +1036,7 @@ async def get_admin_revision_detail(
         or rev.proposed_experience_workplace != prof.approved_experience_workplace
         or rev.proposed_experience_period != prof.approved_experience_period
         or rev.proposed_experience_summary != prof.approved_experience_summary
+        or (rev.proposed_tutor_avatar_url or None) != (prof.tutor_avatar_url or None)
     ):
         changed.append("experience")
 
@@ -1825,8 +1826,6 @@ async def save_my_tutor_profile(
             "teaching_areas": effective_areas,
             "draft_teaching_areas": draft_areas,
         }
-        if imm.tutor_avatar_url is not None:
-            immediate_dict["tutor_avatar_url"] = imm.tutor_avatar_url
 
     reviewed_dict: dict[str, Any] | None = None
     if payload.reviewed_changes is not None:

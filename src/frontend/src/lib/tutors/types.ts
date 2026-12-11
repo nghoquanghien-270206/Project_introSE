@@ -294,6 +294,7 @@ export interface RevisionRecord {
   proposed_experience_workplace?: string | null;
   proposed_experience_period?: string | null;
   proposed_experience_summary?: string | null;
+  proposed_tutor_avatar_url?: string | null;
   status: ReviewStatus;
   reviewer_id?: string | null;
   reviewed_at?: string | null;

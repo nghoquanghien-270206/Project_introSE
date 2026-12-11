@@ -1927,19 +1927,25 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(me_res.json()["avatar_url"], "https://cdn.example.test/avatars/card-3x4.jpg")
         self.assertEqual(me_res.json()["profile"]["tutor_code"], "100016")
 
+        # 3. Verified tutor portrait update goes through reviewed_changes (Admin moderation)
         patch_res = await self.local.post(
             "/api/tutors/me/profile/save",
             headers={"Authorization": "Bearer owner"},
             json={
                 "operation_id": str(uuid4()),
-                "immediate_changes": {
-                    "tutor_avatar_url": "https://cdn.example.test/avatars/new-card-3x4.jpg",
+                "reviewed_changes": {
+                    "revision_kind": "profile_update",
+                    "proposed_tutor_avatar_url": "https://cdn.example.test/avatars/new-card-3x4.jpg",
                 },
             },
         )
         self.assertEqual(patch_res.status_code, 200, patch_res.text)
         save_call = next(body for fn, body in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
-        self.assertEqual(save_call["p_immediate"]["tutor_avatar_url"], "https://cdn.example.test/avatars/new-card-3x4.jpg")
+        self.assertIsNone(save_call["p_immediate"])
+        self.assertEqual(
+            save_call["p_revision"]["proposed_tutor_avatar_url"],
+            "https://cdn.example.test/avatars/new-card-3x4.jpg",
+        )
 
         # 4. GET /api/tutors?q=100016 includes tutor_code in PostgREST OR filter
         pub_res = await self.local.get("/api/tutors", params={"q": "100016"})
