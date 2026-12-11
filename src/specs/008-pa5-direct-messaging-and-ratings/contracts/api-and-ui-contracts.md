@@ -1,0 +1,183 @@
+# API & UI Contracts: PA5 Wave 008 (`UC-20` Direct Messaging & `UC-23` Verified Ratings)
+
+---
+
+## 1. Backend REST API Contracts
+
+### A. Direct Messaging (`/api/messages` — `src/backend/routers/messages.py`)
+
+All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrators (`context.user.is_admin`) MUST receive `403 Forbidden`** (`"Quản trị viên không có quyền truy cập nội dung tin nhắn riêng tư giữa Người học và Gia sư."`) on every `/api/messages/*` endpoint (`NFR-11`, `20-A5`).
+
+#### `GET /api/messages/threads`
+- **Role Scope**:
+  - `active_role == "tutor"` (requires `is_tutor`): lists engagements where `tutor_id = context.user.id`.
+  - `active_role == "learner"`: lists engagements where `learner_id = context.user.id`.
+- **Response `200 OK`**:
+```json
+{
+  "role": "learner",
+  "items": [
+    {
+      "engagement_id": "uuid",
+      "conversation_id": "uuid-or-null",
+      "class_code": "REQ-4F667D",
+      "class_title": "Toán lớp 9 · Ôn thi tuyển sinh",
+      "subject": "Toán",
+      "engagement_status": "assigned",
+      "chat_state": "active",
+      "status_label": "Đã giao lớp · Đang mở chat",
+      "counterpart_name": "Trần Hoàng Nam",
+      "counterpart_role_label": "Gia sư đã xác minh",
+      "last_message_preview": "Tối thứ 4 lúc 19:00 mình bắt đầu đúng hẹn nhé.",
+      "last_message_at": "2026-12-10T12:36:00Z",
+      "updated_at": "2026-12-10T12:36:00Z"
+    }
+  ]
+}
+```
+- `chat_state` enum: `"active"` (`assigned`) | `"locked_before_fee"` (`selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`) | `"locked_disputed"` (`disputed`) | `"cancelled_deleted"` (`cancelled`).
+- When `chat_state` is `"cancelled_deleted"` or `"locked_before_fee"`, `conversation_id` is `null` and `last_message_preview` is `null`.
+
+#### `GET /api/messages/threads/{engagement_id}`
+- **Authorization**: Must belong to `context.user.id` as matched `learner_id` or `tutor_id` (and match active role or valid participant; Admin/non-participant → `403`).
+- **Response `200 OK`**:
+```json
+{
+  "thread": { "...same shape as thread item..." },
+  "messages": [
+    {
+      "id": "uuid",
+      "conversation_id": "uuid",
+      "sender_id": "uuid",
+      "is_mine": true,
+      "sender_name": "Bạn",
+      "body": "Chào thầy Nam ạ.",
+      "client_message_id": "uuid",
+      "created_at": "2026-12-10T12:34:00Z"
+    }
+  ]
+}
+```
+- When `chat_state` is `"cancelled_deleted"` or `"locked_before_fee"`, `messages` is strictly `[]`.
+
+#### `POST /api/messages/threads/{engagement_id}`
+- **Request Body** (Pydantic `extra="forbid"`, JSON only — rejects file/media fields):
+```json
+{
+  "body": "Tối thứ 4 lúc 19:00 mình bắt đầu nhé.",
+  "client_message_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+- **Validation & Error Mapping**:
+  - Blank / `< 1` or `> 2,000` trimmed chars → `422`: `"Vui lòng nhập nội dung văn bản từ 1 đến 2.000 ký tự. Hệ thống chỉ hỗ trợ nhắn tin văn bản."`
+  - Non-participant / Admin → `403`
+  - Pre-fee locked → `409`: `"Kênh nhắn tin trực tiếp chỉ mở sau khi hoàn tất đóng phí và giao nhận lớp thành công."`
+  - Disputed → `409`: `"Lớp học đang trong quá trình xử lý tranh chấp nên tạm khóa gửi tin nhắn mới."`
+  - Cancelled → `409`: `"Cuộc trò chuyện đã bị hủy và toàn bộ lịch sử tin nhắn đã được xóa."`
+- **Response `201 Created`** (or `200 OK` on `idempotent_replay: true`):
+```json
+{
+  "message": {
+    "id": "uuid",
+    "conversation_id": "uuid",
+    "sender_id": "uuid",
+    "is_mine": true,
+    "sender_name": "Bạn",
+    "body": "Tối thứ 4 lúc 19:00 mình bắt đầu nhé.",
+    "client_message_id": "550e8400-e29b-41d4-a716-446655440000",
+    "created_at": "2026-12-10T12:36:00Z"
+  },
+  "idempotent_replay": false
+}
+```
+- **Side Effect**: When `not idempotent_replay`, calls `enqueue_notification(..., template_key="direct_message_received", in_app_only=True)` targeting the counterpart's role (`target_area = "tutor"` if Learner sent, `"learner"` if Tutor sent) with `action_href = f"/messages?thread={engagement_id}"` and **generic non-sensitive body** (zero message text in notification or email).
+
+---
+
+### B. Verified Ratings & Reviews (`/api/reviews` — `src/backend/routers/reviews.py`)
+
+#### `GET /api/reviews/engagements/{engagement_id}`
+- **Authorization**: Strictly owning Learner (`engagement.learner_id == context.user.id`). Non-owner / Tutor / Admin → `403`.
+- **Response `200 OK`**:
+```json
+{
+  "engagement_id": "uuid",
+  "class_code": "REQ-4F667D",
+  "class_title": "Toán lớp 9 · Ôn thi tuyển sinh",
+  "subject": "Toán",
+  "grade": "grade_9",
+  "engagement_status": "assigned",
+  "tutor_name": "Trần Hoàng Nam",
+  "tutor_profile_id": "uuid",
+  "assigned_at": "2026-12-01T09:00:00Z",
+  "review_deadline_at": "2026-12-31T09:00:00Z",
+  "masked_preview_name": "Nguyễn M*** A***",
+  "review_state": "eligible",
+  "review": null
+}
+```
+- `review_state` enum: `"not_assigned"` | `"eligible"` | `"submitted_editable"` | `"locked_7d"` | `"revoked"` | `"expired_30d"` | `"locked_disputed"`.
+
+#### `POST /api/reviews/engagements/{engagement_id}`
+- **Request Body** (`extra="forbid"`): `{ "stars": 5, "comment": "Thầy giảng dễ hiểu." }` (`stars` integer `1..5`, `comment` optional trimmed `<= 1,000` chars).
+- **Error Mapping**:
+  - Missing/invalid stars → `422`: `"Vui lòng chọn số sao đánh giá từ 1 đến 5."`
+  - Comment `> 1,000` chars → `422`: `"Nhận xét không được vượt quá 1.000 ký tự."`
+  - Non-owner / Tutor self-review → `403`: `"Chỉ người học sở hữu lớp mới có quyền gửi đánh giá gia sư."`
+  - Cancelled → `409`: `"Lớp học đã bị hủy nên quyền gửi và chỉnh sửa đánh giá đã bị thu hồi."`
+  - Not assigned / Disputed → `409`
+  - Expired `> 30 days` → `409`: `"Đã quá thời hạn 30 ngày kể từ ngày nhận lớp thành công."`
+  - Duplicate → `409`: `"Bạn đã gửi đánh giá cho lớp học này."`
+- **Side Effect**: Calls `enqueue_notification(..., template_key="tutor_review_submitted", in_app_only=True)` targeting `target_area = "tutor"`, `action_href = f"/tutors/{tutor_profile_id}"`.
+
+#### `PATCH /api/reviews/{review_id}`
+- **Request Body** (`extra="forbid"`): `{ "stars": 4, "comment": "Cập nhật nhận xét." }`.
+- **Error Mapping**:
+  - `> 7 days` (`REVIEW_EDIT_WINDOW_EXPIRED`) → `409`: `"Đã hết thời hạn 7 ngày chỉnh sửa đánh giá."`
+  - Cancelled / Revoked (`REVIEW_REVOKED_CANCELLED`) → `409`: `"Lớp học đã bị hủy nên quyền chỉnh sửa đánh giá đã bị thu hồi."`
+- **Side Effect**: Calls `enqueue_notification(..., template_key="tutor_review_updated", in_app_only=True)` targeting `target_area = "tutor"`, `action_href = f"/tutors/{tutor_profile_id}"`.
+
+---
+
+### C. Public Tutor Extensions (`GET /api/tutors` & `GET /api/tutors/{profile_id}`)
+
+- `PublicTutorSummary` appends:
+  - `rating_avg: float | None = None`
+  - `rating_count: int = 0`
+  - `is_featured_tutor: bool = False`
+- `PublicTutorDetailResponse` (returned by `GET /api/tutors/{profile_id}`) appends:
+  - `reviews: list[PublicTutorReviewItem]` where each item contains strictly `{ id, reviewer_masked_name, stars, comment, created_at, updated_at, is_edited }` (ZERO `learner_id`, ZERO `engagement_id`, ZERO raw full name).
+- `list_public_tutors` orders results by `is_featured_tutor.desc,rating_avg.desc.nullslast,rating_count.desc,verified_at.desc,profile_id.asc`.
+
+---
+
+## 2. In-App Notification Bell Templates (`in_app_only = True`)
+
+| `template_key` | `target_area` | `action_href` | Vietnamese Title & Safe Body |
+| :--- | :--- | :--- | :--- |
+| `direct_message_unlocked` | `"learner"` / `"tutor"` | `/messages?thread={engagement_id}` | `"Kênh nhắn tin lớp học đã mở"` — `"Lớp học đã hoàn tất giao nhận. Bạn có thể trao đổi trực tiếp qua tin nhắn văn bản tại mục Tin nhắn."` |
+| `direct_message_received` | `"learner"` / `"tutor"` | `/messages?thread={engagement_id}` | `"Bạn có tin nhắn mới"` — `"Đối tác lớp học vừa gửi tin nhắn mới. Nhấn để xem và phản hồi trong mục Tin nhắn."` *(zero message body text)* |
+| `tutor_review_submitted` | `"tutor"` | `/tutors/{tutor_profile_id}` | `"Bạn nhận được đánh giá mới"` — `"Người học vừa gửi đánh giá xác thực cho lớp học đã giao. Nhấn để xem điểm uy tín trên hồ sơ công khai."` |
+| `tutor_review_updated` | `"tutor"` | `/tutors/{tutor_profile_id}` | `"Đánh giá lớp học vừa được cập nhật"` — `"Người học vừa chỉnh sửa đánh giá trong hạn 7 ngày. Điểm uy tín trên hồ sơ công khai đã được cập nhật."` |
+
+---
+
+## 3. Frontend UI Contracts (Aligned with Prototypes & Wave 007 Compact Shell)
+
+- **Header Navigation (`src/frontend/src/components/navigation/navigation.ts`)**:
+  - `guest`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`)
+  - `learner`: `Trang chủ` (`/`), `Tìm gia sư` (`/tutors`), `Bảng tin lớp` (`/classes`), `Yêu cầu học của tôi` (`/requests`), `Lịch học` (`/bookings`), **`Tin nhắn` (`/messages`)**
+  - `tutor`: `Trang chủ` (`/`), `Ứng tuyển của tôi` (`/applications`), `Lịch dạy` (`/tutors/schedule`), **`Tin nhắn` (`/messages`)**, `Giao dịch` (`/transactions`)
+  - `admin`: `Xác minh gia sư`, `Chọn gia sư cho lớp`, `Giao dịch`, `Tranh chấp và hoàn phí` (NO `/messages`)
+- **`/messages` (`DirectMessagingWorkspace.tsx`)**:
+  - Centered inside `<MainShell>` (`max-w-[1200px]`), `grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4`.
+  - Thread list (`data-testid="messages-thread-list"`), active chat log (`data-testid="messages-chat-log"`, `role="log"`, `aria-live="polite"`), text-only composer (`data-testid="messages-composer"`, `maxLength={2000}`, live `X / 2.000` counter, ZERO `<input type="file">`).
+  - Locked / disputed / cancelled / empty / Admin-blocked panels with clear icons, badges, and contextual action buttons.
+- **`/bookings/[engagementId]/review` (`TutorReviewWorkspace.tsx`)**:
+  - Centered inside `<MainShell>` (`max-w-[1200px]`), `grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5`.
+  - Left column: interactive 1–5 star button group (`aria-pressed`, `min-h-[44px]` touch targets), comment textarea (`maxLength={1000}`), live partial-name-masking helper text, inline error summary, submit/edit/cancel buttons, or read-only locked/revoked/expired status panels.
+  - Right column: **Thông tin lớp học** summary card (`Môn & Khối lớp`, `Gia sư`, `Ngày nhận lớp`, `Hạn mở đánh giá (30 ngày)`, `Thời hạn chỉnh sửa (7 ngày)`).
+- **`/tutors/[id]` (`PublicTutorDetail.tsx`)**:
+  - Verified rating summary box (`bg-warm border-gold-line`, big score `X.X ★`, gold **`★ Gia sư nổi bật`** pill when `is_featured_tutor === true`, review count) + chronological list of masked review cards (`reviewer_masked_name`, star display, formatted date + `· Đã chỉnh sửa` badge when `is_edited`, comment text). When `rating_count === 0`, retains `"Chưa có đánh giá xác thực"`.
+- **`/tutors` & Homepage (`PublicTutorDirectory.tsx`)**:
+  - Card footer replaces `"Chưa có đánh giá xác thực"` with `★ X.X (N đánh giá)` + compact **`Nổi bật`** badge when `rating_count >= 1`; retains `"Chưa có đánh giá xác thực"` when `rating_count === 0`.

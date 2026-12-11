@@ -1,0 +1,157 @@
+# Implementation Plan: PA5 Wave 008 — Direct In-App Messaging (`UC-20`) & Verified Rating, Review & Featured Tutor (`UC-23`)
+
+**Branch**: `feat/pa5-008-direct-messaging-and-ratings` | **Date**: 2026-12-10 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `src/specs/008-pa5-direct-messaging-and-ratings/spec.md`, `research.md`, `data-model.md`, and `contracts/api-and-ui-contracts.md`.
+
+---
+
+## Summary
+
+Deliver PA5 milestone **`T5-08`** (`UC-20 / CHAT-01` Direct In-App Messaging and `UC-23 / RATE-01` Verified Rating, Review & Featured Tutor) across all 4 tiers without introducing new runtime dependencies or mutating Migrations `#1`–`#22`:
+1. **Database (Migration `#23`)**: Add `class_conversations`, `class_messages`, `tutor_reviews`, and `tutor_profiles` rating rollup columns; enforce participant-only chat RLS excluding Admins (`NFR-11`); attach atomic lifecycle trigger (`assigned` → open chat, `cancelled` → hard-delete chat + revoke review + recalculate reputation); expose `public_tutor_reviews` (with Unicode Vietnamese name masking) and refresh `public_tutors` (preserving all 23 existing columns from `#22`); implement locking `SECURITY DEFINER` RPCs (`send_class_message`, `submit_tutor_review`, `update_tutor_review`).
+2. **Backend (FastAPI)**: Add `/api/messages` and `/api/reviews` routers/services/schemas, extend `enqueue_notification` with `in_app_only=True` for Notification Bell privacy (`PA5-CHAT-01`, `PA5-RATE-01`), hook `direct_message_unlocked` into `payments.py`, enrich `/api/bookings/overview`, and expose rating metrics + masked reviews on `/api/tutors` & `/api/tutors/{id}` with Featured-first ordering.
+3. **Frontend (Next.js App Router)**: Activate `Tin nhắn` (`/messages`) strictly for Learner & Tutor in `navigation.ts`, implement `/messages` (2-column responsive workspace with Supabase Realtime + polling fallback and all 5 states from `prototype-direct-messaging.html`), implement `/bookings/[engagementId]/review` (all 7 states from `prototype-rating-and-review.html`), add contextual shortcuts on `/bookings` & `/transactions/[engagementId]`, and wire live ratings/badges/masked reviews into `PublicTutorDetail.tsx` and `PublicTutorDirectory.tsx`.
+4. **Docs & Quality Gates**: Synchronize all PA5 docs (`x1`, `x2`, C4, `project_plan.md`, `direct_messaging_specifications.md`, `rating_and_review_specifications.md`, `shared-ui-ux-guidelines.md`, `tuition_request_search_specifications.md`, `*-pa5.md`), verify every automated test gate (PGlite `#1`–`#23`, Backend unittest, Frontend `tsc`/`eslint`/Vitest/Playwright multi-viewport + dev-overlay/`next build`), pass the Live Visual Review Gate, update Graphify, and run formal `/speckit-converge` to `0` findings.
+
+---
+
+## Technical Context
+
+- **Language/Version**: TypeScript 5 / React 19 / Next.js 15.5 (Frontend), Python 3.11+ / FastAPI / Pydantic v2 (Backend), PostgreSQL 15+ / PL/pgSQL (Supabase + PGlite test harness).
+- **Primary Dependencies**: Existing monorepo stack only (`next`, `react`, `lucide-react`, `@supabase/supabase-js`, `fastapi`, `httpx`, `pydantic`, `vitest`, `playwright`, `@electric-sql/pglite`). **Zero new packages required.**
+- **Storage**: PostgreSQL relational tables + RLS (`class_conversations`, `class_messages`, `tutor_reviews`, `tutor_profiles`, `user_notifications`); strictly text-only messaging (no Storage buckets touched).
+- **Testing**: PGlite replay & RLS audit (`src/supabase/tests/*.test.mjs`), Python `unittest` (`src/backend/tests/`), Frontend `tsc`, `eslint`, `test:unit`, Vitest (`test:components`), `scripts/*.test.mjs`, `test:prototype`, Playwright multi-role/multi-viewport & dev-overlay gates, `next build`.
+- **Target Platform**: Responsive web (`390 px` mobile, `768 px` tablet, `1,024 px` / `1,280 px` laptop, `1,440 px` desktop, plus `200%` text zoom).
+- **Constraints**: Forward-only Migration `#23` (Migrations `#1`–`#22` immutable); strict `NFR-11` Admin exclusion from private chats; zero private message text in emails; `>= 14 px` text floor; `>= 44 px` mobile touch targets; zero Spec Kit/PR/SHA leaks in official `docs/`.
+
+---
+
+## Constitution Check
+
+*GATE: Verified against TutorBridge Constitution v1.1.0 before implementation.*
+
+| Principle | Status | Verification |
+| :--- | :---: | :--- |
+| **I. Decoupled Multi-Tier Architecture** | PASS | Frontend calls FastAPI `/api/messages`, `/api/reviews`, `/api/tutors` (plus read-only Realtime subscription via user JWT); DB enforces RLS, FKs, triggers, and `SECURITY DEFINER` RPCs; zero service keys in frontend. |
+| **II. RBAC & Dual-Role Context Isolation** | PASS | Learner vs Tutor mode isolated on `/messages` & `/bookings`; Guest & Admin blocked from `/messages` (`403` + hidden nav); Tutor self-rating and non-owner review mutations blocked at DB & API layers. |
+| **III. Credential, PII & Secrets Protection** | PASS | Private chat logs invisible to Admins/outsiders (`NFR-11`) and hard-deleted on cancellation; zero message content in external emails; Learner names masked via `security_barrier` view (`public_tutor_reviews`) hiding `learner_id` & `engagement_id`. |
+| **IV. Financial Consistency & Insurance** | PASS | Chat unlocks strictly after verified full fee settlement (`status = 'assigned'`); zero changes to fee, deposit, commission, or 30-day insurance accounting formulas. |
+| **V. Deterministic Assignment & State Sync** | PASS | `send_class_message`, `submit_tutor_review`, and `update_tutor_review` lock parent `class_engagements` `FOR UPDATE`; `AFTER UPDATE` trigger deterministically unlocks chat on `assigned` and hard-deletes chat + revokes review on `cancelled`. |
+| **VI. Bounded AI Assistance** | PASS | No AI mutations or LLM calls introduced; existing AI search assistant automatically benefits from live `rating_avg`/`is_featured_tutor` on `public_tutors` without schema breakage. |
+| **VII. Test-Driven Verification & DoD** | PASS | Dedicated feature branch `feat/pa5-008-direct-messaging-and-ratings`, full PGlite/Backend/Frontend/Playwright suites, Live Visual Review Gate, synced English Markdown docs with `Author | Reviewer | Editor`, and formal `/speckit-converge`. |
+
+---
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+src/specs/008-pa5-direct-messaging-and-ratings/
+├── spec.md                         # Feature specification (FR-001..FR-024, SC-001..SC-007)
+├── research.md                     # Codebase audit & locked architectural decisions
+├── data-model.md                   # Migration #23 schema, RLS, views, trigger, RPCs
+├── contracts/
+│   └── api-and-ui-contracts.md     # REST schemas, error maps, Notification Bell & UI contracts
+├── quickstart.md                   # End-to-end verification commands & manual QA checklist
+├── plan.md                         # This file
+└── tasks.md                        # Phased dependency-ordered implementation checklist (T001..T044)
+```
+
+### Source Code & Official Docs Footprint
+
+```text
+src/supabase/
+├── migrations/
+│   ├── 20261212120000_add_direct_messaging_and_ratings.sql   [NEW: Migration #23]
+│   └── README.md                                             [MODIFY: document #23]
+└── tests/
+    ├── pa5_migration_23.test.mjs                             [NEW: full UC-20 & UC-23 DB/RLS/RPC suite]
+    └── rls_x2_audit.test.mjs                                 [MODIFY: extend X2 matrix to 30 tables & 4 security-barrier views + Admin chat deny]
+
+src/backend/
+├── main.py                                                   [MODIFY: register messages & reviews routers]
+├── schemas/
+│   ├── messages.py                                           [NEW: strict text-only messaging DTOs]
+│   ├── reviews.py                                            [NEW: review lifecycle & public review DTOs]
+│   └── tutor_profiles.py                                     [MODIFY: add rating_avg, rating_count, is_featured_tutor, reviews]
+├── services/
+│   ├── messages.py                                           [NEW: thread listing, history, RPC send, in-app bell]
+│   ├── reviews.py                                            [NEW: state resolution, submit/edit RPC, name mask, in-app bell]
+│   ├── notifications.py                                      [MODIFY: in_app_only flag + 4 UC-20/UC-23 templates]
+│   └── tutor_profiles.py                                     [MODIFY: Featured-first ordering + public_tutor_reviews join]
+├── routers/
+│   ├── messages.py                                           [NEW: /api/messages/*]
+│   ├── reviews.py                                            [NEW: /api/reviews/*]
+│   ├── payments.py                                           [MODIFY: emit direct_message_unlocked bell on assigned]
+│   └── bookings.py                                           [MODIFY: enrich overview with assigned_at, review_status, tutor_profile_id]
+└── tests/
+    ├── test_direct_messaging.py                              [NEW: UC-20 API, privacy, validation, idempotency tests]
+    ├── test_tutor_reviews.py                                 [NEW: UC-23 API, 30d/7d windows, revocation, masking tests]
+    └── test_notifications.py                                 [MODIFY: verify in_app_only skips email_notifications]
+
+src/frontend/
+├── src/
+│   ├── lib/
+│   │   ├── messages/
+│   │   │   ├── types.ts                                      [NEW]
+│   │   │   └── api.ts                                        [NEW]
+│   │   ├── reviews/
+│   │   │   ├── types.ts                                      [NEW]
+│   │   │   └── api.ts                                        [NEW]
+│   │   └── tutors/
+│   │       └── types.ts                                      [MODIFY: rating_avg, rating_count, is_featured_tutor, reviews]
+│   ├── components/
+│   │   ├── navigation/
+│   │   │   ├── navigation.ts                                 [MODIFY: unhide /messages for Learner & Tutor]
+│   │   │   └── __tests__/Header.test.tsx                     [MODIFY: assert /messages visible for Learner/Tutor, hidden for Guest/Admin]
+│   │   ├── messages/
+│   │   │   ├── DirectMessagingWorkspace.tsx                  [NEW: UC-20 2-col workspace + Realtime/polling + 5 states]
+│   │   │   └── __tests__/DirectMessaging.test.tsx            [NEW: Vitest suite for UC-20]
+│   │   ├── reviews/
+│   │   │   ├── TutorReviewWorkspace.tsx                      [NEW: UC-23 star form + 7 states + info sidebar]
+│   │   │   └── __tests__/TutorReview.test.tsx                [NEW: Vitest suite for UC-23]
+│   │   └── tutors/
+│   │       ├── PublicTutorDetail.tsx                         [MODIFY: render rating summary, Featured badge & masked reviews]
+│   │       ├── PublicTutorDirectory.tsx                      [MODIFY: render compact star rating & Featured badge on cards]
+│   │       └── __tests__/PublicTutorSearch.test.tsx          [MODIFY: test ratings, Featured badge, masked reviews]
+│   └── app/
+│       ├── messages/page.tsx                                 [NEW: /messages route]
+│       ├── bookings/page.tsx                                 [MODIFY: add Nhắn tin & Đánh giá gia sư shortcuts]
+│       ├── bookings/[engagementId]/review/page.tsx           [NEW: /bookings/[engagementId]/review route]
+│       └── transactions/[engagementId]/page.tsx              [MODIFY: add Nhắn tin shortcut for Tutor]
+└── scripts/
+    ├── verify-home-role-layout.mjs                           [MODIFY: align Header nav assertions (Learner 6 / Tutor 5)]
+    ├── verify-pa5-dev-overlay.mjs                            [MODIFY: add /messages & /bookings/[id]/review routes]
+    └── verify-messaging-and-reviews.mjs                      [NEW: Playwright E2E + multi-viewport + visual QA capture for UC-20 & UC-23]
+
+docs/
+├── management/
+│   ├── project_plan.md                                       [MODIFY: update T5-08 status]
+│   └── changes-project-plan-pa5.md                           [MODIFY]
+└── analysis-and-design/
+    ├── direct_messaging_specifications.md                    [MODIFY: remove "not included yet" placeholder; sync final contract]
+    ├── changes-direct-messaging-specifications-pa5.md        [MODIFY]
+    ├── rating_and_review_specifications.md                   [MODIFY: remove "not included yet" placeholder; sync final contract]
+    ├── changes-rating-and-review-specifications-pa5.md       [MODIFY]
+    ├── shared-ui-ux-guidelines.md                            [MODIFY: document activated /messages nav for Learner & Tutor]
+    ├── change-shared-ui-ux-pa5.md                            [MODIFY]
+    ├── tuition_request_search_specifications.md              [MODIFY: note live UC-23 integration & Featured-first homepage order]
+    ├── changes-tuition-request-search-specifications-pa5.md  [MODIFY]
+    └── architecture/
+        ├── x1_shared_database_schema.md                      [MODIFY: 23 migrations, 30 public tables, 4 security-barrier views]
+        ├── x2_rls_access_control_audit.md                    [MODIFY: UC-20 participant-only/Admin-deny & UC-23 RLS matrix]
+        ├── architecture_system_context.md                    [MODIFY: 23 migrations]
+        ├── architecture_container_and_component.md           [MODIFY: messages & reviews routers/services/pages]
+        ├── architecture_deployment.md                        [MODIFY: 23 migrations & test suite counts]
+        └── changes-architecture-x1-x2-pa5.md                 [MODIFY]
+```
+
+**Structure Decision**: Reuse the established TutorBridge monorepo layout (`src/supabase/`, `src/backend/`, `src/frontend/`, `docs/`), keeping all new modules cleanly separated by domain (`messages`, `reviews`) with zero circular dependencies.
+
+---
+
+## Complexity Tracking
+
+No Constitution violations or architectural exceptions are required.
