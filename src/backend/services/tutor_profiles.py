@@ -1631,7 +1631,7 @@ async def list_public_tutors(
     offset: int = 0,
 ) -> PublicTutorListResponse:
     params: dict[str, str] = {
-        "order": "verified_at.desc.nullslast",
+        "order": "is_featured_tutor.desc,rating_avg.desc.nullslast,rating_count.desc,verified_at.desc.nullslast",
         "limit": str(limit),
         "offset": str(offset),
     }
@@ -1713,7 +1713,23 @@ async def get_public_tutor_detail(
     rows = res.json()
     if not rows:
         raise api_error(404, "TUTOR_NOT_FOUND", "Không tìm thấy hồ sơ gia sư công khai.")
-    return PublicTutorSummary.model_validate(rows[0])
+    tutor_row = dict(rows[0])
+    reviews_list: list[dict[str, Any]] = []
+    try:
+        rev_res = await client.get(
+            "/rest/v1/public_tutor_reviews",
+            params={
+                "tutor_profile_id": f"eq.{profile_id}",
+                "select": "id,reviewer_masked_name,stars,comment,created_at,updated_at,is_edited",
+                "order": "created_at.desc",
+            },
+        )
+        if rev_res.is_success and isinstance(rev_res.json(), list):
+            reviews_list = rev_res.json()
+    except httpx.RequestError:
+        reviews_list = []
+    tutor_row["reviews"] = reviews_list
+    return PublicTutorSummary.model_validate(tutor_row)
 
 
 async def get_my_tutor_profile(

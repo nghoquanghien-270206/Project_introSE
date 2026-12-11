@@ -17,9 +17,11 @@ from routers.auth import router as auth_router
 from routers.bookings import router as bookings_router
 from routers.classes import router as classes_router
 from routers.internal_jobs import router as internal_jobs_router
+from routers.messages import router as messages_router
 from routers.notifications import router as notifications_router
 from routers.payments import reconcile_transfer_event, router as payments_router
 from routers.payout_accounts import router as payout_accounts_router
+from routers.reviews import router as reviews_router
 from routers.support import router as support_router
 from routers.transactions import router as transactions_router
 from routers.tuition_requests import router as tuition_requests_router
@@ -130,3 +132,5 @@ app.include_router(support_router)
 app.include_router(admin_disputes_router)
 app.include_router(internal_jobs_router)
 app.include_router(notifications_router)
+app.include_router(messages_router)
+app.include_router(reviews_router)
