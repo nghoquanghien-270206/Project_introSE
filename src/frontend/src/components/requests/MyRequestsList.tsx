@@ -146,7 +146,7 @@ function RequestsListBody() {
   };
 
   return (
-    <div className="w-full py-4 sm:py-5 space-y-4">
+    <div className="w-full py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
@@ -165,7 +165,7 @@ function RequestsListBody() {
       {publishedId && (
         <div
           role="status"
-          className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-start gap-2.5"
+          className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-start gap-2.5"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
@@ -184,7 +184,7 @@ function RequestsListBody() {
             type="button"
             aria-pressed={statusFilter === tab.value}
             onClick={() => setStatusFilter(tab.value)}
-            className={`min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border transition-colors ${
+            className={`tb-tab-btn min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border ${
               statusFilter === tab.value
                 ? "bg-accent text-white border-accent"
                 : "bg-surface text-muted border-line hover:bg-soft"
@@ -234,14 +234,14 @@ function RequestsListBody() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
           {filteredItems.map((item) => {
             const statusMeta = getRequestStatusDisplay(item.status);
             const isOwnerLegacyHour = item.price_unit === "hour";
             return (
               <article
                 key={item.id}
-                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
+                className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -287,7 +287,7 @@ function RequestsListBody() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm tb-tabular">
                   <div>
                     <span className="block text-sm font-bold text-muted">
                       {isOwnerLegacyHour ? "Học phí cũ (theo giờ)" : "Học phí/buổi"}

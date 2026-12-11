@@ -377,12 +377,12 @@ export function FloatingChatDock() {
           onClick={() => setOpen(true)}
           aria-controls="tutorbridge-chat-dock"
           aria-expanded={false}
-          className="fixed right-3 bottom-3 sm:right-5 sm:bottom-5 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
+          className="tb-chat-launcher fixed right-3 bottom-3 sm:right-5 sm:bottom-5 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
         >
           <MessageSquare size={18} aria-hidden="true" />
           <span>Chat</span>
           {signedIn && activeThreadCount > 0 ? (
-            <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-sm font-bold leading-none text-[var(--accent)]">
+            <span className="tb-tabular tb-pop-in inline-flex min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-sm font-bold leading-none text-[var(--accent)]">
               {activeThreadCount}
             </span>
           ) : null}
@@ -410,7 +410,7 @@ export function FloatingChatDock() {
                 </button>
               )}
               <MessageSquare size={18} aria-hidden="true" className="shrink-0" />
-              <h2 className="m-0 text-base font-bold text-white truncate">
+              <h2 className="m-0 text-base font-bold text-white truncate tb-tabular">
                 Chat{signedIn && threads.length > 0 ? ` (${threads.length})` : ""}
               </h2>
             </div>
@@ -421,7 +421,7 @@ export function FloatingChatDock() {
                   onClick={() => setOpen(false)}
                   title="Mở toàn màn hình Tin nhắn"
                   aria-label="Mở toàn màn hình Tin nhắn"
-                  className="inline-flex min-h-[44px] md:min-h-[36px] min-w-[44px] md:min-w-[36px] items-center justify-center rounded-full text-white/95 hover:bg-white/10 hover:text-white"
+                  className="inline-flex min-h-[44px] md:min-h-[36px] min-w-[44px] md:min-w-[36px] items-center justify-center rounded-full text-white/95 transition-[background-color,transform] duration-[var(--motion-fast)] hover:bg-white/10 hover:text-white active:scale-95"
                 >
                   <Maximize2 size={16} aria-hidden="true" />
                 </Link>
@@ -431,7 +431,7 @@ export function FloatingChatDock() {
                 onClick={() => setOpen(false)}
                 aria-label="Thu gọn khung chat"
                 title="Thu gọn khung chat"
-                className="inline-flex min-h-[44px] md:min-h-[36px] min-w-[44px] md:min-w-[36px] items-center justify-center rounded-full text-white/95 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="inline-flex min-h-[44px] md:min-h-[36px] min-w-[44px] md:min-w-[36px] items-center justify-center rounded-full text-white/95 transition-[background-color,transform] duration-[var(--motion-fast)] hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
               >
                 <ChevronDown size={18} aria-hidden="true" />
               </button>
@@ -479,7 +479,7 @@ export function FloatingChatDock() {
                       setSelection({ kind: "ai" });
                       setMobileView("pane");
                     }}
-                    className={`w-full min-h-[44px] text-left rounded-xl border p-2.5 transition-colors cursor-pointer ${
+                    className={`tb-tab-btn w-full min-h-[44px] text-left rounded-xl border p-2.5 cursor-pointer ${
                       selection.kind === "ai"
                         ? "border-[var(--accent)] bg-[var(--soft)]"
                         : "border-[var(--line)] bg-[var(--paper)]/60 hover:bg-[var(--soft)]/60"
@@ -545,7 +545,7 @@ export function FloatingChatDock() {
                                   setSelection({ kind: "thread", threadId: item.engagement_id });
                                   setMobileView("pane");
                                 }}
-                                className={`w-full min-h-[44px] text-left rounded-xl border p-2.5 transition-colors space-y-1 cursor-pointer ${
+                                className={`tb-tab-btn w-full min-h-[44px] text-left rounded-xl border p-2.5 space-y-1 cursor-pointer ${
                                   isSelected
                                     ? "border-[var(--accent)] bg-[var(--soft)]"
                                     : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--soft)]/50"
@@ -588,7 +588,7 @@ export function FloatingChatDock() {
                       <Link
                         href="/support/new"
                         onClick={() => setOpen(false)}
-                        className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--paper)]/70 p-2.5 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--soft)]"
+                        className="tb-tab-btn flex min-h-[44px] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--paper)]/70 p-2.5 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:bg-[var(--soft)]"
                       >
                         <span
                           aria-hidden="true"
@@ -698,7 +698,7 @@ export function FloatingChatDock() {
                           messages.map((m) => (
                             <div
                               key={m.id}
-                              className={`flex flex-col gap-0.5 max-w-[85%] ${
+                              className={`tb-msg-in flex flex-col gap-0.5 max-w-[85%] ${
                                 m.is_mine ? "ml-auto items-end" : "mr-auto items-start"
                               }`}
                             >
@@ -714,7 +714,7 @@ export function FloatingChatDock() {
                               >
                                 {m.body}
                               </div>
-                              <span className="text-sm text-[var(--muted)]">
+                              <span className="text-sm text-[var(--muted)] tb-tabular">
                                 {formatMessageClock24h(m.created_at)}
                               </span>
                             </div>
@@ -754,7 +754,7 @@ export function FloatingChatDock() {
                               type="submit"
                               disabled={sending}
                               aria-label="Gửi tin nhắn"
-                              className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
+                              className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-[background-color,transform] duration-[var(--motion-fast)] hover:bg-[var(--accent-hover)] active:scale-95 disabled:opacity-50 cursor-pointer"
                             >
                               <Send size={17} aria-hidden="true" />
                             </button>

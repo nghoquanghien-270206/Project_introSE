@@ -287,7 +287,7 @@ export function DirectMessagingWorkspace() {
   }
 
   return (
-    <div className="py-4 sm:py-5 space-y-4">
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.12em] text-accent">
@@ -353,7 +353,7 @@ export function DirectMessagingWorkspace() {
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-ink">Cuộc trò chuyện</h2>
-              <span className="rounded-full border border-line bg-soft px-2.5 py-0.5 text-sm font-semibold text-ink">
+              <span className="rounded-full border border-line bg-soft px-2.5 py-0.5 text-sm font-semibold text-ink tb-tabular">
                 {threads.length} lớp
               </span>
             </div>
@@ -374,7 +374,7 @@ export function DirectMessagingWorkspace() {
                       type="button"
                       onClick={() => selectThread(item.engagement_id)}
                       aria-current={isActive ? "true" : undefined}
-                      className={`w-full min-h-[44px] text-left rounded-xl border p-3 transition-colors space-y-1.5 cursor-pointer ${
+                      className={`tb-tab-btn w-full min-h-[44px] text-left rounded-xl border p-3 space-y-1.5 cursor-pointer ${
                         isActive
                           ? "border-accent bg-soft shadow-[inset_3px_0_0_var(--accent)]"
                           : "border-line bg-surface hover:border-accent/60 hover:bg-soft/50"
@@ -494,7 +494,7 @@ export function DirectMessagingWorkspace() {
                     {currentSummary.chat_state === "locked_disputed" && (
                       <div
                         role="status"
-                        className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 flex items-center gap-2"
+                        className="tb-alert-reveal border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 flex items-center gap-2"
                       >
                         <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>
@@ -517,7 +517,7 @@ export function DirectMessagingWorkspace() {
                         messages.map((m) => (
                           <div
                             key={m.id}
-                            className={`flex flex-col gap-1 max-w-[85%] sm:max-w-[74%] ${
+                            className={`tb-msg-in flex flex-col gap-1 max-w-[85%] sm:max-w-[74%] ${
                               m.is_mine ? "ml-auto items-end" : "mr-auto items-start"
                             }`}
                           >
@@ -533,7 +533,7 @@ export function DirectMessagingWorkspace() {
                             >
                               {m.body}
                             </div>
-                            <span className="text-sm text-muted">
+                            <span className="text-sm text-muted tb-tabular">
                               {formatMessageClock24h(m.created_at)}
                             </span>
                           </div>
@@ -550,14 +550,14 @@ export function DirectMessagingWorkspace() {
                         {composerError && (
                           <div
                             role="alert"
-                            className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm font-semibold text-[var(--error)]"
+                            className="tb-alert-reveal rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm font-semibold text-[var(--error)]"
                           >
                             {composerError}
                           </div>
                         )}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
                           <span>Chỉ hỗ trợ tin nhắn văn bản (tối đa 2.000 ký tự).</span>
-                          <span>{draft.length.toLocaleString("vi-VN")} / 2.000</span>
+                          <span className="tb-tabular">{draft.length.toLocaleString("vi-VN")} / 2.000</span>
                         </div>
                         <form
                           onSubmit={handleSubmit}

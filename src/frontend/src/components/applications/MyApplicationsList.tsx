@@ -202,7 +202,7 @@ function ApplicationsListBody() {
   };
 
   return (
-    <div className="w-full py-4 sm:py-5 space-y-4">
+    <div className="w-full py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-ink">Ứng tuyển của tôi</h1>
@@ -219,7 +219,7 @@ function ApplicationsListBody() {
       {statusNotice && (
         <div
           role="status"
-          className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-center gap-2.5"
+          className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-center gap-2.5"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>{statusNotice}</span>
@@ -240,7 +240,7 @@ function ApplicationsListBody() {
               role="tab"
               aria-selected={active}
               onClick={() => setStatusFilter(tab.value)}
-              className={`min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border transition-colors ${
+              className={`tb-tab-btn tb-tabular min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border ${
                 active
                   ? "bg-accent text-white border-accent"
                   : "bg-surface text-ink border-line hover:bg-soft"
@@ -293,7 +293,7 @@ function ApplicationsListBody() {
       )}
 
       {!loading && !error && filteredItems.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
           {filteredItems.map((item) => {
             const cls = item.class_summary;
             const badge = getApplicationBadge(item);
@@ -306,7 +306,7 @@ function ApplicationsListBody() {
             return (
               <article
                 key={item.id}
-                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
+                className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

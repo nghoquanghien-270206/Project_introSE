@@ -149,7 +149,7 @@ export function TutorReviewWorkspace({ engagementId }: { engagementId: string })
   const showForm = context.review_state === "eligible" || (context.review_state === "submitted_editable" && isEditing);
 
   return (
-    <div className="py-4 sm:py-5 space-y-4">
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div>
         <Link
           href="/bookings"
@@ -196,7 +196,7 @@ export function TutorReviewWorkspace({ engagementId }: { engagementId: string })
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-3.5 text-sm text-[var(--error)]"
+                  className="tb-alert-reveal rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-3.5 text-sm text-[var(--error)]"
                 >
                   <strong>Vui lòng kiểm tra lại thông tin đánh giá:</strong> {formError}
                 </div>
@@ -223,7 +223,7 @@ export function TutorReviewWorkspace({ engagementId }: { engagementId: string })
                             setStars(n);
                             if (formError) setFormError("");
                           }}
-                          className={`inline-flex min-h-[44px] min-w-[78px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition-colors cursor-pointer ${
+                          className={`tb-star-btn inline-flex min-h-[44px] min-w-[78px] items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold cursor-pointer ${
                             pressed
                               ? "border-[#c68a14] bg-[#fff8e1] text-[#7d5300]"
                               : "border-line bg-surface text-muted hover:bg-soft"
@@ -231,7 +231,7 @@ export function TutorReviewWorkspace({ engagementId }: { engagementId: string })
                         >
                           <Star
                             className={`h-4 w-4 ${
-                              pressed ? "fill-[#e0a11b] text-[#c68a14]" : ""
+                              pressed ? "tb-star-pop fill-[#e0a11b] text-[#c68a14]" : ""
                             }`}
                             aria-hidden="true"
                           />
@@ -247,7 +247,7 @@ export function TutorReviewWorkspace({ engagementId }: { engagementId: string })
                     <label htmlFor="review-comment" className="text-sm font-bold text-ink">
                       Nhận xét về gia sư (tùy chọn, tối đa 1.000 ký tự)
                     </label>
-                    <span className="text-sm text-muted">
+                    <span className="text-sm text-muted tb-tabular">
                       {comment.length.toLocaleString("vi-VN")} / 1.000
                     </span>
                   </div>
