@@ -46,6 +46,7 @@ const MIGRATION_FILES = [
   "20261210120000_add_preferred_tutor_nomination.sql",
   "20261211120000_add_tutor_card_avatar_and_code.sql",
   "20261212120000_add_direct_messaging_and_ratings.sql",
+  "20261213120000_add_direct_tutor_registration_flow.sql",
 ];
 
 const ACTORS = {
@@ -2744,5 +2745,61 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
     assert.equal(pubTutor.rows.length, 1);
     assert.equal(pubTutor.rows[0].rating_count, 0);
     assert.equal(pubTutor.rows[0].is_featured_tutor, false);
+  });
+
+  await t.test("15. Migration #24: Private direct tutor registration RLS & targeted-only RPC access", async () => {
+    const targetedTp = await db.query("select id from public.tutor_profiles where account_id = $1", [ACTORS.tutor]);
+    assert.equal(targetedTp.rows.length, 1);
+
+    const directReq = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '99999999-9999-4999-8999-999999999901'::uuid,
+          jsonb_build_object(
+            'title', 'Đăng ký trực tiếp X2 Audit',
+            'subject', 'Toán',
+            'grade', 'grade_10',
+            'budget', 250000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online',
+            'preferred_tutor_profile_id', $1::text
+          ),
+          '[{"day_of_week":"sunday","start_time":"19:00","end_time":"20:30"}]'::jsonb,
+          ''
+        ) as id`,
+        [targetedTp.rows[0].id],
+      ),
+    );
+    const directId = directReq.rows[0].id;
+
+    // Guests and unrelated users receive 0 rows
+    const anonSee = await asRole(db, "anon", null, () =>
+      db.query("select id from public.tuition_requests where id = $1", [directId]),
+    );
+    const otherSee = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select id from public.tuition_requests where id = $1", [directId]),
+    );
+    assert.equal(anonSee.rows.length, 0);
+    assert.equal(otherSee.rows.length, 0);
+
+    // Targeted tutor & owner see the direct request
+    const tutorSee = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select id, is_direct_booking from public.tuition_requests where id = $1", [directId]),
+    );
+    assert.equal(tutorSee.rows.length, 1);
+    assert.equal(tutorSee.rows[0].is_direct_booking, true);
+
+    // Direct expire RPC is service_role-only
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "select * from public.expire_direct_tuition_requests()",
+      [],
+      /permission denied/i,
+    );
   });
 });
