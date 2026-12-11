@@ -23,7 +23,10 @@ grant insert (tutor_avatar_url) on public.tutor_applications to authenticated;
 alter table public.tutor_profiles
   add column if not exists tutor_avatar_url text;
 
-grant update (tutor_avatar_url) on public.tutor_profiles to authenticated;
+alter table public.tutor_profile_revisions
+  add column if not exists proposed_tutor_avatar_url text;
+
+grant insert (proposed_tutor_avatar_url), update (proposed_tutor_avatar_url) on public.tutor_profile_revisions to authenticated;
 
 -- 2. Auto-generated sequential 6-digit tutor_code ('100001'+) on tutor_profiles
 create sequence if not exists public.tutor_profile_code_seq
@@ -321,7 +324,7 @@ $$;
 revoke all on function public.submit_tutor_application(jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.submit_tutor_application(jsonb, jsonb) to authenticated;
 
--- 6. Extend save_tutor_profile_changes(uuid, jsonb, jsonb, jsonb) for immediate tutor_avatar_url updates
+-- 6. Extend save_tutor_profile_changes(uuid, jsonb, jsonb, jsonb) so tutor_avatar_url updates go through Admin moderation (tutor_profile_revisions.proposed_tutor_avatar_url)
 create or replace function public.save_tutor_profile_changes(
   p_operation_id uuid,
   p_immediate jsonb default null,
@@ -345,7 +348,7 @@ declare
   v_next_areas text[];
   v_next_draft_areas text[];
   v_next_is_public boolean;
-  v_next_tutor_avatar_url text;
+  v_prop_tutor_avatar_url text;
   v_prop_group text;
   v_prop_full_name text;
   v_prop_gender text;
@@ -401,7 +404,7 @@ begin
     );
   end if;
 
-  -- 1) Immediate fields update (teaching_formats, teaching_areas, draft_teaching_areas, is_public, tutor_avatar_url)
+  -- 1) Immediate fields update (teaching_formats, teaching_areas, draft_teaching_areas, is_public)
   if p_immediate is not null and jsonb_typeof(p_immediate) = 'object' and p_immediate <> '{}'::jsonb then
     v_next_is_public := case
       when p_immediate ? 'is_public' then (p_immediate->>'is_public')::boolean
@@ -428,10 +431,6 @@ begin
       )
       else v_profile.draft_teaching_areas
     end;
-    v_next_tutor_avatar_url := case
-      when p_immediate ? 'tutor_avatar_url' then nullif(trim(coalesce(p_immediate->>'tutor_avatar_url', '')), '')
-      else v_profile.tutor_avatar_url
-    end;
 
     update public.tutor_profiles
     set
@@ -439,7 +438,6 @@ begin
       teaching_formats = v_next_formats,
       teaching_areas = v_next_areas,
       draft_teaching_areas = v_next_draft_areas,
-      tutor_avatar_url = v_next_tutor_avatar_url,
       last_immediate_save_op_id = coalesce(p_operation_id, last_immediate_save_op_id)
     where id = v_profile.id;
 
@@ -527,6 +525,11 @@ begin
       when v_has_pending then v_pending.proposed_experience_summary
       else v_profile.approved_experience_summary
     end;
+    v_prop_tutor_avatar_url := case
+      when p_revision ? 'proposed_tutor_avatar_url' then nullif(trim(coalesce(p_revision->>'proposed_tutor_avatar_url', '')), '')
+      when v_has_pending then v_pending.proposed_tutor_avatar_url
+      else v_profile.tutor_avatar_url
+    end;
 
     v_rev_kind := coalesce(
       nullif(trim(coalesce(p_revision->>'revision_kind', '')), ''),
@@ -555,6 +558,7 @@ begin
         proposed_experience_workplace = v_prop_exp_workplace,
         proposed_experience_period = v_prop_exp_period,
         proposed_experience_summary = v_prop_exp_summary,
+        proposed_tutor_avatar_url = v_prop_tutor_avatar_url,
         submitted_rate_snapshot_vnd = null,
         updated_at = now()
       where id = v_pending.id
@@ -579,6 +583,7 @@ begin
         proposed_experience_workplace,
         proposed_experience_period,
         proposed_experience_summary,
+        proposed_tutor_avatar_url,
         submitted_rate_snapshot_vnd
       ) values (
         v_profile.id,
@@ -599,6 +604,7 @@ begin
         v_prop_exp_workplace,
         v_prop_exp_period,
         v_prop_exp_summary,
+        v_prop_tutor_avatar_url,
         null
       )
       returning id, review_version into v_revision_id, v_review_version;
@@ -659,3 +665,97 @@ $$;
 
 revoke all on function public.save_tutor_profile_changes(uuid, jsonb, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.save_tutor_profile_changes(uuid, jsonb, jsonb, jsonb) to authenticated;
+
+-- 7. Extend approve_tutor_profile_revision(uuid, integer, uuid) to publish approved proposed_tutor_avatar_url
+create or replace function public.approve_tutor_profile_revision(
+  p_revision_id uuid,
+  p_review_version integer,
+  p_decision_operation_id uuid default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_id uuid := auth.uid();
+  v_rev public.tutor_profile_revisions;
+  v_profile_status text;
+begin
+  if v_admin_id is null or not exists (
+    select 1 from public.profiles where id = v_admin_id and is_admin = true
+  ) then
+    raise exception 'Admin privileges required';
+  end if;
+
+  select * into v_rev
+  from public.tutor_profile_revisions
+  where id = p_revision_id
+  for update;
+
+  if not found then
+    raise exception 'Tutor profile revision not found';
+  end if;
+
+  if p_decision_operation_id is not null
+     and v_rev.decision_operation_id = p_decision_operation_id
+     and v_rev.status = 'approved' then
+    return v_rev.tutor_profile_id;
+  end if;
+
+  if v_rev.status <> 'pending' then
+    raise exception 'Only pending revisions can be approved';
+  end if;
+
+  if v_rev.review_version <> p_review_version then
+    raise exception 'Revision review_version conflict';
+  end if;
+
+  select tp.verification_status into v_profile_status
+  from public.tutor_profiles tp
+  where tp.id = v_rev.tutor_profile_id
+    and tp.account_id = v_rev.account_id
+  for update;
+
+  if not found then
+    raise exception 'Tutor profile not found (RECORD_NOT_FOUND)';
+  end if;
+
+  if v_profile_status = 'suspended' then
+    raise exception 'Cannot approve revision for a suspended tutor profile (TUTOR_SUSPENDED)';
+  end if;
+
+  update public.tutor_profile_revisions
+  set
+    status = 'approved',
+    decision_operation_id = coalesce(p_decision_operation_id, decision_operation_id),
+    reviewer_id = v_admin_id,
+    reviewed_at = now(),
+    rejection_feedback = null,
+    updated_at = now()
+  where id = v_rev.id;
+
+  update public.tutor_profiles
+  set
+    approved_applicant_group = coalesce(v_rev.proposed_applicant_group, approved_applicant_group),
+    approved_institution = coalesce(v_rev.proposed_institution, approved_institution),
+    approved_academic_details = coalesce(v_rev.proposed_academic_details, approved_academic_details),
+    approved_subjects = v_rev.proposed_subjects,
+    approved_grade_levels = v_rev.proposed_grade_levels,
+    approved_bio = v_rev.proposed_bio,
+    approved_teaching_methods = v_rev.proposed_teaching_methods,
+    approved_strengths = v_rev.proposed_strengths,
+    approved_has_experience = v_rev.proposed_has_experience,
+    approved_experience_workplace = v_rev.proposed_experience_workplace,
+    approved_experience_period = v_rev.proposed_experience_period,
+    approved_experience_summary = v_rev.proposed_experience_summary,
+    tutor_avatar_url = coalesce(nullif(btrim(v_rev.proposed_tutor_avatar_url), ''), tutor_avatar_url),
+    updated_at = now()
+  where id = v_rev.tutor_profile_id
+    and account_id = v_rev.account_id;
+
+  return v_rev.tutor_profile_id;
+end;
+$$;
+
+revoke all on function public.approve_tutor_profile_revision(uuid, integer, uuid) from public, anon, authenticated;
+grant execute on function public.approve_tutor_profile_revision(uuid, integer, uuid) to authenticated, service_role;
