@@ -467,10 +467,10 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
             pref_profile_id,
         )
         mock_pref_notify.assert_awaited_once()
-        mock_match_notify.assert_awaited_once()
+        mock_match_notify.assert_not_awaited()
         self.assertEqual(
-            mock_match_notify.await_args.kwargs.get("exclude_account_ids"),
-            {pref_account_id},
+            mock_pref_notify.await_args.kwargs.get("template_key"),
+            "direct_booking_invite",
         )
 
         # Post-suspension / missing from public_tutors still hydrates graceful fallback without 500

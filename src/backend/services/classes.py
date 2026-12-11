@@ -1,15 +1,18 @@
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from uuid import UUID
 
 import httpx
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 
 from dependencies.auth import AuthContext
 from schemas.classes import (
+    AcceptDirectClassResponse,
     ApplyClassPayload,
     ClassApplicationSummary,
     ClassViewerState,
+    DeclineDirectClassResponse,
     PublicClassDetail,
     PublicClassListResponse,
     PublicClassSummary,
@@ -22,14 +25,17 @@ from schemas.tuition_common import (
     normalize_subject_name,
 )
 from schemas.tuition_requests import ScheduleSlotPayload
+from services.notifications import enqueue_notification
+from services.privileged_supabase import privileged_client
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_validation import compute_four_week_estimate, format_hhmm
 
 PUBLIC_CLASS_SUMMARY_SELECT = (
-    "id,title,subject,additional_subjects,grade,learning_mode,public_street,"
+    "id,user_id,title,subject,additional_subjects,grade,learning_mode,public_street,"
     "district,public_area,schedule_type,sessions_per_week,session_minutes,"
     "budget,price_unit,status,recruitment_paused_at,created_at,"
-    "student_information,tutor_requirements,student_notes"
+    "student_information,tutor_requirements,student_notes,"
+    "preferred_tutor_profile_id,is_direct_booking,direct_booking_expires_at"
 )
 
 PUBLIC_CLASS_DETAIL_SELECT = PUBLIC_CLASS_SUMMARY_SELECT
@@ -38,6 +44,44 @@ CLASS_APPLICATION_SELECT = (
     "id,request_id,tutor_id,note,proposed_rate,proposed_rate_unit,"
     "status,applied_at,updated_at,selected_at,closed_by_assignment_id"
 )
+
+
+def _parse_iso_utc(value: object) -> datetime | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+async def _resolve_viewer_tutor_profile(
+    client: httpx.AsyncClient,
+    auth: AuthContext | None,
+) -> tuple[str | None, bool]:
+    if auth is None or not auth.user.is_tutor:
+        return None, False
+    try:
+        tp_resp = await client.get(
+            "/rest/v1/tutor_profiles",
+            headers=auth_headers(auth.access_token),
+            params={
+                "account_id": f"eq.{auth.user.id}",
+                "select": "id,verification_status",
+                "limit": "1",
+            },
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không kiểm tra được trạng thái hồ sơ gia sư.") from error
+
+    if not tp_resp.is_success:
+        return None, False
+    tp_rows = tp_resp.json()
+    if not isinstance(tp_rows, list) or not tp_rows or not isinstance(tp_rows[0], dict):
+        return None, False
+    return str(tp_rows[0].get("id") or "").strip() or None, tp_rows[0].get("verification_status") == "verified"
 
 
 def _format_application(
@@ -92,6 +136,7 @@ def _matches_area(row: dict, needle: str) -> bool:
 async def list_open_classes(
     client: httpx.AsyncClient,
     *,
+    auth: AuthContext | None = None,
     subject: str | None = None,
     grade: GradeLevel | None = None,
     area: str | None = None,
@@ -108,6 +153,9 @@ async def list_open_classes(
         and min_budget_vnd > max_budget_vnd
     ):
         raise HTTPException(422, "Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.")
+
+    viewer_profile_id, viewer_verified = await _resolve_viewer_tutor_profile(client, auth)
+    req_headers = auth_headers(auth.access_token) if auth is not None else {}
 
     params: dict[str, str] = {
         "select": PUBLIC_CLASS_SUMMARY_SELECT,
@@ -128,17 +176,67 @@ async def list_open_classes(
         params["price_unit"] = f"eq.{effective_unit_filter}"
 
     try:
-        resp = await client.get("/rest/v1/tuition_requests", params=params)
+        resp = await client.get("/rest/v1/tuition_requests", headers=req_headers, params=params)
     except httpx.RequestError as error:
         raise HTTPException(503, "Không thể kết nối tới bảng tin lớp học.") from error
 
     if not resp.is_success:
         raise_for_supabase_error(resp, fallback_detail="Không tải được danh sách lớp học.")
 
+    raw_rows = resp.json() if isinstance(resp.json(), list) else []
+    now_utc = datetime.now(timezone.utc)
+
+    # Check if targeted viewer has already accepted/engaged any visible direct-booking requests
+    direct_candidate_ids: list[str] = []
+    if viewer_verified and viewer_profile_id:
+        for row in raw_rows:
+            if (
+                bool(row.get("is_direct_booking", False))
+                and str(row.get("preferred_tutor_profile_id") or "") == viewer_profile_id
+            ):
+                direct_candidate_ids.append(str(row["id"]))
+
+    accepted_direct_ids: set[str] = set()
+    if direct_candidate_ids and auth is not None:
+        try:
+            app_resp = await client.get(
+                "/rest/v1/class_applications",
+                headers=req_headers,
+                params={
+                    "request_id": f"in.({','.join(direct_candidate_ids)})",
+                    "tutor_id": f"eq.{auth.user.id}",
+                    "status": "in.(selected,trial_scheduled,assigned)",
+                    "select": "request_id",
+                },
+            )
+            if app_resp.is_success and isinstance(app_resp.json(), list):
+                accepted_direct_ids = {str(a.get("request_id") or "") for a in app_resp.json()}
+        except httpx.RequestError:
+            pass
+
     filtered: list[dict] = []
-    for row in resp.json():
+    for row in raw_rows:
         if row.get("recruitment_paused_at") is not None:
             continue
+        is_direct = bool(row.get("is_direct_booking", False))
+        req_id_str = str(row.get("id") or "")
+        pref_pid = str(row.get("preferred_tutor_profile_id") or "").strip()
+        is_targeted = bool(
+            is_direct
+            and auth is not None
+            and viewer_verified
+            and viewer_profile_id
+            and pref_pid == viewer_profile_id
+            and str(row.get("user_id") or "") != str(auth.user.id)
+        )
+        if is_direct:
+            if not is_targeted:
+                continue
+            if req_id_str in accepted_direct_ids:
+                continue
+            exp_dt = _parse_iso_utc(row.get("direct_booking_expires_at"))
+            if exp_dt is not None and exp_dt <= now_utc:
+                continue
         if subject and not _matches_subject(row, subject):
             continue
         if area and not _matches_area(row, area):
@@ -150,7 +248,10 @@ async def list_open_classes(
             continue
         if max_budget_vnd is not None and budget > max_budget_vnd:
             continue
-        filtered.append(row)
+        filtered.append({**row, "_is_targeted": is_targeted})
+
+    # Always pin targeted direct-booking invitations to the very top of page 1, preserving created_at.desc
+    filtered.sort(key=lambda r: 0 if r.get("_is_targeted") else 1)
 
     total = len(filtered)
     start = (page - 1) * page_size
@@ -165,6 +266,7 @@ async def list_open_classes(
         try:
             slots_resp = await client.get(
                 "/rest/v1/availability_slots",
+                headers=req_headers,
                 params={
                     "request_id": f"in.({','.join(page_ids)})",
                     "select": "request_id,day_of_week,start_time,end_time",
@@ -218,6 +320,9 @@ async def list_open_classes(
                 student_information=row.get("student_information") or "",
                 tutor_requirements=row.get("tutor_requirements") or "",
                 student_notes=row.get("student_notes") or "",
+                is_direct_booking=bool(row.get("is_direct_booking", False)),
+                direct_booking_expires_at=row.get("direct_booking_expires_at"),
+                is_targeted_for_viewer=bool(row.get("_is_targeted", False)),
                 schedule_slots=slots_by_req.get(req_id, []),
             )
         )
@@ -233,10 +338,14 @@ async def list_open_classes(
 async def get_open_class_detail(
     client: httpx.AsyncClient,
     request_id: UUID,
+    *,
+    auth: AuthContext | None = None,
 ) -> PublicClassDetail:
+    req_headers = auth_headers(auth.access_token) if auth is not None else {}
     try:
         req_resp = await client.get(
             "/rest/v1/tuition_requests",
+            headers=req_headers,
             params={
                 "id": f"eq.{request_id}",
                 "needs_spec_review": "is.false",
@@ -256,9 +365,27 @@ async def get_open_class_detail(
         raise HTTPException(404, "Không tìm thấy lớp học công khai hoặc lớp đã đóng.")
     row = rows[0]
 
+    is_direct = bool(row.get("is_direct_booking", False))
+    viewer_profile_id, viewer_verified = await _resolve_viewer_tutor_profile(client, auth)
+    pref_pid = str(row.get("preferred_tutor_profile_id") or "").strip()
+    is_targeted = bool(
+        is_direct
+        and auth is not None
+        and viewer_verified
+        and viewer_profile_id
+        and pref_pid == viewer_profile_id
+        and str(row.get("user_id") or "") != str(auth.user.id)
+    )
+    if is_direct:
+        is_owner = auth is not None and str(row.get("user_id") or "") == str(auth.user.id)
+        is_admin = auth is not None and auth.user.is_admin
+        if not (is_targeted or is_owner or is_admin):
+            raise HTTPException(404, "Không tìm thấy lớp học công khai hoặc lớp đã đóng.")
+
     try:
         slots_resp = await client.get(
             "/rest/v1/availability_slots",
+            headers=req_headers,
             params={
                 "request_id": f"eq.{request_id}",
                 "select": "day_of_week,start_time,end_time",
@@ -311,6 +438,9 @@ async def get_open_class_detail(
         student_information=row.get("student_information") or "",
         tutor_requirements=row.get("tutor_requirements") or "",
         student_notes=row.get("student_notes") or "",
+        is_direct_booking=is_direct,
+        direct_booking_expires_at=row.get("direct_booking_expires_at"),
+        is_targeted_for_viewer=is_targeted,
         schedule_slots=slots,
     )
 
@@ -334,7 +464,7 @@ async def _evaluate_tutor_eligibility(
             headers=headers,
             params={
                 "id": f"eq.{request_id}",
-                "select": "id,user_id,status,needs_spec_review,recruitment_paused_at,price_unit,preferred_tutor_profile_id",
+                "select": "id,user_id,status,needs_spec_review,recruitment_paused_at,price_unit,preferred_tutor_profile_id,is_direct_booking,direct_booking_expires_at",
                 "limit": "1",
             },
         )
@@ -402,6 +532,8 @@ async def _evaluate_tutor_eligibility(
 
     is_owner = str(req["user_id"]) == str(auth.user.id)
     req_preferred_profile_id = str(req.get("preferred_tutor_profile_id") or "").strip()
+    is_direct = bool(req.get("is_direct_booking", False))
+    direct_expires_at = req.get("direct_booking_expires_at")
     is_preferred_viewer = bool(
         not is_owner
         and tutor_verified
@@ -409,6 +541,28 @@ async def _evaluate_tutor_eligibility(
         and req_preferred_profile_id
         and tutor_profile_id == req_preferred_profile_id
     )
+    if is_direct and not (is_owner or is_preferred_viewer or auth.user.is_admin):
+        raise HTTPException(404, "Không tìm thấy lớp học hoặc bạn không có quyền xem lớp này.")
+
+    direct_engagement_id: UUID | None = None
+    if is_direct and is_preferred_viewer:
+        try:
+            eng_resp = await client.get(
+                "/rest/v1/class_engagements",
+                headers=headers,
+                params={
+                    "tuition_request_id": f"eq.{request_id}",
+                    "tutor_id": f"eq.{auth.user.id}",
+                    "status": "neq.cancelled",
+                    "select": "id,status",
+                    "limit": "1",
+                },
+            )
+            if eng_resp.is_success and isinstance(eng_resp.json(), list) and eng_resp.json():
+                direct_engagement_id = UUID(str(eng_resp.json()[0]["id"]))
+        except (httpx.RequestError, ValueError):
+            direct_engagement_id = None
+
     if is_owner:
         return _EligibilityContext(
             state=ClassViewerState(
@@ -417,6 +571,8 @@ async def _evaluate_tutor_eligibility(
                 message="Bạn là người đăng yêu cầu học này nên không thể tự ứng tuyển vào lớp của mình.",
                 existing_application=existing_app,
                 is_preferred_tutor=False,
+                is_direct_booking=is_direct,
+                direct_booking_expires_at=direct_expires_at,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -427,9 +583,16 @@ async def _evaluate_tutor_eligibility(
             state=ClassViewerState(
                 can_apply=False,
                 reason="not_tutor_role",
-                message="Chỉ tài khoản ở chế độ Gia sư đã được xác minh mới có thể ứng tuyển lớp học.",
+                message=(
+                    "Vui lòng chuyển sang chế độ Gia sư để xác nhận hoặc từ chối lời mời đăng ký dạy này."
+                    if is_direct and is_preferred_viewer
+                    else "Chỉ tài khoản ở chế độ Gia sư đã được xác minh mới có thể ứng tuyển lớp học."
+                ),
                 existing_application=existing_app,
                 is_preferred_tutor=is_preferred_viewer,
+                is_direct_booking=is_direct,
+                direct_booking_expires_at=direct_expires_at,
+                direct_engagement_id=direct_engagement_id,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -443,6 +606,59 @@ async def _evaluate_tutor_eligibility(
                 message="Hồ sơ gia sư của bạn chưa ở trạng thái đã xác minh để ứng tuyển lớp học.",
                 existing_application=existing_app,
                 is_preferred_tutor=False,
+                is_direct_booking=is_direct,
+                direct_booking_expires_at=direct_expires_at,
+            ),
+            target_price_unit=target_unit,
+            tutor_profile_id=tutor_profile_id,
+        )
+
+    if is_direct:
+        if direct_engagement_id is not None or existing_app is not None:
+            return _EligibilityContext(
+                state=ClassViewerState(
+                    can_apply=False,
+                    reason="already_applied",
+                    message="Bạn đã xác nhận nhận lớp đăng ký trực tiếp này. Vui lòng tiếp tục hoàn tất đóng phí nhận lớp.",
+                    existing_application=existing_app,
+                    is_preferred_tutor=is_preferred_viewer,
+                    is_direct_booking=True,
+                    direct_booking_expires_at=direct_expires_at,
+                    can_accept_direct=False,
+                    can_decline_direct=False,
+                    direct_engagement_id=direct_engagement_id,
+                ),
+                target_price_unit=target_unit,
+                tutor_profile_id=tutor_profile_id,
+            )
+        exp_dt = _parse_iso_utc(direct_expires_at)
+        is_expired = exp_dt is not None and exp_dt <= datetime.now(timezone.utc)
+        if req.get("needs_spec_review") or req.get("status") != "available" or req.get("recruitment_paused_at") or is_expired:
+            return _EligibilityContext(
+                state=ClassViewerState(
+                    can_apply=False,
+                    reason="class_not_available",
+                    message="Lời mời đăng ký học trực tiếp đã hết hạn hoặc không còn mở.",
+                    existing_application=None,
+                    is_preferred_tutor=is_preferred_viewer,
+                    is_direct_booking=True,
+                    direct_booking_expires_at=direct_expires_at,
+                ),
+                target_price_unit=target_unit,
+                tutor_profile_id=tutor_profile_id,
+            )
+        return _EligibilityContext(
+            state=ClassViewerState(
+                can_apply=False,
+                reason="ok",
+                message="Người học đã đăng ký học trực tiếp với riêng bạn. Bạn có thể Xác nhận dạy hoặc Từ chối dạy.",
+                existing_application=None,
+                is_preferred_tutor=True,
+                is_direct_booking=True,
+                direct_booking_expires_at=direct_expires_at,
+                can_accept_direct=True,
+                can_decline_direct=True,
+                direct_engagement_id=None,
             ),
             target_price_unit=target_unit,
             tutor_profile_id=tutor_profile_id,
@@ -564,4 +780,134 @@ async def apply_to_class(
         inserted_rows[0],
         tutor_profile_id=ctx.tutor_profile_id,
         tutor_display_name=auth.user.display_name,
+    )
+
+
+async def accept_direct_class(
+    request: Request,
+    client: httpx.AsyncClient,
+    auth: AuthContext,
+    request_id: UUID,
+) -> AcceptDirectClassResponse:
+    ctx = await _evaluate_tutor_eligibility(client, auth, request_id)
+    if ctx.state.reason in ("not_tutor_role", "not_verified_tutor"):
+        raise HTTPException(403, ctx.state.message)
+    if not ctx.state.is_direct_booking or not ctx.state.is_preferred_tutor:
+        raise HTTPException(403, "Chỉ gia sư được người học đăng ký trực tiếp mới có quyền xác nhận dạy lớp này.")
+    if ctx.state.direct_engagement_id is not None:
+        return AcceptDirectClassResponse(
+            engagement_id=ctx.state.direct_engagement_id,
+            request_id=request_id,
+            redirect_path=f"/transactions/{ctx.state.direct_engagement_id}/plans",
+        )
+    if not ctx.state.can_accept_direct:
+        raise HTTPException(409, ctx.state.message)
+
+    try:
+        rpc_resp = await client.post(
+            "/rest/v1/rpc/accept_direct_tuition_request",
+            headers=auth_headers(auth.access_token, extra={"Content-Type": "application/json"}),
+            json={"p_request": str(request_id)},
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không kết nối được tới máy chủ để xác nhận dạy lớp.") from error
+
+    if not rpc_resp.is_success:
+        raise_for_supabase_error(rpc_resp, fallback_detail="Không thể xác nhận dạy lớp đăng ký trực tiếp.")
+
+    eng_id_raw = rpc_resp.json()
+    try:
+        engagement_id = UUID(str(eng_id_raw))
+    except (TypeError, ValueError) as error:
+        raise HTTPException(503, "Phản hồi xác nhận dạy không hợp lệ.") from error
+
+    # Best-effort Learner notification
+    try:
+        async with privileged_client(request) as priv:
+            req_res = await priv.get(
+                "/rest/v1/tuition_requests",
+                params={"id": f"eq.{request_id}", "select": "user_id", "limit": "1"},
+            )
+            req_rows = req_res.json() if req_res.is_success and isinstance(req_res.json(), list) else []
+            if req_rows and req_rows[0].get("user_id"):
+                await enqueue_notification(
+                    request,
+                    source_event_type="direct_booking_accepted",
+                    source_event_id=str(request_id),
+                    recipient_id=str(req_rows[0]["user_id"]),
+                    recipient_email="",
+                    template_key="direct_booking_accepted",
+                    deliver_now=False,
+                    db_client=priv,
+                )
+    except Exception:  # noqa: BLE001 - notification failure never rolls back accepted engagement
+        pass
+
+    return AcceptDirectClassResponse(
+        engagement_id=engagement_id,
+        request_id=request_id,
+        redirect_path=f"/transactions/{engagement_id}/plans",
+    )
+
+
+async def decline_direct_class(
+    request: Request,
+    client: httpx.AsyncClient,
+    auth: AuthContext,
+    request_id: UUID,
+    reason: str = "",
+) -> DeclineDirectClassResponse:
+    ctx = await _evaluate_tutor_eligibility(client, auth, request_id)
+    if ctx.state.reason in ("not_tutor_role", "not_verified_tutor"):
+        raise HTTPException(403, ctx.state.message)
+    if not ctx.state.is_direct_booking or not ctx.state.is_preferred_tutor:
+        raise HTTPException(403, "Chỉ gia sư được người học đăng ký trực tiếp mới có quyền từ chối lớp này.")
+    if not ctx.state.can_decline_direct:
+        raise HTTPException(409, ctx.state.message)
+
+    clean_reason = reason.strip()[:300]
+    try:
+        rpc_resp = await client.post(
+            "/rest/v1/rpc/decline_direct_tuition_request",
+            headers=auth_headers(auth.access_token, extra={"Content-Type": "application/json"}),
+            json={"p_request": str(request_id), "p_reason": clean_reason},
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không kết nối được tới máy chủ để từ chối lời mời dạy.") from error
+
+    if not rpc_resp.is_success:
+        raise_for_supabase_error(rpc_resp, fallback_detail="Không thể từ chối lời mời đăng ký trực tiếp.")
+
+    closure_reason = (
+        f"Gia sư đã từ chối lời mời dạy trực tiếp: {clean_reason}"
+        if clean_reason
+        else "Gia sư đã từ chối lời mời dạy trực tiếp."
+    )
+
+    try:
+        async with privileged_client(request) as priv:
+            req_res = await priv.get(
+                "/rest/v1/tuition_requests",
+                params={"id": f"eq.{request_id}", "select": "user_id", "limit": "1"},
+            )
+            req_rows = req_res.json() if req_res.is_success and isinstance(req_res.json(), list) else []
+            if req_rows and req_rows[0].get("user_id"):
+                await enqueue_notification(
+                    request,
+                    source_event_type="direct_booking_declined",
+                    source_event_id=str(request_id),
+                    recipient_id=str(req_rows[0]["user_id"]),
+                    recipient_email="",
+                    template_key="direct_booking_declined",
+                    body_context={"decline_reason": clean_reason} if clean_reason else None,
+                    deliver_now=False,
+                    db_client=priv,
+                )
+    except Exception:  # noqa: BLE001 - notification failure never rolls back decline
+        pass
+
+    return DeclineDirectClassResponse(
+        request_id=request_id,
+        status="cancelled",
+        closure_reason=closure_reason,
     )

@@ -362,6 +362,59 @@ def build_notification_content(
             "action_href": f"/tutors/{prof_id}" if prof_id else "/tutor/profile",
             "target_area": "tutor",
         }
+    if key == "direct_booking_invite":
+        req_id = safe_id
+        return {
+            "title": "Bạn nhận được lời mời đăng ký học trực tiếp",
+            "body": (
+                "Một người học vừa đăng ký học riêng với bạn. Yêu cầu này chỉ hiển thị với bạn trên Bảng tin lớp; "
+                "vui lòng xác nhận hoặc từ chối trong vòng 7 ngày."
+            ),
+            "action_href": f"/classes/{req_id}" if req_id else "/classes",
+            "target_area": "tutor",
+        }
+    if key == "direct_booking_accepted":
+        return {
+            "title": "Gia sư đã xác nhận lời mời đăng ký học",
+            "body": (
+                "Gia sư bạn chọn đã xác nhận nhận lớp và đang tiến hành thủ tục giao nhận lớp. "
+                "Bạn có thể theo dõi trạng thái mới nhất tại Yêu cầu học của tôi."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_declined":
+        reason = str(ctx.get("decline_reason") or "").strip()
+        reason_text = f" Lý do: {reason}." if reason else ""
+        return {
+            "title": "Gia sư chưa thể nhận lời mời đăng ký học",
+            "body": (
+                f"Gia sư bạn chọn đã từ chối lời mời đăng ký học trực tiếp và yêu cầu đã được đóng lại.{reason_text} "
+                "Bạn có thể tìm và đăng ký một gia sư phù hợp khác."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_expired":
+        return {
+            "title": "Đăng ký học trực tiếp đã tự động hủy do quá hạn 7 ngày",
+            "body": (
+                "Đã quá hạn 7 ngày kể từ khi gửi đăng ký học trực tiếp nhưng gia sư chưa phản hồi nên yêu cầu đã tự động hủy. "
+                "Bạn có thể tìm và chọn một gia sư khác hoặc đăng yêu cầu công khai mới."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_unpaid_cancelled":
+        return {
+            "title": "Đăng ký học trực tiếp đã đóng do gia sư chưa hoàn tất đóng phí",
+            "body": (
+                "Gia sư đã xác nhận nhưng chưa hoàn tất thủ tục đóng phí nhận lớp trong 24 giờ nên đăng ký học trực tiếp đã đóng lại. "
+                "Bạn có thể tìm và chọn gia sư khác bất kỳ lúc nào."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
     return {
         "title": "Thông báo hệ thống",
         "body": "Bạn có thông báo mới từ TutorBridge. Vui lòng kiểm tra chi tiết trong tài khoản của bạn.",

@@ -3,21 +3,27 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Query, Request
 
-from dependencies.auth import Authenticated, VerifiedTutorAccount
+from dependencies.auth import Authenticated, OptionalAuthenticated, VerifiedTutorAccount
 from schemas.classes import (
+    AcceptDirectClassResponse,
     ApplyClassPayload,
     ClassApplicationSummary,
     ClassViewerState,
+    DeclineDirectClassPayload,
+    DeclineDirectClassResponse,
     PublicClassDetail,
     PublicClassListResponse,
 )
 from schemas.tuition_common import GradeLevel, PriceUnit, ScheduleType
 from services.classes import (
+    accept_direct_class,
     apply_to_class,
+    decline_direct_class,
     get_class_viewer_state,
     get_open_class_detail,
     list_open_classes,
 )
+from services.deadline_sweep import sweep_expired_direct_bookings
 
 router = APIRouter(prefix="/api/classes", tags=["Public Classes & Applications"])
 
@@ -25,6 +31,7 @@ router = APIRouter(prefix="/api/classes", tags=["Public Classes & Applications"]
 @router.get("", response_model=PublicClassListResponse)
 async def list_classes(
     request: Request,
+    auth: OptionalAuthenticated,
     subject: str | None = Query(default=None, max_length=100),
     grade: GradeLevel | None = Query(default=None),
     area: str | None = Query(default=None, max_length=120),
@@ -35,9 +42,11 @@ async def list_classes(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=12, ge=1, le=50),
 ) -> PublicClassListResponse:
+    await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     return await list_open_classes(
         client,
+        auth=auth,
         subject=subject,
         grade=grade,
         area=area,
@@ -54,9 +63,11 @@ async def list_classes(
 async def get_class_detail(
     request_id: UUID,
     request: Request,
+    auth: OptionalAuthenticated,
 ) -> PublicClassDetail:
+    await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
-    return await get_open_class_detail(client, request_id)
+    return await get_open_class_detail(client, request_id, auth=auth)
 
 
 @router.get("/{request_id}/viewer-state", response_model=ClassViewerState)
@@ -65,6 +76,7 @@ async def viewer_state(
     request: Request,
     auth: Authenticated,
 ) -> ClassViewerState:
+    await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     return await get_class_viewer_state(client, auth, request_id)
 
@@ -78,3 +90,24 @@ async def apply_class(
 ) -> ClassApplicationSummary:
     client: httpx.AsyncClient = request.app.state.supabase
     return await apply_to_class(client, auth, request_id, payload)
+
+
+@router.post("/{request_id}/direct-accept", response_model=AcceptDirectClassResponse)
+async def accept_direct_class_route(
+    request_id: UUID,
+    request: Request,
+    auth: VerifiedTutorAccount,
+) -> AcceptDirectClassResponse:
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await accept_direct_class(request, client, auth, request_id)
+
+
+@router.post("/{request_id}/direct-decline", response_model=DeclineDirectClassResponse)
+async def decline_direct_class_route(
+    request_id: UUID,
+    payload: DeclineDirectClassPayload,
+    request: Request,
+    auth: VerifiedTutorAccount,
+) -> DeclineDirectClassResponse:
+    client: httpx.AsyncClient = request.app.state.supabase
+    return await decline_direct_class(request, client, auth, request_id, payload.reason)

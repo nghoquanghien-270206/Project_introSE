@@ -135,6 +135,7 @@ async def list_admin_tuition_requests(
     headers = auth_headers(auth.access_token)
     params: dict[str, str] = {
         "select": REQUEST_SELECT,
+        "is_direct_booking": "is.false",
         "order": "created_at.desc",
         "limit": "100",
     }
@@ -149,8 +150,11 @@ async def list_admin_tuition_requests(
     if not req_resp.is_success:
         raise_for_supabase_error(req_resp, fallback_detail="Không tải được danh sách lớp học.")
 
-    req_rows = req_resp.json()
-    if not isinstance(req_rows, list) or not req_rows:
+    raw_rows = req_resp.json()
+    if not isinstance(raw_rows, list) or not raw_rows:
+        return []
+    req_rows = [r for r in raw_rows if not bool(r.get("is_direct_booking", False))]
+    if not req_rows:
         return []
 
     req_ids = [str(r["id"]) for r in req_rows]

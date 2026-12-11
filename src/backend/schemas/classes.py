@@ -40,6 +40,9 @@ class PublicClassSummary(BaseModel):
     student_information: str = ""
     tutor_requirements: str = ""
     student_notes: str = ""
+    is_direct_booking: bool = False
+    direct_booking_expires_at: str | None = None
+    is_targeted_for_viewer: bool = False
     schedule_slots: list[ScheduleSlotPayload] = Field(default_factory=list)
 
 
@@ -106,3 +109,30 @@ class ClassViewerState(BaseModel):
     message: str
     existing_application: ClassApplicationSummary | None = None
     is_preferred_tutor: bool = False
+    is_direct_booking: bool = False
+    direct_booking_expires_at: str | None = None
+    can_accept_direct: bool = False
+    can_decline_direct: bool = False
+    direct_engagement_id: UUID | None = None
+
+
+class AcceptDirectClassResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    engagement_id: UUID
+    request_id: UUID
+    redirect_path: str
+
+
+class DeclineDirectClassPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(default="", max_length=300)
+
+
+class DeclineDirectClassResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: UUID
+    status: TuitionStatus
+    closure_reason: str = ""

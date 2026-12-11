@@ -95,6 +95,8 @@ class OwnedTuitionRequest(BaseModel):
     application_count: int = Field(default=0, ge=0)
     preferred_tutor_profile_id: UUID | None = None
     preferred_tutor: PreferredTutorSummary | None = None
+    is_direct_booking: bool = False
+    direct_booking_expires_at: str | None = None
 
 
 class OwnedTuitionRequestListResponse(BaseModel):

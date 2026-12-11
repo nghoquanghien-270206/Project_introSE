@@ -32,6 +32,17 @@ SUPABASE_ERROR_MAP: tuple[tuple[str, int, str], ...] = (
     ("cannot prefer your own tutor profile", 422, "Bạn không thể tự đề xuất chính hồ sơ gia sư của mình cho yêu cầu học này."),
     ("preferred tutor must be a verified public tutor", 422, "Gia sư được đề xuất hiện chưa được xác minh hoặc không còn công khai."),
     ("preferred tutor selection is immutable", 409, "Thông tin gia sư đề xuất không thể thay đổi sau khi yêu cầu học đã được đăng."),
+    ("direct booking requests require explicit tutor confirmation", 409, "Lớp đăng ký trực tiếp chỉ nhận xác nhận dạy từ đúng gia sư được mời."),
+    ("only the targeted tutor can accept this direct booking", 403, "Chỉ gia sư được người học đăng ký trực tiếp mới có quyền xác nhận dạy lớp này."),
+    ("only the targeted tutor can decline this direct booking", 403, "Chỉ gia sư được người học đăng ký trực tiếp mới có quyền từ chối lớp này."),
+    ("tutor mode required to accept direct class", 403, "Vui lòng chuyển sang chế độ Gia sư để xác nhận dạy."),
+    ("tutor mode required to decline direct class", 403, "Vui lòng chuyển sang chế độ Gia sư để từ chối dạy."),
+    ("verified tutor approval required", 403, "Hồ sơ gia sư của bạn cần ở trạng thái đã xác minh để phản hồi lời mời dạy."),
+    ("direct booking request has expired after 7 days", 409, "Lời mời đăng ký học đã quá hạn 7 ngày và tự động hủy."),
+    ("direct booking request is no longer available", 409, "Yêu cầu đăng ký học trực tiếp không còn mở."),
+    ("direct booking request can no longer be declined", 409, "Yêu cầu đăng ký học trực tiếp không còn ở trạng thái cho phép từ chối."),
+    ("direct booking request not found", 404, "Không tìm thấy yêu cầu đăng ký học trực tiếp."),
+    ("direct booking requests do not use admin selection", 409, "Lớp đăng ký học trực tiếp không đi qua hàng đợi chọn gia sư của quản trị viên."),
 )
 
 
