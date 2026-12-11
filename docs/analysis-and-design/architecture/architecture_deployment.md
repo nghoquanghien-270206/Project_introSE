@@ -29,13 +29,13 @@ flowchart TB
         direction TB
 
         subgraph VercelWS["Vercel Cloud — Hobby Workspace (Tutor Bridge)"]
-            VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>35 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
-            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>15 Routers / 85 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
+            VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>37 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
+            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>17 Routers / 93 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
         end
 
         subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
             SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>28 Base Tables, 3 Views, 22 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>31 Base Tables, 4 Views, 24 SQL Migrations, Strict X2 RLS & RPCs"]
             SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
         end
 
@@ -83,9 +83,9 @@ flowchart TB
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | **Client Device (Desktop / Mobile)** | User Browser (`Chrome`, `Edge`, `Safari`, `Firefox`) | Next.js 15 Client Bundle, React `19.3.1` UI, PKCE Auth Cookies | HTTPS (TLS 1.3) to Vercel & Supabase; JSON REST, Multipart, Storage REST | End-user device | **Active** |
 | **Vercel Frontend Node (`tutorbridge-web`)** | Vercel Cloud (Hobby — Edge CDN & Serverless SSR) | **`Web Application`** (`Next.js 15.5.29`, App Router pages + `/auth/callback`, `middleware.ts`, `Inter` via `next/font/google`) | Inbound HTTPS (TLS 1.3); Outbound HTTPS to `Supabase Auth` & `Supabase PostgreSQL + PostgREST` | `https://tutorbridge-web-chi.vercel.app` | **Live & Verified** |
-| **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `15` routers, `85` endpoints, `22` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
+| **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `17` routers, `93` endpoints, `24` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
 | **Supabase Auth Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Auth (GoTrue)`** (Email/Password, 6-digit OTP, PKCE recovery, OAuth 2.0, Built-in Auth Mailer) | HTTPS (`/auth/v1/*`, OAuth 2.0 PKCE with Google) | `https://wxiagktdwuojjbstjarr.supabase.co/auth/v1` | **Live & Verified** |
-| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`28` base tables, `3` security-barrier views, `21` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
+| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`31` base tables, `4` security-barrier views, `24` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified *(Migrations `#23`–`#24` queued for remote apply)*** |
 | **Supabase Storage Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Storage`** (`avatars` public `10 MB`; `tutor-credentials` & `insurance-evidence` private `10 MB`) | HTTPS Storage REST (`/storage/v1/*`, User-JWT & 120 s signed URLs) | `https://wxiagktdwuojjbstjarr.supabase.co/storage/v1` | **Live & Verified** |
 | **Google OAuth 2.0 Provider** | Google Cloud Identity | External Identity Provider | HTTPS OAuth 2.0 / PKCE (`/auth/v1/callback`) | `https://accounts.google.com` | **Connected** |
 | **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
@@ -103,7 +103,7 @@ flowchart TB
 | **Frontend URL** | `http://localhost:3000` | `https://tutorbridge-web-chi.vercel.app` | Dedicated custom domain |
 | **Backend API URL** | `http://localhost:8000` | `https://tutorbridge-api-lake.vercel.app` | Dedicated API domain |
 | **Database & Auth** | Supabase `tutorbridge-pa3-dev` / Local PGlite | Supabase `tutorbridge-pa3-dev` | Isolated Production Supabase project |
-| **Database Migrations** | `21` SQL migrations (`10` local PGlite suites verified) | Shared `tutorbridge-pa3-dev` (`21`-migration target; `#17`–`#21` synced across PA5 increments) | Dedicated Production DB (`21` migrations) |
+| **Database Migrations** | `24` SQL migrations (`13` local PGlite suites / `40` tests verified) | Shared `tutorbridge-pa3-dev` (`24`-migration chain; apply `#23`–`#24` on remote SQL Editor after merge) | Dedicated Production DB (`24` migrations) |
 | **Transport Protocol** | HTTP (local) -> HTTPS (Supabase) | **HTTPS (TLS 1.3) end-to-end** | **HTTPS (TLS 1.3) end-to-end** |
 | **`APP_ENV`** | `development` | `staging` *(blocks default webhook/cron secrets)* | `production` *(blocks sandbox payment mode & default secrets)* |
 | **CORS (`FRONTEND_ORIGIN`)** | `http://localhost:3000,http://127.0.0.1:3000` | `http://localhost:3000,https://tutorbridge-web-chi.vercel.app` | Production frontend origin only |
@@ -238,7 +238,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 #### 2.5.2. Resolution of Intermediate Discrepancies
 
 1. **Staging Redeployment (`Section 1.3`):** Both Vercel projects (`tutorbridge-web` and `tutorbridge-api`) were subsequently redeployed from `main`, resolving the `404` Tuition routes and enabling CORS `DELETE` as verified in Section 2.6.
-2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) matches the PA5 baseline across `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29` (`Inter` typography), **`28` Base Tables / `3` Views / `21` SQL Migrations**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and dual-channel notifications (`user_notifications` + `X5` outbox).
+2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) matches the PA5 baseline across `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29` (`Inter` typography), **`31` Base Tables / `4` Views / `24` SQL Migrations**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and dual-channel notifications (`user_notifications` + `X5` outbox).
 
 ---
 
