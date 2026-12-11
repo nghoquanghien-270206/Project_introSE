@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const switchModeMock = vi.fn();
+const pushMock = vi.fn();
 
 const authState = {
   user: null as { id: string; email: string } | null,
@@ -22,6 +23,7 @@ const authState = {
 };
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -49,6 +51,8 @@ const fetchPublicClassesMock = vi.fn();
 const fetchPublicClassDetailMock = vi.fn();
 const fetchClassViewerStateMock = vi.fn();
 const applyToClassMock = vi.fn();
+const acceptDirectClassMock = vi.fn();
+const declineDirectClassMock = vi.fn();
 
 vi.mock("@/lib/tuition/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tuition/api")>("@/lib/tuition/api");
@@ -58,6 +62,8 @@ vi.mock("@/lib/tuition/api", async () => {
     fetchPublicClassDetail: (...args: unknown[]) => fetchPublicClassDetailMock(...args),
     fetchClassViewerState: (...args: unknown[]) => fetchClassViewerStateMock(...args),
     applyToClass: (...args: unknown[]) => applyToClassMock(...args),
+    acceptDirectClass: (...args: unknown[]) => acceptDirectClassMock(...args),
+    declineDirectClass: (...args: unknown[]) => declineDirectClassMock(...args),
   };
 });
 
@@ -594,4 +600,123 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(await screen.findByRole("button", { name: "Chuyển sang chế độ Gia sư" })).toBeInTheDocument();
   });
 
+  test("Wave 008 Direct Registration: pinned ClassBoard badge & PublicClassDetail Xác nhận dạy -> /transactions/[id]/plans & Từ chối dạy", async () => {
+    const user = userEvent.setup();
+    authState.user = { id: "tutor-direct", email: "direct@test.local" };
+    authState.profile = {
+      id: "tutor-direct",
+      email: "direct@test.local",
+      display_name: "Thầy Nam",
+      is_tutor: true,
+      active_role: "tutor",
+    };
+    authState.mode = "tutor";
+    authState.isTutor = true;
+
+    fetchPublicClassesMock.mockResolvedValue({
+      items: [
+        {
+          id: "cls-direct-1",
+          title: "Đăng ký trực tiếp Toán 9",
+          subject: "Toán",
+          additional_subjects: [],
+          grade: "grade_9",
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 300000,
+          price_unit: "session",
+          four_week_estimate_vnd: 2400000,
+          status: "available",
+          created_at: "2026-12-11T10:00:00Z",
+          student_information: "",
+          tutor_requirements: "",
+          student_notes: "",
+          is_direct_booking: true,
+          is_targeted_for_viewer: true,
+          direct_booking_expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+          schedule_slots: [{ day_of_week: "monday", start_time: "18:30", end_time: "20:00" }],
+        },
+      ],
+      total: 1,
+      page: 1,
+      page_size: 12,
+    });
+
+    const { unmount } = render(<PublicClassBoard />);
+    expect(await screen.findByTestId("class-board-direct-card")).toBeInTheDocument();
+    expect(screen.getByText(/Dành riêng cho bạn · Ghim đầu trang/)).toBeInTheDocument();
+    unmount();
+
+    // Detail view shows Xác nhận dạy & Từ chối dạy instead of Ứng tuyển nhận lớp
+    fetchPublicClassDetailMock.mockResolvedValue({
+      id: "cls-direct-1",
+      title: "Đăng ký trực tiếp Toán 9",
+      subject: "Toán",
+      additional_subjects: [],
+      grade: "grade_9",
+      learning_mode: "online",
+      public_street: "",
+      district: "",
+      public_area: "Online",
+      schedule_type: "fixed",
+      sessions_per_week: 2,
+      session_minutes: 90,
+      budget: 300000,
+      price_unit: "session",
+      four_week_estimate_vnd: 2400000,
+      status: "available",
+      created_at: "2026-12-11T10:00:00Z",
+      student_information: "",
+      tutor_requirements: "",
+      student_notes: "",
+      is_direct_booking: true,
+      is_targeted_for_viewer: true,
+      direct_booking_expires_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+      schedule_slots: [{ day_of_week: "monday", start_time: "18:30", end_time: "20:00" }],
+    });
+    fetchClassViewerStateMock.mockResolvedValue({
+      can_apply: false,
+      reason: "ok",
+      message: "Lời mời riêng",
+      existing_application: null,
+      is_preferred_tutor: true,
+      is_direct_booking: true,
+      can_accept_direct: true,
+      can_decline_direct: true,
+      direct_engagement_id: null,
+    });
+    acceptDirectClassMock.mockResolvedValue({
+      engagement_id: "eng-direct-99",
+      request_id: "cls-direct-1",
+      redirect_path: "/transactions/eng-direct-99/plans",
+    });
+
+    const { unmount: unmountDetail } = render(<PublicClassDetail classId="cls-direct-1" />);
+    expect(await screen.findByTestId("direct-booking-invite-banner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ứng tuyển nhận lớp" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Xác nhận dạy" }));
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/transactions/eng-direct-99/plans");
+    });
+
+    // Decline flow opens confirmation modal & transitions UI cleanly
+    declineDirectClassMock.mockResolvedValue({
+      request_id: "cls-direct-1",
+      status: "cancelled",
+      closure_reason: "Gia sư đã từ chối lời mời dạy trực tiếp: Bận lịch",
+    });
+    unmountDetail();
+    render(<PublicClassDetail classId="cls-direct-1" />);
+    await user.click(await screen.findByRole("button", { name: "Từ chối dạy" }));
+    expect(screen.getByRole("heading", { name: "Xác nhận từ chối lời mời dạy?" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Lý do từ chối (tùy chọn)"), "Bận lịch");
+    await user.click(screen.getByRole("button", { name: "Xác nhận từ chối" }));
+    expect(await screen.findByTestId("direct-booking-declined-panel")).toBeInTheDocument();
+  });
 });

@@ -144,7 +144,7 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     ]);
     expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
-    // 2. Learner (6 items including /messages)
+    // 2. Learner (5 items — Tin nhắn moved to bottom-right FloatingChatDock)
     authState.user = { id: "learner-1", email: "learner@test.local" };
     authState.profile = {
       id: "learner-1",
@@ -163,10 +163,10 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
       ["Bảng tin lớp", "/classes"],
       ["Yêu cầu học của tôi", "/requests"],
       ["Lịch học", "/bookings"],
-      ["Tin nhắn", "/messages"],
     ]);
+    expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
-    // 3. Tutor (5 items including /messages)
+    // 3. Tutor (5 items — includes Bảng tin lớp, Tin nhắn moved to bottom-right FloatingChatDock)
     authState.isTutor = true;
     authState.mode = "tutor";
     authState.profile.is_tutor = true;
@@ -175,12 +175,13 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     const navTutor = screen.getByRole("navigation", { name: "Điều hướng chính" });
     expect(within(navTutor).getAllByRole("link").map((el) => [el.textContent, el.getAttribute("href")])).toEqual([
       ["Trang chủ", "/"],
+      ["Bảng tin lớp", "/classes"],
       ["Ứng tuyển của tôi", "/applications"],
       ["Lịch dạy", "/tutors/schedule"],
-      ["Tin nhắn", "/messages"],
       ["Giao dịch", "/transactions"],
     ]);
     expect(within(navTutor).getByRole("link", { name: "Trang chủ" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
     // 4. Admin (/messages strictly hidden per NFR-11)
     authState.isAdmin = true;

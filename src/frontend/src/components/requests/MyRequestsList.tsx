@@ -254,18 +254,26 @@ function RequestsListBody() {
                         : [item.public_street, item.district, item.public_area].filter(Boolean).join(", ")}
                     </p>
                     {item.preferred_tutor && (
-                      <p className="inline-flex flex-wrap items-center gap-1.5 pt-1 text-sm text-ink">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
-                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Gia sư đề xuất:
-                        </span>
-                        <Link
-                          href={`/tutors/${encodeURIComponent(item.preferred_tutor.profile_id)}?returnTo=%2Frequests`}
-                          className="font-bold text-accent hover:underline"
-                        >
-                          {item.preferred_tutor.display_name}
-                        </Link>
-                      </p>
+                      <div className="pt-1 space-y-1">
+                        <p className="inline-flex flex-wrap items-center gap-1.5 text-sm text-ink">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
+                            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            {item.is_direct_booking ? "Đăng ký trực tiếp:" : "Gia sư đề xuất:"}
+                          </span>
+                          <Link
+                            href={`/tutors/${encodeURIComponent(item.preferred_tutor.profile_id)}?returnTo=%2Frequests`}
+                            className="font-bold text-accent hover:underline"
+                          >
+                            {item.preferred_tutor.display_name}
+                          </Link>
+                        </p>
+                        {item.is_direct_booking && item.status === "available" && item.direct_booking_expires_at ? (
+                          <p className="text-sm text-muted">
+                            Chỉ hiển thị riêng cho gia sư đã chọn · Hạn gia sư phản hồi:{" "}
+                            {new Date(item.direct_booking_expires_at).toLocaleDateString("vi-VN")}
+                          </p>
+                        ) : null}
+                      </div>
                     )}
                   </div>
                   <span

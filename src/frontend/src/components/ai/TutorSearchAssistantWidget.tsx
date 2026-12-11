@@ -46,12 +46,20 @@ const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
 
 const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
 
-export function TutorSearchAssistantWidget() {
+export function TutorAssistantConversationPane({
+  embedded = false,
+  onClose,
+  onNavigateAway,
+  inputRef: externalInputRef,
+}: {
+  embedded?: boolean;
+  onClose?: () => void;
+  onNavigateAway?: () => void;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+}) {
   const { user, mode, isAdmin, isLoading } = useAuth();
   const signedIn = Boolean(user);
-  const pathname = usePathname();
 
-  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatTranscriptMessage[]>([INITIAL_ASSISTANT_MESSAGE]);
   const [context, setContext] = useState<AssistantContext>({});
   const [areaAmbiguous, setAreaAmbiguous] = useState(false);
@@ -64,36 +72,14 @@ export function TutorSearchAssistantWidget() {
 
   const requestCtrlRef = useRef(createLatestRequestController());
   const logRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const launcherRef = useRef<HTMLButtonElement | null>(null);
-  const wasOpenRef = useRef(false);
+  const internalInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const inputRef = externalInputRef ?? internalInputRef;
 
   useEffect(() => {
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
-  }, [messages, open, sending]);
-
-  useEffect(() => {
-    if (open) {
-      wasOpenRef.current = true;
-      inputRef.current?.focus();
-    } else if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      launcherRef.current?.focus();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [messages, sending]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -102,20 +88,23 @@ export function TutorSearchAssistantWidget() {
     const nextHeight = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT);
     el.style.height = `${Math.max(44, nextHeight)}px`;
     el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
-  }, [input, open]);
+  }, [input, inputRef]);
 
   useEffect(() => {
     const ctrl = requestCtrlRef.current;
     return () => ctrl.abort();
   }, []);
 
-  // Hide floating launcher and panel while auth is loading, for Admins, in Tutor Mode, and on Tutor/Admin workspace routes
-  if (shouldHideAssistantWidget({ isLoading, isAdmin, mode, pathname })) {
+  if (isLoading || isAdmin || mode === "tutor") {
     return null;
   }
 
   const filterHandoffUrl = buildFilterHandoffUrl(context);
   const prefillNotice = formatUnsupportedPrefillNotice(context);
+  const closeAfterNav = () => {
+    onNavigateAway?.();
+    onClose?.();
+  };
 
   const submitQuery = async (rawText: string, { appendUser = true }: { appendUser?: boolean } = {}) => {
     if (sending) return;
@@ -209,6 +198,275 @@ export function TutorSearchAssistantWidget() {
   };
 
   return (
+    <div className="flex flex-1 min-h-0 flex-col bg-[var(--surface)]">
+      {embedded ? (
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--soft)]/60 px-3.5 py-2">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[var(--ink)] truncate">Trợ lý AI TutorBridge</p>
+            <p className="text-sm text-[var(--muted)] truncate">Tìm gia sư phù hợp &amp; giải đáp chính sách</p>
+          </div>
+          <span className="shrink-0 rounded-full border border-[var(--gold-line)] bg-[var(--warm)] px-2 py-0.5 text-sm font-bold text-[#734b00]">
+            Đã ghim
+          </span>
+        </div>
+      ) : null}
+
+      <div
+        ref={logRef}
+        role="log"
+        aria-live="polite"
+        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3 overscroll-contain bg-[var(--paper)]/40"
+      >
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed break-words ${
+              msg.role === "user"
+                ? "ml-auto border-[var(--gold-line)] bg-[var(--warm)] text-[var(--ink)]"
+                : "mr-auto border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
+            }`}
+          >
+            <strong className="mb-1 block text-sm font-bold text-[var(--muted)]">
+              {msg.role === "user" ? "Bạn" : "Trợ lý"}
+            </strong>
+            <p className="m-0 whitespace-pre-line">{msg.text}</p>
+
+            {msg.unfilteredNote && (
+              <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
+                {msg.unfilteredNote}
+              </p>
+            )}
+
+            {msg.tutors && msg.tutors.length > 0 && (
+              <div className="mt-2.5 space-y-2">
+                {msg.tutors.slice(0, 3).map((tutor) => (
+                  <Link
+                    key={tutor.profile_id}
+                    href={tutor.profile_url}
+                    onClick={closeAfterNav}
+                    className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--soft)]"
+                  >
+                    <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
+                      <AvatarImage
+                        src={tutor.avatar_url || undefined}
+                        alt={tutor.display_name}
+                        fallback={getInitials(tutor.display_name)}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-[var(--accent)] underline">
+                        {tutor.display_name}
+                      </p>
+                      <p className="text-sm text-[var(--muted)]">
+                        {formatAssistantGender(tutor.gender)} ·{" "}
+                        {formatAssistantApplicantGroup(tutor.applicant_group)}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {msg.handoff?.support_url && (
+              <div className="mt-2 pt-1">
+                {signedIn ? (
+                  <Link
+                    href={msg.handoff.support_url}
+                    onClick={closeAfterNav}
+                    className="text-sm font-bold text-[var(--accent)] underline"
+                  >
+                    Mở kênh Hỗ trợ
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetUrl = msg.handoff?.support_url || "/support/new";
+                      closeAfterNav();
+                      setPendingSupportUrl(targetUrl);
+                    }}
+                    className="text-sm font-bold text-[var(--accent)] underline"
+                  >
+                    Mở kênh Hỗ trợ
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+
+        {sending && (
+          <div className="mr-auto rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-sm text-[var(--muted)]">
+            Đang xử lý yêu cầu…
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 space-y-2">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {QUICK_PROMPTS.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              disabled={sending}
+              onClick={() => void submitQuery(q.prompt, { appendUser: true })}
+              className="shrink-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="flex items-end gap-2">
+          <label htmlFor="tutor-assistant-input" className="sr-only">
+            Nhắn cho trợ lý
+          </label>
+          <textarea
+            id="tutor-assistant-input"
+            ref={inputRef}
+            rows={1}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (inputError) setInputError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (!sending) {
+                  void submitQuery(input, { appendUser: true });
+                }
+              }
+            }}
+            aria-invalid={Boolean(inputError)}
+            aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
+            placeholder="Bạn cần gia sư môn gì, lớp mấy?"
+            className="min-h-[44px] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-base sm:text-sm leading-[22px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] focus:border-[var(--accent)]"
+          />
+          <button
+            type="submit"
+            disabled={sending}
+            aria-label="Gửi tin nhắn trợ lý"
+            title="Gửi tin nhắn"
+            className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+          >
+            <Send size={18} aria-hidden="true" />
+          </button>
+        </form>
+
+        {inputError && (
+          <p id="tutor-assistant-input-error" role="alert" className="m-0 text-sm font-bold text-[var(--error)]">
+            {inputError}
+          </p>
+        )}
+
+        {statusError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-2.5 py-2 text-sm text-[var(--error)] space-y-1.5"
+          >
+            <p className="m-0">{statusError}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {lastFailedText && (
+                <button
+                  type="button"
+                  onClick={() => void submitQuery(lastFailedText, { appendUser: false })}
+                  className="inline-flex items-center gap-1 font-bold underline"
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                  Thử lại
+                </button>
+              )}
+              <Link
+                href={filterHandoffUrl}
+                onClick={closeAfterNav}
+                className="font-bold text-[var(--accent)] underline"
+              >
+                Dùng bộ lọc
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {prefillNotice && (
+          <p className="m-0 text-sm leading-snug text-[var(--muted)]">
+            {prefillNotice}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <Link
+            href={filterHandoffUrl}
+            onClick={closeAfterNav}
+            className="font-bold text-[var(--accent)] underline"
+          >
+            Dùng bộ lọc
+          </Link>
+          <div className="flex items-center gap-3">
+            {(Boolean(context.teaching_area) || areaAmbiguous) && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => void submitQuery("Bỏ lọc khu vực", { appendUser: true })}
+                className="font-bold text-[var(--accent)] underline disabled:opacity-50"
+              >
+                Bỏ lọc khu vực
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="font-bold text-[var(--accent)] underline"
+            >
+              Bắt đầu lại
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {pendingSupportUrl && !signedIn ? (
+        <SignInRequired
+          action="gửi yêu cầu hỗ trợ và hoàn tiền"
+          next={pendingSupportUrl}
+          onClose={() => setPendingSupportUrl(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function TutorSearchAssistantWidget() {
+  const { mode, isAdmin, isLoading } = useAuth();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      inputRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  if (shouldHideAssistantWidget({ isLoading, isAdmin, mode, pathname })) {
+    return null;
+  }
+
+  return (
     <>
       {!open && (
         <button
@@ -241,228 +499,9 @@ export function TutorSearchAssistantWidget() {
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-
-          <div
-            ref={logRef}
-            role="log"
-            aria-live="polite"
-            className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 space-y-3 overscroll-contain"
-          >
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed break-words ${
-                  msg.role === "user"
-                    ? "ml-auto border-[var(--gold-line)] bg-[var(--warm)] text-[var(--ink)]"
-                    : "mr-auto border-[var(--line)] bg-[var(--soft)] text-[var(--ink)]"
-                }`}
-              >
-                <strong className="mb-1 block text-sm font-bold text-[var(--muted)]">
-                  {msg.role === "user" ? "Bạn" : "Trợ lý"}
-                </strong>
-                <p className="m-0 whitespace-pre-line">{msg.text}</p>
-
-                {msg.unfilteredNote && (
-                  <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
-                    {msg.unfilteredNote}
-                  </p>
-                )}
-
-                {msg.tutors && msg.tutors.length > 0 && (
-                  <div className="mt-2.5 space-y-2">
-                    {msg.tutors.slice(0, 3).map((tutor) => (
-                      <Link
-                        key={tutor.profile_id}
-                        href={tutor.profile_url}
-                        onClick={() => setOpen(false)}
-                        className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--soft)]"
-                      >
-                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
-                          <AvatarImage
-                            src={tutor.avatar_url || undefined}
-                            alt={tutor.display_name}
-                            fallback={getInitials(tutor.display_name)}
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-[var(--accent)] underline">
-                            {tutor.display_name}
-                          </p>
-                          <p className="text-sm text-[var(--muted)]">
-                            {formatAssistantGender(tutor.gender)} ·{" "}
-                            {formatAssistantApplicantGroup(tutor.applicant_group)}
-                          </p>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                {msg.handoff?.support_url && (
-                  <div className="mt-2 pt-1">
-                    {signedIn ? (
-                      <Link
-                        href={msg.handoff.support_url}
-                        onClick={() => setOpen(false)}
-                        className="text-sm font-bold text-[var(--accent)] underline"
-                      >
-                        Mở kênh Hỗ trợ
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const targetUrl = msg.handoff?.support_url || "/support/new";
-                          setOpen(false);
-                          setPendingSupportUrl(targetUrl);
-                        }}
-                        className="text-sm font-bold text-[var(--accent)] underline"
-                      >
-                        Mở kênh Hỗ trợ
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {sending && (
-              <div className="mr-auto rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-sm text-[var(--muted)]">
-                Đang xử lý yêu cầu…
-              </div>
-            )}
-          </div>
-
-          <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 space-y-2">
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-              {QUICK_PROMPTS.map((q) => (
-                <button
-                  key={q.label}
-                  type="button"
-                  disabled={sending}
-                  onClick={() => void submitQuery(q.prompt, { appendUser: true })}
-                  className="shrink-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
-                >
-                  {q.label}
-                </button>
-              ))}
-            </div>
-
-            <form onSubmit={handleSubmit} noValidate className="flex items-end gap-2">
-              <label htmlFor="tutor-assistant-input" className="sr-only">
-                Nhắn cho trợ lý
-              </label>
-              <textarea
-                id="tutor-assistant-input"
-                ref={inputRef}
-                rows={1}
-                value={input}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  if (inputError) setInputError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    if (!sending) {
-                      void submitQuery(input, { appendUser: true });
-                    }
-                  }
-                }}
-                aria-invalid={Boolean(inputError)}
-                aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
-                placeholder="Bạn cần gia sư môn gì, lớp mấy?"
-                className="min-h-[44px] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-base sm:text-sm leading-[22px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] focus:border-[var(--accent)]"
-              />
-              <button
-                type="submit"
-                disabled={sending}
-                aria-label="Gửi tin nhắn"
-                title="Gửi tin nhắn"
-                className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
-              >
-                <Send size={18} aria-hidden="true" />
-              </button>
-            </form>
-
-            {inputError && (
-              <p id="tutor-assistant-input-error" role="alert" className="m-0 text-sm font-bold text-[var(--error)]">
-                {inputError}
-              </p>
-            )}
-
-            {statusError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-2.5 py-2 text-sm text-[var(--error)] space-y-1.5"
-              >
-                <p className="m-0">{statusError}</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {lastFailedText && (
-                    <button
-                      type="button"
-                      onClick={() => void submitQuery(lastFailedText, { appendUser: false })}
-                      className="inline-flex items-center gap-1 font-bold underline"
-                    >
-                      <RotateCcw size={12} aria-hidden="true" />
-                      Thử lại
-                    </button>
-                  )}
-                  <Link
-                    href={filterHandoffUrl}
-                    onClick={() => setOpen(false)}
-                    className="font-bold text-[var(--accent)] underline"
-                  >
-                    Dùng bộ lọc
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {prefillNotice && (
-              <p className="m-0 text-sm leading-snug text-[var(--muted)]">
-                {prefillNotice}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <Link
-                href={filterHandoffUrl}
-                onClick={() => setOpen(false)}
-                className="font-bold text-[var(--accent)] underline"
-              >
-                Dùng bộ lọc
-              </Link>
-              <div className="flex items-center gap-3">
-                {(Boolean(context.teaching_area) || areaAmbiguous) && (
-                  <button
-                    type="button"
-                    disabled={sending}
-                    onClick={() => void submitQuery("Bỏ lọc khu vực", { appendUser: true })}
-                    className="font-bold text-[var(--accent)] underline disabled:opacity-50"
-                  >
-                    Bỏ lọc khu vực
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="font-bold text-[var(--accent)] underline"
-                >
-                  Bắt đầu lại
-                </button>
-              </div>
-            </div>
-          </div>
+          <TutorAssistantConversationPane embedded={false} onClose={() => setOpen(false)} inputRef={inputRef} />
         </section>
       )}
-      {pendingSupportUrl && !signedIn ? (
-        <SignInRequired
-          action="gửi yêu cầu hỗ trợ và hoàn tiền"
-          next={pendingSupportUrl}
-          onClose={() => setPendingSupportUrl(null)}
-        />
-      ) : null}
     </>
   );
 }

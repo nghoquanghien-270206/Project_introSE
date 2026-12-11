@@ -11,10 +11,13 @@ import {
   Clock,
   GraduationCap,
   MapPin,
+  Pin,
   RotateCcw,
   Search,
+  Sparkles,
   UserCheck,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { fetchPublicClasses, TuitionApiError } from "@/lib/tuition/api";
 import {
   AREA_FILTER_OPTIONS,
@@ -72,10 +75,20 @@ const INITIAL_FILTERS: FilterState = {
   salaryRange: "",
 };
 
+function formatDirectDeadlineLabel(iso: string | null | undefined): string {
+  if (!iso) return "Còn 7 ngày phản hồi";
+  const diffMs = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return "Sắp hết hạn phản hồi";
+  const days = Math.max(1, Math.ceil(diffMs / 86_400_000));
+  return `Còn ${days} ngày phản hồi`;
+}
+
 function ClassBoardContent({
   embedded = false,
   showMonthlyIncome = true,
 }: PublicClassBoardProps) {
+  const { user, profile, mode, isLoading: authLoading } = useAuth();
+  const authViewerKey = `${user?.id || profile?.id || "guest"}:${mode}`;
   const searchParams = useSearchParams();
   const pageSizeParam = Number(searchParams.get("page_size") || "12");
   const pageSize =
@@ -124,8 +137,9 @@ function ClassBoardContent({
   }, [filters, page, pageSize]);
 
   useEffect(() => {
+    if (authLoading) return;
     loadClasses();
-  }, [loadClasses]);
+  }, [authLoading, authViewerKey, loadClasses]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -368,23 +382,46 @@ function ClassBoardContent({
                   ? calculateFourWeekMonthlyTuition(item)
                   : null;
                 const requirementText = (item.tutor_requirements || "").trim();
+                const isPinnedDirect = Boolean(item.is_direct_booking && item.is_targeted_for_viewer);
 
                 return (
                   <article
                     key={item.id}
-                    data-testid="class-board-card"
-                    className="min-w-0 break-words overflow-hidden rounded-xl border border-line bg-surface shadow-xs transition-shadow hover:shadow-md flex flex-col justify-between"
+                    data-testid={isPinnedDirect ? "class-board-direct-card" : "class-board-card"}
+                    className={`min-w-0 break-words overflow-hidden rounded-xl border bg-surface shadow-xs transition-shadow hover:shadow-md flex flex-col justify-between ${
+                      isPinnedDirect
+                        ? "border-[#d4a634] ring-2 ring-[#f3de9c]"
+                        : "border-line"
+                    }`}
                   >
                     <div>
-                      {/* Slim 1-line Blue Header Bar (D4) */}
-                      <header className="flex items-center justify-between gap-2 bg-accent px-3.5 py-2 text-white">
+                      {/* Slim 1-line Header Bar */}
+                      <header
+                        className={`flex items-center justify-between gap-2 px-3.5 py-2 text-white ${
+                          isPinnedDirect ? "bg-[#8a5a00]" : "bg-accent"
+                        }`}
+                      >
                         <span className="font-mono text-sm font-bold tracking-tight shrink-0">
                           MS: {shortCode}
                         </span>
-                        <span className="truncate text-sm font-semibold text-white/95">
-                          {statusMeta.label} · {item.schedule_type === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}
+                        <span className="truncate text-sm font-semibold text-white/95 inline-flex items-center gap-1">
+                          {isPinnedDirect ? (
+                            <>
+                              <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              Đăng ký trực tiếp · {formatDirectDeadlineLabel(item.direct_booking_expires_at)}
+                            </>
+                          ) : (
+                            `${statusMeta.label} · ${item.schedule_type === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}`
+                          )}
                         </span>
                       </header>
+
+                      {isPinnedDirect && (
+                        <div className="border-b border-[#f0dfb1] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#734b00] flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Dành riêng cho bạn · Ghim đầu trang</span>
+                        </div>
+                      )}
 
                       {/* Scannable Inline Label: Value Rows */}
                       <div className="p-3.5 space-y-1.5 text-sm leading-snug text-ink">

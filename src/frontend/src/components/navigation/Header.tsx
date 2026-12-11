@@ -11,6 +11,7 @@ import { getVerificationStatus } from "@/lib/tutors/api";
 import { areaNavigation } from "./navigation";
 import { NotificationBellPanel, NotificationBellTrigger, useInAppNotifications } from "./NotificationBell";
 import type { InAppNotificationItem } from "@/lib/notifications/api";
+import { openFloatingChatDock } from "@/lib/chat/dockBus";
 import { ChevronDown, Menu, X } from "lucide-react";
 
 function HeaderContent() {
@@ -181,6 +182,17 @@ function HeaderContent() {
     }
     if (!mountedRef.current || switchSeqRef.current !== seq || sessionKeyRef.current !== sessionAtStart) {
       return;
+    }
+    if (!isAdmin && (safeHref === "/messages" || safeHref.startsWith("/messages?"))) {
+      if (!pathname.startsWith("/messages")) {
+        const qIndex = safeHref.indexOf("?");
+        const threadId =
+          qIndex >= 0 ? new URLSearchParams(safeHref.slice(qIndex + 1)).get("thread") || "" : "";
+        openFloatingChatDock(
+          threadId ? { selection: { kind: "thread", threadId } } : {},
+        );
+        return;
+      }
     }
     router.push(safeHref);
   };

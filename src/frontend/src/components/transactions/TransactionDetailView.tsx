@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Lock, Phone, MapPin, ShieldCheck } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { openFloatingChatDock } from "@/lib/chat/dockBus";
 import { formatVnd, formatVnDateTimeIct } from "@/lib/formatters";
 import {
   DEPOSIT_STATUS_UI,
@@ -243,9 +244,17 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
             </Link>
           ) : null}
           {ce.status === "assigned" || ce.status === "disputed" ? (
-            <Link className="shared-button secondary" href={`/messages?thread=${engagementId}`}>
+            <button
+              type="button"
+              className="shared-button secondary cursor-pointer"
+              onClick={() =>
+                openFloatingChatDock({
+                  selection: { kind: "thread", threadId: engagementId },
+                })
+              }
+            >
               Nhắn tin
-            </Link>
+            </button>
           ) : null}
           {released_contact && ce.status !== "cancelled" ? (
             <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>

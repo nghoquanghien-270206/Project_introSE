@@ -101,6 +101,8 @@ export interface OwnedTuitionRequest {
   application_count: number;
   preferred_tutor_profile_id?: string | null;
   preferred_tutor?: PreferredTutorSummary | null;
+  is_direct_booking?: boolean;
+  direct_booking_expires_at?: string | null;
 }
 
 export const GRADE_OPTIONS: ReadonlyArray<{ value: GradeLevel; label: string }> = [
@@ -239,6 +241,9 @@ export interface PublicClassSummary {
   student_information: string;
   tutor_requirements: string;
   student_notes: string;
+  is_direct_booking?: boolean;
+  direct_booking_expires_at?: string | null;
+  is_targeted_for_viewer?: boolean;
   schedule_slots: ScheduleSlot[];
 }
 
@@ -288,6 +293,23 @@ export interface ClassViewerState {
   message: string;
   existing_application: ClassApplicationSummary | null;
   is_preferred_tutor?: boolean;
+  is_direct_booking?: boolean;
+  direct_booking_expires_at?: string | null;
+  can_accept_direct?: boolean;
+  can_decline_direct?: boolean;
+  direct_engagement_id?: string | null;
+}
+
+export interface AcceptDirectClassResponse {
+  engagement_id: string;
+  request_id: string;
+  redirect_path: string;
+}
+
+export interface DeclineDirectClassResponse {
+  request_id: string;
+  status: TuitionStatus;
+  closure_reason: string;
 }
 
 export const AREA_FILTER_OPTIONS: readonly string[] = [

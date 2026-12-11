@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Calendar, MessageSquare, MessageSquareWarning, RefreshCw, Star } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { apiFetch } from "@/lib/apiClient";
+import { openFloatingChatDock } from "@/lib/chat/dockBus";
 import { formatVnDateTimeIct, formatWeekdayVi } from "@/lib/formatters";
 import { ENGAGEMENT_STATUS_UI, TICKET_STATUS_UI, getStatusUi } from "@/lib/insuranceStatus";
 import { Card } from "@/components/ui/Card";
@@ -129,13 +130,18 @@ function BookingsContent() {
                 <div className="flex flex-wrap gap-2 shrink-0">
                   {(item.engagement_status || item.status) === "assigned" ||
                   (item.engagement_status || item.status) === "disputed" ? (
-                    <Link
-                      className="shared-button secondary"
-                      href={`/messages?thread=${item.engagement_id}`}
+                    <button
+                      type="button"
+                      className="shared-button secondary cursor-pointer"
+                      onClick={() =>
+                        openFloatingChatDock({
+                          selection: { kind: "thread", threadId: String(item.engagement_id) },
+                        })
+                      }
                     >
                       <MessageSquare className="h-4 w-4" aria-hidden="true" />
                       Nhắn tin
-                    </Link>
+                    </button>
                   ) : null}
                   {data.role === "learner" &&
                   (item.engagement_status || item.status) === "assigned" ? (

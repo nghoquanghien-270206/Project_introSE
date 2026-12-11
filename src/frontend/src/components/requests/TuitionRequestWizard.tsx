@@ -711,7 +711,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 text-sm font-bold text-[#805400]">
                   <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  Đang đề xuất gia sư
+                  Đăng ký học trực tiếp với gia sư
                 </p>
                 <p className="text-base font-bold text-ink truncate">{preferredTutor.display_name}</p>
                 <p className="text-sm text-muted truncate">
@@ -739,7 +739,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
             </div>
           </div>
           <p className="text-sm text-muted">
-            Gia sư này sẽ nhận lời mời ứng tuyển ngay khi bạn đăng lớp. Quản trị viên vẫn sẽ xem xét toàn bộ hồ sơ ứng viên và chọn gia sư phù hợp.
+            Yêu cầu chỉ hiển thị riêng cho gia sư này trên Bảng tin lớp (ghim ở đầu trang) và gửi thông báo trực tiếp tới gia sư. Nếu gia sư không xác nhận dạy trong 7 ngày, yêu cầu sẽ tự động hủy.
           </p>
         </section>
       )}

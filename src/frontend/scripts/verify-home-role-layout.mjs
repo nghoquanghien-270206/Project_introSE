@@ -800,7 +800,8 @@ try {
       learnerNavText.includes("Lịch học"),
     `Learner header nav mismatch: ${learnerNavText}`,
   );
-  assert.ok(learnerNavText.includes("Tin nhắn"));
+  assert.ok(!learnerNavText.includes("Tin nhắn"), `Learner header must omit Tin nhắn: ${learnerNavText}`);
+  assert.equal(await learnerPage.getByTestId("floating-chat-launcher").count(), 1, "Learner should render bottom-right FloatingChatDock launcher");
   // E2 & E3: Learner homepage omits Trust Bar and redundant [Tìm gia sư | Bảng tin lớp] tab bar
   assert.equal(await learnerPage.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0);
   assert.equal(await learnerPage.getByRole("tablist", { name: "Chuyển mục khám phá" }).count(), 0);
@@ -834,8 +835,12 @@ try {
   assert.match(detailText, /Tên gia sư:\s*Gia sư Lan/);
   assert.match(detailText, /Nhận dạy:/);
   assert.match(detailText, /Các môn:/);
-  const nominateBtn = learnerPage.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }).first();
+  assert.doesNotMatch(detailText, /Thông tin xác minh & quyền riêng tư/);
+  const nominateBtn = learnerPage.getByRole("button", { name: "Đăng ký học với gia sư này" }).first();
   await nominateBtn.waitFor({ timeout: 30000 });
+  const ctaBox = await nominateBtn.boundingBox();
+  const reviewsBox = await learnerPage.getByTestId("tutor-google-maps-reviews").boundingBox();
+  assert.ok(ctaBox && reviewsBox && ctaBox.y < reviewsBox.y, `CTA must sit above ratings: cta=${ctaBox?.y}, reviews=${reviewsBox?.y}`);
   await assertViewportLayout(learnerPage, "PublicTutorDetailB7");
   await nominateBtn.click();
   await learnerPage.waitForURL(
@@ -853,7 +858,7 @@ try {
   assert.match(requestsText, /Đã giao lớp/);
   assert.match(requestsText, /Đã đóng/);
   assert.doesNotMatch(requestsText, /Đang học thử/);
-  assert.match(requestsText, /Gia sư đề xuất/);
+  assert.match(requestsText, /Đăng ký trực tiếp|Gia sư đề xuất/);
   await assertViewportLayout(learnerPage, "LearnerMyRequests");
   console.log("  ✔ Learner homepage, /tutors/[id], B7 wizard, and /requests 4-tab multi-viewport checks");
   await learnerPage.close();
@@ -901,11 +906,14 @@ try {
   const tutorNavText = await tutorPage.locator("header nav").first().innerText();
   assert.ok(
     tutorNavText.includes("Trang chủ") &&
+      tutorNavText.includes("Bảng tin lớp") &&
       tutorNavText.includes("Ứng tuyển của tôi") &&
       tutorNavText.includes("Lịch dạy") &&
       tutorNavText.includes("Giao dịch"),
+    `Tutor header nav mismatch: ${tutorNavText}`,
   );
-  assert.ok(!tutorNavText.includes("Bảng tin lớp") && tutorNavText.includes("Tin nhắn"));
+  assert.ok(!tutorNavText.includes("Tin nhắn"), `Tutor header must omit Tin nhắn: ${tutorNavText}`);
+  assert.equal(await tutorPage.getByTestId("floating-chat-launcher").count(), 1, "Tutor should render bottom-right FloatingChatDock launcher");
   const tutorHomeText = await tutorPage.locator("main").innerText();
   assert.doesNotMatch(tutorHomeText, /Lương tháng \d{2}\/\d{4}/);
   // F2: Uniform 4-week Học phí (250,000 × 2 × 4 = 2.000.000 ₫/tháng; 200,000 × 2 × 4 = 1.600.000 ₫/tháng)
@@ -974,6 +982,7 @@ try {
   const adminNavText = await adminPage.locator("header nav").first().innerText();
   assert.ok(adminNavText.includes("Xác minh gia sư") && adminNavText.includes("Chọn gia sư cho lớp"));
   assert.ok(!adminNavText.includes("Tin nhắn"));
+  assert.equal(await adminPage.getByTestId("floating-chat-launcher").count(), 0, "Admin must never see FloatingChatDock launcher");
   await assertViewportLayout(adminPage, "AdminHome");
   console.log("  ✔ Admin banner-only homepage (0 public tutor/class API fetches) and multi-viewport checks");
   await adminPage.close();

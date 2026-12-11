@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, CheckCircle2, RotateCcw, ShieldCheck, Sparkles, XCircle } from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
@@ -10,7 +11,9 @@ import { authDestination } from "@/lib/authReturn";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { getVerificationStatus } from "@/lib/tutors/api";
 import {
+  acceptDirectClass,
   applyToClass,
+  declineDirectClass,
   fetchClassViewerState,
   fetchPublicClassDetail,
   TuitionApiError,
@@ -46,8 +49,10 @@ interface PublicClassDetailProps {
 const DEFAULT_APPLY_NOTE = "Hân hạnh được kết nối học tập với bạn!";
 
 export function PublicClassDetail({ classId }: PublicClassDetailProps) {
+  const router = useRouter();
   const { user, profile, mode, isTutor, isLoading: authLoading, switchMode } = useAuth();
   const signedIn = Boolean(user || profile);
+  const viewerScopeKey = `${user?.id || profile?.id || "guest"}:${mode}`;
 
   const [detail, setDetail] = useState<PublicClassDetailType | null>(null);
   const [viewerState, setViewerState] = useState<ClassViewerState | null>(null);
@@ -65,11 +70,19 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const [applying, setApplying] = useState(false);
   const [submittedApp, setSubmittedApp] = useState<ClassApplicationSummary | null>(null);
 
+  const [directBusy, setDirectBusy] = useState(false);
+  const [directError, setDirectError] = useState("");
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
+  const [declinedClosureReason, setDeclinedClosureReason] = useState<string | null>(null);
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError("");
     setSubmittedApp(null);
     setViewerState(null);
+    setDirectError("");
+    setDeclinedClosureReason(null);
     try {
       const data = await fetchPublicClassDetail(classId);
       setDetail(data);
@@ -83,7 +96,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
     } finally {
       setLoading(false);
     }
-  }, [classId]);
+  }, [classId, viewerScopeKey]);
 
   const loadViewerState = useCallback(async () => {
     if (authLoading || !signedIn || !detail) {
@@ -109,8 +122,9 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   }, [authLoading, classId, detail, mode, profile?.id, signedIn, user?.id]);
 
   useEffect(() => {
+    if (authLoading) return;
     loadDetail();
-  }, [loadDetail]);
+  }, [authLoading, loadDetail]);
 
   useEffect(() => {
     loadViewerState();
@@ -198,6 +212,57 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
     }
   };
 
+  const handleAcceptDirect = async () => {
+    if (!detail || directBusy) return;
+    setDirectBusy(true);
+    setDirectError("");
+    try {
+      const res = await acceptDirectClass(detail.id);
+      router.push(res.redirect_path || `/transactions/${res.engagement_id}/plans`);
+    } catch (err) {
+      setDirectError(
+        err instanceof TuitionApiError
+          ? err.message
+          : "Không thể xác nhận dạy lớp này lúc này. Vui lòng thử lại.",
+      );
+      setDirectBusy(false);
+    }
+  };
+
+  const handleConfirmDeclineDirect = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!detail || directBusy) return;
+    setDirectBusy(true);
+    setDirectError("");
+    try {
+      const res = await declineDirectClass(detail.id, declineReason.trim());
+      setDeclineOpen(false);
+      setDeclinedClosureReason(
+        res.closure_reason || "Bạn đã từ chối lời mời đăng ký học trực tiếp này.",
+      );
+      setViewerState((prev) =>
+        prev
+          ? {
+              ...prev,
+              can_apply: false,
+              can_accept_direct: false,
+              can_decline_direct: false,
+              reason: "class_not_available",
+              message: "Bạn đã từ chối lời mời đăng ký học trực tiếp.",
+            }
+          : prev,
+      );
+    } catch (err) {
+      setDirectError(
+        err instanceof TuitionApiError
+          ? err.message
+          : "Không thể từ chối lời mời dạy lúc này. Vui lòng thử lại.",
+      );
+    } finally {
+      setDirectBusy(false);
+    }
+  };
+
   const backToBoardHref = mode === "tutor" ? "/#market" : "/classes";
 
   if (loading) {
@@ -251,6 +316,9 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const signInNextHref = authDestination("/sign-in", returnPath);
 
   const existingApp = submittedApp || viewerState?.existing_application || null;
+  const isDirectBooking = Boolean(detail.is_direct_booking || viewerState?.is_direct_booking);
+  const directEngagementId = viewerState?.direct_engagement_id || null;
+  const directExpiresAt = viewerState?.direct_booking_expires_at || detail.direct_booking_expires_at || null;
   const effectiveReason = existingApp
     ? "already_applied"
     : detail.recruitment_paused && viewerState?.reason === "ok"
@@ -398,7 +466,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
         </section>
 
         <aside className="rounded-2xl border border-line bg-surface p-6 shadow-sm space-y-4">
-          {isPreferredTutor && (
+          {isPreferredTutor && !isDirectBooking && (
             <div
               role="status"
               data-testid="preferred-tutor-invite-banner"
@@ -414,14 +482,80 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </div>
           )}
 
+          {isDirectBooking && isPreferredTutor && (
+            <div
+              role="status"
+              data-testid="direct-booking-invite-banner"
+              className="rounded-xl border border-[#e8c76e] bg-[#fffaf0] p-4 text-sm text-[#734b00] space-y-1.5"
+            >
+              <div className="flex items-center gap-2 font-bold">
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Đăng ký học trực tiếp dành riêng cho bạn</span>
+              </div>
+              <p>
+                Người học đã chọn bạn và gửi lớp này riêng tới hồ sơ của bạn. Bấm <strong>Xác nhận dạy</strong> để chuyển thẳng sang chọn phương án đóng phí, hoặc <strong>Từ chối dạy</strong> nếu chưa sắp xếp được lịch.
+              </p>
+              {directExpiresAt ? (
+                <p className="font-bold">
+                  Hạn phản hồi:{" "}
+                  {new Date(directExpiresAt).toLocaleDateString("vi-VN")} (tự động hủy sau 7 ngày nếu chưa phản hồi).
+                </p>
+              ) : null}
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-accent">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-ink">Ứng tuyển lớp học</h2>
+            <h2 className="text-lg font-bold text-ink">
+              {isDirectBooking ? "Xác nhận nhận lớp trực tiếp" : "Ứng tuyển lớp học"}
+            </h2>
           </div>
 
           <p className="text-sm text-muted">
-            Gia sư đã xác minh ở chế độ <strong>Gia sư</strong> có thể gửi tối đa 1 đơn ứng tuyển cho lớp này. Việc ứng tuyển chưa đồng nghĩa đã giao lớp và chưa phát sinh thanh toán.
+            {isDirectBooking
+              ? "Lớp đăng ký trực tiếp không cần qua bước chọn ứng viên của Quản trị viên. Khi bạn xác nhận dạy, hệ thống sẽ chuyển ngay tới trang chọn phương án phí nhận lớp."
+              : "Gia sư đã xác minh ở chế độ Gia sư có thể gửi tối đa 1 đơn ứng tuyển cho lớp này. Việc ứng tuyển chưa đồng nghĩa đã giao lớp và chưa phát sinh thanh toán."}
           </p>
+
+          {declinedClosureReason ? (
+            <div
+              data-testid="direct-booking-declined-panel"
+              className="rounded-xl border border-line bg-soft p-4 space-y-2.5"
+            >
+              <div className="flex items-center gap-2 font-bold text-sm text-ink">
+                <XCircle className="h-4 w-4 text-[var(--error)]" aria-hidden="true" />
+                <span>Đã từ chối lời mời dạy</span>
+              </div>
+              <p className="text-sm text-muted">{declinedClosureReason}</p>
+              <Link
+                href={backToBoardHref}
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-bold text-ink hover:bg-paper"
+              >
+                Quay lại Bảng tin lớp
+              </Link>
+            </div>
+          ) : null}
+
+          {!authLoading && signedIn && !viewerError && isDirectBooking && directEngagementId ? (
+            <div
+              data-testid="direct-booking-accepted-panel"
+              className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 space-y-2.5 text-[#21573f]"
+            >
+              <div className="flex items-center gap-2 font-bold text-sm">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Bạn đã xác nhận dạy lớp học này</span>
+              </div>
+              <p className="text-sm">
+                Lớp đã tạo giao dịch nhận lớp. Vui lòng hoàn tất chọn phương án phí và thanh toán trong 24 giờ.
+              </p>
+              <Link
+                href={`/transactions/${directEngagementId}/plans`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[var(--success)] px-4 py-2 text-sm font-bold text-white hover:bg-[#194531]"
+              >
+                Chọn phương án &amp; đóng phí nhận lớp
+              </Link>
+            </div>
+          ) : null}
 
           {!authLoading && !signedIn && detail.recruitment_paused && (
             <div className="rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400]">
@@ -465,7 +599,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </div>
           )}
 
-          {!authLoading && signedIn && !viewerError && effectiveReason === "already_applied" && existingApp && (
+          {!authLoading && signedIn && !viewerError && !declinedClosureReason && !directEngagementId && effectiveReason === "already_applied" && existingApp && (
             <div className={`rounded-xl border p-4 space-y-2 ${BADGE_CLASSES[APPLICATION_STATUS_META[existingApp.status].tone]}`}>
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -583,13 +717,48 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </div>
           )}
 
-          {!authLoading && signedIn && !viewerError && effectiveReason === "class_not_available" && (
+          {!authLoading && signedIn && !viewerError && !declinedClosureReason && effectiveReason === "class_not_available" && (
             <div className="rounded-xl border border-line bg-soft p-4 text-sm text-muted">
               Lớp học này hiện không còn ở trạng thái đang tuyển để nhận đơn ứng tuyển mới.
             </div>
           )}
 
-          {!authLoading && signedIn && !viewerError && effectiveReason === "ok" && (
+          {!authLoading && signedIn && !viewerError && !declinedClosureReason && !directEngagementId && viewerState?.can_accept_direct && (
+            <div className="space-y-2.5">
+              {directError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]"
+                >
+                  {directError}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={directBusy}
+                aria-busy={directBusy}
+                onClick={() => void handleAcceptDirect()}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--success)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#194531] disabled:opacity-60 cursor-pointer"
+              >
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {directBusy ? "Đang xác nhận…" : "Xác nhận dạy"}
+              </button>
+              <button
+                type="button"
+                disabled={directBusy}
+                onClick={() => {
+                  setDirectError("");
+                  setDeclineOpen(true);
+                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--error-line)] bg-surface px-4 py-2 text-sm font-bold text-[var(--error)] hover:bg-[var(--error-bg)] disabled:opacity-60 cursor-pointer"
+              >
+                <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Từ chối dạy
+              </button>
+            </div>
+          )}
+
+          {!authLoading && signedIn && !viewerError && effectiveReason === "ok" && viewerState?.can_apply && (
             <button
               type="button"
               onClick={handleOpenApply}
@@ -600,6 +769,61 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           )}
         </aside>
       </div>
+
+      {declineOpen && (
+        <Dialog
+          title="Xác nhận từ chối lời mời dạy?"
+          onClose={() => {
+            if (!directBusy) setDeclineOpen(false);
+          }}
+        >
+          <form onSubmit={handleConfirmDeclineDirect} className="space-y-4">
+            <p className="text-sm text-muted">
+              Sau khi từ chối, yêu cầu đăng ký học trực tiếp sẽ đóng lại và hệ thống sẽ gửi thông báo cho người học.
+            </p>
+            <div className="space-y-1">
+              <label htmlFor="direct-decline-reason" className="block text-sm font-bold text-ink">
+                Lý do từ chối (tùy chọn)
+              </label>
+              <textarea
+                id="direct-decline-reason"
+                rows={3}
+                maxLength={300}
+                value={declineReason}
+                onChange={(e) => setDeclineReason(e.target.value)}
+                placeholder="Ví dụ: Lịch giảng dạy trong khung giờ này đã kín…"
+                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-base md:text-sm text-ink"
+              />
+            </div>
+            {directError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]"
+              >
+                {directError}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={directBusy}
+                onClick={() => setDeclineOpen(false)}
+                className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-sm font-bold text-ink hover:bg-soft disabled:opacity-50"
+              >
+                Quay lại
+              </button>
+              <button
+                type="submit"
+                disabled={directBusy}
+                aria-busy={directBusy}
+                className="min-h-[44px] rounded-lg bg-[var(--error)] px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {directBusy ? "Đang xử lý…" : "Xác nhận từ chối"}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
 
       {authDialogOpen && (
         <SignInRequired
