@@ -498,7 +498,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   if (chip.key === "q") setQInput("");
                   updateFilter(chip.key, "");
                 }}
-                className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-[14px] font-normal text-[var(--ink)] hover:opacity-85 cursor-pointer"
+                className="tb-tab-btn inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-[14px] font-normal text-[var(--ink)] hover:opacity-85 cursor-pointer"
               >
                 <span>{chip.label}</span>
                 <span aria-hidden="true">×</span>
@@ -520,7 +520,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
         {!embedded && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
-            <span role="status" aria-live="polite" className="text-[14px] font-semibold text-[var(--muted)]">
+            <span role="status" aria-live="polite" className="text-[14px] font-semibold text-[var(--muted)] tb-tabular">
               {total} kết quả
             </span>
           </div>
@@ -576,7 +576,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
         ) : (
           <div className="space-y-4">
-            <div className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
+            <div className={embedded ? "grid gap-4 sm:grid-cols-2 tb-stagger-grid" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 tb-stagger-grid"}>
               {items.map((tutor) => {
                 const subjectsLabel = tutor.approved_subjects.join(", ");
                 const gradesLabel = tutor.approved_grade_levels
@@ -592,11 +592,11 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   <article
                     key={tutor.profile_id}
                     data-testid="tutor-directory-card"
-                    className="tutor-card-interactive flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--line)] border-t-[3px] border-t-[var(--accent)] bg-[var(--surface)] p-3.5 shadow-xs transition-shadow hover:shadow-md min-w-0"
+                    className="tutor-card-interactive flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--line)] border-t-[3px] border-t-[var(--accent)] bg-[var(--surface)] p-3.5 shadow-xs min-w-0"
                   >
                     <div className="space-y-2.5 min-w-0">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="w-[52px] aspect-[3/4] shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
+                        <div className="tb-avatar-zoom w-[52px] aspect-[3/4] shrink-0 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
                           <AvatarImage
                             src={tutor.tutor_avatar_url || tutor.avatar_url}
                             alt=""
@@ -611,7 +611,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                             {tutor.display_name}
                           </h3>
                           {tutor.tutor_code && (
-                            <p className="text-sm font-bold text-[var(--accent)] leading-snug">
+                            <p className="text-sm font-bold text-[var(--accent)] leading-snug tb-tabular">
                               Mã số: {tutor.tutor_code}
                             </p>
                           )}
@@ -662,7 +662,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 min-w-0">
-                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate flex items-center gap-1.5">
+                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate flex items-center gap-1.5 tb-tabular">
                         {tutor.rating_count && tutor.rating_count > 0 && tutor.rating_avg != null ? (
                           <>
                             <strong className="text-[#996600]">
@@ -682,7 +682,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                       <Link
                         href={detailHrefFor(tutor.profile_id)}
                         onClick={saveScrollPosition}
-                        className="shared-button secondary tutor-btn-press shrink-0 px-3 py-1.5"
+                        className="shared-button secondary tutor-btn-press tb-arrow-nudge shrink-0 px-3 py-1.5"
                       >
                         Xem hồ sơ
                         <ArrowRight size={14} aria-hidden="true" />
@@ -706,7 +706,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                 >
                   Trang trước
                 </button>
-                <span className="text-[14px] text-[var(--muted)]">
+                <span className="text-[14px] text-[var(--muted)] tb-tabular">
                   Trang {filters.page} / {totalPages} ({total} gia sư)
                 </span>
                 <button

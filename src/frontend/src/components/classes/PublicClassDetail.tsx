@@ -327,7 +327,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const isPreferredTutor = Boolean(!authLoading && signedIn && viewerState?.is_preferred_tutor === true);
 
   return (
-    <div className="w-full py-4 sm:py-5 space-y-4">
+    <div className="w-full py-4 sm:py-5 space-y-4 tb-page-enter">
       <div>
         <Link
           href={backToBoardHref}
@@ -388,7 +388,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               <dt className="text-sm font-bold text-muted">
                 {detail.price_unit === "session" ? "Học phí/buổi" : "Học phí/giờ (lớp cũ)"}
               </dt>
-              <dd className="mt-0.5 text-base font-bold text-accent">
+              <dd className="mt-0.5 text-base font-bold text-accent tb-tabular">
                 {formatTuitionRate(detail.budget, detail.price_unit)}
               </dd>
               {detail.price_unit === "hour" && (
@@ -399,14 +399,14 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </div>
             <div>
               <dt className="text-sm font-bold text-muted">Thời lượng &amp; số buổi</dt>
-              <dd className="mt-0.5 font-bold text-ink">
+              <dd className="mt-0.5 font-bold text-ink tb-tabular">
                 {detail.sessions_per_week} buổi/tuần · {formatDurationMinutes(detail.session_minutes)}
               </dd>
             </div>
             {detail.four_week_estimate_vnd !== null && (
               <div className="sm:col-span-2 rounded-xl border border-line bg-soft p-3.5">
                 <dt className="text-sm font-bold text-muted">{FOUR_WEEK_ESTIMATE_DISCLAIMER}</dt>
-                <dd className="mt-0.5 text-base font-bold text-ink">
+                <dd className="mt-0.5 text-base font-bold text-ink tb-tabular">
                   {formatVnd(detail.four_week_estimate_vnd)}
                 </dd>
               </div>
@@ -421,7 +421,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
               {detail.schedule_slots.map((slot, index) => (
                 <li
                   key={`${slot.day_of_week}-${slot.start_time}-${index}`}
-                  className="rounded-lg border border-line bg-soft px-3 py-2 text-sm text-ink"
+                  className="rounded-lg border border-line bg-soft px-3 py-2 text-sm text-ink tb-tabular"
                 >
                   <strong>{DAY_LABEL_BY_VALUE[slot.day_of_week]}</strong>: {slot.start_time}–
                   {slot.end_time}
@@ -470,7 +470,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <div
               role="status"
               data-testid="preferred-tutor-invite-banner"
-              className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] space-y-1.5"
+              className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] space-y-1.5"
             >
               <div className="flex items-center gap-2 font-bold">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -486,7 +486,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <div
               role="status"
               data-testid="direct-booking-invite-banner"
-              className="rounded-xl border border-[#e8c76e] bg-[#fffaf0] p-4 text-sm text-[#734b00] space-y-1.5"
+              className="tb-alert-reveal rounded-xl border border-[#e8c76e] bg-[#fffaf0] p-4 text-sm text-[#734b00] space-y-1.5"
             >
               <div className="flex items-center gap-2 font-bold">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -520,7 +520,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           {declinedClosureReason ? (
             <div
               data-testid="direct-booking-declined-panel"
-              className="rounded-xl border border-line bg-soft p-4 space-y-2.5"
+              className="tb-alert-reveal rounded-xl border border-line bg-soft p-4 space-y-2.5"
             >
               <div className="flex items-center gap-2 font-bold text-sm text-ink">
                 <XCircle className="h-4 w-4 text-[var(--error)]" aria-hidden="true" />
@@ -539,7 +539,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           {!authLoading && signedIn && !viewerError && isDirectBooking && directEngagementId ? (
             <div
               data-testid="direct-booking-accepted-panel"
-              className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 space-y-2.5 text-[#21573f]"
+              className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 space-y-2.5 text-[#21573f]"
             >
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
