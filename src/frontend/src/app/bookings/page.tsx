@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, MessageSquareWarning, RefreshCw } from "lucide-react";
+import { Calendar, MessageSquare, MessageSquareWarning, RefreshCw, Star } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { apiFetch } from "@/lib/apiClient";
 import { formatVnDateTimeIct, formatWeekdayVi } from "@/lib/formatters";
@@ -127,6 +127,30 @@ function BookingsContent() {
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
+                  {(item.engagement_status || item.status) === "assigned" ||
+                  (item.engagement_status || item.status) === "disputed" ? (
+                    <Link
+                      className="shared-button secondary"
+                      href={`/messages?thread=${item.engagement_id}`}
+                    >
+                      <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                      Nhắn tin
+                    </Link>
+                  ) : null}
+                  {data.role === "learner" &&
+                  (item.engagement_status || item.status) === "assigned" ? (
+                    <Link
+                      className="shared-button"
+                      href={`/bookings/${item.engagement_id}/review`}
+                    >
+                      <Star className="h-4 w-4" aria-hidden="true" />
+                      {item.review_status === "submitted_editable"
+                        ? "Chỉnh sửa đánh giá"
+                        : item.has_review
+                        ? "Xem đánh giá"
+                        : "Đánh giá gia sư"}
+                    </Link>
+                  ) : null}
                   {data.role === "tutor" && item.contact_released_at ? (
                     <Link className="shared-button" href={`/bookings/${item.engagement_id}/schedule-report`}>
                       {item.schedule_report_id ? "Xem lịch đã báo" : "Thông báo lịch học"}

@@ -406,4 +406,77 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     await Promise.resolve();
     expect(pushMock).not.toHaveBeenCalled();
   });
+
+  test("T028 (UC-23): PublicTutorDirectory & PublicTutorDetail render live ratings, Featured Tutor badge (>= 4.00 vs < 4.00), masked reviews, and honest fallback", async () => {
+    const featuredTutor = makeTutor({
+      profile_id: "prof-featured",
+      display_name: "Thầy Trần Hoàng Nam",
+      rating_avg: 4.8,
+      rating_count: 3,
+      is_featured_tutor: true,
+    });
+    const belowThresholdTutor = makeTutor({
+      profile_id: "prof-standard",
+      display_name: "Cô Lê Thảo Linh",
+      rating_avg: 3.5,
+      rating_count: 2,
+      is_featured_tutor: false,
+    });
+    const unratedTutor = makeTutor({
+      profile_id: "prof-unrated",
+      display_name: "Gia sư Mới",
+      rating_avg: null,
+      rating_count: 0,
+      is_featured_tutor: false,
+    });
+
+    listPublicTutorsMock.mockResolvedValue({
+      items: [featuredTutor, belowThresholdTutor, unratedTutor],
+      total: 3,
+      limit: PUBLIC_TUTORS_PAGE_SIZE,
+      offset: 0,
+    });
+
+    const { unmount } = render(<PublicTutorDirectory />);
+    await screen.findByText("Thầy Trần Hoàng Nam");
+
+    expect(screen.getByText(/4\.8/)).toBeInTheDocument();
+    expect(screen.getByText(/\(3 đánh giá\)/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Nổi bật/)).toHaveLength(1);
+    expect(screen.getByText(/3\.5/)).toBeInTheDocument();
+    expect(screen.getByText(/\(2 đánh giá\)/)).toBeInTheDocument();
+    expect(screen.getAllByText("Chưa có đánh giá xác thực")).toHaveLength(1);
+    unmount();
+
+    getPublicTutorDetailMock.mockResolvedValue({
+      ...featuredTutor,
+      reviews: [
+        {
+          id: "rev-1",
+          stars: 5,
+          comment: "Thầy giảng bài rất dễ hiểu và đúng giờ.",
+          reviewer_masked_name: "Nguyễn M*** A***",
+          created_at: "2026-12-05T10:00:00Z",
+          updated_at: "2026-12-06T12:00:00Z",
+          is_edited: true,
+        },
+      ],
+    });
+
+    const { rerender } = render(<PublicTutorDetail profileId="prof-featured" />);
+    await screen.findByText("Đánh giá từ người học");
+    expect(screen.getByTestId("featured-tutor-badge")).toHaveTextContent("★ Gia sư nổi bật");
+    expect(screen.getByText("Nguyễn M*** A***")).toBeInTheDocument();
+    expect(screen.queryByText("Nguyễn Minh Anh")).toBeNull();
+    expect(screen.getByText(/Đã chỉnh sửa/)).toBeInTheDocument();
+
+    // When rating drops below 4.00 (is_featured_tutor = false), Featured badge is removed
+    getPublicTutorDetailMock.mockResolvedValue({
+      ...belowThresholdTutor,
+      reviews: [],
+    });
+    rerender(<PublicTutorDetail profileId="prof-standard" />);
+    await screen.findByText("Cô Lê Thảo Linh");
+    expect(screen.queryByTestId("featured-tutor-badge")).toBeNull();
+  });
 });

@@ -11,11 +11,13 @@ export const areaNavigation: Record<"guest" | "learner" | "tutor" | "admin", Nav
     { label: "Bảng tin lớp", href: "/classes" },
     { label: "Yêu cầu học của tôi", href: "/requests" },
     { label: "Lịch học", href: "/bookings" },
+    { label: "Tin nhắn", href: "/messages" },
   ],
   tutor: [
     { label: "Trang chủ", href: "/" },
     { label: "Ứng tuyển của tôi", href: "/applications" },
     { label: "Lịch dạy", href: "/tutors/schedule" },
+    { label: "Tin nhắn", href: "/messages" },
     { label: "Giao dịch", href: "/transactions" },
   ],
   admin: [

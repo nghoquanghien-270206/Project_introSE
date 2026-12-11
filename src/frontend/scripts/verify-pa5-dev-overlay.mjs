@@ -612,11 +612,13 @@ async function auditPage(page, routePath, roleLabel, trackers) {
     [],
     `[${roleLabel}] ${routePath} has invalid <div>/<p> inside <button>: ${JSON.stringify(domAudit.invalidButtonBlocks)}`,
   );
-  assert.deepEqual(
-    domAudit.deadMessageLinks,
-    [],
-    `[${roleLabel}] ${routePath} rendered dead /messages links: ${JSON.stringify(domAudit.deadMessageLinks)}`,
-  );
+  if (roleLabel === "Guest" || roleLabel === "Admin") {
+    assert.deepEqual(
+      domAudit.deadMessageLinks,
+      [],
+      `[${roleLabel}] ${routePath} must hide /messages links: ${JSON.stringify(domAudit.deadMessageLinks)}`,
+    );
+  }
   assert.deepEqual(
     routeConsoleErrors,
     [],
@@ -755,7 +757,7 @@ try {
 
   // 2. Learner pages
   const learnerPage = await signInAs(context, "learner@pa5.test", trackers);
-  for (const route of ["/bookings", "/requests", "/support/new", "/account/settings"]) {
+  for (const route of ["/bookings", `/bookings/${ENG_ID}/review`, "/messages", "/requests", "/support/new", "/account/settings"]) {
     await auditPage(learnerPage, route, "Learner", trackers);
   }
   await learnerPage.close();
@@ -764,6 +766,7 @@ try {
   const tutorPage = await signInAs(context, "tutor@pa5.test", trackers);
   for (const route of [
     "/applications",
+    "/messages",
     "/tutors/schedule",
     "/transactions",
     `/transactions/${ENG_ID}/plans`,
@@ -783,6 +786,7 @@ try {
   const adminPage = await signInAs(context, "admin@pa5.test", trackers);
   for (const route of [
     "/admin",
+    "/messages",
     "/admin?view=transactions",
     "/admin?view=selections",
     "/admin?view=verification",

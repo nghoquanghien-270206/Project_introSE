@@ -133,7 +133,7 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     markAllNotificationsReadMock.mockResolvedValue({ updated_count: 0, unread_count: 0 });
   });
 
-  test("renders consolidated role navigation across Guest, Learner, Tutor, and Admin with /messages strictly hidden and Admin logo -> /", () => {
+  test("renders consolidated role navigation across Guest, Learner, Tutor, and Admin with /messages active for Learner/Tutor and hidden for Guest/Admin", () => {
     // 1. Guest
     const { rerender } = render(<Header />);
     const navGuest = screen.getByRole("navigation", { name: "Điều hướng chính" });
@@ -144,7 +144,7 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
     ]);
     expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
-    // 2. Learner
+    // 2. Learner (6 items including /messages)
     authState.user = { id: "learner-1", email: "learner@test.local" };
     authState.profile = {
       id: "learner-1",
@@ -163,10 +163,10 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
       ["Bảng tin lớp", "/classes"],
       ["Yêu cầu học của tôi", "/requests"],
       ["Lịch học", "/bookings"],
+      ["Tin nhắn", "/messages"],
     ]);
-    expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
-    // 3. Tutor
+    // 3. Tutor (5 items including /messages)
     authState.isTutor = true;
     authState.mode = "tutor";
     authState.profile.is_tutor = true;
@@ -177,12 +177,12 @@ describe("B2: Header role navigation, manual mode switch -> /, and preserved Not
       ["Trang chủ", "/"],
       ["Ứng tuyển của tôi", "/applications"],
       ["Lịch dạy", "/tutors/schedule"],
+      ["Tin nhắn", "/messages"],
       ["Giao dịch", "/transactions"],
     ]);
     expect(within(navTutor).getByRole("link", { name: "Trang chủ" })).toHaveAttribute("aria-current", "page");
-    expect(screen.queryByRole("link", { name: /Tin nhắn/i })).toBeNull();
 
-    // 4. Admin
+    // 4. Admin (/messages strictly hidden per NFR-11)
     authState.isAdmin = true;
     authState.profile.is_admin = true;
     rerender(<Header />);

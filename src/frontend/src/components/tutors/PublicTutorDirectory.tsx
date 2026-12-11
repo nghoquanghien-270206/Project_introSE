@@ -662,8 +662,22 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 min-w-0">
-                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate">
-                        Chưa có đánh giá xác thực
+                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate flex items-center gap-1.5">
+                        {tutor.rating_count && tutor.rating_count > 0 && tutor.rating_avg != null ? (
+                          <>
+                            <strong className="text-[#996600]">
+                              ★ {Number(tutor.rating_avg).toFixed(1)}
+                            </strong>
+                            <span>({tutor.rating_count} đánh giá)</span>
+                            {tutor.is_featured_tutor && (
+                              <span className="inline-flex items-center rounded-full border border-[#e6c15c] bg-[#fff5d6] px-2 py-0.5 text-sm font-bold text-[#734b00]">
+                                Nổi bật
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          "Chưa có đánh giá xác thực"
+                        )}
                       </span>
                       <Link
                         href={detailHrefFor(tutor.profile_id)}

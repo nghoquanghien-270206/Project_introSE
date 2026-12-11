@@ -335,4 +335,33 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     await screen.findByText("Không tìm thấy gia sư phù hợp");
     expect(screen.queryByText(/Nguyễn Minh Anh|Trần Bảo Ngọc|Public Tutor/)).toBeNull();
   });
+
+  test("T028 (UC-23): Homepage Featured Tutors strip preserves Featured-first ordering up to 6 portraits with zero Xem tất cả button", async () => {
+    const featuredFirst = [
+      { ...tutor(10), display_name: "Gia sư Nổi Bật 1", rating_avg: 5.0, rating_count: 4, is_featured_tutor: true },
+      { ...tutor(11), display_name: "Gia sư Nổi Bật 2", rating_avg: 4.5, rating_count: 2, is_featured_tutor: true },
+      { ...tutor(12), display_name: "Gia sư Xác Minh 3", rating_avg: null, rating_count: 0, is_featured_tutor: false },
+      { ...tutor(13), display_name: "Gia sư Xác Minh 4", rating_avg: null, rating_count: 0, is_featured_tutor: false },
+      { ...tutor(14), display_name: "Gia sư Xác Minh 5", rating_avg: null, rating_count: 0, is_featured_tutor: false },
+      { ...tutor(15), display_name: "Gia sư Xác Minh 6", rating_avg: null, rating_count: 0, is_featured_tutor: false },
+      { ...tutor(16), display_name: "Gia sư Thứ 7", rating_avg: null, rating_count: 0, is_featured_tutor: false },
+    ];
+    tutors.mockImplementation((params: { limit?: number }) => {
+      if (params?.limit === 6) {
+        return Promise.resolve({ items: featuredFirst, total: 7 });
+      }
+      return Promise.resolve({ items: featuredFirst.slice(0, 2), total: 2 });
+    });
+
+    render(<HomePage />);
+    const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
+    await waitFor(() => {
+      expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
+    });
+    const links = within(featuredStrip).getAllByRole("link");
+    expect(links[0]).toHaveAttribute("aria-label", expect.stringContaining("Gia sư Nổi Bật 1"));
+    expect(links[1]).toHaveAttribute("aria-label", expect.stringContaining("Gia sư Nổi Bật 2"));
+    expect(links[5]).toHaveAttribute("aria-label", expect.stringContaining("Gia sư Xác Minh 6"));
+    expect(within(featuredStrip).queryByRole("button", { name: /Xem tất cả/i })).toBeNull();
+  });
 });

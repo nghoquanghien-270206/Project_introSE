@@ -242,6 +242,11 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
               Xác nhận sau buổi đầu
             </Link>
           ) : null}
+          {ce.status === "assigned" || ce.status === "disputed" ? (
+            <Link className="shared-button secondary" href={`/messages?thread=${engagementId}`}>
+              Nhắn tin
+            </Link>
+          ) : null}
           {released_contact && ce.status !== "cancelled" ? (
             <Link className="shared-button secondary" href={`/bookings/${engagementId}/schedule-report`}>
               Thông báo lịch học

@@ -352,23 +352,91 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
             </p>
           </div>
 
-          {/* Verified Review & Privacy Disclosure */}
-          <div className="grid gap-4 border-t border-[var(--line)] pt-5 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-1.5">
-              <h2 className="text-[16px] font-bold text-[var(--ink)]">Đánh giá từ người học</h2>
-              <p className="text-[14px] text-[var(--muted)]">
-                Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá xác thực chỉ hiển thị từ các lớp học đã được phân công chính thức.
-              </p>
-            </div>
+          {/* Verified Review & Privacy Disclosure (UC-23) */}
+          <div className="space-y-4 border-t border-[var(--line)] pt-5">
+            {tutor.rating_count && tutor.rating_count > 0 && tutor.rating_avg != null ? (
+              <div
+                data-testid="tutor-rating-summary"
+                className="rounded-xl border border-[var(--gold-line)] bg-[var(--warm)] p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="text-2xl sm:text-3xl font-bold text-[var(--ink)]">
+                    {Number(tutor.rating_avg).toFixed(1)} ★
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {tutor.is_featured_tutor && (
+                        <span
+                          data-testid="featured-tutor-badge"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#e6c15c] bg-[#fff5d6] px-2.5 py-0.5 text-sm font-bold text-[#734b00]"
+                        >
+                          ★ Gia sư nổi bật
+                        </span>
+                      )}
+                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-800">
+                        {tutor.rating_count} đánh giá xác thực
+                      </span>
+                    </div>
+                    <p className="text-sm text-[var(--muted)]">
+                      Điểm trung bình từ các lớp học đã được phân công chính thức (tên người học đã được ẩn bớt một phần).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
-            <aside className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-1.5">
-              <h2 className="text-[16px] font-bold text-[var(--ink)]">
-                Thông tin xác minh &amp; quyền riêng tư
-              </h2>
-              <p className="text-[14px] text-[var(--muted)]">
-                Hồ sơ học tập và chứng chỉ đã được đối chiếu. Bản chụp giấy tờ, số điện thoại và địa chỉ riêng không được công khai.
-              </p>
-            </aside>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2.5">
+                <h2 className="text-[16px] font-bold text-[var(--ink)]">Đánh giá từ người học</h2>
+                {tutor.reviews && tutor.reviews.length > 0 ? (
+                  <div data-testid="tutor-public-reviews" className="space-y-2.5">
+                    {tutor.reviews.map((rev) => (
+                      <article
+                        key={rev.id}
+                        className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong className="text-sm text-[var(--ink)]">
+                              {rev.reviewer_masked_name}
+                            </strong>
+                            <span className="ml-2 text-sm text-[var(--muted)]">
+                              {new Date(rev.created_at).toLocaleDateString("vi-VN")}
+                              {rev.is_edited ? " · Đã chỉnh sửa" : ""}
+                            </span>
+                          </div>
+                          <span
+                            className="text-sm font-bold text-[#b87b08]"
+                            aria-label={`${rev.stars} trên 5 sao`}
+                          >
+                            {"★".repeat(rev.stars)}
+                            {"☆".repeat(Math.max(0, 5 - rev.stars))}
+                          </span>
+                        </div>
+                        {rev.comment && (
+                          <p className="text-sm text-[var(--ink)] whitespace-pre-line">
+                            {rev.comment}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-[var(--muted)]">
+                    Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá xác thực chỉ hiển thị từ các lớp học đã được phân công chính thức.
+                  </p>
+                )}
+              </div>
+
+              <aside className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-1.5">
+                <h2 className="text-[16px] font-bold text-[var(--ink)]">
+                  Thông tin xác minh &amp; quyền riêng tư
+                </h2>
+                <p className="text-[14px] text-[var(--muted)]">
+                  Hồ sơ học tập và chứng chỉ đã được đối chiếu. Bản chụp giấy tờ, số điện thoại và địa chỉ riêng không được công khai.
+                </p>
+              </aside>
+            </div>
           </div>
         </div>
 

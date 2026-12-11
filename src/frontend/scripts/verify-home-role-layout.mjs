@@ -564,7 +564,9 @@ async function assertViewportLayout(page, label, widths = [1440, 1024, 768, 390]
       false,
       `[${label}@${width}] horizontal overflow (${metrics.scrollWidth} > ${metrics.innerWidth})`,
     );
-    assert.equal(metrics.deadMessages, 0, `[${label}@${width}] dead /messages link rendered`);
+    if (label.startsWith("guest") || label.startsWith("admin")) {
+      assert.equal(metrics.deadMessages, 0, `[${label}@${width}] /messages link must stay hidden for Guest/Admin`);
+    }
     assert.deepEqual(
       metrics.smallMobileInputs,
       [],
@@ -798,7 +800,7 @@ try {
       learnerNavText.includes("Lịch học"),
     `Learner header nav mismatch: ${learnerNavText}`,
   );
-  assert.ok(!learnerNavText.includes("Tin nhắn"));
+  assert.ok(learnerNavText.includes("Tin nhắn"));
   // E2 & E3: Learner homepage omits Trust Bar and redundant [Tìm gia sư | Bảng tin lớp] tab bar
   assert.equal(await learnerPage.locator('section[aria-label="Cam kết nền tảng TutorBridge"]').count(), 0);
   assert.equal(await learnerPage.getByRole("tablist", { name: "Chuyển mục khám phá" }).count(), 0);
@@ -903,7 +905,7 @@ try {
       tutorNavText.includes("Lịch dạy") &&
       tutorNavText.includes("Giao dịch"),
   );
-  assert.ok(!tutorNavText.includes("Bảng tin lớp") && !tutorNavText.includes("Tin nhắn"));
+  assert.ok(!tutorNavText.includes("Bảng tin lớp") && tutorNavText.includes("Tin nhắn"));
   const tutorHomeText = await tutorPage.locator("main").innerText();
   assert.doesNotMatch(tutorHomeText, /Lương tháng \d{2}\/\d{4}/);
   // F2: Uniform 4-week Học phí (250,000 × 2 × 4 = 2.000.000 ₫/tháng; 200,000 × 2 × 4 = 1.600.000 ₫/tháng)
