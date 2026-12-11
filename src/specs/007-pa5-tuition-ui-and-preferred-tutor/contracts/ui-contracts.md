@@ -238,3 +238,7 @@
   - When `embedded={true}`, omit the top `"Tìm kiếm gia sư đầy đủ"` heading, filter subtitle, and `"{total} kết quả"` counter so the search/filter card aligns flush with the top of the left `★ Gia sư tiêu biểu` sidebar (preserving `<h1>Tìm gia sư</h1>` on standalone `/tutors`).
 - **F6 — Featured Tutors 6-Portrait Cap without "Xem tất cả" Button (`HomeMarketplace.tsx`)**:
   - Inside `data-testid="home-featured-tutors-strip"`, keep strictly the blue header bar (`★ Gia sư tiêu biểu` + `{n}/6`) and the tight `2×3` grid of up to `6` clickable `3:4` avatar-only portrait links, removing the bottom **`→ Xem tất cả`** button (`handleViewAllTutors` and unused `ArrowRight` import).
+- **F7 — Unified `Mức lương` Class Board Filter (`PublicClassBoard.tsx`)**:
+  - Replace the 3 separate controls (`Đơn vị học phí`, `Học phí/buổi tối thiểu (₫)`, `Học phí/buổi tối đa (₫)`) with 1 **`Mức lương`** `<select>` (`Mức lương`, `Dưới 200k/buổi`, `Từ 200k - 300k/buổi`, `Từ 300k - 400k/buổi`, `Trên 400k/buổi`) inside a balanced `3×2` desktop filter grid (`sm:grid-cols-2 lg:grid-cols-3`, 5 filters + `Đặt lại bộ lọc`).
+- **F8 — Admin-Moderated Tutor Card Avatar Updates (`Migration #22`, `tutor_profiles.py`, `TutorProfileWorkspace.tsx`, `AdminVerificationPortal.tsx`)**:
+  - Moving `tutor_avatar_url` changes into `tutor_profile_revisions.proposed_tutor_avatar_url` ensures verified Tutors cannot bypass content moderation; the public portrait updates only when Admin approves the revision in `AdminVerificationPortal.tsx`.

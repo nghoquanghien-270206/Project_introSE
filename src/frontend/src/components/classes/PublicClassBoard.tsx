@@ -41,14 +41,27 @@ export interface PublicClassBoardProps {
   showMonthlyIncome?: boolean;
 }
 
+type SalaryRangeKey = "" | "under_200" | "200_300" | "300_400" | "over_400";
+
+const SALARY_RANGE_OPTIONS: ReadonlyArray<{
+  value: SalaryRangeKey;
+  label: string;
+  minBudget?: number;
+  maxBudget?: number;
+}> = [
+  { value: "", label: "Mức lương" },
+  { value: "under_200", label: "Dưới 200k/buổi", maxBudget: 199999 },
+  { value: "200_300", label: "Từ 200k - 300k/buổi", minBudget: 200000, maxBudget: 300000 },
+  { value: "300_400", label: "Từ 300k - 400k/buổi", minBudget: 300000, maxBudget: 400000 },
+  { value: "over_400", label: "Trên 400k/buổi", minBudget: 400001 },
+];
+
 interface FilterState {
   subject: string;
   grade: GradeLevel | "";
   area: string;
   scheduleType: ScheduleType | "";
-  priceUnit: PriceUnit | "";
-  minBudget: string;
-  maxBudget: string;
+  salaryRange: SalaryRangeKey;
 }
 
 const INITIAL_FILTERS: FilterState = {
@@ -56,9 +69,7 @@ const INITIAL_FILTERS: FilterState = {
   grade: "",
   area: "",
   scheduleType: "",
-  priceUnit: "",
-  minBudget: "",
-  maxBudget: "",
+  salaryRange: "",
 };
 
 function ClassBoardContent({
@@ -79,29 +90,11 @@ function ClassBoardContent({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const minBudgetNum = filters.minBudget.trim() ? Number(filters.minBudget) : undefined;
-  const maxBudgetNum = filters.maxBudget.trim() ? Number(filters.maxBudget) : undefined;
-
   const loadClasses = useCallback(async () => {
     setLoading(true);
     setError("");
-    if (
-      minBudgetNum !== undefined &&
-      maxBudgetNum !== undefined &&
-      Number.isFinite(minBudgetNum) &&
-      Number.isFinite(maxBudgetNum) &&
-      minBudgetNum > maxBudgetNum
-    ) {
-      setItems([]);
-      setTotal(0);
-      setLoading(false);
-      setError("Học phí tối thiểu không được lớn hơn học phí tối đa.");
-      return;
-    }
-
-    const effectivePriceUnit: PriceUnit | "" =
-      filters.priceUnit ||
-      (minBudgetNum !== undefined || maxBudgetNum !== undefined ? "session" : "");
+    const selectedSalary = SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange);
+    const effectivePriceUnit: PriceUnit | "" = filters.salaryRange ? "session" : "";
 
     try {
       const result = await fetchPublicClasses({
@@ -110,14 +103,8 @@ function ClassBoardContent({
         area: filters.area || undefined,
         schedule_type: filters.scheduleType,
         price_unit: effectivePriceUnit,
-        min_budget_vnd:
-          minBudgetNum !== undefined && Number.isFinite(minBudgetNum) && minBudgetNum >= 0
-            ? Math.floor(minBudgetNum)
-            : undefined,
-        max_budget_vnd:
-          maxBudgetNum !== undefined && Number.isFinite(maxBudgetNum) && maxBudgetNum >= 1
-            ? Math.floor(maxBudgetNum)
-            : undefined,
+        min_budget_vnd: selectedSalary?.minBudget,
+        max_budget_vnd: selectedSalary?.maxBudget,
         page,
         page_size: pageSize,
       });
@@ -134,7 +121,7 @@ function ClassBoardContent({
     } finally {
       setLoading(false);
     }
-  }, [filters, maxBudgetNum, minBudgetNum, page, pageSize]);
+  }, [filters, page, pageSize]);
 
   useEffect(() => {
     loadClasses();
@@ -155,17 +142,12 @@ function ClassBoardContent({
         label: `Loại lịch: ${filters.scheduleType === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}`,
       });
     }
-    if (filters.priceUnit) {
-      chips.push({
-        key: "priceUnit",
-        label: `Đơn vị: ${filters.priceUnit === "session" ? "Theo buổi (₫/buổi)" : "Theo giờ cũ (₫/giờ)"}`,
-      });
-    }
-    if (filters.minBudget.trim()) {
-      chips.push({ key: "minBudget", label: `Từ: ${formatVnd(Number(filters.minBudget))}` });
-    }
-    if (filters.maxBudget.trim()) {
-      chips.push({ key: "maxBudget", label: `Đến: ${formatVnd(Number(filters.maxBudget))}` });
+    if (filters.salaryRange) {
+      const salaryLabel =
+        SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange)?.label || "";
+      if (salaryLabel) {
+        chips.push({ key: "salaryRange", label: `Mức lương: ${salaryLabel}` });
+      }
     }
     return chips;
   }, [filters]);
@@ -207,7 +189,7 @@ function ClassBoardContent({
         aria-label="Bộ lọc lớp học"
         className="rounded-xl border border-line bg-surface p-3.5 sm:p-4 shadow-xs space-y-3"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="class-filter-subject" className="block text-sm font-bold text-ink">
               Môn học
@@ -282,51 +264,21 @@ function ClassBoardContent({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="class-filter-unit" className="block text-sm font-bold text-ink">
-              Đơn vị học phí
+            <label htmlFor="class-filter-salary" className="block text-sm font-bold text-ink">
+              Mức lương
             </label>
             <select
-              id="class-filter-unit"
-              value={filters.priceUnit}
-              onChange={(e) => updateFilter("priceUnit", e.target.value as PriceUnit | "")}
+              id="class-filter-salary"
+              value={filters.salaryRange}
+              onChange={(e) => updateFilter("salaryRange", e.target.value as SalaryRangeKey)}
               className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <option value="">Tất cả đơn vị (theo buổi &amp; theo giờ cũ)</option>
-              <option value="session">Theo buổi (₫/buổi)</option>
-              <option value="hour">Lớp cũ theo giờ (₫/giờ)</option>
+              {SALARY_RANGE_OPTIONS.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="class-filter-min-budget" className="block text-sm font-bold text-ink">
-              {filters.priceUnit === "hour" ? "Học phí/giờ tối thiểu (₫)" : "Học phí/buổi tối thiểu (₫)"}
-            </label>
-            <input
-              id="class-filter-min-budget"
-              type="number"
-              min={0}
-              step={10000}
-              placeholder="Ví dụ: 150000"
-              value={filters.minBudget}
-              onChange={(e) => updateFilter("minBudget", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="class-filter-max-budget" className="block text-sm font-bold text-ink">
-              {filters.priceUnit === "hour" ? "Học phí/giờ tối đa (₫)" : "Học phí/buổi tối đa (₫)"}
-            </label>
-            <input
-              id="class-filter-max-budget"
-              type="number"
-              min={10000}
-              step={10000}
-              placeholder="Ví dụ: 350000"
-              value={filters.maxBudget}
-              onChange={(e) => updateFilter("maxBudget", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            />
           </div>
 
           <div className="flex flex-col justify-end">

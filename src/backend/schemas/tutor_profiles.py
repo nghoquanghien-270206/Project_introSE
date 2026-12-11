@@ -306,6 +306,7 @@ class RevisionRecord(BaseModel):
     proposed_experience_workplace: str | None = None
     proposed_experience_period: str | None = None
     proposed_experience_summary: str | None = None
+    proposed_tutor_avatar_url: str | None = None
     status: ReviewStatus
     decision_operation_id: UUID | None = None
     reviewer_id: UUID | None = None
@@ -389,12 +390,6 @@ class ImmediateProfileChanges(BaseModel):
     teaching_formats: list[TeachingFormat] | None = None
     teaching_areas: list[str] | None = None
     draft_teaching_areas: list[str] | None = None
-    tutor_avatar_url: Annotated[str | None, Field(max_length=2048)] = None
-
-    @field_validator("tutor_avatar_url")
-    @classmethod
-    def validate_tutor_avatar_url(cls, value: str | None) -> str | None:
-        return _validate_tutor_avatar_url(value)
 
     @field_validator("teaching_areas", "draft_teaching_areas")
     @classmethod
@@ -420,6 +415,12 @@ class ReviewedProfileChanges(BaseModel):
     proposed_experience_workplace: Annotated[str | None, Field(max_length=200)] = None
     proposed_experience_period: Annotated[str | None, Field(max_length=120)] = None
     proposed_experience_summary: Annotated[str | None, Field(max_length=2000)] = None
+    proposed_tutor_avatar_url: Annotated[str | None, Field(max_length=2048)] = None
+
+    @field_validator("proposed_tutor_avatar_url")
+    @classmethod
+    def validate_proposed_tutor_avatar_url(cls, value: str | None) -> str | None:
+        return _validate_tutor_avatar_url(value)
 
     @field_validator("proposed_subjects")
     @classmethod

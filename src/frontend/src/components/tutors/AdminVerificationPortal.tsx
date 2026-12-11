@@ -1035,6 +1035,29 @@ export function AdminVerificationPortal() {
                             : "Giữ nguyên"}
                         </td>
                       </tr>
+                      {revDetail.revision.proposed_tutor_avatar_url && (
+                        <tr>
+                          <td className="p-3 font-bold">Ảnh thẻ gia sư (3×4)</td>
+                          <td className="p-3">
+                            {revDetail.approved_profile.tutor_avatar_url ? (
+                              <img
+                                src={revDetail.approved_profile.tutor_avatar_url}
+                                alt="Ảnh thẻ hiện tại"
+                                className="w-[72px] aspect-[3/4] rounded-lg border border-[var(--line)] object-cover"
+                              />
+                            ) : (
+                              "Chưa có"
+                            )}
+                          </td>
+                          <td className="p-3">
+                            <img
+                              src={revDetail.revision.proposed_tutor_avatar_url}
+                              alt="Ảnh thẻ đề xuất mới"
+                              className="w-[72px] aspect-[3/4] rounded-lg border border-[var(--accent)] object-cover"
+                            />
+                          </td>
+                        </tr>
+                      )}
                       <tr>
                         <td className="p-3 font-bold">Giới tính</td>
                         <td className="p-3">{formatGenderLabel(revDetail.approved_profile.approved_gender)}</td>
