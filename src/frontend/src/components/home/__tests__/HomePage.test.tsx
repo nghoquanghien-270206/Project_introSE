@@ -364,4 +364,109 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(links[5]).toHaveAttribute("aria-label", expect.stringContaining("Gia sư Xác Minh 6"));
     expect(within(featuredStrip).queryByRole("button", { name: /Xem tất cả/i })).toBeNull();
   });
+
+  test("Tutor Mode 'Xem bảng tin lớp' CTA smoothly scrolls to #market with ease-out frames and respects prefers-reduced-motion", async () => {
+    const user = userEvent.setup();
+    auth.user = { id: "tutor-1" };
+    auth.profile = { id: "tutor-1" };
+    auth.mode = "tutor";
+    auth.isTutor = true;
+    classes.mockResolvedValue({ items: [cls(1)], total: 1, page: 1, page_size: 12 });
+
+    const origScrollTo = window.scrollTo;
+    const origMatchMedia = window.matchMedia;
+    const origRaf = window.requestAnimationFrame;
+    const origCaf = window.cancelAnimationFrame;
+    const origScrollHeightDesc = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
+    const origInnerHeightDesc = Object.getOwnPropertyDescriptor(window, "innerHeight");
+    const origScrollYDesc = Object.getOwnPropertyDescriptor(window, "scrollY");
+
+    let reducedMotion = false;
+    const scrollToMock = vi.fn();
+    const rafQueue: Array<{ id: number; cb: FrameRequestCallback }> = [];
+    let nextRafId = 1;
+
+    try {
+      Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 1600 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      window.scrollTo = scrollToMock;
+      window.matchMedia = vi.fn().mockImplementation((q: string) => ({
+        matches: q === "(prefers-reduced-motion: reduce)" ? reducedMotion : false,
+        media: q,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      window.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+        const id = nextRafId++;
+        rafQueue.push({ id, cb });
+        return id;
+      });
+      window.cancelAnimationFrame = vi.fn((id: number) => {
+        const idx = rafQueue.findIndex((item) => item.id === id);
+        if (idx >= 0) rafQueue.splice(idx, 1);
+      });
+
+      render(<HomePage />);
+      await screen.findByText("Public Class 1");
+
+      const market = document.getElementById("market") as HTMLElement;
+      expect(market).toBeInTheDocument();
+      market.getBoundingClientRect = () =>
+        ({ top: 472, bottom: 1200, left: 0, right: 1200, width: 1200, height: 728, x: 0, y: 472, toJSON: () => ({}) }) as DOMRect;
+
+      const cta = screen.getByRole("link", { name: "Xem bảng tin lớp" });
+      await user.click(cta);
+
+      // Should have queued initial rAF frame instead of jumping directly to 400
+      expect(rafQueue.length).toBeGreaterThan(0);
+      expect(window.location.hash).toBe("#market");
+
+      // Step through animation timestamps (0ms -> 160ms -> 600ms)
+      act(() => {
+        rafQueue.shift()?.cb(0);
+      });
+      act(() => {
+        rafQueue.shift()?.cb(160);
+      });
+      const midCallY = scrollToMock.mock.calls[scrollToMock.mock.calls.length - 1]?.[1];
+      expect(midCallY).toBeGreaterThan(0);
+      expect(midCallY).toBeLessThan(400);
+
+      act(() => {
+        rafQueue.shift()?.cb(600);
+      });
+      const finalCallY = scrollToMock.mock.calls[scrollToMock.mock.calls.length - 1]?.[1];
+      expect(finalCallY).toBe(400);
+      expect(market).toHaveFocus();
+
+      // Flush arrival rAF so tb-anchor-arrive applies
+      act(() => {
+        rafQueue.shift()?.cb(616);
+      });
+      expect(market.className).toContain("tb-anchor-arrive");
+
+      // Reduced-motion mode jumps directly without queuing scroll animation frames
+      scrollToMock.mockClear();
+      rafQueue.length = 0;
+      reducedMotion = true;
+      await user.click(cta);
+      expect(scrollToMock).toHaveBeenCalledTimes(1);
+      expect(scrollToMock).toHaveBeenCalledWith(0, 400);
+      expect(rafQueue).toHaveLength(0);
+    } finally {
+      window.scrollTo = origScrollTo;
+      window.matchMedia = origMatchMedia;
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCaf;
+      if (origScrollHeightDesc) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeightDesc);
+      if (origInnerHeightDesc) Object.defineProperty(window, "innerHeight", origInnerHeightDesc);
+      if (origScrollYDesc) Object.defineProperty(window, "scrollY", origScrollYDesc);
+      window.history.replaceState(null, "", "/");
+    }
+  });
 });
