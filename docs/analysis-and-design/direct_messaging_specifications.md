@@ -44,14 +44,12 @@ Matched Learners and Tutors exchange real-time **text-only** messages directly i
 
 ---
 
-## Proposed data model & API contract
+## Implemented data model & API contract (PA5 — Migration `#23`)
 
-*(Database migrations and backend routes are not included in this documentation/prototype PR and will be synchronized in the implementation branch.)*
-
-- **`public.class_conversations` (proposed)**: One unique thread per assigned engagement (`engagement_id UNIQUE REFERENCES public.class_engagements(id) ON DELETE CASCADE`), storing `learner_id`, `tutor_id`, and `last_message_at`. Creation is blocked unless `class_engagements.status = 'assigned'`.
-- **`public.class_messages` (proposed)**: Stores text-only messages (`body` trimmed `1..2,000` characters, no file/media columns), `sender_id`, `client_message_id` idempotency key (`UNIQUE (conversation_id, sender_id, client_message_id)`), and `created_at`. Foreign key `conversation_id REFERENCES public.class_conversations(id) ON DELETE CASCADE`.
-- **Proposed unlock & cleanup trigger (`trg_sync_messaging_and_rating_on_engagement_change`)**: Inserts `class_conversations` when `status = 'assigned'` and executes `DELETE FROM public.class_conversations WHERE engagement_id = new.id` (cascading deletion to `public.class_messages`) when `status = 'cancelled'`.
-- **Proposed RLS & RPC**: Participant-only `SELECT` policies (`class_conversations_participant_select`, `class_messages_participant_select`) excluding guests, non-participants, and Administrators; write RPC `public.send_class_message(p_engagement_id, p_body, p_client_message_id)` verifying participant ownership and `status = 'assigned'`.
+- **`public.class_conversations`**: One unique thread per assigned engagement (`engagement_id UNIQUE`, composite FK `(engagement_id, learner_id, tutor_id) REFERENCES public.class_engagements(id, learner_id, tutor_id) ON DELETE CASCADE`), storing `learner_id`, `tutor_id`, and `last_message_at`.
+- **`public.class_messages`**: Stores text-only messages (`body` trimmed `1..2,000` characters, zero file/media columns), `sender_id`, `client_message_id` idempotency key (`UNIQUE (conversation_id, sender_id, client_message_id)`), and `created_at`. Foreign key `conversation_id REFERENCES public.class_conversations(id) ON DELETE CASCADE`.
+- **Lifecycle unlock & cleanup trigger (`trg_sync_messaging_and_rating_on_engagement_change`)**: Inserts `class_conversations` when `status = 'assigned'` (plus idempotent backfill for pre-existing assigned engagements) and executes `DELETE FROM public.class_conversations WHERE engagement_id = new.id` (cascading deletion to `public.class_messages`) when `status = 'cancelled'`. While `status = 'disputed'`, message history remains read-only and new sends are temporarily paused until arbitration concludes.
+- **RLS, RPC & REST API**: Participant-only `SELECT` policies (`class_conversations_participant_select`, `class_messages_participant_select`) explicitly excluding guests, non-participants, and Administrators (`NOT public.is_current_user_admin()`); atomic write RPC `public.send_class_message(p_engagement_id, p_body, p_client_message_id)`; REST endpoints `GET /api/messages/threads`, `GET /api/messages/threads/{engagement_id}`, and `POST /api/messages/threads/{engagement_id}` paired with `/messages` (live updates via Realtime + polling fallback) and in-app-only Notification Bell alerts (`direct_message_unlocked`, `direct_message_received`) without emailing private message bodies.
 
 ---
 

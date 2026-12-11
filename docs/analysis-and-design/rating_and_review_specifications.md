@@ -45,15 +45,13 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 
 ---
 
-## Proposed data model & API contract
+## Implemented data model & API contract (PA5 — Migration `#23`)
 
-*(Database migrations and backend routes are not included in this documentation/prototype PR and will be synchronized in the implementation branch.)*
-
-- **`public.tutor_profiles` extensions (proposed)**: Add `rating_avg numeric(3,2)`, `rating_count integer`, and `is_featured_tutor boolean` (true iff `rating_count >= 1 AND rating_avg >= 4.00`).
-- **`public.tutor_reviews` (proposed)**: Enforces one review per engagement (`engagement_id UNIQUE`), `stars BETWEEN 1 AND 5`, `char_length(btrim(comment)) <= 1000`, `edit_deadline_at` (`created_at + interval '7 days'`), `is_revoked`, and `revoked_at`.
-- **Proposed triggers & recalculation**: `trg_sync_messaging_and_rating_on_engagement_change` sets `is_revoked = true, revoked_at = now()` on engagement cancellation; `recalculate_tutor_rating_stats` updates `rating_avg`, `rating_count`, and `is_featured_tutor` on `public.tutor_profiles`.
-- **Proposed public views & masking helper**: `public.mask_reviewer_display_name(text)` masks Learner names (`"Nguyễn Minh Anh"` → `"Nguyễn M*** A***"`). Security-barrier view `public.public_tutor_reviews` filters `is_revoked = false` and exposes only masked names, `stars`, `comment`, timestamps, and `is_edited` (hiding `learner_id` and `engagement_id`). `public.public_tutors` appends `rating_avg`, `rating_count`, and `is_featured_tutor`.
-- **Proposed RPCs**: `public.submit_tutor_review(p_engagement_id, p_stars, p_comment)` (checks `assigned`, `now() <= assigned_at + interval '30 days'`, and Learner ownership) and `public.update_tutor_review(p_review_id, p_stars, p_comment)` (checks `not is_revoked`, `now() <= edit_deadline_at`, and Learner ownership).
+- **`public.tutor_profiles` extensions**: Added `rating_avg numeric(3,2)`, `rating_count integer`, and `is_featured_tutor boolean` (`true` iff `rating_count >= 1 AND rating_avg >= 4.00`), computed exclusively by `recalculate_tutor_rating_stats()`.
+- **`public.tutor_reviews`**: Enforces one review per engagement (`engagement_id UNIQUE`), `stars BETWEEN 1 AND 5`, `char_length(btrim(comment)) <= 1000`, `edit_deadline_at` (`created_at + interval '7 days'`), `is_edited`, `is_revoked`, and `revoked_at`, with base-table `SELECT` RLS restricted to the owning Learner and Admin.
+- **Triggers & recalculation**: `trg_sync_messaging_and_rating_on_engagement_change` sets `is_revoked = true, revoked_at = now()` on engagement cancellation and invokes `recalculate_tutor_rating_stats()` to update `rating_avg`, `rating_count`, and `is_featured_tutor` atomically.
+- **Security-barrier views & masking helper**: `public.mask_reviewer_display_name(text)` masks Learner names (`"Nguyễn Minh Anh"` → `"Nguyễn M*** A***"`, `"Lê Hoàng"` → `"Lê H***"`). Security-barrier view `public.public_tutor_reviews` filters `is_revoked = false` and exposes only masked names, `stars`, `comment`, timestamps, and `is_edited` (hiding `learner_id` and `engagement_id`). `public.public_tutors` preserves all 23 prior columns and appends `rating_avg`, `rating_count`, and `is_featured_tutor`.
+- **RPCs, REST API & UI Integration**: Locking `SECURITY DEFINER` RPCs `public.submit_tutor_review(p_engagement_id, p_stars, p_comment)` and `public.update_tutor_review(p_review_id, p_stars, p_comment)`; REST endpoints `GET/POST /api/reviews/engagements/{engagement_id}` and `PATCH /api/reviews/{review_id}` paired with `/bookings/[engagementId]/review`, contextual Learner shortcuts on `/bookings`, in-app-only Tutor Notification Bell alerts (`tutor_review_submitted`, `tutor_review_updated`), Featured-first ordering on `GET /api/tutors`, and live rating/badge/masked-review rendering on `/tutors` and `/tutors/[id]`.
 
 ---
 

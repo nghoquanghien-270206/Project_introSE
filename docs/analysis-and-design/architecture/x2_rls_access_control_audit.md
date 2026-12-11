@@ -2,10 +2,10 @@
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Trần Trọng Nhân, Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
 
-> **Task ID:** `X2` (Shared Database RLS & Access Control Audit — PA5 Baseline)  
-> **Date:** 10/12/2026  
-> **Baseline Audited:** 22 SQL migrations (`20261116090000` through `20261211120000`), 28 tables, 3 security-barrier views, 3 Storage buckets, FastAPI Auth API, Next.js Middleware  
-> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#22`)  
+> **Task ID:** `X2` (Shared Database RLS & Access Control Audit — PA5 Complete Baseline)  
+> **Date:** 11/12/2026  
+> **Baseline Audited:** 23 SQL migrations (`20261116090000` through `20261212120000`), 31 tables, 4 security-barrier views, 3 Storage buckets, FastAPI Auth/Messaging/Review APIs, Next.js Middleware  
+> **Hardening Migration:** [20261128090000_harden_x2_rls_policies.sql](../../../src/supabase/migrations/20261128090000_harden_x2_rls_policies.sql) (extended through Migration `#23`)  
 > **Automated Role-Matrix Test Suite:** [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs)  
 > **Companion Architecture Doc:** [x1_shared_database_schema.md](./x1_shared_database_schema.md)
 
@@ -13,17 +13,17 @@
 
 ## 1. Audit Scope and Methodology
 
-This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #22**:
+This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #23**:
 
-- **28 PostgreSQL tables** across 5 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), and Shared Notifications (`email_notifications` & `user_notifications`) (2).
-- **3 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, and `public.tutor_schedule_overview`.
+- **31 PostgreSQL tables** across 6 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), Shared Notifications (`email_notifications` & `user_notifications`) (2), and Direct In-App Messaging & Verified Ratings (`class_conversations`, `class_messages`, `tutor_reviews`) (3).
+- **4 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, `public.tutor_schedule_overview`, and `public.public_tutor_reviews`.
 - **3 Supabase Storage buckets:** `avatars` (public, `10 MB`), `tutor-credentials` (private, `10 MB`), and `insurance-evidence` (private, `10 MB`).
-- **11 client/admin/service RPCs** and all privilege-guard triggers.
-- **Application Auth boundary:** Next.js route middleware (`src/frontend/src/middleware.ts`) and FastAPI account endpoints (`src/backend/routers/auth.py`, `src/backend/schemas/auth.py`).
+- **Participant-Only Chat Privacy (`NFR-11`):** `public.class_conversations` and `public.class_messages` strictly grant `SELECT` to the engagement's `learner_id` and `tutor_id` only; Guests, outsiders, and System Administrators (`is_admin = true`) receive `0` rows from RLS and `403` from `/api/messages/*`.
+- **Application Auth boundary:** Next.js route middleware (`src/frontend/src/middleware.ts`) and FastAPI account/messaging/review endpoints (`src/backend/routers/auth.py`, `messages.py`, `reviews.py`).
 
 ### Verification Method (Real PostgreSQL Engine, Not Static Review)
 
-Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 22 migrations in official timestamp order (`20261116090000` through `20261211120000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
+Instead of static SQL inspection alone, [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) boots a real PostgreSQL engine via `@electric-sql/pglite`, replays all 23 migrations in official timestamp order (`20261116090000` through `20261212120000`), and executes live SQL statements inside transactions with `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with per-actor `request.jwt.claim.sub`), and `SET LOCAL ROLE service_role`. Both **ALLOW** (expected rows/mutations succeed) and **DENY** (explicit PostgreSQL permission/RLS/trigger errors or 0-row filtered reads/updates) are asserted deterministically.
 
 ---
 
