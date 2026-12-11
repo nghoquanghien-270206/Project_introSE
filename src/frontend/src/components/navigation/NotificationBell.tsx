@@ -296,9 +296,15 @@ export function NotificationBellPanel({
       )}
 
       {loading && items.length === 0 ? (
-        <p className="notification-panel-empty" role="status">
-          Đang tải thông báo…
-        </p>
+        <div className="space-y-2 py-2">
+          <p className="notification-panel-empty my-0 py-1" role="status">
+            Đang tải thông báo…
+          </p>
+          <div className="space-y-2 px-1" aria-hidden="true">
+            <div className="tb-skeleton h-12 w-full rounded-[var(--radius-control)]" />
+            <div className="tb-skeleton h-12 w-full rounded-[var(--radius-control)]" />
+          </div>
+        </div>
       ) : items.length === 0 ? (
         <p className="notification-panel-empty">Chưa có thông báo mới.</p>
       ) : (
@@ -317,7 +323,7 @@ export function NotificationBellPanel({
                     {unread && <span className="notification-item-pill">Mới</span>}
                   </span>
                   <span className="notification-item-body">{item.body}</span>
-                  <span className="notification-item-time">{formatNotificationTime(item.created_at)}</span>
+                  <span className="notification-item-time tb-tabular">{formatNotificationTime(item.created_at)}</span>
                 </button>
               </li>
             );

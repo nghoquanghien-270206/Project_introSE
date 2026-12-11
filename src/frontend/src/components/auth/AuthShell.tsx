@@ -6,7 +6,7 @@ interface AuthShellProps {
 
 export function AuthShell({ children }: AuthShellProps) {
   return (
-    <div className="auth-shell my-4 md:my-10">
+    <div className="auth-shell tb-page-enter my-4 md:my-10">
       {/* Brand panel (left side) */}
       <div className="brand-panel hidden md:flex" aria-hidden="true">
         <span className="brand-art">
@@ -20,7 +20,7 @@ export function AuthShell({ children }: AuthShellProps) {
             <path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6" />
           </svg>
         </span>
-        <div className="max-w-[360px] text-left">
+        <div className="max-w-[360px] text-left tb-hero-stagger">
           <p className="text-[clamp(27px,3.4vw,45px)] font-bold leading-[1.1] tracking-[-0.055em] text-ink">
             Việc học bắt đầu từ{" "}
             <em className="text-[#214aa5] not-italic">một kết nối.</em>

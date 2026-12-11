@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             role={toast.variant === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex items-start gap-2.5 rounded-[var(--radius-card)] border p-3.5 text-[14px] shadow-[var(--shadow-overlay)] tb-alert-reveal",
+              "pointer-events-auto flex items-start gap-2.5 rounded-[var(--radius-card)] border p-3.5 text-[14px] shadow-[var(--shadow-overlay)] tb-toast-in",
               toast.variant === "success" && "border-[var(--success-line)] bg-[var(--success-bg)] text-[var(--success)]",
               toast.variant === "error" && "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]",
               toast.variant === "info" && "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]",
@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="Đóng thông báo"
               onClick={() => dismiss(toast.id)}
-              className="shared-icon-button -mr-1.5 -mt-1.5"
+              className="shared-icon-button -mr-1.5 -mt-1.5 transition-colors duration-[var(--motion-fast)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

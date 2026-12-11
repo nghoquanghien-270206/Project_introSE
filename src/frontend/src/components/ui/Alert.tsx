@@ -13,7 +13,7 @@ export function Alert({ type = "info", children, className }: AlertProps) {
     <div
       role={type === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-lg p-3 text-sm border flex items-start gap-2.5 transition-all mb-4",
+        "rounded-lg p-3 text-sm border flex items-start gap-2.5 transition-[background-color,border-color,color,opacity,transform] duration-[var(--motion-fast)] tb-alert-reveal mb-4",
         type === "error" && "bg-[var(--error-bg)] text-[var(--error)] border-[var(--error-line)]",
         type === "success" && "bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-line)]",
         type === "info" && "bg-[var(--soft)] text-[var(--ink)] border-[var(--line)]",

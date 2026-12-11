@@ -42,6 +42,7 @@ function HeaderContent() {
   const sessionKey = user?.id ?? profile?.id ?? "";
   const sessionKeyRef = useRef(sessionKey);
   const [compact, setCompact] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const isResetPassword = pathname.startsWith("/reset-password");
   const signedIn = Boolean(user || profile) && !isResetPassword;
   const area = isAdmin && !isResetPassword ? "admin" : signedIn ? mode : "guest";
@@ -68,6 +69,15 @@ function HeaderContent() {
     window.addEventListener("resize", fit);
     return () => { observer.disconnect(); window.removeEventListener("resize", fit); };
   }, [area, isLoading, profile?.display_name]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (accountOpen) accountRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
@@ -292,7 +302,7 @@ function HeaderContent() {
   </>;
 
   return <>
-    <header ref={headerRef} className={"shared-header" + (compact ? " compact" : "")} onKeyDown={event => {
+    <header ref={headerRef} className={"shared-header" + (compact ? " compact" : "") + (scrolled ? " is-scrolled" : "")} onKeyDown={event => {
       if (event.key === "Escape") {
         if (bellOpen) (compact ? compactBellButton : bellButton).current?.focus();
         else if (accountOpen) accountButton.current?.focus();
@@ -336,7 +346,7 @@ function HeaderContent() {
             <div className="account-disclosure">
               <button ref={accountButton} type="button" className="account-trigger" aria-expanded={accountOpen} aria-controls="account-menu" onClick={() => { setMobileOpen(false); setBellOpen(false); setAccountOpen(!accountOpen); }}>
                 <span aria-hidden="true" className="header-avatar"><AvatarImage src={profile?.avatar_url} alt="" fallback={(profile?.display_name || "TB").slice(0,2).toUpperCase()} /></span>
-                Tài khoản<ChevronDown size={16} aria-hidden="true"/>
+                Tài khoản<ChevronDown size={16} aria-hidden="true" className="account-chevron"/>
               </button>
               {accountOpen && <div id="account-menu" className="account-dropdown" ref={accountRef}>{accountLinks()}</div>}
             </div>
