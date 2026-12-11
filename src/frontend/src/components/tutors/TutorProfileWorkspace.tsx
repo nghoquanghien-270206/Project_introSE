@@ -161,7 +161,7 @@ export function TutorProfileWorkspace() {
     const rev = data.pending_revision;
     setEditor({
       is_public: p.is_public,
-      tutor_avatar_url: p.tutor_avatar_url || "",
+      tutor_avatar_url: (rev?.proposed_tutor_avatar_url ?? p.tutor_avatar_url) || "",
       teaching_formats: p.teaching_formats,
       teaching_areas: p.teaching_areas,
       draft_teaching_areas: p.draft_teaching_areas.length > 0 ? p.draft_teaching_areas : p.teaching_areas,
@@ -399,7 +399,6 @@ export function TutorProfileWorkspace() {
 
     const immediateChanged =
       editor.is_public !== prof.is_public ||
-      editor.tutor_avatar_url !== (prof.tutor_avatar_url || "") ||
       JSON.stringify(editor.teaching_formats) !== JSON.stringify(prof.teaching_formats) ||
       JSON.stringify(
         editor.teaching_formats.includes("in_person") ? editor.teaching_areas : []
@@ -417,8 +416,10 @@ export function TutorProfileWorkspace() {
     const baselineInst = pendingRev?.proposed_institution || prof.approved_institution;
     const baselineAcad = pendingRev?.proposed_academic_details || prof.approved_academic_details;
     const baselineExp = pendingRev ? pendingRev.proposed_has_experience : prof.approved_has_experience;
+    const baselineAvatar = (pendingRev?.proposed_tutor_avatar_url ?? prof.tutor_avatar_url) || "";
 
     const reviewedChanged =
+      editor.tutor_avatar_url !== baselineAvatar ||
       editor.proposed_applicant_group !== baselineGroup ||
       editor.proposed_gender !== baselineGender ||
       editor.proposed_institution.trim() !== baselineInst ||
@@ -456,9 +457,6 @@ export function TutorProfileWorkspace() {
                 ? editor.teaching_areas
                 : [],
               draft_teaching_areas: editor.draft_teaching_areas,
-              ...(editor.tutor_avatar_url !== (prof.tutor_avatar_url || "")
-                ? { tutor_avatar_url: editor.tutor_avatar_url || "" }
-                : {}),
             }
           : null,
         reviewed_changes:
@@ -484,6 +482,9 @@ export function TutorProfileWorkspace() {
                 proposed_experience_summary: editor.proposed_has_experience
                   ? editor.proposed_experience_summary.trim() || null
                   : null,
+                ...(editor.tutor_avatar_url !== (prof.tutor_avatar_url || "")
+                  ? { proposed_tutor_avatar_url: editor.tutor_avatar_url || null }
+                  : {}),
               }
             : null,
         new_credentials: newFiles.map(({ localObjectUrl: _u, id: _i, ...rest }) => rest),
@@ -927,10 +928,10 @@ export function TutorProfileWorkspace() {
                   </div>
                   <div className="min-w-0 flex-1 space-y-2">
                     <p className="text-[14px] font-bold text-[var(--ink)]">
-                      Ảnh thẻ đại diện gia sư (tỉ lệ 3×4)
+                      Ảnh thẻ đại diện gia sư (tỉ lệ 3×4 · cần quản trị viên duyệt)
                     </p>
                     <p className="text-[14px] text-[var(--muted)]">
-                      Hiển thị công khai trên thẻ gia sư và trang thông tin gia sư. Mọi ảnh tải lên sẽ tự động cắt chuẩn 3×4.
+                      Mọi ảnh tải lên sẽ tự động cắt chuẩn 3×4 và gửi quản trị viên kiểm duyệt trước khi cập nhật công khai trên thẻ gia sư.
                     </p>
                     <input
                       ref={avatarInputRef}
