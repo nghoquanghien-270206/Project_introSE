@@ -224,3 +224,20 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
   - `/requests`: publish banner reads `"Yêu cầu học của bạn đã được ghi nhận."`; card footer omits `Mã yêu cầu: ...`; status badge wraps inside non-wrapping `min-w-0 flex-1` + `shrink-0` header; `formatRecruitmentPauseReason()` formats raw pause codes cleanly.
   - `/applications`: card header prevents `Đang chờ` drop-down on desktop (`min-w-0 flex-1` + `shrink-0`); withdrawn cards show `"Lớp đang mở nhận đơn — bạn có thể ứng tuyển lại trực tiếp trên trang chi tiết lớp."` with clear route back to `/classes/[id]`.
   - `/classes` & `/classes/[id]`: `PublicClassBoard` uses `AbortController` + `requestSeqRef`, syncs filters/page in URL query params + `sessionStorage` scroll restore + safe relative `returnTo`; `PublicClassDetail` shows **`Ứng tuyển lại`** for `reason === "can_reapply"`, classifies network interruptions as `TuitionOutcomeUnknownError` (`applyToClass`) with **`Kiểm tra trạng thái đơn`**, and syncs state on `409`.
+
+---
+
+## 6. Wave 008 Amendment Batch 3 Contracts (City Field, Detailed Address Composition & `Đang tuyển` Blue Badge)
+
+- **Detailed Address Composition Contract (`tuition_validation.compose_detailed_address` & `formatters.formatDetailedAddress`)**:
+  - For `learning_mode === "in_person"` and non-empty base `full_address`, composes `[base, public_street, district, city]` (`city = public_area.trim() || "TP. Hồ Chí Minh"`), checking case-insensitively whether each segment (or stripped street name without leading `"đường "` / `"duong "`, or HCMC aliases `"tp. hồ chí minh"`, `"tp.hcm"`, `"tp hcm"`, `"hồ chí minh"`, `"tphcm"`) is already present so duplicates never occur.
+  - Applied at creation time (`validate_and_normalize_tuition_request` & `TuitionRequestWizard` submission) AND dynamically at read time in:
+    - `tuition_requests._hydrate_requests` (`GET /api/requests/mine` & `GET /api/requests/by-publication/{key}`)
+    - `candidate_queue._fetch_released_contact_if_any` (`released_contact.full_address` on `GET /api/requests/{id}/applications`)
+    - `transactions.get_transaction_detail` (`released_contact.full_address` on `GET /api/transactions/{engagement_id}`)
+    - `MyRequestsList.tsx` (`formatDetailedAddress(item)`) so pre-existing rows with short private strings like `"số 9"` render full detailed addresses immediately.
+- **Wizard City Field (`TuitionRequestWizard.tsx`)**:
+  - Step 1 `in_person` renders a 2×2 grid: `Tên đường *` (`#req-publicStreet`), `Quận / Huyện *` (`#req-district`), **`Thành phố *`** (`#req-city`, bound to `publicArea`, datalist `CITY_OPTIONS`, default `"TP. Hồ Chí Minh"`, validated non-empty on Step 1), and `Địa chỉ học riêng tư *` (`#req-fullAddress`).
+- **Badge Color Contract (`constants.ts` `TUITION_STATUS_META`)**:
+  - `available` (`Đang tuyển`): `tone: "info"` → `bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]` across `MyRequestsList.tsx`, `PublicClassDetail.tsx`, and `AdminCandidateSelectionPortal.tsx`.
+  - `assigned` (`Đã giao lớp`): remains `tone: "success"` → `bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]`.

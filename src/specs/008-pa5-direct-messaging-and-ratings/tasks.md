@@ -164,6 +164,22 @@ description: "Task list for PA5 Wave 008 — Direct In-App Messaging (UC-20) & V
 
 ---
 
+## Phase 10: Wave 008 Amendment Batch 3 — City Field, Full Detailed Address Composition & `Đang tuyển` Blue Status Badge (`T077`–`T085`)
+
+**Purpose**: Restore **`Thành phố *`** on `/requests/new`, compose deduplicated full detailed private addresses across creation and historical read paths, distinguish **`Đang tuyển`** in blue vs **`Đã giao lớp`** in green across all views, verify `/requests?published=...` dev-overlay cleanliness, and re-converge cleanly.
+
+- [X] T077 Implement deduplicated `compose_detailed_address()` in `src/backend/services/tuition_validation.py` (`default "TP. Hồ Chí Minh"`, street/district/city alias deduplication) and wire into `validate_and_normalize_tuition_request`, `tuition_requests._hydrate_requests`, `candidate_queue._fetch_released_contact_if_any`, and `routers/transactions.py` (`get_transaction_detail`) so both new and historical short `full_address` records return complete detailed addresses (`FR-040`, `SC-014`)
+- [X] T078 Update and expand Backend unit tests in `src/backend/tests/{test_tuition_requests.py,test_candidate_selection.py,test_payments_and_webhooks.py}` and run full Python `unittest` (`FR-040`, `SC-014`)
+- [X] T079 [P] Update `src/frontend/src/lib/tuition/constants.ts` (`CITY_OPTIONS` & `TUITION_STATUS_META.available.tone = "info"`) and `src/frontend/src/lib/tuition/formatters.ts` (default `publicArea = "TP. Hồ Chí Minh"`, `validateStep1` required `publicArea`, and `formatDetailedAddress`) (`FR-040`, `FR-041`, `SC-014`, `SC-015`)
+- [X] T080 Update `src/frontend/src/components/requests/{TuitionRequestWizard.tsx,MyRequestsList.tsx}`, `src/frontend/src/components/classes/PublicClassDetail.tsx`, and `src/frontend/src/components/admin/selections/AdminCandidateSelectionPortal.tsx` for **`Thành phố *`** (`#req-city`), composed detailed address display, and consistent blue `info` badge styling on **`Đang tuyển`** vs green `success` on **`Đã giao lớp`** (`FR-040`, `FR-041`, `SC-014`, `SC-015`)
+- [X] T081 Update `src/frontend/src/lib/tuition/__tests__/tuitionValidation.test.mts` and `src/frontend/src/components/requests/__tests__/RequestWizard.test.tsx` (`Thành phố` required check, composed address formatting, blue `Đang tuyển` vs green `Đã giao lớp` badge rendering) and pass Frontend unit + Vitest + `tsc` + `lint` + `build` gates (`SC-014`, `SC-015`)
+- [X] T082 Update Playwright scripts `verify-home-role-layout.mjs` (`#req-city`, legacy `"số 9"` full-address rendering, distinct blue `Đang tuyển` vs green `Đã giao lớp` badges) and `verify-pa5-dev-overlay.mjs` (add `/requests?published=...` check confirming `0` red `'N'` badges & `0` console errors) (`SC-015`)
+- [X] T083 Execute all 4 Playwright suites (`verify-home-role-layout`, `verify-messaging-and-reviews`, `verify-home-integration`, `verify-pa5-dev-overlay`) and inspect fresh screenshots via `read_file` across desktop (`1,280 × 720`, `1,440 × 900`) and mobile (`390 × 844`) (`FR-024`, `SC-015`)
+- [X] T084 Synchronize official PA5 docs (`tuition_request_search_specifications.md`, `changes-tuition-request-search-specifications-pa5.md`, `shared-ui-ux-guidelines.md`, `change-shared-ui-ux-pa5.md`, `architecture/architecture_container_and_component.md`) with `0` Spec Kit/PR/SHA/branch leaks and unchanged policy SHA-256 parity (`FR-022`, `SC-015`)
+- [X] T085 Run `graphify update .`, re-verify DB/Backend/Frontend checks, mark `T077`–`T085` `[X]`, and execute formal read-only `/speckit-converge` confirming **`✅ Converged (0 findings)`** across `FR-001`–`FR-041` and `SC-001`–`SC-015` (`SC-015`)
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 (`T001`–`T005`)** MUST complete first — Migration `#23` and PGlite/X2 RLS verification gate all backend & frontend work.

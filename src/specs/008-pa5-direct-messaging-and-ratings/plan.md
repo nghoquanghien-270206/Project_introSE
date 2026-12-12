@@ -169,6 +169,15 @@ docs/
 
 ---
 
+## Amendment Batch 3 Delta (2026-12-12 — City Field, Full Detailed Address Composition & Blue `Đang tuyển` Badge)
+
+- **Database**: Zero schema changes (`Migrations #1`–`#25` untouched). Existing `public_area` stores `Thành phố`, and `tuition_request_private_details.full_address` stores the composed full detailed address for new writes while read projections enrich legacy short entries cleanly.
+- **Backend (`tuition_validation.py`, `tuition_requests.py`, `candidate_queue.py`, `routers/transactions.py` + unit tests)**: Add deduplicating `compose_detailed_address()`, apply it on request creation and read-side hydration (`_hydrate_requests`, `_fetch_released_contact_if_any`, `get_transaction_detail`).
+- **Frontend (`constants.ts`, `formatters.ts`, `TuitionRequestWizard.tsx`, `MyRequestsList.tsx`, `PublicClassDetail.tsx`, `AdminCandidateSelectionPortal.tsx` + Vitest/Playwright suites)**: Restore **`Thành phố *`** (`#req-city`, default `"TP. Hồ Chí Minh"`), display composed detailed addresses via `formatDetailedAddress()`, switch `TUITION_STATUS_META.available` (`Đang tuyển`) to blue `info` tone (`bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]`) while preserving green `Đã giao lớp`, add `/requests?published=...` to `verify-pa5-dev-overlay.mjs`, and capture fresh visual QA screenshots.
+- **Official PA5 Docs (`docs/`)**: Synchronize `tuition_request_search_specifications.md`, `changes-tuition-request-search-specifications-pa5.md`, `shared-ui-ux-guidelines.md`, `change-shared-ui-ux-pa5.md`, and `architecture_container_and_component.md` cleanly (`0` Spec Kit/PR/SHA/branch leaks).
+
+---
+
 ## Complexity Tracking
 
 No Constitution violations or architectural exceptions are required.
