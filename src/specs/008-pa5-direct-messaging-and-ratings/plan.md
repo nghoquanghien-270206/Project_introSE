@@ -160,6 +160,15 @@ docs/
 
 ---
 
+## Amendment Batch 2 Delta (2026-12-12 — Migration `#25`, Request Form Refinement & Tuition QA Fixes)
+
+- **Database (`src/supabase/migrations/20261213180000_allow_reapply_withdrawn_application.sql`, `pa5_migration_25.test.mjs`, `rls_x2_audit.test.mjs`)**: Forward-only Migration `#25` (leaving `#1`–`#24` untouched) extending `tuition_request_events` check (`'application_reapplied'`), gating `withdrawn -> pending` in `guard_tuition_application()` behind transaction-local GUC `app.tb_allow_application_reapply`, and adding `SECURITY DEFINER` RPC `reapply_tuition_application(...)` without loosening `UNIQUE (request_id, tutor_id)` or `applications_edit` RLS.
+- **Backend (`services/tuition_validation.py`, `services/classes.py`, `tests/test_tuition_requests.py`, `tests/test_classes_and_apply.py`)**: Enforce mandatory non-empty `student_information` & `tutor_requirements` on request creation, enable `can_reapply` eligibility + atomic `reapply_tuition_application` invocation on `POST /api/classes/{id}/apply`.
+- **Frontend (`TuitionRequestWizard.tsx`, `lib/tuition/{formatters,api,constants}.ts`, `MyRequestsList.tsx`, `MyApplicationsList.tsx`, `CandidateQueueView.tsx`, `AdminCandidateSelectionPortal.tsx`, `PublicClassBoard.tsx`, `PublicClassDetail.tsx` + Vitest & Playwright suites)**: Apply Decisions `1A / 2A / 3A` (clean `/requests/new` header without subtitle/yellow card, mandatory `studentInformation`/`tutorRequirements`, clean labels, removed `Khu vực`, `min={0} step={10000}`, `"Yêu cầu học của bạn đã được ghi nhận."` + hidden request codes on `/requests`), fix `AV-PA5-001`..`004` (uniform non-wrapping badges, `formatRecruitmentPauseReason()`, 10s Admin fingerprint polling + `Cập nhật danh sách` banner), deliver `OBS-01` **`Ứng tuyển lại`** UI, and implement `RV-01`..`03` (uncertain network recovery, `AbortController` race-safe Class Board filtering, URL + scroll state restoration).
+- **Official PA5 Docs (`docs/`)**: Update `tuition_request_search_specifications.md`, `changes-tuition-request-search-specifications-pa5.md`, `architecture/{x1,x2,architecture_system_context,architecture_container_and_component,architecture_deployment,changes-architecture-x1-x2-pa5}.md`, and `docs/management/{project_plan,changes-project-plan-pa5}.md` cleanly (`0` Spec Kit/PR/SHA/branch leaks).
+
+---
+
 ## Complexity Tracking
 
 No Constitution violations or architectural exceptions are required.

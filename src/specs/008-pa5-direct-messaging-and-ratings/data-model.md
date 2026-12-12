@@ -189,3 +189,27 @@ Runs strictly AFTER `#23`; Migrations `#1`–`#23` MUST remain untouched.
   - `public.accept_direct_tuition_request(p_request uuid) RETURNS uuid`: validates verified targeted Tutor (`is_tutor = true`, `active_role = 'tutor'`, `verification_status = 'verified'`), locks `tuition_requests`, verifies `is_direct_booking = true`, `status = 'available'`, not paused, not expired (`direct_booking_expires_at IS NULL OR direct_booking_expires_at > now()`), idempotently returns existing non-cancelled `engagement_id` or creates `class_applications` (`selected`) + `class_engagements` (`selected`) with pilot-window commission calculation and returns `engagement_id`.
   - `public.decline_direct_tuition_request(p_request uuid, p_reason text DEFAULT '') RETURNS void`: validates targeted verified Tutor, locks `tuition_requests`, transitions `status = 'cancelled'`, records `closed_at = now()` and Vietnamese `closure_reason`, and emits `'request_closed'` event.
   - `public.expire_direct_tuition_requests() RETURNS TABLE (request_id uuid, learner_id uuid, title text)` (`service_role` only): cancels overdue (`direct_booking_expires_at <= now()`) unresponded `available` direct bookings cleanly and emits `'request_closed'`.
+
+---
+
+## 9. Migration `#25`: Reapply After Withdrawal (`20261213180000_allow_reapply_withdrawn_application.sql`)
+
+Runs strictly AFTER `#24`; Migrations `#1`–`#24` MUST remain untouched.
+
+- **Preserved Schema & RLS Invariants**:
+  - Keep `UNIQUE (request_id, tutor_id)` on `public.class_applications` untouched (one canonical row per tutor/request pair, retaining original application `id` and `applied_at` visibility).
+  - Keep `applications_edit` RLS policy (`using (tutor_id = auth.uid() AND status = 'pending' ...)` in Migration `#5`) completely untouched — do NOT widen table-level `UPDATE` access to `withdrawn` rows.
+- **`public.tuition_request_events` Check Extension**:
+  - Dynamically drop the pre-existing `event_type` `CHECK` constraint on `public.tuition_request_events` and add named `CONSTRAINT tuition_request_events_event_type_check CHECK (event_type IN ('candidate_selected', 'class_assigned', 'request_closed', 'application_withdrawn', 'application_reapplied', 'recruitment_reopened'))`.
+- **Trigger Update (`public.guard_tuition_application()`)**:
+  - Preserve every guard from Migration `#24` (immutability of `id`, `request_id`, `tutor_id`, `applied_at`, `is_direct_booking` protection, equal `proposed_rate_unit`).
+  - Allow `old.status = 'withdrawn' AND new.status = 'pending'` **strictly** when session-local GUC `coalesce(current_setting('app.tb_allow_application_reapply', true), '') = '1'` AND parent request is `'available'`. Direct table `UPDATE` attempts from `authenticated` remain rejected (`'Invalid application transition'`).
+- **Atomic RPC `public.reapply_tuition_application(p_request uuid, p_note text DEFAULT '', p_proposed_rate numeric DEFAULT NULL, p_proposed_rate_unit text DEFAULT NULL) RETURNS uuid`**:
+  - `SECURITY DEFINER`, `SET search_path = ''`, revoked from `public, anon`, granted strictly to `authenticated, service_role`.
+  - Validates caller `v_uid := auth.uid()` is non-null, `profiles` has `is_tutor = true AND active_role = 'tutor'`, and `tutor_profiles` has `verification_status = 'verified' AND suspended_at IS NULL` (`'Verified tutor in tutor mode required'`).
+  - Locks `public.tuition_requests WHERE id = p_request FOR UPDATE` verifying `status = 'available'`, `NOT needs_spec_review`, `recruitment_paused_at IS NULL`, `NOT is_direct_booking`, and `user_id <> v_uid` (`'Request is not accepting applications'`).
+  - Locks `public.class_applications WHERE request_id = p_request AND tutor_id = v_uid FOR UPDATE`:
+    - If not found -> `'No prior application found'`.
+    - If `status = 'pending'` -> idempotently return existing `id`.
+    - If `status <> 'withdrawn'` -> `'Only withdrawn applications can be reapplied'`.
+  - Validates rate unit matching `r.price_unit` when `p_proposed_rate IS NOT NULL` (`p_proposed_rate > 0`), trims `p_note` (`<= 1,000` chars), executes `PERFORM set_config('app.tb_allow_application_reapply', '1', true)`, updates `public.class_applications` setting `status = 'pending', note = v_note, proposed_rate = p_proposed_rate, proposed_rate_unit = v_rate_unit, selected_at = NULL, updated_at = now()`, resets `app.tb_allow_application_reapply = '0'`, and inserts `'application_reapplied'` into `public.tuition_request_events` (`request_id, application_id, event_type, payload` with `payload = jsonb_build_object('tutor_id', v_uid, 'note', v_note, 'proposed_rate', p_proposed_rate, 'proposed_rate_unit', v_rate_unit)`), returning `a.id` while preserving prior `'application_withdrawn'` audit rows and immutable `applied_at`.

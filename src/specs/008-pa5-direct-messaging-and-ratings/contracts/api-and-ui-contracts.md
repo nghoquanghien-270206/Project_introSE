@@ -204,3 +204,23 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
   - `POST /api/classes/{request_id}/direct-accept` (`VerifiedTutorAccount`) → `200 OK { engagement_id, request_id, redirect_path: "/transactions/{engagement_id}/plans" }` + Learner notification `direct_booking_accepted`.
   - `POST /api/classes/{request_id}/direct-decline` (`VerifiedTutorAccount`, optional `{ reason }`) → `200 OK { request_id, status: "cancelled" }` + Learner notification `direct_booking_declined`.
   - Admin `GET /api/requests/admin/queue` excludes `is_direct_booking = true`.
+
+---
+
+## 5. Wave 008 Amendment Batch 2 Contracts (Request Form Refinement, Tuition QA Fixes & Reapply Flow)
+
+- **`POST /api/requests` Validation (`schemas/tuition_requests.py` & `services/tuition_validation.py`)**:
+  - Requires non-empty trimmed `student_information` (`>= 1` char, `<= 1000` chars) and non-empty trimmed `tutor_requirements` (`>= 1` char, `<= 1000` chars), returning HTTP `422` Vietnamese validation errors if missing.
+  - `public_area` stays optional defaulting to `""` cleanly without requiring input on `/requests/new`.
+- **Reapply Flow API (`services/classes.py` & `routers/classes.py`)**:
+  - `GET /api/classes/{request_id}/viewer-state`: returns `can_apply = true, reason = "can_reapply", existing_application = <withdrawn summary>` strictly when the authenticated verified active-Tutor viewer already has a `withdrawn` application on an open (`status = 'available'`), non-paused, non-direct, non-owned request; returns `can_apply = false` if blocked by suspension, wrong mode, pause, or closed status (`existing_application` still returned read-only).
+  - `POST /api/classes/{request_id}/apply`: when `ctx.state.reason == "can_reapply"`, executes PostgREST RPC `/rest/v1/rpc/reapply_tuition_application` (`p_request`, `p_note`, `p_proposed_rate`, `p_proposed_rate_unit`), re-fetches the restored row (`status = "pending"`), and returns `201/200 ClassApplicationSummary` with the original `id` (preserving unique row & prior withdrawal audit history).
+- **Admin Live-Update Fingerprint & Banner (`CandidateQueueView.tsx` & `AdminCandidateSelectionPortal.tsx`)**:
+  - Every `10,000 ms` (when `isAuthorizedAdmin`, tab visible, and no modal open), runs silent background refresh and compares:
+    - Queue detail (`CandidateQueueView`): serializes request `status`, `recruitment_paused_at`, `pending_count`, and ordered applicant tuples `${id}:${status}:${updated_at}:${applied_at}:${note}` so even a `withdrawn -> pending` reapply with unchanged total array length triggers `hasPendingUpdates = true` (plus optional new-candidate count message) and reveals the in-page **`Cập nhật danh sách`** banner without shifting scroll or closing modals.
+    - Queue index (`AdminCandidateSelectionPortal`): compares ordered request tuples `${id}:${status}:${application_count}:${pending_count}:${has_active_selection}:${recruitment_paused_at}` and reveals the in-page **`Cập nhật danh sách`** banner cleanly.
+- **Wizard, Request List, Applications & Class Board UI Contracts**:
+  - `/requests/new`: removes subtitle `"Thông tin rõ ràng..."`, removes yellow `preferred-tutor-summary-card` and `Bỏ đề xuất` button, titles `<h1>` as `Đăng ký học với gia sư [Tên gia sư]` when targeted, enforces `*` on `Thông tin người học` & `Yêu cầu gia sư`, strips `(công khai)` / `(công khai, tùy chọn)` from labels, removes `Khu vực` field completely, sets `#req-budget` `min={0} step={10000}`.
+  - `/requests`: publish banner reads `"Yêu cầu học của bạn đã được ghi nhận."`; card footer omits `Mã yêu cầu: ...`; status badge wraps inside non-wrapping `min-w-0 flex-1` + `shrink-0` header; `formatRecruitmentPauseReason()` formats raw pause codes cleanly.
+  - `/applications`: card header prevents `Đang chờ` drop-down on desktop (`min-w-0 flex-1` + `shrink-0`); withdrawn cards show `"Lớp đang mở nhận đơn — bạn có thể ứng tuyển lại trực tiếp trên trang chi tiết lớp."` with clear route back to `/classes/[id]`.
+  - `/classes` & `/classes/[id]`: `PublicClassBoard` uses `AbortController` + `requestSeqRef`, syncs filters/page in URL query params + `sessionStorage` scroll restore + safe relative `returnTo`; `PublicClassDetail` shows **`Ứng tuyển lại`** for `reason === "can_reapply"`, classifies network interruptions as `TuitionOutcomeUnknownError` (`applyToClass`) with **`Kiểm tra trạng thái đơn`**, and syncs state on `409`.
