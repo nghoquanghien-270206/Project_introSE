@@ -133,7 +133,8 @@ Define the values once as shared CSS tokens in `src/frontend/src/app/globals.css
 | `--accent` / `--accent-hover` | `#214aa5` / `#16387d` | Primary actions and hover |
 | `--line` / `--soft` | `#d4dbe8` / `#edf0f8` | Neutral borders and subtle backgrounds |
 | `--error` / `--error-bg` / `--error-line` | `#8a242b` / `#fff0ef` / `#edc6c2` | Errors and destructive feedback |
-| `--success` / `--success-bg` / `--success-line` | `#21573f` / `#e9f5ed` / `#bbdecb` | Successful recorded actions |
+| `--success` / `--success-bg` / `--success-line` | `#21573f` / `#e9f5ed` / `#bbdecb` | Successful recorded actions and assigned classes (**Đã giao lớp**) |
+| `--info` / `--info-bg` / `--info-line` | `#1d4ed8` / `#ebf3ff` / `#bfd7ff` | Active open recruitment status pills (**Đang tuyển**, visually distinct from green `--success` **Đã giao lớp**) |
 | `--warning` / `--warning-bg` / `--warning-line` | `#805400` / `#fff7dc` / `#e8c76e` | Attention or pending follow-up |
 | `--space-unit` | `4px` | Spacing grid; use multiples such as 8, 12, 16, 24 and 32 px |
 | `--radius-control` / `--radius-card` / `--radius-dialog` / `--radius-pill` | `10px` / `16px` / `24px` / `999px` | Controls, panels, dialogs and segmented/pill controls |
@@ -167,7 +168,7 @@ The following paths are the canonical implementation targets. Existing matching 
 - Admin manual-disbursement and beneficiary inspection views should pair unmasked bank account numbers with a one-click **Sao chép số TK** action (`44 × 44 px` mobile target and inline confirmation feedback) to prevent transcription errors. Applied filter removal chips on queues and search views must render standardized Vietnamese status labels rather than raw backend enum codes and maintain at least `44 × 44 px` hit areas on mobile (`36 px` compact minimum only at `sm:`/`>= 640 px` desktop breakpoints).
 - Give icon-only controls accessible names. Use **Lucide React** for application icons, normally 20 px; compact metadata icons may be 16 px. Brand and provider logos remain approved assets. Use initials or a default avatar when an image is missing or fails to load.
 - Status badges, validation alerts, rejection/suspension reasons, and form labels use **at least 14 px**, including on mobile; 12 px is reserved strictly for nonessential secondary captions. Form text inputs, selects, and textareas use **16 px** on mobile viewports (`< 768 px`) to prevent automatic browser zoom.
-- Badges describe the recorded business status using the approved feature's label mapping. Do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they use the same success color.
+- Badges describe the recorded business status using the approved feature's label mapping. Use distinct blue informational pill styling (`#1d4ed8` on `#ebf3ff` with `#bfd7ff` border) for active open recruitment states such as **Đang tuyển**, reserving green `--success` exclusively for confirmed outcomes such as **Đã giao lớp**; do not invent a shared backend enum or equate application approval, trial confirmation and class assignment merely because they share a palette.
 - Feature-specific content may compose shared components. A genuinely new variant must be added to the shared component contract and reviewed before reuse across modules.
 
 
