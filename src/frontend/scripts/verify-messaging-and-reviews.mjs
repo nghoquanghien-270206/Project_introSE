@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -104,6 +105,10 @@ async function setupAuthContext(browser, role) {
     },
   ];
 
+  let reapplyAppStatus = "withdrawn";
+  let adminQueueFirstFetchAt = 0;
+  let adminSelectionFirstFetchAt = 0;
+
   const threads = [
     {
       engagement_id: "eng-active",
@@ -166,7 +171,13 @@ async function setupAuthContext(browser, role) {
           expires_in: 7200,
           expires_at: Math.floor(Date.now() / 1000) + 7200,
           refresh_token: "stub-refresh",
-          user: { id: sub, email, aud: "authenticated", role: "authenticated" },
+          user: {
+            id: sub,
+            email,
+            email_confirmed_at: "2026-12-01T00:00:00Z",
+            aud: "authenticated",
+            role: "authenticated",
+          },
         }),
       });
     }
@@ -174,7 +185,13 @@ async function setupAuthContext(browser, role) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ id: sub, email, aud: "authenticated", role: "authenticated" }),
+        body: JSON.stringify({
+          id: sub,
+          email,
+          email_confirmed_at: "2026-12-01T00:00:00Z",
+          aud: "authenticated",
+          role: "authenticated",
+        }),
       });
     }
     if (url.includes("/api/auth/me")) {
@@ -207,6 +224,278 @@ async function setupAuthContext(browser, role) {
           reply: "Tôi đã gợi ý các gia sư Toán lớp 9 phù hợp tại khu vực của bạn.",
           criteria: { subject: "Toán" },
           recommended_tutors: [],
+        }),
+      });
+    }
+    if (url.includes("/api/applications/mine")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: "app-pending-1",
+              request_id: "cls-public-1",
+              tutor_id: sub,
+              tutor_profile_id: "prof-featured-1",
+              tutor_display_name: "Trần Hoàng Nam",
+              note: "Tôi có kinh nghiệm luyện giao tiếp cho học sinh lớp 8.",
+              proposed_rate: null,
+              proposed_rate_unit: null,
+              status: "pending",
+              applied_at: "2026-12-11T08:00:00Z",
+              updated_at: "2026-12-11T08:00:00Z",
+              selected_at: null,
+              can_withdraw: true,
+              engagement_id: null,
+              engagement_status: null,
+              class_summary: {
+                title: "Tiếng Anh lớp 8 giao tiếp và phản xạ buổi tối",
+                subject: "Tiếng Anh",
+                additional_subjects: [],
+                grade: "grade_8",
+                learning_mode: "online",
+                public_street: "",
+                district: "",
+                public_area: "Online",
+                schedule_type: "flexible",
+                sessions_per_week: 2,
+                session_minutes: 90,
+                budget: 200000,
+                price_unit: "session",
+                four_week_estimate_vnd: 1600000,
+                status: "available",
+                recruitment_paused: false,
+              },
+            },
+            {
+              id: "app-reapply-1",
+              request_id: "cls-reapply",
+              tutor_id: sub,
+              tutor_profile_id: "prof-featured-1",
+              tutor_display_name: "Trần Hoàng Nam",
+              note: "Xin phép ứng tuyển lại vì lịch tối thứ Ba đã trống.",
+              proposed_rate: null,
+              proposed_rate_unit: null,
+              status: reapplyAppStatus,
+              applied_at: "2026-12-10T09:00:00Z",
+              updated_at:
+                reapplyAppStatus === "pending"
+                  ? "2026-12-12T06:20:00Z"
+                  : "2026-12-10T11:00:00Z",
+              selected_at: null,
+              can_withdraw: reapplyAppStatus === "pending",
+              engagement_id: null,
+              engagement_status: null,
+              class_summary: {
+                title: "Hóa học lớp 10 · Nâng cao buổi tối",
+                subject: "Hóa học",
+                additional_subjects: [],
+                grade: "grade_10",
+                learning_mode: "in_person",
+                public_street: "Lê Văn Việt",
+                district: "Thủ Đức",
+                public_area: "Lê Văn Việt, Thủ Đức, TP.HCM",
+                schedule_type: "fixed",
+                sessions_per_week: 2,
+                session_minutes: 90,
+                budget: 240000,
+                price_unit: "session",
+                four_week_estimate_vnd: 1920000,
+                status: "available",
+                recruitment_paused: false,
+              },
+            },
+          ],
+        }),
+      });
+    }
+    if (url.includes("/api/requests/admin/queue")) {
+      if (!adminSelectionFirstFetchAt) {
+        adminSelectionFirstFetchAt = Date.now();
+      }
+      const updated = Date.now() - adminSelectionFirstFetchAt >= 5000;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: "req-poll-1",
+              user_id: "00000000-0000-4000-8000-000000000903",
+              title: "Toán lớp 10 ôn thi chuyên",
+              subject: "Toán",
+              grade: "grade_10",
+              learning_mode: "online",
+              schedule_type: "fixed",
+              sessions_per_week: 2,
+              session_minutes: 90,
+              budget: 250000,
+              price_unit: "session",
+              four_week_estimate_vnd: 2000000,
+              status: "available",
+              recruitment_paused_at: null,
+              recruitment_pause_reason: "",
+              public_location: "Online",
+              application_count: 1,
+              pending_count: updated ? 1 : 0,
+              has_active_selection: false,
+              preferred_tutor_profile_id: null,
+              preferred_tutor: null,
+              created_at: "2026-12-10T09:00:00Z",
+            },
+          ],
+        }),
+      });
+    }
+    if (url.includes("/api/requests/req-poll-1/applications")) {
+      if (!adminQueueFirstFetchAt) {
+        adminQueueFirstFetchAt = Date.now();
+      }
+      const updated = Date.now() - adminQueueFirstFetchAt >= 5000;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          request_id: "req-poll-1",
+          request_title: "Toán lớp 10 ôn thi chuyên",
+          request_subject: "Toán",
+          request_grade: "grade_10",
+          request_learning_mode: "online",
+          request_schedule_type: "fixed",
+          request_sessions_per_week: 2,
+          request_session_minutes: 90,
+          request_budget: 250000,
+          request_price_unit: "session",
+          request_four_week_estimate_vnd: 2000000,
+          request_status: "available",
+          request_recruitment_paused_at: null,
+          request_recruitment_pause_reason: "",
+          request_public_location: "Online",
+          request_schedule_slots: [
+            { day_of_week: "monday", start_time: "19:00", end_time: "20:30" },
+          ],
+          has_active_selection: false,
+          selected_application_id: null,
+          engagement_id: null,
+          engagement_status: null,
+          reopenable_engagement_id: null,
+          released_contact: null,
+          preferred_tutor_profile_id: null,
+          preferred_tutor: null,
+          items: [
+            {
+              id: "app-poll-1",
+              request_id: "req-poll-1",
+              tutor_id: "00000000-0000-4000-8000-000000000902",
+              tutor_profile_id: "prof-featured-1",
+              tutor_display_name: "Trần Hoàng Nam",
+              tutor_avatar_url: null,
+              tutor_school: "ĐH Sư phạm TP.HCM",
+              tutor_subjects: ["Toán", "Hóa học"],
+              tutor_areas: ["Quận 1", "Quận 5"],
+              note: "Em đã sắp xếp lại lịch và xin ứng tuyển lại lớp này.",
+              proposed_rate: null,
+              proposed_rate_unit: null,
+              status: updated ? "pending" : "withdrawn",
+              applied_at: "2026-12-10T09:00:00Z",
+              updated_at: updated ? "2026-12-12T06:20:00Z" : "2026-12-10T11:00:00Z",
+              selected_at: null,
+              is_preferred_tutor: false,
+            },
+          ],
+        }),
+      });
+    }
+    if (url.includes("/api/classes/cls-reapply/viewer-state")) {
+      const isPending = reapplyAppStatus === "pending";
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          can_apply: !isPending,
+          can_reapply: !isPending,
+          reason: isPending ? "already_applied" : "can_reapply",
+          message: isPending
+            ? "Bạn đã gửi đơn ứng tuyển lớp này."
+            : "Bạn đã rút đơn trước đó và có thể ứng tuyển lại.",
+          existing_application: {
+            id: "app-reapply-1",
+            request_id: "cls-reapply",
+            tutor_id: sub,
+            tutor_profile_id: "prof-featured-1",
+            tutor_display_name: "Trần Hoàng Nam",
+            note: "Xin phép ứng tuyển lại vì lịch tối thứ Ba đã trống.",
+            proposed_rate: null,
+            proposed_rate_unit: null,
+            status: reapplyAppStatus,
+            applied_at: "2026-12-10T09:00:00Z",
+            updated_at: isPending ? "2026-12-12T06:20:00Z" : "2026-12-10T11:00:00Z",
+            selected_at: null,
+          },
+          is_preferred_tutor: false,
+          is_direct_booking: false,
+          direct_booking_expires_at: null,
+          can_accept_direct: false,
+          can_decline_direct: false,
+          direct_engagement_id: null,
+        }),
+      });
+    }
+    if (url.includes("/api/classes/cls-reapply/apply") && method === "POST") {
+      const body = route.request().postDataJSON() || {};
+      reapplyAppStatus = "pending";
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "app-reapply-1",
+          request_id: "cls-reapply",
+          tutor_id: sub,
+          tutor_profile_id: "prof-featured-1",
+          tutor_display_name: "Trần Hoàng Nam",
+          note: body.note ?? "Xin phép ứng tuyển lại vì lịch tối thứ Ba đã trống.",
+          proposed_rate: null,
+          proposed_rate_unit: null,
+          status: "pending",
+          applied_at: "2026-12-10T09:00:00Z",
+          updated_at: "2026-12-12T06:20:00Z",
+          selected_at: null,
+        }),
+      });
+    }
+    if (url.includes("/api/classes/cls-reapply")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "cls-reapply",
+          title: "Hóa học lớp 10 · Nâng cao buổi tối",
+          subject: "Hóa học",
+          additional_subjects: [],
+          grade: "grade_10",
+          learning_mode: "in_person",
+          public_street: "Lê Văn Việt",
+          district: "Thủ Đức",
+          public_area: "Lê Văn Việt, Thủ Đức, TP.HCM",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 240000,
+          price_unit: "session",
+          four_week_estimate_vnd: 1920000,
+          status: "available",
+          recruitment_paused: false,
+          created_at: "2026-12-10T09:00:00Z",
+          student_information: "Học sinh lớp 10 ôn kiến thức chuyên Hóa.",
+          tutor_requirements: "Gia sư vững Hóa THPT.",
+          student_notes: "",
+          is_direct_booking: false,
+          is_targeted_for_viewer: false,
+          direct_booking_expires_at: null,
+          schedule_slots: [
+            { day_of_week: "tuesday", start_time: "19:00", end_time: "20:30" },
+          ],
         }),
       });
     }
@@ -288,63 +577,93 @@ async function setupAuthContext(browser, role) {
       });
     }
     if (/\/api\/classes(\?|$)/.test(url)) {
+      const parsed = new URL(url);
+      const subjectFilter = (parsed.searchParams.get("subject") || "").trim();
+      const allClasses = [
+        {
+          id: "cls-direct-1",
+          title: "Đăng ký trực tiếp: Toán lớp 9 luyện thi chuyên",
+          subject: "Toán",
+          additional_subjects: [],
+          grade: "grade_9",
+          learning_mode: "in_person",
+          public_street: "Nguyễn Văn Linh",
+          district: "Quận 7",
+          public_area: "Nguyễn Văn Linh, Quận 7, TP.HCM",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 280000,
+          price_unit: "session",
+          four_week_estimate_vnd: 2240000,
+          status: "available",
+          created_at: "2026-12-11T10:00:00Z",
+          student_notes: "",
+          is_direct_booking: true,
+          is_targeted_for_viewer: true,
+          direct_booking_expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(),
+          schedule_slots: [
+            { day_of_week: "monday", start_time: "18:30", end_time: "20:00" },
+          ],
+        },
+        {
+          id: "cls-public-1",
+          title: "Tiếng Anh lớp 8 giao tiếp",
+          subject: "Tiếng Anh",
+          additional_subjects: [],
+          grade: "grade_8",
+          learning_mode: "online",
+          public_street: "",
+          district: "",
+          public_area: "Online",
+          schedule_type: "flexible",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 200000,
+          price_unit: "session",
+          four_week_estimate_vnd: 1600000,
+          status: "available",
+          created_at: "2026-12-10T10:00:00Z",
+          student_notes: "",
+          is_direct_booking: false,
+          is_targeted_for_viewer: false,
+          direct_booking_expires_at: null,
+          schedule_slots: [],
+        },
+        {
+          id: "cls-reapply",
+          title: "Hóa học lớp 10 · Nâng cao buổi tối",
+          subject: "Hóa học",
+          additional_subjects: [],
+          grade: "grade_10",
+          learning_mode: "in_person",
+          public_street: "Lê Văn Việt",
+          district: "Thủ Đức",
+          public_area: "Lê Văn Việt, Thủ Đức, TP.HCM",
+          schedule_type: "fixed",
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 240000,
+          price_unit: "session",
+          four_week_estimate_vnd: 1920000,
+          status: "available",
+          created_at: "2026-12-10T09:00:00Z",
+          student_notes: "",
+          is_direct_booking: false,
+          is_targeted_for_viewer: false,
+          direct_booking_expires_at: null,
+          schedule_slots: [],
+        },
+      ];
+      const filtered = subjectFilter
+        ? allClasses.filter((cls) => cls.subject === subjectFilter)
+        : allClasses;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          items: [
-            {
-              id: "cls-direct-1",
-              title: "Đăng ký trực tiếp: Toán lớp 9 luyện thi chuyên",
-              subject: "Toán",
-              additional_subjects: [],
-              grade: "grade_9",
-              learning_mode: "in_person",
-              public_street: "Nguyễn Văn Linh",
-              district: "Quận 7",
-              public_area: "Nguyễn Văn Linh, Quận 7, TP.HCM",
-              schedule_type: "fixed",
-              sessions_per_week: 2,
-              session_minutes: 90,
-              budget: 280000,
-              price_unit: "session",
-              four_week_estimate_vnd: 2240000,
-              status: "available",
-              created_at: "2026-12-11T10:00:00Z",
-              student_notes: "",
-              is_direct_booking: true,
-              is_targeted_for_viewer: true,
-              direct_booking_expires_at: new Date(Date.now() + 6 * 86_400_000).toISOString(),
-              schedule_slots: [
-                { day_of_week: "monday", start_time: "18:30", end_time: "20:00" },
-              ],
-            },
-            {
-              id: "cls-public-1",
-              title: "Tiếng Anh lớp 8 giao tiếp",
-              subject: "Tiếng Anh",
-              additional_subjects: [],
-              grade: "grade_8",
-              learning_mode: "online",
-              public_street: "",
-              district: "",
-              public_area: "Online",
-              schedule_type: "flexible",
-              sessions_per_week: 2,
-              session_minutes: 90,
-              budget: 200000,
-              price_unit: "session",
-              four_week_estimate_vnd: 1600000,
-              status: "available",
-              created_at: "2026-12-10T10:00:00Z",
-              student_notes: "",
-              is_direct_booking: false,
-              is_targeted_for_viewer: false,
-              direct_booking_expires_at: null,
-              schedule_slots: [],
-            },
-          ],
-          total: 2,
+          items: filtered,
+          total: filtered.length,
           page: 1,
           page_size: 12,
         }),
@@ -547,16 +866,72 @@ async function assertNoOverflow(page, label) {
   assert.equal(overflow, false, `[${label}] horizontal overflow (${sw} > ${iw})`);
 }
 
+let ssrStubServer = null;
 let serverProc = null;
 let browser = null;
 
+function decodeJwtPayload(authHeader) {
+  try {
+    const token = String(authHeader || "").replace(/^Bearer\s+/i, "").trim();
+    const part = token.split(".")[1];
+    if (!part) return null;
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
 try {
+  ssrStubServer = http.createServer((req, res) => {
+    const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    if (reqUrl.pathname.startsWith("/auth/v1/user")) {
+      const payload = decodeJwtPayload(req.headers.authorization);
+      if (!payload?.sub) {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ message: "Unauthorized" }));
+        return;
+      }
+      res.statusCode = 200;
+      res.end(
+        JSON.stringify({
+          id: payload.sub,
+          email: payload.email || "user@wave008.test",
+          email_confirmed_at: "2026-12-01T00:00:00Z",
+          aud: "authenticated",
+          role: "authenticated",
+          user_metadata: { display_name: "Quản trị viên" },
+          app_metadata: { provider: "email" },
+        }),
+      );
+      return;
+    }
+    if (reqUrl.pathname.startsWith("/rest/v1/profiles")) {
+      const payload = decodeJwtPayload(req.headers.authorization);
+      const idFilter = (reqUrl.searchParams.get("id") || "").replace(/^eq\./, "");
+      const sub = idFilter || payload?.sub || "";
+      const row = {
+        id: sub,
+        is_admin: sub.endsWith("901"),
+      };
+      const isSingle = String(req.headers.accept || "").includes("vnd.pgrst.object+json");
+      res.statusCode = 200;
+      res.end(JSON.stringify(isSingle ? row : [row]));
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: "Not mocked in SSR stub" }));
+  });
+  await new Promise((resolve) => ssrStubServer.listen(0, "127.0.0.1", resolve));
+  const stubAddr = ssrStubServer.address();
+  const stubSupabaseUrl = `http://127.0.0.1:${stubAddr.port}`;
+
   serverProc = spawn(process.execPath, [NEXT_BIN, "dev", "--turbo", "-H", "127.0.0.1", "-p", String(PORT)], {
     cwd: FRONTEND_DIR,
     env: {
       ...process.env,
       NO_PROXY: "127.0.0.1,localhost",
-      NEXT_PUBLIC_SUPABASE_URL: "https://stub.supabase.co",
+      NEXT_PUBLIC_SUPABASE_URL: stubSupabaseUrl,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "stub-anon-key",
       NEXT_PUBLIC_API_BASE_URL: BASE_URL,
     },
@@ -665,19 +1040,74 @@ try {
   await tutor.page.goto(`${BASE_URL}/classes/cls-direct-1`, { waitUntil: "networkidle" });
   await tutor.page.getByRole("button", { name: "Xác nhận dạy" }).click();
   await tutor.page.waitForURL((u) => u.pathname === "/transactions/eng-direct-99/plans", { timeout: 15000 });
+
+  // 4b. Batch 2 (RV-03 & OBS-01): /classes URL filter + returnTo, /applications alignment + withdrawn copy, /classes/cls-reapply
+  await tutor.page.goto(`${BASE_URL}/classes`, { waitUntil: "networkidle" });
+  await tutor.page.selectOption("#class-filter-subject", "Toán");
+  await tutor.page.waitForURL((u) => u.pathname === "/classes" && u.searchParams.get("subject") === "Toán", {
+    timeout: 15000,
+  });
+  await tutor.page.getByTestId("class-board-direct-card").waitFor();
+  const detailLinkHref = await tutor.page
+    .getByTestId("class-board-direct-card")
+    .locator('a[href*="/classes/cls-direct-1"]')
+    .first()
+    .getAttribute("href");
+  assert.ok(detailLinkHref && detailLinkHref.includes("returnTo="), `Expected safe returnTo in card link: ${detailLinkHref}`);
+
+  await tutor.page.goto(`${BASE_URL}/applications`, { waitUntil: "networkidle" });
+  await tutor.page.getByText("Lớp đang mở nhận đơn — bạn có thể ứng tuyển lại trực tiếp trên trang chi tiết lớp.").waitFor();
+  const firstAppCard = tutor.page.locator("article").first();
+  const appTitleBox = await firstAppCard.locator("h2").boundingBox();
+  const appBadgeBox = await firstAppCard.getByText("Đang chờ", { exact: true }).boundingBox();
+  assert.ok(
+    appTitleBox && appBadgeBox && appBadgeBox.x > appTitleBox.x && Math.abs(appBadgeBox.y - appTitleBox.y) < 18,
+    `Pending badge must sit top-right aligned with title: title=${JSON.stringify(appTitleBox)} badge=${JSON.stringify(appBadgeBox)}`,
+  );
+  await assertNoOverflow(tutor.page, "applications-desktop-1280");
+  await snap(tutor.page, "10-tutor-applications-1280x720.png", { width: 1280, height: 720 });
+  await snap(tutor.page, "11-tutor-applications-mobile-390.png", { width: 390, height: 844 });
+  await assertNoOverflow(tutor.page, "applications-mobile-390");
+
+  await tutor.page.setViewportSize({ width: 1280, height: 720 });
+  await tutor.page.goto(`${BASE_URL}/classes/cls-reapply?returnTo=${encodeURIComponent("/classes?subject=Toán")}`, {
+    waitUntil: "networkidle",
+  });
+  await tutor.page.getByRole("button", { name: "Ứng tuyển lại" }).click();
+  await tutor.page.getByRole("heading", { name: "Xác nhận ứng tuyển lại?" }).waitFor();
+  await tutor.page.getByRole("button", { name: "Xác nhận ứng tuyển lại" }).click();
+  await tutor.page.getByText("Đã gửi đơn ứng tuyển").waitFor();
+  await tutor.page.getByText(/Đơn của bạn đang ở trạng thái\s+Đang chờ/i).waitFor();
+  await snap(tutor.page, "12-tutor-class-reapply-1280x720.png", { width: 1280, height: 720 });
   await tutor.context.close();
 
-  // 5. Admin / & /messages: FloatingChatDock hidden & privacy denial screen (NFR-11)
+  // 5. Admin / & /messages (NFR-11) + AV-PA5-004 10s Live Queue Polling Banner
   const admin = await setupAuthContext(browser, "admin");
   await admin.page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   assert.equal(await admin.page.getByTestId("floating-chat-launcher").count(), 0);
   await admin.page.goto(`${BASE_URL}/messages`, { waitUntil: "networkidle" });
   await admin.page.getByText(/Không có quyền truy cập tin nhắn riêng tư/i).waitFor();
   await assertNoOverflow(admin.page, "messages-admin-denied-1280");
+
+  await admin.page.goto(`${BASE_URL}/admin?view=selections`, { waitUntil: "networkidle" });
+  assert.ok(admin.page.url().includes("/admin"), `Expected Admin portal URL, got ${admin.page.url()}`);
+  await admin.page.getByText(/1\s+ứng viên\s+\(0\s+đang chờ\)/i).waitFor();
+  await admin.page.getByTestId("admin-selection-list-update-banner").waitFor({ timeout: 15000 });
+  await admin.page.getByRole("button", { name: "Cập nhật danh sách" }).click();
+  await admin.page.getByText(/1\s+ứng viên\s+\(1\s+đang chờ\)/i).waitFor();
+
+  await admin.page.goto(`${BASE_URL}/admin?view=selections&requestId=req-poll-1`, { waitUntil: "networkidle" });
+  await admin.page.getByText("Đã rút đơn", { exact: true }).waitFor();
+  await admin.page.getByTestId("admin-queue-update-banner").waitFor({ timeout: 15000 });
+  await assertNoOverflow(admin.page, "admin-queue-poll-1280");
+  await snap(admin.page, "13-admin-queue-live-update-1280x720.png", { width: 1280, height: 720 });
+  await admin.page.getByRole("button", { name: "Cập nhật danh sách" }).click();
+  await admin.page.getByText("Đang chờ", { exact: true }).waitFor();
   await admin.context.close();
 
-  console.log("✅ Wave 008 Playwright E2E (FloatingChatDock, Google Maps Ratings, Direct Registration & NFR-11) PASSED!");
+  console.log("✅ Wave 008 Playwright E2E (Batch 1 + Batch 2: FloatingChatDock, Ratings, Reapply, URL Persistence, Admin Live Polling & NFR-11) PASSED!");
 } finally {
   if (browser) await browser.close();
   killTree(serverProc);
+  if (ssrStubServer) ssrStubServer.close();
 }

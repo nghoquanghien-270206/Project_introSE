@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -410,5 +410,94 @@ describe("T034: CandidateQueueView", () => {
     ]);
     render(<AdminCandidateSelectionPortal />);
     expect(await screen.findByText(/Người học đề xuất: Gia sư Lan/)).toBeInTheDocument();
+  });
+
+  test("AV-PA5-004: 10s Admin polling detects withdrawn -> pending status drift (same count) and pauses while modal open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      authState.isAdmin = true;
+      authState.profile.is_admin = true;
+      authState.mode = "learner";
+
+      const initialQueue = makeQueue({
+        items: [
+          { ...makeQueue().items[0], status: "withdrawn", note: "Rút trước", updated_at: "2026-12-10T08:00:00Z" },
+          makeQueue().items[1],
+        ],
+      });
+      const reappliedQueue = makeQueue({
+        items: [
+          { ...makeQueue().items[0], status: "pending", note: "Ứng tuyển lại", updated_at: "2026-12-12T08:05:00Z" },
+          makeQueue().items[1],
+        ],
+      });
+
+      fetchCandidateQueueMock
+        .mockResolvedValueOnce(initialQueue)
+        .mockResolvedValue(reappliedQueue);
+
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { unmount } = render(<CandidateQueueView requestId="req-1" isAdminMode />);
+      await screen.findByText("Gia sư Lan");
+      expect(screen.getByText("Đã rút đơn")).toBeInTheDocument();
+
+      // Open selection modal -> polling tick at 10s MUST be suppressed while modal is open
+      await user.click(screen.getAllByRole("button", { name: /Chọn gia sư/ })[0]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(fetchCandidateQueueMock).toHaveBeenCalledTimes(1);
+
+      // Close modal -> next 10s tick detects same-ID/same-count withdrawn -> pending transition
+      await user.click(screen.getByRole("button", { name: "Quay lại" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(await screen.findByTestId("admin-queue-update-banner")).toBeInTheDocument();
+
+      // Clicking "Cập nhật danh sách" merges fresh applicant state in place
+      await user.click(screen.getByRole("button", { name: "Cập nhật danh sách" }));
+      expect(screen.queryByTestId("admin-queue-update-banner")).toBeNull();
+      expect(screen.getByText("“Ứng tuyển lại”")).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: /Chọn gia sư/ })).toHaveLength(2);
+      unmount();
+
+      // Portal index list also polls every 10s cleanly
+      const listV1 = [
+        {
+          id: "req-1",
+          user_id: "learner-1",
+          title: "Toán 12 ôn thi THPT",
+          subject: "Toán",
+          grade: "grade_12" as const,
+          learning_mode: "in_person" as const,
+          schedule_type: "fixed" as const,
+          sessions_per_week: 2,
+          session_minutes: 90,
+          budget: 250000,
+          price_unit: "session" as const,
+          four_week_estimate_vnd: 2000000,
+          status: "available" as const,
+          public_location: "Quận 5",
+          application_count: 2,
+          pending_count: 1,
+          has_active_selection: false,
+          created_at: "2026-12-01T08:00:00Z",
+        },
+      ];
+      const listV2 = [{ ...listV1[0], pending_count: 2 }];
+      fetchAdminTuitionQueueMock.mockResolvedValueOnce(listV1).mockResolvedValue(listV2);
+
+      render(<AdminCandidateSelectionPortal />);
+      await screen.findByText(/1 đang chờ/);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(await screen.findByTestId("admin-selection-list-update-banner")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Cập nhật danh sách" }));
+      expect(screen.getByText(/2 đang chờ/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

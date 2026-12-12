@@ -31,6 +31,7 @@ const classes = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace }),
+  usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(query),
 }));
 vi.mock("next/link", () => ({

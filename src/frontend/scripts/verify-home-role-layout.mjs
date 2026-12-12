@@ -49,6 +49,7 @@ const TUTOR_PROFILE_ID = "33333333-1234-4123-8123-333333333333";
 const TUTOR_2_PROFILE_ID = "33333333-1234-4123-8123-333333333339";
 const FIXED_CLASS_ID = "44444444-1234-4123-8123-444444444001";
 const FLEX_CLASS_ID = "55555555-1234-4123-8123-555555555002";
+const PAUSED_CLASS_ID = "77777777-1234-4123-8123-777777777003";
 const NOTIF_ID = "66666666-1234-4123-8123-666666666001";
 const nowIso = new Date().toISOString();
 
@@ -208,12 +209,44 @@ const STUB_REQUESTS = [
     created_at: nowIso,
     updated_at: nowIso,
   },
+  {
+    id: PAUSED_CLASS_ID,
+    user_id: USERS["stub-learner-token"].id,
+    publication_key: "77777777-1234-4123-8123-777777778003",
+    title: "Tiếng Anh giao tiếp Online buổi tối cần ôn phản xạ",
+    subject: "Tiếng Anh",
+    additional_subjects: [],
+    grade: "other",
+    learning_mode: "online",
+    public_street: "",
+    district: "",
+    public_area: "",
+    full_address: "",
+    schedule_type: "fixed",
+    sessions_per_week: 1,
+    session_minutes: 60,
+    budget: 200000,
+    price_unit: "session",
+    status: "available",
+    preferred_tutor_profile_id: null,
+    needs_spec_review: false,
+    recruitment_paused_at: nowIso,
+    recruitment_pause_reason: "selection_expired",
+    closure_reason: "",
+    closed_at: null,
+    student_information: "Người đi làm cần luyện giao tiếp.",
+    tutor_requirements: "Phát âm chuẩn.",
+    student_notes: "",
+    created_at: nowIso,
+    updated_at: nowIso,
+  },
 ];
 
 const STUB_SLOTS = [
   { id: "slot-1", request_id: FIXED_CLASS_ID, day_of_week: "tuesday", start_time: "18:30:00", end_time: "20:00:00" },
   { id: "slot-2", request_id: FIXED_CLASS_ID, day_of_week: "friday", start_time: "19:00:00", end_time: "20:30:00" },
   { id: "slot-3", request_id: FLEX_CLASS_ID, day_of_week: "monday", start_time: "19:00:00", end_time: "21:00:00" },
+  { id: "slot-4", request_id: PAUSED_CLASS_ID, day_of_week: "tuesday", start_time: "19:30:00", end_time: "20:30:00" },
 ];
 
 const EMAIL_TO_TOKEN = {
@@ -842,24 +875,51 @@ try {
   const reviewsBox = await learnerPage.getByTestId("tutor-google-maps-reviews").boundingBox();
   assert.ok(ctaBox && reviewsBox && ctaBox.y < reviewsBox.y, `CTA must sit above ratings: cta=${ctaBox?.y}, reviews=${reviewsBox?.y}`);
   await assertViewportLayout(learnerPage, "PublicTutorDetailB7");
-  await nominateBtn.click();
-  await learnerPage.waitForURL(
-    (u) => u.pathname === "/requests/new" && u.searchParams.get("preferredTutorProfileId") === TUTOR_PROFILE_ID,
-  );
-  await learnerPage.getByText("Gia sư Lan").first().waitFor({ timeout: 30000 });
+  await Promise.all([
+    learnerPage.waitForURL(
+      (url) => url.pathname === "/requests/new" && url.searchParams.get("preferredTutorProfileId") === TUTOR_PROFILE_ID,
+      { timeout: 30000 },
+    ),
+    nominateBtn.click(),
+  ]);
+  await learnerPage.getByRole("heading", { name: "Đăng ký học với gia sư Gia sư Lan" }).waitFor({ timeout: 30000 });
+  const wizardCheck = await learnerPage.evaluate(() => {
+    const budgetEl = document.getElementById("req-budget");
+    const mainText = document.querySelector("main")?.innerText || "";
+    return {
+      hasYellowCard: Boolean(document.querySelector('[data-testid="preferred-tutor-summary-card"]')),
+      hasPublicArea: Boolean(document.getElementById("req-publicArea")),
+      hasSubtitle: mainText.includes("Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu"),
+      hasPublicParens: /\(công khai/i.test(mainText),
+      budgetMin: budgetEl?.getAttribute("min"),
+      budgetStep: budgetEl?.getAttribute("step"),
+    };
+  });
+  assert.equal(wizardCheck.hasYellowCard, false, "Batch 2 (1A) must remove yellow preferred-tutor card");
+  assert.equal(wizardCheck.hasPublicArea, false, "Batch 2 (2A) must remove Khu vực field");
+  assert.equal(wizardCheck.hasSubtitle, false, "Batch 2 (1A) must remove wizard subtitle");
+  assert.equal(wizardCheck.hasPublicParens, false, "Batch 2 (2A) must remove '(công khai' labels");
+  assert.equal(wizardCheck.budgetMin, "0");
+  assert.equal(wizardCheck.budgetStep, "10000");
+  await snapVisual(learnerPage, "05-learner-wizard-1280x720.png", { width: 1280, height: 720 });
   await assertViewportLayout(learnerPage, "LearnerWizardB7", [1440, 390]);
 
-  await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/requests`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await learnerPage.goto(`http://127.0.0.1:${WEB_PORT}/requests?published=demo-uuid-999`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await learnerPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 30000 });
   await snapVisual(learnerPage, "05-learner-requests-1280x720.png", { width: 1280, height: 720 });
   const requestsText = await learnerPage.locator("main").innerText();
+  assert.match(requestsText, /Yêu cầu học của bạn đã được ghi nhận\./);
+  assert.doesNotMatch(requestsText, /demo-uuid-999|Mã yêu cầu:/);
+  assert.doesNotMatch(requestsText, /\bselection_expired\b/);
+  assert.match(requestsText, /Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/);
   assert.match(requestsText, /Tất cả/);
   assert.match(requestsText, /Đang tuyển/);
   assert.match(requestsText, /Đã giao lớp/);
   assert.match(requestsText, /Đã đóng/);
   assert.doesNotMatch(requestsText, /Đang học thử/);
   assert.match(requestsText, /Đăng ký trực tiếp|Gia sư đề xuất/);
-  await assertViewportLayout(learnerPage, "LearnerMyRequests");
+  await assertViewportLayout(learnerPage, "LearnerMyRequests", [1280, 390]);
+  await snapVisual(learnerPage, "05-learner-requests-390.png", { width: 390, height: 844 });
   console.log("  ✔ Learner homepage, /tutors/[id], B7 wizard, and /requests 4-tab multi-viewport checks");
   await learnerPage.close();
 

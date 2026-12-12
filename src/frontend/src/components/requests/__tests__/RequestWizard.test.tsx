@@ -230,6 +230,8 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
     await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
     await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
+    await user.type(screen.getByLabelText(/Thông tin người học/i), "Học sinh lớp 12");
+    await user.type(screen.getByLabelText(/Yêu cầu gia sư/i), "Có kinh nghiệm ôn thi");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     await user.click(screen.getByRole("checkbox", { name: "Thứ 3" }));
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
@@ -241,26 +243,43 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);
   });
 
-  test("preserves 3-step in-memory draft across Next/Back, locks uniform session_minutes, renders Học phí/buổi + Thời lượng/buổi + disclaimer, resets on unmount and discards via Dialog", async () => {
+  test("preserves 3-step in-memory draft across Next/Back, locks uniform session_minutes, enforces 2A clean fields/budget step=10000, renders Học phí/buổi + Thời lượng/buổi + disclaimer, resets on unmount and discards via Dialog", async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(<TuitionRequestWizard />);
 
     // Single-<main> parity: RootLayout owns <main>, inner component must not render nested <main>
     expect(container.querySelectorAll("main").length).toBe(0);
 
+    // 1A + 2A: No intro subtitle, no Khu vực field, no meaningless '(công khai)' suffix, budget min=0 step=10000
+    expect(
+      screen.queryByText(/Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu học phí theo buổi/i),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Khu vực/i)).toBeNull();
+    expect(screen.queryByText(/\(công khai/i)).toBeNull();
+    const budgetInput = screen.getByLabelText(/Học phí\/buổi/i) as HTMLInputElement;
+    expect(budgetInput.getAttribute("min")).toBe("0");
+    expect(budgetInput.getAttribute("step")).toBe("10000");
+
     // Must not render trial availability / trial slot inputs
     expect(screen.queryByText(/Đặt học thử/i)).toBeNull();
 
-    // Fill Step 1
+    // Verify Thông tin người học & Yêu cầu gia sư are mandatory
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Toán 12 luyện thi");
     await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
-    await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
+    await user.type(budgetInput, "250000");
     await user.clear(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i));
     await user.type(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i), "90");
-    await user.type(screen.getByLabelText(/Tên đường \(công khai\)/i), "Nguyễn Văn Cừ");
-    await user.type(screen.getByLabelText(/Quận \/ Huyện \(công khai\)/i), "Quận 5");
+    await user.type(screen.getByLabelText(/Tên đường/i), "Nguyễn Văn Cừ");
+    await user.type(screen.getByLabelText(/Quận \/ Huyện/i), "Quận 5");
     await user.type(screen.getByLabelText(/Địa chỉ học riêng tư/i), "123/4 Nguyễn Văn Cừ bí mật");
+
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getAllByText("Vui lòng nhập thông tin người học.").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Vui lòng nhập yêu cầu gia sư.").length).toBeGreaterThanOrEqual(1);
+
+    await user.type(screen.getByLabelText(/Thông tin người học/i), "Học sinh lớp 12 chăm học");
+    await user.type(screen.getByLabelText(/Yêu cầu gia sư/i), "Kinh nghiệm luyện thi THPT");
 
     // Draft remains purely in React memory (no storage leaks)
     expect(window.localStorage.length).toBe(0);
@@ -368,6 +387,8 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
         price_unit: "session",
         four_week_estimate_vnd: 2000000,
         status: "available",
+        recruitment_paused_at: "2026-12-09T10:00:00Z",
+        recruitment_pause_reason: "selection_expired",
         closure_reason: "",
         closed_at: null,
         created_at: "2026-11-30T08:00:00Z",
@@ -472,6 +493,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       },
     ];
     fetchMyTuitionRequestsMock.mockResolvedValueOnce(sampleItems);
+    mockSearch = "published=99999999-aaaa-4bbb-8ccc-111111111111";
 
     const user = userEvent.setup();
     const { container } = render(<MyRequestsList />);
@@ -480,6 +502,18 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     await waitFor(() => {
       expect(screen.getByText("Toán 12 mới (available)")).toBeInTheDocument();
     });
+
+    // 3A + AV-PA5-001/002: Clean banner without UUID, zero Mã yêu cầu on cards, translated pause reason, non-wrapping badges
+    expect(screen.getByRole("status")).toHaveTextContent("Yêu cầu học của bạn đã được ghi nhận.");
+    expect(screen.queryByText(/99999999-aaaa/i)).toBeNull();
+    expect(screen.queryByText(/Mã yêu cầu:/i)).toBeNull();
+    expect(screen.queryByText(/\bselection_expired\b/)).toBeNull();
+    expect(
+      screen.getByText(/Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/i),
+    ).toBeInTheDocument();
+    const lylCard = screen.getByText("Lý 11 (assigned)").closest("article")!;
+    expect(within(lylCard).getByText("Đã giao lớp").className).toContain("shrink-0");
+    expect(within(lylCard).getByText("Đã giao lớp").className).toContain("whitespace-nowrap");
 
     // B6: Exactly 4 filter tabs (no 'Đang học thử'), legacy 'in_trial' shown under 'Tất cả' with neutral/warning label
     const filterGroup = screen.getByRole("group", { name: "Lọc theo trạng thái" });
@@ -508,7 +542,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(closeTuitionRequestMock).not.toHaveBeenCalled();
   });
 
-  test("B7: TuitionRequestWizard loads preferred tutor summary, prefills untouched fields, allows removal, guards self/unavailable, and submits preferred_tutor_profile_id", async () => {
+  test("B7 + 1A: TuitionRequestWizard dynamically titles direct registration without yellow card, prefills untouched fields, guards self/unavailable, and submits preferred_tutor_profile_id with public_area empty", async () => {
     const validTutor = {
       profile_id: "prof-b7-1",
       account_id: "tutor-account-other",
@@ -531,7 +565,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       approved_experience_summary: "",
     };
 
-    // 1. Valid preferred tutor loads summary, prefills subject/grade/online, shows in Step 3, submits ID cleanly
+    // 1. Valid preferred tutor updates <h1> dynamically, omits yellow banner/Bỏ đề xuất, prefills subject/grade/online, shows Step 3 tutor row, submits ID cleanly
     mockSearch = "preferredTutorProfileId=prof-b7-1";
     getPublicTutorDetailMock.mockResolvedValueOnce(validTutor);
     publishTuitionRequestMock.mockResolvedValueOnce({ id: "req-new-b7" });
@@ -539,19 +573,24 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     const user = userEvent.setup();
     const { unmount } = render(<TuitionRequestWizard />);
 
-    const card = await screen.findByTestId("preferred-tutor-summary-card");
-    expect(card).toHaveTextContent("Gia sư Hoàng Nam");
+    expect(
+      await screen.findByRole("heading", { name: "Đăng ký học với gia sư Gia sư Hoàng Nam" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("preferred-tutor-summary-card")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bỏ đề xuất" })).toBeNull();
     expect(screen.getByLabelText(/Môn học chính/i)).toHaveValue("Vật lý");
     expect(screen.getByLabelText(/Trình độ \/ Lớp/i)).toHaveValue("grade_11");
     expect(screen.getByLabelText(/Hình thức học/i)).toHaveValue("online");
 
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Lý 11 online");
     await user.type(screen.getByLabelText(/Học phí\/buổi/i), "260000");
+    await user.type(screen.getByLabelText(/Thông tin người học/i), "Học sinh lớp 11");
+    await user.type(screen.getByLabelText(/Yêu cầu gia sư/i), "Vững cơ học");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     await user.click(screen.getByRole("checkbox", { name: "Thứ 4" }));
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
-    expect(screen.getByText("Gia sư đề xuất")).toBeInTheDocument();
+    expect(screen.getByText("Gia sư đăng ký trực tiếp")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Đăng lên bảng tin" }));
 
     await waitFor(() => {
@@ -559,11 +598,12 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     });
     const payload = publishTuitionRequestMock.mock.calls[0][0];
     expect(payload.preferred_tutor_profile_id).toBe("prof-b7-1");
+    expect(payload.public_area).toBe("");
     // Ensure local anchor state never leaks into API schedule_slots payload
     expect(Object.keys(payload.schedule_slots[0]).sort()).toEqual(["day_of_week", "end_time", "start_time"]);
     unmount();
 
-    // 2. Self-nomination shows clear warning and suppresses summary card
+    // 2. Self-nomination shows clear warning and keeps default title
     mockSearch = "preferredTutorProfileId=prof-self";
     getPublicTutorDetailMock.mockResolvedValueOnce({
       ...validTutor,
@@ -572,22 +612,14 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     });
     const selfRender = render(<TuitionRequestWizard />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/không thể đề xuất hồ sơ gia sư của chính mình/i);
-    expect(screen.queryByTestId("preferred-tutor-summary-card")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Đăng yêu cầu học" })).toBeInTheDocument();
     selfRender.unmount();
 
-    // 3. Unavailable/404 tutor shows warning and lets learner continue; clicking Bỏ đề xuất clears nomination
+    // 3. Unavailable/404 tutor shows warning and lets learner continue as normal request
     mockSearch = "preferredTutorProfileId=prof-404";
     getPublicTutorDetailMock.mockRejectedValueOnce(new Error("Not found"));
     const missingRender = render(<TuitionRequestWizard />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/không khả dụng hoặc không còn công khai/i);
     missingRender.unmount();
-
-    // 4. Bỏ đề xuất removes preferred tutor
-    mockSearch = "preferredTutorProfileId=prof-b7-1";
-    getPublicTutorDetailMock.mockResolvedValueOnce(validTutor);
-    render(<TuitionRequestWizard />);
-    await screen.findByTestId("preferred-tutor-summary-card");
-    await user.click(screen.getByRole("button", { name: "Bỏ đề xuất" }));
-    expect(screen.queryByTestId("preferred-tutor-summary-card")).toBeNull();
   });
 });

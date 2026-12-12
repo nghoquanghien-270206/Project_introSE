@@ -40,11 +40,13 @@ test("validateStep1 allows positive budget without 100k floor and skips address 
   draft.budget = "50000";
   draft.sessionMinutes = "60";
   draft.learningMode = "online";
+  draft.studentInformation = "Người đi làm cần cải thiện giao tiếp";
+  draft.tutorRequirements = "Phát âm chuẩn, có giáo trình rõ";
 
   assert.deepEqual(validateStep1(draft), {});
 });
 
-test("validateStep1 requires private full_address separately for in_person", () => {
+test("validateStep1 requires non-empty studentInformation, tutorRequirements, and in-person address while keeping publicArea optional", () => {
   const draft = createInitialWizardDraft();
   draft.title = "Tìm gia sư Toán lớp 9";
   draft.subject = "Toán";
@@ -54,10 +56,20 @@ test("validateStep1 requires private full_address separately for in_person", () 
   draft.learningMode = "in_person";
   draft.publicStreet = "Nguyễn Văn Cừ";
   draft.district = "Quận 5";
+  draft.publicArea = "";
   draft.fullAddress = "   ";
+  draft.studentInformation = "   ";
+  draft.tutorRequirements = "";
 
   const errors = validateStep1(draft);
   assert.ok(errors.fullAddress);
+  assert.ok(errors.studentInformation);
+  assert.ok(errors.tutorRequirements);
+
+  draft.fullAddress = "123 Nguyễn Văn Cừ";
+  draft.studentInformation = "Học sinh lớp 9";
+  draft.tutorRequirements = "Vững hình học";
+  assert.deepEqual(validateStep1(draft), {});
 });
 
 test("validateStep2 accepts 1 day/week fixed and flexible, rejects unequal fixed durations", () => {
