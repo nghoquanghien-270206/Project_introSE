@@ -228,7 +228,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
   };
 
   return (
-    <div className="w-full py-4 space-y-4 tutor-view-fade">
+    <div className="w-full py-4 space-y-4 tb-page-enter">
       <div>
         <Link
           href={backTarget.href}
@@ -395,7 +395,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                       type="button"
                       aria-pressed={reviewSort === key}
                       onClick={() => setReviewSort(key)}
-                      className={`min-h-[36px] rounded-full border px-3 py-1 text-sm font-semibold transition-colors cursor-pointer ${
+                      className={`tb-tab-btn min-h-[36px] rounded-full border px-3 py-1 text-sm font-semibold cursor-pointer ${
                         reviewSort === key
                           ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                           : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -426,7 +426,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                       className="rounded-xl border border-[var(--gold-line)] bg-[var(--warm)] p-4 sm:p-5 grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-center"
                     >
                       <div className="flex flex-col items-start sm:items-center sm:text-center space-y-1.5">
-                        <div className="text-4xl font-bold leading-none text-[var(--ink)]">
+                        <div className="text-4xl font-bold leading-none text-[var(--ink)] tb-tabular">
                           {Number(tutor.rating_avg).toFixed(1)}
                         </div>
                         <div
@@ -436,7 +436,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                           {"★".repeat(Math.round(Number(tutor.rating_avg)))}
                           {"☆".repeat(Math.max(0, 5 - Math.round(Number(tutor.rating_avg))))}
                         </div>
-                        <p className="text-sm font-semibold text-[var(--muted)]">
+                        <p className="text-sm font-semibold text-[var(--muted)] tb-tabular">
                           {tutor.rating_count} đánh giá xác thực
                         </p>
                         {tutor.is_featured_tutor && (
@@ -454,14 +454,19 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                           const count = reviewsList.filter((r) => r.stars === starValue).length;
                           const pct = Math.round((count / totalForBars) * 100);
                           return (
-                            <div key={starValue} className="flex items-center gap-2.5 text-sm">
+                            <div key={starValue} className="flex items-center gap-2.5 text-sm tb-tabular">
                               <span className="w-8 shrink-0 font-bold text-[var(--ink)] text-right">
                                 {starValue} ★
                               </span>
                               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]/80">
                                 <div
-                                  className="h-full rounded-full bg-[#d99b1e] transition-all"
-                                  style={{ width: `${pct}%` }}
+                                  className="tb-rating-bar-fill h-full w-full rounded-full bg-[#d99b1e]"
+                                  style={
+                                    {
+                                      "--bar-scale": pct / 100,
+                                      animationDelay: `${(5 - starValue) * 45}ms`,
+                                    } as React.CSSProperties
+                                  }
                                 />
                               </div>
                               <span className="w-7 shrink-0 text-sm text-[var(--muted)] text-right">
@@ -474,7 +479,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                     </div>
 
                     {sortedReviews.length > 0 ? (
-                      <div data-testid="tutor-public-reviews" className="space-y-3">
+                      <div data-testid="tutor-public-reviews" className="space-y-3 tb-stagger-grid">
                         {sortedReviews.map((rev) => (
                           <article
                             key={rev.id}

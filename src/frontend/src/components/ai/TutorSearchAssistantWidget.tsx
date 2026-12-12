@@ -220,7 +220,7 @@ export function TutorAssistantConversationPane({
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed break-words ${
+            className={`tb-msg-in max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed break-words ${
               msg.role === "user"
                 ? "ml-auto border-[var(--gold-line)] bg-[var(--warm)] text-[var(--ink)]"
                 : "mr-auto border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
@@ -244,7 +244,7 @@ export function TutorAssistantConversationPane({
                     key={tutor.profile_id}
                     href={tutor.profile_url}
                     onClick={closeAfterNav}
-                    className="flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--soft)]"
+                    className="tb-card-hover flex min-h-[44px] items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 hover:border-[var(--accent)] hover:bg-[var(--soft)]"
                   >
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--line)] bg-[var(--soft)] grid place-items-center text-sm font-bold text-[var(--accent)]">
                       <AvatarImage
@@ -296,7 +296,7 @@ export function TutorAssistantConversationPane({
         ))}
 
         {sending && (
-          <div className="mr-auto rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-sm text-[var(--muted)]">
+          <div className="tb-msg-in mr-auto rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-3.5 py-2 text-sm text-[var(--muted)]">
             Đang xử lý yêu cầu…
           </div>
         )}
@@ -310,7 +310,7 @@ export function TutorAssistantConversationPane({
               type="button"
               disabled={sending}
               onClick={() => void submitQuery(q.prompt, { appendUser: true })}
-              className="shrink-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
+              className="tb-tab-btn shrink-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
             >
               {q.label}
             </button>
@@ -348,7 +348,7 @@ export function TutorAssistantConversationPane({
             disabled={sending}
             aria-label="Gửi tin nhắn trợ lý"
             title="Gửi tin nhắn"
-            className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="tb-tab-btn inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Send size={18} aria-hidden="true" />
           </button>

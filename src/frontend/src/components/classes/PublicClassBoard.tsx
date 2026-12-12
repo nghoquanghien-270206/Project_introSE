@@ -299,7 +299,7 @@ function ClassBoardContent({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
+              className="tb-tab-btn inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
             >
               <RotateCcw className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               Đặt lại bộ lọc
@@ -314,7 +314,7 @@ function ClassBoardContent({
                 key={chip.key}
                 type="button"
                 onClick={() => updateFilter(chip.key, "")}
-                className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
+                className="tb-tab-btn inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
               >
                 {chip.label} <span aria-hidden="true">×</span>
               </button>
@@ -326,14 +326,21 @@ function ClassBoardContent({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base sm:text-lg font-bold text-ink">Lớp học đang tuyển</h2>
-          <span role="status" aria-live="polite" className="text-sm font-semibold text-muted">
+          <span role="status" aria-live="polite" className="text-sm font-semibold text-muted tb-tabular">
             {total} lớp học đang tuyển
           </span>
         </div>
 
         {loading && (
-          <div className="rounded-xl border border-line bg-surface p-5 text-sm text-muted">
-            Đang tải lớp học… Vui lòng chờ trong giây lát.
+          <div className="space-y-4">
+            <div className="rounded-xl border border-line bg-surface p-5 text-sm text-muted">
+              Đang tải lớp học… Vui lòng chờ trong giây lát.
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="tb-skeleton h-64 rounded-xl" />
+              ))}
+            </div>
           </div>
         )}
 
@@ -373,7 +380,7 @@ function ClassBoardContent({
 
         {!loading && !error && items.length > 0 && (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 tb-stagger-grid">
               {items.map((item) => {
                 const statusMeta = TUITION_STATUS_META[item.status];
                 const allSubjects = [item.subject, ...item.additional_subjects].join(", ");
@@ -388,7 +395,7 @@ function ClassBoardContent({
                   <article
                     key={item.id}
                     data-testid={isPinnedDirect ? "class-board-direct-card" : "class-board-card"}
-                    className={`min-w-0 break-words overflow-hidden rounded-xl border bg-surface shadow-xs transition-shadow hover:shadow-md flex flex-col justify-between ${
+                    className={`tb-card-hover min-w-0 break-words overflow-hidden rounded-xl border bg-surface shadow-xs flex flex-col justify-between ${
                       isPinnedDirect
                         ? "border-[#d4a634] ring-2 ring-[#f3de9c]"
                         : "border-line"
@@ -450,7 +457,7 @@ function ClassBoardContent({
                           </span>
                         </p>
 
-                        <p className="flex items-start gap-2">
+                        <p className="flex items-start gap-2 tb-tabular">
                           <Banknote className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
                           <span className="min-w-0">
                             {monthlyEstimate ? (
@@ -484,7 +491,7 @@ function ClassBoardContent({
                           </span>
                         </p>
 
-                        <p className="flex items-start gap-2">
+                        <p className="flex items-start gap-2 tb-tabular">
                           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                           <span className="min-w-0">
                             <strong className="font-semibold text-muted">Số buổi: </strong>
@@ -523,7 +530,7 @@ function ClassBoardContent({
                     <div className="flex items-center justify-end border-t border-line bg-paper/40 px-3.5 py-2">
                       <Link
                         href={`/classes/${item.id}`}
-                        className="inline-flex min-h-[44px] md:min-h-[36px] max-w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-center text-sm font-bold text-white hover:bg-accent-hover transition-colors"
+                        className="tb-arrow-nudge inline-flex min-h-[44px] md:min-h-[36px] max-w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-center text-sm font-bold text-white hover:bg-accent-hover transition-[background-color,transform] duration-[var(--motion-fast)] active:scale-[0.98]"
                       >
                         Xem chi tiết
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -540,18 +547,18 @@ function ClassBoardContent({
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
+                  className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
                 </button>
-                <span className="text-sm font-bold text-ink">
+                <span className="text-sm font-bold text-ink tb-tabular">
                   Trang {page} / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
+                  className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau
                 </button>

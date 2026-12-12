@@ -28,13 +28,13 @@ export function AuthToggle({ current, className = "", size = "md" }: AuthToggleP
 
   return (
     <div
-      className={`inline-flex items-center p-1 rounded-full bg-[#eee5d3] border border-[#d5bf87] shadow-inner select-none transition-all ${className}`}
+      className={`inline-flex items-center p-1 rounded-full bg-[#eee5d3] border border-[#d5bf87] shadow-inner select-none transition-[border-color,box-shadow] duration-[var(--motion-fast)] ${className}`}
       role="group"
       aria-label="Lựa chọn phương thức xác thực"
     >
       <Link
         href={authDestination("/sign-in", next)}
-        className={`relative z-10 rounded-full font-bold transition-all duration-200 ease-in-out flex items-center justify-center text-center ${paddingClass} ${
+        className={`relative z-10 rounded-full font-bold transition-[background-color,color,box-shadow,transform] duration-[var(--motion-base)] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center text-center ${paddingClass} ${
           isSignIn
             ? "bg-[#214aa5] text-white shadow-md font-bold"
             : "text-[#3b4861] hover:text-[#1d2943] font-semibold hover:bg-black/5"
@@ -46,7 +46,7 @@ export function AuthToggle({ current, className = "", size = "md" }: AuthToggleP
 
       <Link
         href={authDestination("/register", next)}
-        className={`relative z-10 rounded-full font-bold transition-all duration-200 ease-in-out flex items-center justify-center text-center ${paddingClass} ${
+        className={`relative z-10 rounded-full font-bold transition-[background-color,color,box-shadow,transform] duration-[var(--motion-base)] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] flex items-center justify-center text-center ${paddingClass} ${
           !isSignIn
             ? "bg-[#214aa5] text-white shadow-md font-bold"
             : "text-[#3b4861] hover:text-[#1d2943] font-semibold hover:bg-black/5"

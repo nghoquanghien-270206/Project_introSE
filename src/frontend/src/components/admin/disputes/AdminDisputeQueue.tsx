@@ -230,7 +230,7 @@ export function AdminDisputeQueue() {
   const totalPages = Math.max(1, Math.ceil(total / 10));
 
   return (
-    <section className="w-full py-4 sm:py-5">
+    <section className="w-full py-4 sm:py-5 tb-page-enter">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
           {activeTab === "transactions" ? "Quản trị giao dịch" : "Bảo hiểm & tranh chấp"}
@@ -333,7 +333,7 @@ export function AdminDisputeQueue() {
                       setSearch("");
                       setPage(1);
                     }}
-                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                    className="tb-tab-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
                   >
                     Từ khóa: {search} ×
                   </button>
@@ -345,7 +345,7 @@ export function AdminDisputeQueue() {
                       setCategory("all");
                       setPage(1);
                     }}
-                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                    className="tb-tab-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
                   >
                     Phân loại: {CATEGORY_LABEL[category] ?? category} ×
                   </button>
@@ -357,7 +357,7 @@ export function AdminDisputeQueue() {
                       setDisputeStatus("all");
                       setPage(1);
                     }}
-                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
+                    className="tb-tab-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
                   >
                     Trạng thái: {DISPUTE_FILTER_STATUS_LABELS[disputeStatus] ?? disputeStatus} ×
                   </button>
@@ -370,7 +370,7 @@ export function AdminDisputeQueue() {
                     setDisputeStatus("all");
                     setPage(1);
                   }}
-                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
+                  className="tb-tab-btn inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
                 >
                   Xóa bộ lọc
                 </button>
@@ -388,7 +388,7 @@ export function AdminDisputeQueue() {
               <p className="text-[15px] text-[var(--muted)]">Chưa có hồ sơ tranh chấp hoặc hoàn tiền nào khớp bộ lọc.</p>
             </Card>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 tb-stagger-grid">
               {disputes.map((row) => {
                 const statusMeta =
                   row.item_kind === "deposit_refund"
@@ -397,7 +397,7 @@ export function AdminDisputeQueue() {
                       ? getStatusUi(PAYMENT_EXCEPTION_STATUS_UI, row.status)
                       : getStatusUi(TICKET_STATUS_UI, row.status);
                 return (
-                  <Card key={`${row.item_kind}-${row.case_id}`} className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <Card key={`${row.item_kind}-${row.case_id}`} className="tb-card-hover flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
@@ -414,7 +414,7 @@ export function AdminDisputeQueue() {
                           Lý do ngoại lệ: {formatPaymentExceptionReason(row.exception_reason)}
                         </p>
                       ) : null}
-                      <p className="text-sm text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)] tb-tabular">
                         Mã hồ sơ: <span className="font-mono">{row.case_id.slice(0, 8)}</span>
                         {row.amount_vnd != null ? ` · Giá trị liên quan: ${formatVnd(row.amount_vnd)}` : ""}
                         {` · Tạo lúc ${formatVnDateTimeIct(row.created_at)}`}
@@ -444,7 +444,7 @@ export function AdminDisputeQueue() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`min-h-[44px] rounded-full px-4 py-1.5 text-sm font-bold border transition-colors ${
+              className={`tb-tab-btn min-h-[44px] rounded-full px-4 py-1.5 text-sm font-bold border ${
                 txSubTab === "ledger"
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
                   : "bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--soft)]"
@@ -459,7 +459,7 @@ export function AdminDisputeQueue() {
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold border transition-colors ${
+              className={`tb-tab-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-bold border ${
                 txSubTab === "payout_accounts"
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
                   : "bg-[var(--surface)] text-[var(--ink)] border-[var(--line)] hover:bg-[var(--soft)]"
@@ -506,7 +506,7 @@ export function AdminDisputeQueue() {
                   <p className="text-[15px] text-[var(--muted)]">Không có tài khoản nhận hoàn nào trong bộ lọc này.</p>
                 </Card>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 tb-stagger-grid">
                   {payoutAccounts.map((acc) => {
                     const badge =
                       acc.verification_status === "verified"
@@ -515,7 +515,7 @@ export function AdminDisputeQueue() {
                           ? { variant: "error" as const, label: "Bị từ chối" }
                           : { variant: "warning" as const, label: "Chờ duyệt" };
                     return (
-                      <Card key={acc.id} className="space-y-3">
+                      <Card key={acc.id} className="tb-card-hover space-y-3">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -524,7 +524,7 @@ export function AdminDisputeQueue() {
                                 {acc.tutor_display_name || "Gia sư TutorBridge"}
                               </strong>
                             </div>
-                            <p className="text-[14px] text-[var(--ink)]">
+                            <p className="text-[14px] text-[var(--ink)] tb-tabular">
                               Ngân hàng: <strong>{acc.bank_name} ({acc.bank_code})</strong> · Số TK:{" "}
                               <strong className="font-mono">{acc.account_number_ref || `****${acc.account_number_last4}`}</strong> · Chủ TK:{" "}
                               <strong>{acc.account_holder_name}</strong>
@@ -532,7 +532,7 @@ export function AdminDisputeQueue() {
                             {acc.rejection_reason ? (
                               <p className="text-sm font-bold text-[var(--error)]">Lý do từ chối: {acc.rejection_reason}</p>
                             ) : null}
-                            <p className="text-sm text-[var(--muted)]">
+                            <p className="text-sm text-[var(--muted)] tb-tabular">
                               Gửi lúc {formatVnDateTimeIct(acc.created_at)}
                             </p>
                           </div>
@@ -738,7 +738,7 @@ export function AdminDisputeQueue() {
                   <p className="text-[15px] text-[var(--muted)]">Chưa có bản ghi giao dịch phù hợp bộ lọc hiện tại.</p>
                 </Card>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 tb-stagger-grid">
                   {transactions.map((item) => {
                     const excDisp = item.exception_disposition ?? null;
                     const statusMeta =
@@ -750,7 +750,7 @@ export function AdminDisputeQueue() {
                     const ledgerExcId =
                       item.latest_ledger && item.latest_ledger.status === "exception" ? item.latest_ledger.id : null;
                     return (
-                      <Card key={`${item.record_kind}-${item.id}`} className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <Card key={`${item.record_kind}-${item.id}`} className="tb-card-hover flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
@@ -758,12 +758,12 @@ export function AdminDisputeQueue() {
                               {TRANSACTION_KIND_LABEL[item.kind] ?? item.kind}
                             </span>
                           </div>
-                          <p className="text-[14px] text-[var(--ink)]">
+                          <p className="text-[14px] text-[var(--ink)] tb-tabular">
                             Số tiền: <strong>{formatVnd(item.amount_vnd)}</strong>
                             {item.open_due_at ? ` · Hạn: ${formatVnDateTimeIct(item.open_due_at)}` : ""}
                             {item.destination_ref ? ` · Tài khoản đích: ${item.destination_ref}` : ""}
                           </p>
-                          <p className="text-sm text-[var(--muted)]">
+                          <p className="text-sm text-[var(--muted)] tb-tabular">
                             Mã lớp: <span className="font-mono">{item.engagement_id.slice(0, 8)}</span>
                           </p>
                           {item.latest_ledger?.status === "exception" ? (
@@ -810,7 +810,7 @@ export function AdminDisputeQueue() {
 
       {!(activeTab === "transactions" && txSubTab === "payout_accounts") && total > 10 ? (
         <div className="mt-6 flex items-center justify-between border-t border-[var(--line)] pt-4">
-          <p className="text-[14px] text-[var(--muted)]">
+          <p className="text-[14px] text-[var(--muted)] tb-tabular">
             Trang {page} / {totalPages} ({total} hồ sơ)
           </p>
           <div className="flex gap-2">
