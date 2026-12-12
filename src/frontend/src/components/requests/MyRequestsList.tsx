@@ -7,6 +7,7 @@ import { CheckCircle2, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { formatRecruitmentPauseReason } from "@/lib/insuranceStatus";
 import {
   closeTuitionRequest,
   fetchMyTuitionRequests,
@@ -20,7 +21,9 @@ import {
   type TuitionStatus,
 } from "@/lib/tuition/constants";
 import {
+  formatDetailedAddress,
   formatDurationMinutes,
+  formatPublicClassLocation,
   formatTuitionRate,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
@@ -37,7 +40,7 @@ const FILTER_TABS: ReadonlyArray<{ value: RequestFilterTab; label: string }> = [
 
 function getRequestStatusDisplay(status: TuitionStatus): {
   label: string;
-  tone: "success" | "warning" | "neutral";
+  tone: "info" | "success" | "warning" | "neutral";
 } {
   if (status === "in_trial") {
     return { label: "Chờ cập nhật trạng thái", tone: "warning" };
@@ -45,7 +48,8 @@ function getRequestStatusDisplay(status: TuitionStatus): {
   return TUITION_STATUS_META[status];
 }
 
-const BADGE_CLASSES: Record<"success" | "warning" | "neutral", string> = {
+const BADGE_CLASSES: Record<"info" | "success" | "warning" | "neutral", string> = {
+  info: "bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]",
   success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
   warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
   neutral: "bg-soft text-muted border-line",
@@ -146,7 +150,7 @@ function RequestsListBody() {
   };
 
   return (
-    <div className="w-full py-4 sm:py-5 space-y-4">
+    <div className="w-full py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
@@ -165,15 +169,10 @@ function RequestsListBody() {
       {publishedId && (
         <div
           role="status"
-          className="rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-start gap-2.5"
+          className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-center gap-2.5"
         >
-          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <strong>Đã đăng yêu cầu học thành công</strong>
-            <p className="mt-0.5">
-              Mã yêu cầu <code>{publishedId}</code> đã được ghi nhận ở trạng thái Đang tuyển.
-            </p>
-          </div>
+          <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <strong>Yêu cầu học của bạn đã được ghi nhận.</strong>
         </div>
       )}
 
@@ -184,7 +183,7 @@ function RequestsListBody() {
             type="button"
             aria-pressed={statusFilter === tab.value}
             onClick={() => setStatusFilter(tab.value)}
-            className={`min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border transition-colors ${
+            className={`tb-tab-btn min-h-[44px] md:min-h-[36px] px-3.5 rounded-full text-sm font-bold border ${
               statusFilter === tab.value
                 ? "bg-accent text-white border-accent"
                 : "bg-surface text-muted border-line hover:bg-soft"
@@ -234,52 +233,60 @@ function RequestsListBody() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
           {filteredItems.map((item) => {
             const statusMeta = getRequestStatusDisplay(item.status);
             const isOwnerLegacyHour = item.price_unit === "hour";
             return (
               <article
                 key={item.id}
-                className="rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
+                className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-ink">{item.title}</h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h2 className="text-lg sm:text-xl font-bold text-ink break-words">{item.title}</h2>
                     <p className="text-sm text-muted">
                       {[item.subject, ...item.additional_subjects].join(", ")} ·{" "}
                       {GRADE_LABEL_BY_VALUE[item.grade] || item.grade} ·{" "}
                       {item.learning_mode === "online"
                         ? "Online"
-                        : [item.public_street, item.district, item.public_area].filter(Boolean).join(", ")}
+                        : formatPublicClassLocation(item)}
                     </p>
                     {item.preferred_tutor && (
-                      <p className="inline-flex flex-wrap items-center gap-1.5 pt-1 text-sm text-ink">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
-                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Gia sư đề xuất:
-                        </span>
-                        <Link
-                          href={`/tutors/${encodeURIComponent(item.preferred_tutor.profile_id)}?returnTo=%2Frequests`}
-                          className="font-bold text-accent hover:underline"
-                        >
-                          {item.preferred_tutor.display_name}
-                        </Link>
-                      </p>
+                      <div className="pt-1 space-y-1">
+                        <p className="inline-flex flex-wrap items-center gap-1.5 text-sm text-ink">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c76e] bg-[#fff7dc] px-2.5 py-0.5 text-sm font-bold text-[#805400]">
+                            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            {item.is_direct_booking ? "Đăng ký trực tiếp:" : "Gia sư đề xuất:"}
+                          </span>
+                          <Link
+                            href={`/tutors/${encodeURIComponent(item.preferred_tutor.profile_id)}?returnTo=%2Frequests`}
+                            className="font-bold text-accent hover:underline"
+                          >
+                            {item.preferred_tutor.display_name}
+                          </Link>
+                        </p>
+                        {item.is_direct_booking && item.status === "available" && item.direct_booking_expires_at ? (
+                          <p className="text-sm text-muted">
+                            Chỉ hiển thị riêng cho gia sư đã chọn · Hạn gia sư phản hồi:{" "}
+                            {new Date(item.direct_booking_expires_at).toLocaleDateString("vi-VN")}
+                          </p>
+                        ) : null}
+                      </div>
                     )}
                   </div>
                   <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border w-fit max-w-full ${
+                    className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full text-sm font-bold border ${
                       item.recruitment_paused_at
-                        ? BADGE_CLASSES.warning
-                        : BADGE_CLASSES[statusMeta.tone]
+                        ? `${BADGE_CLASSES.warning} max-w-[175px] sm:max-w-none text-center leading-snug sm:whitespace-nowrap`
+                        : `${BADGE_CLASSES[statusMeta.tone]} whitespace-nowrap`
                     }`}
                   >
                     {item.recruitment_paused_at ? "Đang tạm dừng tuyển" : statusMeta.label}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-soft p-3.5 text-sm tb-tabular">
                   <div>
                     <span className="block text-sm font-bold text-muted">
                       {isOwnerLegacyHour ? "Học phí cũ (theo giờ)" : "Học phí/buổi"}
@@ -316,13 +323,14 @@ function RequestsListBody() {
                   </p>
                   {item.learning_mode === "in_person" && item.full_address && (
                     <p className="text-muted">
-                      <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong> {item.full_address}
+                      <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong>{" "}
+                      {formatDetailedAddress(item)}
                     </p>
                   )}
                   {item.recruitment_paused_at && (
                     <p className="text-[#805400]">
                       <strong>Tạm dừng tuyển:</strong>{" "}
-                      {item.recruitment_pause_reason || "Lượt chọn trước đã hủy hoặc có tranh chấp."}{" "}
+                      {formatRecruitmentPauseReason(item.recruitment_pause_reason)}{" "}
                       <Link href="/bookings" className="underline font-bold">
                         Mở lại tuyển ở Lịch học
                       </Link>
@@ -337,7 +345,7 @@ function RequestsListBody() {
 
                 <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
                   <span className="text-muted">
-                    Mã yêu cầu: <code>{item.id.slice(0, 8)}</code> · <strong>{item.application_count}</strong> ứng viên
+                    <strong>{item.application_count}</strong> ứng viên
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <Link

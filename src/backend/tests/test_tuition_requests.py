@@ -218,7 +218,7 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["budget"], 50000.0)
         self.assertEqual(data["four_week_estimate_vnd"], 200000.0)
         self.assertEqual(data["public_area"], "Thủ Đức")
-        self.assertEqual(data["full_address"], "123 Nguyễn Văn Cừ, P.4, Quận 5")
+        self.assertEqual(data["full_address"], "123 Nguyễn Văn Cừ, P.4, Quận 5, Thủ Đức")
         self.assertEqual(self.last_rpc_payload["p_details"]["price_unit"], "session")
 
     async def test_create_fixed_multi_day_different_start_times_uniform_duration(self):
@@ -467,10 +467,10 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
             pref_profile_id,
         )
         mock_pref_notify.assert_awaited_once()
-        mock_match_notify.assert_awaited_once()
+        mock_match_notify.assert_not_awaited()
         self.assertEqual(
-            mock_match_notify.await_args.kwargs.get("exclude_account_ids"),
-            {pref_account_id},
+            mock_pref_notify.await_args.kwargs.get("template_key"),
+            "direct_booking_invite",
         )
 
         # Post-suspension / missing from public_tutors still hydrates graceful fallback without 500
@@ -498,3 +498,91 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
                 raise_for_supabase_error(resp, fallback_detail="Fallback")
             self.assertEqual(ctx.exception.status_code, expected_code)
             self.assertNotIn("preferred_tutor", ctx.exception.detail.lower())
+
+    async def test_reject_blank_student_information_and_tutor_requirements_422(self):
+        resp_missing_student = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(student_information="   "),
+        )
+        self.assertEqual(resp_missing_student.status_code, 422)
+        self.assertIn("thông tin người học", resp_missing_student.json()["detail"].lower())
+
+        resp_missing_tutor = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(tutor_requirements="   "),
+        )
+        self.assertEqual(resp_missing_tutor.status_code, 422)
+        self.assertIn("yêu cầu gia sư", resp_missing_tutor.json()["detail"].lower())
+
+        # public_area defaults to TP. Hồ Chí Minh when omitted on in-person requests and composes detailed address
+        resp_no_area = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(
+                public_street="đường bình hưng hòa",
+                district="Quận 10",
+                public_area="",
+                full_address="số 9",
+            ),
+        )
+        self.assertEqual(resp_no_area.status_code, 201, resp_no_area.text)
+        no_area_body = resp_no_area.json()
+        self.assertEqual(no_area_body["public_area"], "TP. Hồ Chí Minh")
+        self.assertEqual(
+            no_area_body["full_address"],
+            "số 9, đường bình hưng hòa, Quận 10, TP. Hồ Chí Minh",
+        )
+
+        # Custom city preserved and duplicate HCMC aliases avoided
+        resp_hanoi = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(
+                public_street="Phố Huế",
+                district="Hai Bà Trưng",
+                public_area="Hà Nội",
+                full_address="Số 12 ngõ 4",
+            ),
+        )
+        self.assertEqual(resp_hanoi.status_code, 201, resp_hanoi.text)
+        self.assertEqual(
+            resp_hanoi.json()["full_address"],
+            "Số 12 ngõ 4, Phố Huế, Hai Bà Trưng, Hà Nội",
+        )
+
+        resp_dedup = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(
+                public_street="Đường Nguyễn Văn Cừ",
+                district="Quận 5",
+                public_area="TP. Hồ Chí Minh",
+                full_address="123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+            ),
+        )
+        self.assertEqual(resp_dedup.status_code, 201, resp_dedup.text)
+        self.assertEqual(
+            resp_dedup.json()["full_address"],
+            "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+        )
+
+        # Legacy short private address stored in DB is enriched on GET /api/requests/mine
+        legacy_id = no_area_body["id"]
+        legacy_req = dict(self.requests[legacy_id])
+        legacy_req["public_street"] = "đường bình hưng hòa"
+        legacy_req["district"] = "Quận 10"
+        legacy_req["public_area"] = ""
+        self.requests[legacy_id] = legacy_req
+        self.private_details[legacy_id] = "số 9"
+        mine_resp = await self.local.get(
+            "/api/requests/mine",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(mine_resp.status_code, 200, mine_resp.text)
+        mine_legacy = next(item for item in mine_resp.json()["items"] if item["id"] == legacy_id)
+        self.assertEqual(
+            mine_legacy["full_address"],
+            "số 9, đường bình hưng hòa, Quận 10, TP. Hồ Chí Minh",
+        )

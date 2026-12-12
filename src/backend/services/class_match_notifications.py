@@ -61,7 +61,12 @@ def matches_tutor(tutor: dict[str, Any], tuition: dict[str, Any]) -> bool:
     return True
 
 
-async def notify_preferred_tutor(request: Request, tuition: dict[str, Any]) -> str | None:
+async def notify_preferred_tutor(
+    request: Request,
+    tuition: dict[str, Any],
+    *,
+    template_key: str = "preferred_tutor_invite",
+) -> str | None:
     """Enqueue a dedicated dual-channel direct invitation for a nominated verified public tutor.
 
     Returns the nominated tutor's account_id when resolved so general class_match_alert
@@ -111,7 +116,7 @@ async def notify_preferred_tutor(request: Request, tuition: dict[str, Any]) -> s
             source_event_id=request_id,
             recipient_id=account_id,
             recipient_email="",
-            template_key="preferred_tutor_invite",
+            template_key=template_key,
             deliver_now=False,
             db_client=client,
         )

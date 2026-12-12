@@ -543,6 +543,26 @@ async def reconcile_transfer_event(
                     template_key="class_assigned_reserve_closed",
                 )
 
+            # UC-20 PA5-CHAT-01: In-app-only notification that direct chat unlocked (never email)
+            for recipient_id, recipient_role in (
+                (ce.get("learner_id"), "learner"),
+                (ce.get("tutor_id"), "tutor"),
+            ):
+                if recipient_id:
+                    await enqueue_notification(
+                        request,
+                        source_event_type="direct_message_unlocked",
+                        source_event_id=ce["id"],
+                        recipient_id=recipient_id,
+                        recipient_email="",
+                        template_key="direct_message_unlocked",
+                        body_context={
+                            "engagement_id": str(ce["id"]),
+                            "recipient_role": recipient_role,
+                        },
+                        in_app_only=True,
+                    )
+
         # Receipt email to Tutor (failures never roll back reconciled ledger)
         await enqueue_notification(
             request,

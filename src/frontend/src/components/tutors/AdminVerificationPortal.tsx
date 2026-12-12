@@ -439,7 +439,7 @@ export function AdminVerificationPortal() {
   const pendingReferralsCount = referrals.filter((r) => r.status === "pending").length;
 
   return (
-    <div className="py-4 sm:py-5 space-y-4 tutor-view-fade">
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
@@ -646,9 +646,10 @@ export function AdminVerificationPortal() {
           <div className="lg:col-span-5 space-y-5">
             {(statusFilter === "suspended" || kindFilter === "profile") && (
               <section className="space-y-2.5">
-                <h2 className="text-[16px] font-bold text-[var(--ink)]">
+                <h2 className="text-[16px] font-bold text-[var(--ink)] tb-tabular">
                   Hồ sơ gia sư ({queue?.suspended_total ?? queue?.suspended_profiles?.length ?? 0})
                 </h2>
+                <div className="space-y-2.5 tb-stagger-grid">
                 {queue?.suspended_profiles?.map((prof) => {
                   const isSel = selected?.kind === "profile" && selected.id === prof.id;
                   return (
@@ -683,14 +684,16 @@ export function AdminVerificationPortal() {
                     </button>
                   );
                 })}
+                </div>
               </section>
             )}
 
             {(kindFilter === "all" || kindFilter === "initial") && statusFilter !== "suspended" && (
               <section className="space-y-2.5">
-                <h2 className="text-[16px] font-bold text-[var(--ink)]">
+                <h2 className="text-[16px] font-bold text-[var(--ink)] tb-tabular">
                   Hồ sơ đăng ký mới ({queue?.initial_total ?? queue?.initial_applications.length ?? 0})
                 </h2>
+                <div className="space-y-2.5 tb-stagger-grid">
                 {queue?.initial_applications.map((item) => {
                   const isSel = selected?.kind === "application" && selected.id === item.id;
                   return (
@@ -719,20 +722,22 @@ export function AdminVerificationPortal() {
                       <p className="text-[14px] text-[var(--muted)]">
                         {APPLICANT_GROUP_LABELS[item.applicant_group]} · {item.proposed_subjects.join(", ")}
                       </p>
-                      <p className="text-sm text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)] tb-tabular">
                         {item.application_code} · {formatDateTimeVn(item.created_at)}
                       </p>
                     </button>
                   );
                 })}
+                </div>
               </section>
             )}
 
             {(kindFilter === "all" || kindFilter === "revision") && statusFilter !== "suspended" && (
               <section className="space-y-2.5">
-                <h2 className="text-[16px] font-bold text-[var(--ink)]">
+                <h2 className="text-[16px] font-bold text-[var(--ink)] tb-tabular">
                   Yêu cầu cập nhật hồ sơ ({queue?.revision_total ?? queue?.profile_revisions.length ?? 0})
                 </h2>
+                <div className="space-y-2.5 tb-stagger-grid">
                 {queue?.profile_revisions.map((rev) => {
                   const isSel = selected?.kind === "revision" && selected.id === rev.id;
                   return (
@@ -747,7 +752,7 @@ export function AdminVerificationPortal() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[16px] text-[var(--ink)]">
+                        <span className="font-bold text-[16px] text-[var(--ink)] tb-tabular">
                           Cập nhật #{rev.review_version}
                         </span>
                         <span className="text-sm font-bold text-[var(--muted)]">
@@ -761,12 +766,13 @@ export function AdminVerificationPortal() {
                       <p className="text-[14px] text-[var(--muted)]">
                         Môn đề xuất: {rev.proposed_subjects.join(", ")}
                       </p>
-                      <p className="text-sm text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)] tb-tabular">
                         Gửi lúc {formatDateTimeVn(rev.created_at)}
                       </p>
                     </button>
                   );
                 })}
+                </div>
               </section>
             )}
 

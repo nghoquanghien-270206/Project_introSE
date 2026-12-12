@@ -45,6 +45,9 @@ const MIGRATION_FILES = [
   "20261208180000_sync_payment_ticket_and_intrial_close.sql",
   "20261210120000_add_preferred_tutor_nomination.sql",
   "20261211120000_add_tutor_card_avatar_and_code.sql",
+  "20261212120000_add_direct_messaging_and_ratings.sql",
+  "20261213120000_add_direct_tutor_registration_flow.sql",
+  "20261213180000_allow_reapply_withdrawn_application.sql",
 ];
 
 const ACTORS = {
@@ -2221,7 +2224,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
   });
 
   await t.test("10. Migration #17: 27-table RLS invariant, ticket_supplements 6-role matrix, column-level Admin-note protection & suspended-tutor payout continuity", async () => {
-    // 10a. All 28 public tables MUST exist and have relrowsecurity = true
+    // 10a. All 31 public tables MUST exist and have relrowsecurity = true
     const tblCheck = await db.query(`
       select c.relname, c.relrowsecurity
       from pg_class c
@@ -2229,7 +2232,7 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       where n.nspname = 'public' and c.relkind = 'r'
       order by c.relname
     `);
-    assert.equal(tblCheck.rows.length, 28, `Expected 28 public tables, found ${tblCheck.rows.length}`);
+    assert.equal(tblCheck.rows.length, 31, `Expected 31 public tables, found ${tblCheck.rows.length}`);
     for (const row of tblCheck.rows) {
       assert.equal(row.relrowsecurity, true, `RLS must be enabled on public.${row.relname}`);
     }
@@ -2700,5 +2703,182 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
     );
     assert.equal(updatedPub.rows[0].tutor_avatar_url, cardUrl);
     assert.equal(updatedPub.rows[0].avatar_url, cardUrl);
+  });
+
+  await t.test("14. Migration #23: UC-20 participant-only/Admin-deny chat RLS & UC-23 tutor_reviews / public_tutor_reviews RLS", async () => {
+    // Admin & non-participants MUST receive 0 rows from class_conversations & class_messages (NFR-11)
+    const adminConv = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select id from public.class_conversations"),
+    );
+    const adminMsg = await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select id from public.class_messages"),
+    );
+    assert.equal(adminConv.rows.length, 0);
+    assert.equal(adminMsg.rows.length, 0);
+
+    // Direct INSERT/UPDATE/DELETE into class_conversations, class_messages, tutor_reviews denied for authenticated
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "insert into public.class_conversations (engagement_id, learner_id, tutor_id) values (gen_random_uuid(), $1, $2)",
+      [ACTORS.learner, ACTORS.tutor],
+      /permission denied/i,
+    );
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "insert into public.tutor_reviews (engagement_id, tutor_profile_id, learner_id, tutor_id, stars, edit_deadline_at) values (gen_random_uuid(), gen_random_uuid(), $1, $2, 5, now())",
+      [ACTORS.learner, ACTORS.tutor],
+      /permission denied/i,
+    );
+
+    // public_tutor_reviews & refreshed 26-column public_tutors readable by anon without PII
+    const pubReviews = await asRole(db, "anon", null, () =>
+      db.query("select id, tutor_profile_id, reviewer_masked_name, stars, comment, is_edited from public.public_tutor_reviews limit 5"),
+    );
+    assert.ok(Array.isArray(pubReviews.rows));
+
+    const pubTutor = await asRole(db, "anon", null, () =>
+      db.query("select rating_avg, rating_count, is_featured_tutor from public.public_tutors where account_id = $1", [ACTORS.tutor]),
+    );
+    assert.equal(pubTutor.rows.length, 1);
+    assert.equal(pubTutor.rows[0].rating_count, 0);
+    assert.equal(pubTutor.rows[0].is_featured_tutor, false);
+  });
+
+  await t.test("15. Migration #24: Private direct tutor registration RLS & targeted-only RPC access", async () => {
+    const targetedTp = await db.query("select id from public.tutor_profiles where account_id = $1", [ACTORS.tutor]);
+    assert.equal(targetedTp.rows.length, 1);
+
+    const directReq = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '99999999-9999-4999-8999-999999999901'::uuid,
+          jsonb_build_object(
+            'title', 'Đăng ký trực tiếp X2 Audit',
+            'subject', 'Toán',
+            'grade', 'grade_10',
+            'budget', 250000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online',
+            'preferred_tutor_profile_id', $1::text
+          ),
+          '[{"day_of_week":"sunday","start_time":"19:00","end_time":"20:30"}]'::jsonb,
+          ''
+        ) as id`,
+        [targetedTp.rows[0].id],
+      ),
+    );
+    const directId = directReq.rows[0].id;
+
+    // Guests and unrelated users receive 0 rows
+    const anonSee = await asRole(db, "anon", null, () =>
+      db.query("select id from public.tuition_requests where id = $1", [directId]),
+    );
+    const otherSee = await asRole(db, "authenticated", ACTORS.otherLearner, () =>
+      db.query("select id from public.tuition_requests where id = $1", [directId]),
+    );
+    assert.equal(anonSee.rows.length, 0);
+    assert.equal(otherSee.rows.length, 0);
+
+    // Targeted tutor & owner see the direct request
+    const tutorSee = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select id, is_direct_booking from public.tuition_requests where id = $1", [directId]),
+    );
+    assert.equal(tutorSee.rows.length, 1);
+    assert.equal(tutorSee.rows[0].is_direct_booking, true);
+
+    // Direct expire RPC is service_role-only
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.learner,
+      "select * from public.expire_direct_tuition_requests()",
+      [],
+      /permission denied/i,
+    );
+  });
+
+  await t.test("16. Migration #25: reapply_tuition_application keeps applications_edit strict and gates withdrawn -> pending", async () => {
+    await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]);
+    const pubReq = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '99999999-9999-4999-8999-999999999902'::uuid,
+          jsonb_build_object(
+            'title', 'Lớp kiểm tra ứng tuyển lại X2',
+            'subject', 'Toán',
+            'grade', 'grade_10',
+            'budget', 200000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online'
+          ),
+          '[{"day_of_week":"saturday","start_time":"19:00","end_time":"20:30"}]'::jsonb,
+          ''
+        ) as id`,
+      ),
+    );
+    const openReqId = pubReq.rows[0].id;
+
+    const appRow = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit, note)
+         values ($1, $2, 200000, 'session', 'Lần đầu X2')
+         returning id`,
+        [openReqId, ACTORS.tutor],
+      ),
+    );
+    const appId = appRow.rows[0].id;
+
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select public.withdraw_tuition_application($1::uuid)", [appId]),
+    );
+
+    // applications_edit RLS STILL rejects direct UPDATE on withdrawn application (status denied by column GRANT, note blocked by RLS)
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.tutor,
+      "update public.class_applications set status = 'pending' where id = $1 returning id",
+      [appId],
+      /permission denied/i,
+    );
+    const directUpd = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.class_applications set note = 'Bypass withdrawn' where id = $1 returning id", [appId]),
+    );
+    assert.equal(directUpd.rows.length, 0);
+
+    // Anonymous cannot execute reapply_tuition_application
+    await expectDenied(
+      db,
+      "anon",
+      null,
+      "select public.reapply_tuition_application($1::uuid, 'Anon hack', null, null)",
+      [openReqId],
+      /permission denied/i,
+    );
+
+    // Verified tutor restores via RPC cleanly
+    const reappliedId = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select public.reapply_tuition_application($1::uuid, 'Ứng tuyển lại X2', 200000, 'session') as id", [
+        openReqId,
+      ]),
+    );
+    assert.equal(reappliedId.rows[0].id, appId);
+
+    const statusCheck = await db.query(
+      "select status, note from public.class_applications where id = $1",
+      [appId],
+    );
+    assert.equal(statusCheck.rows[0].status, "pending");
+    assert.equal(statusCheck.rows[0].note, "Ứng tuyển lại X2");
   });
 });

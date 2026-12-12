@@ -14,6 +14,7 @@ export const areaNavigation: Record<"guest" | "learner" | "tutor" | "admin", Nav
   ],
   tutor: [
     { label: "Trang chủ", href: "/" },
+    { label: "Bảng tin lớp", href: "/classes" },
     { label: "Ứng tuyển của tôi", href: "/applications" },
     { label: "Lịch dạy", href: "/tutors/schedule" },
     { label: "Giao dịch", href: "/transactions" },

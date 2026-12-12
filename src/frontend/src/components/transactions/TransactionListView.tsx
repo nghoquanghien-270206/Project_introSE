@@ -130,7 +130,7 @@ export function TransactionListView() {
   const hasFilters = tab !== "all" || Boolean(statusFilter) || Boolean(appliedSearch);
 
   return (
-    <div className="py-4 sm:py-5 space-y-4">
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
         <Button variant="secondary" onClick={() => void load()} disabled={state === "loading"}>
@@ -154,7 +154,7 @@ export function TransactionListView() {
                   setTab(t.key);
                   setPage(1);
                 }}
-                className={`pill-tab min-h-[44px] md:min-h-[36px] rounded-[var(--radius-pill)] border px-3.5 py-1.5 text-[14px] font-bold ${
+                className={`pill-tab tb-tab-btn min-h-[44px] md:min-h-[36px] rounded-[var(--radius-pill)] border px-3.5 py-1.5 text-[14px] font-bold ${
                   active
                     ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                     : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -267,7 +267,7 @@ export function TransactionListView() {
       ) : null}
 
       {state === "ready" && data && data.items.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
           {data.items.map((item) => {
             const expired = isInitialSelectionExpired(item);
             const isBlockedCancelled = item.status === "cancelled" || expired;
@@ -275,16 +275,16 @@ export function TransactionListView() {
               ? { label: "Đã quá hạn 24 giờ · Đã hủy", variant: "error" as const }
               : getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
             return (
-              <Card key={item.engagement_id} className="flex flex-col justify-between gap-3">
+              <Card key={item.engagement_id} className="tb-card-hover flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>
                     <Badge variant={st.variant}>{st.label}</Badge>
                   </div>
-                  <p className="text-[14px] text-[var(--muted)]">
+                  <p className="text-[14px] text-[var(--muted)] tb-tabular">
                     Môn {item.subject} {item.district ? `· ${item.district}` : ""} · Chọn lúc {formatVnDateTimeIct(item.selected_at)}
                   </p>
-                  <p className="text-[14px] font-bold text-[var(--ink)]">
+                  <p className="text-[14px] font-bold text-[var(--ink)] tb-tabular">
                     Học phí 4 tuần: {formatVnd(item.monthly_tuition_vnd)} · Phí môi giới ({Math.round(item.commission_rate * 100)}%):{" "}
                     {formatVnd(item.fee_due_vnd)}
                   </p>
@@ -315,7 +315,7 @@ export function TransactionListView() {
 
           {totalPages > 1 ? (
             <div className="flex items-center justify-between pt-2">
-              <p className="text-[14px] text-[var(--muted)]">
+              <p className="text-[14px] text-[var(--muted)] tb-tabular">
                 Trang {data.page} / {totalPages} ({data.total} giao dịch)
               </p>
               <div className="flex gap-2">

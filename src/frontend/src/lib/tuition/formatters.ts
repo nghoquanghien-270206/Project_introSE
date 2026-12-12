@@ -1,5 +1,6 @@
 import {
   DAY_LABEL_BY_VALUE,
+  normalizeAreaName,
   type DayOfWeek,
   type GradeLevel,
   type LearningMode,
@@ -43,7 +44,7 @@ export function createInitialWizardDraft(): RequestWizardDraft {
     learningMode: "in_person",
     publicStreet: "",
     district: "",
-    publicArea: "",
+    publicArea: "TP. Hồ Chí Minh",
     fullAddress: "",
     studentInformation: "",
     tutorRequirements: "",
@@ -196,13 +197,26 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
   if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
     errors.sessionMinutes = "Thời lượng/buổi phải là số nguyên dương (1–1440 phút).";
   }
+  if (!draft.studentInformation.trim()) {
+    errors.studentInformation = "Vui lòng nhập thông tin người học.";
+  } else if (draft.studentInformation.trim().length > 1000) {
+    errors.studentInformation = "Thông tin người học tối đa 1.000 ký tự.";
+  }
+  if (!draft.tutorRequirements.trim()) {
+    errors.tutorRequirements = "Vui lòng nhập yêu cầu gia sư.";
+  } else if (draft.tutorRequirements.trim().length > 1000) {
+    errors.tutorRequirements = "Yêu cầu gia sư tối đa 1.000 ký tự.";
+  }
 
   if (draft.learningMode === "in_person") {
     if (!draft.publicStreet.trim()) {
-      errors.publicStreet = "Nhập tên đường công khai cho lớp học tại nhà.";
+      errors.publicStreet = "Nhập tên đường cho lớp học tại nhà.";
     }
     if (!draft.district.trim()) {
-      errors.district = "Chọn hoặc nhập Quận / Huyện công khai.";
+      errors.district = "Chọn hoặc nhập Quận / Huyện cho lớp học tại nhà.";
+    }
+    if (!draft.publicArea.trim()) {
+      errors.publicArea = "Chọn hoặc nhập Thành phố cho lớp học tại nhà.";
     }
     if (!draft.fullAddress.trim()) {
       errors.fullAddress = "Nhập địa chỉ học riêng tư (chỉ chủ lớp và gia sư được mở khóa liên hệ mới thấy).";
@@ -295,6 +309,69 @@ export function formatPublicClassLocation(item: {
     ),
   );
   return parts.join(", ") || "Chưa cập nhật khu vực công khai";
+}
+
+const HCMC_ALIASES = [
+  "tp. hồ chí minh",
+  "tp.hcm",
+  "tp hcm",
+  "hồ chí minh",
+  "tphcm",
+  "thành phố hồ chí minh",
+];
+
+function normalizeWsLower(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function addressAlreadyContains(accumulatedLower: string, segment: string): boolean {
+  const segLower = normalizeWsLower(segment);
+  if (!segLower) return true;
+  if (accumulatedLower.includes(segLower)) return true;
+  for (const prefix of ["đường ", "duong "]) {
+    if (segLower.startsWith(prefix)) {
+      const stripped = segLower.slice(prefix.length).trim();
+      if (stripped.length >= 3 && accumulatedLower.includes(stripped)) {
+        return true;
+      }
+    }
+  }
+  if (HCMC_ALIASES.includes(segLower)) {
+    return HCMC_ALIASES.some((alias) => accumulatedLower.includes(alias));
+  }
+  return false;
+}
+
+export function formatDetailedAddress(item: {
+  learning_mode?: LearningMode;
+  full_address: string;
+  public_street?: string;
+  district?: string;
+  public_area?: string;
+}): string {
+  if (item.learning_mode === "online") {
+    return "";
+  }
+  const base = (item.full_address || "").trim().replace(/\s+/g, " ");
+  if (!base) return "";
+
+  const street = (item.public_street || "").trim().replace(/\s+/g, " ");
+  const dist = (item.district || "").trim().replace(/\s+/g, " ");
+  const rawCity = (item.public_area || "").trim().replace(/\s+/g, " ");
+  let city = rawCity ? normalizeAreaName(rawCity) : "";
+  if (!city && (street || dist)) {
+    city = "TP. Hồ Chí Minh";
+  }
+
+  const parts = [base];
+  let accLower = base.toLowerCase();
+  for (const seg of [street, dist, city]) {
+    if (seg && !addressAlreadyContains(accLower, seg)) {
+      parts.push(seg);
+      accLower = `${accLower}, ${seg.toLowerCase()}`;
+    }
+  }
+  return parts.join(", ");
 }
 
 export function formatScheduleSummary(slots: ReadonlyArray<ScheduleSlot>): string {

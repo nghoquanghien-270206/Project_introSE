@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APPLICATION_STATUS_META, GRADE_OPTIONS, normalizeAreaName } from "../constants";
+import {
+  APPLICATION_STATUS_META,
+  CITY_OPTIONS,
+  GRADE_OPTIONS,
+  normalizeAreaName,
+  TUITION_STATUS_META,
+} from "../constants";
 import {
   addMinutesToHhmm,
   computeFourWeekEstimateFromDraft,
   computeSameDayTimeBounds,
   createInitialWizardDraft,
+  formatDetailedAddress,
   formatDurationMinutes,
   formatPublicClassLocation,
   formatScheduleSummary,
@@ -40,12 +47,15 @@ test("validateStep1 allows positive budget without 100k floor and skips address 
   draft.budget = "50000";
   draft.sessionMinutes = "60";
   draft.learningMode = "online";
+  draft.studentInformation = "Người đi làm cần cải thiện giao tiếp";
+  draft.tutorRequirements = "Phát âm chuẩn, có giáo trình rõ";
 
   assert.deepEqual(validateStep1(draft), {});
 });
 
-test("validateStep1 requires private full_address separately for in_person", () => {
+test("validateStep1 requires non-empty studentInformation, tutorRequirements, and in-person address including Thành phố", () => {
   const draft = createInitialWizardDraft();
+  assert.equal(draft.publicArea, "TP. Hồ Chí Minh");
   draft.title = "Tìm gia sư Toán lớp 9";
   draft.subject = "Toán";
   draft.grade = "grade_9";
@@ -54,10 +64,22 @@ test("validateStep1 requires private full_address separately for in_person", () 
   draft.learningMode = "in_person";
   draft.publicStreet = "Nguyễn Văn Cừ";
   draft.district = "Quận 5";
+  draft.publicArea = "";
   draft.fullAddress = "   ";
+  draft.studentInformation = "   ";
+  draft.tutorRequirements = "";
 
   const errors = validateStep1(draft);
+  assert.ok(errors.publicArea);
   assert.ok(errors.fullAddress);
+  assert.ok(errors.studentInformation);
+  assert.ok(errors.tutorRequirements);
+
+  draft.publicArea = "TP. Hồ Chí Minh";
+  draft.fullAddress = "123 Nguyễn Văn Cừ";
+  draft.studentInformation = "Học sinh lớp 9";
+  draft.tutorRequirements = "Vững hình học";
+  assert.deepEqual(validateStep1(draft), {});
 });
 
 test("validateStep2 accepts 1 day/week fixed and flexible, rejects unequal fixed durations", () => {
@@ -325,4 +347,50 @@ test("F2 calculateFourWeekMonthlyTuition computes uniform 4-week tuition (sessio
     session_minutes: 90,
   });
   assert.equal(invalidBudget.status, "undetermined");
+});
+
+test("FR-040 & FR-041: formatDetailedAddress composes street/district/city without duplication and Đang tuyển uses blue info tone", () => {
+  assert.equal(CITY_OPTIONS[0], "TP. Hồ Chí Minh");
+  assert.equal(
+    formatDetailedAddress({
+      learning_mode: "in_person",
+      full_address: "số 9",
+      public_street: "đường bình hưng hòa",
+      district: "Quận 10",
+      public_area: "",
+    }),
+    "số 9, đường bình hưng hòa, Quận 10, TP. Hồ Chí Minh",
+  );
+  assert.equal(
+    formatDetailedAddress({
+      learning_mode: "in_person",
+      full_address: "Số 12 ngõ 4",
+      public_street: "Phố Huế",
+      district: "Hai Bà Trưng",
+      public_area: "Hà Nội",
+    }),
+    "Số 12 ngõ 4, Phố Huế, Hai Bà Trưng, Hà Nội",
+  );
+  assert.equal(
+    formatDetailedAddress({
+      learning_mode: "in_person",
+      full_address: "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+      public_street: "Đường Nguyễn Văn Cừ",
+      district: "Quận 5",
+      public_area: "TP. Hồ Chí Minh",
+    }),
+    "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+  );
+  assert.equal(
+    formatDetailedAddress({
+      learning_mode: "online",
+      full_address: "số 9",
+      public_street: "đường bình hưng hòa",
+      district: "Quận 10",
+      public_area: "TP. Hồ Chí Minh",
+    }),
+    "",
+  );
+  assert.equal(TUITION_STATUS_META.available.tone, "info");
+  assert.equal(TUITION_STATUS_META.assigned.tone, "success");
 });

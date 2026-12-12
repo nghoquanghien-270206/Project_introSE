@@ -518,6 +518,30 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn(post_path, ("/rest/v1/user_notifications", "/rest/v1/email_notifications"))
             self.assertEqual(post_params.get("on_conflict"), expected_conflict)
 
+    async def test_in_app_only_notifications_skip_email_outbox_for_uc20_and_uc23(self):
+        fake_req = type("Req", (), {"app": app})()
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            for key, ctx in (
+                ("direct_message_unlocked", {"engagement_id": "eng-1", "recipient_role": "learner"}),
+                ("direct_message_received", {"engagement_id": "eng-1", "recipient_role": "tutor"}),
+                ("tutor_review_submitted", {"tutor_profile_id": "prof-1"}),
+                ("tutor_review_updated", {"tutor_profile_id": "prof-1"}),
+            ):
+                rec = await enqueue_notification(
+                    fake_req,
+                    source_event_type=key,
+                    source_event_id=f"src-{key}",
+                    recipient_id=TUTOR_ID,
+                    recipient_email="real.user@example.com",
+                    template_key=key,
+                    body_context=ctx,
+                    in_app_only=True,
+                )
+                self.assertIsNotNone(rec)
+
+        self.assertEqual(len(self.user_notifications), 4)
+        self.assertEqual(len(self.email_notifications), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

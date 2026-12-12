@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Banknote,
@@ -11,10 +11,13 @@ import {
   Clock,
   GraduationCap,
   MapPin,
+  Pin,
   RotateCcw,
   Search,
+  Sparkles,
   UserCheck,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { fetchPublicClasses, TuitionApiError } from "@/lib/tuition/api";
 import {
   AREA_FILTER_OPTIONS,
@@ -72,10 +75,80 @@ const INITIAL_FILTERS: FilterState = {
   salaryRange: "",
 };
 
+const VALID_SALARY_KEYS = new Set<SalaryRangeKey>([
+  "",
+  "under_200",
+  "200_300",
+  "300_400",
+  "over_400",
+]);
+
+function getBoardParamKeys(embedded: boolean) {
+  return embedded
+    ? {
+        subject: "c_subject",
+        grade: "c_grade",
+        area: "c_area",
+        scheduleType: "c_schedule_type",
+        salaryRange: "c_salary_range",
+        page: "c_page",
+      }
+    : {
+        subject: "subject",
+        grade: "grade",
+        area: "area",
+        scheduleType: "schedule_type",
+        salaryRange: "salary_range",
+        page: "page",
+      };
+}
+
+function readFiltersFromSearchParams(
+  params: { get: (key: string) => string | null },
+  embedded: boolean,
+): FilterState {
+  const keys = getBoardParamKeys(embedded);
+  const rawGrade = (params.get(keys.grade) || "") as GradeLevel | "";
+  const validGrade = GRADE_OPTIONS.some((g) => g.value === rawGrade) ? rawGrade : "";
+  const rawSchedule = params.get(keys.scheduleType) || "";
+  const validSchedule: ScheduleType | "" =
+    rawSchedule === "fixed" || rawSchedule === "flexible" ? rawSchedule : "";
+  const rawSalary = (params.get(keys.salaryRange) || "") as SalaryRangeKey;
+  const validSalary = VALID_SALARY_KEYS.has(rawSalary) ? rawSalary : "";
+  return {
+    subject: params.get(keys.subject) || "",
+    grade: validGrade,
+    area: params.get(keys.area) || "",
+    scheduleType: validSchedule,
+    salaryRange: validSalary,
+  };
+}
+
+function readPageFromSearchParams(
+  params: { get: (key: string) => string | null },
+  embedded: boolean,
+): number {
+  const keys = getBoardParamKeys(embedded);
+  const raw = Number(params.get(keys.page) || "1");
+  return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+}
+
+function formatDirectDeadlineLabel(iso: string | null | undefined): string {
+  if (!iso) return "Còn 7 ngày phản hồi";
+  const diffMs = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return "Sắp hết hạn phản hồi";
+  const days = Math.max(1, Math.ceil(diffMs / 86_400_000));
+  return `Còn ${days} ngày phản hồi`;
+}
+
 function ClassBoardContent({
   embedded = false,
   showMonthlyIncome = true,
 }: PublicClassBoardProps) {
+  const { user, profile, mode, isLoading: authLoading } = useAuth();
+  const authViewerKey = `${user?.id || profile?.id || "guest"}:${mode}`;
+  const router = useRouter();
+  const pathname = usePathname() || (embedded ? "/" : "/classes");
   const searchParams = useSearchParams();
   const pageSizeParam = Number(searchParams.get("page_size") || "12");
   const pageSize =
@@ -83,34 +156,80 @@ function ClassBoardContent({
       ? pageSizeParam
       : 12;
 
-  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<FilterState>(() =>
+    readFiltersFromSearchParams(searchParams, embedded),
+  );
+  const [page, setPage] = useState(() => readPageFromSearchParams(searchParams, embedded));
   const [items, setItems] = useState<PublicClassSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const restoredScrollRef = useRef(false);
+  const scrollStorageKey = `tb:class-board-scroll:${embedded ? "home" : "classes"}`;
+
+  const syncUrlParams = useCallback(
+    (nextFilters: FilterState, nextPage: number) => {
+      const keys = getBoardParamKeys(embedded);
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (nextFilters.subject) nextParams.set(keys.subject, nextFilters.subject);
+      else nextParams.delete(keys.subject);
+      if (nextFilters.grade) nextParams.set(keys.grade, nextFilters.grade);
+      else nextParams.delete(keys.grade);
+      if (nextFilters.area) nextParams.set(keys.area, nextFilters.area);
+      else nextParams.delete(keys.area);
+      if (nextFilters.scheduleType) nextParams.set(keys.scheduleType, nextFilters.scheduleType);
+      else nextParams.delete(keys.scheduleType);
+      if (nextFilters.salaryRange) nextParams.set(keys.salaryRange, nextFilters.salaryRange);
+      else nextParams.delete(keys.salaryRange);
+      if (nextPage > 1) nextParams.set(keys.page, String(nextPage));
+      else nextParams.delete(keys.page);
+
+      const queryString = nextParams.toString();
+      const targetHref = queryString ? `${pathname}?${queryString}` : pathname;
+      (router as { replace?: (url: string, opts?: { scroll?: boolean }) => void } | null)?.replace?.(
+        targetHref,
+        { scroll: false },
+      );
+    },
+    [embedded, pathname, router, searchParams],
+  );
 
   const loadClasses = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
     setError("");
     const selectedSalary = SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange);
     const effectivePriceUnit: PriceUnit | "" = filters.salaryRange ? "session" : "";
 
     try {
-      const result = await fetchPublicClasses({
-        subject: filters.subject || undefined,
-        grade: filters.grade,
-        area: filters.area || undefined,
-        schedule_type: filters.scheduleType,
-        price_unit: effectivePriceUnit,
-        min_budget_vnd: selectedSalary?.minBudget,
-        max_budget_vnd: selectedSalary?.maxBudget,
-        page,
-        page_size: pageSize,
-      });
+      const result = await fetchPublicClasses(
+        {
+          subject: filters.subject || undefined,
+          grade: filters.grade,
+          area: filters.area || undefined,
+          schedule_type: filters.scheduleType,
+          price_unit: effectivePriceUnit,
+          min_budget_vnd: selectedSalary?.minBudget,
+          max_budget_vnd: selectedSalary?.maxBudget,
+          page,
+          page_size: pageSize,
+        },
+        { signal: controller.signal },
+      );
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
       setItems(result.items);
       setTotal(result.total);
     } catch (err) {
+      if ((err instanceof DOMException && err.name === "AbortError") || controller.signal.aborted) {
+        return;
+      }
+      if (seq !== requestSeqRef.current) return;
       setError(
         err instanceof TuitionApiError
           ? err.message
@@ -119,13 +238,54 @@ function ClassBoardContent({
       setItems([]);
       setTotal(0);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [filters, page, pageSize]);
 
   useEffect(() => {
+    if (authLoading) return;
     loadClasses();
-  }, [loadClasses]);
+  }, [authLoading, authViewerKey, loadClasses]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loading || restoredScrollRef.current || typeof window === "undefined") return;
+    restoredScrollRef.current = true;
+    try {
+      const raw = window.sessionStorage.getItem(scrollStorageKey);
+      if (!raw) return;
+      window.sessionStorage.removeItem(scrollStorageKey);
+      const y = Number(raw);
+      if (Number.isFinite(y) && y > 0 && typeof window.scrollTo === "function") {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: y, behavior: "auto" });
+        });
+      }
+    } catch {
+      // Ignore storage failures in restricted browser environments
+    }
+  }, [loading, scrollStorageKey]);
+
+  const currentBoardReturnTo = useMemo(() => {
+    const keys = getBoardParamKeys(embedded);
+    const params = new URLSearchParams();
+    if (filters.subject) params.set(keys.subject, filters.subject);
+    if (filters.grade) params.set(keys.grade, filters.grade);
+    if (filters.area) params.set(keys.area, filters.area);
+    if (filters.scheduleType) params.set(keys.scheduleType, filters.scheduleType);
+    if (filters.salaryRange) params.set(keys.salaryRange, filters.salaryRange);
+    if (page > 1) params.set(keys.page, String(page));
+    const q = params.toString();
+    const base = embedded ? "/" : pathname || "/classes";
+    return `${base}${q ? `?${q}` : ""}${embedded ? "#market" : ""}`;
+  }, [embedded, filters, page, pathname]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -153,13 +313,21 @@ function ClassBoardContent({
   }, [filters]);
 
   const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+    const nextFilters = { ...filters, [key]: value };
     setPage(1);
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters(nextFilters);
+    syncUrlParams(nextFilters, 1);
   };
 
   const resetFilters = () => {
     setPage(1);
     setFilters(INITIAL_FILTERS);
+    syncUrlParams(INITIAL_FILTERS, 1);
+  };
+
+  const changePage = (nextPage: number) => {
+    setPage(nextPage);
+    syncUrlParams(filters, nextPage);
   };
 
   return (
@@ -285,7 +453,7 @@ function ClassBoardContent({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
+              className="tb-tab-btn inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
             >
               <RotateCcw className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               Đặt lại bộ lọc
@@ -300,7 +468,7 @@ function ClassBoardContent({
                 key={chip.key}
                 type="button"
                 onClick={() => updateFilter(chip.key, "")}
-                className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
+                className="tb-tab-btn inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
               >
                 {chip.label} <span aria-hidden="true">×</span>
               </button>
@@ -312,14 +480,21 @@ function ClassBoardContent({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base sm:text-lg font-bold text-ink">Lớp học đang tuyển</h2>
-          <span role="status" aria-live="polite" className="text-sm font-semibold text-muted">
+          <span role="status" aria-live="polite" className="text-sm font-semibold text-muted tb-tabular">
             {total} lớp học đang tuyển
           </span>
         </div>
 
         {loading && (
-          <div className="rounded-xl border border-line bg-surface p-5 text-sm text-muted">
-            Đang tải lớp học… Vui lòng chờ trong giây lát.
+          <div className="space-y-4">
+            <div className="rounded-xl border border-line bg-surface p-5 text-sm text-muted">
+              Đang tải lớp học… Vui lòng chờ trong giây lát.
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="tb-skeleton h-64 rounded-xl" />
+              ))}
+            </div>
           </div>
         )}
 
@@ -359,7 +534,7 @@ function ClassBoardContent({
 
         {!loading && !error && items.length > 0 && (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 tb-stagger-grid">
               {items.map((item) => {
                 const statusMeta = TUITION_STATUS_META[item.status];
                 const allSubjects = [item.subject, ...item.additional_subjects].join(", ");
@@ -368,23 +543,46 @@ function ClassBoardContent({
                   ? calculateFourWeekMonthlyTuition(item)
                   : null;
                 const requirementText = (item.tutor_requirements || "").trim();
+                const isPinnedDirect = Boolean(item.is_direct_booking && item.is_targeted_for_viewer);
 
                 return (
                   <article
                     key={item.id}
-                    data-testid="class-board-card"
-                    className="min-w-0 break-words overflow-hidden rounded-xl border border-line bg-surface shadow-xs transition-shadow hover:shadow-md flex flex-col justify-between"
+                    data-testid={isPinnedDirect ? "class-board-direct-card" : "class-board-card"}
+                    className={`tb-card-hover min-w-0 break-words overflow-hidden rounded-xl border bg-surface shadow-xs flex flex-col justify-between ${
+                      isPinnedDirect
+                        ? "border-[#d4a634] ring-2 ring-[#f3de9c]"
+                        : "border-line"
+                    }`}
                   >
                     <div>
-                      {/* Slim 1-line Blue Header Bar (D4) */}
-                      <header className="flex items-center justify-between gap-2 bg-accent px-3.5 py-2 text-white">
+                      {/* Slim 1-line Header Bar */}
+                      <header
+                        className={`flex items-center justify-between gap-2 px-3.5 py-2 text-white ${
+                          isPinnedDirect ? "bg-[#8a5a00]" : "bg-accent"
+                        }`}
+                      >
                         <span className="font-mono text-sm font-bold tracking-tight shrink-0">
                           MS: {shortCode}
                         </span>
-                        <span className="truncate text-sm font-semibold text-white/95">
-                          {statusMeta.label} · {item.schedule_type === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}
+                        <span className="truncate text-sm font-semibold text-white/95 inline-flex items-center gap-1">
+                          {isPinnedDirect ? (
+                            <>
+                              <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              Đăng ký trực tiếp · {formatDirectDeadlineLabel(item.direct_booking_expires_at)}
+                            </>
+                          ) : (
+                            `${statusMeta.label} · ${item.schedule_type === "fixed" ? "Lịch cố định" : "Lịch sắp xếp"}`
+                          )}
                         </span>
                       </header>
+
+                      {isPinnedDirect && (
+                        <div className="border-b border-[#f0dfb1] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#734b00] flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Dành riêng cho bạn · Ghim đầu trang</span>
+                        </div>
+                      )}
 
                       {/* Scannable Inline Label: Value Rows */}
                       <div className="p-3.5 space-y-1.5 text-sm leading-snug text-ink">
@@ -413,7 +611,7 @@ function ClassBoardContent({
                           </span>
                         </p>
 
-                        <p className="flex items-start gap-2">
+                        <p className="flex items-start gap-2 tb-tabular">
                           <Banknote className="mt-0.5 h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
                           <span className="min-w-0">
                             {monthlyEstimate ? (
@@ -447,7 +645,7 @@ function ClassBoardContent({
                           </span>
                         </p>
 
-                        <p className="flex items-start gap-2">
+                        <p className="flex items-start gap-2 tb-tabular">
                           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                           <span className="min-w-0">
                             <strong className="font-semibold text-muted">Số buổi: </strong>
@@ -485,8 +683,17 @@ function ClassBoardContent({
 
                     <div className="flex items-center justify-end border-t border-line bg-paper/40 px-3.5 py-2">
                       <Link
-                        href={`/classes/${item.id}`}
-                        className="inline-flex min-h-[44px] md:min-h-[36px] max-w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-center text-sm font-bold text-white hover:bg-accent-hover transition-colors"
+                        href={`/classes/${item.id}?returnTo=${encodeURIComponent(currentBoardReturnTo)}`}
+                        onClick={() => {
+                          if (typeof window !== "undefined") {
+                            try {
+                              window.sessionStorage.setItem(scrollStorageKey, String(window.scrollY));
+                            } catch {
+                              // Ignore storage errors
+                            }
+                          }
+                        }}
+                        className="tb-arrow-nudge inline-flex min-h-[44px] md:min-h-[36px] max-w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-center text-sm font-bold text-white hover:bg-accent-hover transition-[background-color,transform] duration-[var(--motion-fast)] active:scale-[0.98]"
                       >
                         Xem chi tiết
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -502,19 +709,19 @@ function ClassBoardContent({
                 <button
                   type="button"
                   disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
+                  onClick={() => changePage(Math.max(1, page - 1))}
+                  className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
                 </button>
-                <span className="text-sm font-bold text-ink">
+                <span className="text-sm font-bold text-ink tb-tabular">
                   Trang {page} / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
+                  onClick={() => changePage(Math.min(totalPages, page + 1))}
+                  className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau
                 </button>

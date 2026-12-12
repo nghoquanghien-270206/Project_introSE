@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, MessageSquareWarning, RefreshCw } from "lucide-react";
+import { Calendar, MessageSquare, MessageSquareWarning, RefreshCw, Star } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { apiFetch } from "@/lib/apiClient";
+import { openFloatingChatDock } from "@/lib/chat/dockBus";
 import { formatVnDateTimeIct, formatWeekdayVi } from "@/lib/formatters";
 import { ENGAGEMENT_STATUS_UI, TICKET_STATUS_UI, getStatusUi } from "@/lib/insuranceStatus";
 import { Card } from "@/components/ui/Card";
@@ -61,7 +62,7 @@ function BookingsContent() {
   }
 
   return (
-    <div className="py-4 sm:py-5 space-y-4">
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Lịch học</h1>
@@ -99,13 +100,13 @@ function BookingsContent() {
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
           {data.items.map((item) => {
             const st = getStatusUi(ENGAGEMENT_STATUS_UI, item.engagement_status || item.status);
             const weekdays: string[] | null = item.weekly_weekdays || item.schedule_report?.weekly_weekdays || null;
             const trialStart = item.first_trial_start_at || item.schedule_report?.first_trial_start_at;
             return (
-              <Card key={item.engagement_id} className="flex flex-col justify-between gap-3">
+              <Card key={item.engagement_id} className="tb-card-hover flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>
@@ -121,12 +122,41 @@ function BookingsContent() {
                     </p>
                   ) : null}
                   {trialStart ? (
-                    <p className="text-[14px] text-[var(--ink)]">
+                    <p className="text-[14px] text-[var(--ink)] tb-tabular">
                       Buổi đầu tiên: <strong>{formatVnDateTimeIct(trialStart)}</strong>
                     </p>
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
+                  {(item.engagement_status || item.status) === "assigned" ||
+                  (item.engagement_status || item.status) === "disputed" ? (
+                    <button
+                      type="button"
+                      className="shared-button secondary cursor-pointer"
+                      onClick={() =>
+                        openFloatingChatDock({
+                          selection: { kind: "thread", threadId: String(item.engagement_id) },
+                        })
+                      }
+                    >
+                      <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                      Nhắn tin
+                    </button>
+                  ) : null}
+                  {data.role === "learner" &&
+                  (item.engagement_status || item.status) === "assigned" ? (
+                    <Link
+                      className="shared-button"
+                      href={`/bookings/${item.engagement_id}/review`}
+                    >
+                      <Star className="h-4 w-4" aria-hidden="true" />
+                      {item.review_status === "submitted_editable"
+                        ? "Chỉnh sửa đánh giá"
+                        : item.has_review
+                        ? "Xem đánh giá"
+                        : "Đánh giá gia sư"}
+                    </Link>
+                  ) : null}
                   {data.role === "tutor" && item.contact_released_at ? (
                     <Link className="shared-button" href={`/bookings/${item.engagement_id}/schedule-report`}>
                       {item.schedule_report_id ? "Xem lịch đã báo" : "Thông báo lịch học"}
@@ -153,14 +183,14 @@ function BookingsContent() {
       {data.tickets.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-base sm:text-lg font-bold text-[var(--ink)]">Yêu cầu hỗ trợ của bạn</h2>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 tb-stagger-grid">
             {data.tickets.map((t) => {
               const st = getStatusUi(TICKET_STATUS_UI, t.status);
               return (
-                <Card key={t.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <Card key={t.id} className="tb-card-hover flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className="text-[15px] font-bold text-[var(--ink)]">{t.description}</p>
-                    <p className="text-[14px] text-[var(--muted)]">Gửi lúc {formatVnDateTimeIct(t.created_at)}</p>
+                    <p className="text-[14px] text-[var(--muted)] tb-tabular">Gửi lúc {formatVnDateTimeIct(t.created_at)}</p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <Badge variant={st.variant}>{st.label}</Badge>

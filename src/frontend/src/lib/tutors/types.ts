@@ -355,6 +355,18 @@ export interface PublicTutorSummary {
   approved_experience_summary?: string | null;
   verified_at?: string | null;
   updated_at?: string | null;
+  rating_avg?: number | null;
+  rating_count?: number;
+  is_featured_tutor?: boolean;
+  reviews?: Array<{
+    id: string;
+    reviewer_masked_name: string;
+    stars: number;
+    comment?: string | null;
+    created_at: string;
+    updated_at: string;
+    is_edited: boolean;
+  }> | null;
 }
 
 export interface AdminTutorProfileSummary {

@@ -50,9 +50,9 @@ function FeaturedTutorAvatarCard({
       href={profileHref}
       aria-label={accessibleLabel}
       title={tutor.tutor_code ? `${displayName} · #${tutor.tutor_code}` : displayName}
-      className="group block min-h-[44px] min-w-[44px] overflow-hidden rounded-lg border border-line bg-surface shadow-xs transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      className="group block min-h-[44px] min-w-[44px] overflow-hidden rounded-lg border border-line bg-surface shadow-xs transition-[transform,border-color,box-shadow] duration-[var(--motion-base)] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      <span className="grid aspect-[3/4] w-full place-items-center overflow-hidden bg-sage text-lg font-bold text-accent">
+      <span className="tb-avatar-zoom grid aspect-[3/4] w-full place-items-center overflow-hidden bg-sage text-lg font-bold text-accent">
         <AvatarImage src={portraitSrc} alt="" fallback={getInitials(displayName)} />
       </span>
     </Link>
@@ -73,8 +73,12 @@ export function HomeMarketplace() {
   const [featuredLoading, setFeaturedLoading] = useState(false);
   const [featuredError, setFeaturedError] = useState(false);
   const [featuredAttempt, setFeaturedAttempt] = useState(0);
+  const [marketArrived, setMarketArrived] = useState(false);
 
   const handledLegacy = useRef<string | null>(null);
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+  const arriveTimerRef = useRef<number | null>(null);
+  const arriveRafRef = useRef<number | null>(null);
   const signedIn = Boolean(user || profile);
   const homeAudience: "loading" | "admin" | "tutor" | "discovery" = isLoading
     ? "loading"
@@ -138,6 +142,143 @@ export function HomeMarketplace() {
     if (signedIn || isLoading) setPrompt(null);
   }, [signedIn, isLoading]);
 
+  useEffect(() => {
+    return () => {
+      cancelScrollRef.current?.();
+      cancelScrollRef.current = null;
+      if (arriveTimerRef.current !== null) {
+        window.clearTimeout(arriveTimerRef.current);
+        arriveTimerRef.current = null;
+      }
+      if (arriveRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(arriveRafRef.current);
+        arriveRafRef.current = null;
+      }
+    };
+  }, []);
+
+  const triggerMarketArrival = () => {
+    if (arriveTimerRef.current !== null) {
+      window.clearTimeout(arriveTimerRef.current);
+      arriveTimerRef.current = null;
+    }
+    if (arriveRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(arriveRafRef.current);
+      arriveRafRef.current = null;
+    }
+    setMarketArrived(false);
+    if (typeof window.requestAnimationFrame === "function") {
+      arriveRafRef.current = window.requestAnimationFrame(() => {
+        arriveRafRef.current = null;
+        setMarketArrived(true);
+      });
+    } else {
+      setMarketArrived(true);
+    }
+    arriveTimerRef.current = window.setTimeout(() => {
+      arriveTimerRef.current = null;
+      setMarketArrived(false);
+    }, 760);
+  };
+
+  const handleScrollToMarket = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      return;
+    }
+    const target = document.getElementById("market");
+    if (!target) return;
+
+    event.preventDefault();
+    cancelScrollRef.current?.();
+    cancelScrollRef.current = null;
+
+    if (typeof window.history?.replaceState === "function") {
+      window.history.replaceState(null, "", "#market");
+    }
+
+    const headerOffset = 72;
+    const docEl = document.documentElement;
+    const maxScroll = Math.max(0, (docEl?.scrollHeight || 0) - (window.innerHeight || 0));
+    const startY = window.scrollY || 0;
+    const rawTop = target.getBoundingClientRect().top + startY - headerOffset;
+    const destinationY = Math.min(Math.max(0, Math.round(rawTop)), maxScroll);
+    const distance = destinationY - startY;
+
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const safeScrollY = (y: number) => {
+      try {
+        if (typeof window.scrollTo === "function") {
+          window.scrollTo(0, y);
+        }
+      } catch {
+        // Ignore unimplemented scrollTo in test environments
+      }
+    };
+
+    if (prefersReduced || typeof window.requestAnimationFrame !== "function" || Math.abs(distance) < 2) {
+      if (Math.abs(distance) >= 2) {
+        safeScrollY(destinationY);
+      }
+      target.focus({ preventScroll: true });
+      if (!prefersReduced) {
+        triggerMarketArrival();
+      }
+      return;
+    }
+
+    const duration = Math.min(540, Math.max(320, Math.round(Math.abs(distance) * 0.85)));
+    let startTime: number | null = null;
+    let rafId: number | null = null;
+    let finished = false;
+
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("keydown", cancel);
+      if (cancelScrollRef.current === cancel) {
+        cancelScrollRef.current = null;
+      }
+    };
+
+    const cancel = () => {
+      cleanup();
+    };
+
+    cancelScrollRef.current = cancel;
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    window.addEventListener("keydown", cancel, { passive: true });
+
+    const step = (now: number) => {
+      if (finished) return;
+      if (startTime === null) startTime = now;
+      const elapsed = Math.max(0, now - startTime);
+      const progress = Math.min(1, elapsed / duration);
+      // Cubic ease-out matching --ease-standard deceleration
+      const eased = 1 - Math.pow(1 - progress, 3);
+      safeScrollY(Math.round(startY + distance * eased));
+
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        cleanup();
+        target.focus({ preventScroll: true });
+        triggerMarketArrival();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+  };
+
   if (homeAudience === "loading") {
     return (
       <div className="w-full pb-10">
@@ -167,10 +308,10 @@ export function HomeMarketplace() {
           data-testid="home-hero-banner"
           className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-10 sm:px-8 sm:py-14 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
         >
-          <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-          <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring tb-orbit-in -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring tb-orbit-in top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-4">
+          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-4 tb-hero-stagger">
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
               Quản trị nền tảng · TutorBridge
             </p>
@@ -199,10 +340,10 @@ export function HomeMarketplace() {
           data-testid="home-hero-banner"
           className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
         >
-          <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-          <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring tb-orbit-in -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+          <div className="orbit-ring tb-orbit-in top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4">
+          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4 tb-hero-stagger">
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
               Chế độ Gia sư · TP. Hồ Chí Minh
             </p>
@@ -222,7 +363,8 @@ export function HomeMarketplace() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <a
                 href="#market"
-                className="shared-button px-6 py-2.5 text-sm shadow-sm"
+                onClick={handleScrollToMarket}
+                className="shared-button tb-arrow-down-nudge px-6 py-2.5 text-sm shadow-sm"
               >
                 <ArrowDown aria-hidden="true" className="h-4 w-4 shrink-0" />
                 Xem bảng tin lớp
@@ -242,7 +384,16 @@ export function HomeMarketplace() {
           data-testid="home-content-container"
           className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
         >
-          <section id="market" aria-label="Bảng tin lớp học đang tuyển" className="w-full">
+          <section
+            id="market"
+            tabIndex={-1}
+            aria-label="Bảng tin lớp học đang tuyển"
+            className={
+              marketArrived
+                ? "w-full focus:outline-none tb-anchor-arrive"
+                : "w-full focus:outline-none"
+            }
+          >
             <PublicClassBoard embedded showMonthlyIncome />
           </section>
         </div>
@@ -260,10 +411,10 @@ export function HomeMarketplace() {
         data-testid="home-hero-banner"
         className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
       >
-        <div className="orbit-ring -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-        <div className="orbit-ring top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
+        <div className="orbit-ring tb-orbit-in -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
+        <div className="orbit-ring tb-orbit-in top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4">
+        <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4 tb-hero-stagger">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
             Học 1 kèm 1 · TP. Hồ Chí Minh
           </p>
@@ -315,16 +466,23 @@ export function HomeMarketplace() {
                 <Star className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
                 Gia sư tiêu biểu
               </h2>
-              <span className="shrink-0 text-sm font-bold text-white/90">
+              <span className="shrink-0 text-sm font-bold text-white/90 tb-tabular">
                 {featuredTutors.length}/{FEATURED_LIMIT}
               </span>
             </div>
 
             <div className="p-2.5 space-y-2.5">
               {featuredLoading ? (
-                <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
-                  Đang tải gia sư tiêu biểu…
-                </p>
+                <div className="space-y-2">
+                  <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
+                    Đang tải gia sư tiêu biểu…
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2" aria-hidden="true">
+                    {Array.from({ length: FEATURED_LIMIT }).map((_, idx) => (
+                      <div key={idx} className="tb-skeleton aspect-[3/4] w-full rounded-lg" />
+                    ))}
+                  </div>
+                </div>
               ) : featuredError ? (
                 <div
                   role="alert"
@@ -346,7 +504,7 @@ export function HomeMarketplace() {
               ) : (
                 <div
                   data-testid="home-featured-tutors-grid"
-                  className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2"
+                  className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2 tb-stagger-grid"
                 >
                   {featuredTutors.map((tutor) => (
                     <FeaturedTutorAvatarCard

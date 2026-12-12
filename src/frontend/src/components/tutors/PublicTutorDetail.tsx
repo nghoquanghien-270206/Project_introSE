@@ -90,6 +90,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
   const [showSwitchDialog, setShowSwitchDialog] = useState(false);
   const [switchingToLearner, setSwitchingToLearner] = useState(false);
   const [switchError, setSwitchError] = useState("");
+  const [reviewSort, setReviewSort] = useState<"newest" | "highest" | "lowest">("newest");
 
   const signedIn = Boolean(user || profile);
   const currentUserId = user?.id ?? profile?.id ?? null;
@@ -227,7 +228,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
   };
 
   return (
-    <div className="w-full py-4 space-y-4 tutor-view-fade">
+    <div className="w-full py-4 space-y-4 tb-page-enter">
       <div>
         <Link
           href={backTarget.href}
@@ -352,50 +353,190 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
             </p>
           </div>
 
-          {/* Verified Review & Privacy Disclosure */}
-          <div className="grid gap-4 border-t border-[var(--line)] pt-5 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-1.5">
+          {/* Direct Registration CTA (Moved ABOVE Ratings) */}
+          {showNominationCta && (
+            <div className="border-t border-[var(--line)] pt-5 text-center space-y-2">
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={authLoading}
+                  onClick={handleRequestWithTutor}
+                  className="tutor-btn-press inline-flex min-h-[44px] md:min-h-[40px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--success)] bg-[var(--success)] px-6 py-2 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#194531] disabled:cursor-not-allowed disabled:opacity-65 whitespace-normal text-center"
+                >
+                  <Check size={18} className="shrink-0" aria-hidden="true" />
+                  Đăng ký học với gia sư này
+                </button>
+              </div>
+              <p className="w-full text-[14px] text-[var(--muted)]">
+                Yêu cầu chỉ gửi riêng tới gia sư này. Gia sư có 7 ngày để xác nhận hoặc từ chối dạy trước khi hệ thống tự động hủy.
+              </p>
+            </div>
+          )}
+
+          {/* Google Maps-Style Verified Ratings & Reviews (Below CTA; Verification Sidebar Removed) */}
+          <section
+            aria-label="Đánh giá từ người học"
+            data-testid="tutor-google-maps-reviews"
+            className="space-y-4 border-t border-[var(--line)] pt-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[16px] font-bold text-[var(--ink)]">Đánh giá từ người học</h2>
-              <p className="text-[14px] text-[var(--muted)]">
-                Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá xác thực chỉ hiển thị từ các lớp học đã được phân công chính thức.
-              </p>
+              {tutor.reviews && tutor.reviews.length > 1 ? (
+                <div role="group" aria-label="Sắp xếp đánh giá" className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ["newest", "Mới nhất"],
+                      ["highest", "Cao nhất"],
+                      ["lowest", "Thấp nhất"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={reviewSort === key}
+                      onClick={() => setReviewSort(key)}
+                      className={`tb-tab-btn min-h-[36px] rounded-full border px-3 py-1 text-sm font-semibold cursor-pointer ${
+                        reviewSort === key
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--soft)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
-            <aside className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-1.5">
-              <h2 className="text-[16px] font-bold text-[var(--ink)]">
-                Thông tin xác minh &amp; quyền riêng tư
-              </h2>
-              <p className="text-[14px] text-[var(--muted)]">
-                Hồ sơ học tập và chứng chỉ đã được đối chiếu. Bản chụp giấy tờ, số điện thoại và địa chỉ riêng không được công khai.
-              </p>
-            </aside>
-          </div>
+            {tutor.rating_count && tutor.rating_count > 0 && tutor.rating_avg != null ? (
+              (() => {
+                const reviewsList = tutor.reviews ?? [];
+                const totalForBars = Math.max(reviewsList.length, tutor.rating_count || 0, 1);
+                const sortedReviews = [...reviewsList].sort((a, b) => {
+                  if (reviewSort === "highest") return b.stars - a.stars;
+                  if (reviewSort === "lowest") return a.stars - b.stars;
+                  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                });
+
+                return (
+                  <div className="space-y-4">
+                    {/* Google Maps Overview Grid: Big Score Left + 5-Bar Distribution Right */}
+                    <div
+                      data-testid="tutor-rating-summary"
+                      className="rounded-xl border border-[var(--gold-line)] bg-[var(--warm)] p-4 sm:p-5 grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)] items-center"
+                    >
+                      <div className="flex flex-col items-start sm:items-center sm:text-center space-y-1.5">
+                        <div className="text-4xl font-bold leading-none text-[var(--ink)] tb-tabular">
+                          {Number(tutor.rating_avg).toFixed(1)}
+                        </div>
+                        <div
+                          className="text-base font-bold text-[#c78506] tracking-wide"
+                          aria-label={`${Number(tutor.rating_avg).toFixed(1)} trên 5 sao`}
+                        >
+                          {"★".repeat(Math.round(Number(tutor.rating_avg)))}
+                          {"☆".repeat(Math.max(0, 5 - Math.round(Number(tutor.rating_avg))))}
+                        </div>
+                        <p className="text-sm font-semibold text-[var(--muted)] tb-tabular">
+                          {tutor.rating_count} đánh giá xác thực
+                        </p>
+                        {tutor.is_featured_tutor && (
+                          <span
+                            data-testid="featured-tutor-badge"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#e6c15c] bg-[#fff5d6] px-2.5 py-0.5 text-sm font-bold text-[#734b00]"
+                          >
+                            ★ Gia sư nổi bật
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-2" aria-label="Phân bố số sao đánh giá">
+                        {[5, 4, 3, 2, 1].map((starValue) => {
+                          const count = reviewsList.filter((r) => r.stars === starValue).length;
+                          const pct = Math.round((count / totalForBars) * 100);
+                          return (
+                            <div key={starValue} className="flex items-center gap-2.5 text-sm tb-tabular">
+                              <span className="w-8 shrink-0 font-bold text-[var(--ink)] text-right">
+                                {starValue} ★
+                              </span>
+                              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]/80">
+                                <div
+                                  className="tb-rating-bar-fill h-full w-full rounded-full bg-[#d99b1e]"
+                                  style={
+                                    {
+                                      "--bar-scale": pct / 100,
+                                      animationDelay: `${(5 - starValue) * 45}ms`,
+                                    } as React.CSSProperties
+                                  }
+                                />
+                              </div>
+                              <span className="w-7 shrink-0 text-sm text-[var(--muted)] text-right">
+                                {count}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {sortedReviews.length > 0 ? (
+                      <div data-testid="tutor-public-reviews" className="space-y-3 tb-stagger-grid">
+                        {sortedReviews.map((rev) => (
+                          <article
+                            key={rev.id}
+                            className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--accent)]"
+                                >
+                                  {rev.reviewer_masked_name.slice(0, 1).toUpperCase()}
+                                </span>
+                                <div className="min-w-0">
+                                  <strong className="block text-sm text-[var(--ink)] truncate">
+                                    {rev.reviewer_masked_name}
+                                  </strong>
+                                  <span className="text-sm text-[var(--muted)]">
+                                    {new Date(rev.created_at).toLocaleDateString("vi-VN")}
+                                    {rev.is_edited ? " · Đã chỉnh sửa" : ""}
+                                  </span>
+                                </div>
+                              </div>
+                              <span
+                                className="text-sm font-bold text-[#c78506]"
+                                aria-label={`${rev.stars} trên 5 sao`}
+                              >
+                                {"★".repeat(rev.stars)}
+                                {"☆".repeat(Math.max(0, 5 - rev.stars))}
+                              </span>
+                            </div>
+                            {rev.comment && (
+                              <p className="text-sm text-[var(--ink)] whitespace-pre-line">
+                                {rev.comment}
+                              </p>
+                            )}
+                          </article>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4">
+                <p className="text-[14px] text-[var(--muted)]">
+                  Chưa có đánh giá xác thực cho hồ sơ này. Đánh giá xác thực chỉ hiển thị từ các lớp học đã được phân công chính thức.
+                </p>
+              </div>
+            )}
+          </section>
         </div>
-
-        {/* Bottom Centered B7 CTA Footer */}
-        {showNominationCta && (
-          <footer className="border-t border-[var(--line)] bg-[var(--paper)]/70 px-4 py-4 text-center space-y-2">
-            <div className="flex justify-center">
-              <button
-                type="button"
-                disabled={authLoading}
-                onClick={handleRequestWithTutor}
-                className="tutor-btn-press inline-flex min-h-[44px] md:min-h-[40px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--success)] bg-[var(--success)] px-6 py-2 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#194531] disabled:cursor-not-allowed disabled:opacity-65 whitespace-normal text-center"
-              >
-                <Check size={18} className="shrink-0" aria-hidden="true" />
-                Đăng yêu cầu học cùng gia sư này
-              </button>
-            </div>
-            <p className="w-full text-[14px] text-[var(--muted)]">
-              Gia sư sẽ nhận lời mời ứng tuyển lớp của bạn. Quản trị viên sẽ xem xét và chọn gia sư phù hợp.
-            </p>
-          </footer>
-        )}
       </article>
 
       {showSignInPrompt && (
         <SignInRequired
-          action="đăng yêu cầu học cùng gia sư này"
+          action="đăng ký học với gia sư này"
           next={nominationHref}
           onClose={() => setShowSignInPrompt(false)}
         />

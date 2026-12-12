@@ -25,6 +25,7 @@ from services.candidate_queue import (
     select_candidate_for_request,
 )
 from services.class_match_notifications import notify_matching_tutors, notify_preferred_tutor
+from services.deadline_sweep import sweep_expired_direct_bookings
 from services.notifications import enqueue_notification
 from services.privileged_supabase import privileged_client
 from services.supabase_client import user_rest_get
@@ -41,26 +42,21 @@ router = APIRouter(prefix="/api/requests", tags=["Tuition Requests"])
 
 
 async def _dispatch_class_match_alerts(request: Request, tuition_snapshot: dict) -> None:
-    exclude_account_ids: set[str] = set()
-    if tuition_snapshot.get("preferred_tutor_profile_id"):
+    if tuition_snapshot.get("preferred_tutor_profile_id") or tuition_snapshot.get("is_direct_booking"):
         try:
-            preferred_account_id = await notify_preferred_tutor(request, tuition_snapshot)
-            if preferred_account_id:
-                exclude_account_ids.add(preferred_account_id)
-        except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
-            logger.exception(
-                "Preferred-tutor invitation failed for tuition request %s",
-                tuition_snapshot.get("id"),
-            )
-    try:
-        if exclude_account_ids:
-            await notify_matching_tutors(
+            await notify_preferred_tutor(
                 request,
                 tuition_snapshot,
-                exclude_account_ids=exclude_account_ids,
+                template_key="direct_booking_invite",
             )
-        else:
-            await notify_matching_tutors(request, tuition_snapshot)
+        except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
+            logger.exception(
+                "Direct-booking tutor invitation failed for tuition request %s",
+                tuition_snapshot.get("id"),
+            )
+        return
+    try:
+        await notify_matching_tutors(request, tuition_snapshot)
     except Exception:  # noqa: BLE001 - notification failure never invalidates a published class
         logger.exception("Class-match alert failed for tuition request %s", tuition_snapshot.get("id"))
 
@@ -87,6 +83,7 @@ async def list_my_tuition_requests(
     auth: LearnerAccount,
     status: TuitionStatus | None = Query(default=None),
 ) -> OwnedTuitionRequestListResponse:
+    await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     items = await list_owned_requests(client, auth, status_filter=status)
     return OwnedTuitionRequestListResponse(items=items)

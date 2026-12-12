@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type {
+  AcceptDirectClassResponse,
   AdminTuitionQueueItem,
   AdminTuitionQueueListResponse,
   ApplyClassPayload,
@@ -8,6 +9,7 @@ import type {
   ClassApplicationSummary,
   ClassViewerState,
   CreateTuitionRequestPayload,
+  DeclineDirectClassResponse,
   GradeLevel,
   OwnedTuitionRequest,
   PriceUnit,
@@ -57,6 +59,23 @@ async function getAccessTokenOrThrow(): Promise<string> {
     throw new TuitionApiError(401, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
   }
   return session.access_token;
+}
+
+async function getOptionalAuthHeaders(): Promise<Record<string, string>> {
+  if (!isSupabaseConfigured) {
+    return {};
+  }
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      return { Authorization: `Bearer ${session.access_token}` };
+    }
+  } catch {
+    // Public browsing continues cleanly without auth header
+  }
+  return {};
 }
 
 async function extractDetail(response: Response, fallback: string): Promise<string> {
@@ -214,6 +233,7 @@ export interface PublicClassFilters {
 
 export async function fetchPublicClasses(
   filters: PublicClassFilters = {},
+  options: { signal?: AbortSignal } = {},
 ): Promise<PublicClassListResponse> {
   const params = new URLSearchParams();
   if (filters.subject) params.set("subject", filters.subject);
@@ -232,10 +252,16 @@ export async function fetchPublicClasses(
 
   let response: Response;
   try {
+    const headers = await getOptionalAuthHeaders();
     response = await fetch(`${getApiBaseUrl()}/api/classes?${params.toString()}`, {
+      headers,
       cache: "no-store",
+      signal: options.signal,
     });
-  } catch {
+  } catch (err) {
+    if ((err instanceof DOMException && err.name === "AbortError") || options.signal?.aborted) {
+      throw err;
+    }
     throw new TuitionApiError(
       503,
       "Không kết nối được tới máy chủ bảng tin lớp học. Vui lòng thử lại sau.",
@@ -255,7 +281,9 @@ export async function fetchPublicClasses(
 export async function fetchPublicClassDetail(requestId: string): Promise<PublicClassDetail> {
   let response: Response;
   try {
+    const headers = await getOptionalAuthHeaders();
     response = await fetch(`${getApiBaseUrl()}/api/classes/${encodeURIComponent(requestId)}`, {
+      headers,
       cache: "no-store",
     });
   } catch {
@@ -321,7 +349,20 @@ export async function applyToClass(
       },
     );
   } catch {
-    throw new TuitionApiError(503, "Mất kết nối khi gửi đơn ứng tuyển. Vui lòng thử lại.");
+    throw new TuitionOutcomeUnknownError(
+      requestId,
+      "Không nhận được phản hồi từ máy chủ sau khi gửi đơn. Vui lòng kiểm tra trạng thái đơn trước khi gửi lại.",
+    );
+  }
+
+  if (response.status >= 500) {
+    throw new TuitionOutcomeUnknownError(
+      requestId,
+      await extractDetail(
+        response,
+        "Máy chủ chưa trả về xác nhận gửi đơn. Vui lòng kiểm tra trạng thái đơn trước khi gửi lại.",
+      ),
+    );
   }
 
   if (!response.ok) {
@@ -332,6 +373,65 @@ export async function applyToClass(
   }
 
   return (await response.json()) as ClassApplicationSummary;
+}
+
+export async function acceptDirectClass(requestId: string): Promise<AcceptDirectClassResponse> {
+  const token = await getAccessTokenOrThrow();
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/api/classes/${encodeURIComponent(requestId)}/direct-accept`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+  } catch {
+    throw new TuitionApiError(503, "Mất kết nối khi xác nhận dạy lớp. Vui lòng thử lại.");
+  }
+
+  if (!response.ok) {
+    throw new TuitionApiError(
+      response.status,
+      await extractDetail(response, "Không xác nhận dạy lớp được lúc này."),
+    );
+  }
+
+  return (await response.json()) as AcceptDirectClassResponse;
+}
+
+export async function declineDirectClass(
+  requestId: string,
+  reason = "",
+): Promise<DeclineDirectClassResponse> {
+  const token = await getAccessTokenOrThrow();
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/api/classes/${encodeURIComponent(requestId)}/direct-decline`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reason }),
+      },
+    );
+  } catch {
+    throw new TuitionApiError(503, "Mất kết nối khi từ chối lời mời dạy. Vui lòng thử lại.");
+  }
+
+  if (!response.ok) {
+    throw new TuitionApiError(
+      response.status,
+      await extractDetail(response, "Không thể từ chối lời mời dạy lúc này."),
+    );
+  }
+
+  return (await response.json()) as DeclineDirectClassResponse;
 }
 
 export async function fetchMyApplications(): Promise<TutorApplicationItem[]> {

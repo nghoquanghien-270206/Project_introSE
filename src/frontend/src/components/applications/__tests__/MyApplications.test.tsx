@@ -260,4 +260,28 @@ describe("T028: MyApplicationsList", () => {
     boardLinks.forEach((link) => expect(link).toHaveAttribute("href", "/#market"));
   });
 
+  test("AV-PA5-003 & OBS-01: Keeps status badges anchored top-right and replaces ambiguous withdrawn copy with direct reapply guidance", async () => {
+    fetchMyApplicationsMock.mockResolvedValueOnce([
+      makeApp("pending-layout", "pending", "available", "session"),
+      makeApp("withdrawn-open", "withdrawn", "available", "session"),
+    ]);
+
+    render(<MyApplicationsList />);
+    const pendingHeading = await screen.findByText("Lớp pending-layout");
+    const pendingCard = pendingHeading.closest("article")!;
+    const pendingHeader = pendingHeading.parentElement!.parentElement!;
+    expect(pendingHeader.className).not.toContain("flex-wrap");
+    expect(within(pendingCard).getByText("Đang chờ").className).toContain("shrink-0");
+    expect(within(pendingCard).getByText("Đang chờ").className).toContain("whitespace-nowrap");
+
+    const withdrawnCard = screen.getByText("Lớp withdrawn-open").closest("article")!;
+    expect(withdrawnCard).toHaveTextContent(
+      "Lớp đang mở nhận đơn — bạn có thể ứng tuyển lại trực tiếp trên trang chi tiết lớp.",
+    );
+    expect(withdrawnCard).not.toHaveTextContent(/liên hệ quy trình lớp/i);
+    expect(
+      within(withdrawnCard).getByRole("link", { name: "Xem lớp / Ứng tuyển lại" }),
+    ).toHaveAttribute("href", "/classes/req-withdrawn-open");
+  });
+
 });

@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import { Header } from "@/components/navigation/Header";
 import { MainShell } from "@/components/layout/MainShell";
-import { TutorSearchAssistantWidget } from "@/components/ai/TutorSearchAssistantWidget";
+import { FloatingChatDock } from "@/components/chat/FloatingChatDock";
 import { ToastProvider } from "@/components/ui/ToastHost";
 import "./globals.css";
 
@@ -36,7 +36,7 @@ export default function RootLayout({
             <footer className="py-4 border-t border-gold-line text-center text-sm text-muted">
               © 2026 TutorBridge · Nền tảng kết nối gia sư uy tín.
             </footer>
-            <TutorSearchAssistantWidget />
+            <FloatingChatDock />
           </ToastProvider>
         </AuthProvider>
       </body>

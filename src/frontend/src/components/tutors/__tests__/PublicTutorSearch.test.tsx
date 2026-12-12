@@ -304,8 +304,8 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
       "/?subject=To%C3%A1n&page=2#tutor-search",
     );
 
-    // Guest clicking B7 CTA opens SignInRequired preserving preferredTutorProfileId
-    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    // Guest clicking direct-registration CTA opens SignInRequired preserving preferredTutorProfileId
+    await user.click(screen.getByRole("button", { name: "Đăng ký học với gia sư này" }));
     expect(screen.getByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
       "href",
@@ -323,7 +323,7 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     authState.profile = { id: "learner-1" };
     authState.mode = "learner";
     rerender(<PublicTutorDetail profileId="prof-b7" />);
-    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    await user.click(screen.getByRole("button", { name: "Đăng ký học với gia sư này" }));
     expect(pushMock).toHaveBeenCalledWith("/requests/new?preferredTutorProfileId=prof-b7");
 
     // 4. Tutor Mode viewing another tutor switches to Learner Mode then navigates
@@ -333,7 +333,7 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     authState.mode = "tutor";
     authState.isTutor = true;
     rerender(<PublicTutorDetail profileId="prof-b7" />);
-    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    await user.click(screen.getByRole("button", { name: "Đăng ký học với gia sư này" }));
     expect(screen.getByRole("heading", { name: "Chuyển sang chế độ Người học" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Chuyển sang Người học và tiếp tục" }));
     await waitFor(() => {
@@ -346,14 +346,14 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     authState.profile = { id: "tutor-account-b7" };
     authState.mode = "learner";
     rerender(<PublicTutorDetail profileId="prof-b7" />);
-    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Đăng ký học với gia sư này" })).toBeNull();
 
     // 6. Admin hides CTA
     authState.user = { id: "admin-1" };
     authState.profile = { id: "admin-1", is_admin: true };
     authState.isAdmin = true;
     rerender(<PublicTutorDetail profileId="prof-b7" />);
-    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Đăng ký học với gia sư này" })).toBeNull();
 
     // 7. from=admin-selections hides CTA
     authState.user = { id: "learner-1" };
@@ -361,7 +361,7 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     authState.isAdmin = false;
     mockSearch = "from=admin-selections&requestId=req-1";
     rerender(<PublicTutorDetail profileId="prof-b7" />);
-    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Đăng ký học với gia sư này" })).toBeNull();
 
     // 8. returnTo=/requests renders "Quay lại yêu cầu học của tôi" pointing back to /requests
     mockSearch = "returnTo=%2Frequests";
@@ -398,12 +398,91 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     const { unmount } = render(<PublicTutorDetail profileId="prof-stale" />);
     await screen.findByText("Gia sư Chín");
 
-    await user.click(screen.getByRole("button", { name: "Đăng yêu cầu học cùng gia sư này" }));
+    await user.click(screen.getByRole("button", { name: "Đăng ký học với gia sư này" }));
     await user.click(screen.getByRole("button", { name: "Chuyển sang Người học và tiếp tục" }));
 
     unmount();
     pending.resolve?.({ success: true });
     await Promise.resolve();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  test("T028 (UC-23): PublicTutorDirectory & PublicTutorDetail render live ratings, Featured Tutor badge (>= 4.00 vs < 4.00), masked reviews, and honest fallback", async () => {
+    const featuredTutor = makeTutor({
+      profile_id: "prof-featured",
+      display_name: "Thầy Trần Hoàng Nam",
+      rating_avg: 4.8,
+      rating_count: 3,
+      is_featured_tutor: true,
+    });
+    const belowThresholdTutor = makeTutor({
+      profile_id: "prof-standard",
+      display_name: "Cô Lê Thảo Linh",
+      rating_avg: 3.5,
+      rating_count: 2,
+      is_featured_tutor: false,
+    });
+    const unratedTutor = makeTutor({
+      profile_id: "prof-unrated",
+      display_name: "Gia sư Mới",
+      rating_avg: null,
+      rating_count: 0,
+      is_featured_tutor: false,
+    });
+
+    listPublicTutorsMock.mockResolvedValue({
+      items: [featuredTutor, belowThresholdTutor, unratedTutor],
+      total: 3,
+      limit: PUBLIC_TUTORS_PAGE_SIZE,
+      offset: 0,
+    });
+
+    const { unmount } = render(<PublicTutorDirectory />);
+    await screen.findByText("Thầy Trần Hoàng Nam");
+
+    expect(screen.getByText(/4\.8/)).toBeInTheDocument();
+    expect(screen.getByText(/\(3 đánh giá\)/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Nổi bật/)).toHaveLength(1);
+    expect(screen.getByText(/3\.5/)).toBeInTheDocument();
+    expect(screen.getByText(/\(2 đánh giá\)/)).toBeInTheDocument();
+    expect(screen.getAllByText("Chưa có đánh giá xác thực")).toHaveLength(1);
+    unmount();
+
+    getPublicTutorDetailMock.mockResolvedValue({
+      ...featuredTutor,
+      reviews: [
+        {
+          id: "rev-1",
+          stars: 5,
+          comment: "Thầy giảng bài rất dễ hiểu và đúng giờ.",
+          reviewer_masked_name: "Nguyễn M*** A***",
+          created_at: "2026-12-05T10:00:00Z",
+          updated_at: "2026-12-06T12:00:00Z",
+          is_edited: true,
+        },
+      ],
+    });
+
+    const { rerender } = render(<PublicTutorDetail profileId="prof-featured" />);
+    await screen.findByText("Đánh giá từ người học");
+    expect(screen.getByTestId("featured-tutor-badge")).toHaveTextContent("★ Gia sư nổi bật");
+    expect(screen.getByLabelText("Phân bố số sao đánh giá")).toBeInTheDocument();
+    expect(screen.queryByText(/Thông tin xác minh & quyền riêng tư/i)).toBeNull();
+    // Direct CTA sits ABOVE Google Maps ratings in DOM order
+    const ctaBtn = screen.getByRole("button", { name: "Đăng ký học với gia sư này" });
+    const ratingsSection = screen.getByTestId("tutor-google-maps-reviews");
+    expect(ctaBtn.compareDocumentPosition(ratingsSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Nguyễn M*** A***")).toBeInTheDocument();
+    expect(screen.queryByText("Nguyễn Minh Anh")).toBeNull();
+    expect(screen.getByText(/Đã chỉnh sửa/)).toBeInTheDocument();
+
+    // When rating drops below 4.00 (is_featured_tutor = false), Featured badge is removed
+    getPublicTutorDetailMock.mockResolvedValue({
+      ...belowThresholdTutor,
+      reviews: [],
+    });
+    rerender(<PublicTutorDetail profileId="prof-standard" />);
+    await screen.findByText("Cô Lê Thảo Linh");
+    expect(screen.queryByTestId("featured-tutor-badge")).toBeNull();
   });
 });

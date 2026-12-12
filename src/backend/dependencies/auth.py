@@ -75,6 +75,23 @@ async def get_auth_context(
 Authenticated = Annotated[AuthContext, Depends(get_auth_context)]
 
 
+async def get_optional_auth_context(
+    request: Request,
+    response: Response,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> AuthContext | None:
+    """Resolve authenticated user when Bearer credentials are provided; return None for public viewers."""
+    if not credentials or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
+        return None
+    try:
+        return await get_auth_context(request, response, credentials)
+    except HTTPException:
+        return None
+
+
+OptionalAuthenticated = Annotated[AuthContext | None, Depends(get_optional_auth_context)]
+
+
 async def get_current_user(context: Authenticated) -> CurrentUser:
     return context.user
 

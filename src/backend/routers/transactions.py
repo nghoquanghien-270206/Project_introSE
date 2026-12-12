@@ -543,7 +543,22 @@ async def get_transaction_detail(
             {"p_engagement_id": str(engagement_id)},
         )
         if isinstance(contact_rows, list) and contact_rows:
-            released_contact = contact_rows[0]
+            rc = dict(contact_rows[0])
+            raw_addr = str(rc.get("full_address") or "")
+            if raw_addr and str(tr.get("learning_mode") or "in_person") != "online":
+                from services.tuition_validation import compose_detailed_address
+
+                rc["full_address"] = (
+                    compose_detailed_address(
+                        raw_addr,
+                        public_street=str(tr.get("public_street") or ""),
+                        district=str(tr.get("district") or ""),
+                        public_area=str(tr.get("public_area") or ""),
+                        learning_mode=str(tr.get("learning_mode") or "in_person"),
+                    )
+                    or raw_addr
+                )
+            released_contact = rc
 
     cancellation_summary = _build_cancellation_summary(
         ce,

@@ -326,6 +326,95 @@ def build_notification_content(
             "action_href": "/transactions",
             "target_area": "tutor",
         }
+    if key == "direct_message_unlocked":
+        role = str(ctx.get("recipient_role") or "").strip().lower()
+        target_area = "tutor" if role == "tutor" else "learner"
+        eng_id = str(ctx.get("engagement_id") or source_event_id or "").strip()
+        return {
+            "title": "Kênh nhắn tin lớp học đã mở",
+            "body": "Lớp học đã hoàn tất giao nhận. Bạn có thể trao đổi trực tiếp qua tin nhắn văn bản tại mục Tin nhắn.",
+            "action_href": f"/messages?thread={eng_id}" if eng_id else "/messages",
+            "target_area": target_area,
+        }
+    if key == "direct_message_received":
+        role = str(ctx.get("recipient_role") or "").strip().lower()
+        target_area = "tutor" if role == "tutor" else "learner"
+        eng_id = str(ctx.get("engagement_id") or "").strip()
+        return {
+            "title": "Bạn có tin nhắn mới",
+            "body": "Đối tác lớp học vừa gửi tin nhắn mới. Nhấn để xem và phản hồi trong mục Tin nhắn.",
+            "action_href": f"/messages?thread={eng_id}" if eng_id else "/messages",
+            "target_area": target_area,
+        }
+    if key == "tutor_review_submitted":
+        prof_id = str(ctx.get("tutor_profile_id") or "").strip()
+        return {
+            "title": "Bạn nhận được đánh giá mới",
+            "body": "Người học vừa gửi đánh giá xác thực cho lớp học đã giao. Nhấn để xem điểm uy tín trên hồ sơ công khai.",
+            "action_href": f"/tutors/{prof_id}" if prof_id else "/tutor/profile",
+            "target_area": "tutor",
+        }
+    if key == "tutor_review_updated":
+        prof_id = str(ctx.get("tutor_profile_id") or "").strip()
+        return {
+            "title": "Đánh giá lớp học vừa được cập nhật",
+            "body": "Người học vừa chỉnh sửa đánh giá trong hạn 7 ngày. Điểm uy tín trên hồ sơ công khai đã được cập nhật.",
+            "action_href": f"/tutors/{prof_id}" if prof_id else "/tutor/profile",
+            "target_area": "tutor",
+        }
+    if key == "direct_booking_invite":
+        req_id = safe_id
+        return {
+            "title": "Bạn nhận được lời mời đăng ký học trực tiếp",
+            "body": (
+                "Một người học vừa đăng ký học riêng với bạn. Yêu cầu này chỉ hiển thị với bạn trên Bảng tin lớp; "
+                "vui lòng xác nhận hoặc từ chối trong vòng 7 ngày."
+            ),
+            "action_href": f"/classes/{req_id}" if req_id else "/classes",
+            "target_area": "tutor",
+        }
+    if key == "direct_booking_accepted":
+        return {
+            "title": "Gia sư đã xác nhận lời mời đăng ký học",
+            "body": (
+                "Gia sư bạn chọn đã xác nhận nhận lớp và đang tiến hành thủ tục giao nhận lớp. "
+                "Bạn có thể theo dõi trạng thái mới nhất tại Yêu cầu học của tôi."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_declined":
+        reason = str(ctx.get("decline_reason") or "").strip()
+        reason_text = f" Lý do: {reason}." if reason else ""
+        return {
+            "title": "Gia sư chưa thể nhận lời mời đăng ký học",
+            "body": (
+                f"Gia sư bạn chọn đã từ chối lời mời đăng ký học trực tiếp và yêu cầu đã được đóng lại.{reason_text} "
+                "Bạn có thể tìm và đăng ký một gia sư phù hợp khác."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_expired":
+        return {
+            "title": "Đăng ký học trực tiếp đã tự động hủy do quá hạn 7 ngày",
+            "body": (
+                "Đã quá hạn 7 ngày kể từ khi gửi đăng ký học trực tiếp nhưng gia sư chưa phản hồi nên yêu cầu đã tự động hủy. "
+                "Bạn có thể tìm và chọn một gia sư khác hoặc đăng yêu cầu công khai mới."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
+    if key == "direct_booking_unpaid_cancelled":
+        return {
+            "title": "Đăng ký học trực tiếp đã đóng do gia sư chưa hoàn tất đóng phí",
+            "body": (
+                "Gia sư đã xác nhận nhưng chưa hoàn tất thủ tục đóng phí nhận lớp trong 24 giờ nên đăng ký học trực tiếp đã đóng lại. "
+                "Bạn có thể tìm và chọn gia sư khác bất kỳ lúc nào."
+            ),
+            "action_href": "/requests",
+            "target_area": "learner",
+        }
     return {
         "title": "Thông báo hệ thống",
         "body": "Bạn có thông báo mới từ TutorBridge. Vui lòng kiểm tra chi tiết trong tài khoản của bạn.",
@@ -372,6 +461,7 @@ async def enqueue_notification(
     template_key: str,
     body_context: dict[str, Any] | None = None,
     deliver_now: bool = True,
+    in_app_only: bool = False,
     db_client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any] | None:
     """Insert deduplicated in-app notification & email outbox record without rolling back domain state."""
@@ -413,6 +503,9 @@ async def enqueue_notification(
                     logger.warning("Failed to insert user_notification %s: %s", effective_key, res.text[:200])
         except Exception as exc:  # noqa: BLE001 - non-blocking notification channel
             logger.warning("Failed to persist user_notification %s (%s): %s", effective_key, source_event_id, exc)
+
+    if in_app_only:
+        return in_app_record
 
     # Channel 2: Transactional Email Outbox (resolve confirmed account email; never persist .local placeholders)
     provider = os.getenv("EMAIL_PROVIDER", "disabled").strip().lower()

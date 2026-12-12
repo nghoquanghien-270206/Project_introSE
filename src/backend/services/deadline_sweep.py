@@ -35,6 +35,186 @@ def _parse_iso_utc(value: Any) -> datetime | None:
         return None
 
 
+async def _close_or_pause_request_after_cancellation(
+    request: Request | None,
+    client: Any,
+    ce: dict[str, Any],
+    now_iso: str,
+    *,
+    default_pause_reason: str,
+    allowed_statuses: str = "eq.available",
+    reset_to_available: bool = False,
+) -> bool:
+    """For direct-booking requests, cancel privately & notify Learner; for public requests, pause recruitment."""
+    req_id = str(ce.get("tuition_request_id") or "").strip()
+    is_direct = False
+    if req_id:
+        try:
+            req_res = await client.get(
+                "/rest/v1/tuition_requests",
+                params={"id": f"eq.{req_id}", "select": "id,is_direct_booking", "limit": "1"},
+            )
+            req_rows = req_res.json() if req_res.is_success and isinstance(req_res.json(), list) else []
+            if req_rows and isinstance(req_rows[0], dict):
+                is_direct = bool(req_rows[0].get("is_direct_booking", False))
+        except Exception:  # noqa: BLE001 - safe fallback to pause behavior
+            is_direct = False
+
+    if is_direct and req_id:
+        await client.patch(
+            "/rest/v1/tuition_requests",
+            params={"id": f"eq.{req_id}"},
+            json={
+                "status": "cancelled",
+                "closure_reason": "Gia sư chưa hoàn tất thủ tục đóng phí nhận lớp trong 24 giờ.",
+                "closed_at": now_iso,
+                "recruitment_paused_at": None,
+                "recruitment_pause_reason": "",
+                "updated_at": now_iso,
+            },
+        )
+        if ce.get("learner_id"):
+            await enqueue_notification(
+                request,
+                source_event_type="direct_booking_unpaid_cancelled",
+                source_event_id=req_id,
+                recipient_id=ce["learner_id"],
+                recipient_email="",
+                template_key="direct_booking_unpaid_cancelled",
+                db_client=client,
+            )
+        return True
+
+    payload: dict[str, Any] = {
+        "recruitment_paused_at": now_iso,
+        "recruitment_pause_reason": default_pause_reason,
+        "updated_at": now_iso,
+    }
+    if reset_to_available:
+        payload["status"] = "available"
+    await client.patch(
+        "/rest/v1/tuition_requests",
+        params={"id": f"eq.{ce['tuition_request_id']}", "status": allowed_statuses},
+        json=payload,
+    )
+    return False
+
+
+async def sweep_expired_direct_bookings(
+    request: Request | None,
+    *,
+    now_utc: datetime | None = None,
+    db_client: Any | None = None,
+) -> int:
+    """Auto-cancel private direct tutor registrations that received no tutor response within 7 days."""
+    if db_client is None and not has_privileged_access(request):
+        return 0
+
+    now = now_utc or datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expired_rows: list[dict[str, Any]] = []
+
+    try:
+        async def _run_with(client: Any) -> None:
+            nonlocal expired_rows
+            try:
+                rpc_resp = await client.post("/rest/v1/rpc/expire_direct_tuition_requests", json={})
+                if rpc_resp.is_success and isinstance(rpc_resp.json(), list) and rpc_resp.json():
+                    expired_rows = [r for r in rpc_resp.json() if isinstance(r, dict)]
+                    return
+            except Exception:  # noqa: BLE001 - fallback for unit mocks without RPC handler
+                pass
+
+            due_res = await client.get(
+                "/rest/v1/tuition_requests",
+                params={
+                    "is_direct_booking": "is.true",
+                    "status": "eq.available",
+                    "direct_booking_expires_at": f"lte.{now_iso}",
+                    "select": "id,user_id,title,direct_booking_expires_at",
+                },
+            )
+            candidates = due_res.json() if due_res.is_success and isinstance(due_res.json(), list) else []
+            for row in candidates:
+                rid = str(row.get("id") or "").strip()
+                if not rid:
+                    continue
+                exp_dt = _parse_iso_utc(row.get("direct_booking_expires_at"))
+                if exp_dt is not None and exp_dt > now:
+                    continue
+                app_res = await client.get(
+                    "/rest/v1/class_applications",
+                    params={
+                        "request_id": f"eq.{rid}",
+                        "status": "in.(selected,trial_scheduled,assigned)",
+                        "limit": "1",
+                    },
+                )
+                if app_res.is_success and isinstance(app_res.json(), list) and app_res.json():
+                    continue
+                patch_res = await client.patch(
+                    "/rest/v1/tuition_requests",
+                    params={"id": f"eq.{rid}", "status": "eq.available"},
+                    json={
+                        "status": "cancelled",
+                        "closure_reason": "Đã quá hạn 7 ngày đăng ký nhưng gia sư chưa phản hồi.",
+                        "closed_at": now_iso,
+                        "recruitment_paused_at": None,
+                        "recruitment_pause_reason": "",
+                        "updated_at": now_iso,
+                    },
+                )
+                if patch_res.is_success:
+                    expired_rows.append(
+                        {
+                            "request_id": rid,
+                            "learner_id": row.get("user_id"),
+                            "title": row.get("title") or "",
+                        }
+                    )
+
+        if db_client is not None:
+            await _run_with(db_client)
+        else:
+            async with privileged_client(request) as client:
+                await _run_with(client)
+
+        if expired_rows:
+            if db_client is not None:
+                for row in expired_rows:
+                    rid = str(row.get("request_id") or "").strip()
+                    lid = str(row.get("learner_id") or "").strip()
+                    if rid and lid:
+                        await enqueue_notification(
+                            request,
+                            source_event_type="direct_booking_expired",
+                            source_event_id=rid,
+                            recipient_id=lid,
+                            recipient_email="",
+                            template_key="direct_booking_expired",
+                            db_client=db_client,
+                        )
+            else:
+                async with privileged_client(request) as client:
+                    for row in expired_rows:
+                        rid = str(row.get("request_id") or "").strip()
+                        lid = str(row.get("learner_id") or "").strip()
+                        if rid and lid:
+                            await enqueue_notification(
+                                request,
+                                source_event_type="direct_booking_expired",
+                                source_event_id=rid,
+                                recipient_id=lid,
+                                recipient_email="",
+                                template_key="direct_booking_expired",
+                                db_client=client,
+                            )
+        return len(expired_rows)
+    except Exception as exc:  # noqa: BLE001 - non-blocking reactive sweep
+        logger.warning("Direct booking 7-day expiry sweep skipped: %s", exc)
+        return 0
+
+
 async def sweep_overdue_opening_windows(
     request: Request | None,
     *,
@@ -168,16 +348,15 @@ async def sweep_overdue_opening_windows(
                             params={"id": f"eq.{updated_ce['selected_application_id']}", "status": "eq.selected"},
                             json={"status": "closed_unselected", "updated_at": now_iso},
                         )
-                    await client.patch(
-                        "/rest/v1/tuition_requests",
-                        params={"id": f"eq.{updated_ce['tuition_request_id']}", "status": "eq.available"},
-                        json={
-                            "recruitment_paused_at": now_iso,
-                            "recruitment_pause_reason": "selection_expired",
-                            "updated_at": now_iso,
-                        },
+                    closed_direct = await _close_or_pause_request_after_cancellation(
+                        request,
+                        client,
+                        updated_ce,
+                        now_iso,
+                        default_pause_reason="selection_expired",
                     )
-                    await notify_parties_on_expiry(request, client, updated_ce)
+                    if not closed_direct:
+                        await notify_parties_on_expiry(request, client, updated_ce)
 
         return cancelled_count
     except Exception as exc:  # noqa: BLE001 - non-blocking reactive sweep on read paths
@@ -199,6 +378,7 @@ async def run_deadline_sweep(
         "reconciled_before_expire": 0,
         "cancelled_open_windows": 0,
         "paused_requests": 0,
+        "expired_direct_bookings": 0,
         "forfeited_continuations": 0,
         "overdue_schedule_notices": 0,
         "overdue_deposit_refunds": 0,
@@ -297,17 +477,16 @@ async def run_deadline_sweep(
                         params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
                         json={"status": "closed_unselected", "updated_at": now_iso},
                     )
-                await client.patch(
-                    "/rest/v1/tuition_requests",
-                    params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
-                    json={
-                        "recruitment_paused_at": now_iso,
-                        "recruitment_pause_reason": "selection_expired",
-                        "updated_at": now_iso,
-                    },
+                closed_direct = await _close_or_pause_request_after_cancellation(
+                    request,
+                    client,
+                    ce,
+                    now_iso,
+                    default_pause_reason="selection_expired",
                 )
-                stats["paused_requests"] += 1
-                await notify_parties_on_expiry(request, client, ce)
+                if not closed_direct:
+                    stats["paused_requests"] += 1
+                    await notify_parties_on_expiry(request, client, ce)
 
         # 3. Also catch `selected` engagements (Tutor never even committed a plan) past selected_at + 24h
         sel_cutoff = (now - timedelta(hours=24)).isoformat()
@@ -332,18 +511,17 @@ async def run_deadline_sweep(
                     params={"id": f"eq.{ce['selected_application_id']}", "status": "eq.selected"},
                     json={"status": "closed_unselected", "updated_at": now_iso},
                 )
-            await client.patch(
-                "/rest/v1/tuition_requests",
-                params={"id": f"eq.{ce['tuition_request_id']}", "status": "eq.available"},
-                json={
-                    "recruitment_paused_at": now_iso,
-                    "recruitment_pause_reason": "selection_expired",
-                    "updated_at": now_iso,
-                },
+            closed_direct = await _close_or_pause_request_after_cancellation(
+                request,
+                client,
+                ce,
+                now_iso,
+                default_pause_reason="selection_expired",
             )
             stats["cancelled_open_windows"] += 1
-            stats["paused_requests"] += 1
-            await notify_parties_on_expiry(request, client, ce)
+            if not closed_direct:
+                stats["paused_requests"] += 1
+                await notify_parties_on_expiry(request, client, ce)
 
         # 4. Postpaid continuation expiry (18-A4): only forfeit once first_trial_end_at + 24h has elapsed,
         # NO active 15m QR / pending ledger exists, AND NO active trial_dispute / deposit ticket is open!
@@ -431,17 +609,23 @@ async def run_deadline_sweep(
                 params={"engagement_id": f"eq.{ce['id']}", "status": "eq.pending_review"},
                 json={"status": "rejected", "updated_at": now_iso},
             )
-            await client.patch(
-                "/rest/v1/tuition_requests",
-                params={"id": f"eq.{ce['tuition_request_id']}", "status": "in.(available,in_trial)"},
-                json={
-                    "status": "available",
-                    "recruitment_paused_at": now_iso,
-                    "recruitment_pause_reason": "postpaid_continuation_expired",
-                    "updated_at": now_iso,
-                },
+            await _close_or_pause_request_after_cancellation(
+                request,
+                client,
+                ce,
+                now_iso,
+                default_pause_reason="postpaid_continuation_expired",
+                allowed_statuses="in.(available,in_trial)",
+                reset_to_available=True,
             )
             stats["forfeited_continuations"] += 1
+
+        # 4b. Auto-cancel private direct tutor registrations that passed 7-day tutor response deadline
+        stats["expired_direct_bookings"] = await sweep_expired_direct_bookings(
+            request,
+            now_utc=now,
+            db_client=client,
+        )
 
         # 5. Schedule report overdue notices (FR-007: NEVER cancel an already-paid engagement; exclude prepaid_fixed!)
         sr_due_cutoff = (now - timedelta(hours=24)).isoformat()

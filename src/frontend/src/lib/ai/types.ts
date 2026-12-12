@@ -188,6 +188,7 @@ const HIDDEN_ROUTE_PREFIXES = [
   "/verification-status",
   "/applications",
   "/transactions",
+  "/messages",
 ] as const;
 
 export function shouldHideAssistantWidget(params: {

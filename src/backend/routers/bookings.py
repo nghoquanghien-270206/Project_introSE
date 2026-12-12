@@ -14,6 +14,7 @@ from routers.payments import reconcile_transfer_event
 from schemas.insurance import ReopenRecruitmentRequest, ScheduleReportCreate
 from services.deadline_sweep import sweep_overdue_opening_windows
 from services.notifications import enqueue_notification
+from services.reviews import compute_review_lifecycle_state
 from services.supabase_client import user_rest_get, user_rest_insert, user_rpc
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings & Schedule Reports"])
@@ -128,6 +129,20 @@ async def get_bookings_overview(
         ]
 
     rep_by_eng = {r["engagement_id"]: r for r in reports}
+    rev_by_eng: dict[str, dict[str, Any]] = {}
+    if learner_eng_ids:
+        try:
+            revs = await user_rest_get(
+                request,
+                context.access_token,
+                "tutor_reviews",
+                {"engagement_id": f"in.({','.join(learner_eng_ids)})"},
+            )
+            for rv in revs:
+                if rv.get("engagement_id"):
+                    rev_by_eng[str(rv["engagement_id"])] = rv
+        except Exception:
+            rev_by_eng = {}
 
     items = []
     paused_reopen_items = []
@@ -135,6 +150,12 @@ async def get_bookings_overview(
     for ce in engagements:
         tr = req_map.get(ce["tuition_request_id"], {})
         sr = rep_by_eng.get(ce["id"])
+        rv = rev_by_eng.get(str(ce["id"]))
+        rev_state, _ = compute_review_lifecycle_state(
+            engagement_status=str(ce.get("status") or ""),
+            assigned_at=str(ce.get("assigned_at") or "") or None,
+            review=rv,
+        )
         items.append(
             {
                 "engagement_id": ce["id"],
@@ -145,6 +166,9 @@ async def get_bookings_overview(
                 "payment_plan": ce["payment_plan"],
                 "status": ce["status"],
                 "contact_released_at": ce.get("contact_released_at"),
+                "assigned_at": ce.get("assigned_at"),
+                "has_review": rv is not None,
+                "review_status": rev_state,
                 "schedule_report": sr,
             }
         )

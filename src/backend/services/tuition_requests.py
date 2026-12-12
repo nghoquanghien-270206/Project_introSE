@@ -14,6 +14,7 @@ from schemas.tuition_requests import (
 )
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_validation import (
+    compose_detailed_address,
     compute_four_week_estimate,
     format_hhmm,
     validate_and_normalize_create_payload,
@@ -24,7 +25,7 @@ REQUEST_SELECT = (
     "price_unit,learning_mode,status,recruitment_paused_at,recruitment_pause_reason,"
     "schedule_type,sessions_per_week,session_minutes,public_street,district,public_area,"
     "student_information,tutor_requirements,student_notes,closure_reason,closed_at,created_at,"
-    "preferred_tutor_profile_id"
+    "preferred_tutor_profile_id,is_direct_booking,direct_booking_expires_at"
 )
 
 
@@ -217,7 +218,13 @@ async def _hydrate_owned_requests(
                 public_street=row.get("public_street") or "",
                 district=row.get("district") or "",
                 public_area=row.get("public_area") or "",
-                full_address=private_by_req.get(req_id, ""),
+                full_address=compose_detailed_address(
+                    private_by_req.get(req_id, ""),
+                    public_street=row.get("public_street") or "",
+                    district=row.get("district") or "",
+                    public_area=row.get("public_area") or "",
+                    learning_mode=str(row.get("learning_mode") or "in_person"),
+                ),
                 schedule_type=row["schedule_type"],
                 sessions_per_week=int(row["sessions_per_week"]),
                 session_minutes=row.get("session_minutes"),
@@ -237,6 +244,8 @@ async def _hydrate_owned_requests(
                 application_count=app_counts.get(req_id, 0),
                 preferred_tutor_profile_id=row.get("preferred_tutor_profile_id"),
                 preferred_tutor=preferred_by_id.get(pref_pid) if pref_pid else None,
+                is_direct_booking=bool(row.get("is_direct_booking", False)),
+                direct_booking_expires_at=row.get("direct_booking_expires_at"),
             )
         )
     return hydrated

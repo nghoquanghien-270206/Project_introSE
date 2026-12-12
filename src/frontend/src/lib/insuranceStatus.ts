@@ -258,7 +258,12 @@ export function formatRecruitmentPauseReason(reason: string | null | undefined):
   if (!trimmed) {
     return "Yêu cầu học đang tạm dừng nhận và chọn ứng viên sau khi hủy lượt trước hoặc có tranh chấp trước buổi học đầu.";
   }
-  return RECRUITMENT_PAUSE_REASON_LABELS[trimmed.toLowerCase()] ?? trimmed;
+  const mapped = RECRUITMENT_PAUSE_REASON_LABELS[trimmed.toLowerCase()];
+  if (mapped) return mapped;
+  if (/^[a-z0-9_]+$/.test(trimmed)) {
+    return "Yêu cầu học đang tạm dừng tuyển sau khi hủy lượt trước hoặc chờ xử lý ngoại lệ.";
+  }
+  return trimmed;
 }
 
 export function getStatusUi(map: Record<string, StatusUiMeta>, status: string | null | undefined): StatusUiMeta {

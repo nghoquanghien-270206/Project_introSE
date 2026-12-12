@@ -522,6 +522,10 @@ class PublicTutorSummary(BaseModel):
     approved_experience_summary: str | None = None
     verified_at: datetime | None = None
     updated_at: datetime | None = None
+    rating_avg: float | None = None
+    rating_count: int = 0
+    is_featured_tutor: bool = False
+    reviews: list[dict[str, Any]] | None = None
 
 
 class PublicTutorListResponse(BaseModel):
