@@ -18,6 +18,7 @@ import {
   TuitionOutcomeUnknownError,
 } from "@/lib/tuition/api";
 import {
+  CITY_OPTIONS,
   DAY_LABEL_BY_VALUE,
   DAY_OPTIONS,
   DISTRICT_OPTIONS,
@@ -36,6 +37,7 @@ import {
   computeSlotDurationMinutes,
   createInitialWizardDraft,
   extractSelectedSlots,
+  formatDetailedAddress,
   formatDurationMinutes,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
@@ -527,6 +529,23 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
 
     setBusy(true);
     setSubmitError("");
+    const normalizedDistrict =
+      draft.learningMode === "in_person" ? normalizeAreaName(draft.district) : "";
+    const normalizedCity =
+      draft.learningMode === "in_person"
+        ? normalizeAreaName(draft.publicArea) || draft.publicArea.trim()
+        : "";
+    const composedAddress =
+      draft.learningMode === "in_person"
+        ? formatDetailedAddress({
+            learning_mode: "in_person",
+            full_address: draft.fullAddress,
+            public_street: draft.publicStreet,
+            district: normalizedDistrict,
+            public_area: normalizedCity,
+          })
+        : "";
+
     try {
       const created = await publishTuitionRequest({
         publication_key: publicationKeyRef.current,
@@ -536,9 +555,9 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
         grade: draft.grade as GradeLevel,
         learning_mode: draft.learningMode,
         public_street: draft.learningMode === "in_person" ? draft.publicStreet.trim() : "",
-        district: draft.learningMode === "in_person" ? normalizeAreaName(draft.district) : "",
-        public_area: "",
-        full_address: draft.learningMode === "in_person" ? draft.fullAddress.trim() : "",
+        district: normalizedDistrict,
+        public_area: normalizedCity,
+        full_address: composedAddress,
         schedule_type: draft.scheduleType,
         sessions_per_week: sessionsPerWeek,
         session_minutes: durationMinutes,
@@ -708,7 +727,12 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
           <strong className="block font-bold">Vui lòng kiểm tra thông tin</strong>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             {errorEntries.map(([fieldKey, message]) => {
-              const targetId = fieldKey === "schedule" ? "schedule-feedback" : `req-${fieldKey}`;
+              const targetId =
+                fieldKey === "schedule"
+                  ? "schedule-feedback"
+                  : fieldKey === "publicArea"
+                    ? "req-city"
+                    : `req-${fieldKey}`;
               return (
                 <li key={fieldKey}>
                   <a
@@ -956,7 +980,30 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                   {errors.district && <p className="text-sm text-[#8a242b]">{errors.district}</p>}
                 </div>
 
-                <div className="space-y-2 sm:col-span-2">
+                <div className="space-y-2">
+                  <label htmlFor="req-city" className="block text-sm font-bold text-ink">
+                    Thành phố <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="req-city"
+                    list="tuition-city-options"
+                    value={draft.publicArea}
+                    onChange={(e) => updateField("publicArea", e.target.value)}
+                    aria-invalid={Boolean(errors.publicArea)}
+                    placeholder="Chọn hoặc nhập Thành phố"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
+                  />
+                  <datalist id="tuition-city-options">
+                    {CITY_OPTIONS.map((city) => (
+                      <option key={city} value={city} />
+                    ))}
+                  </datalist>
+                  {errors.publicArea && (
+                    <p className="text-sm text-[#8a242b]">{errors.publicArea}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
                   <label htmlFor="req-fullAddress" className="block text-sm font-bold text-ink">
                     Địa chỉ học riêng tư <span className="text-[#8a242b]" aria-hidden="true">*</span>
                   </label>
@@ -966,11 +1013,11 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                     value={draft.fullAddress}
                     onChange={(e) => updateField("fullAddress", e.target.value)}
                     aria-invalid={Boolean(errors.fullAddress)}
-                    placeholder="Số nhà, hẻm, tên tòa nhà..."
+                    placeholder="Ví dụ: Số 9, hẻm 12..."
                     className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                   />
                   <p className="text-sm text-muted">
-                    Giữ riêng tư tuyệt đối; không hiển thị trên bảng tin công khai hay đơn chưa duyệt mở liên hệ.
+                    Giữ riêng tư tuyệt đối; tự động ghép kèm đường, quận/huyện và thành phố để bạn và gia sư đã mở khóa liên hệ xem đầy đủ.
                   </p>
                   {errors.fullAddress && (
                     <p className="text-sm text-[#8a242b]">{errors.fullAddress}</p>
@@ -1317,7 +1364,11 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                 <dd className="font-bold text-ink mt-0.5">
                   {draft.learningMode === "online"
                     ? "Online"
-                    : [draft.publicStreet, normalizeAreaName(draft.district)]
+                    : [
+                        draft.publicStreet,
+                        normalizeAreaName(draft.district),
+                        normalizeAreaName(draft.publicArea) || draft.publicArea.trim(),
+                      ]
                         .filter(Boolean)
                         .join(", ")}
                 </dd>
@@ -1325,7 +1376,15 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
               {draft.learningMode === "in_person" && (
                 <div>
                   <dt className="text-muted">Địa chỉ học riêng tư (ẩn khỏi bảng tin)</dt>
-                  <dd className="font-bold text-ink mt-0.5">{draft.fullAddress}</dd>
+                  <dd className="font-bold text-ink mt-0.5">
+                    {formatDetailedAddress({
+                      learning_mode: "in_person",
+                      full_address: draft.fullAddress,
+                      public_street: draft.publicStreet,
+                      district: normalizeAreaName(draft.district),
+                      public_area: normalizeAreaName(draft.publicArea) || draft.publicArea.trim(),
+                    })}
+                  </dd>
                 </div>
               )}
               <div>

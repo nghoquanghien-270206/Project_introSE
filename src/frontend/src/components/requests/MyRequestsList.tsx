@@ -21,7 +21,9 @@ import {
   type TuitionStatus,
 } from "@/lib/tuition/constants";
 import {
+  formatDetailedAddress,
   formatDurationMinutes,
+  formatPublicClassLocation,
   formatTuitionRate,
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
@@ -38,7 +40,7 @@ const FILTER_TABS: ReadonlyArray<{ value: RequestFilterTab; label: string }> = [
 
 function getRequestStatusDisplay(status: TuitionStatus): {
   label: string;
-  tone: "success" | "warning" | "neutral";
+  tone: "info" | "success" | "warning" | "neutral";
 } {
   if (status === "in_trial") {
     return { label: "Chờ cập nhật trạng thái", tone: "warning" };
@@ -46,7 +48,8 @@ function getRequestStatusDisplay(status: TuitionStatus): {
   return TUITION_STATUS_META[status];
 }
 
-const BADGE_CLASSES: Record<"success" | "warning" | "neutral", string> = {
+const BADGE_CLASSES: Record<"info" | "success" | "warning" | "neutral", string> = {
+  info: "bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]",
   success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
   warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
   neutral: "bg-soft text-muted border-line",
@@ -247,7 +250,7 @@ function RequestsListBody() {
                       {GRADE_LABEL_BY_VALUE[item.grade] || item.grade} ·{" "}
                       {item.learning_mode === "online"
                         ? "Online"
-                        : [item.public_street, item.district, item.public_area].filter(Boolean).join(", ")}
+                        : formatPublicClassLocation(item)}
                     </p>
                     {item.preferred_tutor && (
                       <div className="pt-1 space-y-1">
@@ -320,7 +323,8 @@ function RequestsListBody() {
                   </p>
                   {item.learning_mode === "in_person" && item.full_address && (
                     <p className="text-muted">
-                      <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong> {item.full_address}
+                      <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong>{" "}
+                      {formatDetailedAddress(item)}
                     </p>
                   )}
                   {item.recruitment_paused_at && (

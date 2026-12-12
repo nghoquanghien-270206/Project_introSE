@@ -36,7 +36,8 @@ import {
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
 } from "@/lib/tuition/formatters";
 
-const BADGE_CLASSES: Record<"success" | "warning" | "neutral" | "danger", string> = {
+const BADGE_CLASSES: Record<"info" | "success" | "warning" | "neutral" | "danger", string> = {
+  info: "bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]",
   success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
   warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
   neutral: "bg-soft text-muted border-line",

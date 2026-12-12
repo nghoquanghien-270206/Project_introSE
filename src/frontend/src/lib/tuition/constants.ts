@@ -152,6 +152,16 @@ export const SUBJECT_OPTIONS: readonly string[] = [
   "Địa lý",
 ];
 
+export const CITY_OPTIONS: readonly string[] = [
+  "TP. Hồ Chí Minh",
+  "Hà Nội",
+  "Đà Nẵng",
+  "Cần Thơ",
+  "Hải Phòng",
+  "Bình Dương",
+  "Đồng Nai",
+];
+
 export const DISTRICT_OPTIONS: readonly string[] = [
   "Quận 1",
   "Quận 3",
@@ -209,11 +219,13 @@ export function normalizeSubjectName(raw: string): string {
   return SUBJECT_ALIASES[cleaned.toLowerCase()] || cleaned;
 }
 
+export type TuitionStatusTone = "info" | "success" | "warning" | "neutral";
+
 export const TUITION_STATUS_META: Record<
   TuitionStatus,
-  { label: string; tone: "success" | "warning" | "neutral" }
+  { label: string; tone: TuitionStatusTone }
 > = {
-  available: { label: "Đang tuyển", tone: "success" },
+  available: { label: "Đang tuyển", tone: "info" },
   in_trial: { label: "Đang học thử", tone: "warning" },
   assigned: { label: "Đã giao lớp", tone: "success" },
   cancelled: { label: "Đã đóng", tone: "neutral" },

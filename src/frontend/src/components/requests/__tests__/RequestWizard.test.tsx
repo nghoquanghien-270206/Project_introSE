@@ -250,12 +250,14 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     // Single-<main> parity: RootLayout owns <main>, inner component must not render nested <main>
     expect(container.querySelectorAll("main").length).toBe(0);
 
-    // 1A + 2A: No intro subtitle, no Khu vực field, no meaningless '(công khai)' suffix, budget min=0 step=10000
+    // 1A + 2A + FR-040: No intro subtitle, no Khu vực field, Thành phố * present defaulting to TP. Hồ Chí Minh, no '(công khai)' suffix, budget min=0 step=10000
     expect(
       screen.queryByText(/Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu học phí theo buổi/i),
     ).toBeNull();
     expect(screen.queryByLabelText(/Khu vực/i)).toBeNull();
     expect(screen.queryByText(/\(công khai/i)).toBeNull();
+    const cityInput = screen.getByLabelText(/Thành phố/i) as HTMLInputElement;
+    expect(cityInput).toHaveValue("TP. Hồ Chí Minh");
     const budgetInput = screen.getByLabelText(/Học phí\/buổi/i) as HTMLInputElement;
     expect(budgetInput.getAttribute("min")).toBe("0");
     expect(budgetInput.getAttribute("step")).toBe("10000");
@@ -272,12 +274,15 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     await user.type(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i), "90");
     await user.type(screen.getByLabelText(/Tên đường/i), "Nguyễn Văn Cừ");
     await user.type(screen.getByLabelText(/Quận \/ Huyện/i), "Quận 5");
-    await user.type(screen.getByLabelText(/Địa chỉ học riêng tư/i), "123/4 Nguyễn Văn Cừ bí mật");
+    await user.type(screen.getByLabelText(/Địa chỉ học riêng tư/i), "số 9");
+    await user.clear(cityInput);
 
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    expect(screen.getAllByText("Chọn hoặc nhập Thành phố cho lớp học tại nhà.").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Vui lòng nhập thông tin người học.").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Vui lòng nhập yêu cầu gia sư.").length).toBeGreaterThanOrEqual(1);
 
+    await user.type(cityInput, "TP. Hồ Chí Minh");
     await user.type(screen.getByLabelText(/Thông tin người học/i), "Học sinh lớp 12 chăm học");
     await user.type(screen.getByLabelText(/Yêu cầu gia sư/i), "Kinh nghiệm luyện thi THPT");
 
@@ -352,6 +357,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(startThu).toHaveTextContent("18:45");
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(screen.getByRole("heading", { name: "Kiểm tra yêu cầu trước khi đăng" })).toBeInTheDocument();
+    expect(screen.getByText("số 9, Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh")).toBeInTheDocument();
 
     // Trigger discard confirmation Dialog and discard cleanly
     await user.click(screen.getByRole("button", { name: "Hủy" }));
@@ -491,6 +497,35 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
         schedule_slots: [{ day_of_week: "saturday", start_time: "09:00", end_time: "10:30" }],
         application_count: 0,
       },
+      {
+        id: "req-open-blue",
+        user_id: "11111111-1234-4123-8123-111111111111",
+        publication_key: "pub-open",
+        title: "Hóa 10 mở tuyển",
+        subject: "Hóa học",
+        additional_subjects: [],
+        grade: "grade_10",
+        learning_mode: "in_person",
+        public_street: "đường bình hưng hòa",
+        district: "Quận 10",
+        public_area: "",
+        full_address: "số 9",
+        schedule_type: "fixed",
+        sessions_per_week: 2,
+        session_minutes: 90,
+        budget: 220000,
+        price_unit: "session",
+        four_week_estimate_vnd: 1760000,
+        status: "available",
+        closure_reason: "",
+        closed_at: null,
+        created_at: "2026-12-12T08:00:00Z",
+        student_information: "Học sinh lớp 10",
+        tutor_requirements: "Tận tâm",
+        student_notes: "",
+        schedule_slots: [{ day_of_week: "monday", start_time: "18:30", end_time: "20:00" }],
+        application_count: 0,
+      },
     ];
     fetchMyTuitionRequestsMock.mockResolvedValueOnce(sampleItems);
     mockSearch = "published=99999999-aaaa-4bbb-8ccc-111111111111";
@@ -511,9 +546,20 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(
       screen.getByText(/Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Số 10 riêng tư, Nguyễn Văn Cừ, Quận 5, TP\.HCM/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/số 9, đường bình hưng hòa, Quận 10, TP\. Hồ Chí Minh/),
+    ).toBeInTheDocument();
     const lylCard = screen.getByText("Lý 11 (assigned)").closest("article")!;
+    expect(within(lylCard).getByText("Đã giao lớp").className).toContain("bg-[#e9f5ed]");
     expect(within(lylCard).getByText("Đã giao lớp").className).toContain("shrink-0");
     expect(within(lylCard).getByText("Đã giao lớp").className).toContain("whitespace-nowrap");
+
+    // Verify unpaused 'Đang tuyển' request uses blue info badge distinct from green 'Đã giao lớp'
+    const openReqCard = screen.getByText("Hóa 10 mở tuyển").closest("article")!;
+    const openBadge = within(openReqCard).getByText("Đang tuyển");
+    expect(openBadge.className).toContain("bg-[#ebf3ff]");
+    expect(openBadge.className).toContain("text-[#1d4ed8]");
 
     // B6: Exactly 4 filter tabs (no 'Đang học thử'), legacy 'in_trial' shown under 'Tất cả' with neutral/warning label
     const filterGroup = screen.getByRole("group", { name: "Lọc theo trạng thái" });
@@ -536,7 +582,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     );
 
     // Open close modal -> mandatory closure reason check
-    await user.click(screen.getByRole("button", { name: "Đóng yêu cầu" }));
+    await user.click(within(openReqCard).getByRole("button", { name: "Đóng yêu cầu" }));
     await user.click(screen.getByRole("button", { name: "Xác nhận đóng" }));
     expect(screen.getByText("Vui lòng nhập lý do đóng yêu cầu học.")).toBeInTheDocument();
     expect(closeTuitionRequestMock).not.toHaveBeenCalled();
