@@ -92,6 +92,7 @@ class ClassApplicationSummary(BaseModel):
 
 ViewerEligibilityReason = Literal[
     "ok",
+    "can_reapply",
     "not_tutor_role",
     "not_verified_tutor",
     "self_owned",
@@ -105,6 +106,7 @@ class ClassViewerState(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     can_apply: bool
+    can_reapply: bool = False
     reason: ViewerEligibilityReason
     message: str
     existing_application: ClassApplicationSummary | None = None

@@ -43,6 +43,10 @@ SUPABASE_ERROR_MAP: tuple[tuple[str, int, str], ...] = (
     ("direct booking request can no longer be declined", 409, "Yêu cầu đăng ký học trực tiếp không còn ở trạng thái cho phép từ chối."),
     ("direct booking request not found", 404, "Không tìm thấy yêu cầu đăng ký học trực tiếp."),
     ("direct booking requests do not use admin selection", 409, "Lớp đăng ký học trực tiếp không đi qua hàng đợi chọn gia sư của quản trị viên."),
+    ("verified tutor in tutor mode required", 403, "Chỉ tài khoản ở chế độ Gia sư đã xác minh và đang hoạt động mới có thể ứng tuyển lại."),
+    ("no prior application found", 404, "Không tìm thấy đơn ứng tuyển trước đó để ứng tuyển lại."),
+    ("only withdrawn applications can be reapplied", 409, "Chỉ có thể ứng tuyển lại đối với đơn đã rút trước đó."),
+    ("request already has an active candidate", 409, "Lớp học đã có ứng viên được chọn hoặc đang xử lý nhận lớp."),
 )
 
 

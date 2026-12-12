@@ -498,3 +498,29 @@ class TuitionRequestsApiTest(unittest.IsolatedAsyncioTestCase):
                 raise_for_supabase_error(resp, fallback_detail="Fallback")
             self.assertEqual(ctx.exception.status_code, expected_code)
             self.assertNotIn("preferred_tutor", ctx.exception.detail.lower())
+
+    async def test_reject_blank_student_information_and_tutor_requirements_422(self):
+        resp_missing_student = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(student_information="   "),
+        )
+        self.assertEqual(resp_missing_student.status_code, 422)
+        self.assertIn("thông tin người học", resp_missing_student.json()["detail"].lower())
+
+        resp_missing_tutor = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(tutor_requirements="   "),
+        )
+        self.assertEqual(resp_missing_tutor.status_code, 422)
+        self.assertIn("yêu cầu gia sư", resp_missing_tutor.json()["detail"].lower())
+
+        # public_area stays optional (empty allowed)
+        resp_no_area = await self.local.post(
+            "/api/requests",
+            headers={"Authorization": "Bearer verified"},
+            json=self._valid_payload(public_area=""),
+        )
+        self.assertEqual(resp_no_area.status_code, 201, resp_no_area.text)
+        self.assertEqual(resp_no_area.json()["public_area"], "")

@@ -236,10 +236,15 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/class_applications":
             params = request.url.params
             if request.method == "GET":
+                app_id = params.get("id", "").removeprefix("eq.")
                 rid = params.get("request_id", "").removeprefix("eq.")
                 tid = params.get("tutor_id", "").removeprefix("eq.")
                 matches = [
-                    a for a in self.applications if a["request_id"] == rid and a["tutor_id"] == tid
+                    a
+                    for a in self.applications
+                    if (not app_id or a["id"] == app_id)
+                    and (not rid or a["request_id"] == rid)
+                    and (not tid or a["tutor_id"] == tid)
                 ]
                 return httpx.Response(200, json=matches)
             if request.method == "POST":
@@ -277,6 +282,23 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
                 }
                 self.applications.append(row)
                 return httpx.Response(201, json=[row])
+
+        if path == "/rest/v1/rpc/reapply_tuition_application":
+            body = json.loads(request.content.decode())
+            req_id = body["p_request"]
+            target = next(
+                (a for a in self.applications if a["request_id"] == req_id and a["tutor_id"] == str(self.user_id)),
+                None,
+            )
+            if not target or target["status"] != "withdrawn":
+                return httpx.Response(400, json={"message": "Only withdrawn applications can be reapplied"})
+            target["status"] = "pending"
+            target["note"] = body.get("p_note", "")
+            target["proposed_rate"] = body.get("p_proposed_rate")
+            target["proposed_rate_unit"] = body.get("p_proposed_rate_unit") or "session"
+            target["updated_at"] = "2026-12-12T10:00:00Z"
+            self.insert_payloads.append({"_rpc": "reapply_tuition_application", **body})
+            return httpx.Response(200, json=target["id"])
 
         return httpx.Response(404, json={"message": f"Unhandled path {path}"})
 
@@ -500,3 +522,57 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(vs_owner.status_code, 200)
         self.assertFalse(vs_owner.json()["is_preferred_tutor"])
+
+    async def test_withdrawn_application_can_reapply_via_rpc_when_open_and_blocked_when_paused(self):
+        self.applications.append(
+            {
+                "id": "77777777-1234-4123-8123-777777777777",
+                "request_id": str(SESSION_CLASS_ID),
+                "tutor_id": str(TUTOR_ID),
+                "note": "Ghi chú ban đầu",
+                "proposed_rate": 250000,
+                "proposed_rate_unit": "session",
+                "status": "withdrawn",
+                "applied_at": "2026-11-30T09:00:00Z",
+                "updated_at": "2026-12-01T09:00:00Z",
+                "selected_at": None,
+            }
+        )
+
+        # Open class with withdrawn app -> viewer-state offers can_reapply
+        vs_reapply = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_reapply.status_code, 200, vs_reapply.text)
+        body_vs = vs_reapply.json()
+        self.assertTrue(body_vs["can_apply"])
+        self.assertTrue(body_vs["can_reapply"])
+        self.assertEqual(body_vs["reason"], "can_reapply")
+        self.assertEqual(body_vs["existing_application"]["status"], "withdrawn")
+
+        # Paused class with withdrawn app -> blocked
+        self.requests[0]["recruitment_paused_at"] = "2026-12-10T00:00:00Z"
+        vs_paused = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}/viewer-state",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(vs_paused.status_code, 200)
+        self.assertFalse(vs_paused.json()["can_apply"])
+        self.assertFalse(vs_paused.json()["can_reapply"])
+        self.assertEqual(vs_paused.json()["reason"], "recruitment_paused")
+
+        # Unpause -> apply invokes reapply RPC and keeps single application row with original ID
+        self.requests[0]["recruitment_paused_at"] = None
+        reapply_resp = await self.local.post(
+            f"/api/classes/{SESSION_CLASS_ID}/apply",
+            headers={"Authorization": "Bearer verified"},
+            json={"note": "Sắp xếp lại được lịch dạy", "proposed_rate": 240000, "proposed_rate_unit": "session"},
+        )
+        self.assertEqual(reapply_resp.status_code, 201, reapply_resp.text)
+        reapplied = reapply_resp.json()
+        self.assertEqual(reapplied["id"], "77777777-1234-4123-8123-777777777777")
+        self.assertEqual(reapplied["status"], "pending")
+        self.assertEqual(reapplied["note"], "Sắp xếp lại được lịch dạy")
+        self.assertEqual(len(self.applications), 1)
+        self.assertEqual(self.insert_payloads[-1]["_rpc"], "reapply_tuition_application")

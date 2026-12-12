@@ -665,9 +665,50 @@ async def _evaluate_tutor_eligibility(
         )
 
     if existing_app is not None:
+        if existing_app.status == "withdrawn":
+            if req.get("needs_spec_review") or req.get("status") != "available":
+                return _EligibilityContext(
+                    state=ClassViewerState(
+                        can_apply=False,
+                        can_reapply=False,
+                        reason="class_not_available",
+                        message="Lớp học hiện không còn mở nhận đơn ứng tuyển lại.",
+                        existing_application=existing_app,
+                        is_preferred_tutor=is_preferred_viewer,
+                    ),
+                    target_price_unit=target_unit,
+                    tutor_profile_id=tutor_profile_id,
+                )
+            if req.get("recruitment_paused_at") is not None:
+                return _EligibilityContext(
+                    state=ClassViewerState(
+                        can_apply=False,
+                        can_reapply=False,
+                        reason="recruitment_paused",
+                        message="Lớp học hiện đang tạm dừng nhận đơn ứng tuyển.",
+                        existing_application=existing_app,
+                        is_preferred_tutor=is_preferred_viewer,
+                    ),
+                    target_price_unit=target_unit,
+                    tutor_profile_id=tutor_profile_id,
+                )
+            return _EligibilityContext(
+                state=ClassViewerState(
+                    can_apply=True,
+                    can_reapply=True,
+                    reason="can_reapply",
+                    message="Bạn đã rút đơn trước đó và lớp vẫn đang mở. Bạn có thể ứng tuyển lại ngay.",
+                    existing_application=existing_app,
+                    is_preferred_tutor=is_preferred_viewer,
+                ),
+                target_price_unit=target_unit,
+                tutor_profile_id=tutor_profile_id,
+            )
+
         return _EligibilityContext(
             state=ClassViewerState(
                 can_apply=False,
+                can_reapply=False,
                 reason="already_applied",
                 message="Bạn đã gửi đơn ứng tuyển cho lớp học này rồi.",
                 existing_application=existing_app,
@@ -753,6 +794,54 @@ async def apply_to_class(
         raise HTTPException(
             422,
             f"Đơn vị học phí đề xuất phải khớp đơn vị của lớp ('{target_unit}' — theo {expected_label}).",
+        )
+
+    if reason == "can_reapply":
+        try:
+            rpc_resp = await client.post(
+                "/rest/v1/rpc/reapply_tuition_application",
+                headers=auth_headers(auth.access_token, extra={"Content-Type": "application/json"}),
+                json={
+                    "p_request": str(request_id),
+                    "p_note": payload.note.strip(),
+                    "p_proposed_rate": payload.proposed_rate,
+                    "p_proposed_rate_unit": target_unit if payload.proposed_rate is not None else None,
+                },
+            )
+        except httpx.RequestError as error:
+            raise HTTPException(503, "Không gửi được đơn ứng tuyển lại tới máy chủ.") from error
+
+        if not rpc_resp.is_success:
+            raise_for_supabase_error(rpc_resp, fallback_detail="Không thể ứng tuyển lại vào lớp học này.")
+
+        app_id_raw = rpc_resp.json()
+        try:
+            refreshed_resp = await client.get(
+                "/rest/v1/class_applications",
+                headers=auth_headers(auth.access_token),
+                params={
+                    "id": f"eq.{app_id_raw}",
+                    "select": CLASS_APPLICATION_SELECT,
+                    "limit": "1",
+                },
+            )
+        except httpx.RequestError as error:
+            raise HTTPException(503, "Đã khôi phục đơn nhưng không đọc lại được thông tin đơn ứng tuyển.") from error
+
+        if not refreshed_resp.is_success:
+            raise_for_supabase_error(
+                refreshed_resp,
+                fallback_detail="Không đọc được thông tin đơn ứng tuyển sau khi ứng tuyển lại.",
+            )
+
+        refreshed_rows = refreshed_resp.json()
+        if not isinstance(refreshed_rows, list) or not refreshed_rows:
+            raise HTTPException(503, "Không tìm thấy đơn ứng tuyển sau khi ứng tuyển lại.")
+
+        return _format_application(
+            refreshed_rows[0],
+            tutor_profile_id=ctx.tutor_profile_id,
+            tutor_display_name=auth.user.display_name,
         )
 
     headers = auth_headers(auth.access_token, extra={"Prefer": "return=representation"})

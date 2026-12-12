@@ -76,10 +76,16 @@ def validate_and_normalize_create_payload(payload: CreateTuitionRequestPayload) 
 
     title = " ".join(payload.title.strip().split())
     subject = normalize_subject_name(payload.subject)
+    student_information = payload.student_information.strip()
+    tutor_requirements = payload.tutor_requirements.strip()
     if len(title) < 5:
         raise TuitionValidationError("Tiêu đề yêu cầu học cần tối thiểu 5 ký tự.")
     if len(subject) < 2:
         raise TuitionValidationError("Vui lòng chọn môn học chính hợp lệ.")
+    if not student_information:
+        raise TuitionValidationError("Vui lòng nhập thông tin người học.")
+    if not tutor_requirements:
+        raise TuitionValidationError("Vui lòng nhập yêu cầu gia sư.")
 
     additional_subjects: list[str] = []
     seen_subjects = {subject.lower()}
@@ -142,8 +148,8 @@ def validate_and_normalize_create_payload(payload: CreateTuitionRequestPayload) 
         district=district,
         public_area=public_area,
         full_address=full_address,
-        student_information=payload.student_information.strip(),
-        tutor_requirements=payload.tutor_requirements.strip(),
+        student_information=student_information,
+        tutor_requirements=tutor_requirements,
         student_notes=payload.student_notes.strip(),
         slots=payload.schedule_slots,
     )
