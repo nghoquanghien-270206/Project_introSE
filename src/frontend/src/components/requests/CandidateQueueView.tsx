@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, RotateCcw, ShieldAlert, Sparkles, UserCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, RefreshCw, RotateCcw, ShieldAlert, Sparkles, UserCheck } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -55,6 +55,22 @@ function getApplicantBadge(
   return APPLICATION_STATUS_META[applicant.status];
 }
 
+const POLL_INTERVAL_MS = 10_000;
+
+function buildQueueFingerprint(data: CandidateQueueResponse): string {
+  const itemsKey = data.items
+    .map((a) => `${a.id}:${a.status}:${a.updated_at}:${a.applied_at}:${a.note}`)
+    .join("|");
+  return [
+    data.request_status,
+    data.request_recruitment_paused_at ?? "",
+    data.has_active_selection ? "1" : "0",
+    data.selected_application_id ?? "",
+    String(data.items.length),
+    itemsKey,
+  ].join("::");
+}
+
 function CandidateQueueBody({
   requestId,
   isAdminMode = false,
@@ -85,12 +101,20 @@ function CandidateQueueBody({
   const [reopenBusy, setReopenBusy] = useState(false);
   const [reopenError, setReopenError] = useState("");
   const [reopenOpId, setReopenOpId] = useState(() => createOperationId());
+  const [pendingQueueUpdate, setPendingQueueUpdate] = useState<CandidateQueueResponse | null>(null);
+  const queueRef = useRef<CandidateQueueResponse | null>(null);
+  queueRef.current = queue;
+  const pollInFlightRef = useRef(false);
+  const modalOpenRef = useRef(false);
+  modalOpenRef.current = Boolean(selectingCandidate || profileModalApplicant || reopenOpen);
+  const hasQueue = Boolean(queue);
 
   const loadQueue = useCallback(async () => {
     if (!isAdminMode && mode !== "learner") return;
     if (isAdminMode && !profile?.is_admin) return;
     setLoading(true);
     setError("");
+    setPendingQueueUpdate(null);
     try {
       const data = await fetchCandidateQueue(requestId);
       setQueue(data);
@@ -109,6 +133,29 @@ function CandidateQueueBody({
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
+
+  useEffect(() => {
+    if (!isAuthorizedAdmin || !hasQueue) return;
+    const timer = window.setInterval(async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (modalOpenRef.current || pollInFlightRef.current) return;
+      const current = queueRef.current;
+      if (!current) return;
+      pollInFlightRef.current = true;
+      try {
+        const latest = await fetchCandidateQueue(requestId);
+        if (modalOpenRef.current) return;
+        if (buildQueueFingerprint(latest) !== buildQueueFingerprint(current)) {
+          setPendingQueueUpdate(latest);
+        }
+      } catch {
+        // Silent background polling never disrupts active Admin review
+      } finally {
+        pollInFlightRef.current = false;
+      }
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [hasQueue, isAuthorizedAdmin, requestId]);
 
   if (!isAdminMode && mode !== "learner") {
     return (
@@ -328,6 +375,37 @@ function CandidateQueueBody({
         >
           <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{staleBanner}</span>
+        </div>
+      )}
+
+      {isAuthorizedAdmin && pendingQueueUpdate && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="admin-queue-update-banner"
+          className="tb-alert-reveal rounded-xl border border-[#e8c76e] bg-[#fff7dc] p-4 text-sm text-[#805400] flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              Có ứng viên mới hoặc thay đổi trong danh sách.
+              {pendingQueueUpdate.items.length > queue.items.length
+                ? ` (+${pendingQueueUpdate.items.length - queue.items.length} ứng viên)`
+                : ""}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setQueue(pendingQueueUpdate);
+              setPendingQueueUpdate(null);
+              setStaleBanner("");
+            }}
+            className="shared-button whitespace-nowrap"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            Cập nhật danh sách
+          </button>
         </div>
       )}
 

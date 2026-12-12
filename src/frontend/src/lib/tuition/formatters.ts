@@ -196,13 +196,23 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
   if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
     errors.sessionMinutes = "Thời lượng/buổi phải là số nguyên dương (1–1440 phút).";
   }
+  if (!draft.studentInformation.trim()) {
+    errors.studentInformation = "Vui lòng nhập thông tin người học.";
+  } else if (draft.studentInformation.trim().length > 1000) {
+    errors.studentInformation = "Thông tin người học tối đa 1.000 ký tự.";
+  }
+  if (!draft.tutorRequirements.trim()) {
+    errors.tutorRequirements = "Vui lòng nhập yêu cầu gia sư.";
+  } else if (draft.tutorRequirements.trim().length > 1000) {
+    errors.tutorRequirements = "Yêu cầu gia sư tối đa 1.000 ký tự.";
+  }
 
   if (draft.learningMode === "in_person") {
     if (!draft.publicStreet.trim()) {
-      errors.publicStreet = "Nhập tên đường công khai cho lớp học tại nhà.";
+      errors.publicStreet = "Nhập tên đường cho lớp học tại nhà.";
     }
     if (!draft.district.trim()) {
-      errors.district = "Chọn hoặc nhập Quận / Huyện công khai.";
+      errors.district = "Chọn hoặc nhập Quận / Huyện cho lớp học tại nhà.";
     }
     if (!draft.fullAddress.trim()) {
       errors.fullAddress = "Nhập địa chỉ học riêng tư (chỉ chủ lớp và gia sư được mở khóa liên hệ mới thấy).";

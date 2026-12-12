@@ -7,6 +7,7 @@ import { CheckCircle2, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { formatRecruitmentPauseReason } from "@/lib/insuranceStatus";
 import {
   closeTuitionRequest,
   fetchMyTuitionRequests,
@@ -165,15 +166,10 @@ function RequestsListBody() {
       {publishedId && (
         <div
           role="status"
-          className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-start gap-2.5"
+          className="tb-alert-reveal rounded-xl border border-[#bbdecb] bg-[#e9f5ed] p-4 text-sm text-[#21573f] flex items-center gap-2.5"
         >
-          <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <strong>Đã đăng yêu cầu học thành công</strong>
-            <p className="mt-0.5">
-              Mã yêu cầu <code>{publishedId}</code> đã được ghi nhận ở trạng thái Đang tuyển.
-            </p>
-          </div>
+          <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <strong>Yêu cầu học của bạn đã được ghi nhận.</strong>
         </div>
       )}
 
@@ -243,9 +239,9 @@ function RequestsListBody() {
                 key={item.id}
                 className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h2 className="text-lg sm:text-xl font-bold text-ink">{item.title}</h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h2 className="text-lg sm:text-xl font-bold text-ink break-words">{item.title}</h2>
                     <p className="text-sm text-muted">
                       {[item.subject, ...item.additional_subjects].join(", ")} ·{" "}
                       {GRADE_LABEL_BY_VALUE[item.grade] || item.grade} ·{" "}
@@ -277,10 +273,10 @@ function RequestsListBody() {
                     )}
                   </div>
                   <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold border w-fit max-w-full ${
+                    className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full text-sm font-bold border ${
                       item.recruitment_paused_at
-                        ? BADGE_CLASSES.warning
-                        : BADGE_CLASSES[statusMeta.tone]
+                        ? `${BADGE_CLASSES.warning} max-w-[175px] sm:max-w-none text-center leading-snug sm:whitespace-nowrap`
+                        : `${BADGE_CLASSES[statusMeta.tone]} whitespace-nowrap`
                     }`}
                   >
                     {item.recruitment_paused_at ? "Đang tạm dừng tuyển" : statusMeta.label}
@@ -330,7 +326,7 @@ function RequestsListBody() {
                   {item.recruitment_paused_at && (
                     <p className="text-[#805400]">
                       <strong>Tạm dừng tuyển:</strong>{" "}
-                      {item.recruitment_pause_reason || "Lượt chọn trước đã hủy hoặc có tranh chấp."}{" "}
+                      {formatRecruitmentPauseReason(item.recruitment_pause_reason)}{" "}
                       <Link href="/bookings" className="underline font-bold">
                         Mở lại tuyển ở Lịch học
                       </Link>
@@ -345,7 +341,7 @@ function RequestsListBody() {
 
                 <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
                   <span className="text-muted">
-                    Mã yêu cầu: <code>{item.id.slice(0, 8)}</code> · <strong>{item.application_count}</strong> ứng viên
+                    <strong>{item.application_count}</strong> ứng viên
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <Link

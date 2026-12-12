@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Banknote,
@@ -75,6 +75,64 @@ const INITIAL_FILTERS: FilterState = {
   salaryRange: "",
 };
 
+const VALID_SALARY_KEYS = new Set<SalaryRangeKey>([
+  "",
+  "under_200",
+  "200_300",
+  "300_400",
+  "over_400",
+]);
+
+function getBoardParamKeys(embedded: boolean) {
+  return embedded
+    ? {
+        subject: "c_subject",
+        grade: "c_grade",
+        area: "c_area",
+        scheduleType: "c_schedule_type",
+        salaryRange: "c_salary_range",
+        page: "c_page",
+      }
+    : {
+        subject: "subject",
+        grade: "grade",
+        area: "area",
+        scheduleType: "schedule_type",
+        salaryRange: "salary_range",
+        page: "page",
+      };
+}
+
+function readFiltersFromSearchParams(
+  params: { get: (key: string) => string | null },
+  embedded: boolean,
+): FilterState {
+  const keys = getBoardParamKeys(embedded);
+  const rawGrade = (params.get(keys.grade) || "") as GradeLevel | "";
+  const validGrade = GRADE_OPTIONS.some((g) => g.value === rawGrade) ? rawGrade : "";
+  const rawSchedule = params.get(keys.scheduleType) || "";
+  const validSchedule: ScheduleType | "" =
+    rawSchedule === "fixed" || rawSchedule === "flexible" ? rawSchedule : "";
+  const rawSalary = (params.get(keys.salaryRange) || "") as SalaryRangeKey;
+  const validSalary = VALID_SALARY_KEYS.has(rawSalary) ? rawSalary : "";
+  return {
+    subject: params.get(keys.subject) || "",
+    grade: validGrade,
+    area: params.get(keys.area) || "",
+    scheduleType: validSchedule,
+    salaryRange: validSalary,
+  };
+}
+
+function readPageFromSearchParams(
+  params: { get: (key: string) => string | null },
+  embedded: boolean,
+): number {
+  const keys = getBoardParamKeys(embedded);
+  const raw = Number(params.get(keys.page) || "1");
+  return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+}
+
 function formatDirectDeadlineLabel(iso: string | null | undefined): string {
   if (!iso) return "Còn 7 ngày phản hồi";
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -89,6 +147,8 @@ function ClassBoardContent({
 }: PublicClassBoardProps) {
   const { user, profile, mode, isLoading: authLoading } = useAuth();
   const authViewerKey = `${user?.id || profile?.id || "guest"}:${mode}`;
+  const router = useRouter();
+  const pathname = usePathname() || (embedded ? "/" : "/classes");
   const searchParams = useSearchParams();
   const pageSizeParam = Number(searchParams.get("page_size") || "12");
   const pageSize =
@@ -96,34 +156,80 @@ function ClassBoardContent({
       ? pageSizeParam
       : 12;
 
-  const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<FilterState>(() =>
+    readFiltersFromSearchParams(searchParams, embedded),
+  );
+  const [page, setPage] = useState(() => readPageFromSearchParams(searchParams, embedded));
   const [items, setItems] = useState<PublicClassSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const requestSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const restoredScrollRef = useRef(false);
+  const scrollStorageKey = `tb:class-board-scroll:${embedded ? "home" : "classes"}`;
+
+  const syncUrlParams = useCallback(
+    (nextFilters: FilterState, nextPage: number) => {
+      const keys = getBoardParamKeys(embedded);
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (nextFilters.subject) nextParams.set(keys.subject, nextFilters.subject);
+      else nextParams.delete(keys.subject);
+      if (nextFilters.grade) nextParams.set(keys.grade, nextFilters.grade);
+      else nextParams.delete(keys.grade);
+      if (nextFilters.area) nextParams.set(keys.area, nextFilters.area);
+      else nextParams.delete(keys.area);
+      if (nextFilters.scheduleType) nextParams.set(keys.scheduleType, nextFilters.scheduleType);
+      else nextParams.delete(keys.scheduleType);
+      if (nextFilters.salaryRange) nextParams.set(keys.salaryRange, nextFilters.salaryRange);
+      else nextParams.delete(keys.salaryRange);
+      if (nextPage > 1) nextParams.set(keys.page, String(nextPage));
+      else nextParams.delete(keys.page);
+
+      const queryString = nextParams.toString();
+      const targetHref = queryString ? `${pathname}?${queryString}` : pathname;
+      (router as { replace?: (url: string, opts?: { scroll?: boolean }) => void } | null)?.replace?.(
+        targetHref,
+        { scroll: false },
+      );
+    },
+    [embedded, pathname, router, searchParams],
+  );
 
   const loadClasses = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
     setError("");
     const selectedSalary = SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange);
     const effectivePriceUnit: PriceUnit | "" = filters.salaryRange ? "session" : "";
 
     try {
-      const result = await fetchPublicClasses({
-        subject: filters.subject || undefined,
-        grade: filters.grade,
-        area: filters.area || undefined,
-        schedule_type: filters.scheduleType,
-        price_unit: effectivePriceUnit,
-        min_budget_vnd: selectedSalary?.minBudget,
-        max_budget_vnd: selectedSalary?.maxBudget,
-        page,
-        page_size: pageSize,
-      });
+      const result = await fetchPublicClasses(
+        {
+          subject: filters.subject || undefined,
+          grade: filters.grade,
+          area: filters.area || undefined,
+          schedule_type: filters.scheduleType,
+          price_unit: effectivePriceUnit,
+          min_budget_vnd: selectedSalary?.minBudget,
+          max_budget_vnd: selectedSalary?.maxBudget,
+          page,
+          page_size: pageSize,
+        },
+        { signal: controller.signal },
+      );
+      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
       setItems(result.items);
       setTotal(result.total);
     } catch (err) {
+      if ((err instanceof DOMException && err.name === "AbortError") || controller.signal.aborted) {
+        return;
+      }
+      if (seq !== requestSeqRef.current) return;
       setError(
         err instanceof TuitionApiError
           ? err.message
@@ -132,7 +238,9 @@ function ClassBoardContent({
       setItems([]);
       setTotal(0);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current && !controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [filters, page, pageSize]);
 
@@ -140,6 +248,44 @@ function ClassBoardContent({
     if (authLoading) return;
     loadClasses();
   }, [authLoading, authViewerKey, loadClasses]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loading || restoredScrollRef.current || typeof window === "undefined") return;
+    restoredScrollRef.current = true;
+    try {
+      const raw = window.sessionStorage.getItem(scrollStorageKey);
+      if (!raw) return;
+      window.sessionStorage.removeItem(scrollStorageKey);
+      const y = Number(raw);
+      if (Number.isFinite(y) && y > 0 && typeof window.scrollTo === "function") {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: y, behavior: "auto" });
+        });
+      }
+    } catch {
+      // Ignore storage failures in restricted browser environments
+    }
+  }, [loading, scrollStorageKey]);
+
+  const currentBoardReturnTo = useMemo(() => {
+    const keys = getBoardParamKeys(embedded);
+    const params = new URLSearchParams();
+    if (filters.subject) params.set(keys.subject, filters.subject);
+    if (filters.grade) params.set(keys.grade, filters.grade);
+    if (filters.area) params.set(keys.area, filters.area);
+    if (filters.scheduleType) params.set(keys.scheduleType, filters.scheduleType);
+    if (filters.salaryRange) params.set(keys.salaryRange, filters.salaryRange);
+    if (page > 1) params.set(keys.page, String(page));
+    const q = params.toString();
+    const base = embedded ? "/" : pathname || "/classes";
+    return `${base}${q ? `?${q}` : ""}${embedded ? "#market" : ""}`;
+  }, [embedded, filters, page, pathname]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -167,13 +313,21 @@ function ClassBoardContent({
   }, [filters]);
 
   const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+    const nextFilters = { ...filters, [key]: value };
     setPage(1);
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters(nextFilters);
+    syncUrlParams(nextFilters, 1);
   };
 
   const resetFilters = () => {
     setPage(1);
     setFilters(INITIAL_FILTERS);
+    syncUrlParams(INITIAL_FILTERS, 1);
+  };
+
+  const changePage = (nextPage: number) => {
+    setPage(nextPage);
+    syncUrlParams(filters, nextPage);
   };
 
   return (
@@ -529,7 +683,16 @@ function ClassBoardContent({
 
                     <div className="flex items-center justify-end border-t border-line bg-paper/40 px-3.5 py-2">
                       <Link
-                        href={`/classes/${item.id}`}
+                        href={`/classes/${item.id}?returnTo=${encodeURIComponent(currentBoardReturnTo)}`}
+                        onClick={() => {
+                          if (typeof window !== "undefined") {
+                            try {
+                              window.sessionStorage.setItem(scrollStorageKey, String(window.scrollY));
+                            } catch {
+                              // Ignore storage errors
+                            }
+                          }
+                        }}
                         className="tb-arrow-nudge inline-flex min-h-[44px] md:min-h-[36px] max-w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-center text-sm font-bold text-white hover:bg-accent-hover transition-[background-color,transform] duration-[var(--motion-fast)] active:scale-[0.98]"
                       >
                         Xem chi tiết
@@ -546,7 +709,7 @@ function ClassBoardContent({
                 <button
                   type="button"
                   disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => changePage(Math.max(1, page - 1))}
                   className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
@@ -557,7 +720,7 @@ function ClassBoardContent({
                 <button
                   type="button"
                   disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => changePage(Math.min(totalPages, page + 1))}
                   className="tb-tab-btn min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-3.5 py-1.5 text-sm font-bold text-ink hover:bg-soft disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau

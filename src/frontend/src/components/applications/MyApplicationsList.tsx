@@ -308,16 +308,20 @@ function ApplicationsListBody() {
                 key={item.id}
                 className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-ink">{cls.title}</h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-bold text-ink break-words">{cls.title}</h2>
                     <p className="text-sm text-muted mt-0.5">
                       {shortCode} · {allSubjects} · {GRADE_LABEL_BY_VALUE[cls.grade]} ·{" "}
                       {formatPublicClassLocation(cls)}
                     </p>
                   </div>
                   <span
-                    className={`inline-flex items-center px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap ${BADGE_CLASSES[badge.tone]}`}
+                    className={`inline-flex shrink-0 self-start items-center px-3 py-1.5 rounded-full border text-sm font-bold ${
+                      badge.label.length > 14
+                        ? "whitespace-normal text-center leading-snug sm:whitespace-nowrap"
+                        : "whitespace-nowrap"
+                    } ${BADGE_CLASSES[badge.tone]}`}
                   >
                     {badge.label}
                   </span>
@@ -379,7 +383,9 @@ function ApplicationsListBody() {
 
                 {item.status === "withdrawn" && (
                   <p className="text-sm text-muted">
-                    Bạn đã rút đơn ứng tuyển này. Nếu lớp vẫn mở, vui lòng liên hệ quy trình lớp nếu cần thiết.
+                    {classCanOpen && !cls.recruitment_paused
+                      ? "Lớp đang mở nhận đơn — bạn có thể ứng tuyển lại trực tiếp trên trang chi tiết lớp."
+                      : "Bạn đã rút đơn ứng tuyển này."}
                   </p>
                 )}
 
@@ -417,7 +423,9 @@ function ApplicationsListBody() {
                   <div className="flex flex-wrap gap-2">
                     {classCanOpen && (
                       <Link href={`/classes/${item.request_id}`} className="shared-button secondary">
-                        Xem lớp học
+                        {item.status === "withdrawn" && !cls.recruitment_paused
+                          ? "Xem lớp / Ứng tuyển lại"
+                          : "Xem lớp học"}
                       </Link>
                     )}
                     {item.can_withdraw && item.status === "pending" && (

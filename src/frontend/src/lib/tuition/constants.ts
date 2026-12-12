@@ -280,6 +280,7 @@ export interface ClassApplicationSummary {
 
 export type ViewerEligibilityReason =
   | "ok"
+  | "can_reapply"
   | "not_tutor_role"
   | "not_verified_tutor"
   | "self_owned"
@@ -289,6 +290,7 @@ export type ViewerEligibilityReason =
 
 export interface ClassViewerState {
   can_apply: boolean;
+  can_reapply?: boolean;
   reason: ViewerEligibilityReason;
   message: string;
   existing_application: ClassApplicationSummary | null;

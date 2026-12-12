@@ -3,10 +3,9 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Info, ShieldCheck, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Info } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { TimePicker24h } from "@/components/requests/TimePicker24h";
-import { AvatarImage } from "@/components/ui/AvatarImage";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
 import { getPublicTutorDetail } from "@/lib/tutors/api";
@@ -122,7 +121,6 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
   const [preferredTutor, setPreferredTutor] = useState<PublicTutorSummary | null>(null);
   const [preferredTutorLoading, setPreferredTutorLoading] = useState(false);
   const [preferredTutorWarning, setPreferredTutorWarning] = useState("");
-  const [preferredTutorDismissed, setPreferredTutorDismissed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
@@ -146,9 +144,8 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
   identity.current = { id: currentUserId, mode };
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  // Reset dismissed/prefill tracking if query param changes.
+  // Reset prefill tracking if query param changes.
   useEffect(() => {
-    setPreferredTutorDismissed(false);
     setPreferredTutor(null);
     setPreferredTutorWarning("");
     prefilledForProfileRef.current = null;
@@ -156,7 +153,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
 
   // Load & validate preferred tutor profile from query param (B7).
   useEffect(() => {
-    if (!preferredTutorProfileId || preferredTutorDismissed || mode !== "learner") {
+    if (!preferredTutorProfileId || mode !== "learner") {
       setPreferredTutorLoading(false);
       return;
     }
@@ -221,7 +218,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
     return () => {
       cancelled = true;
     };
-  }, [currentUserId, mode, preferredTutorDismissed, preferredTutorProfileId]);
+  }, [currentUserId, mode, preferredTutorProfileId]);
 
   // Clear ephemeral in-memory draft if account changes or signs out.
   useEffect(() => {
@@ -540,7 +537,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
         learning_mode: draft.learningMode,
         public_street: draft.learningMode === "in_person" ? draft.publicStreet.trim() : "",
         district: draft.learningMode === "in_person" ? normalizeAreaName(draft.district) : "",
-        public_area: draft.learningMode === "in_person" ? normalizeAreaName(draft.publicArea) : "",
+        public_area: "",
         full_address: draft.learningMode === "in_person" ? draft.fullAddress.trim() : "",
         schedule_type: draft.scheduleType,
         sessions_per_week: sessionsPerWeek,
@@ -635,11 +632,10 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
           Yêu cầu học của tôi
         </button>
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight mt-0.5">
-          Đăng yêu cầu học
+          {preferredTutor
+            ? `Đăng ký học với gia sư ${preferredTutor.display_name}`
+            : "Đăng yêu cầu học"}
         </h1>
-        <p className="text-sm text-muted mt-0.5">
-          Thông tin rõ ràng giúp gia sư hiểu đúng nhu cầu học phí theo buổi, thời lượng và lịch học chính thức của bạn.
-        </p>
       </div>
 
       {/* Prototype 3-step indicator */}
@@ -691,57 +687,6 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <p>{preferredTutorWarning}</p>
         </div>
-      )}
-
-      {preferredTutor && (
-        <section
-          aria-label="Gia sư được đề xuất"
-          data-testid="preferred-tutor-summary-card"
-          className="rounded-2xl border border-[#e8c76e] bg-[#fffaf0] p-4 sm:p-5 shadow-sm space-y-3"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-soft grid place-items-center text-sm font-bold text-accent">
-                <AvatarImage
-                  src={preferredTutor.avatar_url}
-                  alt=""
-                  fallback={(preferredTutor.display_name || "GS").slice(0, 2).toUpperCase()}
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="inline-flex items-center gap-1.5 text-sm font-bold text-[#805400]">
-                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  Đăng ký học trực tiếp với gia sư
-                </p>
-                <p className="text-base font-bold text-ink truncate">{preferredTutor.display_name}</p>
-                <p className="text-sm text-muted truncate">
-                  {preferredTutor.approved_institution || "Gia sư đã xác minh"}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#bbdecb] bg-[#e9f5ed] px-2.5 py-1 text-sm font-bold text-[#21573f]">
-                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Đã xác minh
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setPreferredTutorDismissed(true);
-                  setPreferredTutor(null);
-                  setPreferredTutorWarning("");
-                }}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-                Bỏ đề xuất
-              </button>
-            </div>
-          </div>
-          <p className="text-sm text-muted">
-            Yêu cầu chỉ hiển thị riêng cho gia sư này trên Bảng tin lớp (ghim ở đầu trang) và gửi thông báo trực tiếp tới gia sư. Nếu gia sư không xác nhận dạy trong 7 ngày, yêu cầu sẽ tự động hủy.
-          </p>
-        </section>
       )}
 
       {leave.supported === false && (
@@ -922,8 +867,8 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                 <input
                   id="req-budget"
                   type="number"
-                  min={1}
-                  step={1000}
+                  min={0}
+                  step={10000}
                   value={draft.budget}
                   onChange={(e) => updateField("budget", e.target.value)}
                   aria-invalid={Boolean(errors.budget)}
@@ -971,7 +916,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-line">
                 <div className="space-y-2">
                   <label htmlFor="req-publicStreet" className="block text-sm font-bold text-ink">
-                    Tên đường (công khai) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                    Tên đường <span className="text-[#8a242b]" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="req-publicStreet"
@@ -992,7 +937,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
 
                 <div className="space-y-2">
                   <label htmlFor="req-district" className="block text-sm font-bold text-ink">
-                    Quận / Huyện (công khai) <span className="text-[#8a242b]" aria-hidden="true">*</span>
+                    Quận / Huyện <span className="text-[#8a242b]" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="req-district"
@@ -1011,21 +956,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                   {errors.district && <p className="text-sm text-[#8a242b]">{errors.district}</p>}
                 </div>
 
-                <div className="space-y-2">
-                  <label htmlFor="req-publicArea" className="block text-sm font-bold text-ink">
-                    Khu vực (công khai, tùy chọn)
-                  </label>
-                  <input
-                    id="req-publicArea"
-                    type="text"
-                    value={draft.publicArea}
-                    onChange={(e) => updateField("publicArea", e.target.value)}
-                    placeholder="Ví dụ: Thủ Đức hoặc khu vực chung"
-                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
-                  />
-                </div>
-
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <label htmlFor="req-fullAddress" className="block text-sm font-bold text-ink">
                     Địa chỉ học riêng tư <span className="text-[#8a242b]" aria-hidden="true">*</span>
                   </label>
@@ -1051,7 +982,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
             <div className="space-y-4 pt-2 border-t border-line">
               <div className="space-y-2">
                 <label htmlFor="req-studentInformation" className="block text-sm font-bold text-ink">
-                  Thông tin người học (công khai)
+                  Thông tin người học <span className="text-[#8a242b]" aria-hidden="true">*</span>
                 </label>
                 <textarea
                   id="req-studentInformation"
@@ -1059,14 +990,18 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                   maxLength={1000}
                   value={draft.studentInformation}
                   onChange={(e) => updateField("studentInformation", e.target.value)}
+                  aria-invalid={Boolean(errors.studentInformation)}
                   placeholder="Ví dụ: Học sinh lớp 9, lực học khá. Không ghi họ tên đầy đủ hoặc số điện thoại."
                   className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
+                {errors.studentInformation && (
+                  <p className="text-sm text-[#8a242b]">{errors.studentInformation}</p>
+                )}
               </div>
 
               <div className="space-y-2">
                 <label htmlFor="req-tutorRequirements" className="block text-sm font-bold text-ink">
-                  Yêu cầu gia sư (công khai)
+                  Yêu cầu gia sư <span className="text-[#8a242b]" aria-hidden="true">*</span>
                 </label>
                 <textarea
                   id="req-tutorRequirements"
@@ -1074,14 +1009,18 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                   maxLength={1000}
                   value={draft.tutorRequirements}
                   onChange={(e) => updateField("tutorRequirements", e.target.value)}
+                  aria-invalid={Boolean(errors.tutorRequirements)}
                   placeholder="Ví dụ: Kinh nghiệm luyện thi, tác phong sư phạm vững."
                   className="w-full px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
                 />
+                {errors.tutorRequirements && (
+                  <p className="text-sm text-[#8a242b]">{errors.tutorRequirements}</p>
+                )}
               </div>
 
               <div className="space-y-2">
                 <label htmlFor="req-studentNotes" className="block text-sm font-bold text-ink">
-                  Mục tiêu học tập (công khai)
+                  Mục tiêu học tập
                 </label>
                 <textarea
                   id="req-studentNotes"
@@ -1374,11 +1313,11 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Hình thức & Khu vực công khai</dt>
+                <dt className="text-muted">Hình thức &amp; Địa điểm</dt>
                 <dd className="font-bold text-ink mt-0.5">
                   {draft.learningMode === "online"
                     ? "Online"
-                    : [draft.publicStreet, normalizeAreaName(draft.district), normalizeAreaName(draft.publicArea)]
+                    : [draft.publicStreet, normalizeAreaName(draft.district)]
                         .filter(Boolean)
                         .join(", ")}
                 </dd>
@@ -1400,26 +1339,26 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Thông tin người học (công khai)</dt>
+                <dt className="text-muted">Thông tin người học</dt>
                 <dd className="text-ink mt-0.5 whitespace-pre-wrap">
                   {draft.studentInformation.trim() || "Chưa cung cấp"}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Yêu cầu gia sư (công khai)</dt>
+                <dt className="text-muted">Yêu cầu gia sư</dt>
                 <dd className="text-ink mt-0.5 whitespace-pre-wrap">
                   {draft.tutorRequirements.trim() || "Chưa có yêu cầu bổ sung"}
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-muted">Mục tiêu học tập (công khai)</dt>
+                <dt className="text-muted">Mục tiêu học tập</dt>
                 <dd className="text-ink mt-0.5 whitespace-pre-wrap">
                   {draft.studentNotes.trim() || "Không có ghi chú bổ sung"}
                 </dd>
               </div>
               {preferredTutor && (
                 <div className="sm:col-span-2">
-                  <dt className="text-muted">Gia sư đề xuất</dt>
+                  <dt className="text-muted">Gia sư đăng ký trực tiếp</dt>
                   <dd className="font-bold text-ink mt-0.5">
                     {preferredTutor.display_name}
                     {preferredTutor.approved_institution ? ` · ${preferredTutor.approved_institution}` : ""}
@@ -1431,7 +1370,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
             <div className="rounded-xl border border-line bg-soft p-4 text-sm flex items-start gap-2.5 text-ink">
               <Info className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
               <p>
-                <strong>Bảo vệ thông tin riêng tư:</strong> Bảng tin công khai chỉ hiển thị tên đường, quận/huyện, khu vực, học phí/buổi, thời lượng/buổi và lịch mong muốn. Số nhà và thông tin liên hệ chỉ mở khóa khi đáp ứng điều kiện thanh toán/liên hệ của hệ thống.
+                <strong>Bảo vệ thông tin riêng tư:</strong> Bảng tin lớp chỉ hiển thị tên đường, quận/huyện, học phí/buổi, thời lượng/buổi và lịch mong muốn. Số nhà và thông tin liên hệ chỉ mở khóa khi đáp ứng điều kiện thanh toán/liên hệ của hệ thống.
               </p>
             </div>
           </div>

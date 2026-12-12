@@ -233,6 +233,7 @@ export interface PublicClassFilters {
 
 export async function fetchPublicClasses(
   filters: PublicClassFilters = {},
+  options: { signal?: AbortSignal } = {},
 ): Promise<PublicClassListResponse> {
   const params = new URLSearchParams();
   if (filters.subject) params.set("subject", filters.subject);
@@ -255,8 +256,12 @@ export async function fetchPublicClasses(
     response = await fetch(`${getApiBaseUrl()}/api/classes?${params.toString()}`, {
       headers,
       cache: "no-store",
+      signal: options.signal,
     });
-  } catch {
+  } catch (err) {
+    if ((err instanceof DOMException && err.name === "AbortError") || options.signal?.aborted) {
+      throw err;
+    }
     throw new TuitionApiError(
       503,
       "Không kết nối được tới máy chủ bảng tin lớp học. Vui lòng thử lại sau.",
@@ -344,7 +349,20 @@ export async function applyToClass(
       },
     );
   } catch {
-    throw new TuitionApiError(503, "Mất kết nối khi gửi đơn ứng tuyển. Vui lòng thử lại.");
+    throw new TuitionOutcomeUnknownError(
+      requestId,
+      "Không nhận được phản hồi từ máy chủ sau khi gửi đơn. Vui lòng kiểm tra trạng thái đơn trước khi gửi lại.",
+    );
+  }
+
+  if (response.status >= 500) {
+    throw new TuitionOutcomeUnknownError(
+      requestId,
+      await extractDetail(
+        response,
+        "Máy chủ chưa trả về xác nhận gửi đơn. Vui lòng kiểm tra trạng thái đơn trước khi gửi lại.",
+      ),
+    );
   }
 
   if (!response.ok) {

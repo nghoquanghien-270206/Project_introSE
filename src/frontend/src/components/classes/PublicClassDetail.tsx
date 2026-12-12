@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CheckCircle2, RotateCcw, ShieldCheck, Sparkles, XCircle } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, RotateCcw, ShieldCheck, Sparkles, XCircle } from "lucide-react";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
@@ -17,6 +17,7 @@ import {
   fetchClassViewerState,
   fetchPublicClassDetail,
   TuitionApiError,
+  TuitionOutcomeUnknownError,
 } from "@/lib/tuition/api";
 import {
   APPLICATION_STATUS_META,
@@ -48,8 +49,17 @@ interface PublicClassDetailProps {
 
 const DEFAULT_APPLY_NOTE = "Hân hạnh được kết nối học tập với bạn!";
 
-export function PublicClassDetail({ classId }: PublicClassDetailProps) {
+function resolveSafeReturnTo(raw: string | null | undefined, fallback: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, profile, mode, isTutor, isLoading: authLoading, switchMode } = useAuth();
   const signedIn = Boolean(user || profile);
   const viewerScopeKey = `${user?.id || profile?.id || "guest"}:${mode}`;
@@ -67,6 +77,8 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [noteInput, setNoteInput] = useState(DEFAULT_APPLY_NOTE);
   const [applyError, setApplyError] = useState("");
+  const [applyUncertain, setApplyUncertain] = useState(false);
+  const [checkingApplyOutcome, setCheckingApplyOutcome] = useState(false);
   const [applying, setApplying] = useState(false);
   const [submittedApp, setSubmittedApp] = useState<ClassApplicationSummary | null>(null);
 
@@ -158,11 +170,18 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
   const handleOpenApply = () => {
     setApplyError("");
+    setApplyUncertain(false);
     if (!signedIn) {
       setAuthDialogOpen(true);
       return;
     }
-    setNoteInput((prev) => (prev.trim() ? prev : DEFAULT_APPLY_NOTE));
+    const existingNote = (submittedApp || viewerState?.existing_application)?.note?.trim() || "";
+    setNoteInput((prev) => {
+      if (viewerState?.reason === "can_reapply" && existingNote && prev === DEFAULT_APPLY_NOTE) {
+        return existingNote;
+      }
+      return prev.trim() ? prev : DEFAULT_APPLY_NOTE;
+    });
     setApplyOpen(true);
   };
 
@@ -182,8 +201,9 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
   const handleConfirmApply = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!detail) return;
+    if (!detail || applying || applyUncertain) return;
     setApplyError("");
+    setApplyUncertain(false);
 
     setApplying(true);
     try {
@@ -195,6 +215,7 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       setSubmittedApp(created);
       setViewerState((prev) => ({
         can_apply: false,
+        can_reapply: false,
         reason: "already_applied",
         message: "Bạn đã gửi đơn ứng tuyển cho lớp học này rồi.",
         existing_application: created,
@@ -202,13 +223,50 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
       }));
       setApplyOpen(false);
     } catch (err) {
+      if (err instanceof TuitionOutcomeUnknownError) {
+        setApplyUncertain(true);
+        setApplyError(err.message);
+      } else if (err instanceof TuitionApiError) {
+        setApplyError(err.message);
+        if (err.status === 409) {
+          void loadViewerState();
+          void loadDetail();
+        }
+      } else {
+        setApplyError("Không gửi được đơn ứng tuyển. Vui lòng thử lại.");
+      }
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const handleCheckApplyOutcome = async () => {
+    if (!detail || checkingApplyOutcome) return;
+    setCheckingApplyOutcome(true);
+    try {
+      const freshState = await fetchClassViewerState(detail.id);
+      setViewerState(freshState);
+      if (freshState.existing_application) {
+        setSubmittedApp(freshState.existing_application);
+      }
+      if (freshState.existing_application?.status === "pending") {
+        setApplyUncertain(false);
+        setApplyError("");
+        setApplyOpen(false);
+      } else {
+        setApplyUncertain(false);
+        setApplyError(
+          "Hệ thống chưa ghi nhận đơn đang chờ cho lớp này. Bạn có thể bấm gửi lại hoặc kiểm tra tại Ứng tuyển của tôi.",
+        );
+      }
+    } catch (err) {
       setApplyError(
         err instanceof TuitionApiError
           ? err.message
-          : "Không gửi được đơn ứng tuyển. Vui lòng thử lại.",
+          : "Vẫn chưa kiểm tra được trạng thái đơn. Vui lòng mở mục Ứng tuyển của tôi.",
       );
     } finally {
-      setApplying(false);
+      setCheckingApplyOutcome(false);
     }
   };
 
@@ -263,7 +321,10 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
     }
   };
 
-  const backToBoardHref = mode === "tutor" ? "/#market" : "/classes";
+  const backToBoardHref = resolveSafeReturnTo(
+    searchParams?.get("returnTo"),
+    mode === "tutor" ? "/#market" : "/classes",
+  );
 
   if (loading) {
     return (
@@ -319,11 +380,15 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
   const isDirectBooking = Boolean(detail.is_direct_booking || viewerState?.is_direct_booking);
   const directEngagementId = viewerState?.direct_engagement_id || null;
   const directExpiresAt = viewerState?.direct_booking_expires_at || detail.direct_booking_expires_at || null;
-  const effectiveReason = existingApp
-    ? "already_applied"
-    : detail.recruitment_paused && viewerState?.reason === "ok"
-      ? "recruitment_paused"
-      : viewerState?.reason;
+  const effectiveReason =
+    viewerState?.reason === "can_reapply" && viewerState.can_apply && !detail.recruitment_paused
+      ? "can_reapply"
+      : existingApp
+        ? "already_applied"
+        : detail.recruitment_paused && viewerState?.reason === "ok"
+          ? "recruitment_paused"
+          : viewerState?.reason;
+  const isReapplyMode = effectiveReason === "can_reapply";
   const isPreferredTutor = Boolean(!authLoading && signedIn && viewerState?.is_preferred_tutor === true);
 
   return (
@@ -762,10 +827,28 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             <button
               type="button"
               onClick={handleOpenApply}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover cursor-pointer"
             >
               Ứng tuyển nhận lớp
             </button>
+          )}
+
+          {!authLoading && signedIn && !viewerError && effectiveReason === "can_reapply" && viewerState?.can_apply && (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-line bg-soft p-3.5 text-sm text-ink space-y-1.5">
+                <p className="font-bold">Bạn đã rút đơn trước đó</p>
+                <p className="text-muted">
+                  Lớp học vẫn đang mở nhận đơn. Bạn có thể gửi ứng tuyển lại ngay nếu đã sắp xếp lại được lịch dạy.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenApply}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover cursor-pointer"
+              >
+                Ứng tuyển lại
+              </button>
+            </div>
           )}
         </aside>
       </div>
@@ -835,14 +918,22 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
 
       {applyOpen && (
         <Dialog
-          title="Xác nhận gửi đơn ứng tuyển?"
+          title={isReapplyMode ? "Xác nhận ứng tuyển lại?" : "Xác nhận gửi đơn ứng tuyển?"}
           onClose={() => {
-            if (!applying) setApplyOpen(false);
+            if (!applying && !checkingApplyOutcome) setApplyOpen(false);
           }}
         >
           <form onSubmit={handleConfirmApply} className="space-y-4">
           <p className="text-sm text-muted">
-            Bạn đang ứng tuyển vào lớp <strong>{detail.title}</strong> ({shortCode}). Quản trị viên sẽ xét duyệt hồ sơ ứng viên; việc gửi đơn chưa giao lớp và chưa phát sinh thanh toán.
+            {isReapplyMode ? (
+              <>
+                Bạn đang ứng tuyển lại vào lớp <strong>{detail.title}</strong> ({shortCode}). Hệ thống sẽ khôi phục đơn của bạn về trạng thái Đang chờ và giữ nguyên lịch sử rút đơn trước đó.
+              </>
+            ) : (
+              <>
+                Bạn đang ứng tuyển vào lớp <strong>{detail.title}</strong> ({shortCode}). Quản trị viên sẽ xét duyệt hồ sơ ứng viên; việc gửi đơn chưa giao lớp và chưa phát sinh thanh toán.
+              </>
+            )}
           </p>
 
           <div className="rounded-lg border border-line bg-soft px-3.5 py-2.5 text-sm text-ink">
@@ -867,15 +958,45 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
           </div>
 
           {applyError && (
-            <p className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]">
-              {applyError}
-            </p>
+            <div
+              role="alert"
+              className={
+                applyUncertain
+                  ? "rounded-lg border border-[#e8c76e] bg-[#fff7dc] px-3.5 py-3 text-sm text-[#805400] space-y-2.5"
+                  : "rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]"
+              }
+            >
+              <div className="flex items-start gap-2">
+                {applyUncertain ? (
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                ) : null}
+                <p>{applyError}</p>
+              </div>
+              {applyUncertain && (
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={checkingApplyOutcome}
+                    onClick={() => void handleCheckApplyOutcome()}
+                    className="min-h-[44px] rounded-lg bg-accent px-3.5 py-1.5 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60 cursor-pointer"
+                  >
+                    {checkingApplyOutcome ? "Đang kiểm tra…" : "Kiểm tra trạng thái đơn"}
+                  </button>
+                  <Link
+                    href="/applications"
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-[#e8c76e] bg-surface px-3 py-1.5 text-sm font-bold text-[#805400] hover:bg-soft"
+                  >
+                    Mở Ứng tuyển của tôi
+                  </Link>
+                </div>
+              )}
+            </div>
           )}
 
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             <button
               type="button"
-              disabled={applying}
+              disabled={applying || checkingApplyOutcome}
               onClick={() => setApplyOpen(false)}
               className="min-h-[44px] rounded-lg border border-line px-4 py-2 text-sm font-bold text-ink hover:bg-soft disabled:opacity-50"
             >
@@ -883,16 +1004,36 @@ export function PublicClassDetail({ classId }: PublicClassDetailProps) {
             </button>
             <button
               type="submit"
-              disabled={applying}
+              disabled={applying || applyUncertain || checkingApplyOutcome}
               aria-busy={applying}
               className="min-h-[44px] rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-60"
             >
-              {applying ? "Đang gửi đơn…" : "Xác nhận ứng tuyển"}
+              {applying
+                ? "Đang gửi đơn…"
+                : isReapplyMode
+                  ? "Xác nhận ứng tuyển lại"
+                  : "Xác nhận ứng tuyển"}
             </button>
           </div>
           </form>
         </Dialog>
       )}
     </div>
+  );
+}
+
+export function PublicClassDetail({ classId }: PublicClassDetailProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full py-8">
+          <div className="rounded-xl border border-line bg-surface p-6 text-sm text-muted">
+            Đang tải chi tiết lớp học…
+          </div>
+        </div>
+      }
+    >
+      <PublicClassDetailContent classId={classId} />
+    </Suspense>
   );
 }
