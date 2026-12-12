@@ -98,7 +98,7 @@ The [root layout](../../../src/frontend/src/app/layout.tsx) owns the document sh
 | `/bookings`, `/bookings/[engagementId]/schedule-report`, `/bookings/[engagementId]/review`, `/messages`, `/transactions`, `/transactions/[engagementId]/*`, `/support/new`, `/support/tickets/[ticketId]` | Class overview, post-contact-release schedule reporting (`UC-17a`), verified tutor review form (`UC-23`, 30-day submit & 7-day edit window), full-screen `UC-20` direct messaging fallback (`/messages`, complementing bottom-right `FloatingChatDock` with strict Admin `NFR-11` denial), recruitment reopening, brokerage fee plan selection (`30%` prepaid / `35%` postpaid + `100,000 VND` deposit), SePay/VietQR payment views (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claim estimator (`UC-19`), and support tickets with private evidence upload (`UC-21`). *(Two local preview helper routes, `/preview/insurance` and `/preview/schedule-report`, also exist under `app/preview/`.)* |
 | `/admin`, `/admin/disputes/[caseId]` | Protected Administrator Portal (`is_admin = true`) hosting four views: `?view=verification` (credential verification, `UC-09.2` tutor suspension/reinstatement, and `UC-22` suspension referral queue), `?view=selections` (`UC-16` Admin candidate selection excluding direct bookings), `?view=transactions`, and `?view=disputes` (`UC-22` arbitration & manual payout completion). |
 
-`UC-20` (`FloatingChatDock` + `/messages`), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings breakdown below **Đăng ký học với gia sư này**, and **★ Gia sư nổi bật** ordering), and Private Direct Tutor Registration (`Migration #24`) are fully integrated across Migrations `#22`–`#24`.
+`UC-20` (`FloatingChatDock` + `/messages`), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings breakdown below **Đăng ký học với gia sư này**, and **★ Gia sư nổi bật** ordering), Private Direct Tutor Registration (`Migration #24`), and Tuition QA hardening including `withdrawn -> pending` application reapply (`Migration #25`) are fully integrated across Migrations `#22`–`#25`.
 
 ### 1.4. API Communication and Session Boundaries
 
@@ -165,7 +165,7 @@ Local development serves Next.js at `http://localhost:3000` paired with FastAPI 
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-**Scope:** PA5 FastAPI backend runtime and components, PostgreSQL/Supabase schema and **24-migration chain**, four-layer authentication and authorization boundaries, Supabase Storage buckets and access paths, and code-wired inter-component connections across all PA5 domains (including `UC-24` AI Tutor Search Assistant, Admin `UC-16` candidate selection, Private Direct Tutor Registration (`Migration #24`), `UC-20` Direct Messaging (`NFR-11`), `UC-23` Verified Ratings & Featured Tutor (`Migration #23`), `UC-09.2` tutor suspension management, and `UC-22` suspension referral integration).
+**Scope:** PA5 FastAPI backend runtime and components, PostgreSQL/Supabase schema and **25-migration chain**, four-layer authentication and authorization boundaries, Supabase Storage buckets and access paths, and code-wired inter-component connections across all PA5 domains (including `UC-24` AI Tutor Search Assistant, Admin `UC-16` candidate selection, Private Direct Tutor Registration (`Migration #24`), withdrawn-application reapply (`Migration #25`), `UC-20` Direct Messaging (`NFR-11`), `UC-23` Verified Ratings & Featured Tutor (`Migration #23`), `UC-09.2` tutor suspension management, and `UC-22` suspension referral integration).
 
 ### 2.1. Evidence Levels and Scope
 
@@ -248,7 +248,7 @@ Only variable names and roles are recorded here (no secret values):
 
 Database configuration is defined in [config.toml](../../../src/supabase/config.toml) (local `project_id = "src"`, PostgreSQL major version 17, API schemas `["public", "graphql_public"]`, `max_rows = 1000`).
 
-#### 2.3.1. Complete 24-File SQL Migration Chain
+#### 2.3.1. Complete 25-File SQL Migration Chain
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
@@ -280,6 +280,7 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 | **22** | [20261211120000_add_tutor_card_avatar_and_code.sql](../../../src/supabase/migrations/20261211120000_add_tutor_card_avatar_and_code.sql) | Tutor (`UC-07` / `UC-10` / `UC-13`) | Adds dedicated `tutor_avatar_url`, sequential immutable `tutor_code` (`100001+`), approval sync trigger, updated tutor RPCs, and 23-column `public.public_tutors`. |
 | **23** | [20261212120000_add_direct_messaging_and_ratings.sql](../../../src/supabase/migrations/20261212120000_add_direct_messaging_and_ratings.sql) | Messaging & Ratings (`UC-20` / `UC-23`) | Adds `class_conversations`, `class_messages`, `tutor_reviews`, `tutor_profiles` rating aggregates, participant-only/Admin-deny RLS (`NFR-11`), lifecycle triggers (`assigned` unlock, `cancelled` hard-delete chat & revoke review), `public.public_tutor_reviews`, 26-column `public.public_tutors`, and `send_class_message`, `submit_tutor_review`, `update_tutor_review` RPCs. |
 | **24** | [20261213120000_add_direct_tutor_registration_flow.sql](../../../src/supabase/migrations/20261213120000_add_direct_tutor_registration_flow.sql) | Direct Tutor Registration (`UC-14` / `UC-15`) | Adds `is_direct_booking` & `direct_booking_expires_at` (`created_at + 7 days`), `is_targeted_direct_tutor()` privacy RLS helper, `select_tuition_candidate()` direct-booking block, and `accept_direct_tuition_request()`, `decline_direct_tuition_request()`, `expire_direct_tuition_requests()` RPCs. |
+| **25** | [20261213180000_allow_reapply_withdrawn_application.sql](../../../src/supabase/migrations/20261213180000_allow_reapply_withdrawn_application.sql) | Tuition Reapply (`UC-15`) | Adds `reapply_tuition_application()` (`SECURITY DEFINER`) restoring `'withdrawn'` applications to `'pending'` on open non-paused public requests while keeping `UNIQUE (request_id, tutor_id)` and existing RLS intact, and logs `'application_reapplied'` audit events. |
 
 #### 2.3.2. Schema Summary (`31` Base Tables, `4` Security-Barrier Views, RPCs & Triggers)
 
@@ -289,7 +290,7 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 | :--- | :--- | :--- | :--- |
 | **Auth (`1`)** | `profiles` | `public_tutor_identities` | `provision_account_profile()` trigger on `auth.users`; `is_current_user_admin()` helper. |
 | **Tutor (`7`)** | `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials`, `tutor_ai_cv_generations`, `tutor_payout_accounts`, `tutor_suspension_referrals` | `public_tutors` *(verified, `is_public = true`, includes `approved_gender`, excludes `hourly_rate_vnd` & PII)* | `SECURITY INVOKER`: `submit_tutor_application`, `save_tutor_profile_changes`, `supplement_tutor_revision_credentials`<br>`SECURITY DEFINER`: `approve_tutor_application`, `reject_tutor_application`, `approve_tutor_profile_revision`, `reject_tutor_profile_revision`, `create_tutor_suspension_referral`, `suspend_tutor_profile`, `dismiss_tutor_suspension_referral`, `reinstate_tutor_profile`, `review_tutor_payout_account`, `reserve_tutor_cv_generation`, `is_tutor_credential_path_referenced`<br>Triggers: `trg_tutor_credentials_verify_storage_object`, `guard_tutor_cv_generation_transition`, `trg_tutor_profiles_sync_suspension` |
-| **Tuition (`5`)** | `tuition_requests` *(incl. nullable `preferred_tutor_profile_id`)*, `tuition_request_private_details`, `availability_slots`, `class_applications`, `tuition_request_events` | — | `publish_tuition_request`, `select_tuition_candidate` *(Admin-only)*, `withdraw_tuition_application`, `close_tuition_request`, `reopen_tuition_recruitment`, `validate_tuition_schedule()`; `guard_tuition_request_preferred_tutor()`, `guard_tuition_application()`, `record_tuition_application_result()` triggers. |
+| **Tuition (`5`)** | `tuition_requests` *(incl. nullable `preferred_tutor_profile_id` & `is_direct_booking`)*, `tuition_request_private_details`, `availability_slots`, `class_applications`, `tuition_request_events` | — | `publish_tuition_request`, `select_tuition_candidate` *(Admin-only, blocks direct bookings)*, `accept_direct_tuition_request`, `decline_direct_tuition_request`, `expire_direct_tuition_requests`, `reapply_tuition_application`, `withdraw_tuition_application`, `close_tuition_request`, `reopen_tuition_recruitment`, `validate_tuition_schedule()`, `is_targeted_direct_tutor()`; `guard_tuition_request_preferred_tutor()`, `guard_tuition_application()`, `record_tuition_application_result()` triggers. |
 | **Managing & Insurance (`13`)** | `class_engagements`, `schedule_reports`, `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `ticket_supplements`, `insurance_claims`, `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | `tutor_schedule_overview` *(UC-11 read-only view for verified tutors)* | `get_released_engagement_contact`, `ensure_engagement_for_application`, `commit_engagement_plan`, `confirm_postpaid_continuation`, `submit_support_ticket`, `supplement_support_ticket`, `submit_insurance_claim`, `record_arbitration_decision`, `review_deposit_refund`, `resolve_payment_exception`, `complete_manual_disbursement`, `reopen_engagement_recruitment`, `get_admin_arbitration_notes`, `get_admin_deposit_refund_notes`, `get_payment_pilot_clock`, `round_vnd_to_thousand`, `is_insurance_storage_path_referenced`; `trg_insurance_claims_pre_decision_guard`, `trg_payment_exception_disposition_integrity`. |
 | **Shared Notifications (`2`)** | `email_notifications`, `user_notifications` | — | Deduplication key `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`; `email_notifications` via `service_role`; `user_notifications` owner-only RLS + `mark_user_notifications_read(uuid)`. |
 | **Messaging & Ratings (`3`)** | `class_conversations`, `class_messages`, `tutor_reviews` | `public_tutor_reviews` *(masked reviews)* | `send_class_message`, `submit_tutor_review`, `update_tutor_review`, `mask_reviewer_display_name()`, `recalculate_tutor_rating_stats()`, `trg_sync_messaging_and_rating_on_engagement_change` (`assigned` unlock, `cancelled` hard-delete & revoke). |
@@ -298,11 +299,11 @@ All migrations in `src/supabase/migrations/` execute in strictly ascending UTC t
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-Thirteen automated PGlite SQL/RLS verification suites (`40` tests) exist under `src/supabase/tests/`:
+Fourteen automated PGlite SQL/RLS verification suites (`42` tests) exist under `src/supabase/tests/`:
 
 | Suite File | Scope Covered | Environment Note |
 | :--- | :--- | :--- |
-| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **24 migrations (`#1`–`#24`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, suspended-tutor payout continuity, Migration `#21` `preferred_tutor_profile_id` guards & immutability, Migration `#22` `tutor_code` & `tutor_avatar_url`, Migration `#23` `NFR-11` Admin messaging denial & review privacy, and Migration `#24` direct-booking single-tutor privacy & RPC guards. | Local PGlite verification. |
+| [rls_x2_audit.test.mjs](../../../src/supabase/tests/rls_x2_audit.test.mjs) | Replays all **25 migrations (`#1`–`#25`)** in `@electric-sql/pglite` across `anon`, `authenticated` (learner, applicant, verified tutor in both modes, suspended tutor, admin), and `service_role`, including `UC-09.2` suspension/referrals, `ticket_supplements`, column-level `SELECT` isolation, suspended-tutor payout continuity, Migration `#21` `preferred_tutor_profile_id` guards & immutability, Migration `#22` `tutor_code` & `tutor_avatar_url`, Migration `#23` `NFR-11` Admin messaging denial & review privacy, Migration `#24` direct-booking single-tutor privacy & RPC guards, and Migration `#25` withdrawn-application reapply RPC & anti-bypass RLS checks. | Local PGlite verification. |
 | [tutor_credential_storage_guard.test.mjs](../../../src/supabase/tests/tutor_credential_storage_guard.test.mjs) | Replays migrations `#1`–`#11` in PGlite to verify `verify_tutor_credential_storage_object` and unreferenced-only Storage `DELETE`. | Local PGlite verification. |
 | [tuition_rls_and_invariants.test.mjs](../../../src/supabase/tests/tuition_rls_and_invariants.test.mjs) | Replays migrations `#1`–`#12` in PGlite to verify Tuition RLS, `get_released_engagement_contact` cancellation cutoff, and `recruitment_paused_at` isolation. | Local PGlite verification. |
 | [tuition_db_rules_hardening.test.mjs](../../../src/supabase/tests/tuition_db_rules_hardening.test.mjs) | Dynamically replays the full ordered 20-migration chain in PGlite to verify Migration `#13` (`'session'` defaults, uniform fixed-schedule slot durations, and `proposed_rate_unit` matching). | Local PGlite verification. |
@@ -315,8 +316,9 @@ Thirteen automated PGlite SQL/RLS verification suites (`40` tests) exist under `
 | [pa5_migration_22.test.mjs](../../../src/supabase/tests/pa5_migration_22.test.mjs) | Replays migrations `#1`–`#22` in PGlite to verify sequential immutable `tutor_code` (`100001+`), dedicated `3:4` `tutor_avatar_url`, approval sync trigger, and refreshed `public_tutors`. | Local PGlite verification. |
 | [pa5_migration_23.test.mjs](../../../src/supabase/tests/pa5_migration_23.test.mjs) | Replays migrations `#1`–`#23` in PGlite to verify `UC-20` lifecycle unlock/hard-delete, `NFR-11` Admin exclusion, text-only & `client_message_id` idempotency, `UC-23` 30-day submit, 7-day edit lock, cancellation revocation, name masking, and `is_featured_tutor` (`>= 4.00`) rollup. | Local PGlite verification. |
 | [pa5_migration_24.test.mjs](../../../src/supabase/tests/pa5_migration_24.test.mjs) | Replays migrations `#1`–`#24` in PGlite to verify Private Direct Tutor Registration single-tutor RLS visibility (`is_targeted_direct_tutor()`), direct accept -> `selected` engagement, direct decline -> `cancelled`, 7-day `expire_direct_tuition_requests()` auto-cancel, and Admin `select_tuition_candidate()` exclusion. | Local PGlite verification. |
+| [pa5_migration_25.test.mjs](../../../src/supabase/tests/pa5_migration_25.test.mjs) | Replays migrations `#1`–`#25` in PGlite to verify `reapply_tuition_application()` (`withdrawn -> pending`), `'application_reapplied'` event logging, non-destructive row restoration (`applied_at` preserved), and rejection of self/paused/direct/duplicate/non-withdrawn reapplications. | Local PGlite verification. |
 
-> **Deployment Limit:** Migrations `#9`–`#24` are verified in local PGlite suites (`13` files, `40` tests); remote hosted Supabase parity requires separate operational deployment of Migrations `#23`–`#24`.
+> **Deployment Limit:** Migrations `#9`–`#25` are verified in local PGlite suites (`14` files, `42` tests); remote hosted Supabase parity requires separate operational deployment of Migrations `#23`–`#25`.
 
 ### 2.4. Authentication, Authorization, and Access Control
 
@@ -372,7 +374,7 @@ flowchart LR
     FastAPI["FastAPI Backend (15 Routers, src/backend/main.py)"]
 
     SupaAuth["Supabase Auth (GoTrue / PKCE / OTP)"]
-    SupaDB["Supabase PostgreSQL (31 Tables, 4 Views, 24 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL (31 Tables, 4 Views, 25 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage (avatars, tutor-credentials, insurance-evidence — 10 MB)"]
 
     Gemini["Google Gemini API (UC-24 AI Chatbot & UC-25 Tutor CV)"]
@@ -406,7 +408,7 @@ flowchart LR
 
 > **Author:** Nguyễn Trần Trọng Nhân | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Trần Trọng Nhân
 
-1. `UC-20` (Shopee-style `FloatingChatDock` + `/messages` fallback, `NFR-11` Admin exclusion), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings below `Đăng ký học với gia sư này`, Featured Tutor ordering), and Private Direct Tutor Registration (`Migration #24`) are delivered in the PA5 codebase across Migrations `#22`–`#24`.
+1. `UC-20` (Shopee-style `FloatingChatDock` + `/messages` fallback, `NFR-11` Admin exclusion), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings below `Đăng ký học với gia sư này`, Featured Tutor ordering), Private Direct Tutor Registration (`Migration #24`), and Tuition QA / withdrawn-application reapply (`Migration #25`) are delivered in the PA5 codebase across Migrations `#22`–`#25`.
 2. Transactional business email delivery (`X5`) runs in outbox-only mode (`EMAIL_PROVIDER=disabled`) in PA4 runtime; Tutor (`UC-09`/`UC-09.2`) and Insurance flows record outbox rows in `email_notifications`, while Tuition `UC-16` records internal audit events in `tuition_request_events` without sending live external emails.
 3. Migrations `#9`–`#16` (`20261129100000` through `20261205180000`) are verified across local PGlite suites; remote Supabase parity and live staging activation for SePay webhooks, Gemini API keys/quotas, transactional email delivery, and scheduled cron jobs require separate operational verification.
 
@@ -423,7 +425,7 @@ flowchart LR
 | # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, SSR route guards, and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
-| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(24 SQL migrations; 13 PGlite suites)* | Hosts **31 base tables**, **4 security-barrier views**, fail-closed `X2` RLS policies (`NFR-11` & single-tutor direct-booking privacy), and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, Dual-Channel Notifications, and `UC-20`/`UC-23` | `src/supabase/migrations/` (`#1`–`#24`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(25 SQL migrations; 14 PGlite suites)* | Hosts **31 base tables**, **4 security-barrier views**, fail-closed `X2` RLS policies (`NFR-11` & single-tutor direct-booking privacy), and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, Dual-Channel Notifications, and `UC-20`/`UC-23` | `src/supabase/migrations/` (`#1`–`#25`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
 | **3** | **Supabase Storage** *(3 Buckets: `avatars`, `tutor-credentials`, `insurance-evidence`)* | Object Storage | **Active in Code** *(all 3 buckets wired, 10 MB server limits)* | Public `avatars` bucket for cropped profile photos; private `tutor-credentials` and `insurance-evidence` buckets with 120 s signed-URL access and orphan-only delete guards | Migrations `#2`, `#3`, `#4`, `#6`, `#7`, `#8`, `#9`, `#10`; `accountMutation.ts`, `tutor_credentials.py`, `PrivateEvidenceUploader.tsx`, `privileged_supabase.py` |
 | **4** | **Google OAuth 2.0** *(via Supabase Auth Provider)* | External Identity Provider | **Active in Code** *(connected via Supabase Dashboard)* | One-click Google sign-in via server-side PKCE exchange and automatic `full_name`/`picture` sync into `public.profiles` | `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/frontend/src/context/AuthContext.tsx` |
 | **5** | **Supabase Built-in Auth Mailer** | Auth Email Delivery | **Active via Supabase Auth** | Delivers 6-digit registration OTP emails and PKCE password recovery links (authentication flows only; not business workflow alerts) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
@@ -446,7 +448,7 @@ flowchart LR
     FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 15 Routers, 85 Endpoints)"]
 
     SupaAuth["Supabase Auth<br/>(/auth/v1/* & Built-in Auth Mailer)"]
-    SupaDB["Supabase PostgreSQL & PostgREST<br/>(31 Tables, 4 Views, 24 Migrations, X2 RLS)"]
+    SupaDB["Supabase PostgreSQL & PostgREST<br/>(31 Tables, 4 Views, 25 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage<br/>(avatars Public 10 MB; tutor-credentials & insurance-evidence Private 10 MB)"]
 
     GoogleOAuth["Google OAuth 2.0<br/>(Identity Provider)"]
@@ -488,10 +490,10 @@ flowchart LR
 
 #### 3.3.2. Supabase PostgreSQL & PostgREST Data API
 
-- **Status:** Active in Code (24 ordered SQL migrations verified across 13 PGlite suites / 40 tests).
+- **Status:** Active in Code (25 ordered SQL migrations verified across 14 PGlite suites / 42 tests).
 - **Purpose:** Single relational source of truth across all domains (**31 base tables**, **4 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` view), Shared Notifications (`2` tables: `email_notifications` & `user_notifications`), and Messaging & Ratings (`3` tables: `class_conversations`, `class_messages`, `tutor_reviews`, plus `1` view: `public_tutor_reviews`).
 - **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py`. Next.js `middleware.ts` reads `profiles.is_admin`, and `AuthContext` retains read/role fallback paths for backend outages.
-- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#24`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
+- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#25`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
 
 #### 3.3.3. Supabase Storage (3 Active Buckets)
 
@@ -588,7 +590,7 @@ flowchart TB
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
-            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(31 Base Tables, 4 Views, 24 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
+            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(31 Base Tables, 4 Views, 25 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
         end
     end
 
