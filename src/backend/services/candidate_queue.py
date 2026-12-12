@@ -16,13 +16,14 @@ from schemas.tuition_requests import ScheduleSlotPayload
 from services.classes import CLASS_APPLICATION_SELECT
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_requests import REQUEST_SELECT, fetch_preferred_tutor_summaries, require_learner_mode
-from services.tuition_validation import compute_four_week_estimate, format_hhmm
+from services.tuition_validation import compose_detailed_address, compute_four_week_estimate, format_hhmm
 
 
 async def _fetch_released_contact_if_any(
     client: httpx.AsyncClient,
     auth: AuthContext,
     engagement_row: dict | None,
+    request_row: dict | None = None,
 ) -> ReleasedEngagementContact | None:
     if not engagement_row:
         return None
@@ -45,12 +46,24 @@ async def _fetch_released_contact_if_any(
     if not isinstance(rows, list) or not rows:
         return None
     row = rows[0]
+    raw_address = str(row.get("full_address") or "")
+    composed_address = (
+        compose_detailed_address(
+            raw_address,
+            public_street=str(request_row.get("public_street") or ""),
+            district=str(request_row.get("district") or ""),
+            public_area=str(request_row.get("public_area") or ""),
+            learning_mode=str(request_row.get("learning_mode") or "in_person"),
+        )
+        if request_row
+        else raw_address
+    )
     return ReleasedEngagementContact(
         engagement_id=row["engagement_id"],
         tuition_request_id=row["tuition_request_id"],
         learner_display_name=row.get("learner_display_name") or "",
         learner_contact_phone=row.get("learner_contact_phone") or "",
-        full_address=row.get("full_address") or "",
+        full_address=composed_address or raw_address,
         contact_released_at=row["contact_released_at"],
     )
 
@@ -470,7 +483,9 @@ async def get_request_candidate_queue(
         and not str(req_row.get("closure_reason") or "").strip()
     ):
         reopenable_engagement_row = await _fetch_latest_cancelled_engagement(client, auth, request_id)
-    released_contact = await _fetch_released_contact_if_any(client, auth, engagement_row)
+    released_contact = await _fetch_released_contact_if_any(
+        client, auth, engagement_row, req_row
+    )
 
     estimate = compute_four_week_estimate(
         budget=float(req_row["budget"]),
@@ -528,7 +543,7 @@ async def select_candidate_for_request(
             headers=headers,
             params={
                 "id": f"eq.{request_id}",
-                "select": "id,status,needs_spec_review,recruitment_paused_at,recruitment_pause_reason",
+                "select": "id,status,needs_spec_review,recruitment_paused_at,recruitment_pause_reason,public_street,district,public_area,learning_mode",
                 "limit": "1",
             },
         )
@@ -591,7 +606,9 @@ async def select_candidate_for_request(
     engagement_row = await _fetch_active_engagement(
         client, auth, request_id, selected_application_id=application_id
     )
-    released_contact = await _fetch_released_contact_if_any(client, auth, engagement_row)
+    released_contact = await _fetch_released_contact_if_any(
+        client, auth, engagement_row, req_rows[0] if req_rows else None
+    )
 
     return CandidateSelectionResult(
         request_id=request_id,

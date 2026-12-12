@@ -439,6 +439,10 @@ class CandidateSelectionApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(released.status_code, 200)
         self.assertEqual(released.json()["engagement_id"], str(ENGAGEMENT_ID))
         self.assertIsNotNone(released.json()["released_contact"])
+        self.assertEqual(
+            released.json()["released_contact"]["full_address"],
+            "123 Nguyễn Văn Cừ, Quận 5, TP.HCM",
+        )
 
         # Paused request blocks Admin candidate selection with 409 Conflict
         self.user_id = ADMIN_ID

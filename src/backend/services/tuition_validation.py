@@ -69,6 +69,69 @@ def _validate_slots_non_overlapping(slots: list[ScheduleSlotPayload]) -> dict[st
     return by_day
 
 
+_HCMC_ALIASES = frozenset(
+    {
+        "tp. hồ chí minh",
+        "tp.hcm",
+        "tp hcm",
+        "hồ chí minh",
+        "tphcm",
+        "thành phố hồ chí minh",
+    }
+)
+
+
+def _normalize_ws_lower(value: str) -> str:
+    return " ".join(value.strip().lower().split())
+
+
+def _segment_already_present(accumulated_lower: str, segment: str) -> bool:
+    seg_lower = _normalize_ws_lower(segment)
+    if not seg_lower:
+        return True
+    if seg_lower in accumulated_lower:
+        return True
+    for prefix in ("đường ", "duong "):
+        if seg_lower.startswith(prefix):
+            stripped = seg_lower[len(prefix) :].strip()
+            if len(stripped) >= 3 and stripped in accumulated_lower:
+                return True
+    if seg_lower in _HCMC_ALIASES:
+        return any(alias in accumulated_lower for alias in _HCMC_ALIASES)
+    return False
+
+
+def compose_detailed_address(
+    full_address: str,
+    *,
+    public_street: str = "",
+    district: str = "",
+    public_area: str = "",
+    learning_mode: str = "in_person",
+) -> str:
+    """Compose deduplicated '[street detail], [street], [district], [city]' for in-person classes."""
+    if learning_mode == "online":
+        return ""
+    base = " ".join((full_address or "").strip().split())
+    if not base:
+        return ""
+
+    street = " ".join((public_street or "").strip().split())
+    dist = " ".join((district or "").strip().split())
+    raw_city = " ".join((public_area or "").strip().split())
+    city = normalize_area_name(raw_city) if raw_city else ""
+    if not city and (street or dist):
+        city = "TP. Hồ Chí Minh"
+
+    parts = [base]
+    acc_lower = base.lower()
+    for seg in (street, dist, city):
+        if seg and not _segment_already_present(acc_lower, seg):
+            parts.append(seg)
+            acc_lower = f"{acc_lower}, {seg.lower()}"
+    return ", ".join(parts)
+
+
 def validate_and_normalize_create_payload(payload: CreateTuitionRequestPayload) -> NormalizedRequestInput:
     """Validate Q1:B uniform duration, Q2:B schedule counts, Q3:A session unit, and privacy fields."""
     if payload.price_unit != "session":
@@ -98,14 +161,22 @@ def validate_and_normalize_create_payload(payload: CreateTuitionRequestPayload) 
     if payload.learning_mode == "in_person":
         public_street = payload.public_street.strip()
         district = normalize_area_name(payload.district)
-        public_area = normalize_area_name(payload.public_area)
-        full_address = payload.full_address.strip()
+        raw_area = normalize_area_name(payload.public_area)
+        public_area = raw_area or "TP. Hồ Chí Minh"
+        raw_full_address = payload.full_address.strip()
         if not public_street:
             raise TuitionValidationError("Hình thức học tại nhà cần nhập Tên đường công khai.")
         if not district:
             raise TuitionValidationError("Hình thức học tại nhà cần nhập Quận / Huyện công khai.")
-        if not full_address:
+        if not raw_full_address:
             raise TuitionValidationError("Hình thức học tại nhà cần nhập Địa chỉ học riêng tư.")
+        full_address = compose_detailed_address(
+            raw_full_address,
+            public_street=public_street,
+            district=district,
+            public_area=public_area,
+            learning_mode="in_person",
+        )
     else:
         public_street = ""
         district = ""

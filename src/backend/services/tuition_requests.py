@@ -14,6 +14,7 @@ from schemas.tuition_requests import (
 )
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_validation import (
+    compose_detailed_address,
     compute_four_week_estimate,
     format_hhmm,
     validate_and_normalize_create_payload,
@@ -217,7 +218,13 @@ async def _hydrate_owned_requests(
                 public_street=row.get("public_street") or "",
                 district=row.get("district") or "",
                 public_area=row.get("public_area") or "",
-                full_address=private_by_req.get(req_id, ""),
+                full_address=compose_detailed_address(
+                    private_by_req.get(req_id, ""),
+                    public_street=row.get("public_street") or "",
+                    district=row.get("district") or "",
+                    public_area=row.get("public_area") or "",
+                    learning_mode=str(row.get("learning_mode") or "in_person"),
+                ),
                 schedule_type=row["schedule_type"],
                 sessions_per_week=int(row["sessions_per_week"]),
                 session_minutes=row.get("session_minutes"),
