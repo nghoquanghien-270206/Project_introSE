@@ -47,6 +47,7 @@ const MIGRATION_FILES = [
   "20261211120000_add_tutor_card_avatar_and_code.sql",
   "20261212120000_add_direct_messaging_and_ratings.sql",
   "20261213120000_add_direct_tutor_registration_flow.sql",
+  "20261213180000_allow_reapply_withdrawn_application.sql",
 ];
 
 const ACTORS = {
@@ -2801,5 +2802,83 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       [],
       /permission denied/i,
     );
+  });
+
+  await t.test("16. Migration #25: reapply_tuition_application keeps applications_edit strict and gates withdrawn -> pending", async () => {
+    await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutor]);
+    const pubReq = await asRole(db, "authenticated", ACTORS.learner, () =>
+      db.query(
+        `select public.publish_tuition_request(
+          '99999999-9999-4999-8999-999999999902'::uuid,
+          jsonb_build_object(
+            'title', 'Lớp kiểm tra ứng tuyển lại X2',
+            'subject', 'Toán',
+            'grade', 'grade_10',
+            'budget', 200000,
+            'price_unit', 'session',
+            'schedule_type', 'fixed',
+            'sessions_per_week', 1,
+            'session_minutes', 90,
+            'learning_mode', 'online'
+          ),
+          '[{"day_of_week":"saturday","start_time":"19:00","end_time":"20:30"}]'::jsonb,
+          ''
+        ) as id`,
+      ),
+    );
+    const openReqId = pubReq.rows[0].id;
+
+    const appRow = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query(
+        `insert into public.class_applications (request_id, tutor_id, proposed_rate, proposed_rate_unit, note)
+         values ($1, $2, 200000, 'session', 'Lần đầu X2')
+         returning id`,
+        [openReqId, ACTORS.tutor],
+      ),
+    );
+    const appId = appRow.rows[0].id;
+
+    await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select public.withdraw_tuition_application($1::uuid)", [appId]),
+    );
+
+    // applications_edit RLS STILL rejects direct UPDATE on withdrawn application (status denied by column GRANT, note blocked by RLS)
+    await expectDenied(
+      db,
+      "authenticated",
+      ACTORS.tutor,
+      "update public.class_applications set status = 'pending' where id = $1 returning id",
+      [appId],
+      /permission denied/i,
+    );
+    const directUpd = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("update public.class_applications set note = 'Bypass withdrawn' where id = $1 returning id", [appId]),
+    );
+    assert.equal(directUpd.rows.length, 0);
+
+    // Anonymous cannot execute reapply_tuition_application
+    await expectDenied(
+      db,
+      "anon",
+      null,
+      "select public.reapply_tuition_application($1::uuid, 'Anon hack', null, null)",
+      [openReqId],
+      /permission denied/i,
+    );
+
+    // Verified tutor restores via RPC cleanly
+    const reappliedId = await asRole(db, "authenticated", ACTORS.tutor, () =>
+      db.query("select public.reapply_tuition_application($1::uuid, 'Ứng tuyển lại X2', 200000, 'session') as id", [
+        openReqId,
+      ]),
+    );
+    assert.equal(reappliedId.rows[0].id, appId);
+
+    const statusCheck = await db.query(
+      "select status, note from public.class_applications where id = $1",
+      [appId],
+    );
+    assert.equal(statusCheck.rows[0].status, "pending");
+    assert.equal(statusCheck.rows[0].note, "Ứng tuyển lại X2");
   });
 });
