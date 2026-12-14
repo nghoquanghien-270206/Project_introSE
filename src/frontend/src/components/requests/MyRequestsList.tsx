@@ -1,5 +1,7 @@
 "use client";
 
+import { requestBadgeClasses } from "@/components/ui/Badge";
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -47,13 +49,6 @@ function getRequestStatusDisplay(status: TuitionStatus): {
   }
   return TUITION_STATUS_META[status];
 }
-
-const BADGE_CLASSES: Record<"info" | "success" | "warning" | "neutral", string> = {
-  info: "bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]",
-  success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
-  warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
-  neutral: "bg-soft text-muted border-line",
-};
 
 function RequestsListBody() {
   const searchParams = useSearchParams();
@@ -278,8 +273,8 @@ function RequestsListBody() {
                   <span
                     className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full text-sm font-bold border ${
                       item.recruitment_paused_at
-                        ? `${BADGE_CLASSES.warning} max-w-[175px] sm:max-w-none text-center leading-snug sm:whitespace-nowrap`
-                        : `${BADGE_CLASSES[statusMeta.tone]} whitespace-nowrap`
+                        ? `${requestBadgeClasses.warning} max-w-[175px] sm:max-w-none text-center leading-snug sm:whitespace-nowrap`
+                        : `${requestBadgeClasses[statusMeta.tone]} whitespace-nowrap`
                     }`}
                   >
                     {item.recruitment_paused_at ? "Đang tạm dừng tuyển" : statusMeta.label}
@@ -323,8 +318,9 @@ function RequestsListBody() {
                   </p>
                   {item.learning_mode === "in_person" && item.full_address && (
                     <p className="text-muted">
-                      <strong>Địa chỉ riêng tư (chỉ bạn xem):</strong>{" "}
+                      <strong>Địa chỉ riêng tư:</strong>{" "}
                       {formatDetailedAddress(item)}
+                      <span className="block">Gia sư chỉ xem được địa chỉ khi đã mở khóa liên hệ và giao dịch chưa bị hủy.</span>
                     </p>
                   )}
                   {item.recruitment_paused_at && (
@@ -359,7 +355,7 @@ function RequestsListBody() {
                         href={`/classes/${item.id}`}
                         className="shared-button secondary"
                       >
-                        Xem tin công khai
+                        {item.is_direct_booking ? "Xem chi tiết đăng ký" : "Xem tin công khai"}
                       </Link>
                     )}
                     {item.status === "available" && (
