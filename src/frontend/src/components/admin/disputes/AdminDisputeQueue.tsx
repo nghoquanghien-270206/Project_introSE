@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { CheckCircle2, ChevronLeft, ChevronRight, Landmark, Search, XCircle } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
 import { formatVnDateTimeIct, formatVnd } from "@/lib/formatters";
@@ -121,9 +122,26 @@ const TX_FILTER_STATUS_LABELS: Record<string, string> = {
   rejected: "Mất cọc / Bị từ chối",
 };
 
+// Keep only a per-admin marker in this browser tab, never the bank details or decision.
+// A missing row in a filtered GET cannot resolve an interrupted review.
+function reviewMarker(adminId: string | undefined, id: string, action: "set" | "clear" | "read") {
+  if (!adminId) return false;
+  const key = `tb:payout-review:${adminId}:${id}`;
+  try {
+    if (action === "read") return sessionStorage.getItem(key) === "1";
+    if (action === "set") sessionStorage.setItem(key, "1");
+    else sessionStorage.removeItem(key);
+  } catch {
+    // With storage disabled the mounted queue still guards unresolved decisions.
+  }
+  return false;
+}
+
 export function AdminDisputeQueue() {
-  const searchParams = useSearchParams();
-  const initialView = searchParams.get("view") === "transactions" ? "transactions" : "disputes";
+  const { user } = useAuth();
+  const adminId = user?.id;
+  const viewParam = useSearchParams().get("view");
+  const initialView = viewParam === "transactions" ? "transactions" : "disputes";
   const [activeTab, setActiveTab] = useState<AdminTab>(initialView);
   const [txSubTab, setTxSubTab] = useState<TransactionsSubTab>("ledger");
 
@@ -133,6 +151,8 @@ export function AdminDisputeQueue() {
   const [txStatus, setTxStatus] = useState("");
   const [payoutFilter, setPayoutFilter] = useState<"all" | "pending" | "verified" | "rejected">("pending");
   const [search, setSearch] = useState("");
+  const [searchPending, setSearchPending] = useState(false);
+  const [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState(1);
 
   const [disputes, setDisputes] = useState<DisputeQueueRow[]>([]);
@@ -140,29 +160,50 @@ export function AdminDisputeQueue() {
   const [payoutAccounts, setPayoutAccounts] = useState<AdminPayoutAccountItem[]>([]);
   const [rejectingAccountId, setRejectingAccountId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [unresolved, setUnresolved] = useState<ReadonlySet<string>>(new Set());
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
   useEffect(() => {
-    const viewParam = searchParams.get("view");
     if (viewParam === "transactions" || viewParam === "disputes") {
       setActiveTab(viewParam);
       setPage(1);
     }
-  }, [searchParams]);
+  }, [viewParam]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg("");
+  const loadData = useCallback(async (signal: AbortSignal) => {
     try {
       if (activeTab === "transactions" && txSubTab === "payout_accounts") {
         const res = await apiFetch<{ items: AdminPayoutAccountItem[] }>(
           `/api/admin/payout-accounts?status=${encodeURIComponent(payoutFilter)}`,
+          { signal },
         );
-        setPayoutAccounts(res.items || []);
+        if (signal.aborted) return;
+        const rows = res.items || [];
+        setPayoutAccounts(rows);
+        const locked = new Set<string>();
+        for (const row of rows) {
+          if (row.verification_status === "verified" || row.verification_status === "rejected") {
+            reviewMarker(adminId, row.id, "clear");
+          } else if (reviewMarker(adminId, row.id, "read")) {
+            locked.add(row.id);
+          }
+        }
+        setUnresolved((previous) => {
+          if (!previous.size && !locked.size) return previous;
+          const remaining = new Set(previous);
+          locked.forEach((id) => remaining.add(id));
+          for (const row of rows) {
+            if (row.verification_status === "verified" || row.verification_status === "rejected") {
+              remaining.delete(row.id);
+            }
+          }
+          return remaining;
+        });
         setTotal((res.items || []).length);
         return;
       }
@@ -173,45 +214,99 @@ export function AdminDisputeQueue() {
       if (activeTab === "disputes") {
         if (category !== "all") qs.set("category", category);
         if (disputeStatus !== "all") qs.set("status", disputeStatus);
-        const res = await apiFetch<{ items: DisputeQueueRow[]; total: number }>(`/api/admin/disputes?${qs.toString()}`);
+        const res = await apiFetch<{ items: DisputeQueueRow[]; total: number }>(`/api/admin/disputes?${qs.toString()}`, { signal });
+        if (signal.aborted) return;
         setDisputes(res.items || []);
         setTotal(res.total || 0);
       } else {
         qs.set("kind", txKind);
         if (txStatus) qs.set("status", txStatus);
-        const res = await apiFetch<{ items: TransactionMonitorRow[]; total: number }>(`/api/admin/transactions?${qs.toString()}`);
+        const res = await apiFetch<{ items: TransactionMonitorRow[]; total: number }>(`/api/admin/transactions?${qs.toString()}`, { signal });
+        if (signal.aborted) return;
         setTransactions(res.items || []);
         setTotal(res.total || 0);
       }
     } catch (err) {
+      if (signal.aborted) return;
+      // A failed query must not leave actionable rows from a different filter.
+      if (activeTab === "disputes") setDisputes([]);
+      else if (txSubTab === "payout_accounts") setPayoutAccounts([]);
+      else setTransactions([]);
+      setTotal(0);
       const message =
         err instanceof ApiClientError ? err.message : "Không thể tải danh sách hồ sơ quản trị. Vui lòng thử lại.";
-      setErrorMsg(message);
+      setLoadError(message);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [activeTab, category, disputeStatus, page, payoutFilter, search, txKind, txStatus, txSubTab]);
+  }, [activeTab, adminId, category, disputeStatus, page, payoutFilter, search, txKind, txStatus, txSubTab]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    setLoading(true);
+    setLoadError("");
+    setErrorMsg("");
+    if (searchPending) {
+      const timer = window.setTimeout(() => setSearchPending(false), 300);
+      return () => window.clearTimeout(timer);
+    }
+    const controller = new AbortController();
+    void loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData, refresh, searchPending]);
+
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setSearchPending(value.trim() !== "");
+    setPage(1);
+  };
+
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) setSearchPending(false);
+  };
+
+  const reviewContext = useRef(0);
+  const viewingPayouts = useRef(false);
+  useEffect(() => {
+    setSuccessMsg("");
+    setRejectingAccountId(null);
+    setRejectionReason("");
+    viewingPayouts.current = activeTab === "transactions" && txSubTab === "payout_accounts";
+    return () => {
+      viewingPayouts.current = false;
+      reviewContext.current += 1;
+    };
+  }, [activeTab, adminId, txSubTab, payoutFilter]);
 
   const handleReviewPayoutAccount = async (accountId: string, status: "verified" | "rejected") => {
     if (status === "rejected" && rejectionReason.trim().length < 5) {
       setErrorMsg("Vui lòng nhập lý do từ chối tài khoản tối thiểu 5 ký tự.");
       return;
     }
+    if (reviewingId || unresolved.has(accountId) || reviewMarker(adminId, accountId, "read")) return;
+    const context = reviewContext.current;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 30_000);
+    reviewMarker(adminId, accountId, "set");
     setReviewingId(accountId);
     setErrorMsg("");
     setSuccessMsg("");
     try {
-      await apiFetch(`/api/admin/payout-accounts/${encodeURIComponent(accountId)}/review`, {
+      const decision = await apiFetch<Pick<AdminPayoutAccountItem, "id" | "verification_status">>(`/api/admin/payout-accounts/${encodeURIComponent(accountId)}/review`, {
         method: "POST",
+        signal: controller.signal,
         body: {
           status,
           rejection_reason: status === "rejected" ? rejectionReason.trim() : undefined,
         },
       });
+      if (decision?.id !== accountId || decision.verification_status !== status) {
+        throw new ApiClientError("outcome_unknown", 200, "Chưa xác định được kết quả duyệt.");
+      }
+      if (context !== reviewContext.current) {
+        // A different payout list may have loaded before the mutation completed.
+        if (viewingPayouts.current) setRefresh((value) => value + 1);
+        return;
+      }
       setRejectingAccountId(null);
       setRejectionReason("");
       setSuccessMsg(
@@ -219,10 +314,22 @@ export function AdminDisputeQueue() {
           ? "Đã xác minh tài khoản nhận hoàn của gia sư."
           : "Đã từ chối tài khoản nhận hoàn kèm lý do phản hồi.",
       );
-      await loadData();
+      setRefresh((value) => value + 1);
     } catch (err) {
+      if (!(err instanceof ApiClientError) || err.kind === "outcome_unknown" || err.kind === "session_changed" || err.status === 408) {
+        setUnresolved((previous) => new Set(previous).add(accountId));
+        return;
+      }
+      reviewMarker(adminId, accountId, "clear");
+      setUnresolved((previous) => {
+        const remaining = new Set(previous);
+        remaining.delete(accountId);
+        return remaining;
+      });
+      if (context !== reviewContext.current) return;
       setErrorMsg(err instanceof Error ? err.message : "Không thể cập nhật trạng thái tài khoản nhận hoàn.");
     } finally {
+      window.clearTimeout(timer);
       setReviewingId(null);
     }
   };
@@ -235,14 +342,14 @@ export function AdminDisputeQueue() {
         <h1 className="text-xl sm:text-2xl font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
           {activeTab === "transactions" ? "Quản trị giao dịch" : "Bảo hiểm & tranh chấp"}
         </h1>
-        <Button type="button" variant="secondary" onClick={() => void loadData()} disabled={loading}>
+        <Button type="button" variant="secondary" onClick={() => setRefresh((value) => value + 1)} disabled={loading}>
           Làm mới dữ liệu
         </Button>
       </div>
 
-      {errorMsg ? (
+      {loadError || errorMsg ? (
         <Alert type="error" className="mb-6">
-          <span>{errorMsg}</span>
+          <span>{loadError || errorMsg}</span>
         </Alert>
       ) : null}
 
@@ -266,10 +373,8 @@ export function AdminDisputeQueue() {
                     id="admin-dispute-search"
                     type="search"
                     value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setPage(1);
-                    }}
+                    onChange={(e) => changeSearch(e.target.value)}
+                    onKeyDown={handleSearchKeyDown}
                     placeholder="Nhập mã hồ sơ, mã lớp hoặc tóm tắt..."
                     className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] pl-9 pr-3 text-base sm:text-sm text-[var(--ink)]"
                   />
@@ -329,10 +434,7 @@ export function AdminDisputeQueue() {
                 {search ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setPage(1);
-                    }}
+                    onClick={() => changeSearch("")}
                     className="tb-tab-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
                   >
                     Từ khóa: {search} ×
@@ -365,10 +467,9 @@ export function AdminDisputeQueue() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSearch("");
+                    changeSearch("");
                     setCategory("all");
                     setDisputeStatus("all");
-                    setPage(1);
                   }}
                   className="tb-tab-btn inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
                 >
@@ -383,9 +484,13 @@ export function AdminDisputeQueue() {
               <div className="tb-skeleton h-24 rounded-[var(--radius-card)]" />
               <div className="tb-skeleton h-24 rounded-[var(--radius-card)]" />
             </div>
-          ) : disputes.length === 0 ? (
+          ) : loadError ? null : disputes.length === 0 ? (
             <Card>
-              <p className="text-[15px] text-[var(--muted)]">Chưa có hồ sơ tranh chấp hoặc hoàn tiền nào khớp bộ lọc.</p>
+              <p className="text-[15px] text-[var(--muted)]">
+                {search.trim() || category !== "all" || disputeStatus !== "all"
+                  ? "Không tìm thấy hồ sơ khớp bộ lọc."
+                  : "Chưa có hồ sơ tranh chấp hoặc hoàn tiền."}
+              </p>
             </Card>
           ) : (
             <div className="space-y-3 tb-stagger-grid">
@@ -456,6 +561,7 @@ export function AdminDisputeQueue() {
               type="button"
               onClick={() => {
                 setTxSubTab("payout_accounts");
+                setSearchPending(false);
                 setErrorMsg("");
                 setSuccessMsg("");
               }}
@@ -501,13 +607,16 @@ export function AdminDisputeQueue() {
                 <div className="space-y-3" aria-busy="true">
                   <div className="tb-skeleton h-20 rounded-[var(--radius-card)]" />
                 </div>
-              ) : payoutAccounts.length === 0 ? (
+              ) : loadError ? null : payoutAccounts.length === 0 ? (
                 <Card>
-                  <p className="text-[15px] text-[var(--muted)]">Không có tài khoản nhận hoàn nào trong bộ lọc này.</p>
+                  <p className="text-[15px] text-[var(--muted)]">
+                    {payoutFilter === "all" ? "Chưa có tài khoản nhận hoàn." : "Không có tài khoản nhận hoàn nào khớp bộ lọc."}
+                  </p>
                 </Card>
               ) : (
                 <div className="space-y-3 tb-stagger-grid">
                   {payoutAccounts.map((acc) => {
+                    const needsCheck = acc.verification_status === "pending" && reviewingId !== acc.id && unresolved.has(acc.id);
                     const badge =
                       acc.verification_status === "verified"
                         ? { variant: "success" as const, label: "Đã xác minh" }
@@ -541,6 +650,7 @@ export function AdminDisputeQueue() {
                             <div className="flex flex-wrap gap-2">
                               <Button
                                 type="button"
+                                disabled={Boolean(reviewingId) || needsCheck}
                                 loading={reviewingId === acc.id}
                                 onClick={() => void handleReviewPayoutAccount(acc.id, "verified")}
                               >
@@ -550,7 +660,7 @@ export function AdminDisputeQueue() {
                               <Button
                                 type="button"
                                 variant="secondary"
-                                disabled={reviewingId === acc.id}
+                                disabled={Boolean(reviewingId) || needsCheck}
                                 onClick={() => {
                                   setRejectingAccountId(rejectingAccountId === acc.id ? null : acc.id);
                                   setRejectionReason("");
@@ -563,7 +673,15 @@ export function AdminDisputeQueue() {
                           ) : null}
                         </div>
 
-                        {rejectingAccountId === acc.id ? (
+                        {needsCheck && (
+                          <div className="space-y-2 rounded-xl bg-[var(--warning-bg)] p-3 text-sm text-[var(--warning)]">
+                            <p role="status">Chưa xác định được kết quả duyệt. Kiểm tra lại danh sách trước khi tiếp tục. Nếu tài khoản không còn trong nhóm chờ duyệt, hãy xem mục Tất cả.</p>
+                            <Button type="button" variant="secondary" onClick={() => setRefresh((value) => value + 1)}>
+                              Kiểm tra trạng thái
+                            </Button>
+                          </div>
+                        )}
+                        {!needsCheck && rejectingAccountId === acc.id ? (
                           <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3 space-y-2">
                             <label htmlFor={`reject-reason-${acc.id}`} className="block text-sm font-bold text-[var(--ink)]">
                               Lý do từ chối gửi gia sư <span className="text-[var(--error)]">*</span>
@@ -579,6 +697,7 @@ export function AdminDisputeQueue() {
                             <div className="flex flex-wrap gap-2">
                               <Button
                                 type="button"
+                                disabled={Boolean(reviewingId) || needsCheck}
                                 loading={reviewingId === acc.id}
                                 onClick={() => void handleReviewPayoutAccount(acc.id, "rejected")}
                               >
@@ -615,10 +734,8 @@ export function AdminDisputeQueue() {
                       id="admin-tx-search"
                       type="search"
                       value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(1);
-                      }}
+                      onChange={(e) => changeSearch(e.target.value)}
+                      onKeyDown={handleSearchKeyDown}
                       placeholder="Nhập mã giao dịch hoặc mã lớp..."
                       className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     />
@@ -679,10 +796,7 @@ export function AdminDisputeQueue() {
                     {search ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          setSearch("");
-                          setPage(1);
-                        }}
+                        onClick={() => changeSearch("")}
                         className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-sm text-[var(--ink)]"
                       >
                         Từ khóa: {search} ×
@@ -715,10 +829,9 @@ export function AdminDisputeQueue() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSearch("");
+                        changeSearch("");
                         setTxKind("all");
                         setTxStatus("");
-                        setPage(1);
                       }}
                       className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-bold text-[var(--accent)] hover:bg-[var(--soft)]"
                     >
@@ -733,9 +846,13 @@ export function AdminDisputeQueue() {
                   <div className="tb-skeleton h-20 rounded-[var(--radius-card)]" />
                   <div className="tb-skeleton h-20 rounded-[var(--radius-card)]" />
                 </div>
-              ) : transactions.length === 0 ? (
+              ) : loadError ? null : transactions.length === 0 ? (
                 <Card>
-                  <p className="text-[15px] text-[var(--muted)]">Chưa có bản ghi giao dịch phù hợp bộ lọc hiện tại.</p>
+                  <p className="text-[15px] text-[var(--muted)]">
+                    {search.trim() || txKind !== "all" || txStatus
+                      ? "Không tìm thấy giao dịch phù hợp bộ lọc."
+                      : "Chưa có giao dịch."}
+                  </p>
                 </Card>
               ) : (
                 <div className="space-y-3 tb-stagger-grid">
@@ -808,7 +925,7 @@ export function AdminDisputeQueue() {
         </div>
       ) : null}
 
-      {!(activeTab === "transactions" && txSubTab === "payout_accounts") && total > 10 ? (
+      {!(activeTab === "transactions" && txSubTab === "payout_accounts") && !loading && !loadError && total > 10 ? (
         <div className="mt-6 flex items-center justify-between border-t border-[var(--line)] pt-4">
           <p className="text-[14px] text-[var(--muted)] tb-tabular">
             Trang {page} / {totalPages} ({total} hồ sơ)
