@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -71,6 +71,316 @@ import { TicketFormStepper } from "@/components/support/TicketFormStepper";
 import { ScheduleReportForm } from "@/components/bookings/ScheduleReportForm";
 import { AdminDisputeDetail } from "@/components/admin/disputes/AdminDisputeDetail";
 import { AdminDisputeQueue } from "@/components/admin/disputes/AdminDisputeQueue";
+
+describe("Admin queue search", () => {
+  const response = (summary: string, total = 21) => Response.json({
+    items: [{ case_id: "case-1234", item_kind: "ticket", category: "general", status: "pending",
+      created_at: "2026-12-10T08:00:00Z", summary }],
+    total,
+  });
+  const fetchMock = vi.fn<typeof fetch>();
+  const advance = async (ms = 0) => {
+    await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  };
+  const change = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+  const enter = () => fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    currentAdminView = "disputes";
+    vi.stubGlobal("fetch", fetchMock.mockReset().mockImplementation(async () => response("Initial")));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  test.each(["disputes", "transactions", "payouts"])("GET failure on %s is not an empty result", async (view) => {
+    currentAdminView = view === "disputes" ? "disputes" : "transactions";
+    fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+    render(<AdminDisputeQueue />);
+    if (view === "payouts") click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/khớp bộ lọc|phù hợp bộ lọc|Không có tài khoản|Chưa có hồ sơ|Chưa có giao dịch/)).toBeNull();
+    fetchMock.mockResolvedValueOnce(Response.json({ items: [], total: 0 }));
+    click("Làm mới dữ liệu");
+    await advance();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/Chưa có hồ sơ|Chưa có giao dịch|Không có tài khoản/)).toBeInTheDocument();
+  });
+
+  test.each(["disputes", "transactions"] as const)("separates filtered and empty results on %s", async (view) => {
+    currentAdminView = view;
+    fetchMock.mockImplementation(async () => Response.json({ items: [], total: 0 }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    expect(screen.getByText(/Chưa có hồ sơ|Chưa có giao dịch/)).toBeInTheDocument();
+    change("missing");
+    expect(screen.queryByText(/Không tìm thấy|Chưa có hồ sơ|Chưa có giao dịch/)).toBeNull();
+    await advance(300);
+    expect(screen.getByText(/Không tìm thấy/)).toBeInTheDocument();
+  });
+
+  test("debounces six keystrokes, resets pagination and flushes Enter only once", async () => {
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Sau");
+    await advance();
+    expect(fetchMock.mock.lastCall?.[0]).toContain("page=2");
+    fetchMock.mockClear();
+    for (let i = 1; i <= 6; i++) {
+      change("abcdef".slice(0, i));
+      await advance(150);
+    }
+    await advance(149);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await advance(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.lastCall?.[0]).toContain("page=1&page_size=10&search=abcdef");
+    change("next");
+    enter();
+    await advance();
+    expect(fetchMock.mock.lastCall?.[0]).toContain("search=next");
+    await advance(350);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    click("Làm mới dữ liệu");
+    await advance();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  test.each(["success", "error"])("ignores stale %s after newer results", async (outcome) => {
+    // This transport deliberately completes even if the caller aborts.
+    let finish!: (res: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    change("new");
+    enter();
+    await advance();
+    finish(outcome === "success" ? response("Old", 99) : new Response(null, { status: 500 }));
+    await advance();
+    expect(screen.getByText("Initial")).toBeInTheDocument();
+    expect(screen.getByText(/21 hồ sơ/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("reset cancels pending text and stale completions cannot end loading", async () => {
+    render(<AdminDisputeQueue />);
+    await advance();
+    const finishes: Array<(res: Response) => void> = [];
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => finishes.push(resolve)));
+    change("first");
+    enter();
+    await advance();
+    change("pending");
+    click("Xóa bộ lọc");
+    await advance(350);
+    expect(finishes).toHaveLength(2);
+    expect(fetchMock.mock.lastCall?.[0]).not.toContain("search=");
+    finishes[0](response("Stale"));
+    await advance();
+    expect(screen.getByRole("button", { name: "Làm mới dữ liệu" })).toBeDisabled();
+    finishes[1](response("Reset"));
+    await advance();
+    expect(screen.getByText("Reset")).toBeInTheDocument();
+  });
+
+  test("switching to payouts cancels the ledger timer and returning restores search", async () => {
+    currentAdminView = "transactions";
+    fetchMock.mockImplementation(async () => Response.json({ items: [], total: 0 }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    change("ledger");
+    await advance(150);
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance(500);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.lastCall?.[0]).toContain("/payout-accounts?status=pending");
+    click("Danh sách dòng tiền & nghĩa vụ");
+    await advance();
+    expect(fetchMock.mock.lastCall?.[0]).toContain("search=ledger");
+  });
+
+  test("keeps the new error instead of showing old rows, then retries the current filter", async () => {
+    render(<AdminDisputeQueue />);
+    await advance();
+    let finish!: (res: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    change("old");
+    await advance(300);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    change("current");
+    await advance(300);
+    finish(response("Stale"));
+    await advance();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/Initial|Stale|21 hồ sơ/)).toBeNull();
+    click("Làm mới dữ liệu");
+    await advance();
+    expect(fetchMock.mock.lastCall?.[0]).toContain("search=current");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test.each(["tab", "filter"])("ignores late payout feedback after changing %s", async (change) => {
+    currentAdminView = "transactions";
+    let finish!: (res: Response) => void;
+    fetchMock.mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
+      .mockResolvedValueOnce(Response.json({ items: [{
+        id: "p1", tutor_display_name: "Test tutor", verification_status: "pending",
+        created_at: "2026-12-10T08:00:00Z",
+      }] }))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }))
+      .mockImplementation(async () => Response.json({ items: [], total: 0 }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    click("Xác minh tài khoản");
+    await advance();
+    if (change === "tab") click("Danh sách dòng tiền & nghĩa vụ");
+    else fireEvent.change(document.getElementById("payout-account-filter")!, { target: { value: "verified" } });
+    await advance();
+    finish(change === "tab" ? Response.json({ id: "p1", verification_status: "verified" }) : new Response(null, { status: 500 }));
+    await advance();
+    expect(screen.queryByText(/Đã xác minh tài khoản nhận hoàn/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  test.each([0, 408, 503])("a lost review response (%i) requires a read before further action", async (status) => {
+    currentAdminView = "transactions";
+    const row = { id: "lost", tutor_display_name: "Review tutor", verification_status: "pending", created_at: "2026-12-10T08:00:00Z" };
+    fetchMock.mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
+      .mockResolvedValueOnce(Response.json({ items: [row] }))
+      .mockImplementationOnce(async () => {
+        if (!status) throw new TypeError("connection lost");
+        return new Response(null, { status });
+      })
+      .mockResolvedValueOnce(Response.json({ items: [row] }))
+      .mockResolvedValueOnce(Response.json({ items: [] }))
+      .mockResolvedValueOnce(Response.json({ items: [row] }))
+      .mockResolvedValueOnce(Response.json({ items: [] }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    click("Xác minh tài khoản");
+    await advance();
+    expect(screen.getByRole("button", { name: "Xác minh tài khoản" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Từ chối" })).toBeDisabled();
+    click("Kiểm tra trạng thái");
+    await advance();
+    click("Danh sách dòng tiền & nghĩa vụ");
+    await advance();
+    expect(screen.queryByText(/Chưa xác định được kết quả duyệt/)).toBeNull();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    expect(screen.getByRole("button", { name: "Xác minh tài khoản" })).toBeDisabled();
+    click("Kiểm tra trạng thái");
+    await advance();
+    expect(screen.queryByText("Review tutor")).toBeNull();
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1);
+  });
+
+  test.each(["timeout", "lost", "mismatched"])("keeps a %s payout decision locked across navigation until a terminal read", async (scenario) => {
+    currentAdminView = "transactions";
+    const row = { id: "pending-review", tutor_display_name: "Test tutor", verification_status: "pending", created_at: "2026-12-10T08:00:00Z" };
+    let resolved = false;
+    fetchMock.mockImplementation(async (url, options) => {
+      if (options?.method === "POST") {
+        if (scenario === "lost") throw new TypeError("response lost");
+        if (scenario === "mismatched") return Response.json({ id: "different", verification_status: "verified" });
+        return new Promise<Response>((_, reject) => {
+          options.signal?.addEventListener("abort", () => reject(new DOMException("Timeout", "AbortError")));
+        });
+      }
+      if (String(url).includes("/payout-accounts")) {
+        return Response.json({ items: [resolved ? { ...row, verification_status: "verified" } : row] });
+      }
+      return Response.json({ items: [], total: 0 });
+    });
+    const first = render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    const button = screen.getByRole("button", { name: "Xác minh tài khoản" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await advance();
+    if (scenario === "timeout") await advance(30_000);
+    expect(screen.getByRole("button", { name: "Kiểm tra trạng thái" })).toBeEnabled();
+    first.unmount();
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    expect(screen.getByRole("button", { name: "Xác minh tài khoản" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Từ chối" })).toBeDisabled();
+    resolved = true;
+    fireEvent.change(document.getElementById("payout-account-filter")!, { target: { value: "all" } });
+    await advance();
+    expect(screen.getByText("Đã xác minh", { selector: "span" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Kiểm tra trạng thái" })).toBeNull();
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1);
+  });
+
+  test("reloads stale pending rows if a review completes after returning to payouts", async () => {
+    currentAdminView = "transactions";
+    const row = { id: "p1", tutor_display_name: "Review tutor", verification_status: "pending", created_at: "2026-12-10T08:00:00Z" };
+    let finish!: (res: Response) => void;
+    fetchMock.mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
+      .mockResolvedValueOnce(Response.json({ items: [row] }))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
+      .mockResolvedValueOnce(Response.json({ items: [row] }))
+      .mockResolvedValueOnce(Response.json({ items: [] }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    click("Xác minh tài khoản");
+    await advance();
+    click("Danh sách dòng tiền & nghĩa vụ");
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    expect(screen.getByText("Review tutor")).toBeVisible();
+    finish(Response.json({ id: "p1", verification_status: "verified" }));
+    await advance();
+    expect(screen.queryByText("Review tutor")).toBeNull();
+    expect(screen.queryByText(/Đã xác minh tài khoản nhận hoàn/)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  test("ignores an in-flight ledger error and refreshes pending payouts after approval", async () => {
+    currentAdminView = "transactions";
+    let finish!: (res: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(Response.json({ items: [{
+        id: "p1", tutor_display_name: "Test tutor", verification_status: "pending",
+        created_at: "2026-12-10T08:00:00Z",
+      }] }))
+      .mockResolvedValueOnce(Response.json({ id: "p1", verification_status: "verified" }))
+      .mockResolvedValueOnce(Response.json({ items: [] }));
+    render(<AdminDisputeQueue />);
+    await advance();
+    click("Tài khoản nhận hoàn của gia sư");
+    await advance();
+    finish(new Response(null, { status: 500 }));
+    await advance();
+    expect(screen.queryByRole("alert")).toBeNull();
+    click("Xác minh tài khoản");
+    await advance();
+    expect(fetchMock.mock.calls[2][0]).toContain("/payout-accounts/p1/review");
+    expect(fetchMock.mock.calls[2][1]?.method).toBe("POST");
+    expect(fetchMock.mock.lastCall?.[0]).toContain("/payout-accounts?status=pending");
+    expect(screen.queryByText("Test tutor")).toBeNull();
+  });
+});
 
 describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportForm & AdminDisputeDetail contracts", () => {
   const originalFetch = globalThis.fetch;

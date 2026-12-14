@@ -43,7 +43,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/tutors/api", () => ({ listPublicTutors: (...args: unknown[]) => tutors(...args) }));
-vi.mock("@/lib/tuition/api", () => ({ fetchPublicClasses: (...args: unknown[]) => classes(...args) }));
+vi.mock("@/lib/tuition/api", () => ({ TuitionApiError: class extends Error {}, fetchPublicClasses: (...args: unknown[]) => classes(...args) }));
 
 import HomePage from "@/app/page";
 
@@ -124,6 +124,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
       if (params?.subject === "Toán") {
         return Promise.resolve({ items: [tutor(1)], total: 1 });
       }
+      if (params?.subject === "Tin học") return Promise.resolve({ items: [], total: 0 });
       return Promise.resolve({ items: [tutor(1), tutor(2)], total: 2 });
     });
     classes.mockResolvedValue({ items: [cls(1)], total: 1, page: 1, page_size: 12 });
@@ -144,12 +145,15 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(screen.getByTestId("home-hero-banner")).toBeInTheDocument();
     expect(screen.getByTestId("home-content-container")).toBeInTheDocument();
 
-    // D3, R3 & F6: Sticky left 2x3 Featured Tutors avatar-only sidebar (up to 6 clickable portrait links, zero text metadata, zero "Xem tất cả" button)
+    // D3, R3 & F6: Featured Tutors avatar-only strip (up to 6 clickable portrait links, zero text metadata, zero "Xem tất cả" button)
     const featuredStrip = screen.getByTestId("home-featured-tutors-strip");
     await waitFor(() => {
       expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
+      expect(within(featuredStrip).getByText("6/6")).toBeInTheDocument();
+      expect(within(featuredStrip).getByText("Hiển thị 6 trong tối đa 6 gia sư tiêu biểu")).toBeInTheDocument();
     });
     const featuredLinks = within(featuredStrip).getAllByRole("link");
+    for (const link of featuredLinks) expect(link).toHaveClass("aspect-[3/4]");
     expect(featuredLinks[0]).toHaveAttribute("href", "/tutors/profile-1?returnTo=%2F%23market");
     expect(featuredLinks[0]).toHaveAttribute("aria-label", expect.stringContaining("Public Tutor 1"));
     expect(within(featuredStrip).queryByText("Public Tutor 1")).toBeNull();
@@ -174,11 +178,26 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
       expect(within(directoryContainer).queryByText("Public Tutor 2")).toBeNull();
     });
     expect(within(directoryContainer).getByText("Public Tutor 1")).toBeInTheDocument();
+    expect(within(directoryContainer).getByText("1 kết quả")).toBeVisible();
+    expect(within(featuredStrip).getByText("6/6")).toBeVisible();
     expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
     expect(within(directoryContainer).getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute(
       "href",
       "/tutors/profile-1?returnTo=%2F%3Fsubject%3DTo%25C3%25A1n%23tutor-search",
     );
+    await user.selectOptions(within(directoryContainer).getByLabelText("Lọc theo môn học"), "Tin học");
+    rerender(<HomePage />);
+    expect(await within(directoryContainer).findByText("0 kết quả")).toBeVisible();
+    expect(within(directoryContainer).getByText("Không tìm thấy gia sư phù hợp")).toBeVisible();
+    expect(within(featuredStrip).getByText("6/6")).toBeVisible();
+    const reset = screen.getByRole("button", { name: "Đặt lại bộ lọc" });
+    expect(screen.getByRole("group", { name: "Bộ lọc đang áp dụng" })).toContainElement(reset);
+    await user.click(reset);
+    rerender(<HomePage />);
+    expect(replace).toHaveBeenLastCalledWith("/", { scroll: false });
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Đặt lại bộ lọc" })).toBeNull();
+    expect(within(featuredStrip).getAllByRole("link")).toHaveLength(6);
     expect(classes).not.toHaveBeenCalled();
   });
 
@@ -205,32 +224,33 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     await user.click(within(featuredStrip).getByRole("button", { name: "Thử lại" }));
     await waitFor(() => {
       expect(within(featuredStrip).getAllByRole("link")).toHaveLength(1);
+    expect(within(featuredStrip).getByText("1/6")).toBeVisible();
     });
   });
 
-  test("Tutor Mode homepage embeds full PublicClassBoard with monthly income selector, no 'Đăng yêu cầu học', and zero tutor fetches", async () => {
+  test("Tutor home shows the original class cards under one search, without duplicating the board title", async () => {
     auth.user = { id: "tutor-1" };
     auth.profile = { id: "tutor-1" };
     auth.mode = "tutor";
     auth.isTutor = true;
-    classes.mockResolvedValue({ items: [cls(1)], total: 1, page: 1, page_size: 12 });
-
+    classes.mockResolvedValue({ items: [{ ...cls(1), is_direct_booking: true, is_targeted_for_viewer: true }, cls(2)], total: 2 });
     render(<HomePage />);
 
+    expect(await screen.findByTestId("class-board-direct-card")).toHaveTextContent("Dành riêng cho bạn");
     expect(screen.getByRole("heading", { name: /Tìm lớp phù hợp/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ứng tuyển của tôi" })).toHaveAttribute("href", "/applications");
     expect(screen.getByRole("link", { name: "Hồ sơ gia sư" })).toHaveAttribute("href", "/tutor/profile");
-    expect(screen.queryByRole("button", { name: "Đăng yêu cầu học" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Đăng yêu cầu học" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Cam kết nền tảng TutorBridge" })).toBeNull();
+    expect(screen.queryByText(/Bảng tin lớp/i)).toBeNull();
+    const card = screen.getByTestId("class-board-card");
+    expect(card).toHaveTextContent("Public Class 2");
+    expect(card).toHaveTextContent("ước tính cho 4 tuần, chưa trừ phí nhận lớp");
+    expect(within(card).getByRole("link", { name: "Xem chi tiết" })).toHaveAttribute("href", "/classes/request-2?returnTo=%2F%23market");
+    expect(screen.getAllByRole("search")).toHaveLength(1);
+    expect(screen.queryByText("Đăng yêu cầu học")).toBeNull();
+    expect(screen.queryByTestId("home-featured-tutors-strip")).toBeNull();
     expect(tutors).not.toHaveBeenCalled();
-
-    expect(await screen.findByText("Public Class 1")).toBeInTheDocument();
-    // F1 & F2: Month selector and board disclaimer removed; 4-week Học phí displayed cleanly
-    expect(screen.queryByLabelText("Tháng dự kiến")).toBeNull();
-    expect(screen.queryByTestId("class-board-income-disclaimer")).toBeNull();
-    expect(screen.getByText(/2\.000\.000 ₫\/tháng/)).toBeInTheDocument();
-    // Single duration unit (no duplicated "/ buổi")
-    expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
+    expect(classes).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
   });
 
   test("Admin homepage stays on /, renders banner only, hides discovery & Learner/Tutor CTAs, and triggers 0 public API fetches", () => {
@@ -333,7 +353,7 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(screen.getByText("Đang tải gia sư tiêu biểu…")).toBeInTheDocument();
     await act(async () => resolveFeatured({ items: [], total: 0 }));
     await screen.findByText("Chưa có gia sư công khai.");
-    await screen.findByText("Không tìm thấy gia sư phù hợp");
+    await screen.findByText("Chưa có gia sư công khai");
     expect(screen.queryByText(/Nguyễn Minh Anh|Trần Bảo Ngọc|Public Tutor/)).toBeNull();
   });
 
@@ -366,108 +386,73 @@ describe("PA5 Wave 007 role-tailored homepage (B1 & B3)", () => {
     expect(within(featuredStrip).queryByRole("button", { name: /Xem tất cả/i })).toBeNull();
   });
 
-  test("Tutor Mode 'Xem bảng tin lớp' CTA smoothly scrolls to #market with ease-out frames and respects prefers-reduced-motion", async () => {
+  test("Tutor home applies all five filters immediately, resets in place and preserves unrelated URL keys", async () => {
     const user = userEvent.setup();
     auth.user = { id: "tutor-1" };
     auth.profile = { id: "tutor-1" };
     auth.mode = "tutor";
     auth.isTutor = true;
-    classes.mockResolvedValue({ items: [cls(1)], total: 1, page: 1, page_size: 12 });
+    query = "q=Lan&format=online&page=5";
+    classes.mockResolvedValue({ items: [cls(1), cls(2)], total: 2 });
+    render(<HomePage />);
+    await screen.findByText("Public Class 1");
 
-    const origScrollTo = window.scrollTo;
-    const origMatchMedia = window.matchMedia;
-    const origRaf = window.requestAnimationFrame;
-    const origCaf = window.cancelAnimationFrame;
-    const origScrollHeightDesc = Object.getOwnPropertyDescriptor(document.documentElement, "scrollHeight");
-    const origInnerHeightDesc = Object.getOwnPropertyDescriptor(window, "innerHeight");
-    const origScrollYDesc = Object.getOwnPropertyDescriptor(window, "scrollY");
+    const search = within(screen.getByRole("search", { name: "Tìm lớp dạy" }));
+    expect(search.queryByRole("button", { name: "Tìm lớp" })).toBeNull();
+    const reset = search.getByRole("button", { name: "Đặt lại bộ lọc" });
+    expect(reset).toBeDisabled();
+    await user.selectOptions(search.getByLabelText("Môn học"), "Tiếng Anh");
+    expect(classes).toHaveBeenCalledTimes(2);
+    expect(reset).toBeEnabled();
+    await user.selectOptions(search.getByLabelText("Trình độ / Lớp"), "grade_9");
+    await user.click(search.getByRole("button", { name: "Bộ lọc khác" }));
+    await user.selectOptions(search.getByLabelText("Khu vực"), "Thủ Đức");
+    await user.selectOptions(search.getByLabelText("Loại lịch học"), "fixed");
+    classes.mockResolvedValueOnce({ items: [], total: 0 });
+    await user.selectOptions(search.getByLabelText("Học phí/buổi"), "300_400");
+    await screen.findByText("Không có lớp phù hợp với bộ lọc");
+    expect(classes).toHaveBeenCalledTimes(6);
+    expect(push).not.toHaveBeenCalled();
+    expect(classes).toHaveBeenLastCalledWith(expect.objectContaining({
+      subject: "Tiếng Anh", grade: "grade_9", area: "Thủ Đức", schedule_type: "fixed",
+      price_unit: "session", min_budget_vnd: 300000, max_budget_vnd: 400000, page: 1,
+    }), expect.anything());
+    expect(Object.fromEntries(new URLSearchParams(query))).toMatchObject({
+      c_subject: "Tiếng Anh", c_grade: "grade_9", c_area: "Thủ Đức", c_schedule_type: "fixed", c_salary_range: "300_400",
+    });
+    await user.click(search.getByRole("button", { name: "Thu gọn bộ lọc (3)" }));
+    expect(search.getByRole("button", { name: "Bộ lọc khác (3)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getAllByRole("button", { name: "Đặt lại bộ lọc" })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Đặt lại bộ lọc" }));
+    await screen.findByText("Public Class 2");
+    expect(search.getByLabelText("Môn học")).toHaveFocus();
+    expect(search.getByLabelText("Môn học")).toHaveValue("");
+    expect(search.getByLabelText("Trình độ / Lớp")).toHaveValue("");
+    expect(search.getByLabelText("Khu vực")).toHaveValue("");
+    expect(search.getByLabelText("Loại lịch học")).toHaveValue("");
+    expect(search.getByLabelText("Học phí/buổi")).toHaveValue("");
+    expect(reset).toBeDisabled();
+    expect(replace).toHaveBeenLastCalledWith("/?q=Lan&format=online&page=5", { scroll: false });
+  });
 
-    let reducedMotion = false;
-    const scrollToMock = vi.fn();
-    const rafQueue: Array<{ id: number; cb: FrameRequestCallback }> = [];
-    let nextRafId = 1;
-
-    try {
-      Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 1600 });
-      Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
-      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
-      window.scrollTo = scrollToMock;
-      window.matchMedia = vi.fn().mockImplementation((q: string) => ({
-        matches: q === "(prefers-reduced-motion: reduce)" ? reducedMotion : false,
-        media: q,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
-      }));
-      window.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
-        const id = nextRafId++;
-        rafQueue.push({ id, cb });
-        return id;
-      });
-      window.cancelAnimationFrame = vi.fn((id: number) => {
-        const idx = rafQueue.findIndex((item) => item.id === id);
-        if (idx >= 0) rafQueue.splice(idx, 1);
-      });
-
-      render(<HomePage />);
-      await screen.findByText("Public Class 1");
-
-      const market = document.getElementById("market") as HTMLElement;
-      expect(market).toBeInTheDocument();
-      market.getBoundingClientRect = () =>
-        ({ top: 472, bottom: 1200, left: 0, right: 1200, width: 1200, height: 728, x: 0, y: 472, toJSON: () => ({}) }) as DOMRect;
-
-      const cta = screen.getByRole("link", { name: "Xem bảng tin lớp" });
-      await user.click(cta);
-
-      // Should have queued initial rAF frame instead of jumping directly to 400
-      expect(rafQueue.length).toBeGreaterThan(0);
-      expect(window.location.hash).toBe("#market");
-
-      // Step through animation timestamps (0ms -> 160ms -> 600ms)
-      act(() => {
-        rafQueue.shift()?.cb(0);
-      });
-      act(() => {
-        rafQueue.shift()?.cb(160);
-      });
-      const midCallY = scrollToMock.mock.calls[scrollToMock.mock.calls.length - 1]?.[1];
-      expect(midCallY).toBeGreaterThan(0);
-      expect(midCallY).toBeLessThan(400);
-
-      act(() => {
-        rafQueue.shift()?.cb(600);
-      });
-      const finalCallY = scrollToMock.mock.calls[scrollToMock.mock.calls.length - 1]?.[1];
-      expect(finalCallY).toBe(400);
-      expect(market).toHaveFocus();
-
-      // Flush arrival rAF so tb-anchor-arrive applies
-      act(() => {
-        rafQueue.shift()?.cb(616);
-      });
-      expect(market.className).toContain("tb-anchor-arrive");
-
-      // Reduced-motion mode jumps directly without queuing scroll animation frames
-      scrollToMock.mockClear();
-      rafQueue.length = 0;
-      reducedMotion = true;
-      await user.click(cta);
-      expect(scrollToMock).toHaveBeenCalledTimes(1);
-      expect(scrollToMock).toHaveBeenCalledWith(0, 400);
-      expect(rafQueue).toHaveLength(0);
-    } finally {
-      window.scrollTo = origScrollTo;
-      window.matchMedia = origMatchMedia;
-      window.requestAnimationFrame = origRaf;
-      window.cancelAnimationFrame = origCaf;
-      if (origScrollHeightDesc) Object.defineProperty(document.documentElement, "scrollHeight", origScrollHeightDesc);
-      if (origInnerHeightDesc) Object.defineProperty(window, "innerHeight", origInnerHeightDesc);
-      if (origScrollYDesc) Object.defineProperty(window, "scrollY", origScrollYDesc);
-      window.history.replaceState(null, "", "/");
-    }
+  test("Tutor cards recover from errors and restore filtered pagination, with a return link to the same home", async () => {
+    auth.user = { id: "tutor-1" };
+    auth.mode = "tutor";
+    auth.isTutor = true;
+    const user = userEvent.setup();
+    query = "c_subject=To%C3%A1n&c_grade=grade_9&c_page=2";
+    classes.mockRejectedValueOnce(new Error()).mockResolvedValue({ items: [cls(3)], total: 13 });
+    render(<HomePage />);
+    await user.click(await screen.findByRole("button", { name: "Thử lại" }));
+    await screen.findByText("Public Class 3");
+    expect(screen.getByLabelText("Môn học")).toHaveValue("Toán");
+    expect(screen.getByText("Trang 2 / 2")).toBeInTheDocument();
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Xem chi tiết" }).getAttribute("href")!)).toContain("returnTo=/?c_subject=To%C3%A1n&c_grade=grade_9&c_page=2#market");
+    await user.click(screen.getByRole("button", { name: "Trang trước" }));
+    await screen.findByText("Trang 1 / 2");
+    await user.click(screen.getByRole("button", { name: "Bỏ lọc Môn học: Toán" }));
+    await screen.findByText("Public Class 3");
+    expect(screen.getByLabelText("Môn học")).toHaveValue("");
+    expect(replace).toHaveBeenLastCalledWith("/?c_grade=grade_9", { scroll: false });
   });
 });

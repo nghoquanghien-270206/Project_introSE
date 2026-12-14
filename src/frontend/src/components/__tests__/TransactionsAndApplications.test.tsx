@@ -81,7 +81,7 @@ vi.mock("@/lib/tuition/api", async () => {
 });
 
 import AccountSettingsPage from "@/app/account/settings/page";
-import { apiFetch, ApiClientError } from "@/lib/apiClient";
+import { apiFetch, ApiClientError, bumpApiSessionGeneration } from "@/lib/apiClient";
 import { MyApplicationsList } from "@/components/applications/MyApplicationsList";
 import { PublicClassDetail } from "@/components/classes/PublicClassDetail";
 import { FeePlanSelector } from "@/components/transactions/FeePlanSelector";
@@ -215,6 +215,144 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     await waitFor(() => {
       expect(fetchCalls.some((u) => u.includes("/api/transactions/from-application/app-selected-legacy"))).toBe(true);
       expect(routerPushMock).toHaveBeenCalledWith("/transactions/eng-provisioned-123");
+    });
+  });
+
+  describe("Fee plan safety", () => {
+    const plans = {
+      engagement: { id: "eng-1", status: "selected", payment_plan: "prepaid" },
+      quote: { tuition_amount_vnd: 250000, tuition_unit: "session", sessions_per_week: 2,
+        session_duration_minutes: 90, monthly_tuition_vnd: 2000000, quote_changed: true },
+      initial_payment_open_due_at: "2026-12-07T12:00:00Z",
+      is_pilot_window: true,
+      has_verified_payout_account: true,
+      offers: [
+        { payment_plan: "prepaid", label: "Trả trước", selectable: true, fee_due_vnd: 600000 },
+        { payment_plan: "postpaid", label: "Trả sau", selectable: true, fee_due_vnd: 700000, deposit_vnd: 100000 },
+      ],
+    };
+    const submit = () => screen.getByRole("button", { name: /Tiếp tục mở/ });
+    const check = () => screen.findByRole("button", { name: "Kiểm tra trạng thái" });
+
+    beforeEach(() => {
+      bumpApiSessionGeneration();
+      globalThis.fetch = vi.fn().mockResolvedValueOnce(Response.json(plans));
+    });
+
+    test.each(["prepaid", "postpaid"])("locks %s during delayed POST and ignores double click", async (plan) => {
+      let finish!: (response: Response) => void;
+      vi.mocked(fetch).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      render(<FeePlanSelector engagementId="eng-1" />);
+      const radios = await screen.findAllByRole("radio");
+      const index = plan === "postpaid" ? 1 : 0;
+      fireEvent.click(radios[index]);
+      const button = submit();
+      fireEvent.click(button);
+      fireEvent.click(button);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      expect(button).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Làm mới báo giá/ })).toBeDisabled();
+      radios.forEach((radio) => expect(radio).toBeDisabled());
+      await userEvent.click(radios[1 - index]);
+      expect(radios[index]).toBeChecked();
+      expect(JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body))).toEqual({
+        operation_id: expect.any(String), payment_plan: plan, expected_monthly_vnd: 2000000,
+        expected_fee_vnd: index ? 700000 : 600000,
+      });
+      finish(Response.json({ engagement_id: "eng-1", status: "awaiting_payment",
+        obligation_id: "ob-1", obligation_kind: index ? "postpaid_deposit" : "prepaid_fee" }));
+      await waitFor(() => expect(routerPushMock).toHaveBeenCalledWith("/transactions/eng-1/pay"));
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(button).toBeDisabled();
+    });
+
+    test("timeout survives navigation and inconclusive checks until the exact postpaid operation matches", async () => {
+      vi.mocked(fetch).mockRejectedValueOnce(new DOMException("Timeout", "TimeoutError"));
+      const view = render(<FeePlanSelector engagementId="eng-1" />);
+      fireEvent.click(await screen.findByRole("radio", { name: /Trả sau/ }));
+      fireEvent.click(submit());
+      await check();
+      expect(submit()).toBeDisabled();
+      const { operation_id } = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
+      expect(operation_id).toBeTruthy();
+      view.unmount();
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json(plans));
+      render(<FeePlanSelector engagementId="eng-1" />);
+      const saved = { ...plans.engagement, status: "awaiting_payment", payment_plan: "postpaid", commit_operation_id: operation_id };
+      for (const response of [
+        Response.json({}, { status: 503 }),
+        Response.json({ ...plans, engagement: { ...saved, commit_operation_id: "other" } }),
+        Response.json({ ...plans, engagement: { ...saved, payment_plan: "prepaid" } }),
+        Response.json({ ...plans, engagement: { ...saved, id: "other" } }),
+      ]) {
+        vi.mocked(fetch).mockResolvedValueOnce(response);
+        fireEvent.click(await check());
+        await check();
+        expect(screen.getByRole("radio", { name: /Trả sau/ })).toBeChecked();
+        expect(submit()).toBeDisabled();
+        expect(routerPushMock).not.toHaveBeenCalled();
+      }
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ ...plans, engagement: saved }));
+      fireEvent.click(await check());
+      expect(await screen.findByRole("link", { name: /Tiếp tục mở/ })).toHaveAttribute("href", "/transactions/eng-1/pay");
+      expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+      expect(routerPushMock).not.toHaveBeenCalled();
+    });
+
+    test("failed refresh after conflict cannot submit a stale offer", async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ detail: "Báo giá đã đổi" }, { status: 409 }))
+        .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+        .mockResolvedValueOnce(Response.json({ ...plans, offers: [plans.offers[0]] }));
+      render(<FeePlanSelector engagementId="eng-1" />);
+      fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục mở/ }));
+      const retry = await screen.findByRole("button", { name: "Thử lại" });
+      expect(screen.queryByText(/Tiếp tục mở/)).toBeNull();
+      fireEvent.click(retry);
+      await screen.findByText("Trả trước");
+      expect(screen.getAllByRole("radio")).toHaveLength(1);
+      expect(fetch).toHaveBeenCalledTimes(4);
+    });
+
+    test("a new authenticated session cannot inherit a pending operation", async () => {
+      vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Offline"))
+        .mockResolvedValueOnce(Response.json(plans));
+      const view = render(<FeePlanSelector engagementId="eng-1" />);
+      fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục mở/ }));
+      await check();
+      view.unmount();
+      bumpApiSessionGeneration();
+      render(<FeePlanSelector engagementId="eng-1" />);
+      expect(await screen.findByRole("button", { name: /Tiếp tục mở/ })).toBeEnabled();
+      expect(screen.queryByText("Kiểm tra trạng thái")).toBeNull();
+    });
+
+    test.each([408, 503, 200])("keeps a lock on ambiguous HTTP %i until cancellation", async (status) => {
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status }))
+        .mockResolvedValueOnce(Response.json({ ...plans, engagement: { ...plans.engagement, status: "cancelled" } }));
+      render(<FeePlanSelector engagementId="eng-1" />);
+      fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục mở/ }));
+      fireEvent.click(await check());
+      await screen.findByText(/đã kết thúc hoặc bị hủy/);
+      expect(screen.queryByText(/Tiếp tục mở/)).toBeNull();
+      expect(routerPushMock).not.toHaveBeenCalled();
+    });
+
+    test("409 refreshes changed quote before explicit resubmission and respects expiry", async () => {
+      const conflict = () => Response.json({ detail: "Báo giá đã đổi" }, { status: 409 });
+      vi.mocked(fetch).mockResolvedValueOnce(conflict())
+        .mockResolvedValueOnce(Response.json({ ...plans, offers: [{ ...plans.offers[0], fee_due_vnd: 630000 }] }))
+        .mockResolvedValueOnce(conflict())
+        .mockResolvedValueOnce(Response.json({ ...plans, is_open_window_expired: true }));
+      render(<FeePlanSelector engagementId="eng-1" />);
+      fireEvent.click(await screen.findByRole("button", { name: /Tiếp tục mở/ }));
+      await screen.findByText(/630\.000/);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      fireEvent.click(submit());
+      await screen.findByText(/Đã quá thời hạn/);
+      const bodies = [1, 3].map((i) => JSON.parse(String(vi.mocked(fetch).mock.calls[i][1]?.body)));
+      expect(bodies[1].operation_id).not.toBe(bodies[0].operation_id);
+      expect(bodies[1].expected_fee_vnd).toBe(630000);
+      expect(screen.queryByText(/Tiếp tục mở/)).toBeNull();
     });
   });
 
@@ -649,7 +787,15 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(screen.queryByText("Chờ hoàn cọc / hoàn phí")).toBeNull();
 
     await screen.findByText("Vật lý 11");
+    const tabs = screen.getAllByRole("tab");
     expect(screen.getByRole("tab", { name: "Tất cả" })).toBeInTheDocument();
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
+    expect(tabs.at(-1)).toHaveFocus();
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Tất cả");
+    fireEvent.keyDown(tabs.at(-1)!, { key: "Home" });
+    expect(tabs[0]).toHaveFocus();
     expect(screen.getByRole("searchbox", { name: /Tìm theo tên lớp hoặc mã lớp/i })).toBeInTheDocument();
     expect(screen.queryByText("Tổng phí đã đối soát")).toBeNull();
   });

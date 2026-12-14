@@ -67,7 +67,10 @@ try {
       const contentWidth = await page.getByTestId("home-content-container").evaluate((el) => el.getBoundingClientRect().width);
       assert.ok(contentWidth <= 1205, `Expected centered content container (<=1200px) at 1440px, got ${contentWidth}`);
     }
-    const controls = await page.locator("main button, main a.shared-button").evaluateAll((nodes) => nodes.map((el) => ({ text: (el.textContent || "").trim().slice(0, 40), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
+    const moreFilters = page.locator('button[aria-controls="tutor-extra-filters"]');
+    assert.equal(await moreFilters.isVisible(), width < 640);
+    assert.equal(await page.locator("main select:visible").count(), width < 640 ? 2 : 6);
+    const controls = await page.locator("main button:visible, main a.shared-button:visible").evaluateAll((nodes) => nodes.map((el) => ({ text: (el.textContent || "").trim().slice(0, 40), width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, font: parseFloat(getComputedStyle(el).fontSize) })));
     const minHeight = width < 768 ? 44 : 36;
     assert.ok(controls.every((control) => control.width >= 44 && control.height >= minHeight && control.font >= 14), `Home control dimensions at ${width}: ${JSON.stringify(controls.filter((c) => !(c.width >= 44 && c.height >= minHeight && c.font >= 14)))}`);
     assert.equal(await page.getByTestId("home-featured-tutors-strip").count(), 1, `Featured tutors avatar strip missing at ${width}`);
