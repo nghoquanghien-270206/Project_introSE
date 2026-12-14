@@ -22,7 +22,7 @@ Run from `src/frontend` with project dependencies and Edge installed. Run the br
 
 The production build generated 29 static pages. Edge reported no page or console errors in the role-layout run. An empty 200 response after an intercepted payout decision left both actions locked across reload. Selecting **Tất cả** showed the recorded verification with exactly one decision POST. The profile and editor both showed matching 1 px borders; canceling the editor left the profile unchanged.
 
-Impeccable found no source-pattern violations in 159 files. Eight rendered checks (home, directory, class board and sign-in page at 390 and 1440 px) reported twelve font or palette observations. Inter and the cream background are intentional [design choices](../../DESIGN.md). TypeScript passed. The frontend lint run reported no errors and ten existing image-element warnings.
+The source scan found no pattern violations in 159 files. Eight rendered checks (home, directory, class board and sign-in page at 390 and 1440 px) reported twelve font or palette observations. Inter and the cream background are intentional design choices. TypeScript passed. The frontend lint run reported no errors and ten existing image-element warnings.
 
 Manual assessment of the sampled screens: technical audit **16/20** and Nielsen heuristics **35/40**. No critical or high-priority issue remained in the tested paths. These are judgment scores, not automated accessibility certification. No screen reader, physical handset or field performance percentile was measured.
 
@@ -161,7 +161,7 @@ This rerun covers the subsequent homepage and chat changes. It does not add case
 | Chat | Edge opened and closed the floating chat on the guest homepage at seven widths with 100% and 200% text. At 390 and 1280 px, focusing **Xem hồ sơ** moved the control clear of the launcher. Escape returned keyboard focus to the launcher. |
 | Regression | 180 component tests in 16 files, 13 tuition checks, 22 helper checks and 9 Edge integration groups passed. Role-layout checks passed for all four roles at 320, 390, 768, 1024, 1280, 1440 and 1920 px with no page or console errors. TypeScript passed. The build generated 29 static pages. ESLint reported no errors and ten existing image-element warnings. |
 
-Impeccable scanned 160 source files for patterns. Its 1440 × 900 rendered homepage check flagged Inter and the cream background, both deliberate in the [design](../../DESIGN.md). These checks do not replace screen-reader or device testing.
+The source scan covered 160 files. The 1440 × 900 homepage check flagged Inter and the cream background, both intentional design choices. These checks do not replace screen-reader or device testing.
 
 ### Tutor homepage correction · 2026-12-14
 
