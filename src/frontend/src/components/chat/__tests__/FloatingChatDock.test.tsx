@@ -111,6 +111,72 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     });
   });
 
+  test("reveals a focused control under the launcher without smooth motion", async () => {
+    render(<><main><select aria-label="Lớp" /></main><FloatingChatDock /></>);
+    const control = screen.getByRole("combobox");
+    const launcher = screen.getByTestId("floating-chat-launcher");
+    expect(launcher).toHaveClass("fixed");
+    expect(launcher.closest(".tb-chat-rail")).toBeNull();
+    vi.spyOn(control, "getBoundingClientRect").mockReturnValue(new DOMRect(222, 700, 120, 44));
+    vi.spyOn(launcher, "getBoundingClientRect").mockReturnValue(new DOMRect(280, 712, 90, 44));
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      control.focus();
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ top: 40, behavior: "instant" }));
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  test("leaves controls beside the floating chat button in place", async () => {
+    render(<><main><input /></main><FloatingChatDock /></>);
+    const input = screen.getByRole("textbox");
+    const launcher = screen.getByTestId("floating-chat-launcher");
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 700, 120, 44));
+    vi.spyOn(launcher, "getBoundingClientRect").mockReturnValue(new DOMRect(280, 712, 90, 44));
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      input.focus();
+      await waitFor(() => expect(launcher.getBoundingClientRect).toHaveBeenCalled());
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  test("keeps the button and focused input above the software keyboard", async () => {
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 768, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    try {
+      render(<><main><input /></main><FloatingChatDock /></>);
+      const input = screen.getByRole("textbox");
+      const launcher = screen.getByTestId("floating-chat-launcher");
+      vi.spyOn(input, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 266, 350, 44));
+      vi.spyOn(launcher, "getBoundingClientRect").mockReturnValue(new DOMRect(280, 209, 90, 44));
+      input.focus();
+      viewport.height = 265;
+      viewport.dispatchEvent(new Event("resize"));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith({ top: 109, behavior: "instant" }));
+      expect(launcher.style.getPropertyValue("--chat-keyboard")).toBe(String(window.innerHeight - 265) + "px");
+    } finally {
+      scroll.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test("keyboard open and Escape return focus to the standalone launcher", async () => {
+    const user = userEvent.setup();
+    render(<FloatingChatDock />);
+    screen.getByTestId("floating-chat-launcher").focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Thu gọn khung chat" })).toHaveFocus();
+    expect(screen.queryByTestId("floating-chat-launcher")).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.getByTestId("floating-chat-launcher")).toHaveFocus();
+    expect(screen.queryByTestId("floating-chat-dock")).toBeNull();
+  });
+
   test("Admin sees no FloatingChatDock launcher and fires 0 API calls (NFR-11)", () => {
     authState.user = { id: "admin-1" };
     authState.profile = { id: "admin-1", is_admin: true };

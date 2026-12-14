@@ -1,5 +1,7 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/utils";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -98,6 +100,7 @@ export function FloatingChatDock() {
   const pendingClientMsgIdRef = useRef<string | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const collapseRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
 
   const loadThreads = useCallback(async () => {
@@ -276,6 +279,7 @@ export function FloatingChatDock() {
       return;
     }
     wasOpenRef.current = true;
+    collapseRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
@@ -287,7 +291,7 @@ export function FloatingChatDock() {
 
   useEffect(() => {
     if (messages.length > 0 && logEndRef.current && typeof logEndRef.current.scrollIntoView === "function") {
-      logEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+      logEndRef.current.scrollIntoView({ behavior: scrollBehavior(), block: "end" });
     }
   }, [messages.length]);
 
@@ -309,6 +313,41 @@ export function FloatingChatDock() {
       null,
     [activeThread, selectedThreadId, threads],
   );
+
+  useEffect(() => {
+    if (isHidden || open) return;
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const revealControl = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const launcher = launcherRef.current;
+        if (!launcher) return;
+        const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+        const inset = viewport?.scale === 1 ? Math.max(0, window.innerHeight - bottom) : 0;
+        launcher.style.setProperty("--chat-keyboard", `${inset}px`);
+        const control = document.activeElement;
+        if (!control?.closest("main")) return;
+        const field = control.getBoundingClientRect();
+        const bounds = launcher.getBoundingClientRect();
+        const underLauncher = field.right > bounds.left - 8 && field.left < bounds.right + 8;
+        const limit = underLauncher ? Math.min(bounds.top, bottom) : bottom;
+        if (field.bottom > limit - 8 && field.height < limit - 8) {
+          window.scrollBy({ top: Math.ceil(field.bottom - limit + 8), behavior: "instant" });
+        }
+      });
+    };
+    revealControl();
+    document.addEventListener("focusin", revealControl);
+    viewport?.addEventListener("resize", revealControl);
+    viewport?.addEventListener("scroll", revealControl);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", revealControl);
+      viewport?.removeEventListener("resize", revealControl);
+      viewport?.removeEventListener("scroll", revealControl);
+    };
+  }, [isHidden, open]);
 
   if (isHidden) {
     return null;
@@ -377,7 +416,7 @@ export function FloatingChatDock() {
           onClick={() => setOpen(true)}
           aria-controls="tutorbridge-chat-dock"
           aria-expanded={false}
-          className="tb-chat-launcher fixed right-3 bottom-3 sm:right-5 sm:bottom-5 z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
+          className="tb-chat-launcher fixed z-50 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] cursor-pointer"
         >
           <MessageSquare size={18} aria-hidden="true" />
           <span>Chat</span>
@@ -394,7 +433,7 @@ export function FloatingChatDock() {
           id="tutorbridge-chat-dock"
           data-testid="floating-chat-dock"
           aria-label="Cửa sổ trò chuyện TutorBridge"
-          className="assistant-panel-rise fixed right-2.5 bottom-2.5 sm:right-5 sm:bottom-5 z-50 flex h-[min(540px,calc(100dvh-24px))] w-[min(760px,calc(100vw-20px))] max-w-[calc(100vw-20px)] flex-col overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl"
+          className="assistant-panel-rise tb-chat-panel fixed z-50 flex flex-col overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl"
         >
           {/* Top Shopee-style Dock Bar */}
           <header className="flex items-center justify-between gap-2 bg-[var(--accent)] px-4 py-2.5 text-white shrink-0">
@@ -429,6 +468,7 @@ export function FloatingChatDock() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
+                ref={collapseRef}
                 aria-label="Thu gọn khung chat"
                 title="Thu gọn khung chat"
                 className="inline-flex min-h-[44px] md:min-h-[36px] min-w-[44px] md:min-w-[36px] items-center justify-center rounded-full text-white/95 transition-[background-color,transform] duration-[var(--motion-fast)] hover:bg-white/10 hover:text-white active:scale-95 cursor-pointer"
@@ -613,7 +653,7 @@ export function FloatingChatDock() {
             <div
               className={`${
                 mobileView === "list" ? "hidden md:flex" : "flex"
-              } flex-col min-h-0 bg-[var(--surface)]`}
+              } flex-col min-h-0 min-w-0 overflow-y-auto bg-[var(--surface)]`}
             >
               {selection.kind === "ai" && showAiAssistant ? (
                 <TutorAssistantConversationPane
@@ -748,7 +788,7 @@ export function FloatingChatDock() {
                                 if (composerError) setComposerError("");
                               }}
                               placeholder="Nhập tin nhắn văn bản…"
-                              className="min-h-[44px] max-h-[96px] flex-1 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-base md:text-sm text-[var(--ink)] focus-visible:outline focus-visible:outline-[2px] focus-visible:outline-[var(--accent)]"
+                              className="min-w-0 min-h-[44px] max-h-[96px] flex-1 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-base md:text-sm text-[var(--ink)] focus-visible:outline focus-visible:outline-[2px] focus-visible:outline-[var(--accent)]"
                             />
                             <button
                               type="submit"

@@ -13,7 +13,7 @@ export function Card({
   return (
     <Component
       className={cn(
-        "rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow-panel)] tb-panel-enter",
+        "rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow-panel)] tb-panel-enter",
         className,
       )}
     >

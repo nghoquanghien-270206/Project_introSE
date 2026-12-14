@@ -2,7 +2,10 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import type { BadgeVariant } from "@/lib/insuranceStatus";
 
-const VARIANT_CLASSES: Record<BadgeVariant, string> = {
+type Variant = BadgeVariant | "info";
+
+const VARIANT_CLASSES: Record<Variant, string> = {
+  info: "bg-[var(--info-bg)] text-[var(--info)] border-[var(--info-line)]",
   neutral: "bg-[var(--soft)] text-[var(--ink)] border-[var(--line)]",
   accent: "bg-[var(--sage)] text-[var(--accent)] border-[var(--line)]",
   warning: "bg-[var(--warning-bg)] text-[var(--warning)] border-[var(--warning-line)]",
@@ -10,12 +13,20 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   error: "bg-[var(--error-bg)] text-[var(--error)] border-[var(--error-line)]",
 };
 
+export const requestBadgeClasses = {
+  info: VARIANT_CLASSES.info,
+  success: VARIANT_CLASSES.success,
+  warning: VARIANT_CLASSES.warning,
+  neutral: "bg-soft text-muted border-line",
+  danger: VARIANT_CLASSES.error,
+};
+
 export function Badge({
   variant = "neutral",
   children,
   className,
 }: {
-  variant?: BadgeVariant;
+  variant?: Variant;
   children: React.ReactNode;
   className?: string;
 }) {

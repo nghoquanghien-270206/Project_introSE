@@ -1,5 +1,7 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/utils";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -430,7 +432,7 @@ export function TutorRegistrationWizard() {
   function handleNext() {
     if (validateStep(step)) {
       setStep((s) => Math.min(5, s + 1));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     }
   }
 
@@ -718,11 +720,12 @@ export function TutorRegistrationWizard() {
               <li key={item.id}>
                 <button
                   type="button"
+                  aria-current={current ? "step" : undefined}
                   disabled={item.id > step}
                   onClick={() => {
                     if (item.id < step) setStep(item.id);
                   }}
-                  className={`flex w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-sm font-bold transition-colors ${
+                  className={`flex flex-wrap w-full min-h-[44px] items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-sm font-bold transition-colors ${
                     current
                       ? "border-[var(--accent)] bg-[var(--soft)] text-[var(--accent)]"
                       : done
@@ -731,7 +734,7 @@ export function TutorRegistrationWizard() {
                   }`}
                 >
                   {done && <Check size={14} className="tutor-check-pop shrink-0" aria-hidden="true" />}
-                  <span className="truncate">{item.id}. {item.label}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{item.id}<span className="sr-only sm:not-sr-only">. {item.label}</span></span>
                 </button>
               </li>
             );
@@ -799,7 +802,7 @@ export function TutorRegistrationWizard() {
                   <p className="text-[14px] font-bold text-[var(--ink)]">
                     Ảnh thẻ đại diện gia sư (tỉ lệ 3×4) <span className="text-[var(--error)]">*</span>
                   </p>
-                  <p className="text-[14px] text-[var(--muted)]">
+                  <p id="avatar-help" className="text-[14px] text-[var(--muted)]">
                     Khuyến khích tải ảnh thẻ hoặc ảnh chân dung rõ mặt tỉ lệ 3×4. Mọi ảnh tải lên đều được tự động mở khung cắt chuẩn 3×4 để hiển thị công khai trên hồ sơ gia sư (độc lập với ảnh tài khoản).
                   </p>
                   <input
@@ -808,11 +811,15 @@ export function TutorRegistrationWizard() {
                     type="file"
                     accept="image/jpeg,image/png"
                     onChange={handleSelectAvatarFile}
-                    className="sr-only"
+                    aria-label="Ảnh thẻ đại diện gia sư 3×4"
+                    hidden
                   />
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
                       type="button"
+                      id="tutor_avatar_url"
+                      aria-busy={uploadingAvatar}
+                      aria-describedby={avatarUploadError || fieldErrors.tutor_avatar_url ? "avatar-help avatar-error" : "avatar-help"}
                       disabled={uploadingAvatar}
                       onClick={() => avatarInputRef.current?.click()}
                       className="shared-button secondary min-h-[44px] text-[14px]"
@@ -833,7 +840,7 @@ export function TutorRegistrationWizard() {
                 </div>
               </div>
               {(avatarUploadError || fieldErrors.tutor_avatar_url) && (
-                <p role="alert" className="text-[14px] font-medium text-[var(--error)]">
+                <p id="avatar-error" role="alert" className="text-[14px] font-medium text-[var(--error)]">
                   {avatarUploadError || fieldErrors.tutor_avatar_url}
                 </p>
               )}
