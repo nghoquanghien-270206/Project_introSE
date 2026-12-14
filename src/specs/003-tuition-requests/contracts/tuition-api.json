@@ -52,7 +52,8 @@
     "/api/classes": {
       "get": {
         "operationId": "listOpenClasses",
-        "summary": "UC-15 Browse open learner tuition requests (strictly public columns — excludes full_address, user_id, publication_key)",
+        "summary": "UC-15 Browse open learner tuition requests using database pagination (strictly public columns — excludes full_address, user_id, publication_key)",
+        "description": "Serves database-paginated open public classes (and live-pinned targeted direct invitations strictly for the authenticated target verified tutor without shared public caching); direct-booking expiry runs on the background maintenance worker when active.",
         "parameters": [
           { "name": "subject", "in": "query", "schema": { "type": "string" } },
           { "name": "grade", "in": "query", "schema": { "$ref": "#/components/schemas/GradeLevel" } },
@@ -475,6 +476,7 @@
       },
       "PublicClassListResponse": {
         "type": "object",
+        "description": "Unchanged API response envelope backed by database-level offset/limit pagination and exact total count. Clients may cache only public non-direct items scoped by viewer, active mode, filters, and page.",
         "required": ["items", "total", "page", "page_size"],
         "properties": {
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/PublicClassSummary" } },

@@ -594,6 +594,11 @@ const supabaseServer = http.createServer(async (req, res) => {
     return sendJson(res, 204);
   }
 
+  // Exercise the compatibility path on databases without the pagination function.
+  if (reqPath === "/rest/v1/rpc/list_public_classes") {
+    return sendJson(res, 404, { code: "PGRST202" });
+  }
+
   if (reqPath === "/rest/v1/tuition_requests" && req.method === "GET") {
     let rows = [...db.requests];
     for (const field of ["id", "publication_key", "user_id", "grade", "schedule_type", "price_unit", "status"]) {

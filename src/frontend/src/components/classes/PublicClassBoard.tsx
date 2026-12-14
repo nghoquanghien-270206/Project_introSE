@@ -21,6 +21,15 @@ import { FilterSelect } from "@/components/ui/FilterSelect";
 import { useAuth } from "@/context/AuthContext";
 import { fetchPublicClasses, TuitionApiError } from "@/lib/tuition/api";
 import {
+  buildPublicClassQueryKey,
+  clearPublicClassCache,
+  getPublicClassCacheMutationEpoch,
+  isSafePublicClassSummary,
+  readPublicClassCache,
+  reconcilePublicClassCacheViewer,
+  writePublicClassCache,
+} from "@/lib/tuition/publicClassCache";
+import {
   AREA_FILTER_OPTIONS,
   GRADE_LABEL_BY_VALUE,
   GRADE_OPTIONS,
@@ -144,15 +153,29 @@ function formatDirectDeadlineLabel(iso: string | null | undefined): string {
   return `Còn ${days} ngày phản hồi`;
 }
 
+interface BoardState {
+  scopeKey: string;
+  queryKey: string;
+  items: PublicClassSummary[];
+  total: number;
+  loading: boolean;
+  refreshing: boolean;
+  error: string;
+  mutationEpoch: number;
+}
+
 function ClassBoardContent({
   embedded = false,
   showMonthlyIncome = true,
 }: PublicClassBoardProps) {
-  const { user, profile, mode, isLoading: authLoading } = useAuth();
-  const authViewerKey = `${user?.id || profile?.id || "guest"}:${mode}`;
+  const { user, profile, mode, isAdmin, isLoading: authLoading } = useAuth();
+  const viewerId = user?.id || profile?.id || "guest";
+  const viewerRole = isAdmin ? "admin" : (mode || "learner");
+  const authViewerKey = `${viewerId}:${viewerRole}`;
   const router = useRouter();
   const pathname = usePathname() || (embedded ? "/" : "/classes");
   const searchParams = useSearchParams();
+  const rawSearchParams = searchParams.toString();
   const pageSizeParam = Number(searchParams.get("page_size") || "12");
   const pageSize =
     Number.isInteger(pageSizeParam) && pageSizeParam >= 1 && pageSizeParam <= 50
@@ -165,19 +188,73 @@ function ClassBoardContent({
   const [expanded, setExpanded] = useState(false);
   const secondaryCount = [filters.area, filters.scheduleType, filters.salaryRange].filter(Boolean).length;
   const [page, setPage] = useState(() => readPageFromSearchParams(searchParams, embedded));
-  const [items, setItems] = useState<PublicClassSummary[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const queryKey = useMemo(
+    () => buildPublicClassQueryKey(filters, page, pageSize),
+    [filters, page, pageSize],
+  );
+  const [boardState, setBoardState] = useState<BoardState>(() => ({
+    scopeKey: "",
+    queryKey: "",
+    items: [],
+    total: 0,
+    loading: true,
+    refreshing: false,
+    error: "",
+    mutationEpoch: getPublicClassCacheMutationEpoch(),
+  }));
+
+  const isActiveScope =
+    !authLoading &&
+    boardState.scopeKey === authViewerKey &&
+    boardState.queryKey === queryKey;
+  const items = isActiveScope ? boardState.items : [];
+  const total = isActiveScope ? boardState.total : 0;
+  const loading = authLoading || !isActiveScope ? true : boardState.loading;
+  const refreshing = isActiveScope ? boardState.refreshing : false;
+  const error = isActiveScope ? boardState.error : "";
+
   const requestSeqRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const inFlightTargetRef = useRef<string | null>(null);
   const restoredScrollRef = useRef(false);
+  const prevSearchParamsRef = useRef(rawSearchParams);
+  const prevResolvedViewerRef = useRef<string | null>(null);
+  const boardStateRef = useRef(boardState);
+  boardStateRef.current = boardState;
+  const activeTargetRef = useRef({
+    scopeKey: authViewerKey,
+    queryKey,
+    authLoading,
+  });
+  activeTargetRef.current = {
+    scopeKey: authViewerKey,
+    queryKey,
+    authLoading,
+  };
   const scrollStorageKey = `tb:class-board-scroll:${embedded ? "home" : "classes"}`;
+
+  useEffect(() => {
+    if (prevSearchParamsRef.current === rawSearchParams) return;
+    prevSearchParamsRef.current = rawSearchParams;
+    const urlParams = new URLSearchParams(rawSearchParams);
+    const urlFilters = readFiltersFromSearchParams(urlParams, embedded);
+    const urlPage = readPageFromSearchParams(urlParams, embedded);
+    setFilters((prev) =>
+      prev.subject === urlFilters.subject &&
+      prev.grade === urlFilters.grade &&
+      prev.area === urlFilters.area &&
+      prev.scheduleType === urlFilters.scheduleType &&
+      prev.salaryRange === urlFilters.salaryRange
+        ? prev
+        : urlFilters,
+    );
+    setPage((prev) => (prev === urlPage ? prev : urlPage));
+  }, [embedded, rawSearchParams]);
 
   const syncUrlParams = useCallback(
     (nextFilters: FilterState, nextPage: number) => {
       const keys = getBoardParamKeys(embedded);
-      const nextParams = new URLSearchParams(searchParams.toString());
+      const nextParams = new URLSearchParams(rawSearchParams);
       if (nextFilters.subject) nextParams.set(keys.subject, nextFilters.subject);
       else nextParams.delete(keys.subject);
       if (nextFilters.grade) nextParams.set(keys.grade, nextFilters.grade);
@@ -198,65 +275,249 @@ function ClassBoardContent({
         { scroll: false },
       );
     },
-    [embedded, pathname, router, searchParams],
+    [embedded, pathname, rawSearchParams, router],
   );
 
-  const loadClasses = useCallback(async () => {
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    const seq = ++requestSeqRef.current;
+  const loadClasses = useCallback(
+    async function fetchBoard(options: { background?: boolean } = {}): Promise<void> {
+      if (activeTargetRef.current.authLoading) return;
 
-    setLoading(true);
-    setError("");
-    const selectedSalary = SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange);
-    const effectivePriceUnit: PriceUnit | "" = filters.salaryRange ? "session" : "";
+      const targetScopeKey = authViewerKey;
+      const targetQueryKey = queryKey;
+      const targetKey = `${targetScopeKey}::${targetQueryKey}`;
+      const cacheScope = {
+        viewer: viewerId,
+        role: viewerRole,
+        filters,
+        page,
+        pageSize,
+      };
 
-    try {
-      const result = await fetchPublicClasses(
-        {
-          subject: filters.subject || undefined,
-          grade: filters.grade,
-          area: filters.area || undefined,
-          schedule_type: filters.scheduleType,
-          price_unit: effectivePriceUnit,
-          min_budget_vnd: selectedSalary?.minBudget,
-          max_budget_vnd: selectedSalary?.maxBudget,
-          page,
-          page_size: pageSize,
-        },
-        { signal: controller.signal },
-      );
-      if (seq !== requestSeqRef.current || controller.signal.aborted) return;
-      setItems(result.items);
-      setTotal(result.total);
-    } catch (err) {
-      if ((err instanceof DOMException && err.name === "AbortError") || controller.signal.aborted) {
-        return;
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      inFlightTargetRef.current = targetKey;
+      const seq = ++requestSeqRef.current;
+
+      const epochNow = getPublicClassCacheMutationEpoch();
+      const currentBoard = boardStateRef.current;
+      const sameBoardInMemory =
+        currentBoard.scopeKey === targetScopeKey &&
+        currentBoard.queryKey === targetQueryKey;
+      const mutationOccurred = sameBoardInMemory && currentBoard.mutationEpoch !== epochNow;
+
+      let nextState: BoardState | null = null;
+      let strippedToEmpty = false;
+      if (options.background && sameBoardInMemory && !mutationOccurred && !currentBoard.loading) {
+        const candidateItems = currentBoard.items.filter(isSafePublicClassSummary);
+        const removedPrivate = currentBoard.items.length - candidateItems.length;
+        strippedToEmpty = removedPrivate > 0 && candidateItems.length === 0;
+        if (candidateItems.length > 0 || (currentBoard.items.length === 0 && !currentBoard.error)) {
+          nextState = {
+            scopeKey: targetScopeKey,
+            queryKey: targetQueryKey,
+            items: candidateItems,
+            total:
+              removedPrivate > 0
+                ? Math.max(candidateItems.length, currentBoard.total - removedPrivate)
+                : currentBoard.total,
+            loading: false,
+            refreshing: true,
+            error: "",
+            mutationEpoch: epochNow,
+          };
+        }
       }
-      if (seq !== requestSeqRef.current) return;
-      setError(
-        err instanceof TuitionApiError
-          ? err.message
-          : "Không tải được bảng tin lớp học. Vui lòng thử lại.",
-      );
-      setItems([]);
-      setTotal(0);
-    } finally {
-      if (seq === requestSeqRef.current && !controller.signal.aborted) {
-        setLoading(false);
+
+      if (!nextState) {
+        const cached = readPublicClassCache(cacheScope);
+        if (cached && !(strippedToEmpty && cached.items.length === 0)) {
+          nextState = {
+            scopeKey: targetScopeKey,
+            queryKey: targetQueryKey,
+            items: cached.items,
+            total: cached.total,
+            loading: false,
+            refreshing: true,
+            error: "",
+            mutationEpoch: epochNow,
+          };
+        } else {
+          nextState = {
+            scopeKey: targetScopeKey,
+            queryKey: targetQueryKey,
+            items: [],
+            total: 0,
+            loading: true,
+            refreshing: false,
+            error: "",
+            mutationEpoch: epochNow,
+          };
+        }
       }
-    }
-  }, [filters, page, pageSize]);
+
+      setBoardState(nextState);
+
+      const selectedSalary = SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange);
+      const effectivePriceUnit: PriceUnit | "" = filters.salaryRange ? "session" : "";
+
+      try {
+        const result = await fetchPublicClasses(
+          {
+            subject: filters.subject || undefined,
+            grade: filters.grade,
+            area: filters.area || undefined,
+            schedule_type: filters.scheduleType,
+            price_unit: effectivePriceUnit,
+            min_budget_vnd: selectedSalary?.minBudget,
+            max_budget_vnd: selectedSalary?.maxBudget,
+            page,
+            page_size: pageSize,
+          },
+          { signal: controller.signal },
+        );
+        const currentTarget = activeTargetRef.current;
+        if (
+          seq !== requestSeqRef.current ||
+          controller.signal.aborted ||
+          currentTarget.authLoading ||
+          currentTarget.scopeKey !== targetScopeKey ||
+          currentTarget.queryKey !== targetQueryKey ||
+          getPublicClassCacheMutationEpoch() !== epochNow
+        ) {
+          return;
+        }
+        writePublicClassCache(cacheScope, result);
+        setBoardState({
+          scopeKey: targetScopeKey,
+          queryKey: targetQueryKey,
+          items: result.items,
+          total: result.total,
+          loading: false,
+          refreshing: false,
+          error: "",
+          mutationEpoch: getPublicClassCacheMutationEpoch(),
+        });
+      } catch (err) {
+        if ((err instanceof DOMException && err.name === "AbortError") || controller.signal.aborted) {
+          return;
+        }
+        const currentTarget = activeTargetRef.current;
+        if (
+          seq !== requestSeqRef.current ||
+          currentTarget.authLoading ||
+          currentTarget.scopeKey !== targetScopeKey ||
+          currentTarget.queryKey !== targetQueryKey ||
+          getPublicClassCacheMutationEpoch() !== epochNow
+        ) {
+          return;
+        }
+        const message =
+          err instanceof TuitionApiError
+            ? err.message
+            : "Không tải được bảng tin lớp học. Vui lòng thử lại.";
+        setBoardState((prev) => {
+          const sameScope = prev.scopeKey === targetScopeKey && prev.queryKey === targetQueryKey;
+          const retainedSafe = sameScope ? prev.items.filter(isSafePublicClassSummary) : [];
+          if (retainedSafe.length > 0) {
+            const removedPrivate = prev.items.length - retainedSafe.length;
+            return {
+              ...prev,
+              items: retainedSafe,
+              total:
+                removedPrivate > 0
+                  ? Math.max(retainedSafe.length, prev.total - removedPrivate)
+                  : prev.total,
+              loading: false,
+              refreshing: false,
+              error: message,
+            };
+          }
+          return {
+            scopeKey: targetScopeKey,
+            queryKey: targetQueryKey,
+            items: [],
+            total: 0,
+            loading: false,
+            refreshing: false,
+            error: message,
+            mutationEpoch: getPublicClassCacheMutationEpoch(),
+          };
+        });
+      } finally {
+        if (inFlightTargetRef.current === targetKey && seq === requestSeqRef.current) {
+          inFlightTargetRef.current = null;
+          if (!controller.signal.aborted && getPublicClassCacheMutationEpoch() !== epochNow) {
+            void fetchBoard();
+          }
+        }
+      }
+    },
+    [authViewerKey, filters, page, pageSize, queryKey, viewerId, viewerRole],
+  );
 
   useEffect(() => {
-    if (authLoading) return;
-    loadClasses();
-  }, [authLoading, authViewerKey, loadClasses]);
+    if (authLoading) {
+      abortControllerRef.current?.abort();
+      inFlightTargetRef.current = null;
+      requestSeqRef.current += 1;
+      return;
+    }
+    const prevViewer = prevResolvedViewerRef.current;
+    if (prevViewer !== null && prevViewer !== viewerId) {
+      clearPublicClassCache();
+      if (typeof window !== "undefined") {
+        try {
+          window.sessionStorage.removeItem(scrollStorageKey);
+        } catch {
+          // Ignore storage failures
+        }
+      }
+    } else {
+      reconcilePublicClassCacheViewer(viewerId);
+    }
+    prevResolvedViewerRef.current = viewerId;
+    void loadClasses();
+  }, [authLoading, authViewerKey, loadClasses, scrollStorageKey, viewerId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const handleRevalidate = (force = false) => {
+      if (activeTargetRef.current.authLoading) return;
+      if (document.visibilityState === "hidden") return;
+      const targetKey = `${activeTargetRef.current.scopeKey}::${activeTargetRef.current.queryKey}`;
+      if (!force && inFlightTargetRef.current === targetKey) return;
+      void loadClasses({ background: true });
+    };
+
+    const onFocus = () => handleRevalidate(false);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        handleRevalidate(false);
+      }
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        handleRevalidate(true);
+      }
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [loadClasses]);
 
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      inFlightTargetRef.current = null;
     };
   }, []);
 
@@ -287,10 +548,11 @@ function ClassBoardContent({
     if (filters.scheduleType) params.set(keys.scheduleType, filters.scheduleType);
     if (filters.salaryRange) params.set(keys.salaryRange, filters.salaryRange);
     if (page > 1) params.set(keys.page, String(page));
+    if (pageSize !== 12) params.set("page_size", String(pageSize));
     const q = params.toString();
     const base = embedded ? "/" : pathname || "/classes";
     return `${base}${q ? `?${q}` : ""}${embedded ? "#market" : ""}`;
-  }, [embedded, filters, page, pathname]);
+  }, [embedded, filters, page, pageSize, pathname]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -497,12 +759,19 @@ function ClassBoardContent({
         )}
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-3" aria-busy={loading || refreshing}>
         <div className={embedded && !activeChips.length ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
           <h2 className="text-base sm:text-lg font-bold text-ink">{embedded && activeChips.length ? "Lớp học phù hợp" : "Lớp học đang tuyển"}</h2>
-          <span role="status" aria-live="polite" className="text-sm font-semibold text-muted tb-tabular">
-            {!loading && !error ? `${total} lớp học đang tuyển` : null}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span role="status" aria-live="polite" className="text-sm font-semibold text-muted tb-tabular">
+              {!loading && (!error || items.length > 0) ? `${total} lớp học đang tuyển` : null}
+            </span>
+            {!loading && refreshing && (
+              <span role="status" aria-live="polite" className="text-xs font-medium text-muted">
+                Đang cập nhật…
+              </span>
+            )}
+          </div>
         </div>
 
         {loading && (
@@ -518,16 +787,30 @@ function ClassBoardContent({
           </div>
         )}
 
-        {!loading && error && (
+        {!loading && error && items.length === 0 && (
           <div role="alert" className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2.5">
             <h3 className="text-base font-bold text-[var(--error)]">Không tải được bảng tin lớp</h3>
             <p className="text-sm text-[var(--error)]">{error}</p>
             <button
               type="button"
-              onClick={loadClasses}
+              onClick={() => void loadClasses()}
               className="inline-flex min-h-[44px] md:min-h-[38px] items-center gap-2 rounded-lg bg-accent px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-hover cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Thử lại
+            </button>
+          </div>
+        )}
+
+        {!loading && error && items.length > 0 && (
+          <div role="alert" className="rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-sm text-[var(--warning)]">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void loadClasses({ background: true })}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--warning-line)] bg-surface px-3 py-1 text-sm font-bold text-[var(--warning)] hover:bg-soft cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Thử lại
             </button>
           </div>
@@ -547,9 +830,9 @@ function ClassBoardContent({
           </div>
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {!loading && items.length > 0 && (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 tb-stagger-grid">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {items.map((item) => {
                 const statusMeta = TUITION_STATUS_META[item.status];
                 const allSubjects = [item.subject, ...item.additional_subjects].join(", ");

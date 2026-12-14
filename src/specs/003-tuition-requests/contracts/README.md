@@ -61,3 +61,11 @@ This directory specifies the target API and UI contracts for `UC-12` through `UC
 | **Viewing Tutor teaching calendar (`UC-11`, `Lịch dạy` `/tutors/schedule`)** | **Nguyễn Trần Trọng Nhân** | **Owned externally by Nhân.** Preserved untouched on Tutor navigation; out of Tuition scope. |
 
 Homepage uses only bounded existing public DTOs and real routes; shared SignInRequired protects guest entry to onboarding/request creation. Constitution v1.1.0 alignment is verified; local checks do not satisfy live acceptance or official DoD.
+
+---
+
+## 6. Class Board Database Pagination, Public Card Caching & Background Expiry
+
+1. **Unchanged `/api/classes` Contract with Database Pagination**: `GET /api/classes` retains its existing query parameters (`subject`, `grade`, `area`, `schedule_type`, `min_budget_vnd`, `max_budget_vnd`, `price_unit`, `page`, `page_size`) and `PublicClassListResponse` payload (`items`, `total`, `page`, `page_size`) while performing filtering, ordering, slicing, and total counting at the database query layer.
+2. **Background Direct-Booking Expiry**: When the backend maintenance worker is active (`SUPABASE_SERVICE_ROLE_KEY` configured and sweep not disabled), direct-booking expiry sweeps run asynchronously in the background worker instead of adding synchronous request-path sweep overhead to `/api/classes`.
+3. **Client Public-Card Restoration & Isolation**: On `/` (Tutor Mode) and `/classes`, the board waits for auth session resolution before restoring or fetching cards, restores cached **public** class cards on return navigation or reload scoped strictly by `{viewer, mode, filters, page}`, runs background revalidation with `AbortController` + monotonic sequence guards, excludes private direct invitations (`is_direct_booking`) from public caches and prevents cross-account leakage, invalidates caches on relevant mutations (`publish`, `close`, `apply`, `withdraw`, `reapply`, `direct-accept`, `direct-decline`, `select`), and preserves scroll via `sessionStorage`.

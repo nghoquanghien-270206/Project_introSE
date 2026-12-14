@@ -300,6 +300,12 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
             self.insert_payloads.append({"_rpc": "reapply_tuition_application", **body})
             return httpx.Response(200, json=target["id"])
 
+        if path == "/rest/v1/rpc/list_public_classes":
+            return httpx.Response(
+                404,
+                json={"code": "PGRST202", "message": "Could not find the function public.list_public_classes"},
+            )
+
         return httpx.Response(404, json={"message": f"Unhandled path {path}"})
 
     async def test_public_board_omits_pii_and_preserves_hour_and_session_separation(self):
@@ -345,6 +351,14 @@ class PublicClassesAndApplyTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(data["schedule_slots"]), 2)
         for forbidden in ("user_id", "publication_key", "full_address", "phone", "email"):
             self.assertNotIn(forbidden, data)
+
+        self.queried_tables.clear()
+        auth_resp = await self.local.get(
+            f"/api/classes/{SESSION_CLASS_ID}",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(auth_resp.status_code, 200)
+        self.assertNotIn("/rest/v1/tutor_profiles", self.queried_tables)
 
         hidden_resp = await self.local.get(f"/api/classes/{REVIEW_HIDDEN_CLASS_ID}")
         self.assertEqual(hidden_resp.status_code, 404)

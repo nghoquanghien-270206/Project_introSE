@@ -188,7 +188,7 @@ Dependencies listed inside descriptions refer to task IDs. Preserve the existing
 | FR-007–FR-010, SC-002 | T004–T005, T010–T014, T017–T018 |
 | FR-011, SC-003, SC-007 | T010–T011, T015–T016, T051–T054, T058 |
 | FR-012 | T013, T017–T018 |
-| FR-013–FR-014, SC-004 | T019–T032 |
+| FR-013–FR-014, SC-004 | T019–T032, T072–T075 |
 | FR-015 | T027–T031, T055, T060, T062 (read-only handoff) |
 | FR-016–FR-017, SC-005 | T033–T038, T049 |
 | FR-018–FR-019, SC-006 | T002–T003, T041–T042, T047–T048, T053–T054, T057–T058, T061, T063–T065 |
@@ -222,3 +222,14 @@ Homepage: replace fixtures with at most three public Tutor/class DTOs per previe
 - [X] T069 [US1] Sync `src/specs/003-tuition-requests/{spec.md,plan.md,tasks.md}`, `docs/analysis-and-design/tuition_request_search_specifications.md`, `docs/analysis-and-design/use_case_model.md`, and `docs/analysis-and-design/changes-use-case-model.md` to remove the `/requests/new` CTA requirement from public tutor profiles (`/tutors/[id]`) while retaining independent request-creation entry points on `/tutors`, homepage, and navigation.
 - [X] T070 [US1] Depends on T069. Remove both `Đăng yêu cầu học` (`/requests/new`) CTAs from `src/frontend/src/components/tutors/PublicTutorDetail.tsx` (normal header and unavailable/error state), preserve `Quay lại kết quả` / `Quay lại hàng đợi ứng viên` context, and update `src/frontend/src/components/tutors/__tests__/PublicTutorSearch.test.tsx` to verify zero profile CTAs in both normal and error states while keeping `/tutors` header CTA coverage.
 - [X] T071 Depends on T070. Run targeted Vitest suites (`PublicTutorSearch.test.tsx` 3/3, `HomePage.test.tsx` 14/14, `RequestWizard.test.tsx` 14/14 — 31/31 passed), `tsc --noEmit` (0 errors), and `git diff --check` (clean) to verify no regressions on independent request creation or return navigation; live/staging acceptance remains separate.
+
+---
+
+## Phase 11: Public Class Board Card Restoration, Database Pagination & Background Expiry
+
+**Goal:** Align `CLASS-01`, the PA5 changelog/prototype, and `003-tuition-requests` contracts for fast auth-gated public card restoration, scoped cache isolation, mutation invalidation, scroll retention, backend database pagination over the unchanged API, and worker-driven expiry.
+
+- [X] T072 [P] Sync `docs/analysis-and-design/tuition_request_search_specifications.md` (`CLASS-01` & §6.4), `docs/analysis-and-design/changes-tuition-request-search-specifications-pa5.md`, `docs/analysis-and-design/prototype_tuition_request_search.html` (Vietnamese Class Board cache/restore/revalidation/isolation interaction), and `src/specs/003-tuition-requests/` (`spec.md`, `data-model.md`, `tasks.md`, `quickstart.md`, `contracts/*`).
+- [X] T073 [US3] Gate public class card restoration behind auth session resolution on `/` (Tutor Mode) and `/classes`, scope `sessionStorage`-cached public cards by viewer, role, and query (`filters`, `page`, `page_size`) with background revalidation and `AbortController`/sequence guards, never persist private `is_direct_booking` invitations or leak cross-account entries, invalidate caches on class/request/application mutations, preserve board scroll in `sessionStorage` keyed by board location (`home`/`classes`, not viewer; cleared on viewer change), and apply a 30 s in-memory cache with background refresh and fresh-data action gating on private `/requests` and `/applications` (`FR-013`, `SC-004`).
+- [X] T074 [US3] Implement database-level pagination (`offset`/`limit` and exact count) on `GET /api/classes` using the same request/response contract, and run direct-booking expiry asynchronously via the background maintenance worker when active (`FR-013`).
+- [X] T075 Depends on T072–T074. Run targeted frontend Vitest/unit checks, Playwright prototype verification (`npm --prefix frontend run test:prototype`), and backend `unittest` suites with local fixtures. Verify the new pagination function in PGlite.

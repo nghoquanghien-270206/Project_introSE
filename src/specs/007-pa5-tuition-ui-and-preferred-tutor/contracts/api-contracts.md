@@ -63,6 +63,8 @@
 
 ### 3.1. `GET /api/classes` and `GET /api/classes/{request_id}` (Public / Anonymous or Authenticated)
 
+- The list returns the exact visible total even for an empty page. The database applies eligibility, filters and ordering before pagination and includes the selected schedules. When the pagination function is missing, the service uses its earlier query path. Other database errors remain errors.
+- Active background maintenance handles expiry. Reads still exclude expired invitations between runs. With no active worker, class reads retain the expiry check.
 - **Strict Non-Disclosure Contract**: `PUBLIC_CLASS_SELECT`, `PublicClassSummary`, and `PublicClassDetail` MUST NOT include `preferred_tutor_profile_id` or `preferred_tutor`. No guest or competing tutor can learn whether another tutor was nominated.
 
 ### 3.2. `GET /api/classes/{request_id}/viewer-state` (`Authenticated`)

@@ -683,6 +683,16 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     "params": {},
     "steps": "Chọn Xem bảng tin lớp rồi mở chi tiết lớp để ứng tuyển.",
     "expected": "Chưa có đơn thì hiển thị trạng thái rỗng; ứng tuyển xong mới có một đơn Pending."
+  },
+  {
+    "id": "board-cache",
+    "group": "Bảng tin lớp",
+    "label": "Bảng tin lớp · khôi phục thẻ & làm mới nền",
+    "role": "tutor",
+    "route": "/classes",
+    "params": {},
+    "steps": "Lọc môn học, cuộn xuống, mở chi tiết lớp rồi quay lại Bảng tin lớp hoặc tải lại trang; sau đó đăng xuất hoặc đổi chế độ.",
+    "expected": "Khôi phục thẻ lớp công khai theo tài khoản/chế độ/bộ lọc/trang và giữ vị trí cuộn sau khi xác định phiên, tự làm mới nền; không lưu đệm lời mời trực tiếp hay rò rỉ sang tài khoản khác; thao tác cập nhật làm mới bộ đệm."
   }
 ];
   const q = new URLSearchParams(location.search);
@@ -699,6 +709,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     role:roles.includes(q.get('role'))?q.get('role'):'learner', mode:q.get('role')==='tutor'?'tutor':'learner',
     verified:!['guest','applicant','loading','expired'].includes(q.get('role')),  scenario:q.get('state') || 'ready', path:'/', query:new URLSearchParams(),
     account:false,mobile:false,filters:{subject:'all',grade:'all',gender:'all',school:'all',area:'all',format:'all'},page:1,requestTab:'all',
+    boardFilters:{subject:'',grade:'',area:'',mode:'',fee:''},boardPage:1,boardScroll:0,boardSeq:0,boardRevalidateTimer:null,
     draft:freshDraft(),step:1,dirty:false,errors:{},published:null,selection:null,applications:new Set(),selectedApplications:new Set(),takenClasses:new Set(),
     calendarWeek:0,modal:null,searchScroll:0,unknown:false,authEmail:'',authError:'',epoch:0,busy:false,toastTimer:null
   };
@@ -810,27 +821,105 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
       duration:d.mode==='fixed'?Object.entries(d.fixed).map(([i,v])=>days[i]+': '+duration(v)+' phút').join(' · '):Number(d.sessionMinutes)+' phút/buổi',
       schedule:Object.entries(d.mode==='fixed'?d.fixed:d.slots).map(([i,v])=>days[i]+' '+v.start+'–'+v.end).join(' · '),mode:d.mode==='fixed'?'Lịch cố định':'Giờ rảnh linh hoạt',studentInfo:d.studentInfo,requirements:d.requirements,notes:d.notes,preferredTutorId:d.preferredTutorId||''};
   }
+  const BOARD_CACHE_KEY='tutorbridge-pa5-class-board-cache-v1';
+  const freshBoardFilters=()=>({subject:'',grade:'',area:'',mode:'',fee:''});
+  function boardViewerKey(){
+    if(state.role==='loading')return null;
+    return `${signed()?state.role+':'+(state.authEmail||'anhvo'):'guest'}:${state.mode}`;
+  }
+  function boardScopeKey(vk=boardViewerKey()){
+    const bf=state.boardFilters;
+    return `${vk}|s=${bf.subject}|g=${bf.grade}|a=${bf.area}|m=${bf.mode}|f=${bf.fee}|p=${state.boardPage}|sc=${state.scenario}`;
+  }
+  function readBoardStore(){
+    try{const raw=sessionStorage.getItem(BOARD_CACHE_KEY);const parsed=raw?JSON.parse(raw):null;if(parsed&&typeof parsed==='object')return {scopes:parsed.scopes||{},filters:parsed.filters||{},scroll:parsed.scroll||{}};}catch{}
+    return {scopes:{},filters:{},scroll:{}};
+  }
+  function writeBoardStore(store){try{sessionStorage.setItem(BOARD_CACHE_KEY,JSON.stringify(store));}catch{}}
+  function invalidateBoardCache(){
+    clearTimeout(state.boardRevalidateTimer);state.boardRevalidateTimer=null;state.boardSeq++;
+    try{sessionStorage.removeItem(BOARD_CACHE_KEY);}catch{}
+  }
+  function saveBoardViewState(vk=boardViewerKey()){
+    if(!vk)return;
+    const store=readBoardStore();
+    store.filters[vk]={...state.boardFilters,page:state.boardPage};
+    store.scroll[vk]=state.boardScroll;
+    writeBoardStore(store);
+  }
+  function restoreBoardViewState(vk=boardViewerKey()){
+    if(!vk)return;
+    const store=readBoardStore();
+    const saved=store.filters[vk];
+    if(saved&&typeof saved==='object'){
+      state.boardFilters={subject:saved.subject||'',grade:saved.grade||'',area:saved.area||'',mode:saved.mode||'',fee:saved.fee||''};
+      state.boardPage=Number(saved.page)||1;
+    }else{
+      state.boardFilters=freshBoardFilters();
+      state.boardPage=1;
+    }
+    state.boardScroll=Number(store.scroll[vk])||0;
+  }
+  function filterBoardRows(rows){
+    const bf=state.boardFilters;
+    const feeOpts=['Dưới 200.000 ₫/buổi','200.000–300.000 ₫/buổi','300.000–400.000 ₫/buổi','Trên 400.000 ₫/buổi'];
+    const feeIndex=bf.fee?feeOpts.indexOf(bf.fee)+1:0;
+    return rows.filter(c=>['subject','grade','area','mode'].every(k=>!bf[k]||c[k]===bf[k])&&(!feeIndex||c.unit==='session'&&[true,c.rate<200000,c.rate>=200000&&c.rate<=300000,c.rate>=300000&&c.rate<=400000,c.rate>400000][feeIndex]));
+  }
+  function cachePublicBoardRows(rows,vk=boardViewerKey(),sk=boardScopeKey(vk)){
+    if(!vk||state.scenario!=='ready')return;
+    const store=readBoardStore();
+    // Chỉ lưu các lớp công khai; không bao giờ lưu lời mời đăng ký trực tiếp riêng tư vào bộ đệm.
+    store.scopes[sk]=rows.filter(c=>!c.isDirectInvite).map(c=>c.id);
+    writeBoardStore(store);
+  }
+  function scheduleBoardRevalidation(seq,vk,sk,rows){
+    clearTimeout(state.boardRevalidateTimer);
+    state.boardRevalidateTimer=setTimeout(()=>{
+      if(state.boardSeq!==seq||state.path!=='/classes'||boardViewerKey()!==vk||boardScopeKey(vk)!==sk)return;
+      cachePublicBoardRows(rows,vk,sk);
+      const statusEl=document.getElementById('board-sync-status');
+      if(statusEl)statusEl.textContent='Đã đồng bộ dữ liệu lớp công khai mới nhất (lời mời riêng tư không lưu đệm).';
+    },180);
+  }
   function boardFilters(rows) {
-    const select=(name,label,options)=>'<label class="field">'+label+'<select name="'+name+'"><option value="">Tất cả</option>'+optionList(options,'')+'</select></label>';
+    const select=(name,label,options)=>'<label class="field">'+label+'<select name="'+name+'"><option value="">Tất cả</option>'+optionList(options,state.boardFilters[name]||'')+'</select></label>';
     const unique=key=>options([...new Set(rows.map(c=>c[key]).filter(Boolean))]);
+    const extraCount=['area','mode','fee'].filter(k=>Boolean(state.boardFilters[k])).length;
+    const hasAny=Object.values(state.boardFilters).some(Boolean);
     return '<section class="panel stack" id="board-filters" aria-label="Bộ lọc lớp học"><div class="grid cols-2">'+select('subject','Môn học',unique('subject'))+select('grade','Trình độ / Lớp',unique('grade'))+'</div>'+
-      '<button type="button" class="button" aria-expanded="false" aria-controls="board-extra">Bộ lọc khác</button><div id="board-extra" class="grid cols-3">'+
-      select('area','Khu vực',unique('area'))+select('mode','Lịch học',unique('mode'))+select('fee','Học phí/buổi',options(['Dưới 200.000 ₫/buổi','200.000–300.000 ₫/buổi','300.000–400.000 ₫/buổi','Trên 400.000 ₫/buổi']))+'</div><button type="button" class="button" id="clear-board" disabled>Đặt lại bộ lọc</button></section>';
+      '<button type="button" class="button" aria-expanded="false" aria-controls="board-extra">'+(extraCount?'Bộ lọc khác ('+extraCount+')':'Bộ lọc khác')+'</button><div id="board-extra" class="grid cols-3">'+
+      select('area','Khu vực',unique('area'))+select('mode','Lịch học',unique('mode'))+select('fee','Học phí/buổi',options(['Dưới 200.000 ₫/buổi','200.000–300.000 ₫/buổi','300.000–400.000 ₫/buổi','Trên 400.000 ₫/buổi']))+'</div><button type="button" class="button" id="clear-board" '+(hasAny?'':'disabled')+'>Đặt lại bộ lọc</button></section>';
   }
   function updateBoard(event) {
     const panel=event.target.closest('#board-filters');
     if(!panel)return;
     const toggle=panel.querySelector('[aria-expanded]');
     if(event.target===toggle)toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
-    if(event.target.id==='clear-board')panel.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+    if(event.target.id==='clear-board'){
+      panel.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+      state.boardFilters=freshBoardFilters();
+      state.boardPage=1;
+      state.boardScroll=0;
+    }else if(event.target.tagName==='SELECT'&&event.target.name in state.boardFilters){
+      state.boardFilters[event.target.name]=event.target.value;
+      state.boardPage=1;
+      state.boardScroll=0;
+    }
     const count=[...panel.querySelectorAll('#board-extra select')].filter(s=>s.value).length;
     toggle.textContent=(toggle.getAttribute('aria-expanded')==='true'?'Thu gọn bộ lọc':'Bộ lọc khác')+(count?' ('+count+')':'');
     panel.querySelector('#clear-board').disabled=![...panel.querySelectorAll('select')].some(s=>s.value);
     const results=document.getElementById('board-results');
     if(!results)return;
+    const vk=boardViewerKey();
+    if(!vk)return;
+    state.boardSeq++;clearTimeout(state.boardRevalidateTimer);
+    saveBoardViewState(vk);
     const rows=visibleClasses();
-    const index=panel.querySelector('[name=fee]').selectedIndex;
-    const matches=rows.filter(c=>['subject','grade','area','mode'].every(k=>{const value=panel.querySelector('[name='+k+']').value;return !value||c[k]===value;})&&(!index||c.unit==='session'&&[true,c.rate<200000,c.rate>=200000&&c.rate<=300000,c.rate>=300000&&c.rate<=400000,c.rate>400000][index]));
+    const matches=filterBoardRows(rows);
+    cachePublicBoardRows(matches,vk,boardScopeKey(vk));
+    const statusEl=document.getElementById('board-sync-status');
+    if(statusEl)statusEl.textContent='Đã cập nhật kết quả theo bộ lọc hiện tại.';
     results.innerHTML=matches.map(classCard).join('')||(count||panel.querySelector('[name=subject]').value||panel.querySelector('[name=grade]').value?'<p>Không có lớp phù hợp với bộ lọc</p>':'<p>Chưa có lớp học nào</p>');
   }
   document.addEventListener('change',updateBoard);
@@ -854,7 +943,24 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
       const inviteBanner=isTutor()&&c.preferredTutorId==='tutor-1'?notice('Người học đã đề xuất bạn cho lớp này','Chỉ bạn nhìn thấy thông báo này. Nộp đơn ứng tuyển để quản trị viên ưu tiên xem xét hồ sơ của bạn.','success'):'';
       return '<div class="breadcrumb">'+link('← Bảng tin lớp','/classes','ghost')+'</div>'+title(esc(c.subject)+' · '+esc(c.grade),esc(c.id))+inviteBanner+'<div class="content-grid"><section class="panel stack">'+badge(state.takenClasses.has(c.id)?'Đã có gia sư nhận':'Đang tuyển',state.takenClasses.has(c.id)?'error':'success')+'<h2>Thông tin lớp học</h2><dl class="definition">'+classFields(c,false)+'</dl><section class="panel stack"><h3>'+scheduleHeading+'</h3><p>'+esc(c.schedule)+'</p>'+(c.mode==='Giờ rảnh linh hoạt'?'<p class="secondary">Các khoảng giờ rảnh là lựa chọn để trao đổi, không phải toàn bộ số buổi sẽ học.</p>':'')+'</section>'+(inc.determined?'<p class="secondary">'+'Ước tính thu nhập tháng khi dạy đủ lịch trong 4 tuần, chưa trừ phí nhận lớp. Thu nhập thực tế phụ thuộc số buổi đã dạy.'+'</p>':'')+notice('Bảo vệ thông tin riêng tư','Tin chỉ hiển thị tên đường, quận/huyện và khu vực. Không công khai số nhà hoặc thông tin liên hệ.')+'</section><aside class="panel stack"><h2>Ứng tuyển lớp học</h2><p class="secondary">Gia sư đã xác minh có thể gửi đơn. Việc ứng tuyển không đồng nghĩa đã được giao lớp.</p>'+(state.takenClasses.has(c.id)?notice('Đã có gia sư nhận','Lớp đã có gia sư khác nhận, đơn của bạn không còn được xét.','error')+link('Xem ứng tuyển của tôi','/applications'):state.applications.has(c.id)?notice('Đã gửi đơn ứng tuyển','Đơn đang chờ xem xét.','success')+link('Xem ứng tuyển của tôi','/applications'):button('Nộp đơn ứng tuyển','apply','primary','data-id="'+c.id+'"'))+'</aside></div>';
     }
-    return title('Bảng tin lớp','Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Học phí dự kiến cho 4 tuần, chưa trừ phí nhận lớp.')+boardFilters(publicClasses)+(dataState('lớp học')||'<div class="listing-grid" id="board-results">'+publicClasses.map(classCard).join('')+'</div>');
+    const vk=boardViewerKey();
+    if(!vk)return title('Bảng tin lớp','Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Học phí dự kiến cho 4 tuần, chưa trừ phí nhận lớp.')+notice('Đang kiểm tra phiên đăng nhập…','Chờ xác định phiên trước khi khôi phục thẻ lớp công khai để tránh rò rỉ dữ liệu giữa các tài khoản.');
+    const sk=boardScopeKey(vk);
+    const store=readBoardStore();
+    const hadCached=Array.isArray(store.scopes[sk]);
+    const matches=filterBoardRows(publicClasses);
+    const seq=++state.boardSeq;
+    let syncText='';
+    if(state.scenario==='ready'){
+      if(hadCached){
+        syncText='Đã khôi phục thẻ lớp công khai theo bộ lọc và trang hiện tại · Đang làm mới nền…';
+        scheduleBoardRevalidation(seq,vk,sk,matches);
+      }else{
+        cachePublicBoardRows(matches,vk,sk);
+      }
+    }
+    const hasFilter=Object.values(state.boardFilters).some(Boolean);
+    return title('Bảng tin lớp','Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Học phí dự kiến cho 4 tuần, chưa trừ phí nhận lớp.')+boardFilters(publicClasses)+'<p class="secondary" id="board-sync-status" role="status" aria-live="polite">'+esc(syncText)+'</p>'+(dataState('lớp học')||'<div class="listing-grid" id="board-results">'+(matches.length?matches.map(classCard).join(''):(hasFilter?'<p>Không có lớp phù hợp với bộ lọc</p>':'<p>Chưa có lớp học nào</p>'))+'</div>');
   }
   function input(name,label,value='',cfg={}) {
     const err=state.errors[name];const id='req-'+name;const attr=`id="${id}" name="${name}" ${cfg.optional?'':'required'} ${err?'aria-invalid="true"':''} aria-describedby="${id}-error${cfg.hint?' '+id+'-hint':''}"`;
@@ -1010,12 +1116,14 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   }
   function cleanPrivate() {
     state.epoch++;state.draft=freshDraft();state.dirty=false;state.step=1;state.errors={};state.published=null;state.selection=null;state.applications.clear();state.selectedApplications.clear();state.takenClasses.clear();state.unknown=false;state.busy=false;state.authEmail='';state.authError='';state.calendarWeek=0;
+    state.boardFilters=freshBoardFilters();state.boardPage=1;state.boardScroll=0;invalidateBoardCache();
   }
   function navigate(path,{discard=false,replace=false}={}) {
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&!path.startsWith('/requests/new')&&!discard){askDiscard(()=>navigate(path,{discard:true,replace}));return;}
     if(ownsRoute(state.path))state.returnFeature=state.path;
     closeDialog(false);state.account=false;state.mobile=false;
     if(state.path==='/tutors')state.searchScroll=scrollY;
+    if(state.path==='/classes'){state.boardScroll=scrollY;saveBoardViewState();}
     if(replace){history.replaceState(null,'','#'+path);route();}else if(location.hash==='#'+path){route();}else location.hash=path;
   }
   function route() {
@@ -1024,6 +1132,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&raw!==previous){history.replaceState(null,'','#'+previous);askDiscard(()=>navigate(raw,{discard:true}));return;}
     const u=new URL(raw.startsWith('/')?raw:'/',location.origin==='null'?'http://prototype.local':location.origin);
     state.path=u.pathname;state.query=u.searchParams;state.mobile=false;state.account=false;
+    if(state.path==='/classes')restoreBoardViewState();
     const pref=state.query.get('preferredTutorProfileId')||state.query.get('preferred_tutor_id');
     if(state.path==='/requests/new'&&!state.unknown&&!state.dirty){
       const tutor=tutors.find(t=>t.id===pref);
@@ -1033,7 +1142,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
         state.draft.grade ||= tutor.grades[0];
       }else if(!q.get('sample'))state.draft=freshDraft();
     }
-    render();window.scrollTo(0,state.path==='/tutors'?state.searchScroll:0);
+    render();window.scrollTo(0,state.path==='/tutors'?state.searchScroll:state.path==='/classes'?state.boardScroll:0);
   }
   let focusReturn=null;
   function openDialog(head,body,actions,{trigger=document.activeElement,returnHome=false}={}) {
@@ -1055,7 +1164,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
   function changeMode(mode) {
     if(!signed()||state.role==='admin')return;
     if(mode==='tutor'&&!state.verified){openDialog('Cần xác minh gia sư','<p>Hoàn tất hồ sơ và chờ phê duyệt trước khi dùng chế độ Gia sư.</p>',link('Hồ sơ gia sư','/tutor/profile','primary')+link('Trạng thái xác minh','/verification')+button('Quay lại','close-dialog'));return;}
-    const change=()=>{const old=state.mode;state.mode=mode;state.role=mode==='tutor'?'tutor':state.role==='applicant'?'applicant':'learner';closeDialog(false);if(old!==mode)navigate('/',{discard:true});else header();};
+    const change=()=>{const old=state.mode;state.mode=mode;state.role=mode==='tutor'?'tutor':state.role==='applicant'?'applicant':'learner';if(old!==mode){state.boardFilters=freshBoardFilters();state.boardPage=1;state.boardScroll=0;clearTimeout(state.boardRevalidateTimer);}closeDialog(false);if(old!==mode)navigate('/',{discard:true});else header();};
     if(state.path==='/requests/new'&&state.dirty&&!state.unknown&&mode!=='learner')askDiscard(()=>{state.draft=freshDraft();state.dirty=false;state.step=1;change();});else change();
   }
   function validate() {
@@ -1147,15 +1256,15 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(action==='check-outcome'){
       if(state.scenario==='unknown-unresolved'){document.getElementById('lookup-message').textContent='Chưa kiểm tra được trạng thái. Lưu mã đối chiếu và kiểm tra lại sau. Đừng đăng yêu cầu mới cho cùng lớp.';document.getElementById('publication-feedback').focus();return;}
       if(state.scenario==='unknown-not-saved'){state.unknown=false;state.scenario='ready';render();openDialog('Chưa có yêu cầu được ghi nhận','<p>Đối chiếu YC-105 xác nhận chưa lưu. Bạn có thể kiểm tra nội dung và chủ động gửi lại.</p>',button('Kiểm tra nội dung','close-dialog','primary'));return;}
-      state.unknown=false;state.published={...state.draft,id:'REQ-105'};state.dirty=false;state.draft=freshDraft();state.step=1;state.scenario='ready';navigate('/requests',{discard:true});return;
+      state.unknown=false;state.published={...state.draft,id:'REQ-105'};state.dirty=false;state.draft=freshDraft();state.step=1;state.scenario='ready';invalidateBoardCache();navigate('/requests',{discard:true});return;
     }
     if(action==='select-candidate'){const t=tutors.find(t=>t.id===b.dataset.id);state.candidate=t;openDialog('Chọn '+esc(t.name)+'?',`<p>Chọn gia sư cho yêu cầu REQ-104. Các ứng viên còn lại được giữ trong hàng chờ dự phòng. Chọn gia sư chưa có nghĩa là đã giao lớp.</p>`,button('Quay lại','close-dialog')+button('Xác nhận chọn gia sư','confirm-candidate','primary'));return;}
-    if(action==='confirm-candidate'){state.selection=state.candidate.name;closeDialog(false);render();return;}
+    if(action==='confirm-candidate'){state.selection=state.candidate.name;invalidateBoardCache();closeDialog(false);render();return;}
     if(action==='apply'){
       if(!isTutor()){openDialog('Điều kiện ứng tuyển','<p>Màn ứng tuyển dùng tài khoản Gia sư mẫu đã được xác minh. Chọn tình huống Bảng tin lớp trong Menu mô phỏng.</p>',button('Đóng','close-dialog','primary'));return;}
       state.applyId=b.dataset.id;openDialog('Gửi đơn ứng tuyển?',`<p>Gửi đơn cho lớp ${state.applyId}. Người học sẽ xem xét hồ sơ của bạn. Chưa phát sinh thanh toán hoặc giao lớp.</p>`,button('Quay lại','close-dialog')+button('Gửi đơn ứng tuyển','confirm-apply','primary'));return;
     }
-    if(action==='confirm-apply'){if(!isTutor())return;state.applications.add(state.applyId);closeDialog(false);render();return;}
+    if(action==='confirm-apply'){if(!isTutor())return;state.applications.add(state.applyId);invalidateBoardCache();closeDialog(false);render();return;}
   });
   document.addEventListener('input',e=>{if(e.target.id==='keyword'){state.keywordDraft=e.target.value;$('#keyword-pending').hidden=state.keywordDraft.trim()===(state.keyword||'');}});
   document.addEventListener('submit',async e=>{
@@ -1167,7 +1276,7 @@ $Id: LICENSE 2133 2007-11-28 02:46:28Z lechimp $
     if(state.scenario==='error'){render(false);toast('Chưa lưu được yêu cầu. Bản nháp được giữ lại.');return;}
     if(state.scenario.startsWith('unknown')){state.unknown=true;render();const lookup=document.getElementById('publication-feedback');lookup?.focus();lookup?.scrollIntoView({block:'center'});return;}
     state.busy=true;const epoch=state.epoch;render(false);await new Promise(r=>setTimeout(r,550));if(state.epoch!==epoch||!isLearner())return;
-    state.published={...state.draft,id:'REQ-105'};state.dirty=false;state.busy=false;state.draft=freshDraft();state.step=1;navigate('/requests',{discard:true});
+    state.published={...state.draft,id:'REQ-105'};state.dirty=false;state.busy=false;state.draft=freshDraft();state.step=1;invalidateBoardCache();navigate('/requests',{discard:true});
   });
   document.addEventListener('change',e=>{
     const el=e.target;

@@ -2,19 +2,27 @@
 
 import { requestBadgeClasses } from "@/components/ui/Badge";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
+import { getApiSessionGeneration } from "@/lib/apiClient";
 import { formatRecruitmentPauseReason } from "@/lib/insuranceStatus";
 import {
   closeTuitionRequest,
   fetchMyTuitionRequests,
   TuitionApiError,
 } from "@/lib/tuition/api";
+import {
+  buildPrivateListScopeKey,
+  getPrivateListCache,
+  invalidatePrivateListCache,
+  setPrivateListCache,
+  type PrivateListScope,
+} from "@/lib/tuition/privateListCache";
 import {
   DAY_LABEL_BY_VALUE,
   GRADE_LABEL_BY_VALUE,
@@ -50,13 +58,59 @@ function getRequestStatusDisplay(status: TuitionStatus): {
   return TUITION_STATUS_META[status];
 }
 
+interface RequestsViewState {
+  scopeKey: string;
+  items: OwnedTuitionRequest[];
+  hasFreshData: boolean;
+  fromCache: boolean;
+}
+
+const EMPTY_REQUESTS_STATE: RequestsViewState = {
+  scopeKey: "",
+  items: [],
+  hasFreshData: false,
+  fromCache: false,
+};
+
 function RequestsListBody() {
   const searchParams = useSearchParams();
-  const publishedId = searchParams.get("published");
-  const { mode, switchMode } = useAuth();
-  const [items, setItems] = useState<OwnedTuitionRequest[]>([]);
+  const publishedId = searchParams?.get("published")?.trim() || "";
+  const { user, profile, mode, isLoading: authLoading, switchMode } = useAuth();
+  const userId = typeof user?.id === "string" ? user.id.trim() : "";
+  const profileId = typeof profile?.id === "string" ? profile.id.trim() : "";
+  const hasScopeMismatch = Boolean(userId && profileId && userId !== profileId);
+  const accountId = hasScopeMismatch ? "" : userId || profileId;
+  const sessionGeneration = getApiSessionGeneration();
+  const activeScope = useMemo<PrivateListScope | null>(() => {
+    if (authLoading || hasScopeMismatch || !accountId || mode !== "learner") return null;
+    return { accountId, role: "learner", sessionGeneration };
+  }, [authLoading, hasScopeMismatch, accountId, mode, sessionGeneration]);
+  const activeScopeKey = useMemo(
+    () => buildPrivateListScopeKey("requests", activeScope),
+    [activeScope],
+  );
+
+  const [viewState, setViewState] = useState<RequestsViewState>(() => {
+    if (!publishedId && activeScope && activeScopeKey) {
+      const cached = getPrivateListCache<OwnedTuitionRequest>("requests", activeScope);
+      if (cached !== null) {
+        return {
+          scopeKey: activeScopeKey,
+          items: cached,
+          hasFreshData: false,
+          fromCache: true,
+        };
+      }
+    }
+    return EMPTY_REQUESTS_STATE;
+  });
   const [statusFilter, setStatusFilter] = useState<RequestFilterTab>("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    if (!activeScope || !activeScopeKey) return false;
+    if (publishedId) return true;
+    return getPrivateListCache("requests", activeScope) === null;
+  });
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [closingItem, setClosingItem] = useState<OwnedTuitionRequest | null>(null);
   const [closeReason, setCloseReason] = useState("");
@@ -64,32 +118,148 @@ function RequestsListBody() {
   const [closingBusy, setClosingBusy] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
 
-  const loadRequests = useCallback(async () => {
-    if (mode !== "learner") return;
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchMyTuitionRequests();
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof TuitionApiError
-          ? err.message
-          : "Không tải được danh sách yêu cầu học. Vui lòng thử lại.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [mode]);
+  const mountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
+  const activeScopeKeyRef = useRef(activeScopeKey ?? "");
+  activeScopeKeyRef.current = activeScopeKey ?? "";
 
   useEffect(() => {
-    loadRequests();
-  }, [loadRequests]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestSeqRef.current += 1;
+    };
+  }, []);
+
+  const fetchRequestsForScope = useCallback(
+    async (scope: PrivateListScope, scopeKey: string, background: boolean) => {
+      const seq = ++requestSeqRef.current;
+      const expectedGen = scope.sessionGeneration;
+      const stillCurrent = () =>
+        mountedRef.current &&
+        requestSeqRef.current === seq &&
+        activeScopeKeyRef.current === scopeKey &&
+        getApiSessionGeneration() === expectedGen;
+
+      if (background) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError("");
+
+      try {
+        const data = await fetchMyTuitionRequests();
+        if (!stillCurrent()) return;
+        setPrivateListCache("requests", scope, data);
+        setViewState({
+          scopeKey,
+          items: data,
+          hasFreshData: true,
+          fromCache: false,
+        });
+      } catch (err) {
+        if (!stillCurrent()) return;
+        if (err instanceof TuitionApiError && (err.status === 401 || err.status === 403)) {
+          invalidatePrivateListCache("requests", scope);
+          setViewState({
+            scopeKey,
+            items: [],
+            hasFreshData: false,
+            fromCache: false,
+          });
+        }
+        setError(
+          err instanceof TuitionApiError
+            ? err.message
+            : "Không tải được danh sách yêu cầu học. Vui lòng thử lại.",
+        );
+      } finally {
+        if (stillCurrent()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    requestSeqRef.current += 1;
+    activeScopeKeyRef.current = activeScopeKey ?? "";
+    setStatusFilter("all");
+    setClosingItem(null);
+    setCloseReason("");
+    setCloseError("");
+    setClosingBusy(false);
+    setError("");
+
+    if (!activeScope || !activeScopeKey) {
+      setViewState(EMPTY_REQUESTS_STATE);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    if (publishedId) {
+      invalidatePrivateListCache("requests", activeScope);
+    }
+    const cached = publishedId
+      ? null
+      : getPrivateListCache<OwnedTuitionRequest>("requests", activeScope);
+
+    if (cached !== null) {
+      setViewState({
+        scopeKey: activeScopeKey,
+        items: cached,
+        hasFreshData: false,
+        fromCache: true,
+      });
+      setLoading(false);
+      void fetchRequestsForScope(activeScope, activeScopeKey, true);
+    } else {
+      setViewState({
+        scopeKey: activeScopeKey,
+        items: [],
+        hasFreshData: false,
+        fromCache: false,
+      });
+      void fetchRequestsForScope(activeScope, activeScopeKey, false);
+    }
+  }, [activeScope, activeScopeKey, publishedId, fetchRequestsForScope]);
+
+  const handleRetry = useCallback(() => {
+    if (!activeScope || !activeScopeKey) return;
+    const hasCachedPreview =
+      viewState.scopeKey === activeScopeKey &&
+      viewState.fromCache &&
+      !viewState.hasFreshData &&
+      viewState.items.length > 0;
+    void fetchRequestsForScope(activeScope, activeScopeKey, hasCachedPreview);
+  }, [activeScope, activeScopeKey, fetchRequestsForScope, viewState]);
+
+  const scopeMatches = Boolean(activeScopeKey) && viewState.scopeKey === activeScopeKey;
+  const items = scopeMatches ? viewState.items : EMPTY_REQUESTS_STATE.items;
+  const hasFreshData = scopeMatches && viewState.hasFreshData;
+  const fromCache = scopeMatches && viewState.fromCache;
+  const effectiveLoading = authLoading || (!scopeMatches ? Boolean(activeScopeKey) : loading);
 
   const filteredItems = useMemo(() => {
     if (statusFilter === "all") return items;
     return items.filter((item) => item.status === statusFilter);
   }, [items, statusFilter]);
+
+  if (hasScopeMismatch) {
+    return null;
+  }
+
+  if (authLoading) {
+    return (
+      <p role="status" className="py-12 text-sm text-muted">
+        Đang tải danh sách yêu cầu học…
+      </p>
+    );
+  }
 
   if (mode !== "learner") {
     return (
@@ -105,8 +275,11 @@ function RequestsListBody() {
               disabled={switchingRole}
               onClick={async () => {
                 setSwitchingRole(true);
-                await switchMode("learner");
-                setSwitchingRole(false);
+                try {
+                  await switchMode("learner");
+                } finally {
+                  if (mountedRef.current) setSwitchingRole(false);
+                }
               }}
               className="shared-button"
             >
@@ -123,24 +296,42 @@ function RequestsListBody() {
 
   const handleConfirmClose = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!closingItem || closingBusy) return;
+    if (!closingItem || closingBusy || !hasFreshData || !activeScope || !activeScopeKey) return;
     const trimmed = closeReason.trim();
     if (!trimmed) {
       setCloseError("Vui lòng nhập lý do đóng yêu cầu học.");
       return;
     }
 
+    const expectedScope = activeScope;
+    const expectedScopeKey = activeScopeKey;
+    const expectedGen = expectedScope.sessionGeneration;
+    const targetId = closingItem.id;
+    const stillCurrent = () =>
+      mountedRef.current &&
+      activeScopeKeyRef.current === expectedScopeKey &&
+      getApiSessionGeneration() === expectedGen;
+
     setClosingBusy(true);
     setCloseError("");
+    invalidatePrivateListCache("requests", expectedScope);
     try {
-      const updated = await closeTuitionRequest(closingItem.id, trimmed);
-      setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)));
+      const updated = await closeTuitionRequest(targetId, trimmed);
+      if (!stillCurrent()) return;
+      setViewState((prev) => {
+        if (prev.scopeKey !== expectedScopeKey) return prev;
+        return {
+          ...prev,
+          items: prev.items.map((it) => (it.id === updated.id ? updated : it)),
+        };
+      });
       setClosingItem(null);
       setCloseReason("");
     } catch (err) {
+      if (!stillCurrent()) return;
       setCloseError(err instanceof Error ? err.message : "Chưa đóng được yêu cầu học.");
     } finally {
-      setClosingBusy(false);
+      if (stillCurrent()) setClosingBusy(false);
     }
   };
 
@@ -189,20 +380,37 @@ function RequestsListBody() {
         ))}
       </div>
 
-      {loading ? (
+      {effectiveLoading ? (
         <p role="status" className="py-12 text-sm text-muted">
           Đang tải danh sách yêu cầu học…
         </p>
-      ) : error ? (
+      ) : error && items.length === 0 ? (
         <div role="alert" className="rounded-2xl border border-[#edc6c2] bg-[#fff0ef] p-6 space-y-3 text-sm text-[#8a242b]">
           <strong className="block font-bold">Chưa tải được danh sách yêu cầu học</strong>
           <p>{error}</p>
-          <button type="button" onClick={loadRequests} className="shared-button secondary">
+          <button type="button" onClick={handleRetry} className="shared-button secondary">
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Thử lại
           </button>
         </div>
-      ) : filteredItems.length === 0 ? (
+      ) : (
+        <>
+          {fromCache && refreshing && !error && (
+            <p aria-live="polite" className="text-xs text-muted">
+              Đang cập nhật dữ liệu mới nhất…
+            </p>
+          )}
+          {error && items.length > 0 && (
+            <div role="alert" className="rounded-2xl border border-[#edc6c2] bg-[#fff0ef] p-4 space-y-2 text-sm text-[#8a242b]">
+              <strong className="block font-bold">Chưa làm mới được danh sách yêu cầu học</strong>
+              <p>{error}</p>
+              <button type="button" onClick={handleRetry} className="shared-button secondary">
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                Thử lại
+              </button>
+            </div>
+          )}
+          {filteredItems.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface p-6 text-center space-y-3">
           <h2 className="text-lg font-bold text-ink">
             {items.length === 0 ? "Bạn chưa có yêu cầu học nào" : "Không có yêu cầu ở trạng thái này"}
@@ -228,7 +436,7 @@ function RequestsListBody() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredItems.map((item) => {
             const statusMeta = getRequestStatusDisplay(item.status);
             const isOwnerLegacyHour = item.price_unit === "hour";
@@ -361,12 +569,14 @@ function RequestsListBody() {
                     {item.status === "available" && (
                       <button
                         type="button"
+                        disabled={!hasFreshData}
                         onClick={() => {
+                          if (!hasFreshData) return;
                           setClosingItem(item);
                           setCloseReason("");
                           setCloseError("");
                         }}
-                        className="shared-button secondary"
+                        className="shared-button secondary disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Đóng yêu cầu
                       </button>
@@ -377,6 +587,8 @@ function RequestsListBody() {
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {closingItem && (
@@ -417,7 +629,7 @@ function RequestsListBody() {
               >
                 Quay lại
               </button>
-              <button type="submit" disabled={closingBusy} className="shared-button flex-1">
+              <button type="submit" disabled={closingBusy || !hasFreshData} className="shared-button flex-1">
                 {closingBusy ? "Đang đóng..." : "Xác nhận đóng"}
               </button>
             </div>

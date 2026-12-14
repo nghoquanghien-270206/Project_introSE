@@ -1,18 +1,25 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, ClipboardList, RotateCcw } from "lucide-react";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
-import { apiFetch } from "@/lib/apiClient";
+import { apiFetch, getApiSessionGeneration } from "@/lib/apiClient";
 import {
   fetchMyApplications,
   TuitionApiError,
   withdrawApplication,
 } from "@/lib/tuition/api";
+import {
+  buildPrivateListScopeKey,
+  getPrivateListCache,
+  invalidatePrivateListCache,
+  setPrivateListCache,
+  type PrivateListScope,
+} from "@/lib/tuition/privateListCache";
 import {
   APPLICATION_STATUS_META,
   GRADE_LABEL_BY_VALUE,
@@ -66,12 +73,58 @@ function engagementHref(item: TutorApplicationItem): string | null {
   return `/transactions/${encodeURIComponent(item.engagement_id)}`;
 }
 
+interface ApplicationsViewState {
+  scopeKey: string;
+  items: TutorApplicationItem[];
+  hasFreshData: boolean;
+  fromCache: boolean;
+}
+
+const EMPTY_APPLICATIONS_STATE: ApplicationsViewState = {
+  scopeKey: "",
+  items: [],
+  hasFreshData: false,
+  fromCache: false,
+};
+
 function ApplicationsListBody() {
   const router = useRouter();
-  const { mode, isTutor, switchMode } = useAuth();
-  const [items, setItems] = useState<TutorApplicationItem[]>([]);
+  const { user, profile, mode, isTutor, isLoading: authLoading, switchMode } = useAuth();
+  const userId = typeof user?.id === "string" ? user.id.trim() : "";
+  const profileId = typeof profile?.id === "string" ? profile.id.trim() : "";
+  const hasScopeMismatch = Boolean(userId && profileId && userId !== profileId);
+  const accountId = hasScopeMismatch ? "" : userId || profileId;
+  const sessionGeneration = getApiSessionGeneration();
+  const canAccessTutorList = mode === "tutor" && isTutor;
+  const activeScope = useMemo<PrivateListScope | null>(() => {
+    if (authLoading || hasScopeMismatch || !accountId || !canAccessTutorList) return null;
+    return { accountId, role: "tutor", sessionGeneration };
+  }, [authLoading, hasScopeMismatch, accountId, canAccessTutorList, sessionGeneration]);
+  const activeScopeKey = useMemo(
+    () => buildPrivateListScopeKey("applications", activeScope),
+    [activeScope],
+  );
+
+  const [viewState, setViewState] = useState<ApplicationsViewState>(() => {
+    if (activeScope && activeScopeKey) {
+      const cached = getPrivateListCache<TutorApplicationItem>("applications", activeScope);
+      if (cached !== null) {
+        return {
+          scopeKey: activeScopeKey,
+          items: cached,
+          hasFreshData: false,
+          fromCache: true,
+        };
+      }
+    }
+    return EMPTY_APPLICATIONS_STATE;
+  });
   const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus>("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    if (!activeScope || !activeScopeKey) return false;
+    return getPrivateListCache("applications", activeScope) === null;
+  });
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [switchingRole, setSwitchingRole] = useState(false);
 
@@ -83,32 +136,145 @@ function ApplicationsListBody() {
   const [provisioningId, setProvisioningId] = useState<string | null>(null);
   const [provisionError, setProvisionError] = useState<{ applicationId: string; message: string } | null>(null);
 
-  const loadApplications = useCallback(async () => {
-    if (mode !== "tutor" || !isTutor) return;
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchMyApplications();
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof TuitionApiError
-          ? err.message
-          : "Không tải được danh sách đơn ứng tuyển. Vui lòng thử lại.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [isTutor, mode]);
+  const mountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
+  const activeScopeKeyRef = useRef(activeScopeKey ?? "");
+  activeScopeKeyRef.current = activeScopeKey ?? "";
 
   useEffect(() => {
-    loadApplications();
-  }, [loadApplications]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestSeqRef.current += 1;
+    };
+  }, []);
+
+  const fetchApplicationsForScope = useCallback(
+    async (scope: PrivateListScope, scopeKey: string, background: boolean) => {
+      const seq = ++requestSeqRef.current;
+      const expectedGen = scope.sessionGeneration;
+      const stillCurrent = () =>
+        mountedRef.current &&
+        requestSeqRef.current === seq &&
+        activeScopeKeyRef.current === scopeKey &&
+        getApiSessionGeneration() === expectedGen;
+
+      if (background) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError("");
+
+      try {
+        const data = await fetchMyApplications();
+        if (!stillCurrent()) return;
+        setPrivateListCache("applications", scope, data);
+        setViewState({
+          scopeKey,
+          items: data,
+          hasFreshData: true,
+          fromCache: false,
+        });
+      } catch (err) {
+        if (!stillCurrent()) return;
+        if (err instanceof TuitionApiError && (err.status === 401 || err.status === 403)) {
+          invalidatePrivateListCache("applications", scope);
+          setViewState({
+            scopeKey,
+            items: [],
+            hasFreshData: false,
+            fromCache: false,
+          });
+        }
+        setError(
+          err instanceof TuitionApiError
+            ? err.message
+            : "Không tải được danh sách đơn ứng tuyển. Vui lòng thử lại.",
+        );
+      } finally {
+        if (stillCurrent()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    requestSeqRef.current += 1;
+    activeScopeKeyRef.current = activeScopeKey ?? "";
+    setStatusFilter("all");
+    setError("");
+    setWithdrawingItem(null);
+    setWithdrawingBusy(false);
+    setWithdrawError("");
+    setWithdrawUncertain(false);
+    setStatusNotice("");
+    setProvisioningId(null);
+    setProvisionError(null);
+
+    if (!activeScope || !activeScopeKey) {
+      setViewState(EMPTY_APPLICATIONS_STATE);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
+
+    const cached = getPrivateListCache<TutorApplicationItem>("applications", activeScope);
+    if (cached !== null) {
+      setViewState({
+        scopeKey: activeScopeKey,
+        items: cached,
+        hasFreshData: false,
+        fromCache: true,
+      });
+      setLoading(false);
+      void fetchApplicationsForScope(activeScope, activeScopeKey, true);
+    } else {
+      setViewState({
+        scopeKey: activeScopeKey,
+        items: [],
+        hasFreshData: false,
+        fromCache: false,
+      });
+      void fetchApplicationsForScope(activeScope, activeScopeKey, false);
+    }
+  }, [activeScope, activeScopeKey, fetchApplicationsForScope]);
+
+  const handleRetry = useCallback(() => {
+    if (!activeScope || !activeScopeKey) return;
+    const hasCachedPreview =
+      viewState.scopeKey === activeScopeKey &&
+      viewState.fromCache &&
+      !viewState.hasFreshData &&
+      viewState.items.length > 0;
+    void fetchApplicationsForScope(activeScope, activeScopeKey, hasCachedPreview);
+  }, [activeScope, activeScopeKey, fetchApplicationsForScope, viewState]);
+
+  const scopeMatches = Boolean(activeScopeKey) && viewState.scopeKey === activeScopeKey;
+  const items = scopeMatches ? viewState.items : EMPTY_APPLICATIONS_STATE.items;
+  const hasFreshData = scopeMatches && viewState.hasFreshData;
+  const fromCache = scopeMatches && viewState.fromCache;
+  const effectiveLoading = authLoading || (!scopeMatches ? Boolean(activeScopeKey) : loading);
 
   const filteredItems = useMemo(() => {
     if (statusFilter === "all") return items;
     return items.filter((item) => item.status === statusFilter);
   }, [items, statusFilter]);
+
+  if (hasScopeMismatch) {
+    return null;
+  }
+
+  if (authLoading) {
+    return (
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
+        Đang tải danh sách đơn ứng tuyển của bạn...
+      </div>
+    );
+  }
 
   if (mode !== "tutor" || !isTutor) {
     return (
@@ -132,8 +298,11 @@ function ApplicationsListBody() {
                 disabled={switchingRole}
                 onClick={async () => {
                   setSwitchingRole(true);
-                  await switchMode("tutor");
-                  setSwitchingRole(false);
+                  try {
+                    await switchMode("tutor");
+                  } finally {
+                    if (mountedRef.current) setSwitchingRole(false);
+                  }
                 }}
                 className="shared-button"
               >
@@ -154,40 +323,63 @@ function ApplicationsListBody() {
   }
 
   const handleProvisionEngagement = async (applicationId: string) => {
-    if (provisioningId) return;
+    if (provisioningId || !hasFreshData || !activeScope || !activeScopeKey) return;
+    const expectedScope = activeScope;
+    const expectedScopeKey = activeScopeKey;
+    const expectedGen = expectedScope.sessionGeneration;
+    const stillCurrent = () =>
+      mountedRef.current &&
+      activeScopeKeyRef.current === expectedScopeKey &&
+      getApiSessionGeneration() === expectedGen;
+
     setProvisioningId(applicationId);
     setProvisionError(null);
+    invalidatePrivateListCache("applications", expectedScope);
     try {
       const res = await apiFetch<{ engagement_id: string }>(
         `/api/transactions/from-application/${encodeURIComponent(applicationId)}`,
-        { method: "POST" },
+        { method: "POST", expectedGeneration: expectedGen },
       );
+      if (!stillCurrent()) return;
       if (res?.engagement_id) {
         router.push(`/transactions/${encodeURIComponent(res.engagement_id)}`);
         return;
       }
-      await loadApplications();
+      await fetchApplicationsForScope(expectedScope, expectedScopeKey, true);
     } catch (err) {
+      if (!stillCurrent()) return;
       setProvisionError({
         applicationId,
         message: err instanceof Error ? err.message : "Chưa thể khởi tạo kết nối lớp học. Vui lòng thử lại.",
       });
     } finally {
-      setProvisioningId(null);
+      if (stillCurrent()) setProvisioningId(null);
     }
   };
 
   const handleConfirmWithdraw = async () => {
-    if (!withdrawingItem || withdrawingBusy) return;
+    if (!withdrawingItem || withdrawingBusy || !hasFreshData || !activeScope || !activeScopeKey) return;
+    const expectedScope = activeScope;
+    const expectedScopeKey = activeScopeKey;
+    const expectedGen = expectedScope.sessionGeneration;
+    const targetItem = withdrawingItem;
+    const stillCurrent = () =>
+      mountedRef.current &&
+      activeScopeKeyRef.current === expectedScopeKey &&
+      getApiSessionGeneration() === expectedGen;
+
     setWithdrawingBusy(true);
     setWithdrawError("");
     setWithdrawUncertain(false);
+    invalidatePrivateListCache("applications", expectedScope);
     try {
-      await withdrawApplication(withdrawingItem.id);
+      await withdrawApplication(targetItem.id);
+      if (!stillCurrent()) return;
       setWithdrawingItem(null);
-      setStatusNotice(`Đã rút đơn ứng tuyển cho lớp “${withdrawingItem.class_summary.title}”.`);
-      await loadApplications();
+      setStatusNotice(`Đã rút đơn ứng tuyển cho lớp “${targetItem.class_summary.title}”.`);
+      await fetchApplicationsForScope(expectedScope, expectedScopeKey, true);
     } catch (err) {
+      if (!stillCurrent()) return;
       const apiErr = err instanceof TuitionApiError ? err : null;
       if (apiErr && apiErr.status >= 500) {
         setWithdrawUncertain(true);
@@ -197,7 +389,7 @@ function ApplicationsListBody() {
           "Chưa xác định được kết quả rút đơn. Vui lòng kiểm tra lại danh sách đơn trước khi thử lại.",
       );
     } finally {
-      setWithdrawingBusy(false);
+      if (stillCurrent()) setWithdrawingBusy(false);
     }
   };
 
@@ -276,26 +468,45 @@ function ApplicationsListBody() {
         aria-labelledby={items.length ? `applications-tab-${statusFilter}` : undefined}
         tabIndex={items.length ? 0 : undefined}
       >
-        {loading && (
+        {effectiveLoading && (
           <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
             Đang tải danh sách đơn ứng tuyển của bạn...
           </div>
         )}
 
-        {!loading && error && (
+        {!effectiveLoading && error && items.length === 0 && (
           <div
             role="alert"
             className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-3 text-sm text-[var(--error)]"
           >
             <p className="font-bold">{error}</p>
-            <button type="button" onClick={loadApplications} className="shared-button secondary">
+            <button type="button" onClick={handleRetry} className="shared-button secondary">
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               Thử lại
             </button>
           </div>
         )}
 
-        {!loading && !error && filteredItems.length === 0 && (
+        {!effectiveLoading && fromCache && refreshing && !error && (
+          <p aria-live="polite" className="text-xs text-muted mb-3">
+            Đang cập nhật dữ liệu mới nhất…
+          </p>
+        )}
+
+        {!effectiveLoading && error && items.length > 0 && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2 text-sm text-[var(--error)] mb-4"
+          >
+            <p className="font-bold">{error}</p>
+            <button type="button" onClick={handleRetry} className="shared-button secondary">
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              Thử lại
+            </button>
+          </div>
+        )}
+
+        {!effectiveLoading && !(error && items.length === 0) && filteredItems.length === 0 && (
           <div className="rounded-2xl border border-line bg-surface p-8 text-center space-y-4">
             <ClipboardList className="w-10 h-10 mx-auto text-muted" aria-hidden="true" />
             <div className="space-y-1">
@@ -313,8 +524,8 @@ function ApplicationsListBody() {
           </div>
         )}
 
-        {!loading && !error && filteredItems.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
+        {!effectiveLoading && !(error && items.length === 0) && filteredItems.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {filteredItems.map((item) => {
               const cls = item.class_summary;
               const badge = getApplicationBadge(item);
@@ -422,9 +633,9 @@ function ApplicationsListBody() {
                           {item.status === "selected" && !item.engagement_id?.trim() ? (
                             <button
                               type="button"
-                              disabled={provisioningId === item.id}
+                              disabled={!hasFreshData || provisioningId === item.id}
                               onClick={() => void handleProvisionEngagement(item.id)}
-                              className="shared-button"
+                              className="shared-button disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               {provisioningId === item.id ? "Đang khởi tạo…" : "Khởi tạo kết nối lớp học"}
                             </button>
@@ -452,12 +663,14 @@ function ApplicationsListBody() {
                       {item.can_withdraw && item.status === "pending" && (
                         <button
                           type="button"
+                          disabled={!hasFreshData}
                           onClick={() => {
+                            if (!hasFreshData) return;
                             setWithdrawingItem(item);
                             setWithdrawError("");
                             setWithdrawUncertain(false);
                           }}
-                          className="shared-button secondary"
+                          className="shared-button secondary disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Rút đơn ứng tuyển
                         </button>
@@ -499,7 +712,10 @@ function ApplicationsListBody() {
                     type="button"
                     onClick={async () => {
                       setWithdrawingItem(null);
-                      await loadApplications();
+                      if (activeScope && activeScopeKey) {
+                        invalidatePrivateListCache("applications", activeScope);
+                        await fetchApplicationsForScope(activeScope, activeScopeKey, true);
+                      }
                     }}
                     className="shared-button secondary"
                   >
@@ -519,7 +735,7 @@ function ApplicationsListBody() {
               </button>
               <button
                 type="button"
-                disabled={withdrawingBusy || withdrawUncertain}
+                disabled={withdrawingBusy || withdrawUncertain || !hasFreshData}
                 aria-busy={withdrawingBusy}
                 onClick={handleConfirmWithdraw}
                 className="shared-button flex-1"

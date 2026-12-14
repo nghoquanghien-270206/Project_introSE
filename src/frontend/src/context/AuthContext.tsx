@@ -5,6 +5,8 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { bumpApiSessionGeneration } from "@/lib/apiClient";
 import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
+import { clearPublicClassCache, reconcilePublicClassCacheViewer } from "@/lib/tuition/publicClassCache";
+import { clearPrivateListCache } from "@/lib/tuition/privateListCache";
 
 export interface UserProfile {
   id: string;
@@ -94,88 +96,131 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingEmail, setPendingEmail] = useState<string>("learner@example.test");
   const sessionGeneration = useRef(0);
   const accountId = useRef<string | null>(null);
+  const inFlightProfileRef = useRef<{
+    key: string;
+    promise: Promise<UserProfile | undefined>;
+  } | null>(null);
+  const profileFetchSeqRef = useRef(0);
 
   const mode = profile?.active_role || "learner";
   const isTutor = Boolean(profile?.is_tutor);
   const isAdmin = Boolean(profile?.is_admin);
 
-  const fetchProfile = useCallback(async (sessionUser: any, token: string) => {
-    if (accountId.current !== sessionUser.id) { sessionGeneration.current++; bumpApiSessionGeneration(); accountId.current = sessionUser.id; }
+  const fetchProfile = useCallback(async (sessionUser: any, token: string): Promise<UserProfile | undefined> => {
+    const prevAccountId = accountId.current;
+    if (prevAccountId !== sessionUser.id) {
+      sessionGeneration.current++;
+      bumpApiSessionGeneration();
+      accountId.current = sessionUser.id;
+      inFlightProfileRef.current = null;
+      profileFetchSeqRef.current++;
+      if (prevAccountId !== null) {
+        clearPublicClassCache();
+        clearPrivateListCache();
+      } else {
+        reconcilePublicClassCacheViewer(sessionUser.id);
+      }
+    }
+
     const generation = sessionGeneration.current;
-    try {
-      const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (typeof window !== "undefined") {
-          const localAvatar = localStorage.getItem(`tb_avatar_${data.id}`);
-          if (localAvatar) {
-            data.avatar_url = localAvatar;
-          }
-        }
-        if (generation !== sessionGeneration.current) return;
-        setProfile(data);
-        syncCookies(data);
-        return data;
-      }
-    } catch {
-      // Backend not running; fallback to Supabase table or local state
+    const requestKey = `${generation}:${sessionUser.id}:${token || ""}`;
+    if (inFlightProfileRef.current && inFlightProfileRef.current.key === requestKey) {
+      return inFlightProfileRef.current.promise;
     }
 
-    if (isSupabaseConfigured) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", sessionUser.id)
-        .single();
+    const fetchSeq = ++profileFetchSeqRef.current;
+    const promise = (async (): Promise<UserProfile | undefined> => {
+      try {
+        const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
-      if (data) {
-        let finalAvatar = data.avatar_url || sessionUser.user_metadata?.avatar_url || sessionUser.user_metadata?.picture || "";
-        if (typeof window !== "undefined") {
-          const localAvatar = localStorage.getItem(`tb_avatar_${sessionUser.id}`);
-          if (localAvatar) {
-            finalAvatar = localAvatar;
+        if (response.ok) {
+          const data = await response.json();
+          if (typeof window !== "undefined") {
+            const localAvatar = localStorage.getItem(`tb_avatar_${data.id}`);
+            if (localAvatar) {
+              data.avatar_url = localAvatar;
+            }
           }
+          if (generation !== sessionGeneration.current || fetchSeq !== profileFetchSeqRef.current) {
+            return undefined;
+          }
+          setProfile(data);
+          syncCookies(data);
+          return data;
         }
-        const loadedProfile: UserProfile = {
-          id: sessionUser.id,
-          email: sessionUser.email || "",
-          display_name: data.display_name || sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name || "Học viên",
-          contact_phone: data.contact_phone || "",
-          avatar_url: finalAvatar,
-          is_parent: data.is_parent ?? true,
-          is_tutor: data.is_tutor ?? false,
-          is_admin: data.is_admin ?? false,
-          active_role: data.active_role || "learner",
-        };
-        if (generation !== sessionGeneration.current) return;
-        setProfile(loadedProfile);
-        syncCookies(loadedProfile);
-        return loadedProfile;
+      } catch {
+        // Backend not running; fallback to Supabase table or local state
       }
-    }
 
-    if (generation !== sessionGeneration.current) return;
-    if (isSupabaseConfigured) { setProfile(null); return; }
-    // Default active profile only for the isolated local demo.
-    const defaultProfile: UserProfile = {
-      id: sessionUser.id,
-      email: sessionUser.email || "",
-      display_name: sessionUser.user_metadata?.display_name || "Học viên",
-      contact_phone: "",
-      avatar_url: "",
-      is_parent: true,
-      is_tutor: false,
-      is_admin: false,
-      active_role: "learner",
-    };
-    setProfile(defaultProfile);
-    syncCookies(defaultProfile);
-    return defaultProfile;
+      if (isSupabaseConfigured) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", sessionUser.id)
+          .single();
+
+        if (data) {
+          let finalAvatar = data.avatar_url || sessionUser.user_metadata?.avatar_url || sessionUser.user_metadata?.picture || "";
+          if (typeof window !== "undefined") {
+            const localAvatar = localStorage.getItem(`tb_avatar_${sessionUser.id}`);
+            if (localAvatar) {
+              finalAvatar = localAvatar;
+            }
+          }
+          const loadedProfile: UserProfile = {
+            id: sessionUser.id,
+            email: sessionUser.email || "",
+            display_name: data.display_name || sessionUser.user_metadata?.full_name || sessionUser.user_metadata?.name || "Học viên",
+            contact_phone: data.contact_phone || "",
+            avatar_url: finalAvatar,
+            is_parent: data.is_parent ?? true,
+            is_tutor: data.is_tutor ?? false,
+            is_admin: data.is_admin ?? false,
+            active_role: data.active_role || "learner",
+          };
+          if (generation !== sessionGeneration.current || fetchSeq !== profileFetchSeqRef.current) {
+            return undefined;
+          }
+          setProfile(loadedProfile);
+          syncCookies(loadedProfile);
+          return loadedProfile;
+        }
+      }
+
+      if (generation !== sessionGeneration.current || fetchSeq !== profileFetchSeqRef.current) {
+        return undefined;
+      }
+      if (isSupabaseConfigured) {
+        setProfile(null);
+        return undefined;
+      }
+      // Default active profile only for the isolated local demo.
+      const defaultProfile: UserProfile = {
+        id: sessionUser.id,
+        email: sessionUser.email || "",
+        display_name: sessionUser.user_metadata?.display_name || "Học viên",
+        contact_phone: "",
+        avatar_url: "",
+        is_parent: true,
+        is_tutor: false,
+        is_admin: false,
+        active_role: "learner",
+      };
+      setProfile(defaultProfile);
+      syncCookies(defaultProfile);
+      return defaultProfile;
+    })().finally(() => {
+      if (inFlightProfileRef.current?.promise === promise) {
+        inFlightProfileRef.current = null;
+      }
+    });
+
+    inFlightProfileRef.current = { key: requestKey, promise };
+    return promise;
   }, []);
 
   useEffect(() => {
@@ -209,6 +254,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           initialProfile.avatar_url = localAvatar;
         }
       }
+      accountId.current = initialProfile.id;
+      reconcilePublicClassCacheViewer(initialProfile.id);
       setUser({ id: initialProfile.id, email: initialProfile.email });
       setProfile(initialProfile);
       syncCookies(initialProfile);
@@ -217,37 +264,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!isSupabaseConfigured) {
+      reconcilePublicClassCacheViewer("guest");
       setIsLoading(false);
       return;
     }
 
     let live = true;
+    const genAtBoot = sessionGeneration.current;
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!live) return;
       if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user, session.access_token);
-      } else {
+      } else if (sessionGeneration.current === genAtBoot) {
+        reconcilePublicClassCacheViewer("guest");
         syncCookies(null);
       }
-      if (live) setIsLoading(false);
+      if (live && (!inFlightProfileRef.current || sessionGeneration.current === genAtBoot)) {
+        setIsLoading(false);
+      }
     }).catch(() => { if (live) { setProfile(null); setUser(null); setIsLoading(false); } });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!live) return;
       if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user, session.access_token);
       } else {
+        const hadAccount = accountId.current !== null;
         sessionGeneration.current++; bumpApiSessionGeneration();
         accountId.current = null;
+        inFlightProfileRef.current = null;
+        profileFetchSeqRef.current++;
+        if (event === "SIGNED_OUT" || hadAccount) {
+          clearPublicClassCache();
+          clearPrivateListCache();
+        } else {
+          reconcilePublicClassCacheViewer("guest");
+        }
         setUser(null);
         setProfile(null);
         syncCookies(null);
       }
-      setIsLoading(false);
+      if (live && !inFlightProfileRef.current) setIsLoading(false);
     });
 
     return () => {
@@ -313,6 +374,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email,
         display_name: email.split("@")[0],
       };
+      sessionGeneration.current++; bumpApiSessionGeneration();
+      accountId.current = newProfile.id;
+      inFlightProfileRef.current = null;
+      profileFetchSeqRef.current++;
+      clearPublicClassCache();
+      clearPrivateListCache();
       setUser({ id: newProfile.id, email });
       setProfile(newProfile);
       syncCookies(newProfile);
@@ -331,6 +398,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (data.session) {
+      clearPublicClassCache();
+      clearPrivateListCache();
       setUser(data.session.user);
       await fetchProfile(data.session.user, data.session.access_token);
     }
@@ -346,6 +415,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (email.toLowerCase() === "learner@example.test" && password === "TutorBridge2026") {
         const newProfile: UserProfile = { ...DEFAULT_DEMO_PROFILE, email };
+        sessionGeneration.current++; bumpApiSessionGeneration();
+        accountId.current = newProfile.id;
+        inFlightProfileRef.current = null;
+        profileFetchSeqRef.current++;
+        clearPublicClassCache();
+        clearPrivateListCache();
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
         syncCookies(newProfile);
@@ -361,6 +436,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           is_tutor: true,
           active_role: "tutor",
         };
+        sessionGeneration.current++; bumpApiSessionGeneration();
+        accountId.current = newProfile.id;
+        inFlightProfileRef.current = null;
+        profileFetchSeqRef.current++;
+        clearPublicClassCache();
+        clearPrivateListCache();
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
         syncCookies(newProfile);
@@ -384,6 +465,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (data.session) {
+      clearPublicClassCache();
+      clearPrivateListCache();
       setUser(data.session.user);
       const loaded = await fetchProfile(data.session.user, data.session.access_token);
       return { success:true, isAdmin:loaded?.is_admin === true };
@@ -415,6 +498,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       is_admin: false,
       active_role: "learner",
     };
+    sessionGeneration.current++; bumpApiSessionGeneration();
+    accountId.current = googleProfile.id;
+    inFlightProfileRef.current = null;
+    profileFetchSeqRef.current++;
+    clearPublicClassCache();
+    clearPrivateListCache();
     setUser({ id: googleProfile.id, email: googleProfile.email });
     setProfile(googleProfile);
     syncCookies(googleProfile);
@@ -529,6 +618,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (generation !== sessionGeneration.current) {
       return { success: false, error: "Phiên đăng nhập đã thay đổi." };
     }
+    inFlightProfileRef.current = null;
+    profileFetchSeqRef.current++;
     if (typeof window !== "undefined") {
       try { localStorage.removeItem(`tb_avatar_${profile.id}`); } catch {}
     }
@@ -609,6 +700,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (generation !== sessionGeneration.current) {
       return { success: false, error: "Phiên đăng nhập đã thay đổi." };
     }
+    inFlightProfileRef.current = null;
+    profileFetchSeqRef.current++;
     setProfile(updated);
     syncCookies(updated);
     if (typeof window !== "undefined") {
@@ -641,6 +734,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       sessionGeneration.current++; bumpApiSessionGeneration();
       accountId.current = null;
+      inFlightProfileRef.current = null;
+      profileFetchSeqRef.current++;
+      clearPublicClassCache();
+      clearPrivateListCache();
       setUser(null);
       setProfile(null);
       if (typeof window !== "undefined") {

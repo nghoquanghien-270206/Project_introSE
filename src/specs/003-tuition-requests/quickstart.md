@@ -167,3 +167,28 @@ These results do not establish shared Supabase acceptance, review, merge, notifi
 - TypeScript `--noEmit --incremental false` and isolated production build (`TUITION_NEXT_DIST_DIR=.next/tuition-final-build`) passed (27/27 pages); invocation-scoped cleanup restored the original Next config bytes.
 - All 68 task IDs resolve; 30 relative Markdown links/anchors resolve; the four application/viewer response schemas match the runtime models and JSON schema references resolve.
 - Shared Supabase/live acceptance remains pending under T009, T049 and T050.
+
+---
+
+## 7. Public Class Card Restoration, DB Pagination & Worker Expiry Checklist
+
+*(Verification checklist; no execution results are claimed prior to running the checks below.)*
+
+1. **Auth-Gated Restore & Background Revalidation**:
+   - Open `/` (Tutor Mode) or `/classes`, apply a filter or switch page, navigate to `/classes/[id]`, and return (and also test a browser reload): verify loading waits until auth session resolution settles, then `sessionStorage`-cached **public** class cards restore immediately for `{viewer, role, query}` (`filters`, `page`, `page_size`) while a background revalidation request updates stale cards without clobbering newer filters (`AbortController` + monotonic sequence guard).
+   - Open `/requests` (Learner Mode) and `/applications` (Tutor Mode) and verify the 30-second in-memory cache (never persisted) refreshes in the background while mutating actions (**Đóng yêu cầu**, **Rút đơn ứng tuyển**, **Khởi tạo kết nối lớp học**) wait for fresh server data.
+2. **Privacy & Cross-Account Isolation**:
+   - Sign in as a Tutor receiving a live targeted `is_direct_booking = true` invitation, inspect `/` or `/classes`, then inspect cached browser storage and switch accounts or sign out: verify private direct invitations are never persisted in public card caches and Account B or Guest never sees Account A's cached board state.
+3. **Mutation Invalidation & Scroll Preservation**:
+   - Verify request creation/closure, application submit/withdraw/reapply, direct accept/decline, and candidate selection invalidate cached public board snapshots, and verify returning from `/classes/[id]` restores `sessionStorage` board scroll keyed by board location (`home`/`classes`, not viewer; cleared on viewer change).
+4. **Backend DB Pagination & Worker Background Expiry**:
+   - Confirm `GET /api/classes` preserves the exact query parameters and `PublicClassListResponse` payload (`items`, `total`, `page`, `page_size`) using database-level pagination, and verify expired direct bookings are swept asynchronously in the background when the maintenance worker is active.
+5. **Prototype & Regression Commands (run from `src/`)**:
+
+```powershell
+npm --prefix frontend run test:prototype
+npm --prefix frontend run test:components
+$env:NODE_PATH = (Resolve-Path frontend/node_modules).Path
+node --test supabase/tests/public_classes_rpc.test.mjs
+backend\.venv\Scripts\python.exe -u -m unittest discover -s backend/tests -t backend -p "test_*.py" -v
+```

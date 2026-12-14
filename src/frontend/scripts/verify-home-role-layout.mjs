@@ -480,6 +480,11 @@ const supabaseServer = http.createServer(async (req, res) => {
     );
   }
 
+  // Exercise the compatibility path on databases without the pagination function.
+  if (reqPath === "/rest/v1/rpc/list_public_classes") {
+    return sendJson(res, 404, { code: "PGRST202" });
+  }
+
   if (reqPath === "/rest/v1/tuition_requests") {
     let rows = [...STUB_REQUESTS];
     // The class service delegates these equality filters to PostgREST.

@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from uuid import UUID
 
@@ -22,6 +23,80 @@ def require_tutor_mode(auth: AuthContext) -> None:
             403,
             "Chỉ tài khoản Gia sư đang ở chế độ Gia sư mới xem hoặc quản lý được đơn ứng tuyển của mình.",
         )
+
+
+async def _fetch_tutor_profile_id(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    user_id: UUID,
+) -> str | None:
+    try:
+        tp_resp = await client.get(
+            "/rest/v1/tutor_profiles",
+            headers=headers,
+            params={
+                "account_id": f"eq.{user_id}",
+                "select": "id",
+                "limit": "1",
+            },
+        )
+        if tp_resp.is_success and tp_resp.json():
+            return str(tp_resp.json()[0]["id"])
+    except httpx.RequestError:
+        pass
+    return None
+
+
+async def _fetch_requests_by_ids(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    request_ids: list[str],
+) -> dict[str, dict]:
+    try:
+        req_resp = await client.get(
+            "/rest/v1/tuition_requests",
+            headers=headers,
+            params={
+                "id": f"in.({','.join(request_ids)})",
+                "select": PUBLIC_CLASS_SUMMARY_SELECT,
+            },
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không tải được thông tin lớp học cho các đơn ứng tuyển.") from error
+
+    if not req_resp.is_success:
+        raise_for_supabase_error(req_resp, fallback_detail="Không tải được thông tin lớp học liên quan.")
+
+    return {str(r["id"]): r for r in req_resp.json()}
+
+
+async def _fetch_engagements_by_app(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    selected_app_ids: list[str],
+) -> dict[str, tuple[str, str]]:
+    if not selected_app_ids:
+        return {}
+    engagement_by_app: dict[str, tuple[str, str]] = {}
+    try:
+        eng_resp = await client.get(
+            "/rest/v1/class_engagements",
+            headers=headers,
+            params={
+                "selected_application_id": f"in.({','.join(selected_app_ids)})",
+                "status": "neq.cancelled",
+                "select": "id,selected_application_id,status",
+            },
+        )
+        if eng_resp.is_success:
+            for eng in eng_resp.json():
+                engagement_by_app[str(eng["selected_application_id"])] = (
+                    str(eng["id"]),
+                    str(eng["status"]),
+                )
+    except httpx.RequestError:
+        pass
+    return engagement_by_app
 
 
 async def list_my_applications(
@@ -51,39 +126,18 @@ async def list_my_applications(
     if not app_rows:
         return []
 
-    tutor_profile_id: str | None = None
-    try:
-        tp_resp = await client.get(
-            "/rest/v1/tutor_profiles",
-            headers=headers,
-            params={
-                "account_id": f"eq.{auth.user.id}",
-                "select": "id",
-                "limit": "1",
-            },
-        )
-        if tp_resp.is_success and tp_resp.json():
-            tutor_profile_id = str(tp_resp.json()[0]["id"])
-    except httpx.RequestError:
-        pass
-
     request_ids = list(dict.fromkeys(str(row["request_id"]) for row in app_rows))
-    try:
-        req_resp = await client.get(
-            "/rest/v1/tuition_requests",
-            headers=headers,
-            params={
-                "id": f"in.({','.join(request_ids)})",
-                "select": PUBLIC_CLASS_SUMMARY_SELECT,
-            },
-        )
-    except httpx.RequestError as error:
-        raise HTTPException(503, "Không tải được thông tin lớp học cho các đơn ứng tuyển.") from error
+    selected_app_ids = [
+        str(row["id"])
+        for row in app_rows
+        if row.get("status") in ("selected", "trial_scheduled", "assigned")
+    ]
 
-    if not req_resp.is_success:
-        raise_for_supabase_error(req_resp, fallback_detail="Không tải được thông tin lớp học liên quan.")
-
-    req_by_id: dict[str, dict] = {str(r["id"]): r for r in req_resp.json()}
+    tutor_profile_id, req_by_id, engagement_by_app = await asyncio.gather(
+        _fetch_tutor_profile_id(client, headers, auth.user.id),
+        _fetch_requests_by_ids(client, headers, request_ids),
+        _fetch_engagements_by_app(client, headers, selected_app_ids),
+    )
 
     hourly_fixed_ids = [
         str(r["id"])
@@ -110,32 +164,6 @@ async def list_my_applications(
                             start_time=format_hhmm(slot["start_time"]),
                             end_time=format_hhmm(slot["end_time"]),
                         )
-                    )
-        except httpx.RequestError:
-            pass
-
-    selected_app_ids = [
-        str(row["id"])
-        for row in app_rows
-        if row.get("status") in ("selected", "trial_scheduled", "assigned")
-    ]
-    engagement_by_app: dict[str, tuple[str, str]] = {}
-    if selected_app_ids:
-        try:
-            eng_resp = await client.get(
-                "/rest/v1/class_engagements",
-                headers=headers,
-                params={
-                    "selected_application_id": f"in.({','.join(selected_app_ids)})",
-                    "status": "neq.cancelled",
-                    "select": "id,selected_application_id,status",
-                },
-            )
-            if eng_resp.is_success:
-                for eng in eng_resp.json():
-                    engagement_by_app[str(eng["selected_application_id"])] = (
-                        str(eng["id"]),
-                        str(eng["status"]),
                     )
         except httpx.RequestError:
             pass

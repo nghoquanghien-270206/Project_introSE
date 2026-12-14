@@ -182,3 +182,20 @@ In Edge, the flexible schedule returned only the online English class. A fixed s
 In the local production build, a learner opened **Tìm gia sư** from the header and filtered 25 simulated profiles by grade. The first two pages showed 12 profiles each, in complete rows at 390, 768 and 1228 px. The final page showed the remaining profile and disabled **Trang sau**. All 25 appeared once in order. **Trang trước** restored page two with the grade filter and the profile link preserved the return URL. A two-result search returned to page one without pagination controls. The homepage kept its separate 10-profile page size.
 
 [Page one, profiles 10–12](../images/shared-ui-ux/tutors-page-1.png) · [Page two, profiles 22–24](../images/shared-ui-ux/tutors-page-2.png)
+
+### Class card restoration · 2026-12-14
+
+Compare two local production builds in headless Edge with reduced motion enabled. Open the guest board with **Toán** selected. Return 12 public summaries after a fixed 800 ms delay on every list request. Measure until the first card enters the DOM, starting at navigation for reload and immediately before browser Back for the return from details. Wait for refresh to finish before the next navigation. Values are medians of three runs in milliseconds. These are browser fixture measurements, not hosted service latency.
+
+| Viewport | Reload before | Reload after | Back before | Back after |
+| --- | ---: | ---: | ---: | ---: |
+| 1440 × 850 | 1,016 | 204 | 857 | 44 |
+| 390 × 850 | 1,022 | 229 | 864 | 37 |
+
+The first visit still waited for data. Single initial samples at desktop and mobile widths were 1,559 and 1,081 ms before, 1,635 and 1,106 ms after. They do not establish a first-load speedup. Each run made seven list requests per viewport, including the initial load. **Toán** remained selected, the detail link accepted focus, and neither layout overflowed horizontally or raised a page exception.
+
+[Desktop refresh](../images/tuition_request_search/board_refresh_1440.png) · [Mobile refresh](../images/tuition_request_search/board_refresh_390.png) · [PA4 to PA5 changes](changes-ui-execution-pa5.md)
+
+The component suite passed 204 tests, including delayed updates, cache invalidation during an outstanding request, private invitation exclusion, account changes and disabled actions on private previews. The tuition unit suite passed 13 tests. The standalone prototype completed 23 captures and its regression checks.
+
+The backend passed 181 tests with simulated dependencies. The pagination test verified one listing RPC with schedules and no separate listing, tutor-profile or schedule reads. Authentication is separate. Four local PGlite suites passed 17 tests covering pagination, eligibility, schedules, permissions and selection. The browser role suite uses Next.js and FastAPI with a simulated Supabase service that reports the listing function as missing, exercising the compatibility path.

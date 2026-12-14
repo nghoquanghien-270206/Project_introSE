@@ -57,14 +57,20 @@ async def lifespan(app: FastAPI):
     worker_task: asyncio.Task[None] | None = None
     async with httpx.AsyncClient(base_url=url, headers={"apikey": key}, timeout=10) as client:
         app.state.supabase = client
+        app.state.background_sweep_active = False
+        app.state.background_sweep_task = None
         if (
             os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
             and os.getenv("DISABLE_BACKGROUND_SWEEP", "").strip().lower() not in {"1", "true"}
         ):
             worker_task = asyncio.create_task(_background_maintenance_loop())
+            app.state.background_sweep_task = worker_task
+            app.state.background_sweep_active = True
         try:
             yield
         finally:
+            app.state.background_sweep_active = False
+            app.state.background_sweep_task = None
             if worker_task is not None:
                 worker_task.cancel()
                 try:

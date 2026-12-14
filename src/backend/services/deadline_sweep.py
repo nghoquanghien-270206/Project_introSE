@@ -24,6 +24,17 @@ def has_privileged_access(request: Request | None) -> bool:
     return bool(os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip())
 
 
+def is_background_sweep_active(request: Request | None) -> bool:
+    """Return True when the in-process background maintenance loop is actively running."""
+    state = getattr(getattr(request, "app", None), "state", None)
+    if state is None:
+        return False
+    task = getattr(state, "background_sweep_task", None)
+    if task is not None:
+        return not task.done()
+    return bool(getattr(state, "background_sweep_active", False))
+
+
 def _parse_iso_utc(value: Any) -> datetime | None:
     raw = str(value or "").strip()
     if not raw:
@@ -119,9 +130,11 @@ async def sweep_expired_direct_bookings(
             nonlocal expired_rows
             try:
                 rpc_resp = await client.post("/rest/v1/rpc/expire_direct_tuition_requests", json={})
-                if rpc_resp.is_success and isinstance(rpc_resp.json(), list) and rpc_resp.json():
-                    expired_rows = [r for r in rpc_resp.json() if isinstance(r, dict)]
-                    return
+                if rpc_resp.is_success:
+                    rpc_payload = rpc_resp.json()
+                    if isinstance(rpc_payload, list):
+                        expired_rows = [r for r in rpc_payload if isinstance(r, dict)]
+                        return
             except Exception:  # noqa: BLE001 - fallback for unit mocks without RPC handler
                 pass
 
