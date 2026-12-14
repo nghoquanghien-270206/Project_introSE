@@ -17,6 +17,7 @@ import {
   Sparkles,
   UserCheck,
 } from "lucide-react";
+import { FilterSelect } from "@/components/ui/FilterSelect";
 import { useAuth } from "@/context/AuthContext";
 import { fetchPublicClasses, TuitionApiError } from "@/lib/tuition/api";
 import {
@@ -46,17 +47,19 @@ export interface PublicClassBoardProps {
 
 type SalaryRangeKey = "" | "under_200" | "200_300" | "300_400" | "over_400";
 
+const CLASS_FILTER_STYLE = "w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
+
 const SALARY_RANGE_OPTIONS: ReadonlyArray<{
   value: SalaryRangeKey;
   label: string;
   minBudget?: number;
   maxBudget?: number;
 }> = [
-  { value: "", label: "Mức lương" },
-  { value: "under_200", label: "Dưới 200k/buổi", maxBudget: 199999 },
-  { value: "200_300", label: "Từ 200k - 300k/buổi", minBudget: 200000, maxBudget: 300000 },
-  { value: "300_400", label: "Từ 300k - 400k/buổi", minBudget: 300000, maxBudget: 400000 },
-  { value: "over_400", label: "Trên 400k/buổi", minBudget: 400001 },
+  { value: "", label: "Học phí/buổi" },
+  { value: "under_200", label: "Dưới 200.000 ₫/buổi", maxBudget: 199999 },
+  { value: "200_300", label: "200.000–300.000 ₫/buổi", minBudget: 200000, maxBudget: 300000 },
+  { value: "300_400", label: "300.000–400.000 ₫/buổi", minBudget: 300000, maxBudget: 400000 },
+  { value: "over_400", label: "Trên 400.000 ₫/buổi", minBudget: 400001 },
 ];
 
 interface FilterState {
@@ -159,6 +162,8 @@ function ClassBoardContent({
   const [filters, setFilters] = useState<FilterState>(() =>
     readFiltersFromSearchParams(searchParams, embedded),
   );
+  const [expanded, setExpanded] = useState(false);
+  const secondaryCount = [filters.area, filters.scheduleType, filters.salaryRange].filter(Boolean).length;
   const [page, setPage] = useState(() => readPageFromSearchParams(searchParams, embedded));
   const [items, setItems] = useState<PublicClassSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -306,23 +311,25 @@ function ClassBoardContent({
       const salaryLabel =
         SALARY_RANGE_OPTIONS.find((opt) => opt.value === filters.salaryRange)?.label || "";
       if (salaryLabel) {
-        chips.push({ key: "salaryRange", label: `Mức lương: ${salaryLabel}` });
+        chips.push({ key: "salaryRange", label: salaryLabel });
       }
     }
     return chips;
   }, [filters]);
 
-  const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
-    const nextFilters = { ...filters, [key]: value };
+  const applyFilters = (nextFilters: FilterState) => {
     setPage(1);
     setFilters(nextFilters);
     syncUrlParams(nextFilters, 1);
   };
 
+  const updateFilter = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+    applyFilters({ ...filters, [key]: value });
+  };
+
   const resetFilters = () => {
-    setPage(1);
-    setFilters(INITIAL_FILTERS);
-    syncUrlParams(INITIAL_FILTERS, 1);
+    if (embedded) document.getElementById("class-filter-subject")?.focus();
+    applyFilters(INITIAL_FILTERS);
   };
 
   const changePage = (nextPage: number) => {
@@ -338,54 +345,51 @@ function ClassBoardContent({
           : "w-full py-4 sm:py-5 space-y-4"
       }
     >
-      <div className="min-w-0">
-        {embedded ? (
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
-            Bảng tin lớp
-          </h2>
-        ) : (
+      {!embedded && (
+        <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
             Bảng tin lớp
           </h1>
-        )}
-        <p className="mt-0.5 text-sm text-muted">
-          Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Thông tin địa chỉ riêng tư không được công khai tại đây.
-        </p>
-      </div>
+          <p className="mt-0.5 text-sm text-muted">
+            Tìm lớp học phù hợp với chuyên môn và thời gian của bạn. Thông tin địa chỉ riêng tư không được công khai tại đây.
+          </p>
+        </div>
+      )}
 
       <section
-        aria-label="Bộ lọc lớp học"
-        className="rounded-xl border border-line bg-surface p-3.5 sm:p-4 shadow-xs space-y-3"
+        role={embedded ? "search" : undefined}
+        aria-label={embedded ? "Tìm lớp dạy" : "Bộ lọc lớp học"}
+        className="tb-finder rounded-xl border border-line bg-surface p-3.5 sm:p-4 shadow-xs space-y-3"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="class-filter-subject" className="block text-sm font-bold text-ink">
               Môn học
             </label>
-            <select
+            <FilterSelect
               id="class-filter-subject"
               value={filters.subject}
               onChange={(e) => updateFilter("subject", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className={CLASS_FILTER_STYLE}
             >
-              <option value="">Tất cả môn</option>
+              <option value="">Tất cả môn học</option>
               {SUBJECT_OPTIONS.map((subject) => (
                 <option key={subject} value={subject}>
                   {subject}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="class-filter-grade" className="block text-sm font-bold text-ink">
               Trình độ / Lớp
             </label>
-            <select
+            <FilterSelect
               id="class-filter-grade"
               value={filters.grade}
               onChange={(e) => updateFilter("grade", e.target.value as GradeLevel | "")}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className={CLASS_FILTER_STYLE}
             >
               <option value="">Tất cả trình độ</option>
               {GRADE_OPTIONS.map((option) => (
@@ -393,67 +397,81 @@ function ClassBoardContent({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="class-filter-area" className="block text-sm font-bold text-ink">
-              Khu vực
-            </label>
-            <select
-              id="class-filter-area"
-              value={filters.area}
-              onChange={(e) => updateFilter("area", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          <div className="sm:hidden">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="class-secondary-filters"
+              onClick={() => setExpanded((value) => !value)}
+              className="shared-button secondary w-full"
             >
-              <option value="">Tất cả khu vực</option>
-              {AREA_FILTER_OPTIONS.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
+              {expanded ? "Thu gọn bộ lọc" : "Bộ lọc khác"}{secondaryCount > 0 ? ` (${secondaryCount})` : ""}
+            </button>
           </div>
+          <div id="class-secondary-filters" className={expanded ? "contents" : "hidden sm:contents"}>
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="class-filter-area" className="block text-sm font-bold text-ink">
+                Khu vực
+              </label>
+              <FilterSelect
+                id="class-filter-area"
+                value={filters.area}
+                onChange={(e) => updateFilter("area", e.target.value)}
+                className={CLASS_FILTER_STYLE}
+              >
+                <option value="">Tất cả khu vực</option>
+                {AREA_FILTER_OPTIONS.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <div className="space-y-1">
-            <label htmlFor="class-filter-schedule" className="block text-sm font-bold text-ink">
-              Loại lịch học
-            </label>
-            <select
-              id="class-filter-schedule"
-              value={filters.scheduleType}
-              onChange={(e) => updateFilter("scheduleType", e.target.value as ScheduleType | "")}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <option value="">Tất cả loại lịch</option>
-              <option value="fixed">Lịch cố định</option>
-              <option value="flexible">Lịch sắp xếp</option>
-            </select>
-          </div>
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="class-filter-schedule" className="block text-sm font-bold text-ink">
+                Loại lịch học
+              </label>
+              <FilterSelect
+                id="class-filter-schedule"
+                value={filters.scheduleType}
+                onChange={(e) => updateFilter("scheduleType", e.target.value as ScheduleType | "")}
+                className={CLASS_FILTER_STYLE}
+              >
+                <option value="">Tất cả loại lịch</option>
+                <option value="fixed">Lịch cố định</option>
+                <option value="flexible">Lịch sắp xếp</option>
+              </FilterSelect>
+            </div>
 
-          <div className="space-y-1">
-            <label htmlFor="class-filter-salary" className="block text-sm font-bold text-ink">
-              Mức lương
-            </label>
-            <select
-              id="class-filter-salary"
-              value={filters.salaryRange}
-              onChange={(e) => updateFilter("salaryRange", e.target.value as SalaryRangeKey)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-line bg-surface px-2.5 py-1.5 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              {SALARY_RANGE_OPTIONS.map((option) => (
-                <option key={option.value || "all"} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="class-filter-salary" className="block text-sm font-bold text-ink">
+                Học phí/buổi
+              </label>
+              <FilterSelect
+                id="class-filter-salary"
+                value={filters.salaryRange}
+                onChange={(e) => updateFilter("salaryRange", e.target.value as SalaryRangeKey)}
+                className={CLASS_FILTER_STYLE}
+              >
+                {SALARY_RANGE_OPTIONS.map((option) => (
+                  <option key={option.value || "all"} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
           </div>
 
           <div className="flex flex-col justify-end">
             <button
               type="button"
+              disabled={!activeChips.length && page === 1}
               onClick={resetFilters}
-              className="tb-tab-btn inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
+              className="tb-tab-btn disabled:cursor-default disabled:text-muted inline-flex w-full min-h-[44px] md:min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm font-bold text-ink hover:bg-soft cursor-pointer"
             >
               <RotateCcw className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
               Đặt lại bộ lọc
@@ -462,15 +480,17 @@ function ClassBoardContent({
         </div>
 
         {activeChips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 pt-0.5" role="group" aria-label="Bộ lọc đang áp dụng">
             {activeChips.map((chip) => (
               <button
                 key={chip.key}
                 type="button"
+                aria-label={`Bỏ lọc ${chip.label}`}
                 onClick={() => updateFilter(chip.key, "")}
-                className="tb-tab-btn inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
+                className="tb-tab-btn inline-flex min-w-0 max-w-full min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-ink hover:bg-soft/80 cursor-pointer"
               >
-                {chip.label} <span aria-hidden="true">×</span>
+                <span className="min-w-0 text-left [overflow-wrap:anywhere]">{chip.label}</span>
+                <span aria-hidden="true">×</span>
               </button>
             ))}
           </div>
@@ -478,10 +498,10 @@ function ClassBoardContent({
       </section>
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-bold text-ink">Lớp học đang tuyển</h2>
+        <div className={embedded && !activeChips.length ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
+          <h2 className="text-base sm:text-lg font-bold text-ink">{embedded && activeChips.length ? "Lớp học phù hợp" : "Lớp học đang tuyển"}</h2>
           <span role="status" aria-live="polite" className="text-sm font-semibold text-muted tb-tabular">
-            {total} lớp học đang tuyển
+            {!loading && !error ? `${total} lớp học đang tuyển` : null}
           </span>
         </div>
 
@@ -499,9 +519,9 @@ function ClassBoardContent({
         )}
 
         {!loading && error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 space-y-2.5">
-            <h3 className="text-base font-bold text-rose-900">Không tải được bảng tin lớp</h3>
-            <p className="text-sm text-rose-800">{error}</p>
+          <div role="alert" className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2.5">
+            <h3 className="text-base font-bold text-[var(--error)]">Không tải được bảng tin lớp</h3>
+            <p className="text-sm text-[var(--error)]">{error}</p>
             <button
               type="button"
               onClick={loadClasses}
@@ -516,19 +536,14 @@ function ClassBoardContent({
         {!loading && !error && items.length === 0 && (
           <div className="rounded-xl border border-line bg-surface p-6 text-center space-y-2.5">
             <Search className="mx-auto h-7 w-7 text-muted" aria-hidden="true" />
-            <h3 className="text-base font-bold text-ink">Chưa có lớp học nào</h3>
+            <h3 className="text-base font-bold text-ink">
+              {activeChips.length ? "Không có lớp phù hợp với bộ lọc" : "Chưa có lớp học nào"}
+            </h3>
             <p className="text-sm text-muted">
-              Thử bỏ bớt tiêu chí lọc hoặc đặt lại bộ lọc để xem toàn bộ các lớp đang mở.
+              {activeChips.length
+                ? "Bỏ bớt tiêu chí hoặc đặt lại bộ lọc để xem các lớp đang tuyển."
+                : "Các lớp mới sẽ xuất hiện tại đây khi có người đăng yêu cầu học."}
             </p>
-            <div>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex min-h-[44px] md:min-h-[38px] items-center justify-center rounded-lg bg-accent px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-hover cursor-pointer"
-              >
-                Đặt lại bộ lọc
-              </button>
-            </div>
           </div>
         )}
 
@@ -558,14 +573,14 @@ function ClassBoardContent({
                     <div>
                       {/* Slim 1-line Header Bar */}
                       <header
-                        className={`flex items-center justify-between gap-2 px-3.5 py-2 text-white ${
+                        className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-white ${
                           isPinnedDirect ? "bg-[#8a5a00]" : "bg-accent"
                         }`}
                       >
                         <span className="font-mono text-sm font-bold tracking-tight shrink-0">
                           MS: {shortCode}
                         </span>
-                        <span className="truncate text-sm font-semibold text-white/95 inline-flex items-center gap-1">
+                        <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-white/95 inline-flex items-center gap-1">
                           {isPinnedDirect ? (
                             <>
                               <Pin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -587,7 +602,7 @@ function ClassBoardContent({
                       {/* Scannable Inline Label: Value Rows */}
                       <div className="p-3.5 space-y-1.5 text-sm leading-snug text-ink">
                         <h3
-                          className="text-[15px] font-bold leading-snug text-accent line-clamp-1"
+                          className="text-[15px] font-bold leading-snug text-accent [overflow-wrap:anywhere]"
                           title={item.title}
                         >
                           {item.title}
@@ -595,7 +610,7 @@ function ClassBoardContent({
 
                         <p className="flex items-start gap-2">
                           <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={`${allSubjects} · ${GRADE_LABEL_BY_VALUE[item.grade]}`}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={`${allSubjects} · ${GRADE_LABEL_BY_VALUE[item.grade]}`}>
                             <strong className="font-semibold text-muted">Lớp dạy: </strong>
                             <strong className="font-bold text-ink">
                               {allSubjects} · {GRADE_LABEL_BY_VALUE[item.grade]}
@@ -605,7 +620,7 @@ function ClassBoardContent({
 
                         <p className="flex items-start gap-2">
                           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={formatPublicClassLocation(item)}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={formatPublicClassLocation(item)}>
                             <strong className="font-semibold text-muted">Địa chỉ: </strong>
                             {formatPublicClassLocation(item)}
                           </span>
@@ -621,6 +636,7 @@ function ClassBoardContent({
                                   <strong className="font-bold text-[var(--error)]">
                                     {formatVnd(monthlyEstimate.estimatedVnd)}/tháng
                                   </strong>{" "}
+                                  <span className="text-muted">ước tính cho 4 tuần, chưa trừ phí nhận lớp</span>{" "}
                                   <span className="text-muted">
                                     ({formatTuitionRate(item.budget, item.price_unit)})
                                   </span>
@@ -655,7 +671,7 @@ function ClassBoardContent({
 
                         <p className="flex items-start gap-2">
                           <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={formatScheduleSummary(item.schedule_slots)}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={formatScheduleSummary(item.schedule_slots)}>
                             <strong className="font-semibold text-muted">Lịch học: </strong>
                             {formatScheduleSummary(item.schedule_slots)}
                           </span>
@@ -672,7 +688,7 @@ function ClassBoardContent({
                         {requirementText && (
                           <p className="flex items-start gap-2">
                             <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                            <span className="min-w-0 line-clamp-1" title={requirementText}>
+                            <span className="min-w-0 [overflow-wrap:anywhere]" title={requirementText}>
                               <strong className="font-semibold text-muted">Yêu cầu: </strong>
                               {requirementText}
                             </span>
