@@ -129,7 +129,7 @@ Dependencies listed inside descriptions refer to task IDs. Preserve the existing
 **Goal**: Extend the existing public tutor discovery routes with non-rate filters, approved public gender, identity-safe routing, ten results/page and preserved URL/scroll context (FR-001–FR-006, SC-001). No pricing fields, fabricated reviews or private applicant data.
 
 
-**Independent Test (M4 Non-Rate Parity)**: Verify `/tutors` and `/tutors/[id]` as Guest and Learner: search/filter across `q`, `subject` (with alias normalization), all 14 `grade_level` values (`other` isolated), `school` (`approved_institution`), `teaching_area`/`teaching_format` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `gender` (`approved_gender`); `<= 10` cards/page + URL/scroll preservation; `profile_id` routing + `/requests/[id]/applications` return context; honest `Chưa có đánh giá xác thực`; single `<main>`; and zero `Đặt học thử`, Tutor pricing, or private `tutor_applications` leaks.
+**Independent Test (M4 Non-Rate Parity)**: Verify `/tutors` and `/tutors/[id]` as Guest and Learner: search/filter across `q`, `subject` (with alias normalization), all 14 `grade_level` values (`other` isolated), `school` (`approved_institution`), `teaching_area`/`teaching_format` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `gender` (`approved_gender`); `12` cards per full page + URL/scroll preservation; `profile_id` routing + `/requests/[id]/applications` return context; honest `Chưa có đánh giá xác thực`; single `<main>`; and zero `Đặt học thử`, Tutor pricing, or private `tutor_applications` leaks.
 
 ### A. Public Discovery & Filter Tasks
 

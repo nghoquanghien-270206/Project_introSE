@@ -9,7 +9,7 @@
 | Route | Use Case | Access | Auth / Shared Chrome | Integration boundary |
 |---|---|---|---|---|
 | `/` | Public entry / featured preview | Public | Shared Header/layout/Auth/Dialog | Bounded public DTOs; real profile/class links; protected onboarding/request CTAs; no demo forms |
-| `/tutors` | `UC-12` Tutor Search & Directory | Public | Shared `Header`, `navigation.ts` | Existing Tutor module, extended for public discovery (`PublicTutorDirectory.tsx`, single `<main>`, `q`, `subject`, 14 `grade_level`, `school`, `teaching_area`/`format`, `gender`, `10`/page, URL/scroll sync). **No Tutor price filter/sort** within the non-rate scope. |
+| `/tutors` | `UC-12` Tutor Search & Directory | Public | Shared `Header`, `navigation.ts` | Existing Tutor module, extended for public discovery (`PublicTutorDirectory.tsx`, single `<main>`, `q`, `subject`, 14 `grade_level`, `school`, `teaching_area`/`format`, `gender`, `12`/page, URL/scroll sync). **No Tutor price filter/sort** within the non-rate scope. |
 | `/tutors/[id]` | `UC-13` Public Tutor Detail (`profile_id`) | Public | Shared `Header`, `navigation.ts` | Existing Tutor module, extended for public discovery (`PublicTutorDetail.tsx`, single `<main>`, URL, `/requests/[id]/applications`, and `/admin?view=selections&requestId=...` return context, neutral `approved_gender`, honest `Chưa có đánh giá xác thực`, **zero Tutor pricing** and **zero `/requests/new` CTA**). |
 | `/requests/new` | `UC-14` Create Tuition Request (3-step wizard) | Auth (Learner) | `SignInRequired.tsx`, `PrivateArea.tsx`, `Header` | **Owner: Anh Võ** — collects official learning schedule (`UC-14`), in-memory React draft only across 3 steps. Zero server draft calls, zero trial-availability fields. |
 | `/requests` | `UC-16` My Tuition Requests | Auth (Learner) | `SignInRequired.tsx`, `PrivateArea.tsx`, `Header` | Lists owned requests, official schedule/estimate preview, read-only external statuses (`in_trial`/`assigned`), close action (`Dialog.tsx`), link to applicants. |
@@ -22,6 +22,11 @@
 ---
 
 ## 2. Mandatory UI Copy, Unit & Schedule Rules
+
+- After publication fails or returns an uncertain outcome, focus the alert and bring it into view. Keep status lookup accessible and block duplicate publication while uncertain.
+- The private address stays off the public board. The selected tutor can see it after contact release while the engagement is not cancelled.
+- Publish the class count only after a successful load. Wrap names, locations, subjects, schedules and requirements on narrow cards or with larger text.
+- Show the number of featured tutors actually displayed as n/6 in the portrait heading. Hide the application filters only when the tutor has no applications. Keep them when a filter has no matches.
 
 1. **Learner & Class Billing Label (`Q3: A` & `F6`)**:
    - Always label new per-session tuition on `/requests*`, `/classes*`, `/applications` as **`Học phí/buổi`** (e.g., `200.000 ₫/buổi`).
@@ -40,7 +45,11 @@
 
 4. **Rate-Free Tutor Discovery on `/tutors` (`UC-12` — `2026-12-02` Decision)**:
    - `/tutors` and `/tutors/[id]` do not display Tutor rates or offer price filtering/sorting. No pricing or pricing-duration fields are added to the public Tutor projection.
-   - Supported non-rate filters: `q`, `subject`, `grade_level` (14 options), `gender`, `school`, `teaching_area`, `teaching_format`, with removable chips, reset control, `10` cards/page, and preserved URL/scroll context.
+   - Supported non-rate filters: `q`, `subject`, `grade_level` (14 options), `gender`, `school`, `teaching_area`, `teaching_format`, with removable chips, reset control, 12 cards per full page on `/tutors` and 10 on `/`, and preserved URL/scroll context.
+   - Keep the typed keyword separate from the applied query until search submission. Changing a select resets pagination and retains the draft. Below 640 CSS pixels, keep subject and grade visible and show the number of applied secondary filters on the disclosure. Only announce totals after a successful response.
+   - On `/` and `/tutors`, show one **Đặt lại bộ lọc** action at the right of the applied criteria, wrapping below them on small screens. Clear the draft and filters, reset the page, preserve unrelated parameters and return focus to search. **Điều chỉnh bộ lọc** in an empty result returns to the same field without clearing it.
+   - A guest starting a request opens the sign-in dialog over the directory. Closing restores focus to the trigger. Authentication continues to `/requests/new`. Direct private routes keep their existing access checks.
+   - Featured, directory and detail portraits use the initials of the last two name parts as a fallback. Use the first two letters for a single name and GS when there is no name.
 
 5. **Honest Gender & Review Fallbacks**:
    - When `approved_gender` is missing or null, show "Chưa cung cấp"; for `prefer_not_to_say`, show "Không muốn chia sẻ" (and omit undisclosed values from explicit gender filter matches honestly).
@@ -66,6 +75,20 @@ Eligible applications without a usable handoff show “Chưa có kết nối l�
 
 ## 5. Public Homepage
 
-The homepage uses bounded public API previews: `listPublicTutors({limit: 3, offset: 0})` and `fetchPublicClasses({page: 1, page_size: 3})`, rendering at most three of each public DTO. Cards link to `/tutors/[profile_id]` and `/classes/[id]`; applications occur only on class detail after its existing authorization/confirmation. Loading, empty, and independent error/retry states never substitute fixtures. Public browse remains available while authentication loads; protected CTAs wait for resolution. Guests use shared SignInRequired preserving `/tutor/profile` or `/requests/new`; authenticated users navigate to those routes with destination authorization. School and university students may apply; Admin approval precedes public profile/Tutor Mode. No local onboarding, rate field, synthetic people/reviews, Tutor prices or trial booking. Legacy `view=tutors/classes` navigates to the real board; `action=post-class/tutor-onboard` uses the same protected destinations and never submits; `action=apply-class` goes to `/classes`, ignoring old fake IDs. Retain warm yellow/blue styling, shared Header/layout/Auth/Dialog, one root main landmark, >=44px controls and >=14px actions/statuses.
+Wait for the session to resolve before issuing any discovery request. Guests and learners see the illustrated hero, tutor search and a paginated directory. Up to six featured portraits stay beside the directory on desktop or wrap below the filters on narrow screens. Tutor mode displays class cards directly below the raised panel. Changing any of the five class filters updates the cards on `/` immediately. The **Bảng tin lớp** heading belongs only on `/classes`, reached from the header. Administrators see their banner without public listing requests. No separate Trust Bar or discovery tabs appear. The featured heading shows **n/6** portraits, independent of search results. With an applied search or filter, **Gia sư phù hợp** shows the matching total separately after a successful response. Loading and errors never imply zero matches.
 
-The homepage includes a responsive, noninteractive Trust Bar with four commitments: identity/credential verification using evidence appropriate to each applicant group; 30-day class insurance based on delivered lessons; one account with Learner/Tutor roles after Tutor approval; and Smart AI assistance. All summary text is at least 14px. This is product commitment copy, not evidence of live AI uptime or payouts; it adds no AI call, external link or workflow. Eligibility includes school/university students, teachers, working professionals and other qualified applicants.
+Keep the guest sign-in prompt and return destination for **Đăng yêu cầu học** and **Trở thành gia sư**. Profile and class links retain safe local return targets. Do not substitute sample data for a failed public query.
+
+## PA5 interaction details
+
+Step one groups class details, tuition and duration, location for in-person lessons, and learner and tutor requirements. The learner description and tutor requirements are required. Privacy guidance stays visible and is linked to the learner field alongside validation errors. After an uncertain publication, a failed lookup focuses the same alert. Kiểm tra trạng thái retries the lookup with the original key while publishing remains locked. Tutor home and `/classes` share five filters: subject, grade, area, schedule and Học phí/buổi. Below 640 px, Bộ lọc khác reveals the last three controls and counts their active values even when collapsed. Price ranges apply to session rates only. The monthly estimate covers four weeks before fees. Legacy hourly rates keep their unit and use session duration. Loading and failures never imply zero classes.
+
+An unfiltered empty list shows “Chưa có lớp học nào”. An empty filtered list shows “Không có lớp phù hợp với bộ lọc”. The filter bar has the only reset button. After a failed publication lookup, keep the reference visible and advise saving it before checking again. The selection queue highlights the pending count without reordering classes. Earlier list and polling responses cannot replace a newer filter. For selection and transaction tabs, Left, Right, Home and End move focus. Enter or Space activates the focused tab and requests its data. The selected tab labels the results panel.
+
+Step one requires a trimmed title of 5–200 characters and a whole session duration of 1–1,440 minutes. In-person requests require a city. Keep the duration through scheduling and show the title at review. For flexible lessons, sum the number of whole sessions that fit in each window; never combine fractional sessions across windows. Sao chép mã copies the publication reference only. When clipboard access fails, keep the reference selectable and explain manual copying.
+
+Retain unsubmitted keywords when filters change and announce that search is pending until Enter or Tìm kiếm. Show only positive secondary filter counts. Display the session unit once per price chip, with Vietnamese thousands separators.
+
+For a valid direct registration, show **Đăng ký học với gia sư [name]** and prefill only untouched compatible fields. At review, name the selected tutor, explain that the request stays off the public board and use **Gửi đăng ký trực tiếp**. The owner opens **Xem chi tiết đăng ký**. Ordinary requests use **Đăng lên bảng tin** and **Xem tin công khai**.
+
+Use **Tìm theo tên, mã số gia sư, trường học** as the muted hint on `/` and `/tutors`. Below 20 rem of field width, wrap the same text above the input. Keep entered text at full contrast. Let long filter values wrap without losing native selection, keyboard controls or visible focus. Below 16 rem in the hero, give the title the full row and hide the decorative desk.

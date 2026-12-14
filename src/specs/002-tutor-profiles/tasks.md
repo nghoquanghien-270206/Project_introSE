@@ -6,7 +6,6 @@ description: "Dependency-ordered implementation task list for feature 002-tutor-
 
 **Feature**: `002-tutor-profiles` | **Scope**: `UC-07`, `UC-07.1`, `UC-08`, `UC-09`, `UC-09.1`, `UC-10`, `UC-11` ONLY (explicitly excludes `AI-02`, `tutor_payout_accounts`, Auth `UC-01`–`UC-06`, Tuition marketplace mutations, and Insurance/UC-17 reporting)  
 **Feature Directory**: `specs/002-tutor-profiles`  
-**Feature Branch**: `feat/tutor-onboarding-academic-verify-schedule`  
 **Author**: Nguyễn Trần Trọng Nhân · **Reviewer**: Nguyễn Thúy Hiền · **Editor**: Nguyễn Trần Trọng Nhân  
 **Input**: Design documents from `/specs/002-tutor-profiles/`  
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/README.md](contracts/README.md), [contracts/tutor-api.yaml](contracts/tutor-api.yaml), [quickstart.md](quickstart.md)
@@ -239,9 +238,9 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 
 ---
 
-## Phase 9: Performance & Review Hardening (PR #68 Review Fixes)
+## Phase 9: Performance & Review Hardening
 
-**Purpose**: Address all 13 performance, reliability, and maintainability items from PR #68 peer review without modifying shared Auth files (`dependencies/auth.py`) or merged X1 migrations.
+**Purpose**: Address all 13 performance, reliability, and maintainability items from peer review without modifying shared Auth files (`dependencies/auth.py`) or merged X1 migrations.
 
 - [X] T041 Update `src/specs/002-tutor-profiles/contracts/tutor-api.yaml` and `src/backend/schemas/tutor_profiles.py` to add `limit`/`offset`/total pagination fields for `GET /api/tutors` and `GET /api/tutors/admin/queue`, `429` upload rate-limit contract, and `MAX_CREDENTIALS_PER_SUBMISSION = 15`.
 - [X] T042 [P] Bounded-read upload (`MAX_CREDENTIAL_SIZE_BYTES + 1` with `file.close()`), sliding-window per-user upload rate limiter (`429 UPLOAD_RATE_LIMITED`), shared `auth_headers()` helper, and best-effort copied object cleanup in `src/backend/services/tutor_credentials.py`, `src/backend/routers/tutor_profiles.py`, and `src/backend/services/tutor_schedule.py`.
@@ -250,11 +249,11 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 - [X] T045 [P] Document `COMMON_TEACHING_AREAS` MVP scope and `formatDateVn` `+07:00` rationale in `src/frontend/src/lib/tutors/types.ts`, add 1x retry for idempotent `GET` requests in `src/frontend/src/lib/tutors/api.ts`, and wire pagination controls in `src/frontend/src/components/tutors/AdminVerificationPortal.tsx`.
 - [X] T046 Expand `src/backend/tests/test_tutor_profiles.py` with unit tests covering upload rate limiting (`429`), PostgREST public tutor filters/pagination, admin queue pagination, concurrent submission race cleanup vs `503` preservation, stale revision `review_version` conflicts, and parallelized status/reconciliation endpoints.
 - [X] T047 Run backend unit tests (`python -m unittest discover -s tests -v`), frontend TS unit tests, and `npm run build` to verify all checks pass.
-- [X] T048 Audit `git status` and `git diff --stat` to confirm zero edits outside PR #68 scope.
+- [X] T048 Audit `git status` and `git diff --stat` to confirm zero edits outside the profile hardening scope.
 - [X] T049 Fix `deactivate_pending_credential` in `src/backend/services/tutor_credentials.py` to call shared `auth_headers(...)` (eliminating `_auth_headers` `NameError`) and add regression tests for pending deactivation and non-pending `403 CREDENTIAL_IMMUTABLE` rejection in `src/backend/tests/test_tutor_profiles.py` per FR-013 / Constitution VII.
 - [X] T050 Tighten Storage `DELETE` RLS policy `"Tutors delete own pending credentials"` in `src/supabase/migrations/20261127090000_tutor_workflow_helpers_and_x2_policies.sql` so uncommitted objects under `{uid}/staging/%` and `{uid}/resubmit/%` (`not exists` in `public.tutor_credentials`) can be cleaned up safely while blocking deletion of committed approved/rejected evidence per FR-003 / FR-013 / Constitution III.
 - [X] T051 Enforce fail-closed `503 RECONCILIATION_UNAVAILABLE` in `reconcile_operation_status` (`src/backend/services/tutor_profiles.py`) whenever any parallel lookup returns non-2xx without a recorded match, and add a partial-500 regression test in `src/backend/tests/test_tutor_profiles.py` per FR-016 / SC-005.
-- [X] T052 Wire `limit`/`offset`/`total` pagination in `src/frontend/src/lib/tutors/api.ts` and `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, align the search input placeholder (`"Tìm theo tên, trường học hoặc mô tả…"`) and `q` query description in `src/specs/002-tutor-profiles/contracts/tutor-api.yaml` with PostgREST search columns per FR-031 / SC-007.
+- [X] T052 Wire `limit`/`offset`/`total` pagination in `src/frontend/src/lib/tutors/api.ts` and `src/frontend/src/components/tutors/PublicTutorDirectory.tsx`, align the search input placeholder (`"Tên, mã số, trường…"`) and `q` query description in `src/specs/002-tutor-profiles/contracts/tutor-api.yaml` with PostgREST search columns per FR-031 / SC-007.
 - [X] T053 Guard `src/frontend/src/components/tutors/AdminVerificationPortal.tsx` against empty-page lockouts on `page > 0` by automatically stepping back when remaining records exist on earlier pages and rendering a `Trang trước` action in the empty state per FR-021.
 - [X] T054 Clarify the `COMMON_TEACHING_AREAS` MVP scope comment in `src/frontend/src/lib/tutors/types.ts` to accurately reflect preset UI selection vs free-text backend acceptance, and re-verify `pytest` (`28 passed, 8 subtests passed`), `tsc --noEmit --incremental false`, and `node --test` (`6 passed`) per Constitution VII.
 - [X] T055 Verify staged credential object existence, real byte size, MIME/magic-bytes, and SHA-256 checksum against Supabase Storage in `src/backend/services/tutor_credentials.py` (`verify_staged_credentials`) before committing `submit_tutor_application`, `save_my_tutor_profile`, and `supplement_current_revision_credentials` in `src/backend/services/tutor_profiles.py`, with regression tests for missing/tampered objects in `src/backend/tests/test_tutor_profiles.py` per FR-013 / FR-030 / Constitution III.
@@ -273,16 +272,16 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 - [X] T061 [P] [US4] Synchronize gender visibility wording in `docs/analysis-and-design/tutor-profile-academic-verification-and-schedule-specifications.md` so Administrator-approved `Giới tính` is documented as public and filterable on verified tutor profiles while CCCD full name, application phone/email, private credentials, and unapproved revisions remain private.
 - [X] T062 [US4] Update `test_uc10_mixed_save_and_public_zero_pii` (verifying `approved_gender` is exposed publicly while `declared_full_name`, `application_phone`, `application_email` remain absent) and add `gender` filter PostgREST pushdown assertions in `src/backend/tests/test_tutor_profiles.py`, plus verify gender formatting/types in `src/frontend/src/lib/tutors/__tests__/validation.test.mts`.
 - [X] T063 Run full verification suite (`python -m pytest backend/tests/test_auth.py backend/tests/test_tutor_profiles.py backend/tests/test_tutor_schedule.py -v`, `npx tsc --noEmit --incremental false`, `node --test src/lib/tutors/__tests__/*.test.mts`) and audit `git status --short` confirming zero edits to shared Auth/shell files or merged X1 migrations.
-- [X] T064 Consolidate PR #68 additive SQL into single post-X2 migration #9 `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (removing `20261127090000_tutor_workflow_helpers_and_x2_policies.sql` and `20261129090000_add_public_tutor_gender.sql`), adding `BEFORE INSERT` DB trigger `verify_tutor_credential_storage_object` (enforcing `storage_provider = 'supabase'`, `storage_bucket = 'tutor-credentials'`, real `storage.objects` existence and `metadata` `size`/`mimetype` match), aligning Storage `DELETE` with X2 unreferenced-only semantics, and syncing `approved_gender` via triggers without overwriting X2 `approve_tutor_profile_revision` per FR-003 / FR-013 / Constitution III.
+- [X] T064 Consolidate the profile hardening SQL into single post-X2 migration #9 `src/supabase/migrations/20261129100000_tutor_workflow_helpers_gender_and_guard.sql` (removing `20261127090000_tutor_workflow_helpers_and_x2_policies.sql` and `20261129090000_add_public_tutor_gender.sql`), adding `BEFORE INSERT` DB trigger `verify_tutor_credential_storage_object` (enforcing `storage_provider = 'supabase'`, `storage_bucket = 'tutor-credentials'`, real `storage.objects` existence and `metadata` `size`/`mimetype` match), aligning Storage `DELETE` with X2 unreferenced-only semantics, and syncing `approved_gender` via triggers without overwriting X2 `approve_tutor_profile_revision` per FR-003 / FR-013 / Constitution III.
 - [X] T065 Align `deactivate_pending_credential` (`src/backend/services/tutor_credentials.py`) with X2 audit-trail preservation (no physical delete of referenced Storage objects), map DB Storage guard errors to `422` in `src/backend/services/tutor_profiles.py`, and add PGlite DB-level regression suite `src/supabase/tests/tutor_credential_storage_guard.test.mjs` verifying all direct RPC/`INSERT` paths under `authenticated` role plus X2 compatibility.
 - [X] T066 Re-verify PGlite DB regression suite, `rls_x2_audit.test.mjs` (all 9 migrations), `pytest`, `tsc --noEmit --incremental false`, frontend `node --test`, and `git status --short`.
 
 
 ---
 
-## Phase 11: Convergence — Sync UC-10 Profile Layout & UC-11 Báo lịch học Handoff (PR #83)
+## Phase 11: Convergence — Sync UC-10 Profile Layout & UC-11 Báo lịch học Handoff
 
-**Purpose**: Synchronize `002-tutor-profiles` Spec Kit, Backend, and Frontend with merged `PR #83` (`UC-10` without duplicate **Xem lịch dạy** + approved prototype layout, and `UC-11` **Báo lịch học** handoff entry to `/bookings/[engagementId]/schedule-report` using existing `public.tutor_schedule_overview` columns).
+**Purpose**: Synchronize `002-tutor-profiles` Spec Kit, Backend, and Frontend with the approved profile and schedule flows (`UC-10` without duplicate **Xem lịch dạy** + approved prototype layout, and `UC-11` **Báo lịch học** handoff entry to `/bookings/[engagementId]/schedule-report` using existing `public.tutor_schedule_overview` columns).
 
 - [X] T067 Update `src/specs/002-tutor-profiles/spec.md`, `contracts/tutor-api.yaml`, and `data-model.md` for `UC-10` layout/navigation (`FR-027b`) and `UC-11` `reportable_classes` + **Báo lịch học** handoff (`FR-037`).
 - [X] T068 [P] Add `ReportableClassItem` and `reportable_classes` field on `TutorScheduleResponse` in `src/backend/schemas/tutor_profiles.py`.
@@ -294,7 +293,7 @@ Task T038: Write TS unit tests in src/frontend/src/lib/tutors/__tests__/
 
 ---
 
-## Phase 12: Review Fix — Neutral Status in Báo lịch học Dialog (PR #88)
+## Phase 12: Review Fix — Neutral Status in Báo lịch học Dialog
 
 **Purpose**: Avoid implying `Assigned` or full payment for reportable classes (e.g. postpaid after deposit) in the `UC-11` **Báo lịch học** dialog.
 

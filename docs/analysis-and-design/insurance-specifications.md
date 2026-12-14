@@ -358,6 +358,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 **Basic flow**
 
 1. Open **Tranh chấp và hoàn phí**, filter by ticket type and inspect the match, reported first-trial times, fee-policy snapshot, payment-opening/session deadlines, actual bank success/verification times, deposit, settled fee, previous payouts and supplied evidence/contact records.
+   - The dispute queue and transaction ledger apply a keyword after 300 ms without typing or immediately on Enter. Clearing the keyword resets the search immediately. Older responses cannot replace the current records, count or feedback. For disputes, transactions and payout accounts, a failed list request shows an error with refresh available. Show empty or no matching records only after a successful response. A failed review keeps the loaded rows.
 2. Contact the parent/Learner and review evidence or an Admin parent-contact record. Verify whether the first session was delivered, when lessons stopped, actual taught sessions, cause and whether the Learner wants a replacement. Record contact attempts and their outcome. Optional insurance photos are not an independent eligibility condition; parent-fault deposit return needs evidence or a contact record and Admin verification.
 3. Decide the relevant branch: **insurance** uses UC-19 with the actual official-lesson count, including the first paid lesson; **Learner-caused deposit return** authorizes the full still-held/otherwise owed 100.000 VND once after verification; **Tutor-caused refusal/default** retains the deposit forfeiture and reason; **late transfer** records whether the fee can be accepted for continued teaching or must be handled as an unapplied/refundable amount. Keep these financial lines distinct. A deposit forfeiture can be reversed for subsequently verified learner causation; a Tutor's unilateral refusal or late transfer alone is not learner causation.
 4. For a positive authorized refund, review its type, amount, source payment and verified payout account, enter the reason and approve. Record reviewer, time and decision; show **Đã duyệt · Chờ chuyển tiền** and queue role-separated decision notifications (In-App Bell and Email) to **both** the Tutor and the Learner after the decision is saved (always omitting Tutor brokerage fee and deposit details from Learner notifications). If a late-transfer exception restores continuation, first record the learner's agreement and verify that the match is still available and no incompatible replacement assignment exists. Preserve the original lateness, deadlines and prior cancellation in the audit; do not rewrite the bank timestamp or silently restore the class.
@@ -815,6 +816,14 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 **Mobile**
 
 [![18-B1 — Select fee plan during launch pilot — Mobile](../images/insurance/uc18-b1-mobile.png)](../images/insurance/uc18-b1-mobile.png)
+
+**Lost response during plan selection**
+
+[Simulate a lost response](prototype-insurance.html?case=18-B1&response=lost). Choose a plan. While confirmation is pending, both choices stay locked. Select **Kiểm tra trạng thái** once to see an inconclusive lookup and again to confirm the original plan. Opening the QR is a separate action. Neither lookup verifies payment, releases contact details or changes the deadline.
+
+[![Pending postpaid selection on desktop](../images/insurance/uc18-b1-unknown-desktop.png)](../images/insurance/uc18-b1-unknown-desktop.png)
+
+[![Pending postpaid selection on mobile](../images/insurance/uc18-b1-unknown-mobile.png)](../images/insurance/uc18-b1-unknown-mobile.png)
 
 
 #### 18-B2 — Separate 100,000 VND deposit before contact release
@@ -2281,7 +2290,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 #### 22-Q2 — Admin filter returns no matching records
 
 
-**Source:** Shared §10; UC-22 basic 1. **Caption:** Admin filter returns no matching records.
+**Source:** Shared §10; UC-22 basic 1. **Caption:** When no records match, the applied keyword remains visible for correction or clearing.
 
 [Open this scenario](prototype-insurance.html?case=22-Q2)
 
@@ -2372,3 +2381,14 @@ The captures below illustrate the PA5 post-review behavior for unified VietQR pa
 **Mobile**
 
 [![22-PA5-EXC-CLOSED — Payment exception completed & ticket auto-resolved — Mobile](../images/insurance/uc22-pa5-exc-closed-mobile.png)](../images/insurance/uc22-pa5-exc-closed-mobile.png)
+
+## Current screen behavior
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+
+Only the latest query updates queue rows, totals, loading and errors. Typing waits 300 ms. Enter flushes pending input once. A failed read offers retry. A late payout decision cannot publish feedback into a different tab or filter. An unresolved fee plan retains its choice and operation identifier in the active view until reconciliation.
+
+When a payout review succeeds after the reviewer returns to the payout list, refresh the visible list without replaying feedback from the previous view. Do not refresh an unrelated ledger. For selection and transaction tabs, Left, Right, Home and End move focus. Enter or Space activates the focused tab and requests its data. The selected tab labels the results panel.
+
+If a review times out after 30 seconds, loses its response or returns a different account or decision, keep both actions locked for that account. **Kiểm tra trạng thái** reloads the current filter without submitting another decision. A pending or missing row does not prove success. Use **Tất cả** to inspect the recorded result. Clear the uncertainty when the server reports verified or rejected. Other accounts remain reviewable.
+
+A same-tab session marker, keyed by administrator and payout account identifiers, protects the decision across navigation and reloads. It contains no bank details or rejection reason. If session storage is unavailable, the in-memory lock lasts only while the queue remains mounted. It does not coordinate separate browser tabs.

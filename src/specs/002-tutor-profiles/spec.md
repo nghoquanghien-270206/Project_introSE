@@ -15,6 +15,8 @@
 
 ### User Story 1 - Five-Step Tutor Application & Categorized Credential Submission (Priority: P1)
 
+The current step is programmatically identified. On narrow screens, numbered controls retain their full accessible names and the current step title remains visible. The portrait upload button is the keyboard entry point for the file picker and references both guidance and any upload error.
+
 A signed-in user who wants to teach on TutorBridge opens **Đăng ký làm gia sư** (or selects **Trở thành gia sư**) and completes a guided five-step application: (1) private personal identity matching their citizen ID (CCCD), optional gender, application contact details, applicant group, and academic or professional background; (2) teaching subjects, grade levels, teaching formats, and applicable teaching areas; (3) personal introduction, teaching methods, and optional strengths; (4) categorized identity, academic/professional, and conditional teaching-experience documents; and (5) final review and submission. Applicants belong to either the **Học sinh / sinh viên** group or the **Giáo viên / người đi làm / ứng viên khác** group, with no automated age, school-year, student-ID, or GPA eligibility thresholds. Rejected applicants can edit and resubmit their application; verified tutors updating credentials continue through the single pending update workflow without creating duplicate applications.
 
 **Why this priority**: Tutor onboarding and credential collection are the foundational entry point for verified tutor supply. Without complete, privacy-protected applications and evidence, administrators have nothing to review and no tutors can enter the marketplace.
@@ -255,3 +257,11 @@ A Verified Tutor in Tutor Mode opens **Lịch dạy** from the Tutor Mode header
 - **Shared Navigation Wiring Without Shell Edits**: Existing destinations in the shared navigation bar (`/tutor/profile`, `/verification-status`, `/admin?view=verification`) connect directly to this feature's screens while core tutor views live under `/tutors/...` (`/tutors`, `/tutors/[id]`, `/tutors/register`, `/tutors/schedule`), leaving the shared navigation shell, authentication module, and other modules' booking workspace (`/bookings`) untouched.
 - **External Schedule Data Provenance**: Recorded lessons, monitoring periods, stored fee plans, and learner availability windows displayed in `UC-11` originate from the Tuition and Scheduling/Insurance domains. When those upstream modules have no records for a tutor, displaying an empty calendar state is valid and expected.
 - **Notification Delivery Resilience**: Decisions for Administrator approval (`UC-09`), rejection with feedback (`UC-09.1`), and suspension/reinstatement (`UC-09.2`) enqueue both In-App Notification Bell alerts (`public.user_notifications`) and transactional emails (`public.email_notifications`) without attaching private credentials; delayed/failed email delivery or an unconfirmed account email never blocks recording the decision or displaying it in `UC-08`.
+
+## PA5 interaction details
+
+Registration exposes the current step to assistive technology and names the portrait picker. Step transitions respect reduced motion. Featured links display the complete 3:4 portrait with rounded corners.
+
+Changing accounts clears verification details and ignores late responses. A profile refresh alone does not restart verification. Thử lại requests the status again.
+
+The tutor identity card and profile editor now use the same 1 px neutral border as neighboring cards. Keep blue for links, actions and focus. Verification status stays visible in the badge.

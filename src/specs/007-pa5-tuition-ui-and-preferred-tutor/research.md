@@ -43,7 +43,7 @@
   2. For Guests and Learners (`!isAdmin && mode !== "tutor"`): keep hero banner with **Đăng yêu cầu học** & **Trở thành gia sư**, remove banner search form and redundant headings (**01 / Khám phá TutorBridge**, **Kết nối học tập**, secondary **Tìm gia sư** link), keep the gold-bordered **Trust Bar** with the 4th item updated to remove `"lịch học thử"` (e.g., `"Theo dõi lịch học đã chốt và hỗ trợ đồng hành trong tháng đầu nhận lớp"`), and render a responsive grid (`lg:grid-cols-12`: 30% / ~4 cols left **Gia sư tiêu biểu** capped at 6 profiles + 70% / ~8 cols right `<PublicTutorDirectory embedded />`).
   3. Extend `PublicTutorDirectory` with an `embedded?: boolean` prop (default `false` so `/tutors` remains intact): when `embedded` is true, read/write URL query params on `/` (`/?subject=...&page=...`), omit duplicate page `<h1>` and duplicate **Đăng yêu cầu học** button, use `lg:max-h` independent scroll container with `tabIndex={0}` and accessible region label on desktop, persist filter + scroll position in `sessionStorage`, and pass `returnTo` to `/tutors/[id]` so `PublicTutorDetail.resolveBackTarget` accepts `/` (including `/?...` and `/#...`) safely (still blocking `//` open redirects).
   4. For Administrators (`isAdmin`): render only the hero banner (without Learner/Tutor CTAs) while skipping all `listPublicTutors` and `fetchPublicClasses` calls, and never auto-redirect `/` to `/admin`.
-- **Rationale**: Directly fulfills B1 requirements and `PA5_local_changes_AV_2026-12-07.md` while strictly preserving PR #140's Trust Bar, Inter typography, `>= 14 px` labels, `44 × 44 px` touch targets, and focus rings.
+- **Rationale**: Directly fulfills B1 requirements and `PA5_local_changes_AV_2026-12-07.md` while strictly preserving the original Inter typography, `>= 14 px` labels, `44 × 44 px` touch targets, and focus rings.
 - **Alternatives considered**:
   - Keeping two switchable tabs on the homepage — rejected because the finalized PA5 UX requires simultaneous 30/70 visibility on desktop and vertical stacking on mobile.
 
@@ -60,10 +60,14 @@
      - Track a monotonically increasing `switchSeqRef` and current `sessionKeyRef` (`user?.id ?? profile?.id ?? "guest"`) plus `mountedRef` inside `chooseMode(target)` so duplicate clicks while `busy` are ignored, and late responses after unmount or account change never navigate or overwrite state.
      - Upon `result.success === true` in `chooseMode`, always call `router.push("/")` (consistent for both `learner` and `tutor` manual toggles).
      - Keep `handleSelectNotification(item)` completely separate from `chooseMode`'s `/` redirect: clicking a notification still performs cross-mode `switchMode(...)` when needed and calls `router.push(safeHref)` to open the exact notification destination (including `/classes/{id}` for `preferred_tutor_invite`).
-     - Preserve PR #140's authoritative server-side `switchMode("tutor")` check (only short-circuit `!isTutor` when `!isSupabaseConfigured`) and `getVerificationStatus()` lookup in the restricted dialog to distinguish suspended tutors from unverified applicants.
-- **Rationale**: Eliminates stale-response navigation bugs and unifies manual mode-switch destination without breaking PR #140's `NotificationBell` or newly approved / suspended tutor server checks.
+     - Preserve the authoritative server-side `switchMode("tutor")` check (only short-circuit `!isTutor` when `!isSupabaseConfigured`) and `getVerificationStatus()` lookup in the restricted dialog to distinguish suspended tutors from unverified applicants.
+- **Rationale**: Eliminates stale-response navigation bugs and unifies manual mode-switch destination without breaking the `NotificationBell` or newly approved / suspended tutor server checks.
 
-## R6. Calendar-Month Estimated Income (`monthlyIncome.ts`)
+## R6. Class search and estimated tuition (`monthlyIncome.ts`)
+
+**Current decision:** Tutor mode displays class cards directly below the raised panel. Changing any of the five class filters updates the cards on `/` immediately. The **Bảng tin lớp** heading belongs only on `/classes`, reached from the header. Class cards in both views show a four-week estimate before fees together with the recorded rate. There is no month selector.
+
+**Earlier calendar-month approach (superseded):**
 
 - **Decision**: Create pure TypeScript helper `src/frontend/src/lib/tuition/monthlyIncome.ts` providing:
   - `getCurrentVietnamMonth(now?: Date): { year: number; month: number }` using `Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit" })` (deterministic `UTC+7` regardless of browser timezone).
@@ -94,7 +98,7 @@
 ## R8. Documentation, Prototype HTML, Screenshots & PA5 Changelog Alignment
 
 - **Decision**:
-  - Follow `project-requirements/git-naming-conventions.md` (`feat/pa5-007-tuition-ui-and-preferred-tutor`), `project-requirements/commit-conventions.md` (atomic Conventional Commits 1.0.0), and `project-requirements/ui-ux-conventions.md` (20 Nielsen/Norman/Gestalt/Fitts/WCAG AA checks, deferring font token to `shared-ui-ux-guidelines.md` PA5 Inter standard).
+  - Follow `project-requirements/git-naming-conventions.md`, `project-requirements/commit-conventions.md` (atomic Conventional Commits 1.0.0), and `project-requirements/ui-ux-conventions.md` (20 Nielsen/Norman/Gestalt/Fitts/WCAG AA checks, deferring font token to `shared-ui-ux-guidelines.md` PA5 Inter standard).
   - Update official specs, C4 architecture (`architecture_system_context.md`, `architecture_container_and_component.md`, `architecture_deployment.md`), `x1_shared_database_schema.md`, `x2_rls_access_control_audit.md`, `docs/management/project_plan.md` (21 migrations, `T5-08` stays at `#22`), and both synchronized `learner-public-policy-catalogue.md` files (`docs/policies/` and `src/backend/data/`).
   - Update `prototype_tuition_request_search.html` & `prototype-shared-ui-ux.html` and recapture affected PNG screenshots in `docs/images/tuition_request_search/` and `docs/images/shared-ui-ux/`.
   - Record PA4-to-PA5 diffs anchored against `Submission/PA4-Group10_WINRAR/` in the corresponding `*-pa5.md` changelogs (`changes-use-case-model-pa5.md`, `changes-tuition-request-search-specifications-pa5.md`, `change-shared-ui-ux-pa5.md`, `changes-architecture-x1-x2-pa5.md`, `changes-project-plan-pa5.md`), strictly excluding Spec Kit files from changelogs and keeping commit SHAs, PR numbers, and branch names out of official documents.

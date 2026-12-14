@@ -193,6 +193,7 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
   - `admin` (`4`): `Xác minh gia sư`, `Chọn gia sư cho lớp`, `Giao dịch`, `Tranh chấp và hoàn phí`
 - **Floating Chat Dock (`FloatingChatDock.tsx`)**:
   - Anchored bottom-right globally (`layout.tsx`), hidden on `isAdmin`, `isLoading`, `/messages`, and auth routes.
+  - Place the collapsed launcher at the right edge of an opaque sticky bottom row in document flow. Include the safe area, reserve space above the on-screen keyboard and keep the last action reachable. When focus or the visible viewport changes, reveal controls obscured by the launcher. Respect reduced motion when scrolling conversations.
   - Left column: search bar + (Guest/Learner only) pinned #1 `Trợ lý AI TutorBridge` + (Learner/Tutor) searchable `UC-20` class conversations + `Hỗ trợ từ Quản trị viên` link (`/support/new`).
   - Right column: active AI Tutor-Search panel or full text-only `UC-20` conversation panel (`max 2.000` chars, Realtime + 5s polling fallback, expand link to `/messages?thread=...`).
 - **Google Maps Ratings & Direct CTA (`/tutors/[id]`)**:
@@ -241,3 +242,7 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
 - **Badge Color Contract (`constants.ts` `TUITION_STATUS_META`)**:
   - `available` (`Đang tuyển`): `tone: "info"` → `bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]` across `MyRequestsList.tsx`, `PublicClassDetail.tsx`, and `AdminCandidateSelectionPortal.tsx`.
   - `assigned` (`Đã giao lớp`): remains `tone: "success"` → `bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]`.
+
+## PA5 interaction details
+
+The floating dock reserves space for controls and follows the visible viewport. Opening a conversation and following new messages respect reduced motion. Existing role restrictions still apply.

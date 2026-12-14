@@ -62,3 +62,8 @@ Acceptance: a Verified Tutor in Tutor Mode opens `/tutor/profile`, sees approved
 **Mobile**
 
 ![Xem bản trước — Mobile](../images/ai-tutor-cv/spec-clarification-previous-mobile.png)
+
+## Current screen behavior
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
+
+The form and preview stack on small screens. Long content and action groups wrap and preview padding contracts. Generation and download rules stay unchanged.
