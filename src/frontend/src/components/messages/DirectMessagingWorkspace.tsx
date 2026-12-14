@@ -1,5 +1,7 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/utils";
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -197,7 +199,7 @@ export function DirectMessagingWorkspace() {
 
   useEffect(() => {
     if (messages.length > 0 && logEndRef.current && typeof logEndRef.current.scrollIntoView === "function") {
-      logEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+      logEndRef.current.scrollIntoView({ behavior: scrollBehavior(), block: "end" });
     }
   }, [messages.length]);
 

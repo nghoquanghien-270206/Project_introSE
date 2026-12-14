@@ -398,10 +398,10 @@ function TutorAiCvContent() {
         </div>
       </section>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         {/* Cột trái: Dữ liệu đồng bộ tự động từ Hồ sơ của Nhân */}
         <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-ink">Thông tin từ Hồ sơ gia sư</h2>
             {syncedProfile && isSupabaseConfigured && Boolean(user) ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-3 py-1 text-sm font-bold text-success">
@@ -449,7 +449,7 @@ function TutorAiCvContent() {
           ) : (
             <>
               <div className="mt-5 space-y-4 rounded-2xl border border-line bg-soft p-5">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-base font-extrabold text-white">
                     {syncedProfile.initials}
                   </span>
@@ -547,7 +547,7 @@ function TutorAiCvContent() {
         </section>
 
         {/* Cột phải: Hình ảnh CV kết xuất */}
-        <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-extrabold text-ink">Hình ảnh CV gia sư</h2>
@@ -569,7 +569,7 @@ function TutorAiCvContent() {
           </div>
 
           {!cvImageUrl ? (
-            <div className="mt-5 flex min-h-[300px] items-center justify-center rounded-xl border border-dashed border-line bg-soft p-6 text-center text-sm text-muted">
+            <div className="mt-5 flex min-h-[300px] items-center justify-center rounded-xl border border-dashed border-line bg-soft p-3 sm:p-6 text-center text-sm text-muted">
               Bấm “Tạo ảnh CV bằng AI” để tạo hình ảnh CV trực tiếp từ thông tin hồ sơ của bạn.
             </div>
           ) : (

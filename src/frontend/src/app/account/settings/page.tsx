@@ -458,12 +458,12 @@ function AccountSettingsContent() {
 
       {!isEditing ? (
         /* View Mode */
-        <div className="bg-surface p-4 sm:p-5 rounded-xl border border-line shadow-xs space-y-4">
-          <div className="flex items-center gap-4">
+        <div className="bg-surface p-4 sm:p-5 rounded-xl border border-line shadow-xs space-y-4 [overflow-wrap:anywhere]">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-sage text-accent border border-gold-line font-bold text-xl grid place-items-center shrink-0 overflow-hidden">
               <AvatarImage src={profile?.avatar_url} alt={profile?.display_name || "Ảnh đại diện"} fallback={getInitials(profile?.display_name || "Người học")} />
             </div>
-            <div>
+            <div className="min-w-0 flex-[1_1_8rem]">
               <h2 className="text-xl font-bold text-ink">
                 {profile?.display_name || "Chưa đặt tên"}
               </h2>

@@ -198,7 +198,7 @@ export function TutorAssistantConversationPane({
   };
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col bg-[var(--surface)]">
+    <div className="flex flex-1 min-h-0 flex-col overflow-y-auto bg-[var(--surface)]">
       {embedded ? (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--soft)]/60 px-3.5 py-2">
           <div className="min-w-0">
@@ -215,7 +215,7 @@ export function TutorAssistantConversationPane({
         ref={logRef}
         role="log"
         aria-live="polite"
-        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 space-y-3 overscroll-contain bg-[var(--paper)]/40"
+        className="flex-1 min-h-[96px] overflow-y-auto px-3.5 py-3 space-y-3 overscroll-contain bg-[var(--paper)]/40"
       >
         {messages.map((msg) => (
           <div
@@ -340,8 +340,8 @@ export function TutorAssistantConversationPane({
             }}
             aria-invalid={Boolean(inputError)}
             aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
-            placeholder="Bạn cần gia sư môn gì, lớp mấy?"
-            className="min-h-[44px] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-base sm:text-sm leading-[22px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] focus:border-[var(--accent)]"
+            placeholder="Nhắn…"
+            className="min-w-0 min-h-[max(44px,calc(1.375em+22px))] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-base sm:text-sm leading-[1.375] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] focus:border-[var(--accent)]"
           />
           <button
             type="submit"
@@ -394,7 +394,7 @@ export function TutorAssistantConversationPane({
           </p>
         )}
 
-        <div className="flex items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <Link
             href={filterHandoffUrl}
             onClick={closeAfterNav}
@@ -402,7 +402,7 @@ export function TutorAssistantConversationPane({
           >
             Dùng bộ lọc
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {(Boolean(context.teaching_area) || areaAmbiguous) && (
               <button
                 type="button"
