@@ -1,6 +1,6 @@
 # Implementation Plan: PA5 Wave 008 — Direct In-App Messaging (`UC-20`) & Verified Rating, Review & Featured Tutor (`UC-23`)
 
-**Branch**: `feat/pa5-008-direct-messaging-and-ratings` | **Date**: 2026-12-10 | **Spec**: [spec.md](spec.md)
+**Date**: 2026-12-10 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `src/specs/008-pa5-direct-messaging-and-ratings/spec.md`, `research.md`, `data-model.md`, and `contracts/api-and-ui-contracts.md`.
 
@@ -39,7 +39,7 @@ Deliver PA5 milestone **`T5-08`** (`UC-20 / CHAT-01` Direct In-App Messaging and
 | **IV. Financial Consistency & Insurance** | PASS | Chat unlocks strictly after verified full fee settlement (`status = 'assigned'`); zero changes to fee, deposit, commission, or 30-day insurance accounting formulas. |
 | **V. Deterministic Assignment & State Sync** | PASS | `send_class_message`, `submit_tutor_review`, and `update_tutor_review` lock parent `class_engagements` `FOR UPDATE`; `AFTER UPDATE` trigger deterministically unlocks chat on `assigned` and hard-deletes chat + revokes review on `cancelled`. |
 | **VI. Bounded AI Assistance** | PASS | No AI mutations or LLM calls introduced; existing AI search assistant automatically benefits from live `rating_avg`/`is_featured_tutor` on `public_tutors` without schema breakage. |
-| **VII. Test-Driven Verification & DoD** | PASS | Dedicated feature branch `feat/pa5-008-direct-messaging-and-ratings`, full PGlite/Backend/Frontend/Playwright suites, Live Visual Review Gate, synced English Markdown docs with `Author | Reviewer | Editor`, and formal `/speckit-converge`. |
+| **VII. Test-Driven Verification & DoD** | PASS | Full PGlite/Backend/Frontend/Playwright suites, Live Visual Review Gate, synced English Markdown docs with `Author | Reviewer | Editor`, and formal `/speckit-converge`. |
 
 ---
 

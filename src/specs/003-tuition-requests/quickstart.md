@@ -42,7 +42,7 @@
    - Tutor applies to `'session'` request with `proposed_rate_unit = "session"`, applies to legacy `'hour'` request with `proposed_rate_unit = "hour"` (`₫/giờ`), and verifies cross-unit `proposed_rate_unit` mismatch returns `422`; Learner reviews applicant and selects candidate (`select_tuition_candidate`).
 
 5. **T5 — `UC-12` & `UC-13` Non-Rate Public Tutor Search (`2026-12-02` Scope Closure Replacing `F1`)**:
-   - Filter `/tutors` using `q`, `subject`, 14 `grade_level` choices (`other` distinct), `gender` (`approved_gender`), `school` (`approved_institution`), `teaching_area` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `teaching_format` (`in_person`/`online`), checking `10` cards/page pagination and URL/scroll preservation on `← Quay lại kết quả`.
+   - Filter `/tutors` using `q`, `subject`, 14 `grade_level` choices (`other` distinct), `gender` (`approved_gender`), `school` (`approved_institution`), `teaching_area` (with `"TP. Thủ Đức"`/`"Thủ Đức"` normalization), and `teaching_format` (`in_person`/`online`), checking `12` cards per full page (four desktop rows of three) and URL/scroll preservation on `← Quay lại kết quả`.
    - Confirm Tutor cards and `/tutors/[id]` render zero pricing filters/fields (within the non-rate scope), show `"Chưa cung cấp"` when absent and `"Không muốn chia sẻ"` for `prefer_not_to_say`, and display `"Chưa có đánh giá xác thực"` instead of fabricated stars/reviews.
    - Confirm returning from `/requests/[id]/applications` preserves queue context and never renders nested `<main>`.
 

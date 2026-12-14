@@ -286,3 +286,8 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - Maintained validated relative return-destination contract (`/sign-in?next=...`, `/register?next=...`) preventing open redirects or auth loops.
 - Verified visual fidelity and responsive behavior at 390, 768, 1,024 and 1,440 px with **Inter** typography (`next/font/google`) and shared design tokens (offline prototypes retain bundled `Bridge Sans`).
 - Validated TypeScript types (`npx tsc --noEmit`), Vitest suites (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and production build (`npm run build`) passing with zero errors.
+
+## Current screen behavior
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+
+Sign-in describes email, password and Google access. Long account details and actions wrap on narrow screens. Session handling and access rules stay unchanged.

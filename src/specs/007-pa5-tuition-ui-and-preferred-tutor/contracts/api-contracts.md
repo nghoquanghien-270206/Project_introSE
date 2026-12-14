@@ -104,7 +104,7 @@ Add the following entries to `SUPABASE_ERROR_MAP`:
 
 ---
 
-## 6. PR #141 Review Refinements (`R5`, `R6`, `R9` — Migration `#22` & Backend Conflict Hygiene)
+## 6. Review Refinements (`R5`, `R6`, `R9` — Migration `#22` & Backend Conflict Hygiene)
 
 ### 6.1. Tutor Registration, Profile Workspace & Public Discovery Extensions (`R5`, `R6`)
 - **`POST /api/tutors/applications` (`SubmitApplicationRequest`)**: accepts optional `tutor_avatar_url: str | None = None` (validated identically to `auth.py`: empty string, `https://...`, or `http://localhost|127.0.0.1...`, max `2048` chars; forwarded into `submit_tutor_application` RPC).

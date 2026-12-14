@@ -2,7 +2,6 @@
 
 **Feature**: `001-authentication` | **Scope**: QH-03 Data Foundation, Backend Identity Contract & Frontend Auth/Session  
 **Feature Directory**: `src/specs/001-authentication`  
-**Feature Branch**: `feat/pa3-auth-foundation`  
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển  
 **References**: [spec.md](spec.md), [plan.md](plan.md), [data-model.md](data-model.md), [contracts/auth-me.json](contracts/auth-me.json), [contracts/README.md](contracts/README.md), [quickstart.md](quickstart.md)
 

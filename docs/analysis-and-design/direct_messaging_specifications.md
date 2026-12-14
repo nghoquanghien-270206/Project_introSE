@@ -74,3 +74,8 @@ Open [prototype-direct-messaging.html](prototype-direct-messaging.html) to inspe
 ![Cancelled class deletes chat records](../images/direct-messaging/06-cancelled-deleted-desktop.png)
 
 ![Empty conversations state](../images/direct-messaging/07-empty-threads-desktop.png)
+
+## Current screen behavior
+**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
+
+The floating dock reserves space for controls and follows the visible viewport. Opening a conversation and following new messages respect reduced motion. Existing role restrictions still apply.

@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T14:02:03.631Z",
+  "title": "Design System: TutorBridge",
+  "extensions": {
+    "colorMeta": {
+      "hero-gold": {
+        "role": "neutral",
+        "displayName": "Discovery Gold",
+        "canonical": "#f8df91"
+      },
+      "market": {
+        "role": "neutral",
+        "displayName": "Marketplace",
+        "canonical": "#f6f8fc"
+      },
+      "info": {
+        "role": "neutral",
+        "displayName": "Recruitment Blue",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "oklch(15% 0.0986 264)",
+          "oklch(26% 0.1584 264)",
+          "oklch(38% 0.2020 264)",
+          "oklch(49% 0.2171 264)",
+          "oklch(61% 0.2044 264)",
+          "oklch(72% 0.1674 264)",
+          "oklch(84% 0.1047 264)",
+          "oklch(95% 0.0340 264)"
+        ]
+      },
+      "info-bg": {
+        "role": "neutral",
+        "displayName": "Recruitment Background",
+        "canonical": "#ebf3ff",
+        "tonalRamp": [
+          "oklch(15% 0.0083 258)",
+          "oklch(26% 0.0133 258)",
+          "oklch(38% 0.0170 258)",
+          "oklch(49% 0.0182 258)",
+          "oklch(61% 0.0172 258)",
+          "oklch(72% 0.0141 258)",
+          "oklch(84% 0.0088 258)",
+          "oklch(95% 0.0029 258)"
+        ]
+      },
+      "info-line": {
+        "role": "neutral",
+        "displayName": "Recruitment Border",
+        "canonical": "#bfd7ff",
+        "tonalRamp": [
+          "oklch(15% 0.0279 261)",
+          "oklch(26% 0.0448 261)",
+          "oklch(38% 0.0571 261)",
+          "oklch(49% 0.0614 261)",
+          "oklch(61% 0.0578 261)",
+          "oklch(72% 0.0473 261)",
+          "oklch(84% 0.0296 261)",
+          "oklch(95% 0.0096 261)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(26% 0.0000 0)",
+          "oklch(38% 0.0000 0)",
+          "oklch(49% 0.0000 0)",
+          "oklch(61% 0.0000 0)",
+          "oklch(72% 0.0000 0)",
+          "oklch(84% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      },
+      "error-bg": {
+        "role": "neutral",
+        "displayName": "Error Bg",
+        "canonical": "#fff0ef",
+        "tonalRamp": [
+          "oklch(15% 0.0074 22)",
+          "oklch(26% 0.0119 22)",
+          "oklch(38% 0.0152 22)",
+          "oklch(49% 0.0163 22)",
+          "oklch(61% 0.0154 22)",
+          "oklch(72% 0.0126 22)",
+          "oklch(84% 0.0079 22)",
+          "oklch(95% 0.0026 22)"
+        ]
+      },
+      "error-line": {
+        "role": "neutral",
+        "displayName": "Error Line",
+        "canonical": "#edc6c2",
+        "tonalRamp": [
+          "oklch(15% 0.0204 25)",
+          "oklch(26% 0.0327 25)",
+          "oklch(38% 0.0417 25)",
+          "oklch(49% 0.0449 25)",
+          "oklch(61% 0.0422 25)",
+          "oklch(72% 0.0346 25)",
+          "oklch(84% 0.0216 25)",
+          "oklch(95% 0.0070 25)"
+        ]
+      },
+      "success-bg": {
+        "role": "neutral",
+        "displayName": "Success Bg",
+        "canonical": "#e9f5ed",
+        "tonalRamp": [
+          "oklch(15% 0.0075 157)",
+          "oklch(26% 0.0120 157)",
+          "oklch(38% 0.0154 157)",
+          "oklch(49% 0.0165 157)",
+          "oklch(61% 0.0155 157)",
+          "oklch(72% 0.0127 157)",
+          "oklch(84% 0.0080 157)",
+          "oklch(95% 0.0026 157)"
+        ]
+      },
+      "success-line": {
+        "role": "neutral",
+        "displayName": "Success Line",
+        "canonical": "#bbdecb",
+        "tonalRamp": [
+          "oklch(15% 0.0205 162)",
+          "oklch(26% 0.0329 162)",
+          "oklch(38% 0.0420 162)",
+          "oklch(49% 0.0452 162)",
+          "oklch(61% 0.0425 162)",
+          "oklch(72% 0.0348 162)",
+          "oklch(84% 0.0218 162)",
+          "oklch(95% 0.0071 162)"
+        ]
+      },
+      "warning": {
+        "role": "neutral",
+        "displayName": "Warning",
+        "canonical": "#805400",
+        "tonalRamp": [
+          "oklch(15% 0.0464 74)",
+          "oklch(26% 0.0745 74)",
+          "oklch(38% 0.0951 74)",
+          "oklch(49% 0.1022 74)",
+          "oklch(61% 0.0962 74)",
+          "oklch(72% 0.0788 74)",
+          "oklch(84% 0.0493 74)",
+          "oklch(95% 0.0160 74)"
+        ]
+      },
+      "warning-bg": {
+        "role": "neutral",
+        "displayName": "Warning Bg",
+        "canonical": "#fff7dc",
+        "tonalRamp": [
+          "oklch(15% 0.0165 93)",
+          "oklch(26% 0.0264 93)",
+          "oklch(38% 0.0337 93)",
+          "oklch(49% 0.0363 93)",
+          "oklch(61% 0.0341 93)",
+          "oklch(72% 0.0280 93)",
+          "oklch(84% 0.0175 93)",
+          "oklch(95% 0.0057 93)"
+        ]
+      },
+      "warning-line": {
+        "role": "neutral",
+        "displayName": "Warning Line",
+        "canonical": "#e8c76e",
+        "tonalRamp": [
+          "oklch(15% 0.0522 90)",
+          "oklch(26% 0.0838 90)",
+          "oklch(38% 0.1068 90)",
+          "oklch(49% 0.1148 90)",
+          "oklch(61% 0.1081 90)",
+          "oklch(72% 0.0885 90)",
+          "oklch(84% 0.0554 90)",
+          "oklch(95% 0.0180 90)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Midnight",
+        "canonical": "#1d2943",
+        "tonalRamp": [
+          "oklch(15% 0.0231 265)",
+          "oklch(26% 0.0371 265)",
+          "oklch(38% 0.0474 265)",
+          "oklch(49% 0.0509 265)",
+          "oklch(61% 0.0479 265)",
+          "oklch(72% 0.0393 265)",
+          "oklch(84% 0.0245 265)",
+          "oklch(95% 0.0080 265)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#46526a",
+        "tonalRamp": [
+          "oklch(15% 0.0194 264)",
+          "oklch(26% 0.0311 264)",
+          "oklch(38% 0.0397 264)",
+          "oklch(49% 0.0426 264)",
+          "oklch(61% 0.0401 264)",
+          "oklch(72% 0.0329 264)",
+          "oklch(84% 0.0206 264)",
+          "oklch(95% 0.0067 264)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#fbf4e8",
+        "tonalRamp": [
+          "oklch(15% 0.0080 81)",
+          "oklch(26% 0.0128 81)",
+          "oklch(38% 0.0163 81)",
+          "oklch(49% 0.0176 81)",
+          "oklch(61% 0.0165 81)",
+          "oklch(72% 0.0135 81)",
+          "oklch(84% 0.0085 81)",
+          "oklch(95% 0.0027 81)"
+        ]
+      },
+      "warm": {
+        "role": "secondary",
+        "displayName": "Warm",
+        "canonical": "#f2dea0",
+        "tonalRamp": [
+          "oklch(15% 0.0373 92)",
+          "oklch(26% 0.0600 92)",
+          "oklch(38% 0.0765 92)",
+          "oklch(49% 0.0822 92)",
+          "oklch(61% 0.0774 92)",
+          "oklch(72% 0.0634 92)",
+          "oklch(84% 0.0396 92)",
+          "oklch(95% 0.0129 92)"
+        ]
+      },
+      "orbit": {
+        "role": "secondary",
+        "displayName": "Orbit",
+        "canonical": "#ebcf80",
+        "tonalRamp": [
+          "oklch(15% 0.0470 91)",
+          "oklch(26% 0.0754 91)",
+          "oklch(38% 0.0962 91)",
+          "oklch(49% 0.1034 91)",
+          "oklch(61% 0.0973 91)",
+          "oklch(72% 0.0797 91)",
+          "oklch(84% 0.0498 91)",
+          "oklch(95% 0.0162 91)"
+        ]
+      },
+      "gold-line": {
+        "role": "secondary",
+        "displayName": "Gold Line",
+        "canonical": "#d5bf87",
+        "tonalRamp": [
+          "oklch(15% 0.0351 89)",
+          "oklch(26% 0.0564 89)",
+          "oklch(38% 0.0719 89)",
+          "oklch(49% 0.0773 89)",
+          "oklch(61% 0.0727 89)",
+          "oklch(72% 0.0596 89)",
+          "oklch(84% 0.0372 89)",
+          "oklch(95% 0.0121 89)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "TutorBridge Blue",
+        "canonical": "#214aa5",
+        "tonalRamp": [
+          "oklch(15% 0.0701 263)",
+          "oklch(26% 0.1125 263)",
+          "oklch(38% 0.1435 263)",
+          "oklch(49% 0.1543 263)",
+          "oklch(61% 0.1452 263)",
+          "oklch(72% 0.1189 263)",
+          "oklch(84% 0.0744 263)",
+          "oklch(95% 0.0241 263)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Accent Hover",
+        "canonical": "#16387d",
+        "tonalRamp": [
+          "oklch(15% 0.0563 262)",
+          "oklch(26% 0.0904 262)",
+          "oklch(38% 0.1153 262)",
+          "oklch(49% 0.1240 262)",
+          "oklch(61% 0.1167 262)",
+          "oklch(72% 0.0956 262)",
+          "oklch(84% 0.0597 262)",
+          "oklch(95% 0.0194 262)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#d4dbe8",
+        "tonalRamp": [
+          "oklch(15% 0.0088 263)",
+          "oklch(26% 0.0141 263)",
+          "oklch(38% 0.0180 263)",
+          "oklch(49% 0.0194 263)",
+          "oklch(61% 0.0182 263)",
+          "oklch(72% 0.0149 263)",
+          "oklch(84% 0.0093 263)",
+          "oklch(95% 0.0030 263)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "#edf0f8",
+        "tonalRamp": [
+          "oklch(15% 0.0051 270)",
+          "oklch(26% 0.0082 270)",
+          "oklch(38% 0.0104 270)",
+          "oklch(49% 0.0112 270)",
+          "oklch(61% 0.0105 270)",
+          "oklch(72% 0.0086 270)",
+          "oklch(84% 0.0054 270)",
+          "oklch(95% 0.0018 270)"
+        ]
+      },
+      "sage": {
+        "role": "neutral",
+        "displayName": "Sage",
+        "canonical": "#e5edf8",
+        "tonalRamp": [
+          "oklch(15% 0.0078 256)",
+          "oklch(26% 0.0125 256)",
+          "oklch(38% 0.0160 256)",
+          "oklch(49% 0.0172 256)",
+          "oklch(61% 0.0161 256)",
+          "oklch(72% 0.0132 256)",
+          "oklch(84% 0.0083 256)",
+          "oklch(95% 0.0027 256)"
+        ]
+      },
+      "error": {
+        "role": "neutral",
+        "displayName": "Error",
+        "canonical": "#8a242b",
+        "tonalRamp": [
+          "oklch(15% 0.0621 22)",
+          "oklch(26% 0.0997 22)",
+          "oklch(38% 0.1271 22)",
+          "oklch(49% 0.1366 22)",
+          "oklch(61% 0.1286 22)",
+          "oklch(72% 0.1053 22)",
+          "oklch(84% 0.0659 22)",
+          "oklch(95% 0.0214 22)"
+        ]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "Success",
+        "canonical": "#21573f",
+        "tonalRamp": [
+          "oklch(15% 0.0320 162)",
+          "oklch(26% 0.0515 162)",
+          "oklch(38% 0.0656 162)",
+          "oklch(49% 0.0705 162)",
+          "oklch(61% 0.0664 162)",
+          "oklch(72% 0.0544 162)",
+          "oklch(84% 0.0340 162)",
+          "oklch(95% 0.0110 162)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Desktop hero"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog title"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Inherited desktop body"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Action label"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-search",
+        "value": "0 12px 32px #18376812",
+        "purpose": "Raised discovery search"
+      },
+      {
+        "name": "shadow-panel",
+        "value": "0 4px 16px #1930520b",
+        "purpose": "Card separation"
+      },
+      {
+        "name": "shadow-overlay",
+        "value": "0 12px 32px #1d294326",
+        "purpose": "Dialogs and menus"
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px #214aa559",
+        "purpose": "Focus feedback"
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-fast",
+        "value": "150ms",
+        "purpose": "Hover and field feedback"
+      },
+      {
+        "name": "motion-base",
+        "value": "200ms",
+        "purpose": "Interactive card feedback"
+      },
+      {
+        "name": "motion-slow",
+        "value": "280ms",
+        "purpose": "Progress"
+      },
+      {
+        "name": "motion-micro",
+        "value": "160ms",
+        "purpose": "Control transitions"
+      },
+      {
+        "name": "motion-panel",
+        "value": "240ms",
+        "purpose": "Panel entry"
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Shared easing"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button Primary",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Đăng nhập</button>",
+      "css": ".ds-button-primary{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--surface,#ffffff);background:var(--accent,#214aa5);padding:7px 14px;border:1px solid var(--accent,#214aa5);border-radius:18px;min-height:38px;min-width:44px;justify-content:center;cursor:pointer;}.ds-button-primary:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-button-primary:hover:not(:disabled){background:var(--accent-hover,#16387d);}@media(prefers-reduced-motion:no-preference){.ds-button-primary:active:not(:disabled){transform:scale(.98)}}.ds-button-primary:disabled{opacity:.65;cursor:not-allowed}@media(max-width:767px){.ds-button-primary{min-height:44px;padding:8px 16px}}"
+    },
+    {
+      "name": "Button Secondary",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternative action",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Tạo tài khoản</button>",
+      "css": ".ds-button-secondary{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--ink,#1d2943);background:var(--surface,#ffffff);padding:7px 14px;border:1px solid var(--line,#d4dbe8);border-radius:18px;min-height:38px;min-width:44px;justify-content:center;cursor:pointer;}.ds-button-secondary:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-button-secondary:hover:not(:disabled){background:var(--soft,#edf0f8);}@media(prefers-reduced-motion:no-preference){.ds-button-secondary:active:not(:disabled){transform:scale(.98)}}.ds-button-secondary:disabled{opacity:.65;cursor:not-allowed}@media(max-width:767px){.ds-button-secondary{min-height:44px;padding:8px 16px}}"
+    },
+    {
+      "name": "Button Ghost",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Return without submitting",
+      "html": "<button class=\"ds-button-ghost\" type=\"button\">Quay lại</button>",
+      "css": ".ds-button-ghost{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--ink,#1d2943);background:transparent;padding:7px 14px;border:1px solid transparent;border-radius:18px;min-height:38px;min-width:44px;justify-content:center;cursor:pointer;}.ds-button-ghost:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-button-ghost:hover:not(:disabled){background:var(--soft,#edf0f8);}@media(prefers-reduced-motion:no-preference){.ds-button-ghost:active:not(:disabled){transform:scale(.98)}}.ds-button-ghost:disabled{opacity:.65;cursor:not-allowed}@media(max-width:767px){.ds-button-ghost{min-height:44px;padding:8px 16px}}"
+    },
+    {
+      "name": "Button Danger",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action",
+      "html": "<button class=\"ds-button-danger\" type=\"button\">Xóa</button>",
+      "css": ".ds-button-danger{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--surface,#ffffff);background:var(--error,#8a242b);padding:7px 14px;border:1px solid var(--error,#8a242b);border-radius:18px;min-height:38px;min-width:44px;justify-content:center;cursor:pointer;}.ds-button-danger:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-button-danger:hover:not(:disabled){opacity:.95;}@media(prefers-reduced-motion:no-preference){.ds-button-danger:active:not(:disabled){transform:scale(.98)}}.ds-button-danger:disabled{opacity:.65;cursor:not-allowed}@media(max-width:767px){.ds-button-danger{min-height:44px;padding:8px 16px}}"
+    },
+    {
+      "name": "Password Input",
+      "kind": "input",
+      "refersTo": "password-input",
+      "description": "Password field with reserved visibility control space",
+      "html": "<input class=\"ds-password-input\" type=\"password\" aria-label=\"Mật khẩu\" placeholder=\"Mật khẩu\">",
+      "css": ".ds-password-input{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:400 14px/1.5 Inter,system-ui,sans-serif;color:var(--ink,#1d2943);background:var(--surface,#ffffff);padding:8px 48px 8px 14px;border:1px solid var(--line,#d4dbe8);border-radius:8px;min-height:46px;width:100%;}.ds-password-input:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-password-input[aria-invalid=true]{border-color:var(--error,#8a242b)}@media(max-width:767px){.ds-password-input{font-size:16px}}"
+    },
+    {
+      "name": "Area Link",
+      "kind": "nav",
+      "refersTo": "area-link",
+      "description": "Desktop navigation",
+      "html": "<a class=\"ds-area-link\" href=\"/tutors\">Gia sư</a>",
+      "css": ".ds-area-link{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--muted,#46526a);background:transparent;padding:6px 10px;border:none;border-radius:10px;min-height:36px;text-decoration:none;}.ds-area-link:focus-visible{outline:3px solid var(--accent,#214aa5);outline-offset:2px}.ds-area-link:hover,[aria-current=page].ds-area-link{background:var(--soft,#edf0f8);color:var(--accent,#214aa5);}@media(prefers-reduced-motion:no-preference){.ds-area-link:active{transform:scale(.98)}}"
+    },
+    {
+      "name": "Badge Info",
+      "kind": "chip",
+      "refersTo": "badge-info",
+      "description": "Open recruitment status shared by request lists, class details and administrator selections",
+      "html": "<span class=\"ds-badge-info\">Đang tuyển</span>",
+      "css": ".ds-badge-info{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--info,#1d4ed8);background:var(--info-bg,#ebf3ff);padding:4px 12px;border:1px solid var(--info-line,#bfd7ff);border-radius:999px;line-height:20px;overflow-wrap:anywhere;}"
+    },
+    {
+      "name": "Badge Success",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Confirmed class assignment",
+      "html": "<span class=\"ds-badge-success\">Đã giao lớp</span>",
+      "css": ".ds-badge-success{box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;font:700 14px/1.5 Inter,system-ui,sans-serif;color:var(--success,#21573f);background:var(--success-bg,#e9f5ed);padding:4px 12px;border:1px solid var(--success-line,#bbdecb);border-radius:999px;line-height:20px;overflow-wrap:anywhere;}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Static record panel",
+      "html": "<section class=\"ds-card\">Thông tin lớp học</section>",
+      "css": ".ds-card{box-sizing:border-box;display:block;align-items:center;max-width:100%;font:400 15px/1.48 Inter,system-ui,sans-serif;color:var(--ink,#1d2943);background:var(--surface,#ffffff);padding:16px;border:1px solid var(--line,#d4dbe8);border-radius:18px;box-shadow:var(--shadow-panel,0 4px 16px #1930520b);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Tutoring Desk",
+    "overview": "Use the gold desk banner and raised search panel. Hide the desk below 16 rem. Below 12 rem, show a search label and wrap filter values. Keep privacy hints visible.\n\nFor guests and learners, use a 240 px rail when the viewport is at least 1024 px and the directory has at least 58 rem. Show up to six 3:4 portraits in two columns under a blue heading with n/6, separate from the matching total. Keep the rail 76 px from the top at heights of 620 px or more. On shorter screens let it scroll. In narrow layouts wrap portraits below search. Keep one Đặt lại bộ lọc button to the right of applied criteria.\n\nFor tutors, offer applications and profile links. Keep class cards 16 px below the raised panel. Use the same five live filters and reset as /classes. Reserve the Bảng tin lớp title for /classes.",
+    "keyCharacteristics": [
+      "Cream paper and white cards",
+      "Clear Vietnamese labels",
+      "Restrained motion"
+    ],
+    "rules": [],
+    "dos": [
+      "Do test 320, 390, 768, 1024, 1280, 1440 and 1920 px at 100% and 200% text.",
+      "Do keep contrast at least 4.5:1, or 3:1 for large text.",
+      "Do check keyboard, loading, empty, error and long content."
+    ],
+    "donts": [
+      "Don't rely on color alone.",
+      "Don't duplicate the shell or obscure focus.",
+      "Don't delay input or exceed 300 ms for functional motion."
+    ]
+  }
+}

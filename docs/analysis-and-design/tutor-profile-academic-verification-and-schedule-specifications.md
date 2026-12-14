@@ -716,3 +716,12 @@ Tutor screen withholds private schedule records when permissions are insufficien
 ![Offline teaching enables the required area field](../images/tutor-profile-and-schedule/uc07-teaching-offline.png)
 
 ![Introduction, teaching methods and optional strengths](../images/tutor-profile-and-schedule/uc07-teaching-methods.png)
+
+## Current screen behavior
+**Author:** Nguyễn Trần Trọng Nhân · **Reviewer:** Nguyễn Thúy Hiền · **Editor:** Nguyễn Trần Trọng Nhân
+
+Registration exposes the current step to assistive technology and names the portrait picker. Step transitions respect reduced motion. Featured links display the complete 3:4 portrait with rounded corners.
+
+Changing accounts clears verification details and ignores late responses. A profile refresh alone does not restart verification. Thử lại requests the status again.
+
+The tutor identity card and profile editor now use the same 1 px neutral border as neighboring cards. Keep blue for links, actions and focus. Verification status stays visible in the badge.

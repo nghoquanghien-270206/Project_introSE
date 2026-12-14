@@ -1,16 +1,17 @@
 # Changes Log: Managing, Schedule Reporting, SePay Fee Settlement, Insurance & Disputes (PA4 -> PA5)
-
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 ---
 
 ## 1. Overview
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 This changelog records all PA4-to-PA5 specification updates applied to [insurance-specifications.md](analysis-and-design/insurance-specifications.md) prior to PA5 test execution and final UC completion.
 
 ---
 
 ## 2. Itemized Changes (PA4 -> PA5)
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 | No. | Rule / Section | PA4 Baseline | PA5 Synchronized Specification | Rationale |
 | :---: | :--- | :--- | :--- | :--- |
@@ -27,3 +28,12 @@ This changelog records all PA4-to-PA5 specification updates applied to [insuranc
 | **PA5-INS-11** | `UC-18` (`VietQrPaymentView`, SePay Webhook Lower Bound) & `prototype-insurance.html` | Kept the VietQR image, countdown, and Sandbox bar visible on matched `postpaid_deposit`/`postpaid_fee` views or showed generic text, and compared minute-truncated bank timestamps strictly against unfloored `qr_created_at`. | Renders a centered confirmation card (**Thanh toán tiền cọc thành công** for deposit; **Đóng phí nhận lớp thành công** for prepaid/postpaid fee) hiding QR, countdown, and Sandbox controls across all three payment types once matched; applies a minute-floored 2-minute lower-bound tolerance on SePay webhook matching while keeping the 15-minute upper deadline strict; and adds corresponding prototype scenarios and captures (`18-PA5-PAID-DEPOSIT`, `18-PA5-PAID-FEE`). | Prevents false-late classification on valid same-minute SePay callbacks and gives a consistent post-payment confirmation state across all payment flows. |
 | **PA5-INS-12** | `UC-17a` (`ScheduleReportForm`) & `prototype-schedule-report.html` | Omitted published Learner availability windows and duration reference inside **1. Lịch học hàng tuần**, showed `'Đã chọn ở buổi khác'` in weekday options, and required manual end-time selection. | Displays **Khung giờ rảnh người học đã đăng** and the agreed session duration inside **1. Lịch học hàng tuần**, labels taken weekdays cleanly as **Đã chọn**, auto-suggests matching end times (`start + duration`) on start-time selection, and updates `prototype-schedule-report.html` plus its desktop/mobile screenshots. | Eliminates guesswork when aligning flexible weekly schedules with Learner availability windows. |
 | **PA5-INS-13** | `UC-22` / `UC-14` (`AdminDisputeDetail`, Migration `#20`) & `prototype-insurance.html` | Allowed already-finalized (`completed`) exception ledgers to appear in `#exception-ledger-select`, left open `payment` tickets active after all engagement exceptions finalized, and kept cancelled paused Postpaid requests in `'in_trial'` where Learner closure was blocked. | Auto-resolves open `payment` tickets (`no_payout`) once all engagement exception ledgers finalize, excludes `completed` ledgers from `#exception-ledger-select` (disabling `approve_unapplied_payment_refund` and defaulting `payment` tickets to `no_payout` when empty), lowers non-consent cancelled paused Postpaid `'in_trial'` requests to `'available'` (allowing Learner close when no active application remains), and adds `22-PA5-EXC-CLOSED` prototype capture. | Keeps exception tickets, admin forms, and Learner closure controls consistent across the entire dispute lifecycle. |
+
+## Current PA5 presentation
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
+
+Rapid searches could replace current rows with earlier results. Review feedback could outlive its filter and an uncertain plan could invite another submission. Only the latest query updates queue rows, totals, loading and errors. Typing waits 300 ms. Enter flushes pending input once. A failed read offers retry. A late payout decision cannot publish feedback into a different tab or filter. An unresolved fee plan retains its choice and operation identifier in the active view until reconciliation.
+
+Returning during an approval could leave an old pending row available. When a payout review succeeds after the reviewer returns to the payout list, refresh the visible list without replaying feedback from the previous view. Do not refresh an unrelated ledger. For selection and transaction tabs, Left, Right, Home and End move focus. Enter or Space activates the focused tab and requests its data. The selected tab labels the results panel.
+
+A lost approval response previously re-enabled a second decision on a stale row. If a review times out after 30 seconds, loses its response or returns a different account or decision, keep both actions locked for that account. **Kiểm tra trạng thái** reloads the current filter without submitting another decision. A pending or missing row does not prove success. Use **Tất cả** to inspect the recorded result. Clear the uncertainty when the server reports verified or rejected. Other accounts remain reviewable.
