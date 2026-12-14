@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { SignInRequired } from "@/components/auth/SignInRequired";
+import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { listPublicTutors } from "@/lib/tutors/api";
@@ -24,17 +26,22 @@ import {
   normalizeAreaName,
   normalizeSubjectName,
 } from "@/lib/tuition/constants";
-import { AvatarImage } from "@/components/ui/AvatarImage";
+import { AvatarImage, tutorInitials } from "@/components/ui/AvatarImage";
 import { ArrowRight, BookOpen, GraduationCap, MapPin, RotateCcw, Search, ShieldCheck } from "lucide-react";
+import { FilterSelect } from "@/components/ui/FilterSelect";
 import { TutorSkeleton } from "./StatusBadge";
 import "./tutor-motion.css";
 
-export const PUBLIC_TUTORS_PAGE_SIZE = 10;
+// Standalone pages fill 1, 2 or 3 columns without changing offsets on resize.
+export const PUBLIC_TUTORS_PAGE_SIZE = 12;
+const HOME_TUTORS_PAGE_SIZE = 10;
+const KEYWORD_PROMPT = "Tìm theo tên, mã số gia sư, trường học";
 const SCROLL_STORAGE_KEY = "tb_tutors_scroll_state";
 const EMBEDDED_SCROLL_STORAGE_KEY = "tb_home_tutors_scroll_state";
 
 export interface PublicTutorDirectoryProps {
   embedded?: boolean;
+  featured?: React.ReactNode;
 }
 
 type PublicGenderFilter = "" | "male" | "female" | "other";
@@ -121,11 +128,12 @@ function buildSearchQuery(filters: TutorSearchFilters): string {
   return sp.toString();
 }
 
-export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryProps = {}) {
+export function PublicTutorDirectory({ embedded = false, featured }: PublicTutorDirectoryProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawQuery = searchParams.toString();
   const basePath = embedded ? "/" : "/tutors";
+  const pageSize = embedded ? HOME_TUTORS_PAGE_SIZE : PUBLIC_TUTORS_PAGE_SIZE;
   const scrollStorageKey = embedded ? EMBEDDED_SCROLL_STORAGE_KEY : SCROLL_STORAGE_KEY;
 
   const filters = useMemo(
@@ -133,24 +141,35 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
     [rawQuery]
   );
 
+  const { user, isLoading } = useAuth();
+  const [prompt, setPrompt] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const extraCount = [filters.gender, filters.school, filters.area, filters.format].filter(Boolean).length;
   const [qInput, setQInput] = useState(filters.q);
+  const keywordRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<PublicTutorSummary[]>([]);
   const [observedSchools, setObservedSchools] = useState<string[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const keywordPending = qInput.trim() !== filters.q;
   const [reloadNonce, setReloadNonce] = useState(0);
   const requestCtrlRef = useRef(createLatestRequestController());
   const latestFiltersRef = useRef<TutorSearchFilters>(filters);
 
   useEffect(() => {
     latestFiltersRef.current = filters;
-    setQInput(filters.q);
   }, [filters]);
+
+  useEffect(() => setQInput(filters.q), [filters.q]);
 
   const navigateWithFilters = (next: TutorSearchFilters) => {
     latestFiltersRef.current = next;
-    const qs = buildSearchQuery(next);
+    const params = new URLSearchParams(rawQuery);
+    Object.keys(next).forEach((key) => params.delete(key));
+    new URLSearchParams(buildSearchQuery(next)).forEach((value, key) => params.set(key, value));
+    const qs = params.toString();
+    if (qs === rawQuery) return;
     const target = qs ? `${basePath}?${qs}` : basePath;
     router.replace(target, { scroll: false });
   };
@@ -168,6 +187,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
   const resetFilters = () => {
     setQInput("");
+    keywordRef.current?.focus();
     navigateWithFilters({
       q: "",
       subject: "",
@@ -182,7 +202,8 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
   useEffect(() => {
     let active = true;
-    const { requestId, signal } = requestCtrlRef.current.begin();
+    const controller = requestCtrlRef.current;
+    const { requestId, signal } = controller.begin();
     setLoading(true);
     setError("");
 
@@ -197,12 +218,12 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
             school: filters.school || undefined,
             teaching_area: filters.area || undefined,
             teaching_format: filters.format || undefined,
-            limit: PUBLIC_TUTORS_PAGE_SIZE,
-            offset: (filters.page - 1) * PUBLIC_TUTORS_PAGE_SIZE,
+            limit: pageSize,
+            offset: (filters.page - 1) * pageSize,
           },
           { signal }
         );
-        if (!active || !requestCtrlRef.current.isCurrent(requestId)) return;
+        if (!active || !controller.isCurrent(requestId)) return;
         setItems(res.items);
         setTotal(res.total);
         const batchSchools = res.items
@@ -222,10 +243,10 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           });
         }
       } catch (err) {
-        if (!active || isAbortError(err) || !requestCtrlRef.current.isCurrent(requestId)) return;
+        if (!active || isAbortError(err) || !controller.isCurrent(requestId)) return;
         setError(err instanceof Error ? err.message : "Chưa tải được danh sách gia sư.");
       } finally {
-        if (active && requestCtrlRef.current.isCurrent(requestId)) {
+        if (active && controller.isCurrent(requestId)) {
           setLoading(false);
         }
       }
@@ -235,9 +256,9 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
     return () => {
       active = false;
-      requestCtrlRef.current.abort();
+      controller.abort();
     };
-  }, [filters, reloadNonce]);
+  }, [filters, pageSize, reloadNonce]);
 
   useEffect(() => {
     if (loading || typeof window === "undefined") return;
@@ -294,7 +315,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
     return chips;
   }, [filters]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PUBLIC_TUTORS_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const saveScrollPosition = () => {
     if (typeof window === "undefined") return;
@@ -324,7 +345,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
   };
 
   const directoryContent = (
-    <div className={embedded ? "space-y-4 tutor-view-fade" : "py-4 sm:py-5 space-y-4 tutor-view-fade"}>
+    <div className={embedded ? "tb-directory tutor-view-fade" : "py-4 sm:py-5 space-y-4 tutor-view-fade"}>
       {!embedded && (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -336,7 +357,16 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link href="/requests/new" className="shared-button tutor-btn-press whitespace-nowrap">
+            {prompt && !isLoading && !user && (
+              <SignInRequired action="đăng yêu cầu học" next="/requests/new" onClose={() => setPrompt(false)} />
+            )}
+            <Link href="/requests/new" className="shared-button tutor-btn-press whitespace-nowrap"
+              onClick={(event) => {
+                if (user || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setPrompt(true);
+              }}
+            >
               Đăng yêu cầu học
             </Link>
           </div>
@@ -345,42 +375,51 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
       <section
         aria-label="Bộ lọc gia sư"
-        className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 sm:p-4 space-y-3 shadow-xs"
+        className="tb-finder rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 sm:p-4 space-y-3 shadow-xs"
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             updateFilter("q", qInput.trim());
           }}
-          className="flex flex-col sm:flex-row gap-2.5"
+          className="flex flex-col sm:flex-row sm:items-end gap-2.5"
         >
-          <div className="flex-1 min-w-0 flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 bg-[var(--surface)] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
-            <Search size={16} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Tìm theo từ khóa"
-              value={qInput}
-              onChange={(e) => setQInput(e.target.value)}
-              placeholder="Tìm theo tên, mã số gia sư, trường học hoặc mô tả…"
-              className="w-full min-h-[44px] md:min-h-[38px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
-            />
+          <div className="tb-keyword-field flex-1 min-w-0">
+            <label htmlFor="tutor-keyword" className="tb-keyword-label text-sm">{KEYWORD_PROMPT}</label>
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 bg-[var(--surface)] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
+              <Search size={16} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                id="tutor-keyword"
+                ref={keywordRef}
+                aria-describedby={keywordPending ? "tutor-search-pending" : undefined}
+                value={qInput}
+                onChange={(e) => setQInput(e.target.value)}
+                placeholder={KEYWORD_PROMPT}
+                className="min-w-0 w-full min-h-[44px] md:min-h-[38px] bg-transparent text-base md:text-sm outline-none text-[var(--ink)]"
+              />
+            </div>
           </div>
           <button type="submit" className="shared-button tutor-btn-press px-5">
             Tìm kiếm
           </button>
         </form>
+        {keywordPending && (
+          <p id="tutor-search-pending" role="status" className="text-sm text-muted">
+            Từ khóa chưa áp dụng. Nhấn Enter hoặc Tìm kiếm để cập nhật kết quả.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-subject" className="block text-[14px] font-bold text-[var(--ink)]">
               Môn học
             </label>
-            <select
+            <FilterSelect
               id="tutor-filter-subject"
               aria-label="Lọc theo môn học"
               value={filters.subject}
               onChange={(e) => updateFilter("subject", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả môn học</option>
               {SUBJECT_FILTER_CHOICES.map((s) => (
@@ -388,19 +427,18 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   {s}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </div>
 
           <div className="space-y-1 min-w-0">
             <label htmlFor="tutor-filter-grade" className="block text-[14px] font-bold text-[var(--ink)]">
               Trình độ / Lớp
             </label>
-            <select
+            <FilterSelect
               id="tutor-filter-grade"
               aria-label="Lọc theo trình độ"
               value={filters.grade}
               onChange={(e) => updateFilter("grade", e.target.value as GradeLevel | "")}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <option value="">Tất cả trình độ</option>
               {GRADE_LEVEL_OPTIONS.map((option) => (
@@ -408,87 +446,92 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   {option.label}
                 </option>
               ))}
-            </select>
+            </FilterSelect>
           </div>
 
-          <div className="space-y-1 min-w-0">
-            <label htmlFor="tutor-filter-gender" className="block text-[14px] font-bold text-[var(--ink)]">
-              Giới tính
-            </label>
-            <select
-              id="tutor-filter-gender"
-              aria-label="Lọc theo giới tính"
-              value={filters.gender}
-              onChange={(e) => updateFilter("gender", e.target.value as PublicGenderFilter)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <option value="">Tất cả giới tính</option>
-              <option value="male">Nam</option>
-              <option value="female">Nữ</option>
-              <option value="other">Khác</option>
-            </select>
+          <div className="sm:hidden">
+            <button type="button" aria-expanded={expanded} aria-controls="tutor-extra-filters"
+              className="shared-button secondary w-full" onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Thu gọn" : "Bộ lọc khác"}{extraCount > 0 ? ` (${extraCount})` : ""}
+            </button>
           </div>
+          <div id="tutor-extra-filters" className={expanded ? "contents" : "hidden sm:contents"}>
+            <div className="space-y-1 min-w-0">
+              <label htmlFor="tutor-filter-gender" className="block text-[14px] font-bold text-[var(--ink)]">
+                Giới tính
+              </label>
+              <FilterSelect
+                id="tutor-filter-gender"
+                aria-label="Lọc theo giới tính"
+                value={filters.gender}
+                onChange={(e) => updateFilter("gender", e.target.value as PublicGenderFilter)}
+              >
+                <option value="">Tất cả giới tính</option>
+                <option value="male">Nam</option>
+                <option value="female">Nữ</option>
+                <option value="other">Khác</option>
+              </FilterSelect>
+            </div>
 
-          <div className="space-y-1 min-w-0">
-            <label htmlFor="tutor-filter-school" className="block text-[14px] font-bold text-[var(--ink)] xl:whitespace-nowrap">
-              Trường đào tạo
-            </label>
-            <select
-              id="tutor-filter-school"
-              aria-label="Lọc theo trường"
-              value={filters.school}
-              onChange={(e) => updateFilter("school", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <option value="">Tất cả trường</option>
-              {schoolOptions.map((inst) => (
-                <option key={inst} value={inst}>
-                  {inst}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="space-y-1 min-w-0">
+              <label htmlFor="tutor-filter-school" className="block text-[14px] font-bold text-[var(--ink)] xl:whitespace-nowrap">
+                Trường đào tạo
+              </label>
+              <FilterSelect
+                id="tutor-filter-school"
+                aria-label="Lọc theo trường"
+                value={filters.school}
+                onChange={(e) => updateFilter("school", e.target.value)}
+              >
+                <option value="">Tất cả trường</option>
+                {schoolOptions.map((inst) => (
+                  <option key={inst} value={inst}>
+                    {inst}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <div className="space-y-1 min-w-0">
-            <label htmlFor="tutor-filter-area" className="block text-[14px] font-bold text-[var(--ink)]">
-              Khu vực
-            </label>
-            <select
-              id="tutor-filter-area"
-              aria-label="Lọc theo khu vực"
-              value={filters.area}
-              onChange={(e) => updateFilter("area", e.target.value)}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <option value="">Tất cả khu vực</option>
-              {AREA_FILTER_CHOICES.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="space-y-1 min-w-0">
+              <label htmlFor="tutor-filter-area" className="block text-[14px] font-bold text-[var(--ink)]">
+                Khu vực
+              </label>
+              <FilterSelect
+                id="tutor-filter-area"
+                aria-label="Lọc theo khu vực"
+                value={filters.area}
+                onChange={(e) => updateFilter("area", e.target.value)}
+              >
+                <option value="">Tất cả khu vực</option>
+                {AREA_FILTER_CHOICES.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
 
-          <div className="space-y-1 min-w-0">
-            <label htmlFor="tutor-filter-format" className="block text-[14px] font-bold text-[var(--ink)]">
-              Hình thức dạy
-            </label>
-            <select
-              id="tutor-filter-format"
-              aria-label="Lọc theo hình thức dạy"
-              value={filters.format}
-              onChange={(e) => updateFilter("format", e.target.value as TeachingFormat | "")}
-              className="w-full min-h-[44px] md:min-h-[38px] rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-base md:text-sm font-semibold text-[var(--ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <option value="">Mọi hình thức</option>
-              <option value="online">Học trực tuyến (Online)</option>
-              <option value="in_person">Dạy trực tiếp</option>
-            </select>
+            <div className="space-y-1 min-w-0">
+              <label htmlFor="tutor-filter-format" className="block text-[14px] font-bold text-[var(--ink)]">
+                Hình thức dạy
+              </label>
+              <FilterSelect
+                id="tutor-filter-format"
+                aria-label="Lọc theo hình thức dạy"
+                value={filters.format}
+                onChange={(e) => updateFilter("format", e.target.value as TeachingFormat | "")}
+              >
+                <option value="">Mọi hình thức</option>
+                <option value="online">Học trực tuyến (Online)</option>
+                <option value="in_person">Dạy trực tiếp</option>
+              </FilterSelect>
+            </div>
           </div>
         </div>
 
         {activeChips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <div className="tb-applied-filters" role="group" aria-label="Bộ lọc đang áp dụng">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
             {activeChips.map((chip) => (
               <button
                 key={chip.key}
@@ -500,14 +543,15 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                 }}
                 className="tb-tab-btn inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--soft)] px-3 py-1 text-[14px] font-normal text-[var(--ink)] hover:opacity-85 cursor-pointer"
               >
-                <span>{chip.label}</span>
+                <span className="min-w-0 text-left [overflow-wrap:anywhere]">{chip.label}</span>
                 <span aria-hidden="true">×</span>
               </button>
             ))}
+            </div>
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-[44px] md:min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--line)] px-3 py-1 text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--soft)] cursor-pointer"
+              className="tb-clear-filters"
             >
               <RotateCcw size={14} aria-hidden="true" />
               Đặt lại bộ lọc
@@ -516,12 +560,14 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
         )}
       </section>
 
-      <section className="space-y-3">
-        {!embedded && (
+      {featured}
+
+      <section className="tb-directory-results min-w-0 space-y-3">
+        {(!embedded || activeChips.length > 0) && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-[var(--ink)]">Gia sư phù hợp</h2>
             <span role="status" aria-live="polite" className="text-[14px] font-semibold text-[var(--muted)] tb-tabular">
-              {total} kết quả
+              {!loading && !error ? `${total} kết quả` : null}
             </span>
           </div>
         )}
@@ -549,9 +595,13 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center space-y-2.5">
-            <p className="text-base font-bold text-[var(--ink)]">Không tìm thấy gia sư phù hợp</p>
+            <p className="text-base font-bold text-[var(--ink)]">
+              {activeChips.length || filters.page > 1 ? "Không tìm thấy gia sư phù hợp" : "Chưa có gia sư công khai"}
+            </p>
             <p className="text-[14px] text-[var(--muted)]">
-              Thử bỏ bớt tiêu chí hoặc đặt lại bộ lọc. Các lựa chọn phía trên vẫn được giữ để bạn điều chỉnh.
+              {activeChips.length || filters.page > 1
+                ? "Thử bỏ bớt tiêu chí hoặc đặt lại bộ lọc. Các lựa chọn phía trên vẫn được giữ để bạn điều chỉnh."
+                : "Bạn có thể quay lại sau để xem các hồ sơ mới."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               {filters.page > 1 && (
@@ -566,10 +616,10 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               {activeChips.length > 0 && (
                 <button
                   type="button"
-                  onClick={resetFilters}
-                  className="shared-button tutor-btn-press"
+                  onClick={() => keywordRef.current?.focus()}
+                  className="shared-button secondary tutor-btn-press"
                 >
-                  Đặt lại bộ lọc
+                  Điều chỉnh bộ lọc
                 </button>
               )}
             </div>
@@ -592,7 +642,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                   <article
                     key={tutor.profile_id}
                     data-testid="tutor-directory-card"
-                    className="tutor-card-interactive flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--line)] border-t-[3px] border-t-[var(--accent)] bg-[var(--surface)] p-3.5 shadow-xs min-w-0"
+                    className="tutor-card-interactive flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3.5 shadow-xs min-w-0"
                   >
                     <div className="space-y-2.5 min-w-0">
                       <div className="flex items-start gap-3 min-w-0">
@@ -600,15 +650,15 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                           <AvatarImage
                             src={tutor.tutor_avatar_url || tutor.avatar_url}
                             alt=""
-                            fallback={(tutor.display_name || "GS").slice(0, 2).toUpperCase()}
+                            fallback={tutorInitials(tutor.display_name)}
                           />
                         </div>
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <h3
-                            className="text-base font-bold leading-snug text-[var(--ink)] line-clamp-1"
+                            className="text-base font-bold leading-snug text-[var(--ink)] [overflow-wrap:anywhere]"
                             title={tutor.display_name}
                           >
-                            {tutor.display_name}
+                            {tutor.display_name?.trim() || "Gia sư đã xác minh"}
                           </h3>
                           {tutor.tutor_code && (
                             <p className="text-sm font-bold text-[var(--accent)] leading-snug tb-tabular">
@@ -616,7 +666,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                             </p>
                           )}
                           <p
-                            className="text-sm text-[var(--muted)] line-clamp-1 leading-snug"
+                            className="text-sm text-[var(--muted)] [overflow-wrap:anywhere] leading-snug"
                             title={tutor.approved_institution}
                           >
                             {tutor.approved_institution}
@@ -637,7 +687,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
                         <p className="flex items-start gap-1.5">
                           <BookOpen size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={subjectsLabel}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={subjectsLabel}>
                             <strong className="font-semibold text-[var(--muted)]">Môn dạy: </strong>
                             <strong className="font-bold text-[var(--ink)]">{subjectsLabel}</strong>
                           </span>
@@ -645,7 +695,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
                         <p className="flex items-start gap-1.5">
                           <GraduationCap size={14} className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={gradesLabel}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={gradesLabel}>
                             <strong className="font-semibold text-[var(--muted)]">Nhận dạy: </strong>
                             {gradesLabel}
                           </span>
@@ -653,7 +703,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
 
                         <p className="flex items-start gap-1.5">
                           <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true" />
-                          <span className="min-w-0 line-clamp-1" title={locationLabel}>
+                          <span className="min-w-0 [overflow-wrap:anywhere]" title={locationLabel}>
                             <strong className="font-semibold text-[var(--muted)]">Khu vực: </strong>
                             {locationLabel}
                           </span>
@@ -662,7 +712,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 min-w-0">
-                      <span className="min-w-0 flex-1 text-sm text-[var(--muted)] truncate flex items-center gap-1.5 tb-tabular">
+                      <span className="min-w-0 flex-auto text-sm text-[var(--muted)] flex flex-wrap items-center gap-1.5 tb-tabular">
                         {tutor.rating_count && tutor.rating_count > 0 && tutor.rating_avg != null ? (
                           <>
                             <strong className="text-[#996600]">
@@ -693,7 +743,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
               })}
             </div>
 
-            {(filters.page > 1 || total > PUBLIC_TUTORS_PAGE_SIZE) && (
+            {(filters.page > 1 || totalPages > 1) && (
               <nav
                 aria-label="Phân trang danh sách gia sư"
                 className="flex flex-wrap items-center justify-between gap-3 pt-1"
@@ -711,7 +761,7 @@ export function PublicTutorDirectory({ embedded = false }: PublicTutorDirectoryP
                 </span>
                 <button
                   type="button"
-                  disabled={filters.page * PUBLIC_TUTORS_PAGE_SIZE >= total}
+                  disabled={filters.page >= totalPages}
                   onClick={() => navigateWithFilters({ ...filters, page: filters.page + 1 })}
                   className="shared-button secondary tutor-btn-press"
                 >

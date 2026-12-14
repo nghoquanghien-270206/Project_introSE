@@ -12,7 +12,7 @@ import {
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
 import { SignInRequired } from "@/components/auth/SignInRequired";
-import { AvatarImage } from "@/components/ui/AvatarImage";
+import { AvatarImage, tutorInitials } from "@/components/ui/AvatarImage";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/context/AuthContext";
 import { ArrowLeft, Check, Star } from "lucide-react";
@@ -258,7 +258,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                 <AvatarImage
                   src={portraitSrc}
                   alt={`Ảnh thẻ 3×4 của gia sư ${tutor.display_name}`}
-                  fallback={(tutor.display_name || "GS").slice(0, 2).toUpperCase()}
+                  fallback={tutorInitials(tutor.display_name)}
                 />
               </span>
               <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-[#8a5a00] px-2.5 py-1 text-[14px] font-bold text-white shadow-sm">
