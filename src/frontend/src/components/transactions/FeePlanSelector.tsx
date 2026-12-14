@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
-import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
+import { apiFetch, ApiClientError, createOperationId, getApiSessionGeneration } from "@/lib/apiClient";
 import { formatVnd, formatVnDateTimeIct, formatDurationMinutesVi } from "@/lib/formatters";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -47,61 +47,124 @@ interface PlansResponse {
   offers: PlanOffer[];
 }
 
+// Keep unresolved submissions across client navigation in the same authenticated session.
+let generation = getApiSessionGeneration();
+const pendingPlans = new Map<string, { operationId: string; plan: PlanOffer["payment_plan"] }>();
+const uncertain = "Chưa xác định được kết quả gửi. Vui lòng kiểm tra trạng thái trước khi tiếp tục.";
+
 export function FeePlanSelector({ engagementId }: { engagementId: string }) {
+  return <PlanForm key={engagementId} engagementId={engagementId} />;
+}
+
+function PlanForm({ engagementId }: { engagementId: string }) {
   const router = useRouter();
   const { pushToast } = useToast();
-  const [state, setState] = useState<"loading" | "ready" | "error" | "outcome_unknown">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "error" | "outcome_unknown" | "confirmed">("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<PlansResponse | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<"prepaid" | "postpaid">("prepaid");
+  const [selectedPlan, setSelectedPlan] = useState<PlanOffer["payment_plan"]>("prepaid");
   const [submitting, setSubmitting] = useState(false);
-  const [opId, setOpId] = useState(() => createOperationId());
+  const [checking, setChecking] = useState(false);
+  const active = useRef(false);
+  const latestLoad = useRef(0);
+  const session = getApiSessionGeneration();
 
-  const load = useCallback(async () => {
-    setState("loading");
-    setErrorMessage("");
+  const load = useCallback(async (notice = "") => {
+    const request = ++latestLoad.current;
+    const isCurrent = () => active.current && session === getApiSessionGeneration() && request === latestLoad.current;
+    if (pendingPlans.has(engagementId)) setChecking(true);
+    else setState("loading");
     try {
       const res = await apiFetch<PlansResponse>(`/api/transactions/${engagementId}/plans`);
+      if (!isCurrent()) return;
+      const { engagement } = res;
+      if (engagement.id !== engagementId) throw new Error("Không thể xác minh giao dịch. Vui lòng kiểm tra lại.");
+      const pending = pendingPlans.get(engagementId);
+      const closed = engagement.status === "cancelled" || engagement.status === "expired" || res.is_open_window_expired;
+      if (pending && !closed) {
+        setSelectedPlan(pending.plan);
+        const matched = engagement.commit_operation_id === pending.operationId
+          && engagement.payment_plan === pending.plan && engagement.status === "awaiting_payment";
+        if (!matched) {
+          setData((previous) => previous ?? res);
+          setState("outcome_unknown");
+          setErrorMessage(uncertain);
+          return;
+        }
+        setState("confirmed");
+        setErrorMessage("");
+      } else {
+        const allowPostpaid = res.offers.some((o) => o.payment_plan === "postpaid" && o.selectable);
+        setSelectedPlan(pending?.plan ?? (engagement.payment_plan === "postpaid" && allowPostpaid ? "postpaid" : "prepaid"));
+        setState("ready");
+        setErrorMessage(closed ? "" : notice);
+      }
+      pendingPlans.delete(engagementId);
       setData(res);
-      setSelectedPlan(res.engagement.payment_plan === "postpaid" && res.has_verified_payout_account ? "postpaid" : "prepaid");
-      setState("ready");
     } catch (err) {
-      setState("error");
-      setErrorMessage(err instanceof Error ? err.message : "Không thể tải báo giá phương án phí.");
+      if (!isCurrent()) return;
+      const pending = pendingPlans.has(engagementId);
+      setState(pending ? "outcome_unknown" : "error");
+      const message = err instanceof Error ? err.message : "Không thể tải báo giá phương án phí.";
+      setErrorMessage(pending ? `Chưa xác định được kết quả gửi. ${message}` : message);
+    } finally {
+      if (isCurrent()) setChecking(false);
     }
-  }, [engagementId]);
+  }, [engagementId, session]);
 
   useEffect(() => {
+    active.current = true;
+    if (generation !== session) {
+      pendingPlans.clear();
+      generation = session;
+    }
     void load();
-  }, [load]);
+    return () => { active.current = false; };
+  }, [load, session]);
+
+  const locked = submitting || state !== "ready";
+  const selectedOffer = data?.offers.find((o) => o.payment_plan === selectedPlan && o.selectable);
+  const isOpenWindowExpired = Boolean(data?.is_open_window_expired || data?.engagement.status === "expired");
+  const isCancelledOrExpired = data?.engagement.status === "cancelled" || isOpenWindowExpired;
+  const unavailable = isCancelledOrExpired || !data?.offers.some((o) => o.selectable);
 
   const handleCommit = async () => {
-    if (!data) return;
+    if (!data || !selectedOffer || locked || unavailable || pendingPlans.has(engagementId)) return;
+    const operationId = createOperationId();
+    pendingPlans.set(engagementId, { operationId, plan: selectedPlan });
     setSubmitting(true);
     setErrorMessage("");
     try {
-      await apiFetch(`/api/transactions/${engagementId}/plans`, {
+      const result = await apiFetch<{
+        engagement_id: string; status: string; obligation_id: string; obligation_kind: string;
+      }>(`/api/transactions/${engagementId}/plans`, {
         method: "POST",
         body: {
-          operation_id: opId,
+          operation_id: operationId,
           payment_plan: selectedPlan,
           expected_monthly_vnd: data.quote.monthly_tuition_vnd,
-          expected_fee_vnd:
-            data.offers.find((o) => o.payment_plan === selectedPlan)?.fee_due_vnd ?? data.engagement.fee_due_vnd,
+          expected_fee_vnd: selectedOffer.fee_due_vnd,
         },
       });
+      if (!active.current || session !== getApiSessionGeneration()) return;
+      if (result?.engagement_id !== engagementId || result.status !== "awaiting_payment" || !result.obligation_id
+        || result.obligation_kind !== (selectedPlan === "postpaid" ? "postpaid_deposit" : "prepaid_fee")) {
+        throw new ApiClientError("outcome_unknown", 200, uncertain);
+      }
+      pendingPlans.delete(engagementId);
+      setState("confirmed");
       pushToast("Đã ghi nhận phương án phí nhận lớp.", "success");
       router.push(`/transactions/${engagementId}/pay`);
     } catch (err) {
-      if (err instanceof ApiClientError && err.kind === "outcome_unknown") {
+      if (session !== getApiSessionGeneration() || pendingPlans.get(engagementId)?.operationId !== operationId) return;
+      if (!(err instanceof ApiClientError) || err.kind === "outcome_unknown" || err.status === 408) {
         setState("outcome_unknown");
-        setErrorMessage(err.message);
-      } else if (err instanceof ApiClientError && err.kind === "conflict") {
-        setErrorMessage(err.message);
-        await load();
-        setOpId(createOperationId());
+        setErrorMessage(uncertain);
       } else {
-        setErrorMessage(err instanceof Error ? err.message : "Không thể xác nhận phương án phí.");
+        pendingPlans.delete(engagementId);
+        if (!active.current) return;
+        if (err.kind === "conflict") await load(err.message);
+        else setErrorMessage(err.message);
       }
     } finally {
       setSubmitting(false);
@@ -117,24 +180,18 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
     );
   }
 
-  if (state === "error" && !data) {
+  if (state === "error" || (!data && state === "outcome_unknown")) {
     return (
       <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
-          <Button onClick={() => void load()}>Thử lại</Button>
+          <Button loading={checking} onClick={() => void load()}>{state === "outcome_unknown" ? "Kiểm tra trạng thái" : "Thử lại"}</Button>
         </Card>
       </div>
     );
   }
 
   if (!data) return null;
-
-  const isOpenWindowExpired = Boolean(data.is_open_window_expired);
-  const isCancelledOrExpired =
-    data.engagement.status === "cancelled" ||
-    isOpenWindowExpired ||
-    !data.offers.some((o) => o.selectable);
 
   return (
     <div className="py-4 sm:py-5 form-shell space-y-4">
@@ -154,7 +211,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           <p className="text-[14px] font-bold text-[var(--ink)]">
             Thông tin học phí nguồn vừa thay đổi. Hệ thống đã cập nhật báo giá mới nhất trước khi bạn chọn phương án.
           </p>
-          <Button variant="secondary" onClick={() => void load()}>
+          <Button disabled={locked} variant="secondary" onClick={() => void load()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Làm mới báo giá
           </Button>
@@ -222,7 +279,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           return (
             <label
               key={offer.payment_plan}
-              className={`plan-card block rounded-[var(--radius-card)] border p-5 cursor-pointer ${
+              className={`plan-card block rounded-[var(--radius-card)] border p-5 ${locked ? "cursor-not-allowed" : "cursor-pointer"} ${
                 !offer.selectable ? "opacity-60 cursor-not-allowed bg-[var(--soft)] border-[var(--line)]" : ""
               } ${
                 isSelected && offer.selectable
@@ -236,7 +293,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
                   name="payment_plan"
                   value={offer.payment_plan}
                   checked={isSelected}
-                  disabled={!offer.selectable}
+                  disabled={locked || unavailable || !offer.selectable}
                   onChange={() => setSelectedPlan(offer.payment_plan)}
                   className="mt-1 h-4 w-4 accent-[var(--accent)]"
                 />
@@ -265,11 +322,15 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
             {errorMessage}
           </p>
           {state === "outcome_unknown" ? (
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button loading={checking} loadingText="Đang kiểm tra…" onClick={() => void load()}>
               Kiểm tra trạng thái
             </Button>
           ) : null}
         </Card>
+      ) : null}
+
+      {state === "confirmed" ? (
+        <p role="status" className="text-[14px] font-bold text-[var(--ink)]">Đã ghi nhận phương án phí nhận lớp.</p>
       ) : null}
 
       {isCancelledOrExpired ? (
@@ -294,10 +355,14 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
 
       <div className="flex flex-wrap justify-end gap-3">
         <Link className="shared-button secondary" href={`/transactions/${engagementId}`}>
-          {isCancelledOrExpired ? "Quay lại chi tiết" : "Để sau"}
+          {unavailable ? "Quay lại chi tiết" : "Để sau"}
         </Link>
-        {!isCancelledOrExpired ? (
-          <Button loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
+        {state === "confirmed" && !unavailable && selectedOffer ? (
+          <Link className="shared-button primary" href={`/transactions/${engagementId}/pay`}>
+            Tiếp tục mở mã thanh toán QR
+          </Link>
+        ) : !unavailable ? (
+          <Button disabled={locked || !selectedOffer} loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
             Tiếp tục mở mã thanh toán QR
           </Button>
         ) : null}
