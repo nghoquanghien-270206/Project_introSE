@@ -1,7 +1,7 @@
 /** Real Next App Router/Header regressions against an isolated in-memory backend. */
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
-import {once} from 'node:events';
+import {captureNextConfig, stopFixture} from './home-integration-lifecycle.mjs';
 import {mkdirSync,createWriteStream} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,6 +11,7 @@ const base='http://127.0.0.1:3116';
 const logDir=path.join(frontend,'.next','wizard-navigation-results');
 mkdirSync(logDir,{recursive:true});
 const log=createWriteStream(path.join(logDir,'fixture.log'));
+const configSnapshot=captureNextConfig(frontend,'.next/wizard-navigation');
 const fixture=fork(path.join(frontend,'scripts/verify-tuition-m1-m3.mjs'),['--serve-only'],{
   cwd:frontend,stdio:['ignore','pipe','pipe','ipc'],env:{...process.env,TUITION_WEB_PORT:'3116',TUITION_API_PORT:'8021',TUITION_STUB_PORT:'54443',TUITION_NEXT_DIST_DIR:'.next/wizard-navigation'},
 });
@@ -20,7 +21,7 @@ let activePage;
 let count=0;
 try{
  const deadline=Date.now()+90000;
- while(true){try{if((await fetch(base+'/sign-in')).ok)break;}catch{}if(Date.now()>deadline)throw Error('Fixture startup timed out; inspect '+logDir);await new Promise(r=>setTimeout(r,500));}
+ while(true){try{if((await fetch(base+'/sign-in')).ok)break;}catch{}if(Date.now()>deadline||fixture.exitCode!==null||fixture.signalCode!==null)throw Error('Fixture startup failed; inspect '+logDir);await new Promise(r=>setTimeout(r,500));}
  browser=await chromium.launch({headless:true,executablePath:process.env.TUITION_BROWSER_EXE||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'});
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  activePage=page;
@@ -94,6 +95,8 @@ try{
  // Busy and unknown publication must not resend or later override confirmed navigation.
  await wizard();await dirty();await page.locator('#req-subject').fill('Toán');await page.locator('#req-grade').selectOption('grade_12');
  await page.locator('#req-learningMode').selectOption('online');await page.locator('#req-budget').fill('250000');
+ await page.locator('#req-studentInformation').fill('Học sinh lớp 12');
+ await page.locator('#req-tutorRequirements').fill('Có kinh nghiệm ôn thi');
  await page.getByRole('button',{name:'Tiếp tục',exact:true}).click();
  await page.getByRole('checkbox',{name:'Thứ 3',exact:true}).check();
  await page.getByRole('button',{name:'Tiếp tục',exact:true}).click();
@@ -117,9 +120,9 @@ try{
  if(activePage&&!activePage.isClosed())console.log('Failure browser state',await activePage.evaluate(()=>({url:location.pathname,title:document.querySelector('#req-title')?.value,dialog:document.querySelector('dialog')?.innerText,entry:navigation.currentEntry.index,entries:navigation.entries().map(e=>({index:e.index,path:new URL(e.url).pathname}))})));
  throw error;
 }finally{
- await browser?.close();
- if(fixture.connected)fixture.send('stop-fixture');
- await Promise.race([once(fixture,'exit'),new Promise(r=>setTimeout(r,10000))]);
- if(fixture.exitCode===null)fixture.kill();
- log.end();
+ try { await browser?.close(); }
+ finally {
+   try { await stopFixture(fixture); configSnapshot.restore(); }
+   finally { log.end(); }
+ }
 }
