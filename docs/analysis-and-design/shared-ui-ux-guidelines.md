@@ -78,6 +78,17 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 | Tutor | **Trang chủ** (`/`), **Bảng tin lớp** (`/classes`), **Ứng tuyển của tôi** (`/applications`), **Lịch dạy** (`/tutors/schedule`), **Giao dịch** (`/transactions`). Show **Hồ sơ gia sư** under **Tài khoản** strictly in Tutor Mode; the bottom-right **Floating Chat Dock** (`💬 Chat`) omits the Learner AI assistant and shows only `UC-20` class threads plus the **Hỗ trợ từ Quản trị viên** (`/support/new`) shortcut (with `/messages` as optional full-page fallback). |
 | Admin | **Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions; the brand logo always links to `/` where Administrators stay on a clean banner-only landing view, and the **Floating Chat Dock** is completely hidden (`NFR-11`). |
 
+### Chat controls
+
+- In the floating panel and on `/messages`, **Enter** sends once, **Shift+Enter** adds a line break, and Enter during input-method composition does not send. Keep a visible submit button. The same keyboard rules apply to AI chat.
+- Show the count of incoming unread **messages**, not classes, at the top right of the launcher. Each conversation shows its own count. Omit zero badges and expose the count in the accessible name. A Bell alert and an unread chat message are different states.
+- Keep options reachable by keyboard and touch. Use explicit Vietnamese labels for marking unread, pinning, muting and deleting. State that deletion only affects the current user. Offer participant information from the header without exposing a private account page.
+- Render safe Markdown for both sides of class and AI conversations. Preserve line breaks, wrap long text and keep code within the bubble. Disallow raw HTML, embedded images and unsafe link schemes. Keep verified profile actions distinct from message links.
+
+See [UC-20](direct_messaging_specifications.md#inbox-and-participant-controls) for the exact effect of each participant action.
+
+### Role navigation
+
 - Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học** (note: **Hồ sơ gia sư** omits a duplicate schedule link and relies directly on the **Lịch dạy** header tab).
 - When switching modes manually via the header **Người học / Gia sư** toggle, guard against duplicate clicks and stale session/unmount responses, verify Tutor eligibility authoritatively with the server (opening the suspension or verification restriction dialog when blocked), and upon confirmed success always route to `/` so the user lands directly on their role-tailored homepage (tutor discovery for learners and the class board for tutors). Clicking an item in the **In-App Notification Bell** preserves its separate cross-mode deep-link contract: switch mode automatically when needed and navigate directly to `action_href` without overriding it with `/`.
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.

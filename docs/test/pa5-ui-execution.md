@@ -199,3 +199,19 @@ The first visit still waited for data. Single initial samples at desktop and mob
 The component suite passed 204 tests, including delayed updates, cache invalidation during an outstanding request, private invitation exclusion, account changes and disabled actions on private previews. The tuition unit suite passed 13 tests. The standalone prototype completed 23 captures and its regression checks.
 
 The backend passed 181 tests with simulated dependencies. The pagination test verified one listing RPC with schedules and no separate listing, tutor-profile or schedule reads. Authentication is separate. Four local PGlite suites passed 17 tests covering pagination, eligibility, schedules, permissions and selection. The browser role suite uses Next.js and FastAPI with a simulated Supabase service that reports the listing function as missing, exercising the compatibility path.
+
+## Chat acceptance checks
+> **Author:** TutorBridge team | **Reviewer:** TutorBridge team | **Editor:** TutorBridge team
+
+These are acceptance criteria, not results from the earlier homepage run. Use separate learner and tutor sessions, two assigned classes and a non-participant. Repeat class interactions in the floating panel and on `/messages`. Use a disposable local database for persistence and access checks. See the [chat change index](../changes-chat-pa5.md).
+
+| Scenario | Expected result |
+| --- | --- |
+| Keyboard | Enter sends exactly once. Shift+Enter adds a line. Confirming an IME candidate never sends. Keep the draft on error. Check the AI composer separately. |
+| Unread total | Receive two messages in one class and one in another. Expect row counts 2 and 1 and a total of 3, not 2. Opening only the list changes nothing. Read the first class: total 1. Read the second: no badge. |
+| Race and persistence | Read through a displayed message while a later one arrives. The later message remains unread. Reopening the page preserves state. A delayed older read cannot rewind the cursor. Marking unread must not fabricate a message. |
+| Preferences | Pin and unpin a class, mute it, receive another message and unmute. Check ordering, unread count and suppression of new Bell alerts while muted. The other account must not inherit these preferences. |
+| Deletion | Remove a sent message for the sender only; deny removal of a received message. Hide a conversation for one user. A new message brings it back without older hidden text. The other participant still sees their history. |
+| Identity and access | Inspect a published tutor, an unavailable tutor profile and a learner. Only the public tutor has a profile link. No private contact fields appear. Deny access across unrelated classes, guest sessions and Administrator sessions. |
+| Rendering | Send emphasis, a list, a line break and a long code span in human and AI chat. Check both sides. Literal HTML must not execute, unsafe links must not activate and remote images must not load. Test keyboard focus and wrapping on desktop and mobile. |
+| Migration and lifecycle | Existing history starts read. Recheck a locked class, read-only disputed class and cancellation cleanup. Verify account changes clear inbox data. Do not infer database behavior from a mocked API. |
