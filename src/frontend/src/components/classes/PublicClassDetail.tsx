@@ -1,5 +1,7 @@
 "use client";
 
+import { requestBadgeClasses } from "@/components/ui/Badge";
+
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -35,14 +37,6 @@ import {
   formatVnd,
   FOUR_WEEK_ESTIMATE_DISCLAIMER,
 } from "@/lib/tuition/formatters";
-
-const BADGE_CLASSES: Record<"info" | "success" | "warning" | "neutral" | "danger", string> = {
-  info: "bg-[#ebf3ff] text-[#1d4ed8] border-[#bfd7ff]",
-  success: "bg-[#e9f5ed] text-[#21573f] border-[#bbdecb]",
-  warning: "bg-[#fff7dc] text-[#805400] border-[#e8c76e]",
-  neutral: "bg-soft text-muted border-line",
-  danger: "bg-[#fff0ef] text-[#8a242b] border-[#edc6c2]",
-};
 
 interface PublicClassDetailProps {
   classId: string;
@@ -109,7 +103,7 @@ function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
     } finally {
       setLoading(false);
     }
-  }, [classId, viewerScopeKey]);
+  }, [classId]);
 
   const loadViewerState = useCallback(async () => {
     if (authLoading || !signedIn || !detail) {
@@ -132,16 +126,16 @@ function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
           : "Chưa kiểm tra được điều kiện ứng tuyển hiện tại.",
       );
     }
-  }, [authLoading, classId, detail, mode, profile?.id, signedIn, user?.id]);
+  }, [authLoading, classId, detail, signedIn]);
 
   useEffect(() => {
     if (authLoading) return;
     loadDetail();
-  }, [authLoading, loadDetail]);
+  }, [authLoading, loadDetail, viewerScopeKey]);
 
   useEffect(() => {
     loadViewerState();
-  }, [loadViewerState]);
+  }, [loadViewerState, mode, profile?.id, user?.id]);
 
   useEffect(() => {
     if (authLoading || !signedIn || isTutor || !isSupabaseConfigured) {
@@ -324,7 +318,7 @@ function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
 
   const backToBoardHref = resolveSafeReturnTo(
     searchParams?.get("returnTo"),
-    mode === "tutor" ? "/#market" : "/classes",
+    "/classes",
   );
 
   if (loading) {
@@ -408,7 +402,7 @@ function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-bold ${
-              detail.recruitment_paused ? BADGE_CLASSES.warning : BADGE_CLASSES[statusMeta.tone]
+              detail.recruitment_paused ? requestBadgeClasses.warning : requestBadgeClasses[statusMeta.tone]
             }`}
           >
             {detail.recruitment_paused ? "Đang tạm dừng tuyển" : statusMeta.label}
@@ -666,7 +660,7 @@ function PublicClassDetailContent({ classId }: PublicClassDetailProps) {
           )}
 
           {!authLoading && signedIn && !viewerError && !declinedClosureReason && !directEngagementId && effectiveReason === "already_applied" && existingApp && (
-            <div className={`rounded-xl border p-4 space-y-2 ${BADGE_CLASSES[APPLICATION_STATUS_META[existingApp.status].tone]}`}>
+            <div className={`rounded-xl border p-4 space-y-2 ${requestBadgeClasses[APPLICATION_STATUS_META[existingApp.status].tone]}`}>
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Đã gửi đơn ứng tuyển

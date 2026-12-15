@@ -669,7 +669,7 @@ export function TutorProfileWorkspace() {
 
           {/* Two-Column Prototype Layout: Profile Identity Card + Stacked Teaching Cards */}
           <div className="grid gap-6 lg:grid-cols-[290px_1fr] items-start">
-            <aside className="rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-6 text-center space-y-3 shadow-sm">
+            <aside className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center space-y-3 shadow-sm">
               {prof.tutor_avatar_url || data.avatar_url ? (
                 <img
                   src={prof.tutor_avatar_url || data.avatar_url}
@@ -867,7 +867,7 @@ export function TutorProfileWorkspace() {
           )}
         </div>
       ) : editor ? (
-        <section className="w-full tutor-step-enter rounded-2xl border border-[var(--line)] border-t-4 border-t-[var(--accent)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
+        <section className="w-full tutor-step-enter rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
             <div>
               <h2 className="text-[20px] font-bold text-[var(--ink)]">Chỉnh sửa hồ sơ</h2>

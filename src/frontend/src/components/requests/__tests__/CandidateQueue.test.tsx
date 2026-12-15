@@ -412,6 +412,34 @@ describe("T034: CandidateQueueView", () => {
     expect(await screen.findByText(/Người học đề xuất: Gia sư Lan/)).toBeInTheDocument();
   });
 
+  test("admin filters ignore an older failure", async () => {
+    let fail!: (err: Error) => void;
+    fetchAdminTuitionQueueMock.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }))
+      .mockResolvedValueOnce([]);
+    render(<AdminCandidateSelectionPortal />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Tất cả" }));
+    await screen.findByText("Không có lớp học nào ở trạng thái này.");
+    await act(async () => fail(new Error("Old filter failed")));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Tất cả");
+    expect(fetchAdminTuitionQueueMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("admin arrow focus never fetches until activation", async () => {
+    fetchAdminTuitionQueueMock.mockResolvedValue([]);
+    render(<AdminCandidateSelectionPortal />);
+    const user = userEvent.setup();
+    await screen.findByText("Không có lớp học nào ở trạng thái này.");
+    screen.getByRole("tab", { name: "Đang tuyển" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveFocus();
+    expect(fetchAdminTuitionQueueMock).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Tất cả");
+    expect(fetchAdminTuitionQueueMock).toHaveBeenCalledTimes(2);
+  });
+
   test("AV-PA5-004: 10s Admin polling detects withdrawn -> pending status drift (same count) and pauses while modal open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

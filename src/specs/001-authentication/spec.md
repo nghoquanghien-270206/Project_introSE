@@ -1,7 +1,6 @@
 # Feature Specification: Public Landing Portal & Authentication Management
 
 **Feature Directory**: `specs/001-authentication`  
-**Feature Branch**: `feat/pa3-auth-foundation`  
 **Created**: 2026-11-16  
 **Status**: Ready for Planning  
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển  

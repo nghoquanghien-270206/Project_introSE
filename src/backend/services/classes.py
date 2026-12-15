@@ -133,7 +133,63 @@ def _matches_area(row: dict, needle: str) -> bool:
     return any(normalized in h for h in haystacks if h)
 
 
-async def list_open_classes(
+def _is_missing_rpc_function(response: httpx.Response) -> bool:
+    """Return True only when PostgREST/Postgres reports the RPC function itself is missing."""
+    if response.status_code != 404:
+        return False
+    try:
+        payload = response.json()
+    except ValueError:
+        return False
+    if not isinstance(payload, dict):
+        return False
+    code = str(payload.get("code") or "").strip().upper()
+    return code in {"PGRST202", "42883"}
+
+
+def _build_public_class_summary(
+    row: dict,
+    slots: list[ScheduleSlotPayload],
+    *,
+    is_targeted: bool,
+) -> PublicClassSummary:
+    estimate = compute_four_week_estimate(
+        budget=float(row["budget"]),
+        price_unit=str(row["price_unit"]),
+        sessions_per_week=int(row["sessions_per_week"]),
+        session_minutes=row.get("session_minutes"),
+        schedule_type=str(row["schedule_type"]),
+        slots=slots,
+    )
+    return PublicClassSummary(
+        id=row["id"],
+        title=row["title"],
+        subject=row["subject"],
+        additional_subjects=list(row.get("additional_subjects") or []),
+        grade=row["grade"],
+        learning_mode=row["learning_mode"],
+        public_street=row.get("public_street") or "",
+        district=row.get("district") or "",
+        public_area=row.get("public_area") or "",
+        schedule_type=row["schedule_type"],
+        sessions_per_week=int(row["sessions_per_week"]),
+        session_minutes=row.get("session_minutes"),
+        budget=float(row["budget"]),
+        price_unit=row["price_unit"],
+        four_week_estimate_vnd=estimate,
+        status=row["status"],
+        created_at=row["created_at"],
+        student_information=row.get("student_information") or "",
+        tutor_requirements=row.get("tutor_requirements") or "",
+        student_notes=row.get("student_notes") or "",
+        is_direct_booking=bool(row.get("is_direct_booking", False)),
+        direct_booking_expires_at=row.get("direct_booking_expires_at"),
+        is_targeted_for_viewer=is_targeted,
+        schedule_slots=slots,
+    )
+
+
+async def _list_open_classes_fallback(
     client: httpx.AsyncClient,
     *,
     auth: AuthContext | None = None,
@@ -147,13 +203,6 @@ async def list_open_classes(
     page: int = 1,
     page_size: int = 12,
 ) -> PublicClassListResponse:
-    if (
-        min_budget_vnd is not None
-        and max_budget_vnd is not None
-        and min_budget_vnd > max_budget_vnd
-    ):
-        raise HTTPException(422, "Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.")
-
     viewer_profile_id, viewer_verified = await _resolve_viewer_tutor_profile(client, auth)
     req_headers = auth_headers(auth.access_token) if auth is not None else {}
 
@@ -287,49 +336,123 @@ async def list_open_classes(
         except httpx.RequestError as error:
             raise HTTPException(503, "Không tải được lịch học của lớp.") from error
 
-    items: list[PublicClassSummary] = []
-    for row in page_rows:
-        req_id = str(row["id"])
-        estimate = compute_four_week_estimate(
-            budget=float(row["budget"]),
-            price_unit=str(row["price_unit"]),
-            sessions_per_week=int(row["sessions_per_week"]),
-            session_minutes=row.get("session_minutes"),
-            schedule_type=str(row["schedule_type"]),
-            slots=slots_by_req.get(req_id, []),
+    items = [
+        _build_public_class_summary(
+            row,
+            slots_by_req.get(str(row["id"]), []),
+            is_targeted=bool(row.get("_is_targeted", False)),
         )
+        for row in page_rows
+    ]
+
+    return PublicClassListResponse(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+async def list_open_classes(
+    client: httpx.AsyncClient,
+    *,
+    auth: AuthContext | None = None,
+    subject: str | None = None,
+    grade: GradeLevel | None = None,
+    area: str | None = None,
+    schedule_type: ScheduleType | None = None,
+    min_budget_vnd: int | None = None,
+    max_budget_vnd: int | None = None,
+    price_unit: PriceUnit | None = None,
+    page: int = 1,
+    page_size: int = 12,
+) -> PublicClassListResponse:
+    if (
+        min_budget_vnd is not None
+        and max_budget_vnd is not None
+        and min_budget_vnd > max_budget_vnd
+    ):
+        raise HTTPException(422, "Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.")
+
+    rpc_headers = (
+        auth_headers(auth.access_token, extra={"Content-Type": "application/json"})
+        if auth is not None
+        else {"Content-Type": "application/json"}
+    )
+    rpc_payload = {
+        "p_subject": subject,
+        "p_grade": grade,
+        "p_area": area,
+        "p_schedule_type": schedule_type,
+        "p_min_budget_vnd": min_budget_vnd,
+        "p_max_budget_vnd": max_budget_vnd,
+        "p_price_unit": price_unit,
+        "p_page": page,
+        "p_page_size": page_size,
+    }
+
+    try:
+        rpc_resp = await client.post(
+            "/rest/v1/rpc/list_public_classes",
+            headers=rpc_headers,
+            json=rpc_payload,
+        )
+    except httpx.RequestError as error:
+        raise HTTPException(503, "Không thể kết nối tới bảng tin lớp học.") from error
+
+    if not rpc_resp.is_success:
+        if _is_missing_rpc_function(rpc_resp):
+            return await _list_open_classes_fallback(
+                client,
+                auth=auth,
+                subject=subject,
+                grade=grade,
+                area=area,
+                schedule_type=schedule_type,
+                min_budget_vnd=min_budget_vnd,
+                max_budget_vnd=max_budget_vnd,
+                price_unit=price_unit,
+                page=page,
+                page_size=page_size,
+            )
+        raise_for_supabase_error(rpc_resp, fallback_detail="Không tải được danh sách lớp học.")
+
+    try:
+        data = rpc_resp.json()
+    except ValueError as error:
+        raise HTTPException(503, "Không tải được danh sách lớp học.") from error
+
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise HTTPException(503, "Không tải được danh sách lớp học.")
+
+    try:
+        total = int(data.get("total", 0))
+    except (TypeError, ValueError) as error:
+        raise HTTPException(503, "Không tải được danh sách lớp học.") from error
+
+    items: list[PublicClassSummary] = []
+    for row in data["items"]:
+        if not isinstance(row, dict):
+            raise HTTPException(503, "Không tải được danh sách lớp học.")
+        slots = [
+            ScheduleSlotPayload(
+                day_of_week=slot["day_of_week"],
+                start_time=format_hhmm(slot["start_time"]),
+                end_time=format_hhmm(slot["end_time"]),
+            )
+            for slot in (row.get("schedule_slots") or [])
+        ]
         items.append(
-            PublicClassSummary(
-                id=row["id"],
-                title=row["title"],
-                subject=row["subject"],
-                additional_subjects=list(row.get("additional_subjects") or []),
-                grade=row["grade"],
-                learning_mode=row["learning_mode"],
-                public_street=row.get("public_street") or "",
-                district=row.get("district") or "",
-                public_area=row.get("public_area") or "",
-                schedule_type=row["schedule_type"],
-                sessions_per_week=int(row["sessions_per_week"]),
-                session_minutes=row.get("session_minutes"),
-                budget=float(row["budget"]),
-                price_unit=row["price_unit"],
-                four_week_estimate_vnd=estimate,
-                status=row["status"],
-                created_at=row["created_at"],
-                student_information=row.get("student_information") or "",
-                tutor_requirements=row.get("tutor_requirements") or "",
-                student_notes=row.get("student_notes") or "",
-                is_direct_booking=bool(row.get("is_direct_booking", False)),
-                direct_booking_expires_at=row.get("direct_booking_expires_at"),
-                is_targeted_for_viewer=bool(row.get("_is_targeted", False)),
-                schedule_slots=slots_by_req.get(req_id, []),
+            _build_public_class_summary(
+                row,
+                slots,
+                is_targeted=bool(row.get("is_targeted_for_viewer", False)),
             )
         )
 
     return PublicClassListResponse(
         items=items,
-        total=total,
+        total=max(total, 0),
         page=page,
         page_size=page_size,
     )
@@ -366,19 +489,23 @@ async def get_open_class_detail(
     row = rows[0]
 
     is_direct = bool(row.get("is_direct_booking", False))
-    viewer_profile_id, viewer_verified = await _resolve_viewer_tutor_profile(client, auth)
-    pref_pid = str(row.get("preferred_tutor_profile_id") or "").strip()
-    is_targeted = bool(
-        is_direct
-        and auth is not None
-        and viewer_verified
-        and viewer_profile_id
-        and pref_pid == viewer_profile_id
-        and str(row.get("user_id") or "") != str(auth.user.id)
-    )
+    is_targeted = False
     if is_direct:
+        if row.get("status") == "available":
+            exp_dt = _parse_iso_utc(row.get("direct_booking_expires_at"))
+            if exp_dt is not None and exp_dt <= datetime.now(timezone.utc):
+                raise HTTPException(404, "Không tìm thấy lớp học công khai hoặc lớp đã đóng.")
         is_owner = auth is not None and str(row.get("user_id") or "") == str(auth.user.id)
         is_admin = auth is not None and auth.user.is_admin
+        if not is_owner:
+            viewer_profile_id, viewer_verified = await _resolve_viewer_tutor_profile(client, auth)
+            pref_pid = str(row.get("preferred_tutor_profile_id") or "").strip()
+            is_targeted = bool(
+                auth is not None
+                and viewer_verified
+                and viewer_profile_id
+                and pref_pid == viewer_profile_id
+            )
         if not (is_targeted or is_owner or is_admin):
             raise HTTPException(404, "Không tìm thấy lớp học công khai hoặc lớp đã đóng.")
 

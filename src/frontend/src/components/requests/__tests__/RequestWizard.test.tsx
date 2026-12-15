@@ -107,6 +107,26 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     vi.spyOn(window.history, "go").mockImplementation(historyGoMock);
   });
 
+  test("blur describes only the touched field and submit links all errors", async () => {
+    const { container } = render(<TuitionRequestWizard />);
+    const title = await waitFor(() => {
+      const input = container.querySelector<HTMLInputElement>("#req-title");
+      expect(input).toBeTruthy();
+      return input!;
+    });
+    fireEvent.blur(title);
+    expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
+    expect(title).toHaveAccessibleDescription(/5 đến 200/);
+    fireEvent.change(title, { target: { value: "Học Toán lớp 7" } });
+    fireEvent.blur(title);
+    expect(title).not.toHaveAttribute("aria-describedby");
+    fireEvent.submit(title.closest("form")!);
+    const invalid = container.querySelectorAll('[aria-invalid="true"]');
+    expect(invalid.length).toBeGreaterThan(1);
+    invalid.forEach((input) => expect(input).toHaveAccessibleDescription(/.+/));
+    expect(title).toHaveValue("Học Toán lớp 7");
+  });
+
   test.each(["/tutors", "/", "/account/settings", "/classes", "/requests"])(
     "dirty external-to-wizard link %s waits for confirmation and cancel preserves URL/input",
     async (href) => {
@@ -218,6 +238,61 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     expect(pushMock).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Tiêu đề yêu cầu học/i)).toHaveValue("Keep on recovery failure");
     expect(historyGoMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps privacy and per-session hints visible while typing", async () => {
+    render(<TuitionRequestWizard />);
+    const student = screen.getByLabelText(/Thông tin người học/i);
+    await userEvent.setup().type(student, "Lớp 9");
+    expect(student).toHaveAccessibleDescription(/Không ghi họ tên đầy đủ hoặc số điện thoại/);
+    expect(screen.getByLabelText(/Học phí\/buổi/i)).toHaveAccessibleDescription("Nhập số tiền cho một buổi học.");
+    expect(screen.getByRole("heading", { name: "Người học và yêu cầu gia sư" })).toBeVisible();
+  });
+
+  test.each([true, false])("focuses publication feedback, uncertain=%s", async (unknown) => {
+    const { TuitionOutcomeUnknownError } = await import("@/lib/tuition/api");
+    const user = userEvent.setup();
+    publishTuitionRequestMock.mockRejectedValueOnce(unknown
+      ? new TuitionOutcomeUnknownError("attempt", "Timeout")
+      : new Error("Failed"));
+    render(<TuitionRequestWizard />);
+    await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Pending publication");
+    await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
+    await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
+    await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
+    await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
+    await user.type(screen.getByLabelText(/Thông tin người học/i), "Học sinh lớp 12");
+    await user.type(screen.getByLabelText(/Yêu cầu gia sư/i), "Có kinh nghiệm ôn thi");
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    await user.click(screen.getByRole("checkbox", { name: "Thứ 3" }));
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    await user.click(screen.getByRole("button", { name: "Đăng lên bảng tin" }));
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(alert).toHaveFocus());
+    if (unknown) {
+      expect(screen.getByRole("button", { name: "Đăng lên bảng tin" })).toBeDisabled();
+      const copy = screen.getByRole("button", { name: "Sao chép mã" });
+      await user.click(copy);
+      expect(await navigator.clipboard.readText()).toBe("attempt");
+      expect(screen.getByText("Đã sao chép mã.")).toBeVisible();
+      vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("Denied"));
+      await user.click(copy);
+      expect(screen.getByText(/Chọn mã để sao chép thủ công/)).toBeVisible();
+      vi.restoreAllMocks();
+      const retry = screen.getByRole("button", { name: "Kiểm tra trạng thái" });
+      expect(retry).toBeEnabled();
+      reconcileRequestMock.mockRejectedValueOnce(new Error("Offline")).mockRejectedValueOnce(new Error("Offline"));
+      for (let i = 0; i < 2; i++) {
+        await user.click(retry);
+        await screen.findByText("Offline");
+        expect(alert).toHaveTextContent("Lưu mã đối chiếu");
+        expect(screen.getByRole("alert")).toBe(alert);
+        await waitFor(() => expect(alert).toHaveFocus());
+        expect(reconcileRequestMock).toHaveBeenLastCalledWith("attempt");
+        expect(screen.getByRole("button", { name: "Đăng lên bảng tin" })).toBeDisabled();
+      }
+      expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);
+    }
   });
 
   test("confirmed exit during publish ignores a late success instead of redirecting back", async () => {
@@ -414,6 +489,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
         id: "req-2",
         user_id: "11111111-1234-4123-8123-111111111111",
         publication_key: "pub-2",
+        is_direct_booking: true,
         title: "Văn 9 cũ (in_trial)",
         subject: "Ngữ văn",
         additional_subjects: [],
@@ -538,10 +614,14 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       expect(screen.getByText("Toán 12 mới (available)")).toBeInTheDocument();
     });
 
+    expect(screen.getAllByText(/Gia sư chỉ xem được địa chỉ khi đã mở khóa liên hệ/).length).toBeGreaterThan(0);
     // 3A + AV-PA5-001/002: Clean banner without UUID, zero Mã yêu cầu on cards, translated pause reason, non-wrapping badges
     expect(screen.getByRole("status")).toHaveTextContent("Yêu cầu học của bạn đã được ghi nhận.");
     expect(screen.queryByText(/99999999-aaaa/i)).toBeNull();
     expect(screen.queryByText(/Mã yêu cầu:/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "Xem chi tiết đăng ký" })).toHaveAttribute("href", "/classes/req-2");
+    const publicRequest = screen.getByText("Toán 12 mới (available)").closest("article")!;
+    expect(within(publicRequest).getByRole("link", { name: "Xem tin công khai" })).toHaveAttribute("href", "/classes/req-1");
     expect(screen.queryByText(/\bselection_expired\b/)).toBeNull();
     expect(
       screen.getByText(/Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/i),
@@ -551,15 +631,15 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       screen.getByText(/số 9, đường bình hưng hòa, Quận 10, TP\. Hồ Chí Minh/),
     ).toBeInTheDocument();
     const lylCard = screen.getByText("Lý 11 (assigned)").closest("article")!;
-    expect(within(lylCard).getByText("Đã giao lớp").className).toContain("bg-[#e9f5ed]");
+    expect(within(lylCard).getByText("Đã giao lớp").className).toContain("bg-[var(--success-bg)]");
     expect(within(lylCard).getByText("Đã giao lớp").className).toContain("shrink-0");
     expect(within(lylCard).getByText("Đã giao lớp").className).toContain("whitespace-nowrap");
 
     // Verify unpaused 'Đang tuyển' request uses blue info badge distinct from green 'Đã giao lớp'
     const openReqCard = screen.getByText("Hóa 10 mở tuyển").closest("article")!;
     const openBadge = within(openReqCard).getByText("Đang tuyển");
-    expect(openBadge.className).toContain("bg-[#ebf3ff]");
-    expect(openBadge.className).toContain("text-[#1d4ed8]");
+    expect(openBadge.className).toContain("bg-[var(--info-bg)]");
+    expect(openBadge.className).toContain("text-[var(--info)]");
 
     // B6: Exactly 4 filter tabs (no 'Đang học thử'), legacy 'in_trial' shown under 'Tất cả' with neutral/warning label
     const filterGroup = screen.getByRole("group", { name: "Lọc theo trạng thái" });
@@ -637,7 +717,9 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
     expect(screen.getByText("Gia sư đăng ký trực tiếp")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Đăng lên bảng tin" }));
+    expect(screen.getByText(/chỉ gửi đến gia sư đã chọn/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Đăng lên bảng tin" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Gửi đăng ký trực tiếp" }));
 
     await waitFor(() => {
       expect(publishTuitionRequestMock).toHaveBeenCalledTimes(1);

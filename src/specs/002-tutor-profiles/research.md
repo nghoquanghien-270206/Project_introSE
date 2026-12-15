@@ -1,7 +1,6 @@
 # Phase 0 Research & Architectural Decisions: Tutor Onboarding, Verification & Read-Only Schedule
 
 **Feature Directory**: `specs/002-tutor-profiles`  
-**Branch**: `feat/tutor-onboarding-academic-verify-schedule`  
 **Date**: 2026-11-27  
 **Author**: Nguyễn Trần Trọng Nhân · **Reviewer**: Nguyễn Thúy Hiền · **Editor**: Nguyễn Trần Trọng Nhân  
 

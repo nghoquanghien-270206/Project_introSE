@@ -1,7 +1,7 @@
 /**
  * PA5 Migration #25 Verification Suite (20261213180000_allow_reapply_withdrawn_application.sql)
  *
- * Replays all 25 ordered SQL migrations on PGlite and verifies:
+ * Replays the first 25 ordered SQL migrations on PGlite and verifies:
  *   1. Verified Tutor applies -> withdraws ('application_withdrawn') -> direct SQL UPDATE from
  *      withdrawn -> pending is STILL rejected by RLS / trigger.
  *   2. reapply_tuition_application(...) succeeds for the withdrawn Tutor on an open public class,
@@ -95,10 +95,10 @@ async function bootAll25Migrations() {
     .readdirSync(migrationsDir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.equal(allSql.length, 25, `Expected 25 ordered SQL migrations, found ${allSql.length}`);
+  assert.ok(allSql.length >= 25, `Expected at least 25 ordered SQL migrations, found ${allSql.length}`);
   assert.equal(allSql[24], "20261213180000_allow_reapply_withdrawn_application.sql");
 
-  for (const file of allSql) {
+  for (const file of allSql.slice(0, 25)) {
     await db.exec(fs.readFileSync(path.join(migrationsDir, file), "utf8"));
   }
 

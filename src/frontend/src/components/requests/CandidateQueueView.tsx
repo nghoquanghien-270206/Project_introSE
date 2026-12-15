@@ -14,6 +14,7 @@ import {
   selectCandidate,
   TuitionApiError,
 } from "@/lib/tuition/api";
+import { clearPublicClassCache } from "@/lib/tuition/publicClassCache";
 import {
   APPLICATION_STATUS_META,
   GRADE_LABEL_BY_VALUE,
@@ -236,6 +237,7 @@ function CandidateQueueBody({
         method: "POST",
         body: { operation_id: reopenOpId, learner_consent: true },
       });
+      clearPublicClassCache();
       setReopenOpen(false);
       setReopenConsent(false);
       setReopenOpId(createOperationId());

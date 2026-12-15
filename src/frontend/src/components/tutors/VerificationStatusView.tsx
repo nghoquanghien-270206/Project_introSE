@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getVerificationStatus } from "@/lib/tutors/api";
@@ -36,7 +36,17 @@ function mapStatusBadge(status: "pending" | "approved" | "rejected", isRevision 
 }
 
 export function VerificationStatusView() {
+  const { user } = useAuth();
+  return <AccountVerification key={user?.id} />;
+}
+
+function AccountVerification() {
   const { isTutor, refreshProfile } = useAuth();
+  const profile = useRef({ isTutor, refreshProfile });
+  useEffect(() => {
+    profile.current = { isTutor, refreshProfile };
+  }, [isTutor, refreshProfile]);
+  const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<VerificationStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,25 +54,27 @@ export function VerificationStatusView() {
   const [showRevReceipt, setShowRevReceipt] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
-  const load = async () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError("");
-    try {
-      const res = await getVerificationStatus();
-      setData(res);
-      if (Boolean(res.is_verified_tutor) !== isTutor) {
-        void refreshProfile();
+    async function load() {
+      try {
+        const res = await getVerificationStatus();
+        if (!active) return;
+        setData(res);
+        if (Boolean(res.is_verified_tutor) !== profile.current.isTutor) {
+          void profile.current.refreshProfile();
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
-    } finally {
-      setLoading(false);
     }
-  };
-
-  useEffect(() => {
     void load();
-  }, []);
+    return () => { active = false; };
+  }, [attempt]);
 
   if (loading) {
     return (
@@ -84,7 +96,7 @@ export function VerificationStatusView() {
         <p className="text-[16px] text-[var(--error)]">
           {error || "Không thể tải thông tin xác minh. Vui lòng thử lại."}
         </p>
-        <button type="button" onClick={() => void load()} className="shared-button tutor-btn-press">
+        <button type="button" onClick={() => setAttempt((value) => value + 1)} className="shared-button tutor-btn-press">
           <RotateCcw size={16} aria-hidden="true" />
           Thử lại
         </button>

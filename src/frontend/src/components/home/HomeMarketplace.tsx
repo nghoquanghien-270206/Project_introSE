@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowDown,
+  ClipboardList,
   GraduationCap,
   Send,
   Star,
@@ -12,7 +12,7 @@ import {
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { PublicClassBoard } from "@/components/classes/PublicClassBoard";
 import { PublicTutorDirectory } from "@/components/tutors/PublicTutorDirectory";
-import { AvatarImage } from "@/components/ui/AvatarImage";
+import { AvatarImage, tutorInitials } from "@/components/ui/AvatarImage";
 import { useAuth } from "@/context/AuthContext";
 import { listPublicTutors } from "@/lib/tutors/api";
 import type { PublicTutorSummary } from "@/lib/tutors/types";
@@ -24,13 +24,6 @@ const HANDOFFS = {
 };
 type ProtectedEntry = (typeof HANDOFFS)[keyof typeof HANDOFFS];
 
-function getInitials(name: string): string {
-  const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
-  if (words.length === 0) return "GS";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
-}
-
 function FeaturedTutorAvatarCard({
   tutor,
   returnTo,
@@ -38,7 +31,7 @@ function FeaturedTutorAvatarCard({
   tutor: PublicTutorSummary;
   returnTo: string;
 }) {
-  const displayName = tutor.display_name.trim() || "Gia sư đã xác minh";
+  const displayName = tutor.display_name?.trim() || "Gia sư đã xác minh";
   const profileHref = `/tutors/${encodeURIComponent(tutor.profile_id)}?returnTo=${encodeURIComponent(returnTo)}`;
   const portraitSrc = tutor.tutor_avatar_url || tutor.avatar_url;
   const accessibleLabel = tutor.tutor_code
@@ -50,10 +43,10 @@ function FeaturedTutorAvatarCard({
       href={profileHref}
       aria-label={accessibleLabel}
       title={tutor.tutor_code ? `${displayName} · #${tutor.tutor_code}` : displayName}
-      className="group block min-h-[44px] min-w-[44px] overflow-hidden rounded-lg border border-line bg-surface shadow-xs transition-[transform,border-color,box-shadow] duration-[var(--motion-base)] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      className="block aspect-[3/4] shrink-0 overflow-hidden rounded-lg bg-surface ring-1 ring-line shadow-xs transition-[transform,border-color,box-shadow] duration-[var(--motion-base)] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent hover:shadow-md active:scale-[0.98] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      <span className="tb-avatar-zoom grid aspect-[3/4] w-full place-items-center overflow-hidden bg-sage text-lg font-bold text-accent">
-        <AvatarImage src={portraitSrc} alt="" fallback={getInitials(displayName)} />
+      <span className="grid h-full w-full place-items-center overflow-hidden bg-sage text-lg font-bold text-accent">
+        <AvatarImage src={portraitSrc} alt="" fallback={tutorInitials(tutor.display_name)} />
       </span>
     </Link>
   );
@@ -73,12 +66,8 @@ export function HomeMarketplace() {
   const [featuredLoading, setFeaturedLoading] = useState(false);
   const [featuredError, setFeaturedError] = useState(false);
   const [featuredAttempt, setFeaturedAttempt] = useState(0);
-  const [marketArrived, setMarketArrived] = useState(false);
 
   const handledLegacy = useRef<string | null>(null);
-  const cancelScrollRef = useRef<(() => void) | null>(null);
-  const arriveTimerRef = useRef<number | null>(null);
-  const arriveRafRef = useRef<number | null>(null);
   const signedIn = Boolean(user || profile);
   const homeAudience: "loading" | "admin" | "tutor" | "discovery" = isLoading
     ? "loading"
@@ -142,143 +131,6 @@ export function HomeMarketplace() {
     if (signedIn || isLoading) setPrompt(null);
   }, [signedIn, isLoading]);
 
-  useEffect(() => {
-    return () => {
-      cancelScrollRef.current?.();
-      cancelScrollRef.current = null;
-      if (arriveTimerRef.current !== null) {
-        window.clearTimeout(arriveTimerRef.current);
-        arriveTimerRef.current = null;
-      }
-      if (arriveRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
-        window.cancelAnimationFrame(arriveRafRef.current);
-        arriveRafRef.current = null;
-      }
-    };
-  }, []);
-
-  const triggerMarketArrival = () => {
-    if (arriveTimerRef.current !== null) {
-      window.clearTimeout(arriveTimerRef.current);
-      arriveTimerRef.current = null;
-    }
-    if (arriveRafRef.current !== null && typeof window.cancelAnimationFrame === "function") {
-      window.cancelAnimationFrame(arriveRafRef.current);
-      arriveRafRef.current = null;
-    }
-    setMarketArrived(false);
-    if (typeof window.requestAnimationFrame === "function") {
-      arriveRafRef.current = window.requestAnimationFrame(() => {
-        arriveRafRef.current = null;
-        setMarketArrived(true);
-      });
-    } else {
-      setMarketArrived(true);
-    }
-    arriveTimerRef.current = window.setTimeout(() => {
-      arriveTimerRef.current = null;
-      setMarketArrived(false);
-    }, 760);
-  };
-
-  const handleScrollToMarket = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-      return;
-    }
-    const target = document.getElementById("market");
-    if (!target) return;
-
-    event.preventDefault();
-    cancelScrollRef.current?.();
-    cancelScrollRef.current = null;
-
-    if (typeof window.history?.replaceState === "function") {
-      window.history.replaceState(null, "", "#market");
-    }
-
-    const headerOffset = 72;
-    const docEl = document.documentElement;
-    const maxScroll = Math.max(0, (docEl?.scrollHeight || 0) - (window.innerHeight || 0));
-    const startY = window.scrollY || 0;
-    const rawTop = target.getBoundingClientRect().top + startY - headerOffset;
-    const destinationY = Math.min(Math.max(0, Math.round(rawTop)), maxScroll);
-    const distance = destinationY - startY;
-
-    const prefersReduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const safeScrollY = (y: number) => {
-      try {
-        if (typeof window.scrollTo === "function") {
-          window.scrollTo(0, y);
-        }
-      } catch {
-        // Ignore unimplemented scrollTo in test environments
-      }
-    };
-
-    if (prefersReduced || typeof window.requestAnimationFrame !== "function" || Math.abs(distance) < 2) {
-      if (Math.abs(distance) >= 2) {
-        safeScrollY(destinationY);
-      }
-      target.focus({ preventScroll: true });
-      if (!prefersReduced) {
-        triggerMarketArrival();
-      }
-      return;
-    }
-
-    const duration = Math.min(540, Math.max(320, Math.round(Math.abs(distance) * 0.85)));
-    let startTime: number | null = null;
-    let rafId: number | null = null;
-    let finished = false;
-
-    const cleanup = () => {
-      if (finished) return;
-      finished = true;
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      window.removeEventListener("wheel", cancel);
-      window.removeEventListener("touchstart", cancel);
-      window.removeEventListener("keydown", cancel);
-      if (cancelScrollRef.current === cancel) {
-        cancelScrollRef.current = null;
-      }
-    };
-
-    const cancel = () => {
-      cleanup();
-    };
-
-    cancelScrollRef.current = cancel;
-    window.addEventListener("wheel", cancel, { passive: true });
-    window.addEventListener("touchstart", cancel, { passive: true });
-    window.addEventListener("keydown", cancel, { passive: true });
-
-    const step = (now: number) => {
-      if (finished) return;
-      if (startTime === null) startTime = now;
-      const elapsed = Math.max(0, now - startTime);
-      const progress = Math.min(1, elapsed / duration);
-      // Cubic ease-out matching --ease-standard deceleration
-      const eased = 1 - Math.pow(1 - progress, 3);
-      safeScrollY(Math.round(startY + distance * eased));
-
-      if (progress < 1) {
-        rafId = window.requestAnimationFrame(step);
-      } else {
-        cleanup();
-        target.focus({ preventScroll: true });
-        triggerMarketArrival();
-      }
-    };
-
-    rafId = window.requestAnimationFrame(step);
-  };
-
   if (homeAudience === "loading") {
     return (
       <div className="w-full pb-10">
@@ -334,45 +186,24 @@ export function HomeMarketplace() {
 
   if (homeAudience === "tutor") {
     return (
-      <div className="w-full space-y-6 pb-10">
-        <section
-          aria-labelledby="tutor-hero-title"
-          data-testid="home-hero-banner"
-          className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
-        >
-          <div className="orbit-ring tb-orbit-in -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-          <div className="orbit-ring tb-orbit-in top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
-
-          <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4 tb-hero-stagger">
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
-              Chế độ Gia sư · TP. Hồ Chí Minh
-            </p>
-            <h1
-              id="tutor-hero-title"
-              className="break-words text-3xl sm:text-5xl lg:text-[56px] font-bold leading-[1.08] tracking-tight text-ink"
-            >
+      <div className="tb-market min-h-[inherit] pb-10">
+        <section aria-labelledby="tutor-hero-title" data-testid="home-hero-banner" className="tb-market-hero">
+          <div className="tb-market-copy tb-hero-stagger">
+            <h1 id="tutor-hero-title" className="font-bold leading-[1.08] text-ink">
               Tìm lớp phù hợp
-              <br />
-              <span data-testid="tutor-hero-accent" className="text-accent">
-                Đồng hành cùng người học
+              <span data-testid="tutor-hero-accent" className="block text-balance text-accent">
+                với lịch dạy của bạn
               </span>
             </h1>
-            <p data-testid="tutor-hero-subtitle" className="text-sm sm:text-base text-muted">
-              Khám phá bảng tin lớp đang tuyển, ước tính thu nhập theo tháng và gửi đơn ứng tuyển trực tiếp.
+            <p data-testid="tutor-hero-subtitle" className="tb-intro">
+              Chọn môn, trình độ và khu vực dạy tại TP. Hồ Chí Minh.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <a
-                href="#market"
-                onClick={handleScrollToMarket}
-                className="shared-button tb-arrow-down-nudge px-6 py-2.5 text-sm shadow-sm"
-              >
-                <ArrowDown aria-hidden="true" className="h-4 w-4 shrink-0" />
-                Xem bảng tin lớp
-              </a>
-              <Link
-                href="/tutor/profile"
-                className="shared-button secondary border-gold-line px-6 py-2.5 text-sm"
-              >
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link href="/applications" className="shared-button shadow-sm">
+                <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0" />
+                Ứng tuyển của tôi
+              </Link>
+              <Link href="/tutor/profile" className="shared-button secondary border-gold-line">
                 <GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
                 Hồ sơ gia sư
               </Link>
@@ -380,22 +211,8 @@ export function HomeMarketplace() {
           </div>
         </section>
 
-        <div
-          data-testid="home-content-container"
-          className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
-        >
-          <section
-            id="market"
-            tabIndex={-1}
-            aria-label="Bảng tin lớp học đang tuyển"
-            className={
-              marketArrived
-                ? "w-full focus:outline-none tb-anchor-arrive"
-                : "w-full focus:outline-none"
-            }
-          >
-            <PublicClassBoard embedded showMonthlyIncome />
-          </section>
+        <div id="market" data-testid="home-content-container" className="mx-auto w-full max-w-[1200px] px-4 md:px-6">
+          <PublicClassBoard embedded showMonthlyIncome />
         </div>
       </div>
     );
@@ -404,20 +221,15 @@ export function HomeMarketplace() {
   const featuredReturnTo = rawQuery ? `/?${rawQuery}#market` : "/#market";
 
   return (
-    <div className="w-full space-y-6 pb-10">
-      {/* 1. Full-Bleed Guest / Learner Hero Banner (original display height) */}
+    <div className="tb-market tb-discovery-home pb-10">
+      {/* 1. Guest and learner discovery */}
       <section
         aria-labelledby="hero-title"
         data-testid="home-hero-banner"
-        className="relative w-full overflow-hidden border-b border-gold-line bg-warm px-4 py-8 sm:px-8 sm:py-10 text-center shadow-[0_8px_24px_rgba(48,32,24,0.06)]"
+        className="tb-market-hero"
       >
-        <div className="orbit-ring tb-orbit-in -top-[125px] -right-[85px] hidden sm:block" aria-hidden="true" />
-        <div className="orbit-ring tb-orbit-in top-[60px] -left-[170px] hidden sm:block" aria-hidden="true" />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1200px] space-y-3 sm:space-y-4 tb-hero-stagger">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-accent">
-            Học 1 kèm 1 · TP. Hồ Chí Minh
-          </p>
+        <div className="tb-market-copy tb-hero-stagger">
 
           <h1
             id="hero-title"
@@ -427,6 +239,7 @@ export function HomeMarketplace() {
             <br />
             <span className="text-accent">Vững từng bước</span>
           </h1>
+          <p className="tb-intro">Tìm gia sư dạy 1 kèm 1 tại TP. Hồ Chí Minh theo môn học và khu vực.</p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -450,82 +263,79 @@ export function HomeMarketplace() {
         </div>
       </section>
 
-      {/* 2. Centered 1,200 px Workspace: Sticky 2x3 Featured Sidebar + Tutor Discovery */}
+      {/* 2. Shared discovery: desktop portrait rail, inline portraits on smaller screens. */}
       <div
         data-testid="home-content-container"
         className="mx-auto w-full max-w-[1200px] px-4 md:px-6"
       >
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <aside
-            aria-label="Danh sách gia sư tiêu biểu"
-            data-testid="home-featured-tutors-strip"
-            className="min-w-0 w-full overflow-hidden rounded-xl border border-line bg-surface shadow-sm lg:sticky lg:top-[72px]"
-          >
-            <div className="flex items-center justify-between gap-2 bg-accent px-3.5 py-2.5 text-white">
-              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold tracking-wide">
-                <Star className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
-                Gia sư tiêu biểu
-              </h2>
-              <span className="shrink-0 text-sm font-bold text-white/90 tb-tabular">
-                {featuredTutors.length}/{FEATURED_LIMIT}
-              </span>
-            </div>
+        <section id="market" aria-label="Tìm kiếm gia sư đầy đủ">
+          <PublicTutorDirectory embedded featured={
+            <aside
+              aria-label="Danh sách gia sư tiêu biểu"
+              data-testid="home-featured-tutors-strip"
+              className="tb-featured"
+            >
+              <div className="tb-featured-heading flex items-center justify-between flex-wrap gap-2 text-ink">
+                <h2 className="inline-flex items-center gap-1.5 text-[14px] font-bold">
+                  <Star className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                  Gia sư tiêu biểu
+                </h2>
+                {!featuredLoading && !featuredError && featuredTutors.length > 0 && (
+                  <span className="shrink-0 text-[14px] font-bold tb-tabular">
+                    <span aria-hidden="true">{featuredTutors.length}/{FEATURED_LIMIT}</span>
+                    <span className="sr-only">Hiển thị {featuredTutors.length} trong tối đa {FEATURED_LIMIT} gia sư tiêu biểu</span>
+                  </span>
+                )}
+              </div>
 
-            <div className="p-2.5 space-y-2.5">
-              {featuredLoading ? (
-                <div className="space-y-2">
+              <div className="tb-featured-content min-w-0">
+                {featuredLoading ? (
+                  <div className="space-y-2">
+                    <p role="status" className="sr-only">
+                      Đang tải gia sư tiêu biểu…
+                    </p>
+                    <div className="tb-featured-portraits flex flex-wrap gap-3" aria-hidden="true">
+                      {Array.from({ length: FEATURED_LIMIT }).map((_, idx) => (
+                        <div key={idx} className="tb-skeleton aspect-[3/4] rounded-lg" />
+                      ))}
+                    </div>
+                  </div>
+                ) : featuredError ? (
+                  <div
+                    role="alert"
+                    className="space-y-2.5 rounded-lg border border-line bg-paper p-3 text-sm text-ink"
+                  >
+                    <p>Không tải được danh sách gia sư tiêu biểu.</p>
+                    <button
+                      type="button"
+                      className="shared-button secondary w-full"
+                      onClick={() => setFeaturedAttempt((value) => value + 1)}
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                ) : featuredTutors.length === 0 ? (
                   <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
-                    Đang tải gia sư tiêu biểu…
+                    Chưa có gia sư công khai.
                   </p>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2" aria-hidden="true">
-                    {Array.from({ length: FEATURED_LIMIT }).map((_, idx) => (
-                      <div key={idx} className="tb-skeleton aspect-[3/4] w-full rounded-lg" />
+                ) : (
+                  <div
+                    data-testid="home-featured-tutors-grid"
+                    className="tb-featured-portraits flex flex-wrap gap-3 tb-stagger-grid"
+                  >
+                    {featuredTutors.map((tutor) => (
+                      <FeaturedTutorAvatarCard
+                        key={tutor.profile_id}
+                        tutor={tutor}
+                        returnTo={featuredReturnTo}
+                      />
                     ))}
                   </div>
-                </div>
-              ) : featuredError ? (
-                <div
-                  role="alert"
-                  className="space-y-2.5 rounded-lg border border-line bg-paper p-3 text-sm text-ink"
-                >
-                  <p>Không tải được danh sách gia sư tiêu biểu.</p>
-                  <button
-                    type="button"
-                    className="shared-button secondary w-full"
-                    onClick={() => setFeaturedAttempt((value) => value + 1)}
-                  >
-                    Thử lại
-                  </button>
-                </div>
-              ) : featuredTutors.length === 0 ? (
-                <p role="status" className="rounded-lg border border-line bg-paper p-3 text-sm text-muted">
-                  Chưa có gia sư công khai.
-                </p>
-              ) : (
-                <div
-                  data-testid="home-featured-tutors-grid"
-                  className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-2 tb-stagger-grid"
-                >
-                  {featuredTutors.map((tutor) => (
-                    <FeaturedTutorAvatarCard
-                      key={tutor.profile_id}
-                      tutor={tutor}
-                      returnTo={featuredReturnTo}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </aside>
-
-          <section
-            id="market"
-            aria-label="Tìm kiếm gia sư đầy đủ"
-            className="min-w-0 w-full"
-          >
-            <PublicTutorDirectory embedded />
-          </section>
-        </div>
+                )}
+              </div>
+            </aside>
+          } />
+        </section>
       </div>
 
       {prompt && (

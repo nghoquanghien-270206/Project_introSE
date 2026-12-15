@@ -1,6 +1,5 @@
 # Quickstart & Verification Playbook: PA5 Wave 008 (`UC-20` & `UC-23`)
 
-**Branch**: `feat/pa5-008-direct-messaging-and-ratings`
 
 ---
 

@@ -1,6 +1,6 @@
 # Implementation Plan: Authentication Foundation (QH-03)
 
-**Branch**: `feat/pa3-auth-foundation` | **Date**: 2026-11-16 | **Spec**: [spec.md](spec.md)  
+**Date**: 2026-11-16 | **Spec**: [spec.md](spec.md)
 **Author**: Nguyễn Hồ Quang Hiển | **Reviewer**: Ức Nguyễn Anh Võ | **Editor**: Nguyễn Hồ Quang Hiển  
 **Input**: Feature specification from [specs/001-authentication/spec.md](spec.md) and Use Case QH-02 ([authentication_use_cases.md](../../../docs/analysis-and-design/authentication_use_cases.md)).
 

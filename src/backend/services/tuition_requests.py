@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from uuid import UUID
 
@@ -146,9 +147,21 @@ async def _hydrate_owned_requests(
     headers = auth_headers(auth.access_token)
     id_filter = _in_filter(request_ids)
 
+    preferred_ids = [
+        str(row["preferred_tutor_profile_id"])
+        for row in rows
+        if row.get("preferred_tutor_profile_id")
+    ]
+
     try:
-        slots_resp, priv_resp, apps_resp = await (
-            _fetch_request_children(client, headers, id_filter)
+        (slots_resp, priv_resp, apps_resp), preferred_by_id = await asyncio.gather(
+            _fetch_request_children(client, headers, id_filter),
+            fetch_preferred_tutor_summaries(
+                client,
+                headers,
+                preferred_ids,
+                is_admin=auth.user.is_admin,
+            ),
         )
     except httpx.RequestError as error:
         raise HTTPException(503, "Không thể kết nối tới dịch vụ dữ liệu.") from error
@@ -179,18 +192,6 @@ async def _hydrate_owned_requests(
     app_counts: dict[str, int] = defaultdict(int)
     for item in apps_resp.json():
         app_counts[str(item["request_id"])] += 1
-
-    preferred_ids = [
-        str(row["preferred_tutor_profile_id"])
-        for row in rows
-        if row.get("preferred_tutor_profile_id")
-    ]
-    preferred_by_id = await fetch_preferred_tutor_summaries(
-        client,
-        headers,
-        preferred_ids,
-        is_admin=auth.user.is_admin,
-    )
 
     hydrated: list[OwnedTuitionRequest] = []
     for row in rows:
@@ -256,24 +257,26 @@ async def _fetch_request_children(
     headers: dict[str, str],
     id_filter: str,
 ) -> tuple[httpx.Response, httpx.Response, httpx.Response]:
-    slots_resp = await client.get(
-        "/rest/v1/availability_slots",
-        headers=headers,
-        params={
-            "request_id": id_filter,
-            "select": "request_id,day_of_week,start_time,end_time",
-            "order": "start_time.asc",
-        },
-    )
-    priv_resp = await client.get(
-        "/rest/v1/tuition_request_private_details",
-        headers=headers,
-        params={"request_id": id_filter, "select": "request_id,full_address"},
-    )
-    apps_resp = await client.get(
-        "/rest/v1/class_applications",
-        headers=headers,
-        params={"request_id": id_filter, "select": "request_id"},
+    slots_resp, priv_resp, apps_resp = await asyncio.gather(
+        client.get(
+            "/rest/v1/availability_slots",
+            headers=headers,
+            params={
+                "request_id": id_filter,
+                "select": "request_id,day_of_week,start_time,end_time",
+                "order": "start_time.asc",
+            },
+        ),
+        client.get(
+            "/rest/v1/tuition_request_private_details",
+            headers=headers,
+            params={"request_id": id_filter, "select": "request_id,full_address"},
+        ),
+        client.get(
+            "/rest/v1/class_applications",
+            headers=headers,
+            params={"request_id": id_filter, "select": "request_id"},
+        ),
     )
     return slots_resp, priv_resp, apps_resp
 

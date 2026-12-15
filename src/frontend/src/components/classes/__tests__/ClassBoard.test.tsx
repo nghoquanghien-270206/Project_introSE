@@ -88,6 +88,28 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     authState.isTutor = false;
   });
 
+  test("publishes a class count only after a successful response", async () => {
+    fetchPublicClassesMock.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce({ items: [], total: 0 });
+    render(<PublicClassBoard />);
+    expect(screen.queryByText("0 lớp học đang tuyển")).toBeNull();
+    await screen.findByText("Không tải được bảng tin lớp");
+    expect(screen.queryByText("0 lớp học đang tuyển")).toBeNull();
+    screen.getByRole("button", { name: "Thử lại" }).click();
+    await screen.findByText("0 lớp học đang tuyển");
+    const user = userEvent.setup();
+    expect(screen.getByRole("heading", { name: "Chưa có lớp học nào" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Đặt lại bộ lọc" })).toHaveLength(1);
+    const toggle = screen.getByRole("button", { name: "Bộ lọc khác" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    const fee = screen.getByLabelText("Học phí/buổi") as HTMLSelectElement;
+    await user.selectOptions(fee, fee.options[1]);
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName("Bộ lọc khác (1)");
+    expect(screen.getByRole("button", { name: /Dưới 200.000 ₫\/buổi/ })).toBeVisible();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("PublicClassBoard omits private PII, shows simultaneous Học phí/buổi + Thời lượng/buổi + legacy ₫/giờ un-converted, and renders empty state", async () => {
     fetchPublicClassesMock
       .mockResolvedValueOnce({
@@ -164,16 +186,17 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.queryByText(/full_address/i)).toBeNull();
     // D4: Compact scannable cards show populated requirements and omit empty placeholder filler lines
     expect(screen.getByText("Có kinh nghiệm luyện thi THPT.")).toBeInTheDocument();
-    expect(screen.getByText(/18:30.*20:00/)).toBeInTheDocument();
+    expect(screen.getByText(/18:30.*20:00/)).not.toHaveClass("line-clamp-1");
+    expect(screen.getByText("Có kinh nghiệm luyện thi THPT.")).not.toHaveClass("line-clamp-1");
     expect(screen.getByText(/19:00.*21:00/)).toBeInTheDocument();
     expect(screen.queryByText("Chưa cung cấp.")).toBeNull();
     expect(screen.queryByText("Chưa có yêu cầu bổ sung.")).toBeNull();
     expect(screen.queryByText("Chưa có ghi chú bổ sung.")).toBeNull();
 
-    // Filter to empty result -> renders empty state 'Chưa có lớp học nào'
+    // A filter with no matches must not suggest the whole board is empty.
     await user.selectOptions(screen.getByLabelText("Môn học"), "Tin học");
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Chưa có lớp học nào" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Không có lớp phù hợp với bộ lọc" })).toBeInTheDocument();
     });
   });
 
@@ -474,6 +497,7 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.queryByRole("button", { name: /Đăng yêu cầu học/i })).toBeNull();
     expect(screen.queryByText(/phút\/buổi \/ buổi/i)).toBeNull();
 
+    expect(screen.getAllByText(/ước tính cho 4 tuần/i).length).toBeGreaterThan(0);
     // F1 & F2: Month picker & board disclaimer removed; uniform 4-week Học phí: X ₫/tháng (Y ₫/buổi|giờ) on every card
     expect(screen.queryByLabelText("Tháng dự kiến")).toBeNull();
     expect(screen.queryByTestId("class-board-income-disclaimer")).toBeNull();
@@ -493,7 +517,7 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(cards[2]).toHaveTextContent("Đang tuyển · Lịch sắp xếp");
   });
 
-  test("B5 & B7: PublicClassDetail removes duplicate schedule line, uses Fixed vs Flexible headings, routes Tutor back link to /#market, and isolates preferred tutor invitation banner", async () => {
+  test("B5 & B7: PublicClassDetail removes duplicate schedule line, uses Fixed vs Flexible headings, routes Tutor back link to /classes, and isolates preferred tutor invitation banner", async () => {
     const fixedDetail: PublicClassDetailType = {
       id: "cls-b5-fixed",
       title: "Lớp Toán B5 cố định",
@@ -530,7 +554,7 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
     expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/classes");
     expect(screen.queryByTestId("preferred-tutor-invite-banner")).toBeNull();
 
-    // 2. Nominated Tutor sees Flexible heading on flexible class, /#market back link, and private B7 banner
+    // 2. Nominated Tutor sees Flexible heading on flexible class, /classes back link, and private B7 banner
     authState.user = { id: "tutor-preferred", email: "pref@test.local" };
     authState.profile = {
       id: "tutor-preferred",
@@ -556,7 +580,7 @@ describe("T020: PublicClassBoard & PublicClassDetail", () => {
 
     rerender(<PublicClassDetail classId="cls-b5-flex" />);
     await screen.findByRole("heading", { name: "Giờ rảnh của người học" });
-    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/#market");
+    expect(screen.getByRole("link", { name: "Bảng tin lớp" })).toHaveAttribute("href", "/classes");
     expect(await screen.findByTestId("preferred-tutor-invite-banner")).toHaveTextContent(
       "Bạn được người học đề xuất cho lớp này",
     );

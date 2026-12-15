@@ -1,9 +1,9 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays all 19 committed migrations on a real PostgreSQL engine (PGlite) and executes real
+ * Replays migrations #1–27 on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
- * and `SET LOCAL ROLE service_role` across all 27 public tables, 3 security-barrier views,
+ * and `SET LOCAL ROLE service_role` across all 33 public tables, security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
  *
  * Run:
@@ -48,6 +48,8 @@ const MIGRATION_FILES = [
   "20261212120000_add_direct_messaging_and_ratings.sql",
   "20261213120000_add_direct_tutor_registration_flow.sql",
   "20261213180000_allow_reapply_withdrawn_application.sql",
+  "20261214120000_paginate_public_classes_rpc.sql",
+  "20261215120000_chat_inbox_preferences.sql",
 ];
 
 const ACTORS = {
@@ -185,7 +187,7 @@ async function bootstrapDatabase(migrationFiles = MIGRATION_FILES) {
   return db;
 }
 
-test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buckets, and RPCs", async (t) => {
+test("X2 Full 6-Role RLS & Access Control Audit across 33 tables, views, buckets and RPCs", async (t) => {
   const db = await bootstrapDatabase();
   t.after(() => db.close());
 
@@ -2223,8 +2225,8 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
     }
   });
 
-  await t.test("10. Migration #17: 27-table RLS invariant, ticket_supplements 6-role matrix, column-level Admin-note protection & suspended-tutor payout continuity", async () => {
-    // 10a. All 31 public tables MUST exist and have relrowsecurity = true
+  await t.test("10. Migration #17: public-table RLS invariant, ticket_supplements 6-role matrix, column-level Admin-note protection & suspended-tutor payout continuity", async () => {
+    // 10a. All 33 public tables MUST exist and have relrowsecurity = true
     const tblCheck = await db.query(`
       select c.relname, c.relrowsecurity
       from pg_class c
@@ -2232,11 +2234,13 @@ test("X2 Full 6-Role RLS & Access Control Audit across 27 tables, 3 views, 3 buc
       where n.nspname = 'public' and c.relkind = 'r'
       order by c.relname
     `);
-    assert.equal(tblCheck.rows.length, 31, `Expected 31 public tables, found ${tblCheck.rows.length}`);
+    assert.equal(tblCheck.rows.length, 33, `Expected 33 public tables, found ${tblCheck.rows.length}`);
     for (const row of tblCheck.rows) {
       assert.equal(row.relrowsecurity, true, `RLS must be enabled on public.${row.relname}`);
     }
     assert.ok(tblCheck.rows.some((r) => r.relname === "ticket_supplements"));
+    assert.ok(tblCheck.rows.some((r) => r.relname === "class_chat_preferences"));
+    assert.ok(tblCheck.rows.some((r) => r.relname === "class_chat_hidden_messages"));
 
     // 10b. Column-level SELECT protection (U1) on arbitration_decisions & deposit_refunds + Admin SECURITY DEFINER readers
     await asRole(db, "service_role", null, async () => {

@@ -23,7 +23,7 @@ from services.classes import (
     get_open_class_detail,
     list_open_classes,
 )
-from services.deadline_sweep import sweep_expired_direct_bookings
+from services.deadline_sweep import is_background_sweep_active, sweep_expired_direct_bookings
 
 router = APIRouter(prefix="/api/classes", tags=["Public Classes & Applications"])
 
@@ -42,7 +42,8 @@ async def list_classes(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=12, ge=1, le=50),
 ) -> PublicClassListResponse:
-    await sweep_expired_direct_bookings(request)
+    if not is_background_sweep_active(request):
+        await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     return await list_open_classes(
         client,
@@ -65,7 +66,8 @@ async def get_class_detail(
     request: Request,
     auth: OptionalAuthenticated,
 ) -> PublicClassDetail:
-    await sweep_expired_direct_bookings(request)
+    if not is_background_sweep_active(request):
+        await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     return await get_open_class_detail(client, request_id, auth=auth)
 
@@ -76,7 +78,8 @@ async def viewer_state(
     request: Request,
     auth: Authenticated,
 ) -> ClassViewerState:
-    await sweep_expired_direct_bookings(request)
+    if not is_background_sweep_active(request):
+        await sweep_expired_direct_bookings(request)
     client: httpx.AsyncClient = request.app.state.supabase
     return await get_class_viewer_state(client, auth, request_id)
 

@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { AvatarImage, tutorInitials } from "@/components/ui/AvatarImage";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -108,7 +109,86 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     switchModeMock.mockResolvedValue({ success: true });
   });
 
-  test("renders 10/page limit, neutral gender labels, honest review notice, no nested main, no per-card CTA, and URL filter preservation", async () => {
+  test("uses the last two Vietnamese initials on image failure and handles missing names", () => {
+    expect(tutorInitials("  ")).toBe("GS");
+    expect(tutorInitials(undefined)).toBe("GS");
+    expect(tutorInitials("Đặng Thị Ánh".normalize("NFD"))).toBe("TÁ");
+    const { container } = render(<AvatarImage src="/missing.jpg" alt="" fallback={tutorInitials("Gia sư Lan")} />);
+    fireEvent.error(container.querySelector("img")!);
+    expect(screen.getByText("SL")).toBeVisible();
+  });
+
+  test("separates filtered results from featured tutors on the homepage", async () => {
+    mockSearch = "q=Lan";
+    listPublicTutorsMock.mockResolvedValue({ items: [], total: 0 });
+    render(<PublicTutorDirectory embedded />);
+    await screen.findByText("Không tìm thấy gia sư phù hợp");
+    expect(screen.getByText("0 kết quả")).toBeVisible();
+    expect(screen.getByRole("searchbox")).toHaveAccessibleName("Tìm theo tên, mã số gia sư, trường học");
+  });
+
+  test("keeps an unsubmitted keyword separate from filters and counts additional filters", async () => {
+    const user = userEvent.setup();
+    mockSearch = "area=Online";
+    listPublicTutorsMock.mockResolvedValue({ items: [], total: 0 });
+    const view = render(<PublicTutorDirectory />);
+    const search = screen.getByRole("searchbox");
+    expect(search).toHaveAttribute("placeholder", "Tìm theo tên, mã số gia sư, trường học");
+    await user.type(search, "Gia sư Lan");
+    await user.selectOptions(screen.getByLabelText("Lọc theo môn học"), "Toán");
+    view.rerender(<PublicTutorDirectory />);
+    expect(search).toHaveValue("Gia sư Lan");
+    expect(search).toHaveAccessibleDescription(/chưa áp dụng/i);
+    expect(mockSearch).not.toContain("q=");
+    const toggle = screen.getByRole("button", { name: /Bộ lọc khác.*1/ });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm" }));
+    expect(new URLSearchParams(mockSearch).get("q")).toBe("Gia sư Lan");
+  });
+
+  test("withholds totals while loading or offline and exposes an empty state after retry", async () => {
+    listPublicTutorsMock.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce({ items: [], total: 0 });
+    render(<PublicTutorDirectory />);
+    expect(screen.queryByText("0 kết quả")).toBeNull();
+    await screen.findByRole("alert");
+    expect(screen.queryByText("0 kết quả")).toBeNull();
+    await userEvent.click(screen.getByText("Thử lại"));
+    await screen.findByText("Chưa có gia sư công khai");
+    expect(screen.getByText("0 kết quả")).toBeVisible();
+  });
+
+  test.each([
+    { embedded: false, count: 12 },
+    { embedded: true, count: 10 },
+  ])("keeps stable offsets and all profiles through the final partial page (embedded=$embedded)", async ({ embedded, count }) => {
+    const user = userEvent.setup();
+    const tutors = Array.from({ length: 2 * count + 1 }, (_, i) =>
+      makeTutor({ profile_id: String(i), display_name: `Gia sư ${i + 1}` })
+    );
+    listPublicTutorsMock.mockImplementation(({ limit, offset }: { limit: number; offset: number }) =>
+      Promise.resolve({ items: tutors.slice(offset, offset + limit), total: tutors.length, limit, offset })
+    );
+    mockSearch = "subject=To%C3%A1n";
+    const view = render(<PublicTutorDirectory embedded={embedded} />);
+    const seen: string[] = [];
+    for (const page of [1, 2, 3]) {
+      await screen.findByText(`Trang ${page} / 3 (${tutors.length} gia sư)`);
+      const cards = screen.getAllByTestId("tutor-directory-card");
+      expect(cards).toHaveLength(page === 3 ? 1 : count);
+      seen.push(...cards.map((card) => card.querySelector("h3")!.textContent!));
+      const next = screen.getByRole("button", { name: "Trang sau" });
+      if (page === 3) expect(next).toBeDisabled();
+      else {
+        await user.click(next);
+        expect(new URLSearchParams(mockSearch).get("subject")).toBe("Toán");
+        view.rerender(<PublicTutorDirectory embedded={embedded} />);
+      }
+    }
+    expect(seen).toEqual(tutors.map((tutor) => tutor.display_name));
+  });
+
+  test("renders 12/page limit, neutral gender labels, honest review notice, no nested main, no per-card CTA, and URL filter preservation", async () => {
     const t1 = makeTutor({
       profile_id: "prof-1",
       display_name: "Gia sư Minh Anh",
@@ -135,11 +215,14 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
 
     // Single <main> rule: page/component must not nest <main>
     expect(container.querySelectorAll("main").length).toBe(0);
-    expect(PUBLIC_TUTORS_PAGE_SIZE).toBe(10);
+    expect(PUBLIC_TUTORS_PAGE_SIZE).toBe(12);
 
     await waitFor(() => {
       expect(screen.getByText("Gia sư Minh Anh")).toBeInTheDocument();
     });
+
+    expect(screen.getByText("Gia sư Minh Anh")).not.toHaveClass("line-clamp-1");
+    expect(screen.getByText("ĐH Bách khoa TP.HCM", { selector: "p" })).not.toHaveClass("line-clamp-1");
 
     // Only ONE general "Đăng yêu cầu học" CTA in the page header; ZERO inside cards, ZERO "Đặt học thử"
     const ctaLinks = screen.getAllByRole("link", { name: "Đăng yêu cầu học" });
@@ -157,9 +240,9 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     const gradeSelect = screen.getByLabelText("Lọc theo trình độ");
     expect(gradeSelect.querySelectorAll("option")).toHaveLength(15); // "Tất cả trình độ" + 14 enums
 
-    // Initial request uses limit=10, offset=0
+    // The standalone directory fills four desktop rows.
     expect(listPublicTutorsMock).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 10, offset: 0 }),
+      expect.objectContaining({ limit: 12, offset: 0 }),
       expect.any(Object),
     );
 
@@ -209,8 +292,8 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
           subject: "Toán",
           grade_level: "other",
           teaching_area: "Thủ Đức",
-          limit: 10,
-          offset: 10,
+          limit: 12,
+          offset: 12,
         }),
         expect.any(Object),
       );

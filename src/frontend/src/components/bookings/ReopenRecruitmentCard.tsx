@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { apiFetch, createOperationId } from "@/lib/apiClient";
+import { clearPublicClassCache } from "@/lib/tuition/publicClassCache";
 import { formatVnDateTimeIct } from "@/lib/formatters";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -44,6 +45,7 @@ export function ReopenRecruitmentCard({
         method: "POST",
         body: { operation_id: opId, learner_consent: true },
       });
+      clearPublicClassCache();
       setDone(true);
       setConfirmOpen(false);
       pushToast("Đã mở lại tuyển gia sư và giữ nguyên danh sách ứng viên dự bị.", "success");

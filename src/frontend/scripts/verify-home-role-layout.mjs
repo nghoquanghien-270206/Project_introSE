@@ -480,15 +480,19 @@ const supabaseServer = http.createServer(async (req, res) => {
     );
   }
 
+  // Exercise the compatibility path on databases without the pagination function.
+  if (reqPath === "/rest/v1/rpc/list_public_classes") {
+    return sendJson(res, 404, { code: "PGRST202" });
+  }
+
   if (reqPath === "/rest/v1/tuition_requests") {
     let rows = [...STUB_REQUESTS];
-    const idParam = urlObj.searchParams.get("id");
-    if (idParam?.startsWith("eq.")) {
-      rows = rows.filter((r) => r.id === idParam.slice(3));
-    }
-    const statusParam = urlObj.searchParams.get("status");
-    if (statusParam?.startsWith("eq.")) {
-      rows = rows.filter((r) => r.status === statusParam.slice(3));
+    // The class service delegates these equality filters to PostgREST.
+    for (const key of ["id", "status", "grade", "schedule_type", "price_unit"]) {
+      const condition = urlObj.searchParams.get(key);
+      if (condition?.startsWith("eq.")) {
+        rows = rows.filter((row) => row[key] === condition.slice(3));
+      }
     }
     return sendJson(res, 200, rows);
   }
@@ -604,6 +608,212 @@ function attachTrackers(page, trackers) {
   });
 }
 
+const HOME_WIDTHS = [320, 390, 768, 1024, 1280, 1440, 1920];
+
+async function assertDiscoveryFilters(page, snap) {
+  // Stub this read only: the featured strip must stay independent of public search.
+  const profiles = Array.from({ length: 6 }, (_, index) => ({
+    ...EXTRA_PUBLIC_TUTORS[0], profile_id: `portrait-${index}`, display_name: `Gia sư Lan ${index + 1}`,
+  }));
+  await page.route(`http://127.0.0.1:${API_PORT}/api/tutors?*`, async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const items = query.get("limit") === "6" ? profiles : query.get("q") === "Không có" ? [] : profiles.slice(0, 1);
+    await route.fulfill({ json: { items, total: items.length }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/", "/tutors"]) {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(`http://127.0.0.1:${WEB_PORT}${path}`);
+    const prompt = "Tìm theo tên, mã số gia sư, trường học";
+    const search = page.getByRole("searchbox", { name: prompt, exact: true });
+    await search.waitFor();
+    assert.equal(await search.getAttribute("placeholder"), prompt);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await search.evaluate((el) => {
+        const hint = getComputedStyle(el, "::placeholder");
+        const input = getComputedStyle(el);
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.font = [hint.fontWeight, hint.fontSize, hint.fontFamily].join(" ");
+        return Number(hint.opacity) < 1 && Number(hint.opacity) > 0 && hint.color !== input.color
+          && hint.color !== "rgba(0, 0, 0, 0)" && Number(input.opacity) === 1
+          && ctx.measureText(el.placeholder).width < el.clientWidth;
+      }), `${path} expected a muted, complete search prompt at ${width}px`);
+    }
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const label = page.locator('label[for="tutor-keyword"]');
+    assert.equal(await label.textContent(), prompt);
+    assert.ok(await label.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.width > 1 && box.height > 1 && box.left >= 0 && box.right <= innerWidth
+        && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
+    }), `${path} search label clipped at 320 px / 200% text`);
+    assert.equal(await search.evaluate((el) => getComputedStyle(el, "::placeholder").color), "rgba(0, 0, 0, 0)");
+    const grade = page.locator("#tutor-filter-grade");
+    await grade.focus();
+    const gradeValue = page.locator("#tutor-filter-grade + .tb-filter-value");
+    assert.equal(await gradeValue.innerText(), "Tất cả trình độ");
+    assert.ok(await gradeValue.evaluate((el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth
+      && el.scrollHeight <= el.clientHeight && el.offsetHeight >= 44));
+    await grade.press("ArrowDown");
+    await page.waitForURL((url) => Boolean(url.searchParams.get("grade")));
+    assert.equal(await gradeValue.innerText(), await grade.locator("option:checked").innerText());
+    await grade.press("Home");
+    await page.waitForURL((url) => !url.searchParams.has("grade"));
+    await search.fill("Lan");
+    await page.locator("#tutor-filter-subject").selectOption("Toán");
+    await page.waitForURL((url) => url.searchParams.get("subject") === "Toán" && !url.searchParams.has("q"));
+    await page.getByText(/Từ khóa chưa áp dụng/).waitFor();
+    await search.press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("q") === "Lan");
+    for (const count of [1, 0]) {
+      if (!count) {
+        await search.fill("Không có");
+        await search.press("Enter");
+        await page.getByText("Không tìm thấy gia sư phù hợp", { exact: true }).waitFor();
+      }
+      const result = page.getByText(`${count} kết quả`, { exact: true });
+      await result.waitFor();
+      assert.equal(await page.locator(".tutor-card-interactive").count(), count);
+      const strip = page.getByTestId("home-featured-tutors-strip");
+      if (path === "/") {
+        await strip.getByText("6/6", { exact: true }).waitFor();
+        assert.equal(await strip.evaluate((el) => getComputedStyle(el).position), "static");
+        assert.equal(await strip.getByRole("link").count(), 6);
+        assert.equal(await strip.getByText(/kết quả/).count(), 0);
+      } else assert.equal(await strip.count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} overflow with ${count} results`);
+      await snap(page, `discovery-${path === "/" ? "home" : "tutors"}-${count}.png`);
+    }
+    const reset = page.getByRole("button", { name: "Đặt lại bộ lọc", exact: true });
+    assert.equal(await reset.count(), 1);
+    await reset.press("Enter");
+    await page.waitForURL((url) => !url.search && url.pathname === path);
+    assert.ok(await search.evaluate((el) => el === document.activeElement));
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await reset.count(), 0);
+  }
+  console.log("  ✔ Home and /tutors: 320 px, 200% text, six featured vs 1/0 matching, keyboard and draft filters");
+}
+
+async function assertLearnerRail(page, visualQaDir) {
+  const names = ["Minh Quân", "Thanh Hằng", "Khánh Linh", "Hữu Phúc", "Thúy Vy", "Đức Anh"];
+  const tutors = Array.from({ length: 10 }, (_, index) => ({
+    ...EXTRA_PUBLIC_TUTORS[index % 2], profile_id: `portrait-${index}`, tutor_code: String(100001 + index),
+    approved_gender: [0, 3, 5].includes(index) ? "male" : "female",
+    display_name: names[index] || `Gia sư ${index + 1}`,
+  }));
+  await page.route(`http://127.0.0.1:${API_PORT}/api/tutors?*`, async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const items = tutors.slice(0, Number(params.get("limit")));
+    await route.fulfill({ json: { items, total: tutors.length }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`http://127.0.0.1:${WEB_PORT}/`);
+  const rail = page.getByTestId("home-featured-tutors-strip");
+  await rail.getByText("6/6", { exact: true }).waitFor();
+  await page.getByTestId("tutor-directory-card").nth(9).waitFor();
+  const cards = page.getByTestId("tutor-directory-card");
+  // Read layout coordinates, not the staggered entrance animation's temporary transforms.
+  const portraits = await rail.getByRole("link").evaluateAll((links) => links.map((a) => ({
+    left: a.offsetLeft, top: a.offsetTop, width: a.offsetWidth, height: a.offsetHeight,
+  })));
+  assert.equal(portraits.length, 6);
+  assert.equal(new Set(portraits.map((p) => p.left)).size, 2);
+  assert.equal(new Set(portraits.map((p) => p.top)).size, 3);
+  assert.ok(portraits.every((p) => p.width >= 100 && Math.abs(p.height - p.width * 4 / 3) < 1));
+  assert.equal(await cards.evaluateAll((nodes) => new Set(nodes.map((node) => node.offsetLeft)).size), 2);
+  const origin = await page.locator("#market").evaluate((el) => el.getBoundingClientRect().top + scrollY - 76);
+  for (const distance of [0, 350, 120]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), origin + distance);
+    await page.waitForFunction((target) => Math.abs(scrollY - target) < 2, origin + distance);
+    const bounds = await rail.boundingBox();
+    assert.ok(Math.abs(bounds.y - 76) <= 1 && bounds.width === 240 && bounds.y + bounds.height < 720);
+    if (visualQaDir && distance !== 120) {
+      await page.screenshot({ path: path.join(visualQaDir, `learner-rail-${distance}.png`), animations: "disabled" });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator("#market").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: "instant" }));
+  await page.locator("#tutor-filter-grade").selectOption("grade_12");
+  const reset = page.getByRole("button", { name: "Đặt lại bộ lọc", exact: true });
+  await reset.waitFor();
+  await page.getByText("10 kết quả", { exact: true }).waitFor();
+  if (visualQaDir) await page.screenshot({ path: path.join(visualQaDir, "learner-rail-filters.png"), animations: "disabled" });
+  await reset.click();
+  await page.waitForURL((url) => !url.search);
+  await page.setViewportSize({ width: 1280, height: 550 });
+  assert.equal(await rail.evaluate((el) => getComputedStyle(el).position), "static");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("tutor-directory-card").nth(9).waitFor();
+  assert.equal(await rail.evaluate((el) => getComputedStyle(el).position), "static");
+  const filters = await page.locator(".tb-finder").boundingBox();
+  assert.ok((await rail.boundingBox()).y >= filters.y + filters.height);
+  await page.locator("#market").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 72, behavior: "instant" }));
+  if (visualQaDir) await page.screenshot({ path: path.join(visualQaDir, "learner-rail-mobile.png"), animations: "disabled" });
+  console.log("  ✔ Learner: 240px sticky 2×3 portrait rail, two-column results, down/up scrolling and short/mobile fallback");
+}
+
+async function assertTutorDirectoryPages(page, visualQaDir) {
+  const tutors = Array.from({ length: 25 }, (_, index) => ({
+    ...EXTRA_PUBLIC_TUTORS[index % 2], profile_id: `listing-${index}`,
+    tutor_code: String(100001 + index), display_name: `Gia sư ${index + 1}`,
+  }));
+  await page.route(`http://127.0.0.1:${API_PORT}/api/tutors?*`, async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const offset = Number(params.get("offset"));
+    const limit = Number(params.get("limit"));
+    const results = params.get("q") ? tutors.slice(0, 2) : tutors;
+    await route.fulfill({
+      json: { items: results.slice(offset, offset + limit), total: results.length, offset, limit },
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.setViewportSize({ width: 1228, height: 840 });
+  await page.locator("header nav").first().getByRole("link", { name: "Tìm gia sư" }).click();
+  await page.waitForURL((url) => url.pathname === "/tutors");
+  await page.locator("#tutor-filter-grade").selectOption("grade_12");
+  await page.waitForURL((url) => url.searchParams.get("grade") === "grade_12");
+  const cards = page.getByTestId("tutor-directory-card");
+  const next = page.getByRole("button", { name: "Trang sau" });
+  const seen = [];
+  for (const number of [1, 2, 3]) {
+    await page.getByText(`Trang ${number} / 3 (25 gia sư)`, { exact: true }).waitFor();
+    await cards.first().getByText(`Gia sư ${1 + (number - 1) * 12}`, { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("grade"), "grade_12");
+    seen.push(...await cards.locator("h3").allTextContents());
+    if (number === 3) {
+      assert.equal(await cards.count(), 1);
+      assert.ok(await next.isDisabled());
+      break;
+    }
+    for (const [width, columns] of [[390, 1], [768, 2], [1228, 3]]) {
+      await page.setViewportSize({ width, height: 840 });
+      const tops = await cards.evaluateAll((nodes) => nodes.map((el) => el.offsetTop));
+      assert.equal(tops.length, 12);
+      assert.ok([...new Set(tops)].every((top) => tops.filter((t) => t === top).length === columns));
+    }
+    await next.scrollIntoViewIfNeeded();
+    if (visualQaDir) await page.screenshot({ path: path.join(visualQaDir, `tutors-page-${number}.png`), animations: "disabled" });
+    await next.click();
+  }
+  assert.deepEqual(seen, tutors.map((tutor) => tutor.display_name));
+  await page.getByRole("button", { name: "Trang trước" }).click();
+  await cards.first().getByText("Gia sư 13", { exact: true }).waitFor();
+  const detail = new URL(await cards.first().getByRole("link", { name: "Xem hồ sơ" }).getAttribute("href"), page.url());
+  assert.equal(detail.searchParams.get("returnTo"), "/tutors?grade=grade_12&page=2");
+  const search = page.getByRole("searchbox");
+  await search.fill("Gia sư");
+  await search.press("Enter");
+  await page.getByText("2 kết quả", { exact: true }).waitFor();
+  assert.equal(await cards.count(), 2);
+  assert.equal(await next.count(), 0);
+  assert.equal(new URL(page.url()).searchParams.has("page"), false);
+  console.log("  ✔ Header /tutors: 12 + 12 + 1 unique profiles, full 1/2/3-column rows, previous, return URL and small search");
+}
+
 async function assertViewportLayout(page, label, widths = [1440, 1024, 768, 390]) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -630,7 +840,7 @@ async function assertViewportLayout(page, label, widths = [1440, 1024, 768, 390]
       false,
       `[${label}@${width}] horizontal overflow (${metrics.scrollWidth} > ${metrics.innerWidth})`,
     );
-    if (label.startsWith("guest") || label.startsWith("admin")) {
+    if (/^(guest|admin)/i.test(label)) {
       assert.equal(metrics.deadMessages, 0, `[${label}@${width}] /messages link must stay hidden for Guest/Admin`);
     }
     assert.deepEqual(
@@ -706,7 +916,7 @@ try {
 
   webProc = spawn(
     process.execPath,
-    [NEXT_BIN, "dev", "--turbo", "-H", "127.0.0.1", "-p", String(WEB_PORT)],
+    [NEXT_BIN, ...(process.env.ROLE_QA_PRODUCTION === "1" ? ["start"] : ["dev", "--turbo"]), "-H", "127.0.0.1", "-p", String(WEB_PORT)],
     {
       cwd: FRONTEND_DIR,
       env: {
@@ -738,7 +948,7 @@ try {
     if (viewport) await page.setViewportSize(viewport);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(visualQaDir, fileName), fullPage: false });
+    await page.screenshot({ path: path.join(visualQaDir, fileName), fullPage: false, animations: "disabled" });
   }
 
   // 1. Guest Full-Width Homepage (R1-R3, R8, D1-D5) + Laptop 1280x720 + Multi-Viewport + 200% Zoom + Filter/Return Restore
@@ -747,6 +957,29 @@ try {
   await guestPage.setViewportSize({ width: 1280, height: 720 });
   await guestPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").first().waitFor({ timeout: 30000 });
+  const launcher = guestPage.getByTestId("floating-chat-launcher");
+  await launcher.evaluate((button) => Promise.all(button.getAnimations().map((anim) => anim.finished)));
+  const shell = await launcher.evaluate((button) => {
+    const bounds = button.getBoundingClientRect();
+    const main = document.querySelector("main");
+    return {
+      reservesViewport: parseFloat(getComputedStyle(main).minHeight) >= innerHeight - 58,
+      position: getComputedStyle(button).position,
+      hasRail: !!button.closest(".tb-chat-rail"),
+      rightGap: document.documentElement.clientWidth - bounds.right,
+      bottomGap: innerHeight - bounds.bottom,
+    };
+  });
+  assert.ok(shell.reservesViewport, "Reserve space before route data arrives to prevent footer shifts");
+  assert.equal(shell.position, "fixed");
+  assert.equal(shell.hasRail, false, "Chat must not add a full-width bottom bar");
+  assert.ok(shell.rightGap >= 12 && shell.rightGap <= 40 && shell.bottomGap >= 12 && shell.bottomGap <= 40);
+  await launcher.press("Enter");
+  const dock = guestPage.getByTestId("floating-chat-dock");
+  await dock.getByRole("button", { name: "Thu gọn khung chat" }).waitFor();
+  await guestPage.keyboard.press("Escape");
+  await launcher.waitFor();
+  assert.ok(await launcher.evaluate((button) => document.activeElement === button));
   // D1 & E1: Compact full-width desktop header (<= 64px) & tall full-bleed Hero at 1280x720
   const guestHeaderMetrics = await guestPage.locator("header").first().evaluate((el) => ({
     height: el.getBoundingClientRect().height,
@@ -770,37 +1003,20 @@ try {
   assert.equal(await guestPage.getByRole("heading", { name: "Tìm kiếm gia sư đầy đủ" }).count(), 0);
   assert.equal(await guestPage.getByText(/Lọc theo môn học, khối lớp/).count(), 0);
   assert.equal(await guestPage.getByText(/^\d+\s+kết quả$/).count(), 0);
-  // D3 & F5: Sticky left 2x3 Featured Tutors sidebar positioned flush beside #market inside centered 1,200 px container
-  const sidebarLayout = await guestPage.evaluate(() => {
-    const aside = document.querySelector('[data-testid="home-featured-tutors-strip"]');
-    const market = document.getElementById("market");
-    const grid = document.querySelector('[data-testid="home-featured-tutors-grid"]');
-    const cols = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0;
-    return {
-      asideTop: aside ? aside.getBoundingClientRect().top : 0,
-      asideRight: aside ? aside.getBoundingClientRect().right : 9999,
-      marketLeft: market ? market.getBoundingClientRect().left : 0,
-      marketTop: market ? market.getBoundingClientRect().top : 9999,
-      cols,
-    };
-  });
-  assert.equal(sidebarLayout.cols, 2, `Expected 2-column Featured Tutors sidebar grid on desktop, got ${sidebarLayout.cols}`);
-  assert.ok(
-    sidebarLayout.asideRight <= sidebarLayout.marketLeft + 8,
-    `Featured sidebar should sit left of #market on desktop: ${JSON.stringify(sidebarLayout)}`,
-  );
-  assert.ok(
-    Math.abs(sidebarLayout.asideTop - sidebarLayout.marketTop) <= 4,
-    `Right search panel should sit flush with top of left Featured sidebar: ${JSON.stringify(sidebarLayout)}`,
-  );
-  // F6: Featured Tutors sidebar strictly displays up to 6 portraits with zero "Xem tất cả" footer button
+  const strip = guestPage.getByTestId("home-featured-tutors-strip");
+  const filterBox = await guestPage.locator("#market .tb-finder").boundingBox();
+  const stripBox = await strip.boundingBox();
+  assert.ok(stripBox && filterBox && stripBox.x + stripBox.width < filterBox.x && Math.abs(stripBox.y - filterBox.y) <= 1);
+  const portrait = await strip.getByRole("link").first().boundingBox();
+  assert.ok(portrait && portrait.width >= 44 && Math.abs(portrait.height - portrait.width * 4 / 3) <= 1);
+  // Featured strip strictly displays up to 6 portraits with zero "Xem tất cả" footer button
   assert.equal(
     await guestPage.getByTestId("home-featured-tutors-strip").getByRole("button", { name: /Xem tất cả/i }).count(),
     0,
   );
   assert.ok(
     (await guestPage.getByTestId("home-featured-tutors-strip").getByRole("link").count()) <= 6,
-    "Featured Tutors sidebar should display at most 6 portraits",
+    "Featured Tutors strip should display at most 6 portraits",
   );
   await snapVisual(guestPage, "01-guest-home-1280x720.png", { width: 1280, height: 720 });
   await guestPage.setViewportSize({ width: 1440, height: 900 });
@@ -839,12 +1055,18 @@ try {
   );
   assert.ok(!guestNavText.includes("Tin nhắn"));
   assert.doesNotMatch(await guestPage.locator("main").innerText(), /học thử/i);
-  await assertViewportLayout(guestPage, "GuestHome");
+  await assertViewportLayout(guestPage, "GuestHome", HOME_WIDTHS);
+  const discovery = await context.newPage();
+  attachTrackers(discovery, trackers);
+  await assertDiscoveryFilters(discovery, async (page, fileName) => {
+    if (visualQaDir) await page.screenshot({ path: path.join(visualQaDir, fileName), fullPage: true });
+  });
+  await discovery.close();
 
   // Filter on embedded directory & verify returnTo round-trip restores filter
   await guestPage.locator("#tutor-filter-subject").selectOption("Tiếng Anh");
   await guestPage.waitForFunction(() => window.location.search.includes("subject=Ti"));
-  await guestPage.getByTestId("home-tutor-directory").getByRole("link", { name: /Xem hồ sơ/ }).first().click();
+  await guestPage.locator("#market .tutor-card-interactive a").first().click();
   await guestPage.waitForURL((u) => u.pathname === `/tutors/${TUTOR_2_PROFILE_ID}`);
   await guestPage.getByRole("heading", { name: "THÔNG TIN GIA SƯ" }).waitFor({ timeout: 15000 });
   await guestPage.getByRole("link", { name: /Quay lại/ }).first().click();
@@ -878,7 +1100,7 @@ try {
   assert.ok(!learnerAcctMenu.includes("Hồ sơ gia sư"), "Learner account dropdown must hide Hồ sơ gia sư");
   await learnerPage.keyboard.press("Escape");
   await snapVisual(learnerPage, "02-learner-home-1280x720.png", { width: 1280, height: 720 });
-  await assertViewportLayout(learnerPage, "LearnerHome", [1440, 1280, 390]);
+  await assertViewportLayout(learnerPage, "LearnerHome", HOME_WIDTHS);
 
   // E3: Learner navigates to Bảng tin lớp (/classes) & Tìm gia sư (/tutors) directly via Header links inside centered 1,200 px shell
   await learnerPage.locator("header nav").first().getByRole("link", { name: "Bảng tin lớp" }).click();
@@ -952,8 +1174,8 @@ try {
   assert.match(requestsText, /Ứng viên được chọn trước đó đã quá hạn 24 giờ mở thanh toán/);
   assert.match(requestsText, /88 Võ Văn Ngân, Thủ Đức, TP\. Thủ Đức, TP\.HCM/);
   assert.match(requestsText, /số 9, đường bình hưng hòa, Quận 10, TP\. Hồ Chí Minh/);
-  const requestBadgeClasses = await learnerPage.evaluate(() => {
-    const findBadgeClass = (titleNeedle, badgeText) => {
+  const requestBadgeColors = await learnerPage.evaluate(() => {
+    const findBadgeColors = (titleNeedle, badgeText) => {
       const card = [...document.querySelectorAll("main article")].find((a) =>
         (a.textContent || "").includes(titleNeedle),
       );
@@ -961,17 +1183,17 @@ try {
       const pill = [...card.querySelectorAll("span")].find(
         (s) => (s.textContent || "").trim() === badgeText,
       );
-      return pill?.className || "";
+      if (!pill) return null;
+      const style = getComputedStyle(pill);
+      return [style.backgroundColor, style.color];
     };
     return {
-      openClass: findBadgeClass("Toán 12 luyện thi tại Thủ Đức", "Đang tuyển"),
-      assignedClass: findBadgeClass("Địa lý 8 (Đã giao lớp - kiểm tra địa chỉ)", "Đã giao lớp"),
+      openClass: findBadgeColors("Toán 12 luyện thi tại Thủ Đức", "Đang tuyển"),
+      assignedClass: findBadgeColors("Địa lý 8 (Đã giao lớp - kiểm tra địa chỉ)", "Đã giao lớp"),
     };
   });
-  assert.match(requestBadgeClasses.openClass, /bg-\[#ebf3ff\]/);
-  assert.match(requestBadgeClasses.openClass, /text-\[#1d4ed8\]/);
-  assert.match(requestBadgeClasses.assignedClass, /bg-\[#e9f5ed\]/);
-  assert.match(requestBadgeClasses.assignedClass, /text-\[#21573f\]/);
+  assert.deepEqual(requestBadgeColors.openClass, ["rgb(235, 243, 255)", "rgb(29, 78, 216)"]);
+  assert.deepEqual(requestBadgeColors.assignedClass, ["rgb(233, 245, 237)", "rgb(33, 87, 63)"]);
   assert.match(requestsText, /Tất cả/);
   assert.match(requestsText, /Đang tuyển/);
   assert.match(requestsText, /Đã giao lớp/);
@@ -981,20 +1203,55 @@ try {
   await assertViewportLayout(learnerPage, "LearnerMyRequests", [1280, 390]);
   await snapVisual(learnerPage, "05-learner-requests-390.png", { width: 390, height: 844 });
   console.log("  ✔ Learner homepage, /tutors/[id], B7 wizard, and /requests 4-tab multi-viewport checks");
+  await assertLearnerRail(learnerPage, visualQaDir);
+  await assertTutorDirectoryPages(learnerPage, visualQaDir);
   await learnerPage.close();
 
-  // 3. Tutor Homepage (Class Board + Monthly Income + D1/D2 Single-Line Hero + D4 Compact Card)
+  // 3. Tutor home shows real class cards directly below the raised search, with no extra board title.
   const tutorPage = await signInAs(context, "tutor@roleqa.test", trackers);
+  const tutorHomeListings = [];
+  function trackListings(request) {
+    const { pathname } = new URL(request.url());
+    if (pathname === "/api/classes" || pathname === "/api/tutors") tutorHomeListings.push(pathname);
+  }
+  tutorPage.on("request", trackListings);
   await tutorPage.setViewportSize({ width: 1280, height: 720 });
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await tutorPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 30000 });
+  const tutorSearch = tutorPage.getByRole("search", { name: "Tìm lớp dạy" });
+  await tutorSearch.waitFor({ timeout: 30000 });
+  const tutorMain = tutorPage.locator("main");
+  assert.equal(await tutorMain.getByRole("heading", { name: "Bảng tin lớp" }).count(), 0);
+  const homeCards = tutorMain.getByTestId("class-board-card");
+  await homeCards.nth(1).waitFor({ timeout: 30000 });
+  const initialHomeCount = await homeCards.count();
+  assert.match(await tutorMain.innerText(), /Học phí:\s*2\.000\.000 ₫\/tháng/);
+  assert.match(await tutorMain.innerText(), /Học phí:\s*1\.600\.000 ₫\/tháng/);
+  assert.deepEqual(tutorHomeListings, ["/api/classes"]);
+  const schedule = tutorSearch.getByLabel("Loại lịch học", { exact: true });
+  const tuition = tutorSearch.getByLabel("Học phí/buổi", { exact: true });
+  const area = tutorSearch.getByLabel("Khu vực", { exact: true });
+  const resetClasses = tutorSearch.getByRole("button", { name: "Đặt lại bộ lọc" });
+  assert.equal(await tutorSearch.getByRole("combobox").count(), 5);
+  assert.equal(await tutorSearch.getByRole("button", { name: "Tìm lớp" }).count(), 0);
+  assert.ok(await resetClasses.isDisabled());
+  const checkClassPlacement = async () => {
+    const banner = await tutorMain.getByTestId("home-hero-banner").boundingBox();
+    const finder = await tutorMain.locator(".tb-finder").boundingBox();
+    const firstCard = await homeCards.first().boundingBox();
+    assert.ok(Math.abs(banner.y + banner.height - finder.y - 52) <= 1, "Search must overlap the yellow banner by 52px");
+    const gap = firstCard.y - (finder.y + finder.height);
+    assert.ok(gap >= 0 && gap <= 36, "Cards should follow the raised filters directly: gap=" + gap);
+  };
+  assert.equal(await tutorMain.getByRole("link", { name: "Ứng tuyển của tôi" }).getAttribute("href"), "/applications");
+  assert.equal(await tutorMain.getByRole("link", { name: "Hồ sơ gia sư" }).getAttribute("href"), "/tutor/profile");
   // D2: Assert Tutor Hero accent phrase & subtitle render on 1 unbroken line (0 orphan wrapping) at 1280x720 and 1440x900
   for (const vp of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
     await tutorPage.setViewportSize(vp);
+    await checkClassPlacement();
     const heroCheck = await tutorPage.evaluate(() => {
       const accent = document.querySelector('[data-testid="tutor-hero-accent"]');
       const subtitle = document.querySelector('[data-testid="tutor-hero-subtitle"]');
-      const market = document.getElementById("market");
+      const market = document.querySelector("main .tb-market");
       const header = document.querySelector("header");
       const singleLine = (el) => {
         if (!el) return { ok: false, height: 0, lineHeight: 0 };
@@ -1004,6 +1261,7 @@ try {
         return { ok: rect.height <= lh * 1.45, height: rect.height, lineHeight: lh };
       };
       return {
+        bottom: market?.getBoundingClientRect().bottom ?? 0,
         accent: singleLine(accent),
         subtitle: singleLine(subtitle),
         heroWidth: document.querySelector('[data-testid="home-hero-banner"]')?.getBoundingClientRect().width ?? 0,
@@ -1011,18 +1269,15 @@ try {
         headerHeight: header ? header.getBoundingClientRect().height : 9999,
       };
     });
+    assert.ok(heroCheck.bottom >= vp.height - 1, "The tutor surface must cover the space below the quick search");
     assert.ok(heroCheck.accent.ok, `Tutor hero accent wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.accent)}`);
     assert.ok(heroCheck.subtitle.ok, `Tutor hero subtitle wrapped onto >1 line at ${vp.width}px: ${JSON.stringify(heroCheck.subtitle)}`);
     assert.ok(heroCheck.headerHeight <= 64, `Tutor desktop header > 64px at ${vp.width}px: ${heroCheck.headerHeight}`);
     assert.ok(heroCheck.heroWidth >= vp.width - 20, `Tutor Hero should span full viewport width at ${vp.width}px, got ${heroCheck.heroWidth}`);
-    assert.ok(heroCheck.contentWidth <= 1205, `Tutor Class Board content container should stay centered <=1200px, got ${heroCheck.contentWidth}`);
+    assert.ok(heroCheck.contentWidth <= 1205, `Tutor search container should stay centered <=1200px, got ${heroCheck.contentWidth}`);
   }
   await snapVisual(tutorPage, "03-tutor-home-1280x720.png", { width: 1280, height: 720 });
   await snapVisual(tutorPage, "03-tutor-home-1440x900.png", { width: 1440, height: 900 });
-  // F1 & F2: Month picker and top monthly-income disclaimer banner removed; uniform 4-week Học phí on every card
-  assert.equal(await tutorPage.locator("#class-board-income-month").count(), 0);
-  assert.equal(await tutorPage.getByTestId("class-board-income-disclaimer").count(), 0);
-  assert.ok((await tutorPage.getByTestId("class-board-card").count()) >= 2);
   const tutorNavText = await tutorPage.locator("header nav").first().innerText();
   assert.ok(
     tutorNavText.includes("Trang chủ") &&
@@ -1034,20 +1289,119 @@ try {
   );
   assert.ok(!tutorNavText.includes("Tin nhắn"), `Tutor header must omit Tin nhắn: ${tutorNavText}`);
   assert.equal(await tutorPage.getByTestId("floating-chat-launcher").count(), 1, "Tutor should render bottom-right FloatingChatDock launcher");
-  const tutorHomeText = await tutorPage.locator("main").innerText();
-  assert.doesNotMatch(tutorHomeText, /Lương tháng \d{2}\/\d{4}/);
-  // F2: Uniform 4-week Học phí (250,000 × 2 × 4 = 2.000.000 ₫/tháng; 200,000 × 2 × 4 = 1.600.000 ₫/tháng)
-  assert.match(tutorHomeText, /Học phí:\s*2\.000\.000 ₫\/tháng/);
-  assert.match(tutorHomeText, /Học phí:\s*1\.600\.000 ₫\/tháng/);
-  // F3: Fixed stays "Lịch cố định", flexible renders "Lịch sắp xếp"
-  assert.match(tutorHomeText, /Đang tuyển · Lịch cố định/);
-  assert.match(tutorHomeText, /Đang tuyển · Lịch sắp xếp/);
   // R4: Account dropdown shows "Hồ sơ gia sư" in Tutor Mode
   await tutorPage.locator("header button.account-trigger").click();
   const tutorAcctMenu = await tutorPage.locator("#account-menu").innerText();
   assert.ok(tutorAcctMenu.includes("Hồ sơ gia sư"), "Tutor account dropdown must show Hồ sơ gia sư");
   await tutorPage.keyboard.press("Escape");
-  await assertViewportLayout(tutorPage, "TutorHome");
+  await assertViewportLayout(tutorPage, "TutorHome", HOME_WIDTHS);
+  await snapVisual(tutorPage, "03-tutor-home-390.png", { width: 390, height: 844 });
+  await checkClassPlacement();
+
+  await tutorPage.setViewportSize({ width: 320, height: 900 });
+  await tutorPage.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  assert.equal(await tutorSearch.getByRole("combobox").count(), 2);
+  const moreClassFilters = tutorSearch.getByRole("button", { name: "Bộ lọc khác", exact: true });
+  assert.equal(await moreClassFilters.getAttribute("aria-expanded"), "false");
+  const gradeSelect = tutorSearch.getByLabel("Trình độ / Lớp", { exact: true });
+  await gradeSelect.focus();
+  await gradeSelect.press("ArrowDown");
+  const wrappedGrade = tutorPage.locator("#class-filter-grade + .tb-filter-value");
+  assert.equal(await wrappedGrade.innerText(), await gradeSelect.locator("option:checked").innerText());
+  assert.ok(await wrappedGrade.evaluate(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth));
+  await tutorPage.waitForURL(url => !!url.searchParams.get("c_grade"));
+  await gradeSelect.press("Home");
+  await tutorPage.waitForURL(url => !url.searchParams.has("c_grade"));
+  await homeCards.nth(1).waitFor();
+  await moreClassFilters.press("Enter");
+  assert.equal(await tutorSearch.getByRole("combobox").count(), 5);
+  const wrappedRate = tutorPage.locator("#class-filter-salary + .tb-filter-value");
+  await tuition.selectOption("200_300");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_salary_range") === "200_300");
+  assert.equal(await wrappedRate.innerText(), await tuition.locator("option:checked").innerText());
+  assert.ok(await wrappedRate.evaluate(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth));
+  assert.ok(await tutorPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await resetClasses.press("Enter");
+  await tutorPage.waitForURL(url => !url.search);
+  await homeCards.nth(1).waitFor();
+  assert.equal(await wrappedGrade.innerText(), "Tất cả trình độ");
+  assert.ok(await tutorPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await tutorPage.evaluate(() => { document.documentElement.style.fontSize = ""; });
+
+  // Each change filters in place without a submit button. Check the original mobile layout too.
+  await snapVisual(tutorPage, "03-tutor-home-expanded-390.png", { width: 390, height: 844 });
+  await schedule.selectOption("flexible");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_schedule_type") === "flexible");
+  await tutorMain.getByText("1 lớp học đang tuyển", { exact: true }).waitFor({ timeout: 10000 });
+  assert.match(await homeCards.first().innerText(), /Tiếng Anh giao tiếp linh hoạt Online/);
+  await schedule.selectOption("fixed");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_schedule_type") === "fixed");
+  await tuition.selectOption("over_400");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_salary_range") === "over_400");
+  await tutorMain.getByText("Không có lớp phù hợp với bộ lọc").waitFor({ timeout: 10000 });
+  await tuition.selectOption("200_300");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_salary_range") === "200_300");
+  await area.selectOption("Thủ Đức");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_area") === "Thủ Đức");
+  await tutorSearch.getByRole("button", { name: "Thu gọn bộ lọc (3)" }).click();
+  assert.equal(await tutorSearch.getByRole("button", { name: "Bộ lọc khác (3)" }).getAttribute("aria-expanded"), "false");
+  await tutorSearch.getByLabel("Môn học", { exact: true }).selectOption("Toán");
+  await tutorPage.waitForURL(url => url.searchParams.get("c_subject") === "Toán");
+  await gradeSelect.selectOption("grade_12");
+  await tutorPage.waitForURL(url => url.pathname === "/" && url.searchParams.get("c_grade") === "grade_12");
+  await tutorMain.getByText("1 lớp học đang tuyển", { exact: true }).waitFor({ timeout: 10000 });
+  assert.equal(await homeCards.count(), 1);
+  assert.ok((await homeCards.first().innerText()).includes("Toán 12 luyện thi tại Thủ Đức"));
+  assert.ok(tutorHomeListings.every(path => path === "/api/classes"));
+  tutorPage.off("request", trackListings);
+  await tutorPage.setViewportSize({ width: 1440, height: 900 });
+  await snapVisual(tutorPage, "03-tutor-home-filtered-1440x900.png", { width: 1440, height: 900 });
+  await homeCards.first().getByRole("link", { name: "Xem chi tiết" }).click();
+  await tutorPage.waitForURL((url) => url.pathname === "/classes/" + FIXED_CLASS_ID);
+  await tutorMain.getByRole("link", { name: "Bảng tin lớp", exact: true }).click();
+  await tutorPage.waitForURL((url) => url.pathname === "/" && url.searchParams.get("c_grade") === "grade_12");
+  await homeCards.first().waitFor();
+  assert.equal(await homeCards.count(), 1);
+  assert.equal(await tutorSearch.getByLabel("Môn học", { exact: true }).inputValue(), "Toán");
+  assert.equal(await gradeSelect.inputValue(), "grade_12");
+  assert.equal(await tutorSearch.getByLabel("Khu vực", { exact: true }).inputValue(), "Thủ Đức");
+  assert.equal(await schedule.inputValue(), "fixed");
+  assert.equal(await tuition.inputValue(), "200_300");
+  await tutorSearch.getByRole("button", { name: "Bỏ lọc Loại lịch: Lịch cố định" }).click();
+  await tutorPage.waitForURL(url => !url.searchParams.has("c_schedule_type"));
+  assert.equal(await schedule.inputValue(), "");
+  assert.equal(await tuition.inputValue(), "200_300");
+  await tutorSearch.getByLabel("Môn học", { exact: true }).selectOption("Tiếng Anh");
+  await tutorMain.getByText("Không có lớp phù hợp với bộ lọc").waitFor({ timeout: 10000 });
+  assert.equal(await homeCards.count(), 0);
+  await tutorMain.getByRole("button", { name: "Đặt lại bộ lọc" }).click();
+  await homeCards.nth(1).waitFor();
+  assert.equal(await homeCards.count(), initialHomeCount);
+  assert.equal(await tutorPage.evaluate(() => document.activeElement.id), "class-filter-subject");
+  await tutorPage.waitForURL((url) => url.pathname === "/" && !url.search);
+
+  // Header navigation still opens the complete standalone board with its own title and filters.
+  const tutorNav = tutorPage.locator("header nav").first();
+  await tutorNav.getByRole("link", { name: "Bảng tin lớp" }).click();
+  await tutorPage.waitForURL((url) => url.pathname === "/classes" && !url.search);
+  await tutorPage.getByRole("heading", { name: "Bảng tin lớp", exact: true }).waitFor();
+  await tutorPage.getByText("Toán 12 luyện thi tại Thủ Đức").waitFor({ timeout: 30000 });
+  await snapVisual(tutorPage, "03-tutor-classes-390.png", { width: 390, height: 844 });
+  await snapVisual(tutorPage, "03-tutor-classes-1440x900.png", { width: 1440, height: 900 });
+  await tutorPage.setViewportSize({ width: 1440, height: 900 });
+  // F1 & F2: Month picker and top monthly-income disclaimer banner removed; uniform 4-week Học phí on every card
+  assert.equal(await tutorPage.locator("#class-board-income-month").count(), 0);
+  assert.equal(await tutorPage.getByTestId("class-board-income-disclaimer").count(), 0);
+  assert.ok((await tutorPage.getByTestId("class-board-card").count()) >= 2);
+  const tutorBoardText = await tutorPage.locator("main").innerText();
+  assert.doesNotMatch(tutorBoardText, /Lương tháng \d{2}\/\d{4}/);
+  assert.match(tutorBoardText, /ước tính cho 4 tuần, chưa trừ phí nhận lớp/);
+  // F2: Uniform 4-week Học phí (250,000 × 2 × 4 = 2.000.000 ₫/tháng; 200,000 × 2 × 4 = 1.600.000 ₫/tháng)
+  assert.match(tutorBoardText, /Học phí:\s*2\.000\.000 ₫\/tháng/);
+  assert.match(tutorBoardText, /Học phí:\s*1\.600\.000 ₫\/tháng/);
+  // F3: Fixed stays "Lịch cố định", flexible renders "Lịch sắp xếp"
+  assert.match(tutorBoardText, /Đang tuyển · Lịch cố định/);
+  assert.match(tutorBoardText, /Đang tuyển · Lịch sắp xếp/);
 
   // F4: Tutor Profile omits "Cập nhật giấy tờ xác minh" & "Đang công khai trên danh sách" while keeping "Trạng thái xác minh"
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/tutor/profile`, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -1056,13 +1410,25 @@ try {
   assert.doesNotMatch(tutorProfileText, /Cập nhật giấy tờ xác minh/);
   assert.doesNotMatch(tutorProfileText, /Đang công khai trên danh sách/);
   await snapVisual(tutorPage, "07-tutor-profile-1280x720.png", { width: 1280, height: 720 });
+  const uniformBorder = (el) => {
+    const style = getComputedStyle(el);
+    return style.borderTopWidth === "1px" && style.borderTopColor === style.borderRightColor;
+  };
+  assert.ok(await tutorPage.locator("main aside").filter({ hasText: "Tên hiển thị công khai" }).evaluate(uniformBorder));
+  await tutorPage.getByRole("button", { name: "Chỉnh sửa hồ sơ", exact: true }).click();
+  const editor = tutorPage.locator("main section").filter({ has: tutorPage.getByRole("heading", { name: "Chỉnh sửa hồ sơ" }) }).last();
+  await editor.waitFor();
+  assert.ok(await editor.evaluate(uniformBorder));
+  await snapVisual(tutorPage, "07-tutor-profile-edit-390.png", { width: 390, height: 844 });
+  await tutorPage.getByRole("button", { name: "Hủy", exact: true }).click();
+  await tutorPage.getByRole("button", { name: "Chỉnh sửa hồ sơ", exact: true }).waitFor();
 
-  // Open fixed class detail -> verify B5 heading + B7 private invitation banner + Tutor /#market back link
+  // Open fixed class detail -> verify B5 heading + B7 private invitation banner + Tutor /classes back link
   await tutorPage.goto(`http://127.0.0.1:${WEB_PORT}/classes/${FIXED_CLASS_ID}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await tutorPage.getByText("Bạn được người học đề xuất cho lớp này").waitFor({ timeout: 30000 });
   await tutorPage.getByRole("heading", { name: "Lịch học cố định" }).waitFor({ timeout: 15000 });
-  const backHref = await tutorPage.locator('main a[href="/#market"]').first().getAttribute("href");
-  assert.equal(backHref, "/#market", "Tutor class detail back link should point to /#market");
+  const backHref = await tutorPage.locator('main a[href="/classes"]').first().getAttribute("href");
+  assert.equal(backHref, "/classes", "Tutor class detail back link should point to /classes");
   await assertViewportLayout(tutorPage, "TutorClassDetail", [1440, 390]);
 
   // Manual mode switch from /applications -> MUST land on / (Learner full-width discovery)
@@ -1082,7 +1448,7 @@ try {
     "true",
     "Notification Bell deep link should auto-switch active mode to Tutor",
   );
-  console.log("  ✔ Tutor homepage Class Board + monthly income, B5/B7 detail, manual switch -> / vs Bell deep-link");
+  console.log("  ✔ Tutor home cards, 5 live filters, mobile disclosure, chip removal, detail return, empty/reset, header -> /classes + monthly income, B5/B7 detail, manual switch -> / vs Bell deep-link");
   await tutorPage.close();
 
   // 4. Admin Banner-Only Homepage (Zero Public Tutor/Class Fetches)
@@ -1103,8 +1469,45 @@ try {
   assert.ok(adminNavText.includes("Xác minh gia sư") && adminNavText.includes("Chọn gia sư cho lớp"));
   assert.ok(!adminNavText.includes("Tin nhắn"));
   assert.equal(await adminPage.getByTestId("floating-chat-launcher").count(), 0, "Admin must never see FloatingChatDock launcher");
-  await assertViewportLayout(adminPage, "AdminHome");
+  await assertViewportLayout(adminPage, "AdminHome", HOME_WIDTHS);
   console.log("  ✔ Admin banner-only homepage (0 public tutor/class API fetches) and multi-viewport checks");
+  // A local read-only fixture for the UI: no review POST leaves the browser.
+  const payout = {
+    id: "synthetic-payout", tutor_display_name: "Gia sư thử nghiệm", verification_status: "pending",
+    bank_code: "TEST", bank_name: "Ngân hàng thử nghiệm", account_number_last4: "0000",
+    account_holder_name: "TEST", created_at: "2026-12-10T08:00:00Z",
+  };
+  let posts = 0;
+  await adminPage.route(`http://127.0.0.1:${API_PORT}/api/admin/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = { "access-control-allow-origin": "*" };
+    if (request.method() === "POST") {
+      assert.equal(url.pathname, "/api/admin/payout-accounts/synthetic-payout/review");
+      ++posts;
+      return route.fulfill({ status: 200, body: "", headers });
+    }
+    const item = url.searchParams.get("status") === "all" ? { ...payout, verification_status: "verified" } : payout;
+    const items = url.pathname === "/api/admin/payout-accounts" ? [item] : [];
+    return route.fulfill({ json: { items, total: items.length }, headers });
+  });
+  await adminPage.goto(`http://127.0.0.1:${WEB_PORT}/admin?view=transactions`);
+  const payoutTab = adminPage.getByRole("button", { name: "Tài khoản nhận hoàn của gia sư" });
+  const approve = adminPage.getByRole("button", { name: "Xác minh tài khoản", exact: true });
+  const check = adminPage.getByRole("button", { name: "Kiểm tra trạng thái" });
+  await payoutTab.click();
+  await approve.click();
+  await check.waitFor();
+  await adminPage.reload();
+  await payoutTab.click();
+  await check.waitFor();
+  assert.ok(await approve.isDisabled());
+  assert.ok(await adminPage.getByRole("button", { name: "Từ chối", exact: true }).isDisabled());
+  await adminPage.locator("#payout-account-filter").selectOption("all");
+  await adminPage.locator("main span").filter({ hasText: /^Đã xác minh$/ }).waitFor();
+  assert.equal(await check.count(), 0);
+  assert.equal(posts, 1);
+  console.log("  ✔ Payout review: interrupted confirmation, page reload, disabled duplicate actions and authoritative read");
   await adminPage.close();
 
   assert.deepEqual(trackers.consoleErrors, [], `Unexpected console.error: ${JSON.stringify(trackers.consoleErrors)}`);

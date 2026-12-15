@@ -117,6 +117,8 @@ class DirectTutorRegistrationBackendTest(unittest.IsolatedAsyncioTestCase):
         )
         app.state.supabase = self.provider
         app.state.supabase_privileged = self.priv_provider
+        app.state.background_sweep_active = False
+        app.state.background_sweep_task = None
         self.local = httpx.AsyncClient(
             base_url="http://fastapi.test",
             transport=httpx.ASGITransport(app=app),
@@ -124,6 +126,8 @@ class DirectTutorRegistrationBackendTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.local.aclose)
         self.addAsyncCleanup(self.provider.aclose)
         self.addAsyncCleanup(self.priv_provider.aclose)
+        self.addCleanup(setattr, app.state, "background_sweep_active", False)
+        self.addCleanup(setattr, app.state, "background_sweep_task", None)
 
     def _actor_id(self) -> UUID:
         return {
@@ -223,6 +227,12 @@ class DirectTutorRegistrationBackendTest(unittest.IsolatedAsyncioTestCase):
                 req["closure_reason"] = f"Gia sư đã từ chối lời mời dạy trực tiếp: {body.get('p_reason', '')}"
             return httpx.Response(200, json=None)
 
+        if path.startswith("/rest/v1/rpc/"):
+            return httpx.Response(
+                404,
+                json={"code": "PGRST202", "message": f"Could not find the function {path}"},
+            )
+
         return httpx.Response(200, json=[])
 
     def _privileged_supabase(self, request: httpx.Request) -> httpx.Response:
@@ -269,6 +279,11 @@ class DirectTutorRegistrationBackendTest(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json=[])
         if path == "/rest/v1/payment_ledger":
             return httpx.Response(200, json=[])
+        if path.startswith("/rest/v1/rpc/"):
+            return httpx.Response(
+                404,
+                json={"code": "PGRST202", "message": f"Could not find the function {path}"},
+            )
         return httpx.Response(200, json=[])
 
     async def test_private_visibility_pinning_accept_decline_and_admin_queue_exclusion(self):
@@ -371,6 +386,32 @@ class DirectTutorRegistrationBackendTest(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(stats["cancelled_open_windows"], 1)
         self.assertEqual(self.requests[1]["status"], "cancelled")
         self.assertTrue(any(n.get("template_key") == "direct_booking_unpaid_cancelled" for n in self.notifications))
+
+    async def test_expired_available_direct_detail_rejected_even_before_worker_tick(self):
+        # Simulate active background worker (per-read sweep skipped) before next worker tick
+        app.state.background_sweep_active = True
+
+        # Active (unexpired) direct detail is visible to targeted tutor
+        self.viewer = "targeted"
+        active_resp = await self.local.get(
+            f"/api/classes/{DIRECT_REQ_ID}",
+            headers={"Authorization": "Bearer verified"},
+        )
+        self.assertEqual(active_resp.status_code, 200, active_resp.text)
+        self.assertTrue(active_resp.json()["is_direct_booking"])
+        self.assertTrue(active_resp.json()["is_targeted_for_viewer"])
+
+        # Once direct_booking_expires_at passes while status is still 'available', detail must return 404 before worker tick
+        self.requests[1]["status"] = "available"
+        self.requests[1]["direct_booking_expires_at"] = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+        for viewer in ("targeted", "owner", "admin"):
+            self.viewer = viewer
+            expired_resp = await self.local.get(
+                f"/api/classes/{DIRECT_REQ_ID}",
+                headers={"Authorization": "Bearer verified"},
+            )
+            self.assertEqual(expired_resp.status_code, 404)
+        self.assertEqual(self.requests[1]["status"], "available")
 
     def test_notification_templates_pure_vietnamese(self):
         for key, expected_area in (

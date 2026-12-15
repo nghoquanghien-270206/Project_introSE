@@ -430,6 +430,11 @@ const supabaseServer = http.createServer(async (req, res) => {
     const cr = total ? `0-${Math.max(paged.length - 1, 0)}/${total}` : "*/0";
     return sendJson(res, 200, paged, { "Content-Range": cr });
   }
+  // Exercise the compatibility path on databases without the pagination function.
+  if (reqPath === "/rest/v1/rpc/list_public_classes") {
+    return sendJson(res, 404, { code: "PGRST202" });
+  }
+
   if (reqPath === "/rest/v1/tuition_requests" && req.method === "GET") {
     let rows = [...STUB_REQUESTS];
     for (const col of ["id", "user_id", "status", "needs_spec_review", "recruitment_paused_at"]) {

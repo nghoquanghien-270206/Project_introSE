@@ -78,8 +78,8 @@ function SignInForm() {
           <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
             Đăng nhập
           </h1>
-          <p className="text-sm text-muted mt-1">
-            Dùng email và mật khẩu hoặc tiếp tục với Google.
+          <p className="text-sm text-muted mt-1 text-balance">
+            Dùng email và mật khẩu hoặc Google.
           </p>
         </div>
 

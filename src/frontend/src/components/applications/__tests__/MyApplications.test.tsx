@@ -220,7 +220,19 @@ describe("T028: MyApplicationsList", () => {
     render(<MyApplicationsList />);
     await screen.findByText("Lớp waiting-filter");
     const user = userEvent.setup();
+    const tabs = screen.getAllByRole("tab");
+    tabs[0].focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(tabs.at(-1)).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(tabs[0]).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(tabs.at(-1)).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(tabs[0]).toHaveFocus();
+    expect(tabs[1]).toHaveAttribute("tabindex", "-1");
     await user.click(screen.getByRole("tab", { name: "Đang học thử (1)" }));
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Đang học thử (1)");
     expect(screen.getByText("Lớp trial-filter")).toBeInTheDocument();
     expect(screen.queryByText("Lớp waiting-filter")).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Tất cả (2)" }));
@@ -251,13 +263,12 @@ describe("T028: MyApplicationsList", () => {
     expect(alerts[0]).toHaveTextContent("Không thể khởi tạo");
   });
 
-  test("B3: Tutor-mode class board links point to /#market while preserving engagement recovery", async () => {
+  test("B3: Tutor-mode class board links point to /classes while preserving engagement recovery", async () => {
     fetchMyApplicationsMock.mockResolvedValueOnce([]);
     render(<MyApplicationsList />);
     await screen.findByText("Bạn chưa gửi đơn ứng tuyển");
-    const boardLinks = screen.getAllByRole("link", { name: "Xem bảng tin lớp" });
-    expect(boardLinks).toHaveLength(2);
-    boardLinks.forEach((link) => expect(link).toHaveAttribute("href", "/#market"));
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("link", { name: "Xem bảng tin lớp" })).toHaveAttribute("href", "/classes");
   });
 
   test("AV-PA5-003 & OBS-01: Keeps status badges anchored top-right and replaces ambiguous withdrawn copy with direct reapply guidance", async () => {

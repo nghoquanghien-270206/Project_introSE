@@ -1,4 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { clearPublicClassCache } from "./publicClassCache";
+import { invalidatePrivateListCache } from "./privateListCache";
 import type {
   AcceptDirectClassResponse,
   AdminTuitionQueueItem,
@@ -125,7 +127,10 @@ export async function publishTuitionRequest(
     );
   }
 
-  return (await response.json()) as OwnedTuitionRequest;
+  const created = (await response.json()) as OwnedTuitionRequest;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  return created;
 }
 
 export async function reconcileRequestByPublicationKey(
@@ -159,7 +164,10 @@ export async function reconcileRequestByPublicationKey(
       await extractDetail(response, "Chưa kiểm tra được trạng thái yêu cầu."),
     );
   }
-  return (await response.json()) as OwnedTuitionRequest;
+  const existing = (await response.json()) as OwnedTuitionRequest;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  return existing;
 }
 
 export async function fetchMyTuitionRequests(
@@ -210,13 +218,22 @@ export async function closeTuitionRequest(
   }
 
   if (!response.ok) {
+    if (response.status === 409) {
+      clearPublicClassCache();
+      invalidatePrivateListCache("requests");
+      invalidatePrivateListCache("applications");
+    }
     throw new TuitionApiError(
       response.status,
       await extractDetail(response, "Không thể đóng yêu cầu học này."),
     );
   }
 
-  return (await response.json()) as OwnedTuitionRequest;
+  const closed = (await response.json()) as OwnedTuitionRequest;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  invalidatePrivateListCache("applications");
+  return closed;
 }
 
 export interface PublicClassFilters {
@@ -366,13 +383,20 @@ export async function applyToClass(
   }
 
   if (!response.ok) {
+    if (response.status === 409) {
+      clearPublicClassCache();
+      invalidatePrivateListCache("applications");
+    }
     throw new TuitionApiError(
       response.status,
       await extractDetail(response, "Không gửi được đơn ứng tuyển cho lớp học này."),
     );
   }
 
-  return (await response.json()) as ClassApplicationSummary;
+  const applied = (await response.json()) as ClassApplicationSummary;
+  clearPublicClassCache();
+  invalidatePrivateListCache("applications");
+  return applied;
 }
 
 export async function acceptDirectClass(requestId: string): Promise<AcceptDirectClassResponse> {
@@ -393,13 +417,22 @@ export async function acceptDirectClass(requestId: string): Promise<AcceptDirect
   }
 
   if (!response.ok) {
+    if (response.status === 409) {
+      clearPublicClassCache();
+      invalidatePrivateListCache("requests");
+      invalidatePrivateListCache("applications");
+    }
     throw new TuitionApiError(
       response.status,
       await extractDetail(response, "Không xác nhận dạy lớp được lúc này."),
     );
   }
 
-  return (await response.json()) as AcceptDirectClassResponse;
+  const accepted = (await response.json()) as AcceptDirectClassResponse;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  invalidatePrivateListCache("applications");
+  return accepted;
 }
 
 export async function declineDirectClass(
@@ -425,13 +458,22 @@ export async function declineDirectClass(
   }
 
   if (!response.ok) {
+    if (response.status === 409) {
+      clearPublicClassCache();
+      invalidatePrivateListCache("requests");
+      invalidatePrivateListCache("applications");
+    }
     throw new TuitionApiError(
       response.status,
       await extractDetail(response, "Không thể từ chối lời mời dạy lúc này."),
     );
   }
 
-  return (await response.json()) as DeclineDirectClassResponse;
+  const declined = (await response.json()) as DeclineDirectClassResponse;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  invalidatePrivateListCache("applications");
+  return declined;
 }
 
 export async function fetchMyApplications(): Promise<TutorApplicationItem[]> {
@@ -498,7 +540,10 @@ export async function withdrawApplication(
     );
   }
 
-  return (await response.json()) as { application_id: string; status: "withdrawn" };
+  const withdrawn = (await response.json()) as { application_id: string; status: "withdrawn" };
+  clearPublicClassCache();
+  invalidatePrivateListCache("applications");
+  return withdrawn;
 }
 
 export async function fetchAdminTuitionQueue(
@@ -599,11 +644,20 @@ export async function selectCandidate(
   }
 
   if (!response.ok) {
+    if (response.status === 409) {
+      clearPublicClassCache();
+      invalidatePrivateListCache("requests");
+      invalidatePrivateListCache("applications");
+    }
     throw new TuitionApiError(
       response.status,
       await extractDetail(response, "Không thể chọn ứng viên ở trạng thái hiện tại."),
     );
   }
 
-  return (await response.json()) as CandidateSelectionResult;
+  const selected = (await response.json()) as CandidateSelectionResult;
+  clearPublicClassCache();
+  invalidatePrivateListCache("requests");
+  invalidatePrivateListCache("applications");
+  return selected;
 }
