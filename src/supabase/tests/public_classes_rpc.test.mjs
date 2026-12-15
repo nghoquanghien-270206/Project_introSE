@@ -243,7 +243,7 @@ async function callListRpc(db, role, userId, args = {}) {
   return res.rows[0].payload;
 }
 
-test("Migration 34: list_public_classes enforces SECURITY INVOKER RLS, direct invitations, literal filters, stable pagination & slot batching", async (t) => {
+test("Migration 26: list_public_classes enforces SECURITY INVOKER RLS, direct invitations, literal filters, stable pagination & slot batching", async (t) => {
   const { db, targetedProfileId } = await bootstrapDatabase();
   t.after(() => db.close());
 

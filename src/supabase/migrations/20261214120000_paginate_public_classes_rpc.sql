@@ -1,4 +1,4 @@
--- Migration #34: Server-side Paginated Public Classes RPC with Batched Slots
+-- Migration #26: Server-side Paginated Public Classes RPC with Batched Slots
 -- Execution order: Runs strictly after 20261213180000_allow_reapply_withdrawn_application.sql.
 -- Historical invariant: Migrations #1-#33 remain untouched.
 --

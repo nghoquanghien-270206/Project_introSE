@@ -48,6 +48,7 @@ const MIGRATION_FILES = [
   "20261212120000_add_direct_messaging_and_ratings.sql",
   "20261213120000_add_direct_tutor_registration_flow.sql",
   "20261213180000_allow_reapply_withdrawn_application.sql",
+  "20261214120000_paginate_public_classes_rpc.sql",
 ];
 
 const ACTORS = {
