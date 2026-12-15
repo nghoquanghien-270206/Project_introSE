@@ -12,13 +12,14 @@ import {
   TEACHING_FORMAT_LABELS,
 } from "@/lib/tutors/types";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, Trash2, UserCheck, Wand2 } from "lucide-react";
+import { CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck, Wand2 } from "lucide-react";
 
 type SyncedTutorCvData = TutorCvData;
+type SavedCv = { generation_id: string; layout_id: CvLayout; cv_card: TutorCvData; created_at: string };
 
-const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
-  full_name: "Nguyễn Minh Anh",
-  initials: "MA",
+const LOCAL_PREVIEW_FALLBACK: SyncedTutorCvData = {
+  full_name: "Bản xem trước CV Gia sư",
+  initials: "TB",
   headline: "Gia sư Toán THCS",
   applicant_group_label: "Học sinh / sinh viên",
   institution: "Đại học Sư phạm TP.HCM",
@@ -32,7 +33,7 @@ const DEMO_PROFILE_FALLBACK: SyncedTutorCvData = {
   teaching_methods: "Kiểm tra lỗ hổng kiến thức, luyện tập theo chuyên đề từ cơ bản đến nâng cao.",
   strengths: "Kiên nhẫn, truyền đạt dễ hiểu, báo cáo tiến độ định kỳ cho phụ huynh",
   experience_summary: "Hơn 2 năm gia sư kèm 1-1 môn Toán THCS tại TP.HCM.",
-  verified_badge: "Đã xác minh trên TutorBridge",
+  verified_badge: "Chế độ xem trước cục bộ",
 };
 
 export default function TutorAiCvPage() {
@@ -47,15 +48,29 @@ export default function TutorAiCvPage() {
 
 function TutorAiCvContent() {
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
   const generatingRef = useRef(false);
+  const showNewestOnRefresh = useRef(false);
   const refreshQuota = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw new Error("Vui lòng đăng nhập lại.");
     const base = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
     const response = await fetch(`${base}/api/ai/tutor-cv/quota`, {headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
-    if (!response.ok) throw new Error("Chưa tải được số lượt tạo CV.");
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      throw new Error(typeof failure?.detail === "string" ? failure.detail : "Chưa tải được số lượt tạo CV.");
+    }
     const quota = await response.json();
+    setQuotaError(null);
     setRemaining(quota.remaining);
+    const saved: SavedCv[] = (quota.generations || []).filter((item: SavedCv) =>
+      item?.generation_id && CV_LAYOUTS.includes(item.layout_id) && item.cv_card
+    );
+    const showNewest = showNewestOnRefresh.current;
+    setSavedCvs(saved);
+    setSelectedCvIndex(previous => saved.length === 0 ? null
+      : showNewest || previous === null ? saved.length - 1 : Math.min(previous, saved.length - 1));
+    showNewestOnRefresh.current = false;
     return quota;
   }, []);
   const { user, profile, mode, isTutor, isLoading, switchMode } = useAuth();
@@ -63,8 +78,12 @@ function TutorAiCvContent() {
   const [syncedProfile, setSyncedProfile] = useState<SyncedTutorCvData | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [missingProfile, setMissingProfile] = useState(false);
+  const [isSuspendedTutor, setIsSuspendedTutor] = useState(false);
+  const [suspendedTutorReason, setSuspendedTutorReason] = useState<string | null>(null);
 
   const [cvImageUrl, setCvImageUrl] = useState<string>("");
+  const [savedCvs, setSavedCvs] = useState<SavedCv[]>([]);
+  const [selectedCvIndex, setSelectedCvIndex] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; kind: "info" | "success" | "error" } | null>(null);
@@ -74,18 +93,23 @@ function TutorAiCvContent() {
   const loadProfileFromNhanModule = useCallback(async () => {
     setLoadingProfile(true);
     setMissingProfile(false);
+    setIsSuspendedTutor(false);
+    setSuspendedTutorReason(null);
 
     if (!isSupabaseConfigured || !user) {
       // Bản xem trước cục bộ khi chưa bật kết nối Supabase thật
-      const displayName = profile?.display_name || DEMO_PROFILE_FALLBACK.full_name;
+      const displayName = profile?.display_name || LOCAL_PREVIEW_FALLBACK.full_name;
       const parts = displayName.trim().split(/\s+/).filter(Boolean);
       const initials = parts.length >= 2 ? (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase() : "TB";
-      setSyncedProfile({ ...DEMO_PROFILE_FALLBACK, full_name: displayName, initials });
+      setSyncedProfile({ ...LOCAL_PREVIEW_FALLBACK, full_name: displayName, initials });
       setLoadingProfile(false);
       return;
     }
 
     try {
+      if (!isTutor) {
+        throw new Error("CHECK_VERIFICATION_STATUS");
+      }
       const myProfile = await getMyTutorProfile();
       const p = myProfile.profile;
       const cleanName = myProfile.display_name || profile?.display_name || "Gia sư TutorBridge";
@@ -118,6 +142,17 @@ function TutorAiCvContent() {
     } catch {
       try {
         const verification = await getVerificationStatus();
+        const suspended =
+          verification.tutor_profile?.verification_status === "suspended" ||
+          verification.suspension?.verification_status === "suspended";
+        if (suspended) {
+          setIsSuspendedTutor(true);
+          setSuspendedTutorReason(
+            verification.suspension?.suspended_reason || verification.tutor_profile?.suspended_reason || null,
+          );
+          setSyncedProfile(null);
+          return;
+        }
         const app = verification.current_verification;
         if (!app) {
           setMissingProfile(true);
@@ -151,7 +186,7 @@ function TutorAiCvContent() {
     } finally {
       setLoadingProfile(false);
     }
-  }, [profile?.display_name, user]);
+  }, [isTutor, profile?.display_name, user]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -159,17 +194,29 @@ function TutorAiCvContent() {
     }
   }, [isLoading, loadProfileFromNhanModule]);
 
+  const userId = user?.id;
   useEffect(() => {
     let live = true;
     setRemaining(null);
-    if (!user || mode !== "tutor") return;
-    void refreshQuota().then(async quota => {
-      if (!live || !quota.latest_cv || !CV_LAYOUTS.includes(quota.latest_layout)) return;
-      await document.fonts.ready;
-      if (live) setCvImageUrl(renderCvPng(quota.latest_cv, quota.latest_layout));
-    }).catch(error => {if(live) setFeedback({text:error.message,kind:"error"});});
+    setQuotaError(null);
+    if (!userId || mode !== "tutor") return;
+    setSavedCvs([]);
+    setSelectedCvIndex(null);
+    setCvImageUrl("");
+    void refreshQuota().catch(error => {if(live) {setQuotaError(error.message); setFeedback({text:error.message,kind:"error"});}});
     return () => {live=false;};
-  }, [user?.id, mode, refreshQuota]);
+  }, [userId, mode, refreshQuota]);
+
+  useEffect(() => {
+    const selected = selectedCvIndex === null ? null : savedCvs[selectedCvIndex];
+    let live = true;
+    setCvImageUrl("");
+    setDownloaded(false);
+    if (selected) void document.fonts.ready.then(() => {
+      if (live) setCvImageUrl(renderCvPng(selected.cv_card, selected.layout_id));
+    });
+    return () => { live = false; };
+  }, [savedCvs, selectedCvIndex]);
 
   const handleGenerateCvImage = async () => {
     if (!syncedProfile || generatingRef.current || remaining === null || remaining <= 0) return;
@@ -180,8 +227,6 @@ function TutorAiCvContent() {
     setFeedback({ text: "Đang tổng hợp dữ liệu từ Hồ sơ gia sư và tạo hình ảnh CV…", kind: "info" });
 
     try {
-      let cvForRender = syncedProfile;
-      let layout: CvLayout;
       {
         if (!isSupabaseConfigured) throw new Error("Chưa kết nối dịch vụ tạo CV bằng AI.");
         const { data } = await supabase.auth.getSession();
@@ -199,16 +244,24 @@ function TutorAiCvContent() {
         }
         const payload = await res.json();
         if (!payload?.cv_card) throw new Error("Chưa nhận được nội dung CV hợp lệ.");
-        cvForRender = payload.cv_card;
         if (!CV_LAYOUTS.includes(payload.layout_id)) throw new Error("Mẫu CV không hợp lệ.");
-        layout = payload.layout_id;
+        setSavedCvs((previous) => {
+          const next = [
+            ...previous.filter((item) => item.generation_id !== payload.generation_id),
+            {
+              generation_id: payload.generation_id,
+              layout_id: payload.layout_id,
+              cv_card: payload.cv_card,
+              created_at: payload.generated_at,
+            },
+          ];
+          setSelectedCvIndex(next.length - 1);
+          return next;
+        });
         setRemaining(payload.remaining_generations);
       }
       if (currentId !== requestCounter.current) return;
-      await document.fonts.ready;
-      if (currentId !== requestCounter.current) return;
-      const dataUrl = renderCvPng(cvForRender, layout);
-      setCvImageUrl(dataUrl);
+      showNewestOnRefresh.current = true;
       setFeedback({
         text: "AI đã biên tập CV từ hồ sơ của bạn. Hãy kiểm tra nội dung trước khi tải và chia sẻ.",
         kind: "success",
@@ -217,7 +270,11 @@ function TutorAiCvContent() {
       if (currentId !== requestCounter.current) return;
       setFeedback({ text: error instanceof Error ? error.message : "Không kết nối được dịch vụ AI. Vui lòng thử lại.", kind: "error" });
     } finally {
-      try { await refreshQuota(); } catch { setRemaining(null); }
+      try { await refreshQuota(); } catch (error) {
+        setRemaining(null);
+        showNewestOnRefresh.current = false;
+        setQuotaError(error instanceof Error ? error.message : "Chưa kiểm tra lại được số lượt tạo CV.");
+      }
       generatingRef.current = false;
       if (currentId === requestCounter.current) setGenerating(false);
     }
@@ -228,17 +285,54 @@ function TutorAiCvContent() {
     const link = document.createElement("a");
     const slug = syncedProfile.full_name.toLowerCase().replace(/\s+/g, "-");
     link.href = cvImageUrl;
-    link.download = `cv-giasu-${slug}.png`;
+    link.download = `cv-giasu-${slug}-ban-${(selectedCvIndex ?? 0) + 1}.png`;
     link.click();
     setDownloaded(true);
   };
 
-  // Chặn hiển thị công cụ tạo CV ở giao diện Người học
+  // Chặn hiển thị công cụ tạo CV ở giao diện Người học (ưu tiên thông báo riêng nếu hồ sơ đang tạm ngưng)
   if (!isLoading && mode !== "tutor") {
+    if (isSuspendedTutor) {
+      return (
+        <div className="w-full pb-16 pt-10">
+          <section className="rounded-3xl border border-[var(--error-line)] bg-[var(--error-bg)] p-8 shadow-sm">
+            <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-widest text-[var(--error)]">
+              <ShieldCheck size={16} /> Trạng thái tài khoản gia sư
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold text-[var(--ink)]">
+              Hồ sơ gia sư đang tạm ngưng hoạt động
+            </h1>
+            <p className="mt-2 leading-7 text-[var(--error)]">
+              Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư của bạn đang bị tạm ngưng.
+            </p>
+            {suspendedTutorReason ? (
+              <p className="mt-3 rounded-xl border border-[var(--error-line)] bg-surface px-4 py-2.5 text-sm text-[var(--error)]">
+                Lý do tạm ngưng: {suspendedTutorReason}
+              </p>
+            ) : null}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/verification-status"
+                className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
+              >
+                Xem trạng thái xác minh
+              </Link>
+              <Link
+                href="/"
+                className="rounded-xl border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink hover:bg-soft"
+              >
+                Về trang chủ
+              </Link>
+            </div>
+          </section>
+        </div>
+      );
+    }
+
     return (
-      <div className="mx-auto max-w-2xl pb-16 pt-10">
-        <section className="rounded-3xl border border-gold-line bg-warm p-8 shadow-sm">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-accent">
+      <div className="w-full py-4 sm:py-5">
+        <section className="rounded-2xl border border-gold-line bg-warm p-5 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wider text-accent">
             <ShieldCheck size={16} /> Giao diện dành riêng cho Gia sư
           </span>
           <h1 className="mt-3 text-2xl font-extrabold text-ink">
@@ -277,7 +371,7 @@ function TutorAiCvContent() {
   }
 
   return (
-    <div className="pb-16 pt-8 md:pt-12">
+    <div className="py-4 sm:py-5">
       <div className="mb-4 text-sm text-muted">
         <Link href="/tutor/profile" className="font-bold text-accent hover:underline">
           Hồ sơ gia sư
@@ -286,34 +380,38 @@ function TutorAiCvContent() {
       </div>
 
       {/* Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-gold-line bg-warm p-6 shadow-sm md:p-8">
+      <section className="relative overflow-hidden rounded-2xl border border-gold-line bg-warm p-4 sm:p-5 shadow-xs">
         <div
           className="absolute -right-12 -top-14 h-48 w-48 rounded-full border border-gold-line opacity-60"
           aria-hidden="true"
         />
-        <div className="relative max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-accent">
-            <Sparkles size={16} /> Công cụ dành riêng cho Gia sư
+        <div className="relative w-full">
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold uppercase tracking-wider text-accent">
+            <Sparkles size={15} /> Công cụ dành riêng cho Gia sư
           </span>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+          <h1 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-ink">
             Tạo ảnh CV từ hồ sơ gia sư
           </h1>
-          <p className="mt-2 leading-7 text-muted">
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
             Hệ thống tự động lấy dữ liệu học vấn, môn dạy và kinh nghiệm từ <strong>Hồ sơ gia sư</strong> của bạn để tạo thành hình ảnh CV chuyên nghiệp — bạn không cần nhập lại thông tin.
           </p>
         </div>
       </section>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[0.92fr_1.08fr]">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         {/* Cột trái: Dữ liệu đồng bộ tự động từ Hồ sơ của Nhân */}
-        <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
+        <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-ink">Thông tin từ Hồ sơ gia sư</h2>
-            {syncedProfile && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f5ed] px-3 py-1 text-xs font-bold text-success">
+            {syncedProfile && isSupabaseConfigured && Boolean(user) ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-3 py-1 text-sm font-bold text-success">
                 <UserCheck size={14} /> Đã đồng bộ
               </span>
-            )}
+            ) : syncedProfile ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-soft px-3 py-1 text-sm font-bold text-muted">
+                Chế độ xem trước
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 text-sm text-muted">
             Dữ liệu được đọc tự động từ hồ sơ của bạn (ẩn số điện thoại, email và giấy tờ tùy thân).
@@ -323,13 +421,27 @@ function TutorAiCvContent() {
             <div className="mt-5 rounded-xl border border-line bg-soft p-6 text-sm text-muted">
               Đang tải thông tin từ Hồ sơ gia sư…
             </div>
+          ) : isSuspendedTutor ? (
+            <div className="mt-5 rounded-xl border border-[var(--warning-line)] bg-[var(--warning-bg)] p-5 text-sm text-[var(--ink)]">
+              <p className="font-bold">Tài khoản gia sư của bạn hiện đang tạm ngưng hoạt động.</p>
+              <p className="mt-1">
+                Công cụ tạo ảnh CV bằng AI tạm khóa trong thời gian hồ sơ gia sư đang bị tạm ngưng.
+                {suspendedTutorReason ? ` Lý do: ${suspendedTutorReason}` : ""}
+              </p>
+              <Link
+                href="/verification-status"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
+              >
+                Xem trạng thái tài khoản gia sư
+              </Link>
+            </div>
           ) : missingProfile || !syncedProfile ? (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+            <div className="mt-5 rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-5 text-sm text-[var(--error)]">
               <p className="font-bold">Chưa tìm thấy thông tin Hồ sơ gia sư.</p>
               <p className="mt-1">Vui lòng khai báo thông tin giảng dạy tại trang Hồ sơ gia sư trước khi tạo ảnh CV.</p>
               <Link
                 href="/tutor/profile"
-                className="mt-4 inline-block rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white hover:bg-accent-hover"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-white hover:bg-accent-hover"
               >
                 Đi tới Hồ sơ gia sư
               </Link>
@@ -337,13 +449,13 @@ function TutorAiCvContent() {
           ) : (
             <>
               <div className="mt-5 space-y-4 rounded-2xl border border-line bg-soft p-5">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-base font-extrabold text-white">
                     {syncedProfile.initials}
                   </span>
                   <div>
                     <p className="text-base font-extrabold text-ink">{syncedProfile.full_name}</p>
-                    <p className="text-xs font-semibold text-muted">
+                    <p className="text-sm font-semibold text-muted">
                       {syncedProfile.applicant_group_label} · {syncedProfile.verified_badge}
                     </p>
                   </div>
@@ -351,19 +463,19 @@ function TutorAiCvContent() {
 
                 <dl className="space-y-3 border-t border-line pt-4 text-sm">
                   <div>
-                    <dt className="text-xs font-bold text-muted">Trường &amp; Chuyên môn</dt>
+                    <dt className="text-sm font-bold text-muted">Trường &amp; Chuyên môn</dt>
                     <dd className="mt-0.5 font-semibold text-ink">
                       {syncedProfile.institution} · {syncedProfile.academic_details}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Môn dạy &amp; Khối lớp</dt>
+                    <dt className="text-sm font-bold text-muted">Môn dạy &amp; Khối lớp</dt>
                     <dd className="mt-1.5 flex flex-wrap gap-1.5">
                       {syncedProfile.subjects.map((sub) => (
                         <span
                           key={sub}
-                          className="rounded-full border border-gold-line bg-warm px-2.5 py-0.5 text-xs font-bold text-ink"
+                          className="rounded-full border border-gold-line bg-warm px-2.5 py-0.5 text-sm font-bold text-ink"
                         >
                           {sub}
                         </span>
@@ -371,7 +483,7 @@ function TutorAiCvContent() {
                       {syncedProfile.grade_levels_display.map((gr) => (
                         <span
                           key={gr}
-                          className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-muted"
+                          className="rounded-full border border-line bg-white px-2.5 py-0.5 text-sm font-semibold text-muted"
                         >
                           {gr}
                         </span>
@@ -380,7 +492,7 @@ function TutorAiCvContent() {
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Hình thức &amp; Khu vực giảng dạy</dt>
+                    <dt className="text-sm font-bold text-muted">Hình thức &amp; Khu vực giảng dạy</dt>
                     <dd className="mt-0.5 text-ink">
                       {syncedProfile.teaching_formats_display.join(", ")}
                       {syncedProfile.teaching_areas.length > 0 && ` (${syncedProfile.teaching_areas.join(", ")})`}
@@ -388,14 +500,14 @@ function TutorAiCvContent() {
                   </div>
 
                   <div>
-                    <dt className="text-xs font-bold text-muted">Giới thiệu &amp; Kinh nghiệm</dt>
+                    <dt className="text-sm font-bold text-muted">Giới thiệu &amp; Kinh nghiệm</dt>
                     <dd className="mt-0.5 leading-6 text-ink">{syncedProfile.bio_summary}</dd>
                   </div>
                 </dl>
               </div>
 
               <p className="mt-4 text-sm text-muted" role="status">
-                {remaining === null ? "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV. Mỗi lượt dùng một mẫu khác nhau.`}
+                {remaining === null ? quotaError || "Đang kiểm tra số lượt tạo CV…" : remaining === 0 ? "Bạn đã dùng đủ 3 lượt tạo CV thành công. Bạn vẫn có thể tải CV đã tạo." : `Bạn còn ${remaining}/3 lượt tạo CV thành công. Mỗi lượt dùng một mẫu khác nhau (lỗi AI không bị trừ lượt).`}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
@@ -421,9 +533,9 @@ function TutorAiCvContent() {
                   role="status"
                   className={`mt-4 rounded-xl border px-4 py-3 text-sm font-medium ${
                     feedback.kind === "success"
-                      ? "border-[#bbdecb] bg-[#e9f5ed] text-success"
+                      ? "border-[var(--success-line)] bg-[var(--success-bg)] text-success"
                       : feedback.kind === "error"
-                      ? "border-red-200 bg-red-50 text-red-700"
+                      ? "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]"
                       : "border-line bg-soft text-ink"
                   }`}
                 >
@@ -435,7 +547,7 @@ function TutorAiCvContent() {
         </section>
 
         {/* Cột phải: Hình ảnh CV kết xuất */}
-        <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-extrabold text-ink">Hình ảnh CV gia sư</h2>
@@ -444,9 +556,9 @@ function TutorAiCvContent() {
               </p>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
+              className={`rounded-full px-3 py-1 text-sm font-bold ${
                 downloaded
-                  ? "bg-[#e9f5ed] text-success"
+                  ? "bg-[var(--success-bg)] text-success"
                   : cvImageUrl
                   ? "border border-gold-line bg-warm text-ink"
                   : "border border-line bg-soft text-muted"
@@ -457,7 +569,7 @@ function TutorAiCvContent() {
           </div>
 
           {!cvImageUrl ? (
-            <div className="mt-5 flex min-h-[300px] items-center justify-center rounded-xl border border-dashed border-line bg-soft p-6 text-center text-sm text-muted">
+            <div className="mt-5 flex min-h-[300px] items-center justify-center rounded-xl border border-dashed border-line bg-soft p-3 sm:p-6 text-center text-sm text-muted">
               Bấm “Tạo ảnh CV bằng AI” để tạo hình ảnh CV trực tiếp từ thông tin hồ sơ của bạn.
             </div>
           ) : (
@@ -477,6 +589,14 @@ function TutorAiCvContent() {
             </div>
           )}
 
+          {savedCvs.length > 0 && selectedCvIndex !== null && (
+            <div className="mt-4 flex flex-wrap items-center gap-3" aria-label="Duyệt các bản CV đã tạo">
+              <button type="button" disabled={selectedCvIndex === 0} onClick={() => setSelectedCvIndex(selectedCvIndex - 1)} className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">← Xem bản trước</button>
+              <span className="text-sm font-semibold text-muted" aria-live="polite">Đang xem bản {selectedCvIndex + 1}/{savedCvs.length}</span>
+              <button type="button" disabled={selectedCvIndex === savedCvs.length - 1} onClick={() => setSelectedCvIndex(selectedCvIndex + 1)} className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:opacity-50">Xem bản sau →</button>
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               type="button"
@@ -485,18 +605,6 @@ function TutorAiCvContent() {
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Download size={16} /> Tải ảnh CV (PNG)
-            </button>
-            <button
-              type="button"
-              disabled={!cvImageUrl}
-              onClick={() => {
-                setCvImageUrl("");
-                setDownloaded(false);
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Trash2 size={15} /> Xóa bản xem trước
             </button>
           </div>
         </section>

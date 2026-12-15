@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tin nhắn lớp học · TutorBridge</title>
+  <link rel="stylesheet" href="../share-ui-ux-guidelines/shared-ui/shared.css">
+  <style>
+    .msg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+    .msg-head p{margin-top:6px;max-width:680px}
+    .msg-shell{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:stretch}
+    .thread-panel{padding:16px;display:flex;flex-direction:column;gap:12px}
+    .thread-panel h2{font-size:17px}
+    .thread-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+    .thread-item{width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);display:grid;gap:6px;transition:border-color var(--motion-fast),background-color var(--motion-fast)}
+    .thread-item:hover{background:var(--soft);border-color:var(--accent)}
+    .thread-item.is-active{border-color:var(--accent);background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+    .thread-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .thread-peer{display:flex;align-items:center;gap:10px;min-width:0}
+    .thread-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--accent);color:var(--surface);font-weight:700;font-size:13px}
+    .thread-name{font-weight:700;font-size:15px;color:var(--ink)}
+    .thread-class{font-size:13px;color:var(--muted)}
+    .thread-preview{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .chat-panel{padding:0;display:flex;flex-direction:column;min-height:560px;overflow:hidden}
+    .chat-top{padding:16px 20px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .chat-peer{display:flex;align-items:center;gap:12px;min-width:0}
+    .chat-peer-title{font-size:17px;font-weight:700;color:var(--ink)}
+    .chat-peer-sub{font-size:13px;color:var(--muted);margin-top:2px}
+    .chat-history{flex:1;padding:20px;background:var(--paper);display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:320px}
+    .msg-row{display:flex;flex-direction:column;max-width:74%;gap:4px}
+    .msg-row.mine{align-self:flex-end;align-items:flex-end}
+    .msg-row.theirs{align-self:flex-start;align-items:flex-start}
+    .msg-sender{font-size:12px;font-weight:700;color:var(--muted)}
+    .msg-bubble{padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+    .msg-row.mine .msg-bubble{background:#e6ebff;border-color:#c9d4ff}
+    .msg-time{font-size:11px;color:var(--muted)}
+    .chat-composer-wrap{padding:14px 18px;border-top:1px solid var(--line);background:var(--surface);display:grid;gap:8px}
+    .chat-policy{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+    .chat-form{display:flex;gap:10px;align-items:flex-end}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .chat-form textarea{flex:1;min-width:0;min-height:46px;max-height:120px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);resize:vertical;line-height:1.45}
+    .chat-state-box{padding:36px 24px;display:grid;place-items:center;text-align:center;gap:14px;margin:auto;max-width:520px}
+    .state-icon{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);border:1px solid var(--line)}
+    .state-icon.danger{background:var(--error-bg);color:var(--error);border-color:var(--error-line)}
+    .state-icon.warn{background:var(--warning-bg);color:var(--warning);border-color:var(--warning-line)}
+    .account summary{list-style:none}
+    .account[open] summary{background:var(--soft)}
+    .account .dropdown{display:grid;gap:8px}
+    .account .account-full{display:grid;gap:4px}
+    @media(max-width:1023px){
+      .msg-shell{grid-template-columns:1fr}
+      .chat-panel{min-height:480px}
+    }
+    @media(max-width:767px){
+      .msg-row{max-width:88%}
+      .chat-form{flex-direction:column;align-items:stretch}
+      .chat-form .button{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <aside class="review" id="prototype-review">
+    <div class="container review-inner">
+      <div>
+        <strong>Ghi chú dành cho reviewer · UC-20</strong>
+        <p class="meta">Prototype cục bộ mô phỏng các trạng thái mở chat sau khi đóng phí giao nhận lớp, chỉ nhắn văn bản, kiểm tra nhập liệu và tự xóa lịch sử khi lớp hủy.</p>
+      </div>
+      <div class="review-controls">
+        <label>Vai trò
+          <select id="rv-role">
+            <option value="learner">Người học</option>
+            <option value="tutor">Gia sư</option>
+          </select>
+        </label>
+        <label>Tình huống
+          <select id="rv-case">
+            <option value="active">Đang hoạt động (Đã đóng phí · Đã giao lớp)</option>
+            <option value="locked">Bị khóa (Chưa hoàn tất đóng phí giao nhận lớp)</option>
+            <option value="cancelled">Lớp đã hủy (Đã đóng chat &amp; xóa dữ liệu lưu trữ)</option>
+            <option value="validation">Kiểm tra nhập liệu / Lỗi gửi tin</option>
+            <option value="empty">Chưa có cuộc trò chuyện</option>
+          </select>
+        </label>
+        <button class="review-link" id="hide-review" type="button">Ẩn điều khiển</button>
+      </div>
+    </div>
+  </aside>
+  <button class="review-reopen" id="reopen-review" type="button" hidden>Mở điều khiển</button>
+
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="header">
+    <div class="container header-inner">
+      <a class="brand" href="../share-ui-ux-guidelines/prototype-shared-ui-ux.html?view=home" aria-label="TutorBridge, về trang chủ">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>
+        TutorBridge
+      </a>
+      <nav class="desktop-nav" id="desktop-nav" aria-label="Điều hướng chính"></nav>
+      <div class="identity">
+        <div class="segment" role="group" aria-label="Chế độ sử dụng">
+          <button type="button" id="btn-role-learner" aria-pressed="true">Người học</button>
+          <button type="button" id="btn-role-tutor" aria-pressed="false">Gia sư</button>
+        </div>
+        <details class="account">
+          <summary class="button ghost account-trigger">
+            <span class="avatar" id="header-avatar" aria-hidden="true">MA</span>
+            <span class="account-name">Tài khoản</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>
+          </summary>
+          <div class="dropdown">
+            <div class="account-full">
+              <strong id="header-fullname">Nguyễn Minh Anh</strong>
+              <span class="secondary" id="header-rolename">Chế độ Người học</span>
+            </div>
+            <a class="button ghost" href="../share-ui-ux-guidelines/prototype-shared-ui-ux.html?view=account">Thông tin tài khoản</a>
+          </div>
+        </details>
+      </div>
+      <button class="icon-button menu-trigger" id="mobile-trigger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+    <div class="container mobile-menu" id="mobile-menu" hidden>
+      <nav id="mobile-nav" aria-label="Điều hướng trên thiết bị nhỏ"></nav>
+      <div class="identity-mobile">
+        <div class="segment" role="group" aria-label="Chế độ sử dụng">
+          <button type="button" id="mob-role-learner" aria-pressed="true">Người học</button>
+          <button type="button" id="mob-role-tutor" aria-pressed="false">Gia sư</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main" id="main" tabindex="-1">
+    <div class="msg-head">
+      <div>
+        <div class="eyebrow">Trao đổi trực tiếp</div>
+        <h1>Tin nhắn lớp học</h1>
+        <p class="secondary">Kênh nhắn tin văn bản giữa Người học và Gia sư được mở sau khi hoàn tất thủ tục đóng phí và giao nhận lớp.</p>
+      </div>
+    </div>
+
+    <div id="empty-root" class="panel chat-state-box" hidden>
+      <div class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <h2>Bạn chưa có cuộc trò chuyện nào</h2>
+      <p class="secondary">Cuộc trò chuyện sẽ tự động mở ngay khi lớp học hoàn tất thủ tục đóng phí và giao nhận lớp thành công.</p>
+      <a class="button primary" href="prototype_tuition_request_search.html">Xem danh sách lớp học</a>
+    </div>
+
+    <div class="msg-shell" id="msg-shell">
+      <aside class="panel thread-panel" aria-label="Danh sách lớp đang trao đổi">
+        <div class="between">
+          <h2>Cuộc trò chuyện</h2>
+          <span class="badge" id="thread-count-badge">3 lớp</span>
+        </div>
+        <ul class="thread-list" id="thread-list"></ul>
+      </aside>
+
+      <section class="panel chat-panel" aria-label="Nội dung cuộc trò chuyện">
+        <div class="chat-top" id="chat-top"></div>
+        <div id="chat-body" class="chat-history" role="log" aria-live="polite"></div>
+        <div id="chat-state-panel" class="chat-state-box" hidden></div>
+        <div class="chat-composer-wrap" id="composer-wrap">
+          <div id="composer-alert" class="alert error" role="alert" hidden></div>
+          <div class="chat-policy">
+            <span>Chỉ hỗ trợ tin nhắn văn bản (tối đa 2.000 ký tự).</span>
+            <span id="char-count">0 / 2.000</span>
+          </div>
+          <form class="chat-form" id="chat-form" novalidate>
+            <label class="sr-only" for="msg-input">Nhập tin nhắn văn bản</label>
+            <textarea id="msg-input" rows="2" maxlength="2000" placeholder="Nhập tin nhắn trao đổi về mục tiêu học, tài liệu hoặc lịch học..."></textarea>
+            <button type="submit" class="button primary" id="send-btn">Gửi tin nhắn</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <strong>TutorBridge</strong>
+      <p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p>
+    </div>
+  </footer>
+
+  <script>
+  'use strict';
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const state = {
+      role: params.get('role') === 'tutor' ? 'tutor' : 'learner',
+      caseKey: ['active', 'locked', 'cancelled', 'validation', 'empty'].includes(params.get('case'))
+        ? params.get('case') : 'active',
+      selectedThreadId: null,
+      threads: [
+        {
+          id: 'cls-assigned-01',
+          classCode: 'LOP-2026-041',
+          classTitle: 'Toán lớp 9 · Ôn thi tuyển sinh',
+          learnerName: 'Nguyễn Minh Anh',
+          learnerInitials: 'MA',
+          tutorName: 'Trần Hoàng Nam',
+          tutorInitials: 'HN',
+          status: 'assigned',
+          statusLabel: 'Đã giao lớp · Đang mở chat',
+          statusKind: 'success',
+          messages: [
+            { sender: 'tutor', time: '19:30', text: 'Chào bạn, mình đã hoàn tất thủ tục nhận lớp Toán lớp 9. Mình trao đổi trước về tài liệu học cho buổi đầu nhé.' },
+            { sender: 'learner', time: '19:34', text: 'Chào thầy Nam ạ. Bé nhà mình đang hơi yếu phần hình học đường tròn, thầy giúp bé củng cố phần này trước nhé.' },
+            { sender: 'tutor', time: '19:36', text: 'Ok bạn, mình đã chuẩn bị bộ bài tập cơ bản đến nâng cao. Tối thứ 4 lúc 19:00 mình bắt đầu đúng hẹn nhé.' }
+          ]
+        },
+        {
+          id: 'cls-locked-02',
+          classCode: 'LOP-2026-048',
+          classTitle: 'Tiếng Anh lớp 7 · Giao tiếp & Ngữ pháp',
+          learnerName: 'Nguyễn Minh Anh',
+          learnerInitials: 'MA',
+          tutorName: 'Lê Thảo Linh',
+          tutorInitials: 'TL',
+          status: 'awaiting_payment',
+          statusLabel: 'Chờ đóng phí giao lớp',
+          statusKind: 'warning',
+          messages: []
+        },
+        {
+          id: 'cls-cancelled-03',
+          classCode: 'LOP-2026-035',
+          classTitle: 'Vật lý lớp 11 · Cơ bản',
+          learnerName: 'Nguyễn Minh Anh',
+          learnerInitials: 'MA',
+          tutorName: 'Phạm Quốc Bảo',
+          tutorInitials: 'QB',
+          status: 'cancelled',
+          statusLabel: 'Lớp đã hủy · Đã xóa chat',
+          statusKind: 'error',
+          messages: []
+        }
+      ]
+    };
+
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function applyCaseSelection() {
+      if (state.caseKey === 'locked') state.selectedThreadId = 'cls-locked-02';
+      else if (state.caseKey === 'cancelled') state.selectedThreadId = 'cls-cancelled-03';
+      else state.selectedThreadId = 'cls-assigned-01';
+    }
+
+    function renderHeader() {
+      const isTutor = state.role === 'tutor';
+      const nav = isTutor
+        ? [['Bảng tin lớp','prototype_tuition_request_search.html'],['Ứng tuyển của tôi','prototype-tutor-profile-academic-verification-and-schedule.html'],['Lịch dạy','prototype-tutor-profile-academic-verification-and-schedule.html'],['Tin nhắn','#',true],['Giao dịch','prototype-insurance.html']]
+        : [['Tìm gia sư','prototype_tuition_request_search.html'],['Yêu cầu học của tôi','prototype_tuition_request_search.html'],['Lịch học','../share-ui-ux-guidelines/prototype-shared-ui-ux.html?view=states&role=learner'],['Tin nhắn','#',true]];
+      const navHtml = nav.map(([label, href, active]) =>
+        `<a class="nav-link" href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+      $('#desktop-nav').innerHTML = navHtml;
+      $('#mobile-nav').innerHTML = navHtml;
+      $('#btn-role-learner').setAttribute('aria-pressed', String(!isTutor));
+      $('#btn-role-tutor').setAttribute('aria-pressed', String(isTutor));
+      $('#mob-role-learner').setAttribute('aria-pressed', String(!isTutor));
+      $('#mob-role-tutor').setAttribute('aria-pressed', String(isTutor));
+      $('#header-avatar').textContent = isTutor ? 'HN' : 'MA';
+      $('#header-fullname').textContent = isTutor ? 'Trần Hoàng Nam' : 'Nguyễn Minh Anh';
+      $('#header-rolename').textContent = isTutor ? 'Chế độ Gia sư' : 'Chế độ Người học';
+    }
+
+    function renderWorkspace() {
+      const isEmpty = state.caseKey === 'empty';
+      $('#empty-root').hidden = !isEmpty;
+      $('#msg-shell').hidden = isEmpty;
+      if (isEmpty) return;
+
+      const isTutor = state.role === 'tutor';
+      $('#thread-count-badge').textContent = `${state.threads.length} lớp`;
+      $('#thread-list').innerHTML = state.threads.map(t => {
+        const peerName = isTutor ? t.learnerName : t.tutorName;
+        const peerInitials = isTutor ? t.learnerInitials : t.tutorInitials;
+        const active = t.id === state.selectedThreadId;
+        const lastText = t.status === 'assigned'
+          ? (t.messages[t.messages.length - 1]?.text || 'Bắt đầu trao đổi văn bản...')
+          : t.status === 'cancelled'
+            ? 'Lớp đã hủy · Dữ liệu trò chuyện đã xóa'
+            : 'Chờ hoàn tất đóng phí giao nhận lớp';
+        return `<li>
+          <button type="button" class="thread-item${active ? ' is-active' : ''}" data-thread="${t.id}">
+            <div class="thread-top">
+              <div class="thread-peer">
+                <span class="thread-avatar" aria-hidden="true">${esc(peerInitials)}</span>
+                <div>
+                  <div class="thread-name">${esc(peerName)}</div>
+                  <div class="thread-class">${esc(t.classCode)} · ${esc(t.classTitle)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="between">
+              <span class="badge ${t.statusKind}">${esc(t.statusLabel)}</span>
+            </div>
+            <div class="thread-preview">${esc(lastText)}</div>
+          </button>
+        </li>`;
+      }).join('');
+
+      const activeThread = state.threads.find(t => t.id === state.selectedThreadId) || state.threads[0];
+      const peerName = isTutor ? activeThread.learnerName : activeThread.tutorName;
+      const peerRoleLabel = isTutor ? 'Người học' : 'Gia sư đã xác minh';
+      $('#chat-top').innerHTML = `
+        <div class="chat-peer">
+          <span class="thread-avatar" aria-hidden="true">${esc(isTutor ? activeThread.learnerInitials : activeThread.tutorInitials)}</span>
+          <div>
+            <div class="chat-peer-title">${esc(peerName)} · <span class="secondary">${esc(peerRoleLabel)}</span></div>
+            <div class="chat-peer-sub">${esc(activeThread.classCode)} — ${esc(activeThread.classTitle)}</div>
+          </div>
+        </div>
+        <span class="badge ${activeThread.statusKind}">${esc(activeThread.statusLabel)}</span>`;
+
+      const historyEl = $('#chat-body');
+      const statePanel = $('#chat-state-panel');
+      const composerWrap = $('#composer-wrap');
+      const alertEl = $('#composer-alert');
+
+      if (activeThread.status === 'assigned') {
+        historyEl.hidden = false;
+        statePanel.hidden = true;
+        composerWrap.hidden = false;
+        historyEl.innerHTML = activeThread.messages.map(m => {
+          const isMine = (isTutor && m.sender === 'tutor') || (!isTutor && m.sender === 'learner');
+          const senderLabel = isMine ? 'Bạn' : peerName;
+          return `<div class="msg-row ${isMine ? 'mine' : 'theirs'}">
+            <span class="msg-sender">${esc(senderLabel)}</span>
+            <div class="msg-bubble">${esc(m.text)}</div>
+            <span class="msg-time">${esc(m.time)}</span>
+          </div>`;
+        }).join('');
+
+        if (state.caseKey === 'validation') {
+          alertEl.hidden = false;
+          alertEl.innerHTML = '<div><strong>Không thể gửi tin nhắn</strong><p>Vui lòng nhập nội dung văn bản từ 1 đến 2.000 ký tự. Hệ thống chỉ hỗ trợ nhắn tin văn bản.</p></div>';
+        } else {
+          alertEl.hidden = true;
+          alertEl.innerHTML = '';
+        }
+      } else if (activeThread.status === 'awaiting_payment') {
+        historyEl.hidden = true;
+        statePanel.hidden = false;
+        composerWrap.hidden = true;
+        statePanel.innerHTML = `
+          <div class="state-icon warn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h3>Khung trò chuyện chưa được mở</h3>
+          <p class="secondary">Kênh nhắn tin trực tiếp chỉ mở sau khi gia sư hoàn tất thủ tục đóng phí và nhận lớp thành công.</p>
+          <a class="button primary" href="prototype-insurance.html">Đi tới Giao dịch lớp học</a>`;
+      } else {
+        historyEl.hidden = true;
+        statePanel.hidden = false;
+        composerWrap.hidden = true;
+        statePanel.innerHTML = `
+          <div class="state-icon danger" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+          </div>
+          <h3>Cuộc trò chuyện đã bị hủy</h3>
+          <p class="secondary">Lớp học này đã bị hủy. Kênh trao đổi đã đóng và toàn bộ lịch sử tin nhắn đã được xóa khỏi cơ sở dữ liệu.</p>`;
+      }
+    }
+
+    function syncAndRender() {
+      $('#rv-role').value = state.role;
+      $('#rv-case').value = state.caseKey;
+      renderHeader();
+      renderWorkspace();
+    }
+
+    $('#rv-role').addEventListener('change', e => { state.role = e.target.value; syncAndRender(); });
+    $('#rv-case').addEventListener('change', e => { state.caseKey = e.target.value; applyCaseSelection(); syncAndRender(); });
+    $('#btn-role-learner').addEventListener('click', () => { state.role = 'learner'; syncAndRender(); });
+    $('#btn-role-tutor').addEventListener('click', () => { state.role = 'tutor'; syncAndRender(); });
+    $('#mob-role-learner').addEventListener('click', () => { state.role = 'learner'; syncAndRender(); });
+    $('#mob-role-tutor').addEventListener('click', () => { state.role = 'tutor'; syncAndRender(); });
+    $('#mobile-trigger').addEventListener('click', () => {
+      const m = $('#mobile-menu');
+      const open = m.hidden;
+      m.hidden = !open;
+      $('#mobile-trigger').setAttribute('aria-expanded', String(open));
+    });
+    $('#hide-review').addEventListener('click', () => { $('#prototype-review').hidden = true; $('#reopen-review').hidden = false; });
+    $('#reopen-review').addEventListener('click', () => { $('#prototype-review').hidden = false; $('#reopen-review').hidden = true; });
+
+    $('#thread-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-thread]');
+      if (!btn) return;
+      state.selectedThreadId = btn.dataset.thread;
+      state.caseKey = state.selectedThreadId === 'cls-locked-02' ? 'locked'
+        : state.selectedThreadId === 'cls-cancelled-03' ? 'cancelled' : 'active';
+      syncAndRender();
+    });
+
+    $('#msg-input').addEventListener('input', e => {
+      $('#char-count').textContent = `${e.target.value.length} / 2.000`;
+    });
+
+    $('#chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = $('#msg-input');
+      const val = input.value.trim();
+      if (!val || val.length > 2000) {
+        state.caseKey = 'validation';
+        syncAndRender();
+        return;
+      }
+      const activeThread = state.threads.find(t => t.id === state.selectedThreadId);
+      if (activeThread && activeThread.status === 'assigned') {
+        activeThread.messages.push({ sender: state.role, time: 'Vừa xong', text: val });
+        input.value = '';
+        $('#char-count').textContent = '0 / 2.000';
+        state.caseKey = 'active';
+        syncAndRender();
+      }
+    });
+
+    applyCaseSelection();
+    syncAndRender();
+  })();
+  </script>
+</body>
+</html>

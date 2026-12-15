@@ -19,9 +19,11 @@ export function TutorPolicyDialog({
         <section className="space-y-2">
           <h3 className="text-[20px] font-bold">1. Thông tin và nhóm ứng viên</h3>
           <p className="text-[14px] text-[var(--muted)]">
-            Ứng viên cung cấp họ và tên theo CCCD (tách riêng với tên hiển thị tài khoản), số điện
-            thoại, email liên hệ, đơn vị đang học hoặc công tác và thông tin chuyên môn. Giới tính
-            là thông tin tùy chọn và luôn giữ riêng tư để đối chiếu xét duyệt.
+            Ứng viên cung cấp họ và tên theo CCCD (tách riêng với tên hiển thị và ảnh đại diện
+            tài khoản), số điện thoại, email liên hệ, đơn vị đang học hoặc công tác và thông tin
+            chuyên môn. Giới tính là thông tin tùy chọn; giá trị giới tính chỉ hiển thị công khai
+            sau khi được Quản trị viên phê duyệt, còn các đề xuất đang chờ duyệt hoặc bị từ chối
+            luôn được giữ riêng tư và không tự động ghi đè hồ sơ tài khoản.
           </p>
           <ul className="list-disc pl-5 text-[14px] space-y-1 text-[var(--muted)]">
             <li>
@@ -76,11 +78,27 @@ export function TutorPolicyDialog({
         <section className="space-y-2">
           <h3 className="text-[20px] font-bold">4. Quy trình cập nhật sau khi xác minh</h3>
           <p className="text-[14px] text-[var(--muted)]">
-            Sau khi được xác minh, thay đổi về học phí mong muốn, hình thức dạy và khu vực dạy có
-            hiệu lực ngay. Thay đổi nhóm ứng viên, môn dạy, khối lớp, kinh nghiệm, giới thiệu,
-            phương pháp và điểm mạnh được lưu thành một bản cập nhật chờ duyệt; hồ sơ công khai đã
-            duyệt vẫn giữ nguyên hiệu lực trong thời gian chờ xét duyệt.
+            Sau khi được xác minh, thay đổi về hình thức dạy và khu vực dạy có hiệu lực ngay. Thay
+            đổi nhóm ứng viên, giới tính, đơn vị công tác/học tập, môn dạy, khối lớp, kinh nghiệm,
+            giới thiệu, phương pháp và điểm mạnh được lưu thành một bản cập nhật chờ duyệt; hồ sơ
+            công khai đã duyệt vẫn giữ nguyên hiệu lực trong thời gian chờ xét duyệt.
           </p>
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="text-[20px] font-bold">5. Thông báo email &amp; tạm ngưng hồ sơ</h3>
+          <ul className="list-disc pl-5 text-[14px] space-y-1 text-[var(--muted)]">
+            <li>
+              Hệ thống gửi thông báo tự động qua <strong>email tài khoản đã xác thực</strong> khi
+              hồ sơ được duyệt, bị từ chối, tạm ngưng hoặc gỡ tạm ngưng; email không bao giờ đính
+              kèm ảnh CCCD hay tệp minh chứng riêng tư.
+            </li>
+            <li>
+              Nếu hồ sơ gia sư bị tạm ngưng do vi phạm quy định, quyền sử dụng công cụ gia sư và
+              hiển thị công khai sẽ tạm khóa cùng lý do cụ thể; bạn có thể xem trạng thái tại trang
+              xác minh hoặc nộp lại hồ sơ mới theo quy định.
+            </li>
+          </ul>
         </section>
 
         <div className="flex justify-end pt-2">

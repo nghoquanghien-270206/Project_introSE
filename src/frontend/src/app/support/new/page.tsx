@@ -9,15 +9,20 @@ export default async function SupportNewPage({
 }) {
   const sp = await searchParams;
   const pick = (key: string) => (typeof sp[key] === "string" ? sp[key] : "");
+  const engagementId = pick("engagementId") || pick("engagement_id");
+  const category = pick("category") || pick("type") || "general";
+  const rawSessions = Number(pick("sessions_taught") || pick("sessionsTaught") || "0");
+  const safeSessions = Number.isFinite(rawSessions) && rawSessions >= 0 ? Math.floor(rawSessions) : 0;
+
   return (
     <PrivateArea action="gửi yêu cầu hỗ trợ và hoàn tiền" next="/support/new">
       <TicketFormStepper
-        initialEngagementId={pick("engagementId")}
-        initialCategory={pick("type") || "general"}
+        initialEngagementId={engagementId}
+        initialCategory={category}
         claimKind={pick("claim_kind") || "in_coverage"}
         declaredStartDate={pick("declared_start_date")}
         stopDate={pick("stop_date")}
-        sessionsTaught={Number(pick("sessions_taught") || "0")}
+        sessionsTaught={safeSessions}
       />
     </PrivateArea>
   );

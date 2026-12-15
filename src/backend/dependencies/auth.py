@@ -75,6 +75,23 @@ async def get_auth_context(
 Authenticated = Annotated[AuthContext, Depends(get_auth_context)]
 
 
+async def get_optional_auth_context(
+    request: Request,
+    response: Response,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> AuthContext | None:
+    """Resolve authenticated user when Bearer credentials are provided; return None for public viewers."""
+    if not credentials or credentials.scheme.lower() != "bearer" or not credentials.credentials.strip():
+        return None
+    try:
+        return await get_auth_context(request, response, credentials)
+    except HTTPException:
+        return None
+
+
+OptionalAuthenticated = Annotated[AuthContext | None, Depends(get_optional_auth_context)]
+
+
 async def get_current_user(context: Authenticated) -> CurrentUser:
     return context.user
 
@@ -123,6 +140,33 @@ async def require_admin_context(context: Authenticated) -> AuthContext:
     return context
 
 
+async def require_verified_tutor_profile_context(context: Authenticated, request: Request) -> AuthContext:
+    """Enforce verified or suspended Tutor profile regardless of active Learner/Tutor toggle (X2 payout continuity)."""
+    client: httpx.AsyncClient = request.app.state.supabase
+    try:
+        res = await client.get(
+            "/rest/v1/tutor_profiles",
+            headers={"Authorization": f"Bearer {context.access_token}"},
+            params={"account_id": f"eq.{context.user.id}", "select": "verification_status", "limit": "1"},
+        )
+        if res.status_code == 401:
+            raise unauthorized()
+        if not res.is_success:
+            raise unavailable()
+        rows = res.json()
+        if (
+            not isinstance(rows, list)
+            or not rows
+            or not isinstance(rows[0], dict)
+            or rows[0].get("verification_status") not in ("verified", "suspended")
+        ):
+            raise HTTPException(403, "Yêu cầu tài khoản gia sư đã được xác minh.")
+    except (httpx.RequestError, ValueError) as error:
+        raise unavailable() from error
+    return context
+
+
 VerifiedTutorAccount = Annotated[AuthContext, Depends(require_verified_tutor_context)]
+VerifiedTutorProfileAccount = Annotated[AuthContext, Depends(require_verified_tutor_profile_context)]
 LearnerAccount = Annotated[AuthContext, Depends(require_learner_context)]
 AdminAccount = Annotated[AuthContext, Depends(require_admin_context)]

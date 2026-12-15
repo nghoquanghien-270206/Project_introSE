@@ -33,3 +33,19 @@ class TutorCvImageResponse(BaseModel):
     cv_card: TutorCvCardData
     generated_at: datetime
     notice: str
+
+
+class TutorCvQuotaResponse(BaseModel):
+    used: int = Field(ge=0, le=3)
+    remaining: int = Field(ge=0, le=3)
+    limit: Literal[3] = 3
+    latest_cv: TutorCvCardData | None = None
+    latest_layout: Literal["charcoal-sidebar", "blue-columns", "burgundy-header"] | None = None
+    generations: list["TutorCvGenerationItem"]
+
+
+class TutorCvGenerationItem(BaseModel):
+    generation_id: UUID
+    layout_id: Literal["charcoal-sidebar", "blue-columns", "burgundy-header"]
+    cv_card: TutorCvCardData
+    created_at: datetime

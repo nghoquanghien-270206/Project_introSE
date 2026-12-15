@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">Ba bố cục CV gia sư trong TutorBridge</title>
+  <desc id="desc">Ba mẫu xem trước dựa trên màu và cách chia cột của ảnh tham khảo: than chì, xanh dương và đỏ trầm. Nội dung đều là dữ liệu mẫu.</desc>
+  <rect width="1200" height="620" fill="#f7f2e8"/>
+  <text x="32" y="42" fill="#12213a" font-family="Arial,sans-serif" font-size="25" font-weight="700">Xem trước CV gia sư</text>
+  <text x="32" y="68" fill="#566478" font-family="Arial,sans-serif" font-size="15">Chọn màu và bố cục; thông tin lấy từ hồ sơ và bản giới thiệu đã chọn.</text>
+
+  <g transform="translate(32 94)" font-family="Arial,sans-serif">
+    <rect width="360" height="488" rx="14" fill="#fff" stroke="#d5dbe4"/>
+    <rect x="0" y="0" width="130" height="488" rx="14" fill="#414141"/>
+    <rect x="118" y="0" width="12" height="488" fill="#414141"/>
+    <circle cx="65" cy="68" r="38" fill="#eee" stroke="#fff" stroke-width="3"/>
+    <text x="65" y="77" text-anchor="middle" fill="#444" font-size="24" font-weight="700">MA</text>
+    <text x="17" y="143" fill="#fff" font-size="13" font-weight="700">CHUYÊN MÔN</text>
+    <path d="M17 154h96M17 224h96M17 294h96" stroke="#aaa"/>
+    <text x="17" y="179" fill="#f3f3f3" font-size="12">Sư phạm Toán</text>
+    <text x="17" y="213" fill="#fff" font-size="13" font-weight="700">MÔN DẠY</text>
+    <text x="17" y="249" fill="#f3f3f3" font-size="12">Toán lớp 6–9</text>
+    <text x="17" y="283" fill="#fff" font-size="13" font-weight="700">LIÊN HỆ</text>
+    <text x="17" y="319" fill="#f3f3f3" font-size="11">Qua TutorBridge</text>
+    <text x="150" y="52" fill="#252b35" font-size="23" font-weight="700">NGUYỄN MINH ANH</text>
+    <text x="150" y="76" fill="#5c6571" font-size="13">Gia sư Toán</text>
+    <path d="M150 99h187" stroke="#aaa"/>
+    <text x="150" y="127" fill="#333" font-size="13" font-weight="700">GIỚI THIỆU</text>
+    <text x="150" y="153" fill="#48515c" font-size="12">Tôi thích giải thích bằng</text>
+    <text x="150" y="172" fill="#48515c" font-size="12">ví dụ gần gũi và theo dõi</text>
+    <text x="150" y="191" fill="#48515c" font-size="12">tiến bộ của từng học sinh.</text>
+    <path d="M150 218h187" stroke="#ddd"/>
+    <text x="150" y="246" fill="#333" font-size="13" font-weight="700">PHƯƠNG PHÁP</text>
+    <text x="150" y="271" fill="#48515c" font-size="12">• Ôn kiến thức nền</text>
+    <text x="150" y="293" fill="#48515c" font-size="12">• Giải thích dễ hiểu</text>
+    <text x="150" y="315" fill="#48515c" font-size="12">• Theo dõi mỗi buổi học</text>
+    <text x="16" y="467" fill="#fff" font-size="12">Mẫu than chì</text>
+  </g>
+
+  <g transform="translate(420 94)" font-family="Arial,sans-serif">
+    <rect width="360" height="488" rx="14" fill="#f8f8f6" stroke="#d5dbe4"/>
+    <rect x="162" width="198" height="488" rx="14" fill="#1747a5"/>
+    <rect x="162" width="12" height="488" fill="#1747a5"/>
+    <circle cx="81" cy="80" r="49" fill="#e5e9f1" stroke="#1747a5" stroke-width="4"/>
+    <text x="81" y="91" text-anchor="middle" fill="#1747a5" font-size="29" font-weight="700">MA</text>
+    <text x="18" y="164" fill="#1747a5" font-size="13" font-weight="700">CHUYÊN MÔN</text>
+    <path d="M18 174h126M18 244h126M18 315h126" stroke="#96a7c7"/>
+    <text x="18" y="200" fill="#24364e" font-size="12">Sư phạm Toán</text>
+    <text x="18" y="234" fill="#1747a5" font-size="13" font-weight="700">MÔN DẠY</text>
+    <text x="18" y="270" fill="#24364e" font-size="12">Toán lớp 6–9</text>
+    <text x="18" y="305" fill="#1747a5" font-size="13" font-weight="700">LIÊN HỆ</text>
+    <text x="18" y="340" fill="#24364e" font-size="11">Qua TutorBridge</text>
+    <text x="183" y="54" fill="#fff" font-size="18" font-weight="700">NGUYỄN MINH</text>
+    <text x="183" y="76" fill="#fff" font-size="18" font-weight="700">ANH</text>
+    <text x="183" y="100" fill="#dce7ff" font-size="12">Gia sư Toán</text>
+    <path d="M183 126h155M183 230h155" stroke="#9bb4ea"/>
+    <text x="183" y="153" fill="#fff" font-size="13" font-weight="700">VỀ TÔI</text>
+    <text x="183" y="178" fill="#fff" font-size="11">Tôi thích giải thích</text>
+    <text x="183" y="197" fill="#fff" font-size="11">bằng ví dụ gần gũi.</text>
+    <text x="183" y="257" fill="#fff" font-size="13" font-weight="700">PHƯƠNG PHÁP</text>
+    <text x="183" y="282" fill="#fff" font-size="11">• Ôn kiến thức nền</text>
+    <text x="183" y="304" fill="#fff" font-size="11">• Theo dõi tiến bộ</text>
+    <text x="183" y="467" fill="#fff" font-size="12">Mẫu xanh dương</text>
+  </g>
+
+  <g transform="translate(808 94)" font-family="Arial,sans-serif">
+    <rect width="360" height="488" rx="14" fill="#fff" stroke="#d5dbe4"/>
+    <rect width="360" height="100" rx="14" fill="#780d18"/>
+    <rect y="85" width="360" height="15" fill="#780d18"/>
+    <circle cx="58" cy="62" r="39" fill="#f4e8e8" stroke="#fff" stroke-width="3"/>
+    <text x="58" y="71" text-anchor="middle" fill="#780d18" font-size="24" font-weight="700">MA</text>
+    <text x="115" y="47" fill="#fff" font-size="20" font-weight="700">NGUYỄN MINH ANH</text>
+    <text x="115" y="72" fill="#fce8e8" font-size="13">Gia sư Toán</text>
+    <text x="18" y="139" fill="#780d18" font-size="13" font-weight="700">CHUYÊN MÔN</text>
+    <path d="M18 150h122M18 221h122M18 293h122M162 150h180M162 274h180" stroke="#c9b6b9"/>
+    <text x="18" y="178" fill="#293143" font-size="12">Sư phạm Toán</text>
+    <text x="18" y="211" fill="#780d18" font-size="13" font-weight="700">MÔN DẠY</text>
+    <text x="18" y="249" fill="#293143" font-size="12">Toán lớp 6–9</text>
+    <text x="18" y="283" fill="#780d18" font-size="13" font-weight="700">LIÊN HỆ</text>
+    <text x="18" y="319" fill="#293143" font-size="11">Qua TutorBridge</text>
+    <text x="162" y="139" fill="#780d18" font-size="13" font-weight="700">GIỚI THIỆU</text>
+    <text x="162" y="176" fill="#293143" font-size="11">Tôi thích giải thích bằng ví dụ</text>
+    <text x="162" y="194" fill="#293143" font-size="11">gần gũi và theo dõi tiến bộ</text>
+    <text x="162" y="212" fill="#293143" font-size="11">của từng học sinh.</text>
+    <text x="162" y="263" fill="#780d18" font-size="13" font-weight="700">PHƯƠNG PHÁP</text>
+    <text x="162" y="301" fill="#293143" font-size="11">• Ôn kiến thức nền</text>
+    <text x="162" y="323" fill="#293143" font-size="11">• Theo dõi mỗi buổi học</text>
+    <text x="18" y="467" fill="#780d18" font-size="12">Mẫu đỏ trầm</text>
+  </g>
+</svg>

@@ -1,15 +1,15 @@
 # Data Model & Migration Design: Managing, Fee Settlement & 30-Day Class Insurance
 
 **Feature Directory**: `specs/004-bookings-insurance`<br>
-**Branch**: `feat/managament-insurance-implement`<br>
+**Baseline**: `main` (`specs/004-bookings-insurance`)<br>
 **Date**: 2026-11-29<br>
-**Author**: Spec Kit Draft | **Reviewer**: Pending Review | **Editor**: Spec Kit Draft
+**Author**: Nguyễn Thúy Hiền | **Reviewer**: Nguyễn Hồ Quang Hiển | **Editor**: Nguyễn Thúy Hiền
 
 ---
 
 ## 1. Existing Deployed Schema Baseline (`20261126092000` & `20261128090000`)
 
-All 12 Managing/Insurance/X5 tables, 1 view, 1 RPC, and 1 private Storage bucket already exist in `src/supabase/migrations/`. Every financial/audit FK uses `ON DELETE RESTRICT`.
+All 12 baseline Managing/Insurance/`X5` tables (extended through Migrations `#17`–`#19` in [006/data-model.md](../006-pa5-integration-stabilization/data-model.md)), 1 view, 1 RPC, and 1 private Storage bucket exist in `src/supabase/migrations/`. Every financial/audit FK uses `ON DELETE RESTRICT`.
 
 ### 1.1. Entity Relationship Overview
 
@@ -38,8 +38,8 @@ erDiagram
 
 | Table / Object | Key Columns & Constraints | Deployed X2 Access Matrix |
 | :--- | :--- | :--- |
-| `public.class_engagements` | `id`, composite FKs `(tuition_request_id, learner_id) -> tuition_requests(id, user_id)` & `(selected_application_id, tuition_request_id, tutor_id) -> class_applications(id, request_id, tutor_id)`, `selected_at`, `payment_plan` (`prepaid`/`postpaid`), `commission_rate` (`0 < r <= 1`), `tuition_amount_vnd`, `tuition_unit` (`hour`/`session`), `sessions_per_week`, `session_duration_minutes`, `monthly_tuition_vnd`, `fee_due_vnd`, `status` (`selected`/`awaiting_payment`/`trial_pending`/`awaiting_postpaid_fee`/`assigned`/`cancelled`/`disputed`), `contact_released_at`, `assigned_at`, `official_start_date`, `UNIQUE(selected_application_id) WHERE status <> 'cancelled'` | `SELECT`: participant (`learner_id` / `tutor_id`) or Admin. Writes: `service_role` / `SECURITY DEFINER` RPC only. |
-| `public.schedule_reports` | `engagement_id`, `reported_by`, `report_kind` (`weekly_schedule`/`first_trial`/`weekly_and_first_trial`), `weekly_weekdays text[]`, `weekly_slots jsonb` (optional), `first_trial_start_at`, `first_trial_end_at` (`>` start), `reported_at`, `due_at`, `status` (`submitted`/`superseded`) | `SELECT`: participant or Admin. `INSERT`: verified Tutor in `Tutor Mode` (`is_tutor = true AND active_role = 'tutor'`) for own non-cancelled engagement. |
+| `public.class_engagements` | `id`, composite FKs `(tuition_request_id, learner_id) -> tuition_requests(id, user_id)` & `(selected_application_id, tuition_request_id, tutor_id) -> class_applications(id, request_id, tutor_id)`, `selected_at`, `payment_plan` (`prepaid`/`postpaid`), `commission_rate` (`0 < r <= 1`), `tuition_amount_vnd`, `tuition_unit` (`session` for new PA4 requests; `hour` retained for legacy rows), `sessions_per_week`, `session_duration_minutes`, `monthly_tuition_vnd`, `fee_due_vnd`, `status` (`selected`/`awaiting_payment`/`trial_pending`/`awaiting_postpaid_fee`/`assigned`/`cancelled`/`disputed`), `contact_released_at`, `assigned_at`, `official_start_date`, `UNIQUE(selected_application_id) WHERE status <> 'cancelled'` | `SELECT`: participant (`learner_id` / `tutor_id`) or Admin. Writes: `service_role` / `SECURITY DEFINER` RPC only. |
+| `public.schedule_reports` | `engagement_id`, `reported_by`, `report_kind` (`weekly_schedule`/`first_trial`/`weekly_and_first_trial`), `weekly_weekdays text[]`, `weekly_slots jsonb` (required in the API for flexible classes; unused for fixed classes), `first_trial_start_at`, `first_trial_end_at` (`>` start), `reported_at`, `due_at`, `status` (`submitted`/`superseded`) | `SELECT`: participant or Admin. `INSERT`: verified Tutor in `Tutor Mode` (`is_tutor = true AND active_role = 'tutor'`) for own non-cancelled engagement. |
 | `public.payment_obligations` | `engagement_id`, `kind` (`prepaid_fee`/`postpaid_deposit`/`postpaid_fee`), `amount_due_vnd`, `plan_snapshot jsonb`, `open_due_at`, `status` (`pending`/`open`/`paid`/`expired`/`exception`/`cancelled`), `UNIQUE(engagement_id, kind) WHERE status NOT IN ('expired', 'cancelled')` | `SELECT`: verified Tutor in `Tutor Mode` only (`X2-DB-05`) or Admin. Learners denied (`0` rows). Writes: `service_role` / RPC. |
 | `public.payment_sessions` | `obligation_id`, `qr_created_at`, `payment_due_at` (`> qr_created_at`), `reference UNIQUE`, `amount_vnd`, `status` (`open`/`expired`/`paid`/`uncertain`), `UNIQUE(id, obligation_id)` | Same as `payment_obligations` (Tutor in `Tutor Mode` or Admin). |
 | `public.payment_ledger` | `obligation_id`, `session_id` (composite FK `(session_id, obligation_id)`), `provider_transaction_id UNIQUE`, `bank_completed_at`, `reconciled_at`, `amount_received_vnd`, `status` (`received`/`matched`/`exception`/`reversed`), `exception_reason` (`underpaid`/`overpaid`/`wrong_reference`/`late`/`duplicate`/`unknown`), `UNIQUE(obligation_id) WHERE status = 'matched'` | Immutable ledger. `SELECT`: Tutor in `Tutor Mode` or Admin. Writes: `service_role` webhook/reconciliation only. |
@@ -56,13 +56,13 @@ erDiagram
 
 ---
 
-## 2. Planned Additive Migration 8 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`)
+## 2. Implemented Additive Migration 10 (`20261129110000_extend_insurance_for_prestart_and_rpcs.sql`)
 
 All adjustments remain strictly additive and never disable existing protection triggers for normal client roles (`anon`, `authenticated`).
 
 ### 2.1. Schema Extensions (`19-A1`, `17a-A6`, `18-A6/A10`, `22-A3`, `22-A5`, `FR-013`, `FR-018`, `FR-019`)
 
-1. **`public.insurance_claims` Pre-Start Support & Fixed Unequal Hours (`FR-008`, `FR-019`)**:
+1. **`public.insurance_claims` Pre-Start Support & Legacy Hourly Compatibility (`FR-008`, `FR-019`)**:
    - Add `claim_kind text not null default 'in_coverage' check (claim_kind in ('in_coverage', 'pre_start'))`.
    - Add `start_date_source text not null default 'tutor_declared' check (start_date_source in ('tutor_declared', 'trial_report', 'admin_verified', 'none'))`.
    - `ALTER COLUMN official_start_date DROP NOT NULL` and `ALTER COLUMN coverage_end_at DROP NOT NULL`.
@@ -87,7 +87,7 @@ All adjustments remain strictly additive and never disable existing protection t
      ```
    - Add `UNIQUE (engagement_id)` (guarantees at most one insurance claim per engagement per `19-A4` / `FR-022`).
    - Grant Admin User-JWT `UPDATE (status, official_start_date, coverage_end_at, sessions_taught, calculated_refund_vnd, start_date_source, updated_at)` guarded by trigger blocking edits once an `arbitration_decisions` row exists for `ticket_id`.
-   - **Fixed unequal session duration rule (`FR-008`)**: When `tuition_requests.schedule_type = 'fixed'` and `session_minutes IS NULL`, `ensure_engagement_for_application` stores the exact `slot_durations_minutes integer[]` in `payment_obligations.plan_snapshot` and populates `class_engagements.session_duration_minutes` (`NOT NULL`) with rounded average `round(sum(slot_minutes) / sessions_per_week)`. Both `UC-18` monthly tuition (`price_per_hour * total_scheduled_hours_per_week * 4`) and baseline `tuition_per_session_vnd` (`monthly_tuition_vnd / (sessions_per_week * 4)` rounded to exact integer VND before final `1,000 VND` claim rounding, with Admin able to apply exact taught-slot tuition sum on `UC-22` verification per `insurance-specifications.md`) remain deterministic.
+   - **PA4 fee basis and legacy rows (`FR-008`)**: New requests use `session` pricing with one uniform `session_duration_minutes`; fixed slots with unequal durations are rejected by Migration 13. The four-week estimate is `tuition_per_session_vnd * sessions_per_week * 4`. The `hour` enum and historical slot snapshots remain in the database for legacy records created before this rule; the backend retains their calculation path for compatibility, not as a new PA4 input option. Existing claims on such records require source-data verification before payout.
 
 2. **`public.schedule_reports` Single Active Report (`17a-A6`, `FR-006`)**:
    - Add `CREATE UNIQUE INDEX schedule_reports_one_submitted_per_engagement ON public.schedule_reports (engagement_id) WHERE status = 'submitted';` so duplicate Tutor schedule submissions are blocked at PostgreSQL level as well as FastAPI (`409 Conflict`).
@@ -127,10 +127,10 @@ All adjustments remain strictly additive and never disable existing protection t
 3. `public.confirm_postpaid_continuation(p_engagement_id uuid, p_operation_id uuid)`: Idempotent on `p_operation_id`, verifies `trial_pending`, `now() >= first_trial_end_at` and `now() <= first_trial_end_at + interval '24 hours'`, creates full `35%` `postpaid_fee` obligation (without deposit deduction), moves `trial_pending -> awaiting_postpaid_fee`.
 4. `public.submit_support_ticket(p_engagement_id uuid, p_operation_id uuid, p_category text, p_description text, p_evidence_paths text[])`: Idempotent on `(opened_by, p_operation_id)`, checks engagement participant (`learner_id` or `tutor_id`), inserts `support_tickets` (`status = 'open'`) + optional `ticket_evidence`, and transitions `trial_pending` / `assigned` engagement to `'disputed'` when `category IN ('trial_dispute', 'deposit')` so `18-A4` deadline forfeiture is safely held pending arbitration.
 5. `public.submit_insurance_claim(p_engagement_id uuid, p_operation_id uuid, p_claim_kind text, p_reason text, p_declared_start_date date, p_stop_date date, p_sessions_taught smallint, p_evidence_paths text[])`: Idempotent on `(opened_by, p_operation_id)` and enforces `UNIQUE (engagement_id)` (`19-A4`), checks `active_role = 'tutor'`, `matched` brokerage fee, `UTC+7` 30-day window (or `pre_start` with `sessions_taught = 0`, `official_start_date IS NULL`, `coverage_end_at IS NULL`, `start_date_source = 'none'`), inserts `support_tickets` + `insurance_claims` + optional `ticket_evidence`, and updates engagement status to `'disputed'`.
-6. `public.record_arbitration_decision(p_ticket_id uuid, p_operation_id uuid, p_action text, p_participant_reason text, p_verified_start_date date, p_verified_sessions_taught smallint, p_learner_reopen_consent boolean, p_learner_reinstatement_consent boolean)`: Verifies `is_admin = true`, locks `support_tickets` `FOR UPDATE` (**also locking `reject`, `no_payout`, and `request_clarification` against `22-A3` concurrent Admin edits when ticket status is already `resolved`/`closed`**), supports `request_clarification` (`awaiting_evidence`), `approve_insurance_refund`, `approve_deposit_refund` / `reverse_deposit_forfeiture`, `reject`, `no_payout`, and `accept_late_reinstatement`, verifies/updates `insurance_claims` (`admin_verified` vs `pre_start` `NULL`) + `class_engagements.official_start_date` & `status` (including cancelling `tuition_requests` & `assigned` application if terminated without reopening consent).
-7. `public.review_deposit_refund(p_deposit_refund_id uuid, p_operation_id uuid, p_action text, p_reason text)`: Admin User-JWT RPC for standalone `deposit_refunds` (`approve` from `pending_review`/`failed`, `reject`, or `reverse_forfeiture` from `rejected` once per `22-R2`), enforcing `FOR UPDATE` and cross-path anti-double-refund trigger (`guard_deposit_refund_integrity`).
-8. `public.resolve_payment_exception(p_ledger_id uuid, p_operation_id uuid, p_disposition text, p_participant_reason text, p_approved_refund_vnd bigint, p_learner_consent boolean, p_internal_note text)`: Admin User-JWT RPC resolving standalone `payment_ledger` exceptions (`18-A6` late transfer reinstatement with `learner_consent = true` vs refunding unapplied/overpaid/wrong-reference amounts into `payment_exception_dispositions`).
-9. `public.complete_manual_disbursement(p_kind text, p_record_id uuid, p_operation_id uuid, p_transfer_reference text, p_proof_storage_path text)`: Admin User-JWT RPC locking target `payouts` / `deposit_refunds` / `payment_exception_dispositions` `FOR UPDATE`, ensuring idempotency on `operation_id`, requiring non-empty unique `transfer_reference` and non-URL `{admin_uid}/...` proof in `insurance-evidence`, and marking `status = 'completed'`, `processed_by = auth.uid()`, `completed_at = now()` while keeping `return_due_at` immutable.
+6. `public.record_arbitration_decision(p_ticket_id uuid, p_operation_id uuid, p_action text, p_participant_reason text, p_verified_start_date date, p_verified_sessions_taught smallint, p_approved_refund_vnd bigint, p_learner_reopen_consent boolean, p_learner_reinstatement_consent boolean, p_internal_note text, p_admin_contact_record text, p_ledger_id uuid default null)`: Verifies `is_admin = true`, locks `support_tickets` `FOR UPDATE`, supports all 8 canonical arbitration actions (`approve_unapplied_payment_refund` targets `p_ledger_id` when provided or selects the newest non-completed `'exception'` ledger—preferring ledgers without an existing disposition—to create/sync `payment_exception_dispositions`), verifies/updates `insurance_claims` & `class_engagements`, and clears pause state on `accept_late_reinstatement`.
+7. `public.review_deposit_refund(p_deposit_refund_id uuid, p_operation_id uuid, p_action text, p_reason text, p_internal_note text)`: Admin User-JWT RPC for standalone `deposit_refunds` (`approve`, `reject`, `reverse_forfeiture`), enforcing `FOR UPDATE` and `guard_deposit_refund_integrity`.
+8. `public.resolve_payment_exception(p_ledger_id uuid, p_operation_id uuid, p_disposition text, p_participant_reason text, p_approved_refund_vnd bigint, p_learner_consent boolean, p_internal_note text, p_ticket_id uuid, p_learner_reopen_consent boolean)`: Admin User-JWT RPC (9-parameter signature finalized across Migrations `#19`–`#20`) resolving `payment_ledger` exceptions (`reinstate_with_learner_consent`, `refund_unapplied_transfer`, `apply_or_close_no_refund`), handling `p_learner_reopen_consent` reopening, lowering paused `'in_trial'` requests to `'available'` on non-consent cancellation, and auto-resolving open `'payment'` tickets when zero open exception ledgers remain.
+9. `public.complete_manual_disbursement(p_kind text, p_record_id uuid, p_operation_id uuid, p_transfer_reference text, p_proof_storage_path text)`: Admin User-JWT RPC locking target `payouts` / `deposit_refunds` / `payment_exception_dispositions` `FOR UPDATE`, ensuring idempotency on `operation_id`, requiring non-empty unique `transfer_reference` and non-URL `{admin_uid}/...` proof in `insurance-evidence`, marking `status = 'completed'`, `processed_by = auth.uid()`, `completed_at = now()` while keeping `return_due_at` immutable, and (from Migration `#20`) auto-resolving open `'payment'` `support_tickets` when all exception ledgers on the engagement are finalized.
 10. `public.reopen_engagement_recruitment(p_engagement_id uuid, p_operation_id uuid, p_learner_consent boolean)`: Supports both Learner (`active_role = 'learner'`) reopening paused pre-assignment cancellations (`FR-013`) and Admin/Learner-consented post-assignment reopening (`22-A5`), verifying `p_learner_consent = true` and `class_engagements.status = 'cancelled'`, clearing `recruitment_paused_at`, and restoring only `closed_by_assignment_id`-linked reserve applicants.
 
 ---
@@ -139,7 +139,7 @@ All adjustments remain strictly additive and never disable existing protection t
 
 ```mermaid
 stateDiagram-v2
-    [*] --> selected : UC-16 Learner selects Tutor
+    [*] --> selected : UC-16 Administrator selects Tutor
     selected --> awaiting_payment : Commit Prepaid or Pilot Postpaid plan
     selected --> cancelled : 24h open_due_at elapsed (no active 15m QR & no pending tx)
     awaiting_payment --> cancelled : 24h open_due_at elapsed & active 15m QR expired (unpaid)
@@ -156,3 +156,13 @@ stateDiagram-v2
     disputed --> assigned : Admin rejects / no_payout with continuation / consent reinstatement
     disputed --> cancelled : Admin terminates engagement (with/without refund; UC-16 reopen only on Learner consent)
 ```
+
+---
+
+## 4. Cross-Module Reference: `public.tutor_suspension_referrals` (Owned by Tutor Module `002-tutor-profiles`)
+
+*(Not owned or modified by `004-bookings-insurance` migrations; deployed by Tutor-module Migration #16 [`src/supabase/migrations/20261205180000_tutor_suspension_management.sql`](../../supabase/migrations/20261205180000_tutor_suspension_management.sql).)*
+
+- **Table**: `public.tutor_suspension_referrals`
+  - **Key columns**: `id` (`uuid` PK), `tutor_profile_id` (`uuid` FK → `public.tutor_profiles(id) ON DELETE RESTRICT`), `account_id` (`uuid` FK → `public.profiles(id) ON DELETE RESTRICT`, matching `class_engagements.tutor_id` / `tutor_profiles.account_id`), `source_ticket_id` (`uuid NOT NULL UNIQUE REFERENCES public.support_tickets(id) ON DELETE RESTRICT`), `reason_summary` (`text`, 10–1000 trimmed chars), `status` (`'pending' | 'suspended' | 'dismissed'`), `referred_by`, `referred_at`, `decided_by`, `decided_at`, `decision_note`, `review_version` (`integer >= 1`), `last_decision_op_id` (`uuid`).
+  - **Cross-table & RLS Boundary**: `public.create_tutor_suspension_referral(p_source_ticket_id, p_tutor_account_id, p_reason_summary)` validates `support_tickets.engagement_id -> class_engagements.tutor_id = p_tutor_account_id` (`422 INVALID_REFERRAL_TARGET` on mismatch). RLS permits `SELECT` strictly for Admin (`public.is_current_user_admin()`), keeping referrals completely hidden from Tutors (`UC-08`) and Learners prior to a confirmed suspension in `UC-09.2`. Consumed read-only by `GET /api/admin/disputes/{ticket_id}` (surfacing `suspension_referral` on ticket reload) and written exclusively through sibling `POST /api/tutors/admin/suspension-referrals` (`UC-09.2`).

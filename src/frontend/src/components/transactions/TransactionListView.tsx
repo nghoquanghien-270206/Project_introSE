@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import { moveTabFocus } from "@/components/ui/tabNavigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { apiFetch, ApiClientError } from "@/lib/apiClient";
@@ -21,6 +22,20 @@ interface TransactionListItem {
   fee_due_vnd: number;
   status: string;
   selected_at: string;
+  obligations?: Array<{ kind: string; status: string; open_due_at?: string | null }>;
+}
+
+function isInitialSelectionExpired(item: TransactionListItem): boolean {
+  if (item.status === "selected") {
+    const selMs = new Date(item.selected_at).getTime();
+    return !Number.isNaN(selMs) && Date.now() > selMs + 24 * 3600 * 1000;
+  }
+  if (item.status === "awaiting_payment" && Array.isArray(item.obligations)) {
+    return item.obligations.some(
+      (ob) => (ob.kind === "prepaid_fee" || ob.kind === "postpaid_deposit") && ob.status === "expired",
+    );
+  }
+  return false;
 }
 
 interface TransactionListResponse {
@@ -54,7 +69,13 @@ export function TransactionListView() {
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<TransactionListResponse | null>(null);
 
+  const abortRef = useRef<AbortController | null>(null);
+
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setState("loading");
     setErrorMessage("");
     try {
@@ -65,10 +86,16 @@ export function TransactionListView() {
       });
       if (statusFilter) params.set("status", statusFilter);
       if (appliedSearch) params.set("search", appliedSearch);
-      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`);
+      const res = await apiFetch<TransactionListResponse>(`/api/transactions?${params.toString()}`, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       setData(res);
       setState("ready");
     } catch (err) {
+      if (controller.signal.aborted || (err instanceof ApiClientError && err.code === "aborted")) {
+        return;
+      }
       if (err instanceof ApiClientError && err.kind === "forbidden") {
         setState("forbidden");
         setErrorMessage(err.message);
@@ -81,11 +108,14 @@ export function TransactionListView() {
 
   useEffect(() => {
     void load();
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   if (state === "forbidden") {
     return (
-      <div className="py-10 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="space-y-3">
           <h1 className="text-xl font-bold">Bạn không có quyền truy cập trang này</h1>
           <p className="text-[15px] text-[var(--muted)]">{errorMessage}</p>
@@ -101,51 +131,18 @@ export function TransactionListView() {
   const hasFilters = tab !== "all" || Boolean(statusFilter) || Boolean(appliedSearch);
 
   return (
-    <div className="py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
-          <p className="text-[15px] text-[var(--muted)] mt-1">
-            Theo dõi phí nhận lớp, khoản cọc trả sau, đối soát thanh toán và yêu cầu hoàn phí.
-          </p>
-        </div>
+    <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Giao dịch</h1>
         <Button variant="secondary" onClick={() => void load()} disabled={state === "loading"}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Làm mới
         </Button>
       </div>
 
-      {/* Summary Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {state === "loading" && !data ? (
-          Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-[104px] rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
-          ))
-        ) : (
-          <>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Tổng phí đã đối soát</p>
-              <p className="text-xl font-bold text-[var(--ink)] mt-1">{formatVnd(data?.summary.total_paid_vnd)}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Giao dịch đang chờ</p>
-              <p className="text-xl font-bold text-[var(--warning)] mt-1">{data?.summary.pending_count ?? 0}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Tiền cọc đang giữ</p>
-              <p className="text-xl font-bold text-[var(--ink)] mt-1">{formatVnd(data?.summary.held_deposit_vnd)}</p>
-            </Card>
-            <Card>
-              <p className="text-[14px] text-[var(--muted)]">Chờ hoàn cọc / hoàn phí</p>
-              <p className="text-xl font-bold text-[var(--accent)] mt-1">{formatVnd(data?.summary.pending_refund_vnd)}</p>
-            </Card>
-          </>
-        )}
-      </div>
-
       {/* Filter Bar */}
-      <Card className="space-y-4">
-        <div role="tablist" aria-label="Phân loại giao dịch" className="flex flex-wrap gap-2">
+      <Card className="space-y-3">
+        <div role="tablist" onKeyDown={moveTabFocus} aria-label="Phân loại giao dịch" className="flex flex-wrap gap-2">
           {TYPE_TABS.map((t) => {
             const active = tab === t.key;
             return (
@@ -153,12 +150,15 @@ export function TransactionListView() {
                 key={t.key}
                 type="button"
                 role="tab"
+                id={`transaction-tab-${t.key}`}
+                aria-controls="transaction-panel"
+                tabIndex={tab === t.key ? 0 : -1}
                 aria-selected={active}
                 onClick={() => {
                   setTab(t.key);
                   setPage(1);
                 }}
-                className={`pill-tab min-h-[44px] rounded-[var(--radius-pill)] border px-4 py-2 text-[14px] font-bold ${
+                className={`pill-tab tb-tab-btn min-h-[44px] md:min-h-[36px] rounded-[var(--radius-pill)] border px-3.5 py-1.5 text-[14px] font-bold ${
                   active
                     ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                     : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -225,113 +225,119 @@ export function TransactionListView() {
         </form>
       </Card>
 
-      {/* States */}
-      {state === "error" ? (
-        <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
-          <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
-          <Button variant="secondary" onClick={() => void load()}>
-            Thử lại
-          </Button>
-        </Card>
-      ) : null}
-
-      {state === "loading" ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-[116px] rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
-          ))}
-        </div>
-      ) : null}
-
-      {state === "ready" && data && data.items.length === 0 ? (
-        <Card className="text-center py-10 space-y-3">
-          <h2 className="text-lg font-bold text-[var(--ink)]">
-            {hasFilters ? "Không tìm thấy giao dịch phù hợp" : "Chưa có giao dịch nhận lớp nào"}
-          </h2>
-          <p className="text-[15px] text-[var(--muted)]">
-            {hasFilters
-              ? "Bộ lọc hiện tại vẫn được giữ nguyên. Bạn có thể điều chỉnh từ khóa hoặc xóa bộ lọc."
-              : "Khi người học chọn bạn ở một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
-          </p>
-          {hasFilters ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setTab("all");
-                setStatusFilter("");
-                setSearch("");
-                setAppliedSearch("");
-                setPage(1);
-              }}
-            >
-              Đặt lại bộ lọc
+      <div role="tabpanel" id="transaction-panel" aria-labelledby={`transaction-tab-${tab}`} tabIndex={0} className="space-y-3">
+        {/* States */}
+        {state === "error" ? (
+          <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
+            <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
+            <Button variant="secondary" onClick={() => void load()}>
+              Thử lại
             </Button>
-          ) : null}
-        </Card>
-      ) : null}
+          </Card>
+        ) : null}
 
-      {state === "ready" && data && data.items.length > 0 ? (
-        <div className="space-y-3">
-          {data.items.map((item) => {
-            const st = getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
-            return (
-              <Card key={item.engagement_id} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>
-                    <Badge variant={st.variant}>{st.label}</Badge>
+        {state === "loading" ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className="h-[116px] rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
+            ))}
+          </div>
+        ) : null}
+
+        {state === "ready" && data && data.items.length === 0 ? (
+          <Card className="text-center py-6 space-y-3">
+            <h2 className="text-lg font-bold text-[var(--ink)]">
+              {hasFilters ? "Không tìm thấy giao dịch phù hợp" : "Chưa có giao dịch nhận lớp nào"}
+            </h2>
+            <p className="text-[15px] text-[var(--muted)]">
+              {hasFilters
+                ? "Bộ lọc hiện tại vẫn được giữ nguyên. Bạn có thể điều chỉnh từ khóa hoặc xóa bộ lọc."
+                : "Khi quản trị viên chọn bạn cho một lớp dạy, thông tin phương án phí và thanh toán sẽ hiển thị tại đây."}
+            </p>
+            {hasFilters ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setTab("all");
+                  setStatusFilter("");
+                  setSearch("");
+                  setAppliedSearch("");
+                  setPage(1);
+                }}
+              >
+                Đặt lại bộ lọc
+              </Button>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {state === "ready" && data && data.items.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tb-stagger-grid">
+            {data.items.map((item) => {
+              const expired = isInitialSelectionExpired(item);
+              const isBlockedCancelled = item.status === "cancelled" || expired;
+              const st = expired
+                ? { label: "Đã quá hạn 24 giờ · Đã hủy", variant: "error" as const }
+                : getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
+              return (
+                <Card key={item.engagement_id} className="tb-card-hover flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg font-bold text-[var(--ink)]">{item.class_title}</h2>
+                      <Badge variant={st.variant}>{st.label}</Badge>
+                    </div>
+                    <p className="text-[14px] text-[var(--muted)] tb-tabular">
+                      Môn {item.subject} {item.district ? `· ${item.district}` : ""} · Chọn lúc {formatVnDateTimeIct(item.selected_at)}
+                    </p>
+                    <p className="text-[14px] font-bold text-[var(--ink)] tb-tabular">
+                      Học phí 4 tuần: {formatVnd(item.monthly_tuition_vnd)} · Phí môi giới ({Math.round(item.commission_rate * 100)}%):{" "}
+                      {formatVnd(item.fee_due_vnd)}
+                    </p>
                   </div>
-                  <p className="text-[14px] text-[var(--muted)]">
-                    Môn {item.subject} {item.district ? `· ${item.district}` : ""} · Chọn lúc {formatVnDateTimeIct(item.selected_at)}
-                  </p>
-                  <p className="text-[14px] font-bold text-[var(--ink)]">
-                    Học phí 4 tuần: {formatVnd(item.monthly_tuition_vnd)} · Phí môi giới ({Math.round(item.commission_rate * 100)}%):{" "}
-                    {formatVnd(item.fee_due_vnd)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  {item.status === "selected" ? (
-                    <Link className="shared-button" href={`/transactions/${item.engagement_id}/plans`}>
-                      Chọn phương án phí
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    {!isBlockedCancelled && item.status === "selected" ? (
+                      <Link className="shared-button" href={`/transactions/${item.engagement_id}/plans`}>
+                        Chọn phương án phí
+                      </Link>
+                    ) : null}
+                    {!isBlockedCancelled && (item.status === "awaiting_payment" || item.status === "awaiting_postpaid_fee") ? (
+                      <Link className="shared-button" href={`/transactions/${item.engagement_id}/pay`}>
+                        Mở QR thanh toán
+                      </Link>
+                    ) : null}
+                    {item.status === "trial_pending" ? (
+                      <Link className="shared-button" href={`/transactions/${item.engagement_id}/continue`}>
+                        Xác nhận sau buổi đầu
+                      </Link>
+                    ) : null}
+                    <Link className="shared-button secondary" href={`/transactions/${item.engagement_id}`}>
+                      Xem chi tiết
                     </Link>
-                  ) : null}
-                  {item.status === "awaiting_payment" || item.status === "awaiting_postpaid_fee" ? (
-                    <Link className="shared-button" href={`/transactions/${item.engagement_id}/pay`}>
-                      Mở QR thanh toán
-                    </Link>
-                  ) : null}
-                  {item.status === "trial_pending" ? (
-                    <Link className="shared-button" href={`/transactions/${item.engagement_id}/continue`}>
-                      Xác nhận sau buổi đầu
-                    </Link>
-                  ) : null}
-                  <Link className="shared-button secondary" href={`/transactions/${item.engagement_id}`}>
-                    Xem chi tiết
-                  </Link>
-                </div>
-              </Card>
-            );
-          })}
+                  </div>
+                </Card>
+              );
+            })}
 
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-[14px] text-[var(--muted)]">
-                Trang {data.page} / {totalPages} ({data.total} giao dịch)
-              </p>
-              <div className="flex gap-2">
-                <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  Trước
-                </Button>
-                <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                  Sau
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
+            {totalPages > 1 ? (
+              <div className="flex items-center justify-between pt-2">
+                <p className="text-[14px] text-[var(--muted)] tb-tabular">
+                  Trang {data.page} / {totalPages} ({data.total} giao dịch)
+                </p>
+                <div className="flex gap-2">
+                  <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    Trước
+                  </Button>
+                  <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                    Sau
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

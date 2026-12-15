@@ -268,3 +268,50 @@ class TutorScheduleEndpointRbacTest(unittest.IsolatedAsyncioTestCase):
         r3 = await self.local.get("/api/tutors/me/schedule", headers={"Authorization": "Bearer ok"})
         self.assertEqual(r3.status_code, 200)
         self.assertEqual(r3.json()["timezone"], "Asia/Ho_Chi_Minh")
+        self.assertEqual(r3.json()["reportable_classes"], [])
+
+
+class ReportableClassesProjectionTest(unittest.TestCase):
+    def test_reportable_classes_enforces_all_uc17a_preconditions(self):
+        eligible_postpaid_flex = UUID("11111111-1111-4111-8111-111111111111")
+        eligible_prepaid_flex = UUID("22222222-2222-4222-8222-222222222222")
+        eligible_postpaid_fixed = UUID("33333333-3333-4333-8333-333333333333")
+        excluded_prepaid_fixed = UUID("44444444-4444-4444-8444-444444444444")
+        excluded_unpaid = UUID("55555555-5555-4555-8555-555555555555")
+        excluded_reported = UUID("66666666-6666-4666-8666-666666666666")
+        excluded_cancelled = UUID("77777777-7777-4777-8777-777777777777")
+        excluded_ended = UUID("88888888-8888-4888-8888-888888888888")
+
+        base_row = {
+            "subject": "Toán",
+            "grade": "Lớp 9",
+            "learner_display_name": "Lê Hoàng Nam",
+            "learning_mode": "online",
+            "engagement_status": "trial_pending",
+            "official_start_date": "2026-12-01",
+            "contact_released_at": "2026-12-01T08:00:00+07:00",
+            "schedule_report_id": None,
+            "commission_rate": 0.35,
+            "request_availability_slots": [],
+            "weekly_slots": [],
+        }
+
+        rows = [
+            {**base_row, "engagement_id": str(eligible_postpaid_flex), "class_title": "Hóa lớp 11", "payment_plan": "postpaid", "schedule_type": "arrange_later"},
+            # Duplicate engagement_id should be deduplicated
+            {**base_row, "engagement_id": str(eligible_postpaid_flex), "class_title": "Hóa lớp 11", "payment_plan": "postpaid", "schedule_type": "arrange_later"},
+            {**base_row, "engagement_id": str(eligible_prepaid_flex), "class_title": "Văn lớp 7", "payment_plan": "prepaid", "commission_rate": 0.30, "schedule_type": "arrange_later"},
+            {**base_row, "engagement_id": str(eligible_postpaid_fixed), "class_title": "Lý lớp 10", "payment_plan": "postpaid", "schedule_type": "fixed"},
+            {**base_row, "engagement_id": str(excluded_prepaid_fixed), "class_title": "Toán lớp 9", "payment_plan": "prepaid", "commission_rate": 0.30, "schedule_type": "fixed", "engagement_status": "assigned"},
+            {**base_row, "engagement_id": str(excluded_unpaid), "class_title": "Anh lớp 8", "payment_plan": "prepaid", "schedule_type": "arrange_later", "contact_released_at": None},
+            {**base_row, "engagement_id": str(excluded_reported), "class_title": "Sinh lớp 9", "payment_plan": "postpaid", "schedule_type": "arrange_later", "schedule_report_id": "99999999-9999-4999-8999-999999999999"},
+            {**base_row, "engagement_id": str(excluded_cancelled), "class_title": "Sử lớp 12", "payment_plan": "postpaid", "schedule_type": "arrange_later", "engagement_status": "cancelled"},
+            {**base_row, "engagement_id": str(excluded_ended), "class_title": "Toán lớp 6", "payment_plan": "postpaid", "schedule_type": "arrange_later", "official_start_date": "2026-10-01"},
+        ]
+
+        res = project_schedule_rows(rows, today_vn=date(2026, 12, 1))
+        returned_ids = [item.engagement_id for item in res.reportable_classes]
+        self.assertEqual(
+            returned_ids,
+            [eligible_postpaid_flex, eligible_prepaid_flex, eligible_postpaid_fixed],
+        )

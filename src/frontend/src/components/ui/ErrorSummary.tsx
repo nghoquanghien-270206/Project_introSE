@@ -1,5 +1,7 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/utils";
+
 import React, { useEffect, useRef } from "react";
 import { AlertCircle } from "lucide-react";
 
@@ -49,7 +51,7 @@ export function ErrorSummary({
                     if (target) {
                       event.preventDefault();
                       target.focus();
-                      target.scrollIntoView({ behavior: "smooth", block: "center" });
+                      target.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
                     }
                   }}
                   className="underline font-bold text-[var(--error)]"

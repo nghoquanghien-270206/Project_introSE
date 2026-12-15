@@ -32,6 +32,9 @@ export type CredentialCategory =
   | "new_subject_proof";
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
+export type TutorSuspensionReferralStatus = "pending" | "suspended" | "dismissed";
+export type AdminQueueStatus = "pending" | "approved" | "rejected" | "suspended" | "all";
+export type AdminQueueKind = "all" | "initial" | "revision" | "profile" | "referral";
 export type RevisionKind = "profile_update" | "credential_update" | "combined";
 export type MonitoringFilter = "monitoring" | "ended";
 
@@ -118,6 +121,13 @@ export const COMMON_TEACHING_AREAS = [
   "Bình Tân",
 ];
 
+export const COMMON_TUTOR_INSTITUTIONS = [
+  "ĐH Bách khoa TP.HCM",
+  "ĐH KHXH&NV TP.HCM",
+  "ĐH Khoa học Tự nhiên TP.HCM",
+  "ĐH Sư phạm TP.HCM",
+];
+
 export const MAX_CREDENTIAL_FILE_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_CREDENTIAL_MIME_TYPES = [
   "application/pdf",
@@ -193,6 +203,7 @@ export interface ApplicationRecord {
   application_phone: string;
   application_email: string;
   gender: GenderOption | null;
+  tutor_avatar_url?: string | null;
   applicant_group: ApplicantGroup;
   institution: string;
   academic_details: string;
@@ -220,6 +231,8 @@ export interface ApplicationRecord {
 export interface TutorProfileRecord {
   id: string;
   account_id: string;
+  tutor_code?: string | null;
+  tutor_avatar_url?: string | null;
   verification_status: "verified" | "suspended";
   current_application_id?: string | null;
   verified_at?: string | null;
@@ -241,8 +254,24 @@ export interface TutorProfileRecord {
   approved_experience_workplace?: string | null;
   approved_experience_period?: string | null;
   approved_experience_summary?: string | null;
+  suspended_reason?: string | null;
+  suspended_at?: string | null;
+  suspended_by?: string | null;
+  reinstated_at?: string | null;
+  reinstated_by?: string | null;
+  suspension_version?: number;
+  last_suspension_op_id?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface TutorSuspensionState {
+  verification_status: "verified" | "suspended";
+  suspended_reason?: string | null;
+  suspended_at?: string | null;
+  suspended_by_display?: string | null;
+  reinstated_at?: string | null;
+  suspension_version: number;
 }
 
 export interface RevisionRecord {
@@ -265,6 +294,7 @@ export interface RevisionRecord {
   proposed_experience_workplace?: string | null;
   proposed_experience_period?: string | null;
   proposed_experience_summary?: string | null;
+  proposed_tutor_avatar_url?: string | null;
   status: ReviewStatus;
   reviewer_id?: string | null;
   reviewed_at?: string | null;
@@ -280,12 +310,13 @@ export interface VerificationStatusResponse {
   current_verification: ApplicationRecord | null;
   tutor_profile: TutorProfileRecord | null;
   update_revision: RevisionRecord | null;
+  suspension?: TutorSuspensionState | null;
 }
 
 export interface OperationStatusResponse {
   operation_id: string;
   state: "recorded" | "not_found";
-  resource_type?: "application" | "profile" | "revision" | "credential" | null;
+  resource_type?: "application" | "profile" | "revision" | "credential" | "referral" | null;
   resource_id?: string | null;
   status?: string | null;
   review_version?: number | null;
@@ -303,8 +334,10 @@ export interface MyTutorProfileResponse {
 export interface PublicTutorSummary {
   profile_id: string;
   account_id: string;
+  tutor_code?: string | null;
   display_name: string;
   avatar_url: string;
+  tutor_avatar_url?: string | null;
   approved_applicant_group: ApplicantGroup;
   approved_gender?: GenderOption | null;
   approved_institution: string;
@@ -322,13 +355,99 @@ export interface PublicTutorSummary {
   approved_experience_summary?: string | null;
   verified_at?: string | null;
   updated_at?: string | null;
+  rating_avg?: number | null;
+  rating_count?: number;
+  is_featured_tutor?: boolean;
+  reviews?: Array<{
+    id: string;
+    reviewer_masked_name: string;
+    stars: number;
+    comment?: string | null;
+    created_at: string;
+    updated_at: string;
+    is_edited: boolean;
+  }> | null;
+}
+
+export interface AdminTutorProfileSummary {
+  id: string;
+  account_id: string;
+  tutor_code?: string | null;
+  tutor_avatar_url?: string | null;
+  account_display_name: string;
+  verification_status: "verified" | "suspended";
+  is_public: boolean;
+  teaching_formats: TeachingFormat[];
+  teaching_areas: string[];
+  approved_applicant_group: ApplicantGroup;
+  approved_gender?: GenderOption | null;
+  approved_institution: string;
+  approved_academic_details: string;
+  approved_subjects: string[];
+  approved_grade_levels: GradeLevel[];
+  approved_bio: string;
+  approved_teaching_methods: string;
+  approved_strengths: string;
+  approved_has_experience: boolean;
+  approved_experience_workplace?: string | null;
+  approved_experience_period?: string | null;
+  approved_experience_summary?: string | null;
+  suspended_reason?: string | null;
+  suspended_at?: string | null;
+  suspended_by_display?: string | null;
+  reinstated_at?: string | null;
+  reinstated_by_display?: string | null;
+  reinstated_note?: string | null;
+  suspension_version: number;
+  last_suspension_op_id?: string | null;
+  latest_application_id?: string | null;
+  has_pending_revision: boolean;
+}
+
+export interface TutorSuspensionReferralItem {
+  id: string;
+  tutor_profile_id: string;
+  account_id: string;
+  tutor_display_name: string;
+  source_ticket_id: string;
+  reason_summary: string;
+  status: TutorSuspensionReferralStatus;
+  referred_by_display?: string | null;
+  referred_at: string;
+  decided_by_display?: string | null;
+  decided_at?: string | null;
+  decision_note?: string | null;
+  review_version: number;
+  last_decision_op_id?: string | null;
+  deduplicated?: boolean | null;
+}
+
+export interface AdminSuspensionReferralDetailResponse {
+  referral: TutorSuspensionReferralItem;
+  profile: AdminTutorProfileSummary;
+  source_dispute_url: string;
+}
+
+export interface AdminSuspensionDecisionResponse {
+  profile_id: string;
+  verification_status: "verified" | "suspended";
+  suspension_version: number;
+  decision_operation_id: string;
+  suspended_reason?: string | null;
+  suspended_at?: string | null;
+  reinstated_at?: string | null;
+  email_dispatched: boolean;
 }
 
 export interface AdminQueueResponse {
   initial_applications: ApplicationRecord[];
   profile_revisions: RevisionRecord[];
+  suspended_profiles?: AdminTutorProfileSummary[];
+  suspension_referrals?: TutorSuspensionReferralItem[];
   initial_total?: number;
   revision_total?: number;
+  suspended_total?: number;
+  referral_total?: number;
   limit?: number;
   offset?: number;
 }
@@ -398,6 +517,18 @@ export interface AvailabilityOverlayEntry {
   segments: ScheduleSlotSegment[];
 }
 
+export interface ReportableClassItem {
+  engagement_id: string;
+  class_title: string;
+  subject: string;
+  grade: string;
+  learner_display_name: string;
+  payment_plan?: string | null;
+  commission_rate?: number | null;
+  schedule_type: string;
+  contact_released_at: string;
+}
+
 export interface TutorScheduleResponse {
   timezone: string;
   week_start: string;
@@ -406,6 +537,7 @@ export interface TutorScheduleResponse {
   lessons: ScheduleLessonEntry[];
   unresolved_classes: UnresolvedClassItem[];
   availability_overlays: AvailabilityOverlayEntry[];
+  reportable_classes: ReportableClassItem[];
 }
 
 export const step1Schema = z.object({

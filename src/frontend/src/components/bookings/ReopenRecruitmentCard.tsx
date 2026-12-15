@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { apiFetch, createOperationId } from "@/lib/apiClient";
+import { clearPublicClassCache } from "@/lib/tuition/publicClassCache";
 import { formatVnDateTimeIct } from "@/lib/formatters";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -44,6 +45,7 @@ export function ReopenRecruitmentCard({
         method: "POST",
         body: { operation_id: opId, learner_consent: true },
       });
+      clearPublicClassCache();
       setDone(true);
       setConfirmOpen(false);
       pushToast("Đã mở lại tuyển gia sư và giữ nguyên danh sách ứng viên dự bị.", "success");
@@ -81,7 +83,7 @@ export function ReopenRecruitmentCard({
         <Dialog title="Xác nhận mở lại tuyển gia sư" onClose={() => setConfirmOpen(false)}>
           <div className="space-y-4">
             <p className="text-[15px] text-[var(--ink)]">
-              Khi mở lại tuyển cho lớp <strong>{item.class_title}</strong>, các gia sư dự bị đang ở trạng thái chờ vẫn được giữ nguyên để bạn tiếp tục lựa chọn.
+              Khi mở lại tuyển cho lớp <strong>{item.class_title}</strong>, các gia sư dự bị đang ở trạng thái chờ vẫn được giữ nguyên để quản trị viên tiếp tục xét duyệt và chọn ứng viên.
             </p>
             <label className="flex items-start gap-2.5 min-h-[44px] cursor-pointer text-[14px] font-bold text-[var(--ink)]">
               <input

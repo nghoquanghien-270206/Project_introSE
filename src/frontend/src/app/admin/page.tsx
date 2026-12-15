@@ -4,6 +4,7 @@ import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { PrivateArea } from "@/components/auth/PrivateArea";
 import { AdminDisputeQueue } from "@/components/admin/disputes/AdminDisputeQueue";
+import { AdminCandidateSelectionPortal } from "@/components/admin/selections/AdminCandidateSelectionPortal";
 import { AdminVerificationPortal } from "@/components/tutors/AdminVerificationPortal";
 
 function AdminContent() {
@@ -13,10 +14,14 @@ function AdminContent() {
     return <AdminDisputeQueue key={view} />;
   }
 
+  if (view === "selections") {
+    return <AdminCandidateSelectionPortal />;
+  }
+
   return (
-    <main className="mx-auto min-h-[calc(100vh-76px)] max-w-[1200px] px-4 py-8 sm:px-6">
+    <div className="min-h-[calc(100vh-58px)] py-4 sm:py-5">
       <AdminVerificationPortal />
-    </main>
+    </div>
   );
 }
 

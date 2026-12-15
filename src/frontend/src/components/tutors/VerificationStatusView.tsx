@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { getVerificationStatus } from "@/lib/tutors/api";
 import {
   APPLICANT_GROUP_LABELS,
@@ -35,6 +36,17 @@ function mapStatusBadge(status: "pending" | "approved" | "rejected", isRevision 
 }
 
 export function VerificationStatusView() {
+  const { user } = useAuth();
+  return <AccountVerification key={user?.id} />;
+}
+
+function AccountVerification() {
+  const { isTutor, refreshProfile } = useAuth();
+  const profile = useRef({ isTutor, refreshProfile });
+  useEffect(() => {
+    profile.current = { isTutor, refreshProfile };
+  }, [isTutor, refreshProfile]);
+  const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<VerificationStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,26 +54,31 @@ export function VerificationStatusView() {
   const [showRevReceipt, setShowRevReceipt] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
-  const load = async () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError("");
-    try {
-      const res = await getVerificationStatus();
-      setData(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
-    } finally {
-      setLoading(false);
+    async function load() {
+      try {
+        const res = await getVerificationStatus();
+        if (!active) return;
+        setData(res);
+        if (Boolean(res.is_verified_tutor) !== profile.current.isTutor) {
+          void profile.current.refreshProfile();
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Chưa tải được trạng thái xác minh.");
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-  };
-
-  useEffect(() => {
     void load();
-  }, []);
+    return () => { active = false; };
+  }, [attempt]);
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[820px] space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
+      <div className="w-full space-y-4" role="status" aria-label="Đang tải trạng thái xác minh">
         <TutorSkeleton className="h-10 w-60" />
         <TutorSkeleton className="h-44 w-full" />
         <TutorSkeleton className="h-36 w-full" />
@@ -73,13 +90,13 @@ export function VerificationStatusView() {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-[720px] rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
+        className="w-full rounded-2xl border border-[var(--error-line)] bg-[var(--error-bg)] p-6 space-y-4"
       >
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Trạng thái xác minh</h1>
         <p className="text-[16px] text-[var(--error)]">
           {error || "Không thể tải thông tin xác minh. Vui lòng thử lại."}
         </p>
-        <button type="button" onClick={() => void load()} className="shared-button tutor-btn-press">
+        <button type="button" onClick={() => setAttempt((value) => value + 1)} className="shared-button tutor-btn-press">
           <RotateCcw size={16} aria-hidden="true" />
           Thử lại
         </button>
@@ -89,11 +106,17 @@ export function VerificationStatusView() {
 
   const app: ApplicationRecord | null = data.current_verification;
   const rev: RevisionRecord | null = data.update_revision;
+  const supp = data.suspension;
+  const isSuspended =
+    data.tutor_profile?.verification_status === "suspended" ||
+    supp?.verification_status === "suspended";
+  const suspendedReason = supp?.suspended_reason || data.tutor_profile?.suspended_reason;
+  const suspendedAt = supp?.suspended_at || data.tutor_profile?.suspended_at;
 
   return (
-    <div className="mx-auto max-w-[820px] space-y-6 tutor-view-fade">
-      <div className="space-y-1">
-        <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+    <div className="w-full py-4 sm:py-5 space-y-4 tutor-view-fade">
+      <div className="space-y-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">
           Trạng thái xác minh
         </h1>
         <p className="text-[14px] text-[var(--muted)]">
@@ -102,12 +125,12 @@ export function VerificationStatusView() {
       </div>
 
       {!data.has_application && !data.is_verified_tutor ? (
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+            <h2 className="text-lg font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
             <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
           </div>
-          <p className="text-[16px] text-[var(--muted)]">
+          <p className="text-[15px] text-[var(--muted)]">
             Bạn chưa gửi hồ sơ đăng ký làm gia sư. Hoàn thành 5 bước thông tin và giấy tờ để được xét duyệt.
           </p>
           <Link href="/tutors/register" className="shared-button tutor-btn-press">
@@ -117,24 +140,48 @@ export function VerificationStatusView() {
       ) : (
         <>
           {/* Section 1: Xác minh hiện tại */}
-          <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+          <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[20px] font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
+                <h2 className="text-lg font-bold text-[var(--ink)]">Xác minh hiện tại</h2>
                 {app && (
-                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                  <p className="text-[14px] text-[var(--muted)] mt-0.5">
                     Mã hồ sơ: {app.application_code} · Gửi lúc {formatDateTimeVn(app.created_at)}
                   </p>
                 )}
               </div>
               {data.is_verified_tutor ? (
                 <StatusBadge tone="approved" label="Đã xác minh" />
+              ) : isSuspended ? (
+                <StatusBadge tone="suspended" label="Tạm ngưng" />
               ) : app ? (
                 mapStatusBadge(app.status, false)
               ) : (
                 <StatusBadge tone="neutral" label="Chưa gửi hồ sơ" />
               )}
             </div>
+
+            {isSuspended && (
+              <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2.5">
+                <p className="text-[16px] font-bold text-[var(--error)]">
+                  Hồ sơ gia sư đang tạm ngưng
+                </p>
+                <p className="text-[14px] text-[var(--ink)]">
+                  Quyền chuyển sang chế độ Gia sư, nhận lớp mới và hiển thị công khai trên hệ thống hiện đang tạm dừng
+                  {suspendedAt ? ` từ ${formatDateTimeVn(suspendedAt)}` : ""}
+                  {supp?.suspended_by_display ? ` (${supp.suspended_by_display})` : ""}.
+                </p>
+                <div className="rounded-lg border border-[var(--error-line)] bg-[var(--surface)] p-3 space-y-1">
+                  <p className="text-sm font-bold text-[var(--muted)]">Lý do tạm ngưng</p>
+                  <p className="text-[14px] text-[var(--ink)]">
+                    {suspendedReason || "Chưa có lý do chi tiết."}
+                  </p>
+                </div>
+                <p className="text-sm text-[var(--muted)]">
+                  Thông báo tạm ngưng đã được gửi tới email tài khoản đã xác thực (không đính kèm giấy tờ cá nhân). Bạn vẫn có thể nộp lại hồ sơ mới để được xem xét lại hoặc chờ Quản trị viên gỡ tạm ngưng.
+                </p>
+              </div>
+            )}
 
             {app?.status === "pending" && !data.is_verified_tutor && (
               <p className="text-[16px] text-[var(--muted)]">
@@ -152,7 +199,7 @@ export function VerificationStatusView() {
               </p>
             )}
 
-            {app?.status === "rejected" && !data.is_verified_tutor && (
+            {app?.status === "rejected" && !data.is_verified_tutor && !isSuspended && (
               <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-2">
                 <p className="text-[14px] font-bold text-[var(--error)]">
                   Lý do từ chối {app.reviewed_at ? `(${formatDateTimeVn(app.reviewed_at)})` : ""}
@@ -174,9 +221,9 @@ export function VerificationStatusView() {
                   {showAppReceipt ? "Ẩn hồ sơ đã gửi" : "Xem hồ sơ đã gửi"}
                 </button>
               )}
-              {app?.status === "rejected" && !data.is_verified_tutor && (
+              {((app?.status === "rejected" && !data.is_verified_tutor) || isSuspended) && (
                 <Link href="/tutors/register" className="shared-button tutor-btn-press">
-                  Chỉnh sửa và gửi lại
+                  {isSuspended ? "Nộp lại hồ sơ gia sư" : "Chỉnh sửa và gửi lại"}
                 </Link>
               )}
               {data.is_verified_tutor && (
@@ -250,7 +297,7 @@ export function VerificationStatusView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[20px] font-bold text-[var(--ink)]">Yêu cầu cập nhật</h2>
-                  <p className="text-[12px] text-[var(--muted)] mt-0.5">
+                  <p className="text-sm text-[var(--muted)] mt-0.5">
                     Phiên bản #{rev.review_version} · Gửi lúc {formatDateTimeVn(rev.created_at)}
                   </p>
                 </div>

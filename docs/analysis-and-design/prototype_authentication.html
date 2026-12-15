@@ -51,6 +51,7 @@ dialog{position:fixed;width:min(560px,calc(100% - 32px));max-height:calc(100dvh 
 .tutor-price{font-weight:700;color:var(--ink);font-size:15px}
 .portal-guide{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-top:16px;font-size:14px}
 @media(max-width:767px){.portal-shell{padding:20px}.hero-cta{flex-direction:column}.portal-guide{flex-direction:column;align-items:stretch}}
+input::placeholder { color: var(--muted, #46526a); opacity: 1; }
 </style>
 <header><div class="header wrap">
   <a class="brand" href="#public"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>Tutor Bridge</a>
@@ -230,7 +231,7 @@ function signin(key) {
     'google-confirm': feedback('Hãy xác minh tài khoản hiện có trước khi kết nối Google.'),
     'reset-result': feedback('Đã cập nhật mật khẩu. Đăng nhập bằng mật khẩu mới.','success'),
   };
-  return page('Đăng nhập','Dùng email và mật khẩu hoặc tiếp tục với Google.', (returnTarget ? feedback('Đăng nhập để tiếp tục hành động bạn vừa chọn.') : '') + (notices[key] || '') +
+  return page('Đăng nhập','Dùng email và mật khẩu hoặc Google.', (returnTarget ? feedback('Đăng nhập để tiếp tục hành động bạn vừa chọn.') : '') + (notices[key] || '') +
     form('sign-in',emailField(key === 'sign-in' ? '' : email) + field('password','Mật khẩu','type="password" autocomplete="current-password" required'),'Đăng nhập') +
     '<hr class="rule"><div class="actions">' + googleOption + link('Quên mật khẩu?','recover') + link('Tạo tài khoản','register') + '</div>');
 }

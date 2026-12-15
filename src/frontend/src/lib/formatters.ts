@@ -53,7 +53,7 @@ export function formatVnDateTimeIct(isoOrDate: string | Date | null | undefined)
     hour12: false,
   }).formatToParts(parsed);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("day")}/${get("month")}/${get("year")} · ${get("hour")}:${get("minute")} (UTC+7)`;
+  return `${get("day")}/${get("month")}/${get("year")} · ${get("hour")}:${get("minute")}`;
 }
 
 export const WEEKDAY_LABELS_VI: Record<string, string> = {

@@ -107,5 +107,5 @@
 ### Decision 7: Reconciliation with Existing Draft Assets
 - **Decision**: Validate and standardize on the pre-existing draft assets in the repository:
   1. Migration: `src/supabase/migrations/20261116090000_create_account_profiles.sql` perfectly matches all design requirements.
-  2. Backend: `src/backend/auth.py`, `src/backend/main.py`, and `src/backend/test_auth.py` implement the exact `CurrentAccount` contract and pass unit tests.
+  2. Backend: `src/backend/dependencies/auth.py`, `src/backend/routers/auth.py`, `src/backend/main.py`, and `src/backend/tests/test_auth.py` implement the exact `CurrentAccount` contract and pass unit tests.
   3. No duplicate migration files or conflicting scripts will be generated.

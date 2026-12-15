@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
-import { apiFetch, ApiClientError, createOperationId } from "@/lib/apiClient";
+import { apiFetch, ApiClientError, createOperationId, getApiSessionGeneration } from "@/lib/apiClient";
 import { formatVnd, formatVnDateTimeIct, formatDurationMinutesVi } from "@/lib/formatters";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -35,6 +35,7 @@ interface PlansResponse {
   is_pilot_window: boolean;
   pilot_ends_at: string;
   initial_payment_open_due_at: string;
+  is_open_window_expired?: boolean;
   has_verified_payout_account: boolean;
   verified_payout_account: {
     id: string;
@@ -46,61 +47,124 @@ interface PlansResponse {
   offers: PlanOffer[];
 }
 
+// Keep unresolved submissions across client navigation in the same authenticated session.
+let generation = getApiSessionGeneration();
+const pendingPlans = new Map<string, { operationId: string; plan: PlanOffer["payment_plan"] }>();
+const uncertain = "Chưa xác định được kết quả gửi. Vui lòng kiểm tra trạng thái trước khi tiếp tục.";
+
 export function FeePlanSelector({ engagementId }: { engagementId: string }) {
+  return <PlanForm key={engagementId} engagementId={engagementId} />;
+}
+
+function PlanForm({ engagementId }: { engagementId: string }) {
   const router = useRouter();
   const { pushToast } = useToast();
-  const [state, setState] = useState<"loading" | "ready" | "error" | "outcome_unknown">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "error" | "outcome_unknown" | "confirmed">("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [data, setData] = useState<PlansResponse | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<"prepaid" | "postpaid">("prepaid");
+  const [selectedPlan, setSelectedPlan] = useState<PlanOffer["payment_plan"]>("prepaid");
   const [submitting, setSubmitting] = useState(false);
-  const [opId, setOpId] = useState(() => createOperationId());
+  const [checking, setChecking] = useState(false);
+  const active = useRef(false);
+  const latestLoad = useRef(0);
+  const session = getApiSessionGeneration();
 
-  const load = useCallback(async () => {
-    setState("loading");
-    setErrorMessage("");
+  const load = useCallback(async (notice = "") => {
+    const request = ++latestLoad.current;
+    const isCurrent = () => active.current && session === getApiSessionGeneration() && request === latestLoad.current;
+    if (pendingPlans.has(engagementId)) setChecking(true);
+    else setState("loading");
     try {
       const res = await apiFetch<PlansResponse>(`/api/transactions/${engagementId}/plans`);
+      if (!isCurrent()) return;
+      const { engagement } = res;
+      if (engagement.id !== engagementId) throw new Error("Không thể xác minh giao dịch. Vui lòng kiểm tra lại.");
+      const pending = pendingPlans.get(engagementId);
+      const closed = engagement.status === "cancelled" || engagement.status === "expired" || res.is_open_window_expired;
+      if (pending && !closed) {
+        setSelectedPlan(pending.plan);
+        const matched = engagement.commit_operation_id === pending.operationId
+          && engagement.payment_plan === pending.plan && engagement.status === "awaiting_payment";
+        if (!matched) {
+          setData((previous) => previous ?? res);
+          setState("outcome_unknown");
+          setErrorMessage(uncertain);
+          return;
+        }
+        setState("confirmed");
+        setErrorMessage("");
+      } else {
+        const allowPostpaid = res.offers.some((o) => o.payment_plan === "postpaid" && o.selectable);
+        setSelectedPlan(pending?.plan ?? (engagement.payment_plan === "postpaid" && allowPostpaid ? "postpaid" : "prepaid"));
+        setState("ready");
+        setErrorMessage(closed ? "" : notice);
+      }
+      pendingPlans.delete(engagementId);
       setData(res);
-      setSelectedPlan(res.engagement.payment_plan === "postpaid" && res.has_verified_payout_account ? "postpaid" : "prepaid");
-      setState("ready");
     } catch (err) {
-      setState("error");
-      setErrorMessage(err instanceof Error ? err.message : "Không thể tải báo giá phương án phí.");
+      if (!isCurrent()) return;
+      const pending = pendingPlans.has(engagementId);
+      setState(pending ? "outcome_unknown" : "error");
+      const message = err instanceof Error ? err.message : "Không thể tải báo giá phương án phí.";
+      setErrorMessage(pending ? `Chưa xác định được kết quả gửi. ${message}` : message);
+    } finally {
+      if (isCurrent()) setChecking(false);
     }
-  }, [engagementId]);
+  }, [engagementId, session]);
 
   useEffect(() => {
+    active.current = true;
+    if (generation !== session) {
+      pendingPlans.clear();
+      generation = session;
+    }
     void load();
-  }, [load]);
+    return () => { active.current = false; };
+  }, [load, session]);
+
+  const locked = submitting || state !== "ready";
+  const selectedOffer = data?.offers.find((o) => o.payment_plan === selectedPlan && o.selectable);
+  const isOpenWindowExpired = Boolean(data?.is_open_window_expired || data?.engagement.status === "expired");
+  const isCancelledOrExpired = data?.engagement.status === "cancelled" || isOpenWindowExpired;
+  const unavailable = isCancelledOrExpired || !data?.offers.some((o) => o.selectable);
 
   const handleCommit = async () => {
-    if (!data) return;
+    if (!data || !selectedOffer || locked || unavailable || pendingPlans.has(engagementId)) return;
+    const operationId = createOperationId();
+    pendingPlans.set(engagementId, { operationId, plan: selectedPlan });
     setSubmitting(true);
     setErrorMessage("");
     try {
-      await apiFetch(`/api/transactions/${engagementId}/plans`, {
+      const result = await apiFetch<{
+        engagement_id: string; status: string; obligation_id: string; obligation_kind: string;
+      }>(`/api/transactions/${engagementId}/plans`, {
         method: "POST",
         body: {
-          operation_id: opId,
+          operation_id: operationId,
           payment_plan: selectedPlan,
           expected_monthly_vnd: data.quote.monthly_tuition_vnd,
-          expected_fee_vnd:
-            data.offers.find((o) => o.payment_plan === selectedPlan)?.fee_due_vnd ?? data.engagement.fee_due_vnd,
+          expected_fee_vnd: selectedOffer.fee_due_vnd,
         },
       });
+      if (!active.current || session !== getApiSessionGeneration()) return;
+      if (result?.engagement_id !== engagementId || result.status !== "awaiting_payment" || !result.obligation_id
+        || result.obligation_kind !== (selectedPlan === "postpaid" ? "postpaid_deposit" : "prepaid_fee")) {
+        throw new ApiClientError("outcome_unknown", 200, uncertain);
+      }
+      pendingPlans.delete(engagementId);
+      setState("confirmed");
       pushToast("Đã ghi nhận phương án phí nhận lớp.", "success");
       router.push(`/transactions/${engagementId}/pay`);
     } catch (err) {
-      if (err instanceof ApiClientError && err.kind === "outcome_unknown") {
+      if (session !== getApiSessionGeneration() || pendingPlans.get(engagementId)?.operationId !== operationId) return;
+      if (!(err instanceof ApiClientError) || err.kind === "outcome_unknown" || err.status === 408) {
         setState("outcome_unknown");
-        setErrorMessage(err.message);
-      } else if (err instanceof ApiClientError && err.kind === "conflict") {
-        setErrorMessage(err.message);
-        await load();
-        setOpId(createOperationId());
+        setErrorMessage(uncertain);
       } else {
-        setErrorMessage(err instanceof Error ? err.message : "Không thể xác nhận phương án phí.");
+        pendingPlans.delete(engagementId);
+        if (!active.current) return;
+        if (err.kind === "conflict") await load(err.message);
+        else setErrorMessage(err.message);
       }
     } finally {
       setSubmitting(false);
@@ -109,19 +173,19 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-8 w-56 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-64 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
     );
   }
 
-  if (state === "error" && !data) {
+  if (state === "error" || (!data && state === "outcome_unknown")) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
-          <Button onClick={() => void load()}>Thử lại</Button>
+          <Button loading={checking} onClick={() => void load()}>{state === "outcome_unknown" ? "Kiểm tra trạng thái" : "Thử lại"}</Button>
         </Card>
       </div>
     );
@@ -130,7 +194,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
   if (!data) return null;
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
         <Link href={`/transactions/${engagementId}`} className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -147,7 +211,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           <p className="text-[14px] font-bold text-[var(--ink)]">
             Thông tin học phí nguồn vừa thay đổi. Hệ thống đã cập nhật báo giá mới nhất trước khi bạn chọn phương án.
           </p>
-          <Button variant="secondary" onClick={() => void load()}>
+          <Button disabled={locked} variant="secondary" onClick={() => void load()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Làm mới báo giá
           </Button>
@@ -215,7 +279,7 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
           return (
             <label
               key={offer.payment_plan}
-              className={`plan-card block rounded-[var(--radius-card)] border p-5 cursor-pointer ${
+              className={`plan-card block rounded-[var(--radius-card)] border p-5 ${locked ? "cursor-not-allowed" : "cursor-pointer"} ${
                 !offer.selectable ? "opacity-60 cursor-not-allowed bg-[var(--soft)] border-[var(--line)]" : ""
               } ${
                 isSelected && offer.selectable
@@ -223,35 +287,30 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
                   : "border-[var(--line)] bg-[var(--surface)]"
               }`}
             >
-              <div className="flex items-start gap-3">
+              <span className="flex items-start gap-3">
                 <input
                   type="radio"
                   name="payment_plan"
                   value={offer.payment_plan}
                   checked={isSelected}
-                  disabled={!offer.selectable}
+                  disabled={locked || unavailable || !offer.selectable}
                   onChange={() => setSelectedPlan(offer.payment_plan)}
                   className="mt-1 h-4 w-4 accent-[var(--accent)]"
                 />
-                <div className="flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="block flex-1 space-y-1.5">
+                  <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-lg font-bold text-[var(--ink)]">{offer.label}</span>
                     <strong className="text-lg text-[var(--accent)]">
                       {offer.payment_plan === "postpaid"
                         ? `Cọc ngay ${formatVnd(offer.deposit_vnd)} · Phí sau buổi đầu ${formatVnd(offer.fee_due_vnd)}`
                         : formatVnd(offer.fee_due_vnd)}
                     </strong>
-                  </div>
-                  <p className="text-[14px] text-[var(--muted)]">
-                    {offer.payment_plan === "postpaid"
-                      ? "Khoản cọc 100.000 ₫ là khoản tách biệt để giữ chỗ và mở liên hệ người học, KHÔNG trừ vào phí 35% sau buổi đầu tiên."
-                      : "Không có giai đoạn học thử; hệ thống mở khóa thông tin liên hệ ngay sau khi đối soát đủ phí môi giới."}
-                  </p>
+                  </span>
                   {offer.disabled_reason ? (
-                    <p className="text-[14px] font-bold text-[var(--error)]">{offer.disabled_reason}</p>
+                    <span className="block text-[14px] font-bold text-[var(--error)]">{offer.disabled_reason}</span>
                   ) : null}
-                </div>
-              </div>
+                </span>
+              </span>
             </label>
           );
         })}
@@ -263,20 +322,50 @@ export function FeePlanSelector({ engagementId }: { engagementId: string }) {
             {errorMessage}
           </p>
           {state === "outcome_unknown" ? (
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button loading={checking} loadingText="Đang kiểm tra…" onClick={() => void load()}>
               Kiểm tra trạng thái
             </Button>
           ) : null}
         </Card>
       ) : null}
 
+      {state === "confirmed" ? (
+        <p role="status" className="text-[14px] font-bold text-[var(--ink)]">Đã ghi nhận phương án phí nhận lớp.</p>
+      ) : null}
+
+      {isCancelledOrExpired ? (
+        <Card className="border-[var(--error-line)] bg-[var(--error-bg)] tb-alert-reveal">
+          <div role="alert" className="space-y-3">
+            <p className="text-[15px] font-bold text-[var(--error)]">
+              {isOpenWindowExpired
+                ? "Đã quá thời hạn 24 giờ mở thanh toán kể từ khi được chọn. Lượt nhận lớp này đã bị hủy và không thể tiếp tục thanh toán."
+                : "Lượt nhận lớp này đã kết thúc hoặc bị hủy nên không thể chọn lại phương án phí."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link className="shared-button secondary" href={`/transactions/${engagementId}`}>
+                Quay lại chi tiết giao dịch
+              </Link>
+              <Link className="shared-button secondary" href="/applications">
+                Xem đơn ứng tuyển
+              </Link>
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
       <div className="flex flex-wrap justify-end gap-3">
         <Link className="shared-button secondary" href={`/transactions/${engagementId}`}>
-          Để sau
+          {unavailable ? "Quay lại chi tiết" : "Để sau"}
         </Link>
-        <Button loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
-          Tiếp tục mở mã thanh toán QR
-        </Button>
+        {state === "confirmed" && !unavailable && selectedOffer ? (
+          <Link className="shared-button primary" href={`/transactions/${engagementId}/pay`}>
+            Tiếp tục mở mã thanh toán QR
+          </Link>
+        ) : !unavailable ? (
+          <Button disabled={locked || !selectedOffer} loading={submitting} loadingText="Đang xác nhận…" onClick={() => void handleCommit()}>
+            Tiếp tục mở mã thanh toán QR
+          </Button>
+        ) : null}
       </div>
     </div>
   );

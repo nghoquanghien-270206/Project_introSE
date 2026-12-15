@@ -9,6 +9,7 @@ import { resetPasswordSchema, ResetPasswordInput } from "@/lib/validations/auth"
 import { useAuth } from "@/context/AuthContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
 
@@ -189,17 +190,16 @@ function ResetPasswordForm() {
             <label htmlFor="password" className="block text-sm font-bold text-ink">
               Mật khẩu mới
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               placeholder="Tối thiểu 8 ký tự, có chữ và số"
+              hasError={Boolean(errors.password)}
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? "password-error" : undefined}
+              showLabel="Hiện mật khẩu mới"
+              hideLabel="Ẩn mật khẩu mới"
               {...register("password")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
-                errors.password ? "border-error focus:ring-error" : "border-line"
-              }`}
             />
             {errors.password && (
               <p id="password-error" role="alert" className="text-sm text-error font-bold">{errors.password.message}</p>
@@ -210,17 +210,16 @@ function ResetPasswordForm() {
             <label htmlFor="confirmation" className="block text-sm font-bold text-ink">
               Xác nhận mật khẩu mới
             </label>
-            <input
+            <PasswordInput
               id="confirmation"
-              type="password"
               autoComplete="new-password"
               placeholder="Nhập lại đúng mật khẩu mới"
+              hasError={Boolean(errors.confirmation)}
               aria-invalid={Boolean(errors.confirmation)}
               aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
+              showLabel="Hiện xác nhận mật khẩu mới"
+              hideLabel="Ẩn xác nhận mật khẩu mới"
               {...register("confirmation")}
-              className={`w-full min-h-[46px] px-3.5 py-2 text-sm rounded-lg border bg-surface text-ink transition-colors ${
-                errors.confirmation ? "border-error focus:ring-error" : "border-line"
-              }`}
             />
             {errors.confirmation && (
               <p id="confirmation-error" role="alert" className="text-sm text-error font-bold">

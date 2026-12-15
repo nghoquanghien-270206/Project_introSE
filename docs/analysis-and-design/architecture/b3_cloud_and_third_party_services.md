@@ -2,6 +2,9 @@
 
 **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
+
 > **Task ID:** `B3` (Part B - System Context Architecture)  
 > **Baseline Date:** 28/11/2026 *(audited directly against `main` at commit `cd6a577`, incorporating PR #59 Auth/CORS hardening and PR #63 X1 shared database foundation)*  
 > **Planned Final Sync:** 05/12/2026 *(final pre-submission pass after staging deployment `D1`/`D2`/`X6`, AI Chatbot `X3`, AI Tutor CV Generator `X4`, Email Notifications `X5`, and any payment webhook integration are implemented in PA4)*  

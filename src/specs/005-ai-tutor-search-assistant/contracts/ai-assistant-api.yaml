@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: TutorBridge AI Tutor Search & Policy Assistant API (UC-24 / AI-01)
+  version: 2.0.0
+  description: >
+    Read-only Guest and Learner-mode AI assistant endpoint with Zone A public MCP tools,
+    strict pre-LLM PII/length validation, 3 required search criteria + optional teaching area,
+    unranked random selection of up to 3 distinct verified tutors across the complete dataset,
+    and customer-facing policy answers with internal-only audit metadata.
+
+paths:
+  /api/ai/assistant:
+    post:
+      summary: Process a single Guest or Learner assistant turn
+      description: >
+        Public Zone A read-only endpoint executed independently of caller JWT validation so
+        missing, stale, or expired session tokens never fail turns with 401 and trigger zero
+        unnecessary authentication roundtrips.
+      operationId: chatWithAssistant
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantChatRequest'
+      responses:
+        '200':
+          description: Structured assistant turn outcome (ok, clarify, no_results, policy_not_found, out_of_scope)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantChatResponse'
+        '422':
+          description: Validation error (length outside 2..500 or private identifier detected before Gemini call)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantErrorResponse'
+        '429':
+          description: Rate limit exceeded by session/IP or Gemini quota exhausted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantErrorResponse'
+        '502':
+          description: Gemini returned malformed or non-compliant structured output
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantErrorResponse'
+        '503':
+          description: Gemini service or tutor dataset query unavailable (no silent local fallback or false zero results)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantErrorResponse'
+        '504':
+          description: Gemini request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantErrorResponse'
+
+components:
+  schemas:
+    GradeLevel:
+      type: string
+      enum:
+        - grade_1
+        - grade_2
+        - grade_3
+        - grade_4
+        - grade_5
+        - grade_6
+        - grade_7
+        - grade_8
+        - grade_9
+        - grade_10
+        - grade_11
+        - grade_12
+        - university
+        - other
+
+    ApplicantGroup:
+      type: string
+      enum:
+        - student
+        - professional
+
+    AssistantContext:
+      type: object
+      additionalProperties: false
+      properties:
+        subject:
+          type: string
+          maxLength: 60
+          nullable: true
+        grade:
+          type: string
+          maxLength: 60
+          nullable: true
+        grade_level:
+          $ref: '#/components/schemas/GradeLevel'
+          nullable: true
+        applicant_groups:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ApplicantGroup'
+          default: []
+        teaching_area:
+          type: string
+          maxLength: 80
+          nullable: true
+
+    AssistantChatRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 2
+          maxLength: 500
+        context:
+          $ref: '#/components/schemas/AssistantContext'
+          nullable: true
+        reference_date:
+          type: string
+          maxLength: 20
+          nullable: true
+          description: >
+            Optional YYYY-MM-DD override for local/test effective-date policy checks; ignored in
+            production environments (APP_ENV=production or VERCEL_ENV=production), where current
+            Asia/Ho_Chi_Minh date is always used.
+
+    TutorCard:
+      type: object
+      additionalProperties: false
+      required:
+        - profile_id
+        - display_name
+        - profile_url
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          enum: [male, female, other, prefer_not_to_say]
+          nullable: true
+        applicant_group:
+          $ref: '#/components/schemas/ApplicantGroup'
+          nullable: true
+        profile_url:
+          type: string
+          example: /tutors/11111111-1111-4111-8111-111111111111
+
+    AssistantHandoff:
+      type: object
+      additionalProperties: false
+      properties:
+        filter_url:
+          type: string
+          nullable: true
+          description: Directory filter URL preselecting subject, grade (canonical GradeLevel value), and area.
+          example: /tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5
+        subject:
+          type: string
+          nullable: true
+        grade:
+          type: string
+          nullable: true
+        grade_level:
+          type: string
+          nullable: true
+        applicant_groups:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ApplicantGroup'
+          default: []
+        teaching_area:
+          type: string
+          nullable: true
+        unsupported_prefill_criteria:
+          type: array
+          items:
+            type: string
+          default: []
+          description: Active criteria not automatically preselected on /tutors (only applicant_groups).
+          example:
+            - "Nhóm gia sư: Sinh viên"
+        support_url:
+          type: string
+          nullable: true
+          description: Direct support channel route for policy fallback or personal refund inquiries.
+          example: /support/new
+
+    AssistantChatResponse:
+      type: object
+      additionalProperties: false
+      required: [intent, status, reply, criteria, displayed_count, tutors, handoff, tools_invoked]
+      properties:
+        intent:
+          type: string
+          enum: [tutor_search, policy_answer, clarify, out_of_scope]
+        status:
+          type: string
+          enum:
+            - ok
+            - clarify
+            - no_results
+            - policy_not_found
+            - out_of_scope
+        reply:
+          type: string
+        criteria:
+          $ref: '#/components/schemas/AssistantContext'
+        displayed_count:
+          type: integer
+          minimum: 0
+          maximum: 3
+        unfiltered_preferences_note:
+          type: string
+          nullable: true
+        tutors:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/TutorCard'
+        handoff:
+          $ref: '#/components/schemas/AssistantHandoff'
+        tools_invoked:
+          type: array
+          items:
+            type: string
+
+    AssistantErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        criteria:
+          $ref: '#/components/schemas/AssistantContext'
+          nullable: true

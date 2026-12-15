@@ -506,7 +506,7 @@ async function auditPageMetrics(page, routePath, viewportLabel) {
     const leakMatch = bodyText.match(/(UC-\d+|FR-\d+|\/api\/[a-z0-9/_-]+|simulator)/i);
     return {
       fontFamily: bodyStyle.fontFamily,
-      fontLoaded: document.fonts.check('16px "Bridge Sans"'),
+      fontLoaded: document.fonts.check('16px "Inter"'),
       motionDisabled: [...document.querySelectorAll("main button, main a")].every((el) => {
         const style = getComputedStyle(el);
         return [...style.transitionDuration.split(","), ...style.animationDuration.split(",")]
@@ -523,8 +523,8 @@ async function auditPageMetrics(page, routePath, viewportLabel) {
   });
 
   assert.equal(metrics.overflow, false, `[${routePath} @ ${viewportLabel}] Horizontal overflow detected (${metrics.scrollWidth} > ${metrics.innerWidth}): ${JSON.stringify(metrics.overflowing)}`);
-  assert.match(metrics.fontFamily, /Bridge Sans/i, `[${routePath} @ ${viewportLabel}] Expected Bridge Sans font, got ${metrics.fontFamily}`);
-  assert.ok(metrics.fontLoaded, "Bridge Sans must finish loading");
+  assert.match(metrics.fontFamily, /Inter/i, `[${routePath} @ ${viewportLabel}] Expected Inter font, got ${metrics.fontFamily}`);
+  assert.ok(metrics.fontLoaded, "Inter font must finish loading");
   assert.ok(metrics.motionDisabled, "Reduced motion must disable control transitions/animations");
   assert.equal(metrics.leak, null, `[${routePath} @ ${viewportLabel}] Developer token leaked into UI text: ${metrics.leak}`);
   assert.equal(

@@ -140,7 +140,7 @@ export function PrivateEvidenceUploader({
           disabled={uploading}
           className="sr-only"
         />
-        <span className="text-[13px] text-[var(--muted)]">Lưu trữ riêng tư · chỉ người liên quan & quản trị viên xem được.</span>
+        <span className="text-sm text-[var(--muted)]">Lưu trữ riêng tư · chỉ người liên quan & quản trị viên xem được.</span>
       </div>
 
       {error ? (

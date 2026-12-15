@@ -2,6 +2,7 @@
 import re
 from typing import Any
 from schemas.tutor_cv import TutorCvCardData
+from services.ai_guardrails import CCCD_12_RE, EMAIL_RE, VN_PHONE_RE
 
 GRADE_LABELS: dict[str, str] = {
     "grade_1": "Lớp 1",
@@ -30,13 +31,10 @@ APPLICANT_GROUP_LABELS: dict[str, str] = {
     "professional": "Giáo viên / người đi làm",
 }
 
-PII_PHONE_PATTERN = re.compile(r"\b0\d{8,10}\b")
-
-PII_EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-
 def _strip_pii(text: str) -> str:
-    cleaned = PII_PHONE_PATTERN.sub("[ẩn SĐT]", text)
-    cleaned = PII_EMAIL_PATTERN.sub("[ẩn email]", cleaned)
+    cleaned = EMAIL_RE.sub("[ẩn email]", text or "")
+    cleaned = CCCD_12_RE.sub("[ẩn CCCD]", cleaned)
+    cleaned = VN_PHONE_RE.sub("[ẩn SĐT]", cleaned)
     return cleaned.strip()
 
 def build_tutor_cv_card(

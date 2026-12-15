@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TutorBridge · Prototype xác thực</title>
+<style>
+@font-face{font-family:"Bridge Sans";src:url("../share-ui-ux-guidelines/shared-ui/fonts/BridgeSans-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Bridge Sans";src:url("../share-ui-ux-guidelines/shared-ui/fonts/BridgeSans-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+:root{color-scheme:light;--font-ui:"Bridge Sans","Segoe UI",Arial,sans-serif;--paper:#fbf4e8;--surface:#fff;--ink:#1d2943;--muted:#46526a;--accent:#214aa5;--accent-hover:#16387d;--warning:#805400;--error:#8a242b;--error-bg:#fff0ef;--error-line:#edc6c2;--line:#d4dbe8;--soft:#edf0f8;--success:#21573f;--success-bg:#e9f5ed;--success-line:#bbdecb;--warm:#f2dea0;--orbit:#ebcf80;--gold-line:#d5bf87;--radius-control:999px;--radius-card:20px;--shadow:0 16px 36px #3026190d}
+*{box-sizing:border-box}html{scroll-padding-top:90px}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--font-ui)}a{color:var(--accent);text-underline-offset:3px}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.65;cursor:wait}b,strong,label,.button{font-weight:700}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}h1:focus,h1:focus-visible,h2:focus,h2:focus-visible,[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none!important}[hidden]{display:none!important}html.capture,body.capture{overflow:hidden!important}html.capture::-webkit-scrollbar,body.capture::-webkit-scrollbar{display:none!important}.capture .header>.nav,.capture .header>.controls{display:flex!important}.capture .mobile{display:none!important}
+.wrap{width:min(1200px,100%);margin:auto;padding-inline:24px}header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--gold-line)}.header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px}.brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none;font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-.04em}.mark{display:grid;place-items:center;width:36px;height:36px;background:var(--accent);color:var(--surface);border-radius:10px}.mark svg{width:23px;height:23px}
+.nav{display:flex;justify-content:center;flex:1;gap:4px}.nav a,.account-trigger{display:inline-flex;align-items:center;min-height:44px;padding:8px;font-size:14px;font-weight:700;text-decoration:none;color:var(--ink);border-radius:var(--radius-control)}.nav a:hover,.nav a[aria-current=page]{background:var(--soft);color:var(--accent)}.controls{display:flex;align-items:center;gap:8px;flex:none;font-size:14px}.mode-group{display:inline-flex;gap:2px;padding:4px;background:var(--soft);border-radius:var(--radius-control);border:1px solid var(--line)}.mode-group button{min-height:36px;padding:5px 10px;border:0;border-radius:var(--radius-control);font-size:14px;font-weight:700;background:transparent;color:var(--muted);white-space:nowrap}.mode-group button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 2px 5px #1d29431a}.account-disclosure{position:relative}.account-trigger{border:1px solid var(--line);background:var(--surface);gap:6px;white-space:nowrap}.small-avatar{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);font-size:12px}.account-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:250px;max-width:calc(100vw - 32px);padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);z-index:50}.account-menu p{padding:8px;margin:0;overflow-wrap:anywhere}.account-menu a,.account-menu button{display:flex;align-items:center;width:100%;padding:10px;min-height:44px;border:0;background:transparent;font-size:14px;text-decoration:none;color:var(--ink);border-radius:8px;text-align:left}.account-menu a:hover,.account-menu button:hover{background:var(--soft)}.account-menu .signout{color:var(--error)}.mobile{display:none}.compact-panel{position:absolute;right:16px;top:calc(100% + 8px);width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 96px);overflow:auto;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:50}.compact-panel .nav,.compact-panel .controls{display:flex;flex-direction:column;align-items:stretch;gap:8px}.compact-panel .nav{margin-bottom:12px}.compact-panel .account-menu{position:static;box-shadow:none;min-width:0;margin-top:8px}
+main{padding-block:32px 48px}.auth-shell{display:grid;grid-template-columns:minmax(240px,.7fr) minmax(0,1fr);min-height:560px;border:1px solid var(--gold-line);border-radius:var(--radius-card);overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}.brand-panel{position:relative;isolation:isolate;display:flex;align-items:flex-end;overflow:hidden;padding:32px;background:var(--warm);border-right:1px solid var(--gold-line)}.brand-panel::before,.brand-panel::after{content:"";position:absolute;z-index:-1;aspect-ratio:1;border-radius:50%;border:1px solid var(--gold-line);box-shadow:0 0 0 22px var(--orbit),0 0 0 23px var(--gold-line),0 0 0 44px var(--orbit),0 0 0 45px var(--gold-line)}.brand-panel::before{width:420px;top:-238px;left:-140px}.brand-panel::after{width:292px;right:-160px;top:32px}.brand-art{position:absolute;top:58px;left:32px;display:grid;place-items:center;width:88px;height:88px;border-radius:24px;color:var(--surface);background:var(--accent)}.brand-art svg{width:54px;height:54px}.brand-copy p{font-weight:700;font-size:clamp(27px,3vw,40px);line-height:1.2;letter-spacing:-.045em;margin:0}.brand-copy em{font-style:normal;color:var(--accent)}.panel{align-self:center;width:100%;max-width:720px;padding:40px;overflow-wrap:anywhere}.panel h1{font-size:32px;font-weight:700;line-height:1.25;letter-spacing:-.04em;margin:0 0 12px}h2{font-size:20px;font-weight:700;line-height:1.4;margin:0 0 12px}p{margin:0 0 16px}.lede,.hint{color:var(--muted)}.hint{font-size:14px}.lede{margin-bottom:24px}form,.stack{display:grid;gap:16px}label{display:grid;gap:6px;font-size:14px}input,select{width:100%;min-height:44px;border:1px solid var(--muted);border-radius:10px;padding:8px 12px;background:var(--surface);color:var(--ink);font-size:16px}input[aria-invalid=true]{border-color:var(--error)}input[type=file]{padding:6px}input[type=file]::file-selector-button{font:inherit;color:var(--accent);background:var(--soft);border:0;border-radius:6px;padding:5px 9px;cursor:pointer}.field-error{color:var(--error);font-weight:400}.button{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:var(--radius-control);border:1px solid var(--accent);background:var(--accent);color:var(--surface);text-decoration:none;font-size:14px}.button:hover{background:var(--accent-hover)}.secondary{background:var(--surface);color:var(--ink);border-color:var(--muted)}.secondary:hover{background:var(--soft)}.ghost{background:transparent;color:var(--accent);border-color:transparent}.ghost:hover{background:var(--soft)}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.actions.end{justify-content:flex-end}.form-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}.feedback{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--soft);margin:0 0 16px;font-size:14px}.feedback.error{background:var(--error-bg);color:var(--error);border-color:var(--error-line)}.feedback.success{background:var(--success-bg);color:var(--success);border-color:var(--success-line)}.account{display:flex;gap:16px;align-items:center;margin-bottom:20px}.avatar{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:700;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0 0 20px;overflow-wrap:anywhere}dt{font-weight:700}dd{margin:0}.badge{display:inline-block;padding:4px 10px;font-size:14px;background:var(--soft);border-radius:var(--radius-control)}.rule{border:0;border-top:1px solid var(--line);margin:20px 0}.demo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:20px;font-size:14px}.demo summary{cursor:pointer;font-weight:700;min-height:30px}.demo label{margin-top:8px}.footer{margin-top:16px}.google-mark{width:19px;height:19px}.public-form{margin-top:20px}
+dialog{position:fixed;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);z-index:90}dialog::backdrop{background:#1d294399}.dialog-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.close-dialog{min-width:44px;min-height:44px;background:transparent;border:0;border-radius:50%;color:var(--ink)}.crop-viewport{width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:50%;margin:16px auto;background:var(--soft);touch-action:none;cursor:grab}.crop-viewport img{width:100%;height:100%;object-fit:cover;user-select:none;pointer-events:none}.crop-controls{display:grid;gap:12px}.avatar-preview{display:flex;align-items:center;gap:12px}.session-placeholder{width:180px;min-height:44px;background:var(--soft);border-radius:999px}.prototype-footer{font-size:14px;color:var(--muted);padding-block:20px;text-align:center}
+@media(max-width:1199px){.header>.nav,.header>.controls{display:none}.mobile{display:block}.header{min-height:64px}.mobile>.button{min-width:44px}.auth-shell{grid-template-columns:minmax(220px,.65fr) minmax(0,1fr)}}
+@media(min-width:1200px){.header{flex-wrap:wrap}.header>.nav{min-width:0}.header>.controls{margin-left:auto}}
+@media(max-width:1023px){.panel h1{font-size:24px}.panel{padding:28px}}
+@media(max-width:767px){.wrap{padding-inline:16px}.auth-shell{display:block;min-height:0}.brand-panel{display:none}.panel{padding:24px}.actions,.form-actions{align-items:stretch}.form-actions{flex-direction:column}.form-actions>*{width:100%}main{padding-block:24px 40px}dl{grid-template-columns:1fr;gap:4px}dd{margin-bottom:12px}}
+@media(prefers-reduced-motion:no-preference){.button,.nav a{transition:background-color 160ms ease}}
+:root{--radius-control:10px;--radius-card:16px;--radius-dialog:24px;--radius-pill:999px;--space-unit:4px;--shadow-panel:0 2px 8px #1d29430d;--shadow-overlay:0 12px 32px #1d294326;--shadow:var(--shadow-overlay);--focus-ring:0 0 0 3px #214aa559;--warning-bg:#fff7dc;--warning-line:#e8c76e}
+.button,.mode-group,.mode-group button,.account-trigger,.badge{border-radius:var(--radius-pill)}dialog,.auth-shell{border-radius:var(--radius-dialog)}.mode-group button{min-height:44px}.account-menu{border-radius:var(--radius-card)}.header{flex-wrap:nowrap}.header.force-compact>.nav,.header.force-compact>.controls{display:none}.header.force-compact>.mobile{display:block}.header.force-compact{min-height:64px}
+.portal-shell{display:grid;gap:32px;background:transparent;border:none;padding:12px 0 36px;box-shadow:none}
+.hero-box{text-align:center;max-width:100%;margin:0 auto;background:var(--warm);border:1px solid var(--gold-line);border-radius:28px;padding:48px 24px 36px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(48,32,24,0.06)}
+.orbit-ring{position:absolute;border-radius:50%;border:1px solid rgba(213,191,135,0.45);pointer-events:none}
+.orbit-1{width:360px;height:360px;top:-130px;right:-90px}
+.orbit-2{width:440px;height:440px;bottom:-200px;left:-160px}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent);background:rgba(255,255,255,0.8);border:1px solid var(--gold-line);padding:5px 16px;border-radius:999px;margin-bottom:16px;position:relative;z-index:2}
+.hero-box h1{font-size:clamp(28px,4vw,44px);font-weight:800;line-height:1.15;color:var(--ink);letter-spacing:-.03em;margin:0 0 14px;position:relative;z-index:2}
+.hero-box h1 span{color:var(--accent)}
+.hero-box p{font-size:15px;color:#5c441f;max-width:620px;margin:0 auto 24px;line-height:1.6;position:relative;z-index:2}
+.hero-cta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+.search-stage{background:var(--surface);border:1px solid var(--gold-line);border-radius:16px;padding:14px 16px;margin:24px auto 0;max-width:920px;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:10px;align-items:flex-end;box-shadow:0 8px 24px rgba(34,34,34,0.06);position:relative;z-index:2;text-align:left}
+.search-col label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px}
+.search-col select{width:100%;font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;border:1px solid var(--gold-line);background:#fffdf6;color:var(--ink);min-height:36px}
+.search-btn-col .button{min-height:36px;padding:6px 18px;font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.trust-bar-line{border-top:1px solid var(--gold-line);border-bottom:1px solid var(--gold-line);padding:14px 8px;margin:24px 0}
+.trust-line-items{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 36px;font-size:14px;color:var(--muted);font-weight:500}
+.trust-line-item{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tutors-block{margin-top:12px}
+.tutors-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tutors-head h2{font-size:20px;font-weight:700;color:var(--ink);margin:0}
+.tutors-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.tutor-card{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:16px;padding:20px;background:var(--surface);box-shadow:var(--shadow-panel);display:flex;flex-direction:column;gap:12px}
+.tutor-header{display:flex;align-items:center;gap:12px}
+.tutor-initials{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:700;flex:none}
+.tutor-info strong{display:block;font-size:16px;color:var(--ink)}
+.tutor-info span{font-size:13px;color:var(--muted)}
+.tutor-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tutor-tags span{font-size:12px;background:var(--soft);color:var(--ink);padding:3px 8px;border-radius:6px;font-weight:700}
+.tutor-footer{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.tutor-price{font-weight:700;color:var(--ink);font-size:15px}
+.portal-guide{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-top:16px;font-size:14px}
+@media(max-width:767px){.portal-shell{padding:20px}.hero-cta{flex-direction:column}.portal-guide{flex-direction:column;align-items:stretch}}
+</style>
+<header><div class="header wrap">
+  <a class="brand" href="#public"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>Tutor Bridge</a>
+  <nav class="nav" id="desktop-nav" aria-label="Điều hướng chính"></nav>
+  <div class="controls" id="desktop-controls"></div>
+  <div class="mobile"><button type="button" class="button secondary" id="compact-trigger" aria-expanded="false" aria-controls="compact-panel">Menu</button><div class="compact-panel" id="compact-panel" hidden><nav class="nav" id="mobile-nav" aria-label="Điều hướng chính"></nav><div class="controls" id="mobile-controls"></div></div></div>
+</div></header>
+<main class="wrap">
+  <details class="demo" id="demo">
+    <summary>Menu mô phỏng</summary>
+    <label>Màn hoặc trạng thái mẫu<select id="scenario"></select></label>
+    <p class="hint footer">Dữ liệu mẫu. Mã hợp lệ: 426815. Tài khoản đăng nhập: learner@example.test / TutorBridge2026. Mật khẩu và mã chỉ dùng trong prototype.</p>
+  </details>
+  <div id="portal-shell" class="portal-shell" hidden></div>
+  <div class="auth-shell" id="auth-shell">
+    <div class="brand-panel" aria-hidden="true">
+      <span class="brand-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>
+      <div class="brand-copy"><p>Việc học bắt đầu từ <em>một kết nối.</em></p></div>
+    </div>
+    <section id="screen" class="panel" aria-labelledby="title"></section>
+  </div>
+</main><footer class="prototype-footer wrap">Tutor Bridge · Kết nối học tập</footer>
+<dialog id="discard" aria-labelledby="discard-title">
+  <div class="dialog-top"><h2 id="discard-title">Bỏ thay đổi chưa lưu?</h2><button type="button" class="close-dialog" aria-label="Đóng" data-close-dialog>×</button></div>
+  <p>Thông tin tài khoản đã lưu sẽ được giữ lại.</p>
+  <form method="dialog" class="actions"><button class="button secondary" value="keep" autofocus>Tiếp tục chỉnh sửa</button><button class="button" value="discard">Bỏ thay đổi</button></form>
+</dialog>
+<dialog id="auth-required" aria-labelledby="required-title">
+  <div class="dialog-top"><h2 id="required-title">Yêu cầu đăng nhập</h2><button type="button" class="close-dialog" aria-label="Đóng" data-close-dialog>×</button></div>
+  <p id="required-message">Bạn cần đăng nhập để đăng ký làm gia sư.</p>
+  <div class="actions"><a class="button" id="required-signin" href="#sign-in?next=application">Đăng nhập</a><a class="button secondary" id="required-register" href="#register?next=application">Tạo tài khoản</a><button type="button" class="button ghost" data-close-dialog>Quay lại</button></div>
+</dialog>
+<dialog id="tutor-required" aria-labelledby="tutor-title">
+  <div class="dialog-top"><h2 id="tutor-title">Cần xác minh hồ sơ gia sư</h2><button type="button" class="close-dialog" aria-label="Đóng" data-close-dialog>×</button></div>
+  <p>Bằng cấp và thẻ sinh viên cần được quản trị viên xét duyệt trước khi bạn mở quyền giảng dạy. Bạn vẫn đang ở chế độ Người học.</p>
+  <div class="actions"><a class="button" href="#application">Nộp hồ sơ gia sư</a><a class="button secondary" href="#application-status">Trạng thái xác minh</a></div>
+</dialog>
+<dialog id="avatar-crop" aria-labelledby="crop-title">
+  <div class="dialog-top"><h2 id="crop-title">Cắt ảnh đại diện</h2><button type="button" class="close-dialog" aria-label="Đóng" data-close-dialog>×</button></div>
+  <p class="hint">Kéo ảnh hoặc dùng các thanh điều chỉnh để chọn vùng ảnh.</p>
+  <div class="crop-viewport" id="crop-viewport"><img id="crop-image" alt="Xem trước vùng ảnh đại diện" draggable="false"></div>
+  <div class="crop-controls"><label>Phóng to<input id="crop-zoom" type="range" min="1" max="3" step="0.01" value="1"></label><label>Vị trí ngang<input id="crop-x" type="range" min="-100" max="100" value="0"></label><label>Vị trí dọc<input id="crop-y" type="range" min="-100" max="100" value="0"></label></div>
+  <div class="actions end footer"><button type="button" class="button secondary" data-close-dialog>Hủy</button><button type="button" class="button" id="apply-crop">Dùng ảnh này</button></div>
+</dialog>
+<script>
+const screen = document.querySelector('#screen');
+const demo = document.querySelector('#demo');
+const picker = document.querySelector('#scenario');
+const dialog = document.querySelector('#discard');
+const capture = new URLSearchParams(location.search).has('capture');
+if (capture) {
+  demo.hidden = true;
+  document.documentElement.classList.add('capture');
+  document.body.classList.add('capture');
+}
+
+const scenarios = {
+  public:'Trang công khai', register:'Đăng ký', 'register-invalid':'Đăng ký · lỗi trường', 'register-existing':'Đăng ký · hướng dẫn tài khoản', 'register-failed':'Đăng ký · gửi thất bại',
+  verify:'Xác minh email', 'verify-invalid':'Xác minh · sai mã', 'verify-expired':'Xác minh · hết hạn', 'verify-resent':'Xác minh · gửi lại', 'verify-cooldown':'Xác minh · chờ gửi lại', 'verify-failed':'Xác minh · yêu cầu thất bại',
+  home:'Trang chính Người học', 'sign-in':'Đăng nhập', 'sign-in-invalid':'Đăng nhập · sai thông tin', 'sign-in-unverified':'Đăng nhập · email chưa xác minh', 'sign-in-failed':'Đăng nhập · yêu cầu thất bại',
+  google:'Chuyển đến Google', 'google-failed':'Google · hủy hoặc thất bại', 'google-confirm':'Google · cần xác minh tài khoản',
+  account:'Tài khoản', 'signed-out':'Đã đăng xuất', 'sign-out-failed':'Đăng xuất · thử lại', session:'Phiên hết hạn hoặc cần đăng nhập',
+  recover:'Quên mật khẩu', 'recover-sent':'Email đặt lại · xác nhận yêu cầu', 'recover-failed':'Email đặt lại · yêu cầu thất bại',
+  reset:'Đặt lại mật khẩu', 'reset-invalid':'Đặt lại · lỗi trường', 'reset-expired':'Đặt lại · liên kết hết hạn', 'reset-failed':'Đặt lại · lưu thất bại', 'reset-result':'Đặt lại · thành công',
+  mode:'Chọn chế độ sau xác minh', 'mode-restricted':'Chưa được duyệt gia sư', 'mode-failed':'Chuyển chế độ · thất bại', 'tutor-home':'Trang chính Gia sư',
+  edit:'Chỉnh sửa tài khoản', 'edit-invalid':'Chỉnh sửa · lỗi trường', 'edit-failed':'Chỉnh sửa · lưu thất bại', 'edit-discard':'Chỉnh sửa · bỏ thay đổi', 'account-saved':'Tài khoản · đã lưu',
+  'auth-required':'Yêu cầu đăng nhập tại trang hiện tại', 'sign-in-required':'Yêu cầu đăng nhập', 'auth-return':'Đăng nhập · Quay lại hành động', 'session-loading':'Phiên đang tải', 'account-menu':'Menu Tài khoản', 'avatar-crop':'Cắt và phóng ảnh đại diện',
+};
+for (const [key, label] of Object.entries(scenarios)) picker.add(new Option(label, key));
+const profile = {name:'Minh Anh', phone:'090 000 0000', avatar:''};
+let email = 'learner@example.test';
+let password = 'TutorBridge2026';
+let mode = 'learner';
+let verifiedTutor = false;
+let verifiedEmail = true;
+let hasSession = false;
+let redirectTimer;
+let returnTarget = '';
+let dialogTrigger = null;
+let pendingAvatar = '';
+let cropSource = '';
+let cropImage = null;
+let privateDraft = null;
+const compactPanel = document.querySelector('#compact-panel');
+const compactTrigger = document.querySelector('#compact-trigger');
+const protectedTargets = new Set(['account','edit','application','application-status','my-requests','schedule','messages','applications','transactions']);
+const allowedReturns = new Set([...protectedTargets, 'home','tutor-home']);
+function safeNext(value) { return allowedReturns.has(value) ? value : ''; }
+function openDialog(node, trigger = document.activeElement) {
+  document.querySelectorAll('dialog[open]').forEach(open => open.close());
+  closeNavigation();
+  dialogTrigger = trigger;
+  document.body.style.overflow = 'hidden';
+  node.showModal();
+}
+function closeNavigation() {
+  compactPanel.hidden = true;
+  compactTrigger.setAttribute('aria-expanded','false');
+  document.querySelectorAll('.account-menu').forEach(menu => menu.hidden = true);
+  document.querySelectorAll('.account-trigger').forEach(trigger => trigger.setAttribute('aria-expanded','false'));
+}
+function requestSignIn(target, description, direct = false) {
+  returnTarget = safeNext(target);
+  const node = document.querySelector('#auth-required');
+  node.dataset.direct = direct ? 'true' : '';
+  document.querySelector('#required-message').textContent = description;
+  document.querySelector('#required-signin').href = '#sign-in?next=' + encodeURIComponent(returnTarget);
+  document.querySelector('#required-register').href = '#register?next=' + encodeURIComponent(returnTarget);
+  openDialog(node);
+}
+function finishSignIn() {
+  const target = safeNext(returnTarget);
+  returnTarget = '';
+  hasSession = true;
+  go(target || (mode === 'tutor' && verifiedTutor ? 'tutor-home' : 'home'));
+}
+function clearPrivateState() {
+  privateDraft = null;
+  if (pendingAvatar.startsWith('blob:')) URL.revokeObjectURL(pendingAvatar);
+  if (cropSource.startsWith('blob:')) URL.revokeObjectURL(cropSource);
+  cropSource = ''; cropImage = null;
+  pendingAvatar = '';
+  profile.name = 'Minh Anh'; profile.phone = ''; profile.avatar = '';
+  verifiedTutor = false; mode = 'learner';
+  closeNavigation();
+}
+const protectedScreen = /^(home|tutor-home|account|mode|edit|sign-out-failed|application)/;
+const escape = (value) => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const go = (key) => {
+  if (location.hash === '#' + key) render();
+  else location.hash = key;
+};
+const link = (label, key, style = '') => '<a ' + (style ? 'class="' + style + '" ' : '') + 'href="#' + key + '">' + label + '</a>';
+const action = (label, name, secondary = false) => '<button type="button" class="button' + (secondary ? ' secondary' : '') + '" data-action="' + name + '">' + label + '</button>';
+const feedback = (message, kind = '') => '<p class="feedback ' + kind + '" role="' + (kind === 'error' ? 'alert' : 'status') + '">' + message + '</p>';
+const field = (name, label, attrs = '', error = '') => '<label for="' + name + '">' + label + '<input id="' + name + '" name="' + name + '" ' + attrs +
+  (error ? ' aria-invalid="true" aria-describedby="' + name + '-error"' : '') + '>' +
+  (error ? '<span class="field-error" id="' + name + '-error">' + error + '</span>' : '') + '</label>';
+const emailField = (value = '', error = '') => field('email','Email','type="email" autocomplete="email" required placeholder="ban@example.com" value="' + escape(value) + '"',error);
+const form = (kind, body, submit) => '<form data-form="' + kind + '" novalidate>' + body + '<button class="button" type="submit">' + submit + '</button></form>';
+const page = (title, lede, body) => '<h1 id="title" tabindex="-1">' + title + '</h1>' + (lede ? '<p class="lede">' + lede + '</p>' : '') + body;
+const passwordFields = (invalid = false) => '<p class="hint">Dùng ít nhất 8 ký tự.</p>' +
+  field('password','Mật khẩu','type="password" autocomplete="new-password" required',invalid ? 'Mật khẩu cần ít nhất 8 ký tự.' : '') +
+  field('confirmation','Nhập lại mật khẩu','type="password" autocomplete="new-password" required',invalid ? 'Nhập lại đúng mật khẩu vừa tạo.' : '');
+const signinLink = '<p class="footer">' + link('Quay lại đăng nhập','sign-in') + '</p>';
+const requestError = 'Yêu cầu chưa hoàn tất. Vui lòng thử lại.';
+const googleOption = link('<svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34a853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5a6 6 0 0 1-8.8-3.1H3.3v2.6A10 10 0 0 0 12 22Z"/><path fill="#fbbc05" d="M6.6 14a6 6 0 0 1 0-4V7.4H3.3a10 10 0 0 0 0 9.2L6.6 14Z"/><path fill="#ea4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.7 9.7 0 0 0 12 2a10 10 0 0 0-8.7 5.4L6.6 10A6 6 0 0 1 12 6Z"/></svg>Tiếp tục với Google','google','button secondary');
+
+function registration(key) {
+  const error = key === 'register-failed' ? feedback(requestError,'error') : key === 'register-existing'
+    ? feedback('Nếu bạn đã có tài khoản, hãy ' + link('đăng nhập','sign-in') + ' hoặc ' + link('đặt lại mật khẩu','recover') + '.') : '';
+  return page('Tạo tài khoản','Xác minh email để bắt đầu sử dụng TutorBridge.',error +
+    form('register',emailField(key === 'register' ? '' : email,key === 'register-invalid' ? 'Nhập địa chỉ email hợp lệ.' : '') + passwordFields(key === 'register-invalid'),'Gửi mã xác minh') +
+    '<div class="actions footer">' + googleOption + link('Đã có tài khoản? Đăng nhập','sign-in') + '</div>');
+}
+
+function verify(key) {
+  const notices = {
+    'verify-expired': feedback('Mã đã hết hạn. Hãy gửi lại mã xác minh.','error'),
+    'verify-resent': feedback('Đã gửi mã xác minh mới.','success'),
+    'verify-cooldown': feedback('Bạn vừa yêu cầu mã mới. Chờ một phút rồi thử lại.'),
+    'verify-failed': feedback(requestError,'error'),
+  };
+  const [name, domain] = email.split('@');
+  const destination = domain ? name.slice(0, 1) + '•••@' + domain : 'l•••@example.test';
+  return page('Xác minh email','Nhập mã đã gửi đến <strong>' + escape(destination) + '</strong>.',
+    (notices[key] || '') + form('verify',field('code','Mã xác minh','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required',key === 'verify-invalid' ? 'Mã chưa đúng. Kiểm tra email và thử lại.' : ''),'Xác minh') +
+    '<div class="actions footer">' + action('Gửi lại mã','resend',true) + link('Đổi địa chỉ email','register') + '</div>');
+}
+
+function signin(key) {
+  const notices = {
+    'sign-in-invalid': feedback('Email hoặc mật khẩu chưa đúng. Vui lòng thử lại.','error'),
+    'sign-in-unverified': feedback('Email chưa được xác minh. ' + link('Xác minh email','verify') + '.'),
+    'sign-in-failed': feedback(requestError,'error'),
+    'google-failed': feedback('Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại.','error'),
+    'google-confirm': feedback('Hãy xác minh tài khoản hiện có trước khi kết nối Google.'),
+    'reset-result': feedback('Đã cập nhật mật khẩu. Đăng nhập bằng mật khẩu mới.','success'),
+  };
+  return page('Đăng nhập','Dùng email và mật khẩu hoặc tiếp tục với Google.', (returnTarget ? feedback('Đăng nhập để tiếp tục hành động bạn vừa chọn.') : '') + (notices[key] || '') +
+    form('sign-in',emailField(key === 'sign-in' ? '' : email) + field('password','Mật khẩu','type="password" autocomplete="current-password" required'),'Đăng nhập') +
+    '<hr class="rule"><div class="actions">' + googleOption + link('Quên mật khẩu?','recover') + link('Tạo tài khoản','register') + '</div>');
+}
+
+function recovery(key) {
+  const notice = key === 'recover-sent' ? feedback('Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu.','success')
+    : key === 'recover-failed' ? feedback(requestError,'error') : '';
+  return page('Quên mật khẩu','Nhập email tài khoản để yêu cầu liên kết đặt lại mật khẩu.',notice +
+    form('recover',emailField(key === 'recover' ? '' : email),'Gửi liên kết đặt lại') +
+    signinLink);
+}
+
+function reset(key) {
+  if (key === 'reset-expired') return page('Liên kết không dùng được','Liên kết có thể đã hết hạn hoặc đã được sử dụng.',link('Yêu cầu liên kết mới','recover','button') + signinLink);
+  return page('Đặt lại mật khẩu','Tạo mật khẩu mới cho tài khoản của bạn.',
+    (key === 'reset-failed' ? feedback('Chưa thể xác nhận mật khẩu đã được lưu. Hãy thử lại hoặc ' + link('yêu cầu liên kết mới','recover') + '.','error') : '') +
+    form('reset',passwordFields(key === 'reset-invalid'),'Lưu mật khẩu mới') + signinLink);
+}
+
+
+function account(key) {
+  const initials = profile.name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'TB';
+  const avatar = profile.avatar ? '<img src="' + profile.avatar + '" alt="">' : escape(initials);
+  const roleLabel = verifiedTutor ? 'Gia sư đã duyệt' : 'Người học';
+  return page('Tài khoản','Quản lý thông tin cá nhân và liên hệ.',
+    (key === 'account-saved' ? feedback('Đã lưu thông tin tài khoản.','success') : '') +
+    (key === 'sign-out-failed' ? feedback('Chưa xác nhận được việc đăng xuất. Hãy thử lại từ menu Tài khoản.','error') : '') +
+    '<div class="account"><span class="avatar" aria-hidden="true">' + avatar + '</span><div><strong>' + escape(profile.name) + '</strong><br><span class="badge">' + roleLabel + '</span></div></div>' +
+    '<dl><dt>Email đăng nhập</dt><dd>' + escape(email) + '</dd><dt>Số điện thoại liên hệ</dt><dd>' + escape(profile.phone || 'Chưa thêm') + '</dd></dl>' +
+    link('Chỉnh sửa thông tin','edit','button'));
+}
+
+function edit(key) {
+  const invalid = key === 'edit-invalid';
+  const values = privateDraft || profile;
+  return page('Chỉnh sửa tài khoản','Thông tin liên hệ ở đây độc lập với email dùng để đăng nhập.',
+    (key === 'edit-failed' ? feedback('Chưa lưu được thông tin. Bạn có thể thử lại.','error') : '') +
+    '<form data-form="edit" novalidate>' +
+    field('name','Tên hiển thị','autocomplete="name" required maxlength="100" value="' + escape(values.name) + '"',invalid ? 'Nhập tên hiển thị.' : '') +
+    field('phone','Số điện thoại liên hệ','type="tel" autocomplete="tel" value="' + escape(values.phone) + '"',invalid ? 'Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +.' : '') +
+    '<p class="hint" id="avatar-hint">Ảnh PNG hoặc JPEG, tối đa 2 MB. Bạn có thể cắt và phóng to trước khi lưu.</p>' +
+    field('avatar','Ảnh đại diện','type="file" accept="image/png,image/jpeg" aria-describedby="avatar-hint"',invalid ? 'Chọn ảnh PNG hoặc JPEG tối đa 2 MB.' : '') +
+    '<div id="avatar-preview" class="avatar-preview"' + (pendingAvatar ? '' : ' hidden') + '><span class="avatar"><img id="draft-avatar" alt="Ảnh đại diện đã chọn" src="' + (pendingAvatar || '') + '"></span><span id="avatar-filename">Ảnh đã chọn</span></div>' +
+    '<div class="form-actions"><button type="button" class="button secondary" data-action="cancel-edit">Hủy</button><button class="button" type="submit">Lưu</button></div></form>');
+}
+
+
+function role(key) {
+  return page('Chuyển chế độ','Bạn đang ở chế độ ' + (mode === 'tutor' ? 'Gia sư' : 'Người học') + '.',
+    (key === 'mode-failed' ? feedback('Chưa chuyển được chế độ. Chế độ hiện tại vẫn giữ nguyên.','error') : '') +
+    form('mode','<label for="mode">Chế độ sử dụng<select id="mode" name="mode"><option value="learner"' + (mode === 'learner' ? '' : ' selected') + '>Người học</option><option value="tutor"' + (mode === 'learner' ? ' selected' : '') + '>Gia sư</option></select></label>','Chuyển chế độ'));
+}
+
+function home(key) {
+  if (key === 'tutor-home') return page('Trang chính gia sư','Bạn đang ở chế độ Gia sư.',link('Xem bảng tin lớp','classes','button'));
+  return page('Trang chính','Bạn đang sử dụng Tutor Bridge ở chế độ Người học.','<h2>Bạn muốn trở thành gia sư?</h2><p>Nộp hồ sơ xét duyệt để mở quyền giảng dạy.</p>' + link('Đăng ký làm gia sư','application','button'));
+}
+
+function getPage(key) {
+  if (key === 'auth-required' || key === 'sign-in-required') return publicPage(key);
+  if (key === 'auth-return') return signin('sign-in');
+  if (key === 'session-loading') return page('Đang tải…','Đang kiểm tra phiên đăng nhập của bạn.','');
+  if (key === 'account-menu') return account('account');
+  if (key === 'avatar-crop') return edit('edit');
+  if (key.startsWith('register')) return registration(key);
+  if (key.startsWith('verify')) return verify(key);
+  if (key.startsWith('sign-in') || ['google-failed','google-confirm','reset-result'].includes(key)) return signin(key);
+  if (key.startsWith('recover')) return recovery(key);
+  if (key.startsWith('reset')) return reset(key);
+  if (['account','sign-out-failed','account-saved'].includes(key)) return account(key);
+  if (key.startsWith('edit')) return edit(key);
+  if (key.startsWith('mode')) return role(key);
+  if (key === 'home' || key === 'tutor-home') return home(key);
+  if (key === 'google') return page('Tiếp tục với Google','Chọn tài khoản và xác nhận trên Google để tiếp tục.',
+    '<div class="actions">' + action('Tiếp tục','google-ok') + link('Hủy','google-failed','button secondary') + '</div>');
+  if (key === 'session') return page('Phiên đăng nhập đã hết hạn','Đăng nhập lại để tiếp tục.','');
+  if (key === 'application') return page('Đăng ký làm gia sư','Chuẩn bị thông tin học vấn, bằng cấp và thẻ sinh viên để nộp hồ sơ xét duyệt.',feedback('Xem lại hồ sơ trước khi gửi.'));
+  if (key === 'application-status') return page('Trạng thái xác minh','Đã gửi hồ sơ · Chờ xét duyệt.',feedback('Quản trị viên sẽ kiểm tra bằng cấp và thẻ sinh viên của bạn.'));
+
+  const destination = navigationItems().find(([target]) => target === key);
+  if (destination) return page(destination[1],'Chọn mục điều hướng để tiếp tục.', '');
+  return publicPage(key);
+}
+
+function getPortalPage(key) {
+  const isLearner = key === 'home';
+  const isTutor = key === 'tutor-home';
+  const feedbackMsg = key === 'signed-out' ? feedback('Bạn đã đăng xuất thành công khỏi hệ thống.','success') : '';
+  
+  const heroBadge = isTutor ? '🎓 Chế độ Gia sư (Tutor Mode)' : isLearner ? '📖 Chế độ Người học (Learner Mode)' : 'Học 1 kèm 1 · TP. Hồ Chí Minh';
+  const heroTitle = isTutor ? 'Chào mừng bạn trở lại giảng dạy!' : isLearner ? 'Chào mừng trở lại, ' + escape(profile.name) + '!' : 'Đúng gia sư.<br><span style="color:var(--accent)">Vững từng bước.</span>';
+  const heroDesc = isTutor 
+    ? 'Khám phá các lớp học mới trên Bảng tin lớp, theo dõi lịch dạy và quản lý giao dịch học phí an toàn.'
+    : isLearner
+      ? 'Tìm kiếm gia sư phù hợp hoặc đăng yêu cầu học mới cho học kỳ 2026.'
+      : 'Tìm gia sư đã xác thực bằng thẻ sinh viên, xem học phí trước và chọn một buổi học thử hoàn toàn miễn phí.';
+  
+  const heroActions = isTutor
+    ? '<a href="#classes" class="button">Xem bảng tin lớp</a><a href="#schedule" class="button secondary">Lịch giảng dạy</a>'
+    : '<button type="button" class="button" data-action="become-tutor">Trở thành gia sư →</button>' + 
+      '<button type="button" class="button secondary" data-action="post-request">Đăng yêu cầu học</button>';
+
+  const trustBar = '<section class="trust-bar-line">' +
+    '<div class="trust-line-items">' +
+    '<div class="trust-line-item"><span style="color:var(--accent)">🛡️</span><span>Thẻ sinh viên đối chiếu trực tiếp</span></div>' +
+    '<div class="trust-line-item"><span style="color:var(--accent)">🔒</span><span>Bảo hiểm lớp học 30 ngày</span></div>' +
+    '<div class="trust-line-item"><span style="color:var(--accent)">👥</span><span>1 tài khoản, linh hoạt 2 vai trò</span></div>' +
+    '<div class="trust-line-item"><span style="color:var(--accent)">✅</span><span>Kết nối minh bạch trực tiếp</span></div>' +
+    '</div></section>';
+
+  const tutorsSection = '<div class="tutors-block">' +
+    '<div class="tutors-head"><div><div style="font-size:12px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent)">01 / Khám phá TutorBridge</div><h2 style="font-size:24px;font-weight:800;margin:4px 0 0">Gia sư nổi bật</h2><p style="font-size:13px;color:var(--muted);margin:4px 0 0">Chọn môn học, khu vực và mức học phí để thu hẹp kết quả gia sư sinh viên giỏi.</p></div><a href="#tutors" class="button ghost">Xem tất cả gia sư →</a></div>' +
+    '<div class="tutors-grid">' +
+    '<div class="tutor-card"><div class="tutor-header"><span class="tutor-initials">MA</span><div class="tutor-info"><strong>Nguyễn Minh Anh</strong><span>ĐH Sư phạm TP.HCM · ⭐ 4.9</span></div></div><div class="tutor-tags"><span>Toán · Lớp 9</span><span>Quận 5</span><span>GPA 3.8</span></div><p class="hint">Củng cố kiến thức nền và luyện giải đề chuyên sâu vào lớp 10.</p><div class="tutor-footer"><span class="tutor-price">180.000 ₫/buổi</span><button type="button" class="button" data-action="require-auth">Đặt học thử</button></div></div>' +
+    '<div class="tutor-card"><div class="tutor-header"><span class="tutor-initials">BN</span><div class="tutor-info"><strong>Trần Bảo Ngọc</strong><span>ĐH KHXH&NV · ⭐ 5.0</span></div></div><div class="tutor-tags"><span>Tiếng Anh · Lớp 12</span><span>Bình Thạnh</span><span>GPA 3.7</span></div><p class="hint">Luyện đọc hiểu, ngữ pháp và chiến thuật làm bài thi THPT.</p><div class="tutor-footer"><span class="tutor-price">220.000 ₫/buổi</span><button type="button" class="button" data-action="require-auth">Đặt học thử</button></div></div>' +
+    '<div class="tutor-card"><div class="tutor-header"><span class="tutor-initials">DH</span><div class="tutor-info"><strong>Lê Đức Huy</strong><span>ĐH Bách Khoa TP.HCM · ⭐ 4.9</span></div></div><div class="tutor-tags"><span>Vật lý · Lớp 12</span><span>Thủ Đức</span><span>GPA 3.8</span></div><p class="hint">Giải thích hiện tượng bằng ví dụ trực quan, sơ đồ tư duy.</p><div class="tutor-footer"><span class="tutor-price">200.000 ₫/buổi</span><button type="button" class="button" data-action="require-auth">Đặt học thử</button></div></div>' +
+    '</div></div>';
+
+  const guideBox = !hasSession
+    ? '<div class="portal-guide"><span>👉 <strong>Dành cho người chấm bài:</strong> Bấm nút <strong>Đăng nhập</strong> trên thanh Header hoặc nút <strong>Trở thành gia sư</strong> trên Hero để bắt đầu trải nghiệm luồng Xác thực.</span><a href="#sign-in" class="button">Đăng nhập ngay</a></div>'
+    : '<div class="portal-guide"><span>✅ Bạn đang đăng nhập với tư cách <strong>' + escape(profile.name) + '</strong> (' + (isTutor ? 'Gia sư' : 'Người học') + '). Sử dụng menu <strong>Tài khoản</strong> trên Header để quản lý hoặc đăng xuất.</span><a href="#account" class="button secondary">Xem tài khoản</a></div>';
+
+  const searchBox = !hasSession
+    ? '<div class="search-stage">' +
+      '<div class="search-col"><label>Môn học</label><select><option>Tất cả môn</option><option>Toán</option><option>Ngữ văn</option><option>Tiếng Anh</option><option>Vật lý</option><option>Hóa học</option></select></div>' +
+      '<div class="search-col"><label>Cấp học</label><select><option>Tất cả lớp</option><option>Lớp 9</option><option>Lớp 10</option><option>Lớp 12</option></select></div>' +
+      '<div class="search-col"><label>Khu vực</label><select><option>Toàn TP.HCM</option><option>Quận 1</option><option>Quận 5</option><option>Bình Thạnh</option><option>Thủ Đức</option></select></div>' +
+      '<div class="search-col"><label>Ngân sách / buổi</label><select><option>Mọi mức phí</option><option>Đến 180.000 ₫</option><option>Đến 200.000 ₫</option><option>Đến 250.000 ₫</option></select></div>' +
+      '<div class="search-col search-btn-col"><button type="button" class="button">🔍 Tìm kiếm</button></div>' +
+      '</div>'
+    : '';
+
+  return feedbackMsg +
+    '<div class="hero-box">' +
+    '<div class="orbit-ring orbit-1"></div>' +
+    '<div class="orbit-ring orbit-2"></div>' +
+    '<span class="hero-tag">' + heroBadge + '</span>' +
+    '<h1>' + heroTitle + '</h1>' +
+    '<p>' + heroDesc + '</p>' +
+    '<div class="hero-cta">' + heroActions + '</div>' +
+    searchBox +
+    '</div>' +
+    trustBar +
+    tutorsSection +
+    guideBox;
+}
+
+function publicPage(key) {
+  return page('Tìm gia sư cùng Tutor Bridge','Khám phá gia sư và lớp học phù hợp.',
+    (key === 'signed-out' ? feedback('Bạn đã đăng xuất.','success') : '') +
+    '<form class="public-form" data-form="discovery"><label>Lời nhắn nhu cầu học<input id="public-draft" name="request" placeholder="Ví dụ: tìm gia sư Toán lớp 9"></label></form>' +
+    '<div class="actions footer">' + action('Đăng ký làm gia sư','require-auth') + '</div>');
+}
+function navigationItems() {
+  if (!hasSession) return [['public','Trang chủ'],['tutors','Tìm gia sư'],['classes','Bảng tin lớp']];
+  if (mode === 'tutor') return [['classes','Bảng tin lớp'],['applications','Ứng tuyển của tôi'],['schedule','Lịch học'],['messages','Tin nhắn'],['transactions','Giao dịch']];
+  return [['tutors','Tìm gia sư'],['my-requests','Yêu cầu học của tôi'],['schedule','Lịch học'],['messages','Tin nhắn']];
+}
+function setHeader(key) {
+  const nav = navigationItems().map(([target,label]) => '<a href="#' + target + '"' + (key === target ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
+  const modeControls = '<div class="mode-group" role="group" aria-label="Chế độ sử dụng"><button type="button" data-mode="learner" aria-pressed="' + (mode === 'learner') + '">Người học</button><button type="button" data-mode="tutor" aria-pressed="' + (mode === 'tutor') + '">Gia sư</button></div>';
+  for (const prefix of ['desktop','mobile']) {
+    document.querySelector('#' + prefix + '-nav').innerHTML = key === 'session-loading' ? '' : nav;
+    const accountMenu = '<div class="account-disclosure"><button type="button" class="account-trigger" aria-expanded="false" aria-controls="' + prefix + '-account-menu"><span class="small-avatar" aria-hidden="true">MA</span>Tài khoản <span aria-hidden="true">⌄</span></button><div id="' + prefix + '-account-menu" class="account-menu" hidden><p><strong>' + escape(profile.name) + '</strong></p>' + link('Thông tin tài khoản','account') + link('Hồ sơ gia sư','application') + link('Trạng thái xác minh','application-status') + '<button type="button" class="signout" data-action="sign-out">Đăng xuất</button></div></div>';
+    document.querySelector('#' + prefix + '-controls').innerHTML = key === 'session-loading' ? '<span class="session-placeholder" role="status" aria-label="Đang kiểm tra phiên"></span>' : hasSession ? modeControls + accountMenu : link('Đăng nhập','sign-in','button');
+  }
+  requestAnimationFrame(fitHeader);
+}
+
+function fitHeader() {
+  const row = document.querySelector('.header');
+  row.classList.remove('force-compact');
+  if (innerWidth < 1200) return;
+  const needed = [...row.children].filter(node => !node.classList.contains('mobile')).reduce((sum,node) => sum + node.scrollWidth,0) + 80;
+  row.classList.toggle('force-compact',needed > row.clientWidth);
+}
+window.addEventListener('resize',fitHeader);
+
+
+function render() {
+  clearTimeout(redirectTimer);
+  document.querySelectorAll('dialog[open]').forEach(node => node.close());
+  const [requested = 'public', query = ''] = location.hash.slice(1).split('?');
+  const next = safeNext(new URLSearchParams(query).get('next'));
+  if (next) returnTarget = next;
+  if (capture) {
+    returnTarget = '';
+    hasSession = protectedScreen.test(requested) || ['account-menu','avatar-crop'].includes(requested);
+    verifiedTutor = ['mode','mode-failed','tutor-home'].includes(requested);
+    mode = requested === 'tutor-home' ? 'tutor' : 'learner';
+  }
+  const denied = !capture && !hasSession && (protectedScreen.test(requested) || protectedTargets.has(requested));
+  const key = denied ? 'session' : requested;
+  picker.value = key;
+  if (key === 'auth-return') returnTarget = 'application';
+  setHeader(key);
+  const portalShell = document.querySelector('#portal-shell');
+  const authShell = document.querySelector('#auth-shell');
+  const isPortal = ['public','signed-out','home','tutor-home'].includes(key);
+
+  if (isPortal) {
+    portalShell.hidden = false;
+    authShell.hidden = true;
+    portalShell.innerHTML = getPortalPage(key);
+    const heading = portalShell.querySelector('h1, h2');
+    if (heading) heading.focus({preventScroll:true});
+  } else {
+    portalShell.hidden = true;
+    authShell.hidden = false;
+    screen.innerHTML = getPage(key);
+    const heading = screen.querySelector('h1');
+    if (heading) heading.focus({preventScroll:true});
+  }
+  closeNavigation();
+  if (key === 'edit-discard') openDialog(dialog);
+  if (key === 'auth-required' || key === 'sign-in-required') requestSignIn('application','Bạn cần đăng nhập để đăng ký làm gia sư.');
+  if (key === 'session') requestSignIn(requested === 'session' ? 'account' : requested,'Phiên đã hết hạn hoặc trang này yêu cầu đăng nhập. Vui lòng đăng nhập để tiếp tục.',true);
+  if (key === 'mode-restricted') openDialog(document.querySelector('#tutor-required'));
+  if (key === 'account-menu') document.querySelector('#desktop-controls .account-trigger').click();
+  if (key === 'avatar-crop') createDemoCrop();
+}
+
+function validEmail(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function showFieldError(input, message) {
+  input.setAttribute('aria-invalid','true');
+  const id = input.id + '-live-error';
+  input.setAttribute('aria-describedby',id);
+  let error = document.getElementById(id);
+  if (!error) {
+    error = document.createElement('span');
+    error.id = id;
+    error.className = 'field-error';
+    error.setAttribute('role','alert');
+    input.after(error);
+  }
+  error.textContent = message;
+}
+function simulate(formElement, callback) {
+  const button = formElement.querySelector('[type=submit]');
+  button.disabled = true;
+  formElement.setAttribute('aria-busy','true');
+  const label = button.textContent;
+  button.textContent = formElement.dataset.form === 'edit' ? 'Đang lưu…' : 'Đang gửi…';
+  redirectTimer = setTimeout(() => {
+    button.disabled = false;
+    button.textContent = label;
+    formElement.removeAttribute('aria-busy');
+    callback();
+  }, 450);
+}
+
+screen.addEventListener('submit', async event => {
+  event.preventDefault();
+  const element = event.target;
+  for (const control of element.querySelectorAll('[aria-invalid]')) {
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-describedby');
+  }
+  for (const error of element.querySelectorAll('.field-error')) error.remove();
+  const data = new FormData(element);
+  const kind = element.dataset.form;
+  let invalid = false;
+  function error(name,message) { showFieldError(element.elements.namedItem(name),message); invalid = true; }
+  if (data.has('email') && !validEmail(data.get('email').trim())) error('email','Nhập địa chỉ email hợp lệ.');
+  if (kind === 'register' || kind === 'reset') {
+    if (data.get('password').length < 8) error('password','Dùng ít nhất 8 ký tự.');
+    if (data.get('confirmation') !== data.get('password') || !data.get('confirmation')) error('confirmation','Nhập lại đúng mật khẩu.');
+  }
+  if (kind === 'sign-in' && !data.get('password')) error('password','Nhập mật khẩu.');
+  if (kind === 'verify' && data.get('code') !== '426815') error('code','Mã chưa đúng. Kiểm tra email và thử lại.');
+  const file = data.get('avatar');
+  if (kind === 'edit') {
+    if (!data.get('name').trim()) error('name','Nhập tên hiển thị.');
+    if (data.get('phone').trim() && !/^\+?\d{8,15}$/.test(data.get('phone').replace(/\s+/g,''))) error('phone','Dùng 8–15 chữ số, có thể bắt đầu bằng dấu +.');
+    if (file.size && (!['image/png','image/jpeg'].includes(file.type) || file.size > 2097152)) error('avatar','Chọn ảnh PNG hoặc JPEG tối đa 2 MB.');
+  }
+  if (invalid) {
+    element.querySelector('[aria-invalid]').focus();
+    return;
+  }
+  simulate(element, () => {
+    if (kind === 'register') {
+      if (verifiedEmail && data.get('email').trim().toLowerCase() === email.toLowerCase()) return go('register-existing');
+      email = data.get('email').trim(); password = data.get('password'); verifiedEmail = false; return go('verify');
+    }
+    if (kind === 'verify') { verifiedEmail = true; mode = 'learner'; return finishSignIn(); }
+    if (kind === 'sign-in') {
+      if (data.get('email').trim().toLowerCase() !== email.toLowerCase() || data.get('password') !== password) return go('sign-in-invalid');
+      if (!verifiedEmail) return go('sign-in-unverified');
+      return finishSignIn();
+    }
+    if (kind === 'recover') return go('recover-sent');
+    if (kind === 'reset') { password = data.get('password'); returnTarget = ''; return go('reset-result'); }
+    if (kind === 'mode') {
+      if (data.get('mode') === 'tutor' && !verifiedTutor) { openDialog(document.querySelector('#tutor-required')); return; }
+      mode = data.get('mode'); return go(mode === 'tutor' ? 'tutor-home' : 'home');
+    }
+    if (kind === 'edit') {
+      privateDraft = null;
+      profile.name = data.get('name').trim(); profile.phone = data.get('phone').trim();
+      if (pendingAvatar) profile.avatar = pendingAvatar;
+      pendingAvatar = '';
+      return go('account-saved');
+    }
+  });
+});
+screen.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const name = button.dataset.action;
+  if (name === 'sign-out') { hasSession = false; clearPrivateState(); return go('signed-out'); }
+  if (name === 'google-ok') { mode = 'learner'; return finishSignIn(); }
+  if (name === 'resend') {
+    button.disabled = true;
+    button.textContent = 'Đang gửi…';
+    redirectTimer = setTimeout(() => go(location.hash === '#verify-resent' ? 'verify-cooldown' : 'verify-resent'),450);
+  }
+  if (name === 'require-auth') { if (hasSession) return go('application'); requestSignIn('application','Bạn cần đăng nhập để đăng ký làm gia sư.'); return; }
+  if (name === 'cancel-edit') {
+    const data = new FormData(screen.querySelector('form'));
+    if (data.get('name') !== profile.name || data.get('phone') !== profile.phone || data.get('avatar').size || pendingAvatar) {
+      dialog.returnValue = '';
+      openDialog(dialog, button);
+    }
+    else go('account');
+  }
+});
+document.querySelector('#portal-shell').addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const name = button.dataset.action;
+  if (name === 'become-tutor') {
+    if (hasSession) return go('application');
+    requestSignIn('application','Bạn cần đăng nhập để đăng ký làm gia sư.');
+  }
+  if (name === 'post-request') {
+    if (hasSession) return go('my-requests');
+    requestSignIn('my-requests','Bạn cần đăng nhập để đăng yêu cầu học mới.');
+  }
+  if (name === 'require-auth') {
+    if (hasSession) return go('application');
+    requestSignIn('application','Bạn cần đăng nhập để tiếp tục.');
+  }
+});
+dialog.addEventListener('close', () => { if (dialog.returnValue === 'discard') { pendingAvatar = ''; privateDraft = null; go('account'); } });
+picker.addEventListener('change', () => {
+  hasSession = protectedScreen.test(picker.value) || ['account-menu','avatar-crop'].includes(picker.value);
+  if (picker.value === 'mode' || picker.value === 'mode-failed' || picker.value === 'tutor-home') verifiedTutor = true;
+  if (picker.value === 'mode-restricted') verifiedTutor = false;
+  mode = picker.value === 'tutor-home' ? 'tutor' : 'learner';
+  go(picker.value);
+});
+
+document.addEventListener('click', event => {
+  const close = event.target.closest('[data-close-dialog]');
+  if (close) return close.closest('dialog').close();
+  const accountButton = event.target.closest('.account-trigger');
+  if (accountButton) {
+    const panel = document.getElementById(accountButton.getAttribute('aria-controls'));
+    const open = panel.hidden;
+    document.querySelectorAll('.account-menu').forEach(menu => menu.hidden = true);
+    document.querySelectorAll('.account-trigger').forEach(trigger => trigger.setAttribute('aria-expanded','false'));
+    panel.hidden = !open;
+    accountButton.setAttribute('aria-expanded',String(open));
+    if (open) panel.querySelector('a,button').focus();
+    return;
+  }
+  const roleButton = event.target.closest('[data-mode]');
+  if (roleButton) {
+    if (roleButton.dataset.mode === 'tutor' && !verifiedTutor) { openDialog(document.querySelector('#tutor-required'),roleButton); return; }
+    mode = roleButton.dataset.mode; go(mode === 'tutor' ? 'tutor-home' : 'home'); return;
+  }
+  const signout = event.target.closest('header [data-action="sign-out"]');
+  if (signout) { hasSession = false; clearPrivateState(); go('signed-out'); return; }
+  const anchor = event.target.closest('a[href^="#"]');
+  if (anchor) {
+    const target = anchor.getAttribute('href').slice(1).split('?')[0];
+    if (!hasSession && protectedTargets.has(target)) { event.preventDefault(); requestSignIn(target,'Bạn cần đăng nhập để mở trang này.'); return; }
+    if (returnTarget && ['sign-in','register','verify','google'].includes(target) && !anchor.getAttribute('href').includes('?')) {
+      event.preventDefault(); go(target + '?next=' + encodeURIComponent(returnTarget)); return;
+    }
+    document.querySelectorAll('dialog[open]').forEach(node => node.close());
+    closeNavigation();
+  } else if (!event.target.closest('.account-disclosure,.mobile')) closeNavigation();
+});
+compactTrigger.addEventListener('click', () => {
+  const open = compactPanel.hidden;
+  closeNavigation(); compactPanel.hidden = !open;
+  compactTrigger.setAttribute('aria-expanded',String(open));
+  if (open) compactPanel.querySelector('a,button').focus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+    const expanded = document.querySelector('.account-trigger[aria-expanded=true]') || (compactTrigger.getAttribute('aria-expanded') === 'true' ? compactTrigger : null);
+    closeNavigation(); if (expanded) expanded.focus();
+  }
+});
+document.addEventListener('focusin', event => {
+  document.querySelectorAll('.account-disclosure').forEach(disclosure => {
+    if (!disclosure.contains(event.target)) {
+      disclosure.querySelector('.account-menu').hidden = true;
+      disclosure.querySelector('.account-trigger').setAttribute('aria-expanded','false');
+    }
+  });
+  if (!event.target.closest('.mobile')) { compactPanel.hidden = true; compactTrigger.setAttribute('aria-expanded','false'); }
+});
+for (const node of document.querySelectorAll('dialog')) {
+  node.addEventListener('close', () => {
+    if (!document.querySelector('dialog[open]')) document.body.style.overflow = '';
+    if (dialogTrigger?.isConnected) dialogTrigger.focus({preventScroll:true});
+    if (node.id === 'auth-required' && node.dataset.direct && !hasSession && !['sign-in','register'].includes(location.hash.slice(1).split('?')[0])) go('public');
+  });
+}
+function drawCropPreview() {
+  if (!cropImage) return;
+  const size = document.querySelector('#crop-viewport').clientWidth;
+  const zoom = Number(document.querySelector('#crop-zoom').value);
+  const scale = Math.max(size / cropImage.width, size / cropImage.height) * zoom;
+  const width = cropImage.width * scale, height = cropImage.height * scale;
+  const x = Number(document.querySelector('#crop-x').value) / 100 * (width - size) / 2;
+  const y = Number(document.querySelector('#crop-y').value) / 100 * (height - size) / 2;
+  const image = document.querySelector('#crop-image');
+  image.style.width = width + 'px';
+  image.style.height = height + 'px';
+  image.style.maxWidth = 'none';
+  image.style.transform = 'translate(' + ((size - width) / 2 + x) + 'px, ' + ((size - height) / 2 + y) + 'px)';
+}
+function openCrop(source) {
+  cropSource = source;
+  cropImage = new Image();
+  cropImage.onload = () => {
+    document.querySelector('#crop-image').src = source;
+    document.querySelector('#crop-zoom').value = '1';
+    document.querySelector('#crop-x').value = '0';
+    document.querySelector('#crop-y').value = '0';
+    openDialog(document.querySelector('#avatar-crop'),document.querySelector('#avatar'));
+    drawCropPreview();
+  };
+  cropImage.src = source;
+}
+function createDemoCrop() {
+  const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = 400;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f2dea0'; ctx.fillRect(0,0,400,400);
+  ctx.fillStyle = '#214aa5'; ctx.beginPath(); ctx.arc(200,155,70,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(200,365,150,120,0,0,Math.PI*2); ctx.fill();
+  openCrop(canvas.toDataURL('image/png'));
+}
+screen.addEventListener('change', event => {
+  if (event.target.id !== 'avatar') return;
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!['image/png','image/jpeg'].includes(file.type) || file.size > 2097152) { showFieldError(event.target,'Chọn ảnh PNG hoặc JPEG tối đa 2 MB.'); event.target.value = ''; return; }
+  if (cropSource.startsWith('blob:')) URL.revokeObjectURL(cropSource);
+  document.querySelector('#avatar-filename').textContent = file.name;
+  openCrop(URL.createObjectURL(file));
+});
+for (const id of ['crop-zoom','crop-x','crop-y']) document.getElementById(id).addEventListener('input',drawCropPreview);
+document.querySelector('#apply-crop').addEventListener('click', () => {
+  if (!cropImage) return;
+  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const scale = Math.max(256/cropImage.width,256/cropImage.height) * Number(document.querySelector('#crop-zoom').value);
+  const width = cropImage.width*scale, height = cropImage.height*scale;
+  const x = Number(document.querySelector('#crop-x').value) / 100 * (width - 256) / 2;
+  const y = Number(document.querySelector('#crop-y').value) / 100 * (height - 256) / 2;
+  ctx.drawImage(cropImage,(256-width)/2+x,(256-height)/2+y,width,height);
+  pendingAvatar = canvas.toDataURL('image/png');
+  document.querySelector('#draft-avatar').src = pendingAvatar;
+  document.querySelector('#avatar-preview').hidden = false;
+  document.querySelector('#avatar-crop').close();
+});
+const viewport = document.querySelector('#crop-viewport');
+let drag = null;
+viewport.addEventListener('pointerdown', event => { drag = {x:event.clientX,y:event.clientY,oldX:Number(document.querySelector('#crop-x').value),oldY:Number(document.querySelector('#crop-y').value)}; viewport.setPointerCapture(event.pointerId); });
+viewport.addEventListener('pointermove', event => {
+  if (!drag) return;
+  document.querySelector('#crop-x').value = Math.max(-100,Math.min(100,drag.oldX+(event.clientX-drag.x)/viewport.clientWidth*100));
+  document.querySelector('#crop-y').value = Math.max(-100,Math.min(100,drag.oldY+(event.clientY-drag.y)/viewport.clientHeight*100));
+  drawCropPreview();
+});
+viewport.addEventListener('pointerup', () => { drag = null; });
+viewport.addEventListener('pointercancel', () => { drag = null; });
+window.addEventListener('hashchange', render);
+if (capture && ['#mode','#mode-failed','#tutor-home'].includes(location.hash)) verifiedTutor = true;
+if (location.hash === '#tutor-home') mode = 'tutor';
+render();
+</script>
+</html>

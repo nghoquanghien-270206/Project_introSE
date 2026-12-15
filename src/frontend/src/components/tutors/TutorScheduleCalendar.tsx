@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { getMyTutorSchedule } from "@/lib/tutors/api";
+import { getMyTutorSchedule, getVerificationStatus } from "@/lib/tutors/api";
 import { buildWeekOverlays } from "@/lib/tutors/scheduleOverlap";
 import {
   TEACHING_FORMAT_LABELS,
@@ -11,9 +11,11 @@ import {
   type MonitoringFilter,
   type ScheduleLessonEntry,
   type TutorScheduleResponse,
+  type VerificationStatusResponse,
 } from "@/lib/tutors/types";
 import { AlertTriangle, Calendar, ChevronLeft, ChevronRight, List, RotateCcw } from "lucide-react";
-import { TutorSkeleton } from "./StatusBadge";
+import { Dialog } from "@/components/ui/Dialog";
+import { StatusBadge, TutorSkeleton } from "./StatusBadge";
 import "./tutor-motion.css";
 
 const WEEKDAY_VI = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
@@ -38,7 +40,7 @@ function formatPaymentPlanLabel(plan: string | null | undefined, rate: number | 
 
 function formatScheduleModeLabel(mode: string): string {
   if (mode === "fixed") return "Lịch cố định";
-  if (mode === "arrange_later") return "Thỏa thuận sau";
+  if (mode === "flexible" || mode === "arrange_later") return "Lịch linh hoạt";
   return "Chưa rõ hình thức xếp lịch";
 }
 
@@ -49,18 +51,33 @@ function formatLessonTypeLabel(lessonType: ScheduleLessonEntry["lesson_type"]): 
 }
 
 export function TutorScheduleCalendar() {
-  const { isTutor, mode } = useAuth();
+  const { user, isTutor, mode, switchMode } = useAuth();
+  const accountId = user?.id || "";
   const [weekStart, setWeekStart] = useState<string | undefined>(undefined);
   const [monitoringFilter, setMonitoringFilter] = useState<MonitoringFilter>("monitoring");
   const [viewMode, setViewMode] = useState<"week" | "list">("week");
   const [compareId, setCompareId] = useState<string>("");
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
 
   const [data, setData] = useState<TutorScheduleResponse | null>(null);
+  const [suspendedInfo, setSuspendedInfo] = useState<VerificationStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = async () => {
     if (!isTutor || mode !== "tutor") {
+      if (!isTutor && accountId) {
+        setLoading(true);
+        try {
+          const vs = await getVerificationStatus();
+          setSuspendedInfo(vs);
+        } catch {
+          setSuspendedInfo(null);
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
       setLoading(false);
       return;
     }
@@ -103,9 +120,55 @@ export function TutorScheduleCalendar() {
     );
   }, [data, compareId, weekDates]);
 
+  const sortedReportableClasses = useMemo(() => {
+    const items = data?.reportable_classes ?? [];
+    if (!compareId) return items;
+    return [...items].sort((a, b) =>
+      a.engagement_id === compareId ? -1 : b.engagement_id === compareId ? 1 : 0
+    );
+  }, [data?.reportable_classes, compareId]);
+
+  const isAccountSuspended =
+    !isTutor &&
+    (suspendedInfo?.tutor_profile?.verification_status === "suspended" ||
+      suspendedInfo?.suspension?.verification_status === "suspended");
+
+  if (isAccountSuspended) {
+    const reasonText =
+      suspendedInfo?.suspension?.suspended_reason ||
+      suspendedInfo?.tutor_profile?.suspended_reason;
+    return (
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--error-line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">
+            Tài khoản gia sư đang bị tạm ngưng
+          </h1>
+          <StatusBadge tone="suspended" label="Tạm ngưng" />
+        </div>
+        <p className="text-[16px] text-[var(--muted)]">
+          Lịch dạy và công cụ báo lịch học hiện tạm khóa trong thời gian hồ sơ gia sư bị tạm ngưng.
+        </p>
+        {reasonText && (
+          <div className="rounded-xl border border-[var(--error-line)] bg-[var(--error-bg)] p-4 space-y-1">
+            <p className="text-sm font-bold text-[var(--error)]">Lý do tạm ngưng</p>
+            <p className="text-[14px] text-[var(--ink)]">{reasonText}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Link href="/verification-status" className="shared-button">
+            Xem trạng thái xác minh
+          </Link>
+          <Link href="/tutors/register" className="shared-button secondary">
+            Nộp lại hồ sơ gia sư
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   if (!isTutor || mode !== "tutor") {
     return (
-      <section className="mx-auto max-w-[720px] tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
+      <section className="w-full tutor-view-fade rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4 shadow-sm">
         <h1 className="text-[24px] font-bold text-[var(--ink)]">Lịch dạy</h1>
         <p className="text-[16px] text-[var(--muted)]">
           {!isTutor
@@ -113,10 +176,19 @@ export function TutorScheduleCalendar() {
             : "Vui lòng chuyển sang chế độ Gia sư trên thanh điều hướng để xem lịch dạy."}
         </p>
         <div className="flex flex-wrap gap-3">
+          {isTutor ? (
+            <button
+              type="button"
+              onClick={() => void switchMode("tutor")}
+              className="shared-button tutor-btn-press"
+            >
+              Chuyển sang chế độ Gia sư
+            </button>
+          ) : null}
           <Link href="/verification-status" className="shared-button secondary">
             Xem trạng thái xác minh
           </Link>
-          <Link href="/" className="shared-button">
+          <Link href="/" className={isTutor ? "shared-button secondary" : "shared-button"}>
             Về trang chủ
           </Link>
         </div>
@@ -125,39 +197,51 @@ export function TutorScheduleCalendar() {
   }
 
   return (
-    <div className="space-y-6 tutor-view-fade">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="py-4 sm:py-5 space-y-4 tutor-view-fade">
+      <section className="rounded-xl border border-[#e3cc8c] bg-[linear-gradient(135deg,#f8ecc6_0%,#f1df9d_100%)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div>
-          <h1 className="text-[24px] sm:text-[32px] font-bold text-[var(--ink)]">Lịch dạy</h1>
-          <p className="text-[14px] text-[var(--muted)] mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-[var(--ink)]">Lịch dạy</h1>
+          <p className="text-[14px] text-[var(--muted)] mt-0.5">
             Lịch chỉ đọc theo múi giờ Việt Nam (UTC+7) trong giai đoạn theo dõi 30 ngày đầu của từng lớp.
           </p>
         </div>
 
-        {/* Desktop Week / List Toggle */}
-        <div className="hidden lg:flex items-center rounded-full border border-[var(--line)] bg-[var(--soft)] p-1">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => setViewMode("week")}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
-              viewMode === "week" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
-            }`}
+            data-feature-slot="schedule-report"
+            onClick={() => setReportDialogOpen(true)}
+            className="shared-button tutor-btn-press"
           >
             <Calendar size={16} aria-hidden="true" />
-            Theo tuần
+            Báo lịch học
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
-              viewMode === "list" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
-            }`}
-          >
-            <List size={16} aria-hidden="true" />
-            Danh sách
-          </button>
+
+          {/* Desktop Week / List Toggle */}
+          <div className="hidden lg:flex items-center rounded-full border border-[var(--line)] bg-[var(--soft)] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("week")}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
+                viewMode === "week" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
+              }`}
+            >
+              <Calendar size={16} aria-hidden="true" />
+              Theo tuần
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold transition-colors ${
+                viewMode === "list" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)]"
+              }`}
+            >
+              <List size={16} aria-hidden="true" />
+              Danh sách
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Filter & Week Controls */}
       <div className="grid gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 md:grid-cols-12 md:items-center">
@@ -253,13 +337,13 @@ export function TutorScheduleCalendar() {
                   >
                     <div className="border-b border-[var(--line)] pb-2">
                       <p className="text-[14px] font-bold text-[var(--ink)]">{WEEKDAY_VI[idx]}</p>
-                      <p className="text-[12px] text-[var(--muted)]">{formatDateVn(isoDate)}</p>
+                      <p className="text-sm text-[var(--muted)]">{formatDateVn(isoDate)}</p>
                     </div>
 
                     {dayOverlays.map((ov, ovIdx) => (
                       <div
                         key={`${ov.engagement_id}-${ovIdx}`}
-                        className="tutor-item-enter rounded-xl border-2 border-dashed border-[var(--accent)] bg-[var(--soft)] p-2.5 space-y-1.5 text-[12px]"
+                        className="tutor-item-enter rounded-xl border-2 border-dashed border-[var(--accent)] bg-[var(--soft)] p-2.5 space-y-1.5 text-sm"
                       >
                         <p className="font-bold text-[var(--accent)]">
                           Giờ rảnh của người học · Chưa thống nhất lịch
@@ -290,7 +374,7 @@ export function TutorScheduleCalendar() {
                     {dayLessons.map((lesson) => (
                       <div
                         key={lesson.entry_id}
-                        className={`rounded-xl border p-2.5 space-y-1 text-[12px] ${
+                        className={`rounded-xl border p-2.5 space-y-1 text-sm ${
                           lesson.status === "cancelled"
                             ? "border-[var(--line)] bg-[var(--paper)] opacity-75"
                             : "border-[var(--line)] bg-[var(--surface)] shadow-sm"
@@ -350,7 +434,7 @@ export function TutorScheduleCalendar() {
                         {ov.segments.map((seg, sIdx) => (
                           <span
                             key={sIdx}
-                            className={`rounded-lg px-2.5 py-1 text-[12px] font-bold ${
+                            className={`rounded-lg px-2.5 py-1 text-sm font-bold ${
                               seg.kind === "conflict"
                                 ? "bg-[var(--warning-bg)] text-[var(--warning)]"
                                 : "bg-[var(--surface)] text-[var(--ink)]"
@@ -379,7 +463,7 @@ export function TutorScheduleCalendar() {
                         <span className="font-bold text-[var(--ink)]">
                           {lesson.start_time} – {lesson.end_time} · {lesson.class_title}
                         </span>
-                        <span className="text-[12px] font-bold text-[var(--muted)]">
+                        <span className="text-sm font-bold text-[var(--muted)]">
                           {formatLessonTypeLabel(lesson.lesson_type)} ·{" "}
                           {lesson.status === "cancelled" ? "Đã hủy" : "Đã ghi nhận"}
                         </span>
@@ -389,7 +473,7 @@ export function TutorScheduleCalendar() {
                         {TEACHING_FORMAT_LABELS[lesson.learning_mode]} ·{" "}
                         {formatScheduleModeLabel(lesson.schedule_type)}
                       </p>
-                      <p className="text-[12px] text-[var(--muted)]">
+                      <p className="text-sm text-[var(--muted)]">
                         Gói phí:{" "}
                         {formatPaymentPlanLabel(lesson.payment_plan, lesson.commission_rate)} · Theo dõi:{" "}
                         {lesson.monitoring_start_date && lesson.monitoring_end_date
@@ -401,7 +485,7 @@ export function TutorScheduleCalendar() {
                       {lesson.overlap_warnings.map((w, wIdx) => (
                         <p
                           key={wIdx}
-                          className="flex items-center gap-1.5 rounded-lg bg-[var(--warning-bg)] px-3 py-1.5 text-[12px] font-bold text-[var(--warning)]"
+                          className="flex items-center gap-1.5 rounded-lg bg-[var(--warning-bg)] px-3 py-1.5 text-sm font-bold text-[var(--warning)]"
                         >
                           <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
                           <span>
@@ -416,6 +500,83 @@ export function TutorScheduleCalendar() {
             })}
           </div>
         </div>
+      )}
+
+      {reportDialogOpen && (
+        <Dialog
+          onClose={() => setReportDialogOpen(false)}
+          title="Báo lịch học"
+        >
+        {sortedReportableClasses.length === 0 ? (
+          <div className="space-y-4">
+            <p className="text-[15px] text-[var(--ink)]">
+              Hiện chưa có lớp nào đủ điều kiện báo lịch học.
+            </p>
+            <p className="text-[14px] text-[var(--muted)]">
+              Chỉ các lớp đã mở liên hệ, chưa báo lịch và không thuộc gói trả trước lịch cố định mới cần báo lịch tại đây.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setReportDialogOpen(false)}
+                className="shared-button tutor-btn-press"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-[14px] text-[var(--ink)]">
+              Chỉ hiển thị các lớp đã mở liên hệ và cần báo lịch.
+            </p>
+            <div className="space-y-3">
+              {sortedReportableClasses.map((cls) => (
+                <section
+                  key={cls.engagement_id}
+                  className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-[16px] text-[var(--ink)]">{cls.class_title}</strong>
+                    {cls.engagement_id === compareId && (
+                      <StatusBadge tone="approved" label="Đang đối chiếu" />
+                    )}
+                  </div>
+                  <p className="text-[14px] text-[var(--muted)]">
+                    Người học: {cls.learner_display_name} ·{" "}
+                    {formatPaymentPlanLabel(cls.payment_plan, cls.commission_rate)} ·{" "}
+                    {formatScheduleModeLabel(cls.schedule_type)}
+                  </p>
+                  <p className="text-sm text-[var(--muted)]">
+                    Đã mở liên hệ · Cần báo lịch
+                  </p>
+                  <div>
+                    <Link
+                      href={`/bookings/${cls.engagement_id}/schedule-report`}
+                      className="shared-button tutor-btn-press"
+                      onClick={() => setReportDialogOpen(false)}
+                    >
+                      Báo lịch học
+                    </Link>
+                  </div>
+                </section>
+              ))}
+            </div>
+            <p className="text-sm text-[var(--muted)]">
+              Các lớp trả trước lịch cố định, đã báo lịch hoặc chưa mở liên hệ không hiển thị tại đây.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setReportDialogOpen(false)}
+                className="shared-button secondary tutor-btn-press"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
+        </Dialog>
       )}
     </div>
   );

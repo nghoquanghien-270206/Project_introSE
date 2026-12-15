@@ -11,6 +11,28 @@ import { Button } from "@/components/ui/Button";
 import { ErrorSummary, type ValidationErrorItem } from "@/components/ui/ErrorSummary";
 import { useToast } from "@/components/ui/ToastHost";
 
+export interface WeeklyScheduleSlot {
+  weekday: string;
+  start_time: string;
+  end_time: string;
+}
+
+export interface ScheduleReportSubmission {
+  operation_id: string;
+  weekly_weekdays?: string[];
+  weekly_slots?: WeeklyScheduleSlot[];
+  first_trial_start_at?: string;
+  first_trial_end_at?: string;
+}
+
+export interface SubmittedScheduleReport {
+  reported_at: string;
+  weekly_weekdays?: string[] | null;
+  weekly_slots?: WeeklyScheduleSlot[] | null;
+  first_trial_start_at?: string | null;
+  first_trial_end_at?: string | null;
+}
+
 export interface ScheduleReportContext {
   engagement: Record<string, any>;
   class_title: string;
@@ -25,16 +47,27 @@ export interface ScheduleReportContext {
   paid_at: string | null;
   report_due_at: string | null;
   is_overdue: boolean;
-  submitted_report: Record<string, any> | null;
+  submitted_report: SubmittedScheduleReport | null;
 }
 
-const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value).replace(" (UTC+7)", "");
+const formatScheduleDateTime = (value: string | null | undefined) => formatVnDateTimeIct(value);
+
+function computeAutoEndTime(startHhmm: string, durationMinutes: number): string {
+  if (!startHhmm || !Number.isFinite(durationMinutes) || durationMinutes <= 0) return "";
+  const [hStr, mStr] = startHhmm.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isInteger(h) || !Number.isInteger(m)) return "";
+  const endMin = h * 60 + m + durationMinutes;
+  if (endMin >= 24 * 60 || endMin % 15 !== 0) return "";
+  return `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+}
 
 function Time24Select({ id, value, onChange }: { id: string; value: string; onChange: (next: string) => void }) {
   return (
     <select
       id={id}
-      aria-label={id === "trial-start" ? "Giờ bắt đầu" : "Giờ kết thúc"}
+      aria-label={id.startsWith("weekly-") ? (id.includes("start") ? "Giờ bắt đầu hằng tuần" : "Giờ kết thúc hằng tuần") : (id === "trial-start" ? "Giờ bắt đầu" : "Giờ kết thúc")}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       className="w-full min-h-[44px] rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--surface)] px-4 text-[15px]"
@@ -203,7 +236,7 @@ function WeekdayCombobox({
                 onClick={() => selectIndex(idx)}
                 className={`weekday-option flex min-h-[44px] items-center justify-between rounded-[var(--radius-control)] px-3 py-2 text-[14px] ${
                   disabled
-                    ? "cursor-not-allowed text-[var(--muted)] opacity-60 bg-[var(--soft)]"
+                    ? "cursor-not-allowed select-none opacity-45 bg-[var(--soft)] text-[var(--muted)]"
                     : highlighted
                       ? "cursor-pointer bg-[var(--sage)] text-[var(--accent)] font-bold"
                       : "cursor-pointer text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -211,9 +244,9 @@ function WeekdayCombobox({
               >
                 <span>{formatWeekdayVi(day)}</span>
                 {disabled ? (
-                  <span className="text-[13px] font-normal">Đã chọn ở buổi khác</span>
+                  <span className="text-sm font-normal">Đã chọn</span>
                 ) : selected ? (
-                  <span className="text-[13px] font-bold">Đang chọn</span>
+                  <span className="text-sm font-bold">Đang chọn</span>
                 ) : null}
               </li>
             );
@@ -232,7 +265,7 @@ function WeekdayCombobox({
 
 type ScheduleTransport = {
   load: (id: string) => Promise<ScheduleReportContext>;
-  submit: (id: string, body: Record<string, unknown>) => Promise<unknown>;
+  submit: (id: string, body: ScheduleReportSubmission) => Promise<unknown>;
 };
 const scheduleApi: ScheduleTransport = {
   load: (id) => apiFetch(`/api/bookings/engagements/${id}/schedule-report`),
@@ -246,6 +279,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   const [errorMessage, setErrorMessage] = useState("");
 
   const [weekdays, setWeekdays] = useState<string[]>([]);
+  const [weeklyTimes, setWeeklyTimes] = useState<Array<{ start: string; end: string }>>([]);
   const [trialDate, setTrialDate] = useState("");
   const [trialStartTime, setTrialStartTime] = useState("");
   const [trialEndTime, setTrialEndTime] = useState("");
@@ -261,6 +295,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
       const res = await transport.load(engagementId);
       setCtx(res);
       setWeekdays(Array.from({ length: res.sessions_per_week }, () => ""));
+      setWeeklyTimes(Array.from({ length: res.sessions_per_week }, () => ({ start: "", end: "" })));
       if (res.submitted_report) {
         setStep("submitted");
       }
@@ -277,7 +312,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   if (state === "loading") {
     return (
-      <div className="py-8 form-shell space-y-4">
+      <div className="py-4 sm:py-5 form-shell space-y-4">
         <div className="h-8 w-64 rounded-[var(--radius-control)] tb-skeleton" />
         <div className="h-72 rounded-[var(--radius-card)] border border-[var(--line)] tb-skeleton" />
       </div>
@@ -286,7 +321,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   if (state === "error" || !ctx) {
     return (
-      <div className="py-8 form-shell">
+      <div className="py-4 sm:py-5 form-shell">
         <Card className="border-[var(--error-line)] bg-[var(--error-bg)] space-y-3">
           <p className="text-[15px] font-bold text-[var(--error)]">{errorMessage}</p>
           <Button onClick={() => void load()}>Thử lại</Button>
@@ -297,6 +332,8 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
 
   const needsWeekdays = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
   const needsTrial = ctx.applicable_case === "postpaid_fixed" || ctx.applicable_case === "postpaid_flexible";
+  const needsWeeklyTimes = ctx.applicable_case === "prepaid_flexible" || ctx.applicable_case === "postpaid_flexible";
+  const enforceDistinctWeekdays = ctx.available_weekdays.length >= ctx.sessions_per_week;
 
   const validateBeforeReview = (): ValidationErrorItem[] => {
     const errs: ValidationErrorItem[] = [];
@@ -307,9 +344,54 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
         }
       });
       const chosen = weekdays.filter(Boolean);
-      if (new Set(chosen).size !== chosen.length) {
+      if (enforceDistinctWeekdays && new Set(chosen).size !== chosen.length) {
         errs.push({ fieldId: "weekday-0", message: "Mỗi buổi học hàng tuần phải là một thứ khác nhau." });
       }
+    }
+    if (needsWeeklyTimes) {
+      const windowsByDay: Record<string, Array<[number, number]>> = {};
+      (ctx.posted_slots || []).forEach((ps) => {
+        if (ps.day_of_week && ps.start_time && ps.end_time) {
+          const [sh, sm] = String(ps.start_time).split(":").map(Number);
+          const [eh, em] = String(ps.end_time).split(":").map(Number);
+          (windowsByDay[ps.day_of_week] ||= []).push([sh * 60 + sm, eh * 60 + em]);
+        }
+      });
+      const rangesByDay: Record<string, Array<[number, number]>> = {};
+
+      weeklyTimes.forEach((slot, idx) => {
+        if (!slot.start || !slot.end) {
+          errs.push({ fieldId: `weekly-start-${idx}`, message: `Vui lòng nhập giờ bắt đầu và kết thúc cho Buổi thứ ${idx + 1}.` });
+        } else {
+          const [startHour, startMinute] = slot.start.split(":").map(Number);
+          const [endHour, endMinute] = slot.end.split(":").map(Number);
+          const sMin = startHour * 60 + startMinute;
+          const eMin = endHour * 60 + endMinute;
+          const minutes = eMin - sMin;
+          if (startMinute % 15 !== 0 || endMinute % 15 !== 0) {
+            errs.push({ fieldId: `weekly-start-${idx}`, message: "Chỉ chọn giờ theo mốc 15 phút (:00, :15, :30, :45)." });
+          }
+          if (minutes <= 0 || minutes !== ctx.session_duration_minutes) {
+            errs.push({ fieldId: `weekly-end-${idx}`, message: `Buổi thứ ${idx + 1} phải kết thúc sau khi bắt đầu và kéo dài ${ctx.session_duration_minutes} phút.` });
+          } else if (weekdays[idx]) {
+            const dayWindows = windowsByDay[weekdays[idx]] || [];
+            if (dayWindows.length > 0 && !dayWindows.some(([ws, we]) => sMin >= ws && eMin <= we)) {
+              errs.push({
+                fieldId: `weekly-start-${idx}`,
+                message: `Khung giờ Buổi thứ ${idx + 1} phải nằm trọn trong giờ rảnh đã đăng của người học.`,
+              });
+            }
+            const prior = (rangesByDay[weekdays[idx]] ||= []);
+            if (prior.some(([ps, pe]) => sMin < pe && ps < eMin)) {
+              errs.push({
+                fieldId: `weekly-start-${idx}`,
+                message: `Buổi thứ ${idx + 1} đang trùng hoặc chồng lấn giờ với buổi khác trong cùng thứ.`,
+              });
+            }
+            prior.push([sMin, eMin]);
+          }
+        }
+      });
     }
     if (needsTrial) {
       if (!trialDate) {
@@ -326,6 +408,8 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
         const endDt = new Date(`${trialDate}T${trialEndTime}:00+07:00`);
         if (Number.isNaN(startDt.getTime()) || Number.isNaN(endDt.getTime())) {
           errs.push({ fieldId: "trial-date", message: "Ngày hoặc giờ không hợp lệ." });
+        } else if (startDt.getMinutes() % 15 !== 0 || endDt.getMinutes() % 15 !== 0) {
+          errs.push({ fieldId: "trial-start", message: "Chỉ chọn giờ theo mốc 15 phút (:00, :15, :30, :45)." });
         } else {
           if (endDt <= startDt) {
             errs.push({ fieldId: "trial-end", message: "Giờ kết thúc phải sau giờ bắt đầu." });
@@ -362,6 +446,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
       await transport.submit(engagementId, {
           operation_id: opId,
           weekly_weekdays: needsWeekdays ? weekdays : undefined,
+          weekly_slots: needsWeeklyTimes ? weekdays.map((weekday, idx) => ({ weekday, start_time: weeklyTimes[idx].start, end_time: weeklyTimes[idx].end })) : undefined,
           first_trial_start_at: needsTrial ? `${trialDate}T${trialStartTime}:00+07:00` : undefined,
           first_trial_end_at: needsTrial ? `${trialDate}T${trialEndTime}:00+07:00` : undefined,
       });
@@ -381,11 +466,11 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
   };
 
   return (
-    <div className="py-8 form-shell space-y-6">
+    <div className="py-4 sm:py-5 form-shell space-y-4">
       <div className="space-y-1">
-        <Link href="/bookings" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
+        <Link href="/tutors/schedule" className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--accent)]">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Quay lại Lịch học
+          Quay lại Lịch dạy
         </Link>
         <h1 className="text-2xl font-bold text-[var(--ink)]">Thông báo lịch học</h1>
         <p className="text-[14px] text-[var(--muted)]">
@@ -453,6 +538,13 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
               Lịch chính thức hàng tuần: <strong>{ctx.submitted_report.weekly_weekdays.map(formatWeekdayVi).join(", ")}</strong>
             </p>
           ) : null}
+          {Array.isArray(ctx.submitted_report.weekly_slots) ? (
+            <ul className="list-disc pl-5 text-[14px]">
+              {ctx.submitted_report.weekly_slots.map((slot, idx) => (
+                <li key={idx}>{formatWeekdayVi(slot.weekday || (slot as unknown as Record<string, string>).day_of_week || "")}: {slot.start_time}–{slot.end_time}</li>
+              ))}
+            </ul>
+          ) : null}
           {ctx.submitted_report.first_trial_start_at ? (
             <p className="text-[14px] text-[var(--ink)]">
               Buổi học đầu tiên: <strong>{formatScheduleDateTime(ctx.submitted_report.first_trial_start_at)}</strong> →{" "}
@@ -460,8 +552,8 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
-            <Link className="shared-button secondary" href="/bookings">
-              Về Lịch học
+            <Link className="shared-button secondary" href="/tutors/schedule">
+              Về Lịch dạy
             </Link>
             <Link className="shared-button secondary" href={`/support/new?engagementId=${engagementId}&type=general`}>
               Yêu cầu điều chỉnh lịch qua Hỗ trợ
@@ -476,7 +568,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
               <p className="text-[14px] text-[var(--muted)]">Lịch chính thức hàng tuần (các thứ đã chọn)</p>
               <ul className="mt-1.5 list-disc pl-5 text-[15px] font-bold">
                 {weekdays.map((d, i) => (
-                  <li key={i}>Buổi thứ {i + 1}: {formatWeekdayVi(d)}</li>
+                  <li key={i}>Buổi thứ {i + 1}: {formatWeekdayVi(d)}{needsWeeklyTimes ? `, ${weeklyTimes[i].start}–${weeklyTimes[i].end}` : ""}</li>
                 ))}
               </ul>
             </div>
@@ -520,16 +612,35 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
               <div>
                 <h2 className="text-lg font-bold text-[var(--ink)]">1. Lịch học hàng tuần</h2>
                 <p className="text-[14px] text-[var(--muted)]">
-                  Chọn đúng {ctx.sessions_per_week} thứ đã chốt để học tiếp trong các ngày người học rảnh.
+                  {needsWeeklyTimes ? "Chọn thứ và giờ học cho từng buổi trong tuần." : "Chọn thứ học cho từng buổi trong tuần."}
                 </p>
               </div>
+              {Array.isArray(ctx.posted_slots) && ctx.posted_slots.length > 0 ? (
+                <div className="rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--soft)] p-3.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[14px] font-bold text-[var(--ink)]">Khung giờ rảnh người học đã đăng</p>
+                    <Badge variant="neutral">
+                      Thời lượng mỗi buổi: {formatDurationMinutesVi(ctx.session_duration_minutes)}
+                    </Badge>
+                  </div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[14px] text-[var(--ink)]">
+                    {ctx.posted_slots.map((slot, slotIdx) => (
+                      <li key={slotIdx} className="rounded-[var(--radius-control)] bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 font-medium">
+                        {formatWeekdayVi(slot.day_of_week)}: {String(slot.start_time).slice(0, 5)} – {String(slot.end_time).slice(0, 5)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div className="space-y-3">
                 {weekdays.map((day, idx) => {
-                  const chosenElsewhere = new Set(weekdays.filter((d, i) => d && i !== idx));
+                  const chosenElsewhere = enforceDistinctWeekdays
+                    ? new Set(weekdays.filter((d, i) => d && i !== idx))
+                    : new Set<string>();
                   const err = validationErrors.find((e) => e.fieldId === `weekday-${idx}`)?.message;
                   return (
+                    <div key={idx} className="space-y-2">
                     <WeekdayCombobox
-                      key={idx}
                       id={`weekday-${idx}`}
                       label={`Buổi thứ ${idx + 1}`}
                       value={day}
@@ -541,6 +652,28 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                       }}
                       error={err}
                     />
+                    {needsWeeklyTimes ? (
+                      <div className="grid grid-cols-2 gap-3">
+                        <label className="text-[14px]">Giờ bắt đầu
+                          <Time24Select
+                            id={`weekly-start-${idx}`}
+                            value={weeklyTimes[idx]?.start ?? ""}
+                            onChange={(next) => {
+                              const suggestedEnd = computeAutoEndTime(next, ctx.session_duration_minutes);
+                              setWeeklyTimes((prev) =>
+                                prev.map((v, i) =>
+                                  i === idx ? { start: next, end: next ? suggestedEnd || v.end : "" } : v,
+                                ),
+                              );
+                            }}
+                          />
+                        </label>
+                        <label className="text-[14px]">Giờ kết thúc
+                          <Time24Select id={`weekly-end-${idx}`} value={weeklyTimes[idx]?.end ?? ""} onChange={(next) => setWeeklyTimes((prev) => prev.map((v, i) => i === idx ? { ...v, end: next } : v))} />
+                        </label>
+                      </div>
+                    ) : null}
+                    </div>
                   );
                 })}
               </div>
@@ -565,7 +698,7 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                   {needsWeekdays ? "2. Buổi dạy đầu tiên" : "2. Thời gian buổi dạy đầu tiên"}
                 </h2>
                 <p className="text-[14px] text-[var(--muted)]">
-                  Thời lượng buổi đầu phải bằng {formatDurationMinutesVi(ctx.session_duration_minutes)} Ngày buổi đầu được khai báo riêng với lịch học hàng tuần.
+                  Nhập thời gian buổi dạy đầu tiên đã thống nhất với người học.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -588,7 +721,19 @@ export function ScheduleReportForm({ engagementId, transport = scheduleApi }: { 
                   <label htmlFor="trial-start" className="block text-[14px] font-bold">
                     Giờ bắt đầu <span className="text-[var(--error)]">*</span>
                   </label>
-                  <Time24Select id="trial-start" value={trialStartTime} onChange={setTrialStartTime} />
+                  <Time24Select
+                    id="trial-start"
+                    value={trialStartTime}
+                    onChange={(next) => {
+                      setTrialStartTime(next);
+                      if (!next) {
+                        setTrialEndTime("");
+                        return;
+                      }
+                      const suggestedEnd = computeAutoEndTime(next, ctx.session_duration_minutes);
+                      if (suggestedEnd) setTrialEndTime(suggestedEnd);
+                    }}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label htmlFor="trial-end" className="block text-[14px] font-bold">

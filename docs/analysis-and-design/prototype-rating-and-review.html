@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Đánh giá &amp; Uy tín gia sư · TutorBridge</title>
+  <link rel="stylesheet" href="shared-ui/shared.css">
+  <style>
+    .rate-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+    .star-group{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+    .star-btn{min-width:44px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface);display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--muted)}
+    .star-btn svg{width:18px;height:18px}
+    .star-btn[aria-pressed="true"]{border-color:#c68a14;background:#fff8e1;color:#7d5300}
+    .star-btn[aria-pressed="true"] svg{fill:#e0a11b;stroke:#c68a14}
+    .star-display{display:inline-flex;align-items:center;gap:3px;color:#d6930f}
+    .star-display svg{width:16px;height:16px;fill:currentColor}
+    .star-display .star-empty{fill:none;color:var(--line)}
+    .featured-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--radius-pill);background:#fff5d6;border:1px solid #e6c15c;color:#734b00;font-size:13px;font-weight:700}
+    .review-card{padding:18px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);display:grid;gap:10px}
+    .review-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+    .reviewer-meta{display:flex;align-items:center;gap:10px}
+    .reviewer-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:700;font-size:13px;border:1px solid var(--line)}
+    .meta-dl{display:grid;gap:10px;margin:0}
+    .meta-dl>div{display:flex;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+    .meta-dl dt{font-size:13px;color:var(--muted)}
+    .meta-dl dd{margin:0;font-size:14px;font-weight:700;text-align:right}
+    .rating-summary-box{padding:20px;border:1px solid var(--gold-line);border-radius:var(--radius-card);background:var(--warm);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .score-big{font-size:36px;font-weight:700;line-height:1;color:var(--ink)}
+    .account summary{list-style:none}
+    .account[open] summary{background:var(--soft)}
+    .account .dropdown{display:grid;gap:8px}
+    .account .account-full{display:grid;gap:4px}
+    @media(max-width:1023px){.rate-grid{grid-template-columns:1fr}}
+    @media(max-width:767px){.star-btn{flex:0 0 auto;min-width:calc(33.333% - 6px);justify-content:center;padding:8px 10px;white-space:nowrap}}
+  </style>
+</head>
+<body>
+  <aside class="review" id="prototype-review">
+    <div class="container review-inner">
+      <div>
+        <strong>Ghi chú dành cho reviewer · UC-23</strong>
+        <p class="meta">Prototype cục bộ minh họa mở đánh giá trong 30 ngày từ lúc nhận lớp, chỉnh sửa trong 7 ngày, tước quyền khi hủy lớp, huy hiệu Gia sư nổi bật từ 4,0 sao và ẩn bớt tên Người học.</p>
+      </div>
+      <div class="review-controls">
+        <label>Tình huống
+          <select id="rv-case">
+            <option value="submit">Mở form đánh giá (Trong 30 ngày nhận lớp)</option>
+            <option value="validation">Kiểm tra lỗi thiếu sao</option>
+            <option value="submitted">Đã gửi · Còn hạn sửa 7 ngày</option>
+            <option value="editing">Đang chỉnh sửa đánh giá trong 7 ngày</option>
+            <option value="locked-7d">Quá 7 ngày · Khóa chỉnh sửa</option>
+            <option value="revoked">Lớp đã hủy · Tước quyền đánh giá</option>
+            <option value="expired-30d">Quá 30 ngày · Hết hạn mở đánh giá</option>
+            <option value="public-profile">Hồ sơ công khai Gia sư (≥ 4,0 sao &amp; Ẩn tên)</option>
+          </select>
+        </label>
+        <button class="review-link" id="hide-review" type="button">Ẩn điều khiển</button>
+      </div>
+    </div>
+  </aside>
+  <button class="review-reopen" id="reopen-review" type="button" hidden>Mở điều khiển</button>
+
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="header">
+    <div class="container header-inner">
+      <a class="brand" href="prototype-shared-ui-ux.html?view=home&amp;role=learner" aria-label="TutorBridge, về trang chủ">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>
+        TutorBridge
+      </a>
+      <nav class="desktop-nav" aria-label="Điều hướng người học">
+        <a class="nav-link" href="prototype_tuition_request_search.html">Tìm gia sư</a>
+        <a class="nav-link" aria-current="page" href="#">Yêu cầu học của tôi</a>
+        <a class="nav-link" href="prototype-shared-ui-ux.html?view=states&amp;role=learner">Lịch học</a>
+        <a class="nav-link" href="prototype-direct-messaging.html">Tin nhắn</a>
+      </nav>
+      <div class="identity">
+        <div class="segment" role="group" aria-label="Chế độ sử dụng">
+          <button type="button" aria-pressed="true">Người học</button>
+          <button type="button" aria-pressed="false">Gia sư</button>
+        </div>
+        <details class="account">
+          <summary class="button ghost account-trigger">
+            <span class="avatar" aria-hidden="true">MA</span>
+            <span class="account-name">Tài khoản</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>
+          </summary>
+          <div class="dropdown">
+            <div class="account-full">
+              <strong>Nguyễn Minh Anh</strong>
+              <span class="secondary">Chế độ Người học</span>
+            </div>
+            <a class="button ghost" href="prototype-shared-ui-ux.html?view=account&amp;role=learner">Thông tin tài khoản</a>
+          </div>
+        </details>
+      </div>
+      <button class="icon-button menu-trigger" id="mobile-trigger" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+    <div class="container mobile-menu" id="mobile-menu" hidden>
+      <nav aria-label="Điều hướng trên thiết bị nhỏ">
+        <a class="nav-link" href="prototype_tuition_request_search.html">Tìm gia sư</a>
+        <a class="nav-link" aria-current="page" href="#">Yêu cầu học của tôi</a>
+        <a class="nav-link" href="prototype-direct-messaging.html">Tin nhắn</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main" id="main" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <strong>TutorBridge</strong>
+      <p class="secondary">Kết nối người học và gia sư đáng tin cậy.</p>
+    </div>
+  </footer>
+
+  <script>
+  'use strict';
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const validCases = ['submit', 'validation', 'submitted', 'editing', 'locked-7d', 'revoked', 'expired-30d', 'public-profile'];
+    const state = {
+      caseKey: validCases.includes(params.get('case')) ? params.get('case') : 'submit',
+      stars: 0,
+      comment: '',
+      savedReview: {
+        stars: 5,
+        comment: 'Thầy Nam giảng bài rất dễ hiểu, đúng giờ và theo sát tiến độ ôn thi của bé.',
+        createdAt: '01/12/2026',
+        editDeadline: '08/12/2026',
+        isEdited: false
+      }
+    };
+
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function maskLearnerName(fullName) {
+      const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'Người học';
+      if (parts.length === 1) return parts[0][0] + '***';
+      return [parts[0], ...parts.slice(1).map(p => p[0] + '***')].join(' ');
+    }
+
+    function starsHtml(count) {
+      let out = `<span class="star-display" aria-label="${count} trên 5 sao">`;
+      for (let i = 1; i <= 5; i++) {
+        out += `<svg viewBox="0 0 24 24" class="${i <= count ? '' : 'star-empty'}" stroke="currentColor" stroke-width="1.7"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      }
+      return out + '</span>';
+    }
+
+    function renderReviewForm(isEdit) {
+      const hasError = state.caseKey === 'validation';
+      const starSelected = state.stars;
+      return `
+        <section class="panel stack">
+          <div class="between">
+            <div>
+              <h2>${isEdit ? 'Chỉnh sửa đánh giá gia sư' : 'Đánh giá gia sư'}</h2>
+              <p class="secondary">${isEdit
+                ? 'Bạn có thể chỉnh sửa đánh giá trong vòng 7 ngày kể từ lúc gửi (hạn chỉnh sửa: 08/12/2026).'
+                : 'Đánh giá được mở trong vòng 30 ngày kể từ lúc nhận lớp thành công (hạn đánh giá: 31/12/2026).'}</p>
+            </div>
+            <span class="badge success">${isEdit ? 'Còn hạn sửa 7 ngày' : 'Đang mở đánh giá'}</span>
+          </div>
+
+          ${hasError ? `<div class="alert error" role="alert"><div><strong>Vui lòng kiểm tra lại thông tin đánh giá</strong><p>Bạn cần chọn số sao từ 1 đến 5 trước khi gửi đánh giá.</p></div></div>` : ''}
+
+          <form id="review-form" class="stack" novalidate>
+            <fieldset>
+              <legend>Mức độ hài lòng (bắt buộc) *</legend>
+              <div class="star-group" role="group" aria-label="Chọn số sao từ 1 đến 5">
+                ${[1,2,3,4,5].map(n => `
+                  <button type="button" class="star-btn" data-star="${n}" aria-pressed="${starSelected === n}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>${n} sao</span>
+                  </button>`).join('')}
+              </div>
+              ${hasError ? `<p class="error-text" style="margin-top:6px">Vui lòng chọn số sao đánh giá.</p>` : ''}
+            </fieldset>
+
+            <div class="field">
+              <label for="review-comment">Nhận xét về gia sư (tùy chọn, tối đa 1.000 ký tự)</label>
+              <textarea id="review-comment" rows="4" maxlength="1000" placeholder="Chia sẻ về sự đúng giờ, cách truyền đạt và hiệu quả học tập...">${esc(state.comment)}</textarea>
+              <span class="meta">Tên của bạn sẽ được ẩn bớt một phần (ví dụ: ${esc(maskLearnerName('Nguyễn Minh Anh'))}) khi hiển thị công khai trên hồ sơ gia sư.</span>
+            </div>
+
+            <div class="row">
+              <button type="submit" class="button primary">${isEdit ? 'Lưu thay đổi' : 'Gửi đánh giá'}</button>
+              ${isEdit ? `<button type="button" class="button ghost" id="cancel-edit">Hủy chỉnh sửa</button>` : ''}
+            </div>
+          </form>
+        </section>`;
+    }
+
+    function renderPublicProfile() {
+      const publicReviews = [
+        { rawName: 'Nguyễn Minh Anh', stars: 5, date: '01/12/2026', edited: true, text: 'Thầy Nam giảng bài rất dễ hiểu, đúng giờ và theo sát tiến độ ôn thi của bé.' },
+        { rawName: 'Trần Thị Thu Hà', stars: 4, date: '26/11/2026', edited: false, text: 'Thầy nhiệt tình, chuẩn bị đề luyện tập sát cấu trúc thi tuyển sinh.' },
+        { rawName: 'Lê Hoàng', stars: 5, date: '18/11/2026', edited: false, text: 'Con tiến bộ rõ rệt sau 3 tuần học, có phương pháp hệ thống kiến thức rất tốt.' }
+      ];
+      return `
+        <div class="eyebrow">Hồ sơ công khai gia sư</div>
+        <h1 style="margin:6px 0 20px">Trần Hoàng Nam · Gia sư Toán</h1>
+        <div class="rate-grid">
+          <div class="stack-lg">
+            <section class="rating-summary-box">
+              <div class="row" style="gap:16px">
+                <div class="score-big">4.7 ★</div>
+                <div>
+                  <div class="row" style="gap:8px">
+                    <span class="featured-badge">★ Gia sư nổi bật</span>
+                    <span class="badge success">Đã xác minh</span>
+                  </div>
+                  <p class="secondary" style="margin-top:6px">Dựa trên 3 đánh giá xác thực từ các lớp đã giao (ngưỡng nổi bật: từ 4,0 sao trở lên).</p>
+                </div>
+              </div>
+              <a class="button" href="?case=submit">Thử gửi đánh giá</a>
+            </section>
+
+            <section class="panel stack">
+              <div class="between">
+                <h2>Đánh giá từ Người học</h2>
+                <span class="meta">Đã ẩn bớt một phần tên Người học</span>
+              </div>
+              <div class="stack">
+                ${publicReviews.map(r => `
+                  <article class="review-card">
+                    <div class="review-card-head">
+                      <div class="reviewer-meta">
+                        <span class="reviewer-avatar" aria-hidden="true">${esc(r.rawName[0])}</span>
+                        <div>
+                          <strong>${esc(maskLearnerName(r.rawName))}</strong>
+                          <div class="meta">${esc(r.date)}${r.edited ? ' · Đã chỉnh sửa' : ''}</div>
+                        </div>
+                      </div>
+                      ${starsHtml(r.stars)}
+                    </div>
+                    <p>${esc(r.text)}</p>
+                  </article>`).join('')}
+              </div>
+            </section>
+          </div>
+
+          <aside class="panel stack">
+            <h3>Quy tắc hiển thị uy tín</h3>
+            <dl class="meta-dl">
+              <div><dt>Điểm trung bình</dt><dd>4,7 / 5,0</dd></div>
+              <div><dt>Số đánh giá hợp lệ</dt><dd>3 lượt</dd></div>
+              <div><dt>Điều kiện Gia sư nổi bật</dt><dd>Từ 4,0 sao trở lên</dd></div>
+              <div><dt>Hiển thị tên Người học</dt><dd>Ẩn bớt một phần tên</dd></div>
+            </dl>
+            <div class="alert">
+              <div>
+                <strong>Gia sư dưới 4,0 sao</strong>
+                <p>Nếu điểm trung bình giảm xuống dưới 4,0 sao (hoặc đánh giá bị thu hồi do hủy lớp), huy hiệu Gia sư nổi bật sẽ tự động gỡ bỏ.</p>
+              </div>
+            </div>
+          </aside>
+        </div>`;
+    }
+
+    function render() {
+      $('#rv-case').value = state.caseKey;
+      const main = $('#main');
+
+      if (state.caseKey === 'public-profile') {
+        main.innerHTML = renderPublicProfile();
+        return;
+      }
+
+      let leftHtml = '';
+      if (state.caseKey === 'submit' || state.caseKey === 'validation') {
+        leftHtml = renderReviewForm(false);
+      } else if (state.caseKey === 'editing') {
+        leftHtml = renderReviewForm(true);
+      } else if (state.caseKey === 'submitted') {
+        leftHtml = `
+          <section class="panel stack">
+            <div class="between">
+              <h2>Đánh giá của bạn</h2>
+              <span class="badge success">Đã ghi nhận · Sửa được đến ${esc(state.savedReview.editDeadline)}</span>
+            </div>
+            <div class="review-card">
+              <div class="review-card-head">
+                <div>
+                  <strong>${esc(maskLearnerName('Nguyễn Minh Anh'))}</strong>
+                  <div class="meta">Gửi ngày ${esc(state.savedReview.createdAt)}${state.savedReview.isEdited ? ' · Đã chỉnh sửa' : ''}</div>
+                </div>
+                ${starsHtml(state.savedReview.stars)}
+              </div>
+              <p>${esc(state.savedReview.comment)}</p>
+            </div>
+            <div class="row">
+              <button type="button" class="button primary" id="open-edit">Chỉnh sửa đánh giá (trong 7 ngày)</button>
+              <a class="button" href="?case=public-profile">Xem trên hồ sơ công khai</a>
+            </div>
+          </section>`;
+      } else if (state.caseKey === 'locked-7d') {
+        leftHtml = `
+          <section class="panel stack">
+            <div class="between">
+              <h2>Đánh giá của bạn</h2>
+              <span class="badge">Đã khóa chỉnh sửa</span>
+            </div>
+            <div class="alert">
+              <div>
+                <strong>Đã hết thời hạn 7 ngày chỉnh sửa</strong>
+                <p>Sau 7 ngày kể từ lúc gửi đánh giá, nội dung đánh giá được cố định để đảm bảo minh bạch.</p>
+              </div>
+            </div>
+            <div class="review-card">
+              <div class="review-card-head">
+                <div>
+                  <strong>${esc(maskLearnerName('Nguyễn Minh Anh'))}</strong>
+                  <div class="meta">Gửi ngày 20/11/2026</div>
+                </div>
+                ${starsHtml(state.savedReview.stars)}
+              </div>
+              <p>${esc(state.savedReview.comment)}</p>
+            </div>
+          </section>`;
+      } else if (state.caseKey === 'revoked') {
+        leftHtml = `
+          <section class="panel stack">
+            <div class="between">
+              <h2>Đánh giá gia sư</h2>
+              <span class="badge error">Đã tước quyền đánh giá</span>
+            </div>
+            <div class="alert error" role="alert">
+              <div>
+                <strong>Không thể đánh giá lớp học đã hủy</strong>
+                <p>Lớp học này đã bị hủy nên quyền gửi và chỉnh sửa đánh giá của bạn đã bị thu hồi.</p>
+              </div>
+            </div>
+            <a class="button" href="prototype_tuition_request_search.html">Quay lại Yêu cầu học của tôi</a>
+          </section>`;
+      } else {
+        leftHtml = `
+          <section class="panel stack">
+            <div class="between">
+              <h2>Đánh giá gia sư</h2>
+              <span class="badge warning">Đã hết hạn 30 ngày</span>
+            </div>
+            <div class="alert warning">
+              <div>
+                <strong>Đã quá thời hạn mở đánh giá</strong>
+                <p>Quyền gửi đánh giá chỉ mở trong vòng 30 ngày kể từ ngày nhận lớp thành công.</p>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      main.innerHTML = `
+        <div class="eyebrow">Lớp học LOP-2026-041</div>
+        <h1 style="margin:6px 0 20px">Đánh giá gia sư Trần Hoàng Nam</h1>
+        <div class="rate-grid">
+          ${leftHtml}
+          <aside class="panel stack">
+            <h3>Thông tin lớp học</h3>
+            <dl class="meta-dl">
+              <div><dt>Môn &amp; Khối lớp</dt><dd>Toán · Lớp 9</dd></div>
+              <div><dt>Gia sư</dt><dd>Trần Hoàng Nam</dd></div>
+              <div><dt>Ngày nhận lớp</dt><dd>01/12/2026</dd></div>
+              <div><dt>Hạn mở đánh giá</dt><dd>30 ngày (đến 31/12/2026)</dd></div>
+              <div><dt>Thời hạn chỉnh sửa</dt><dd>7 ngày sau khi gửi</dd></div>
+            </dl>
+          </aside>
+        </div>`;
+
+      const form = $('#review-form');
+      if (form) {
+        form.querySelectorAll('.star-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.stars = Number(btn.dataset.star);
+            if (state.caseKey === 'validation') state.caseKey = 'submit';
+            render();
+          });
+        });
+        $('#review-comment').addEventListener('input', e => { state.comment = e.target.value; });
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          if (!state.stars) { state.caseKey = 'validation'; render(); return; }
+          state.savedReview = {
+            stars: state.stars,
+            comment: state.comment.trim() || 'Gia sư giảng dạy nhiệt tình và đúng giờ.',
+            createdAt: '04/12/2026',
+            editDeadline: '11/12/2026',
+            isEdited: state.caseKey === 'editing'
+          };
+          state.caseKey = 'submitted';
+          render();
+        });
+        const cancelBtn = $('#cancel-edit');
+        if (cancelBtn) cancelBtn.addEventListener('click', () => { state.caseKey = 'submitted'; render(); });
+      }
+      const openEdit = $('#open-edit');
+      if (openEdit) {
+        openEdit.addEventListener('click', () => {
+          state.stars = state.savedReview.stars;
+          state.comment = state.savedReview.comment;
+          state.caseKey = 'editing';
+          render();
+        });
+      }
+    }
+
+    $('#rv-case').addEventListener('change', e => {
+      state.caseKey = e.target.value;
+      if (state.caseKey === 'editing') {
+        state.stars = state.savedReview.stars;
+        state.comment = state.savedReview.comment;
+      } else if (state.caseKey === 'submit') {
+        state.stars = 0;
+        state.comment = '';
+      }
+      render();
+    });
+    $('#hide-review').addEventListener('click', () => { $('#prototype-review').hidden = true; $('#reopen-review').hidden = false; });
+    $('#reopen-review').addEventListener('click', () => { $('#prototype-review').hidden = false; $('#reopen-review').hidden = true; });
+    $('#mobile-trigger').addEventListener('click', () => {
+      const m = $('#mobile-menu');
+      const open = m.hidden;
+      m.hidden = !open;
+      $('#mobile-trigger').setAttribute('aria-expanded', String(open));
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>

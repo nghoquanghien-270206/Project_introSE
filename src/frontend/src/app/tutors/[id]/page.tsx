@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { PublicTutorDetail } from "@/components/tutors/PublicTutorDetail";
 
 export default async function TutorDetailPage({
@@ -8,8 +8,10 @@ export default async function TutorDetailPage({
 }) {
   const { id } = await params;
   return (
-    <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
-      <PublicTutorDetail profileId={id} />
-    </main>
+    <div className="py-8">
+      <Suspense fallback={<p role="status" className="py-8 text-sm text-muted">Đang tải hồ sơ gia sư…</p>}>
+        <PublicTutorDetail profileId={id} />
+      </Suspense>
+    </div>
   );
 }

@@ -24,7 +24,7 @@ export function renderCvPng(cv: TutorCvData, layout: CvLayout): string {
   canvas.width = 1200;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Không thể tạo ảnh CV trên trình duyệt này.");
-  const font = '"Bridge Sans", "DejaVu Sans", sans-serif';
+  const font = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
   const wrap = (text: string, width: number, size: number, bold = false): string[] => {
     ctx.font = `${bold ? "bold " : ""}${size}px ${font}`;
     const lines: string[] = [];

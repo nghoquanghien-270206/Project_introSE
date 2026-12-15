@@ -2,7 +2,11 @@
 
 **Author:** Nguyễn Thúy Hiền  
 **Reviewer:** Nguyễn Hồ Quang Hiển  
+**Editor:** Nguyễn Thúy Hiền  
 **Date:** 30 November 2026  
+
+> [!NOTE]
+> **Superseded Historical Working Artifact:** Kept for historical PA4 component traceability only. For the authoritative architecture reference, see [architecture_system_context.md](architecture_system_context.md), [architecture_container_and_component.md](architecture_container_and_component.md), and [architecture_deployment.md](architecture_deployment.md).
 **Source snapshot:** PR #69, commit `91540784832f453e0a17908e1ee469e2a0d2ad02`. This map describes the feature branch; it does not assert that the code has been merged into main or deployed to production.
 
 ## 1. Scope
@@ -52,7 +56,7 @@ flowchart TB
   RPC --> Tuition & Engagement & Finance & Cases
   Ticket -->|Supabase user session| Evidence
   Workers -->|Privileged server client| Finance & Outbox
-  Provider -->|Live mode requires configuration| Bank[SePay / VietQR]
+  Provider -->|Incoming QR & webhook reconciliation| Bank[SePay]
   Workers --> Mail[Resend / SMTP or disabled]
 ```
 
@@ -61,7 +65,7 @@ flowchart TB
 | Component / screen | Responsibility | Source |
 | --- | --- | --- |
 | TransactionListView, TransactionDetailView | List and inspect class engagements; entry points for fee plans, payment, schedules, and insurance. | [transactions](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions) |
-| FeePlanSelector, VietQrPaymentView, ContinuationPanel | Select fee plans, display QR/payment reconciliation status, and confirm continuation after the first lesson. | [transactions](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions) |
+| FeePlanSelector, VietQrPaymentView, ContinuationPanel | Select fee plans, display SePay incoming transfer QR and reconciliation status (`VietQrPaymentView` is the existing source filename), and confirm continuation after the first lesson. | [transactions](https://github.com/nghoquanghien-270206/Project_introSE/tree/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions) |
 | ScheduleReportForm | Report the first lesson and recurring schedule according to the payment plan and fixed/flexible schedule mode. The first lesson date is independent of recurring weekdays. | [ScheduleReportForm](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/bookings/ScheduleReportForm.tsx) |
 | ReopenRecruitmentCard | Request recruitment reopening subject to eligibility and Learner consent. | [ReopenRecruitmentCard](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/bookings/ReopenRecruitmentCard.tsx) |
 | InsuranceEstimatorView | Display engagement-derived fees and session rates; collect taught-session count and actual class stop date; submit a claim for review. | [InsuranceEstimatorView](https://github.com/nghoquanghien-270206/Project_introSE/blob/91540784832f453e0a17908e1ee469e2a0d2ad02/src/frontend/src/components/transactions/InsuranceEstimatorView.tsx) |

@@ -3,7 +3,7 @@
 import React from "react";
 import "./tutor-motion.css";
 
-export type BadgeTone = "pending" | "approved" | "rejected" | "neutral";
+export type BadgeTone = "pending" | "approved" | "rejected" | "suspended" | "neutral";
 
 export function StatusBadge({
   tone,
@@ -28,6 +28,11 @@ export function StatusBadge({
       backgroundColor: "var(--error-bg)",
       borderColor: "var(--error-line)",
     },
+    suspended: {
+      color: "var(--error)",
+      backgroundColor: "var(--error-bg)",
+      borderColor: "var(--error-line)",
+    },
     neutral: {
       color: "var(--muted)",
       backgroundColor: "var(--soft)",
@@ -38,7 +43,7 @@ export function StatusBadge({
   return (
     <span
       style={styles[tone]}
-      className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[14px] font-bold leading-5"
+      className="inline-flex max-w-full shrink-0 items-center gap-2 whitespace-normal rounded-full border px-3 py-1 text-left text-[14px] font-bold leading-5"
     >
       {tone === "pending" && <span aria-hidden="true" className="tutor-pending-dot" />}
       <span>{label}</span>
