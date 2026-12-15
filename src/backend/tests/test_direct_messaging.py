@@ -52,6 +52,9 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r1.status_code, 403)
             self.assertEqual(r2.status_code, 403)
             self.assertEqual(r3.status_code, 403)
+            url = f"/api/messages/threads/{self.eng_id}"
+            self.assertEqual((await client.patch(f"{url}/preferences", json={"action": "pin"})).status_code, 403)
+            self.assertEqual((await client.delete(f"{url}/messages/{uuid4()}")).status_code, 403)
 
     async def test_validation_blocks_blank_overlength_and_extra_media_keys(self):
         app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
@@ -156,6 +159,83 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(items[0]["chat_state"], "cancelled_deleted")
                 self.assertIsNone(items[0]["conversation_id"])
                 self.assertIsNone(items[0]["last_message_preview"])
+
+    async def test_inbox_counts_only_visible_messages_and_sorts_pinned_first(self):
+        app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
+        profile_id = str(uuid4())
+        pinned, hidden = str(uuid4()), str(uuid4())
+        threads = [self.eng_id, pinned, hidden]
+
+        async def fake_rest_get(_req, token, table, params):
+            self.assertEqual(token, "test-token")
+            if table == "class_engagements":
+                self.assertEqual(params["learner_id"], f"eq.{self.learner_id}")
+                return [
+                    {"id": engagement_id, "tuition_request_id": self.req_id, "tutor_id": self.tutor_id,
+                     "learner_id": self.learner_id, "status": "assigned"}
+                    for engagement_id in threads
+                ]
+            if table == "class_message_inbox":
+                return [
+                    {"id": str(uuid4()), "engagement_id": engagement_id, "is_hidden": engagement_id == hidden,
+                     "unread_count": count, "is_pinned": engagement_id == pinned, "is_muted": True,
+                     "counterpart_public_tutor_profile_id": profile_id, "last_message_preview": "Hello"}
+                    for engagement_id, count in zip(threads, [3, 1, 0])
+                ]
+            if table == "public_tutor_identities":
+                return [{"id": self.tutor_id, "display_name": "Tutor"}]
+            if table == "tuition_requests":
+                return [{"id": self.req_id, "title": "Toán 9", "subject": "Toán"}]
+            self.fail(f"Unexpected request for {table}")
+
+        with (
+            patch("services.messages.user_rest_get", new=AsyncMock(side_effect=fake_rest_get)),
+            patch("services.messages.user_rpc", new=AsyncMock(return_value={"ok": True})) as rpc,
+        ):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                url = "/api/messages/threads"
+                inbox = (await client.get(url)).json()
+                self.assertEqual([row["engagement_id"] for row in inbox["items"]], [pinned, self.eng_id])
+                self.assertEqual(inbox["total_unread_count"], 4)
+                self.assertTrue(inbox["items"][0]["is_muted"])
+                self.assertEqual(inbox["items"][0]["counterpart_public_tutor_profile_id"], profile_id)
+                cursor = str(uuid4())
+                read = await client.patch(
+                    f"{url}/{self.eng_id}/preferences", json={"action": "mark_read", "last_read_message_id": cursor}
+                )
+                self.assertEqual(read.status_code, 200)
+                self.assertEqual(read.json()["thread"]["engagement_id"], self.eng_id)
+                self.assertEqual(rpc.await_args.args[1:], ("test-token", "set_class_chat_preference", {
+                    "p_engagement_id": self.eng_id, "p_action": "mark_read", "p_message_id": cursor,
+                }))
+                hide = await client.patch(f"{url}/{hidden}/preferences", json={"action": "hide"})
+                self.assertEqual(hide.json(), {"thread": None, "total_unread_count": 4})
+
+    async def test_preference_validation_and_self_delete_do_not_accept_an_actor(self):
+        app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
+        url = f"/api/messages/threads/{self.eng_id}"
+        message_id = str(uuid4())
+        with patch("services.messages.user_rpc", new=AsyncMock(return_value={"ok": True})) as rpc:
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                for payload in (
+                    {"action": "mark_read"}, {"action": "hide_message"},
+                    {"action": "mute", "user_id": self.tutor_id},
+                    {"action": "pin", "last_read_message_id": message_id},
+                ):
+                    res = await client.patch(f"{url}/preferences", json=payload)
+                    self.assertEqual(res.status_code, 422)
+                rpc.assert_not_awaited()
+                res = await client.delete(f"{url}/messages/{message_id}")
+                self.assertEqual(res.status_code, 204)
+                self.assertEqual(res.content, b"")
+                self.assertEqual(rpc.await_args.args[1:], ("test-token", "set_class_chat_preference", {
+                    "p_engagement_id": self.eng_id, "p_action": "hide_message", "p_message_id": message_id,
+                }))
+                rpc.side_effect = HTTPException(403, "CHAT_FORBIDDEN")
+                self.assertEqual((await client.delete(f"{url}/messages/{message_id}")).status_code, 403)
+                self.assertEqual((await client.patch(f"{url}/preferences", json={"action": "mute"})).status_code, 403)
 
 
 if __name__ == "__main__":

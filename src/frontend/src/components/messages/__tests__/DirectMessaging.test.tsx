@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectMessagingWorkspace } from "../DirectMessagingWorkspace";
+import { ApiClientError } from "@/lib/apiClient";
 import type { MessageThreadSummary } from "@/lib/messages/types";
 
 const mockAuth = { isAdmin: false, mode: "learner" as "learner" | "tutor" };
@@ -25,6 +26,7 @@ vi.mock("@/lib/supabase", () => ({
 const listThreadsMock = vi.fn();
 const getThreadMock = vi.fn();
 const sendMsgMock = vi.fn();
+const preferenceMock = vi.fn();
 
 vi.mock("@/lib/messages/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/messages/api")>("@/lib/messages/api");
@@ -33,6 +35,7 @@ vi.mock("@/lib/messages/api", async () => {
     listMessageThreads: (...args: unknown[]) => listThreadsMock(...args),
     getMessageThread: (...args: unknown[]) => getThreadMock(...args),
     sendClassMessage: (...args: unknown[]) => sendMsgMock(...args),
+    updateMessagePreference: (...args: unknown[]) => preferenceMock(...args),
   };
 });
 
@@ -81,6 +84,55 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     vi.clearAllMocks();
     mockAuth.isAdmin = false;
     mockAuth.mode = "learner";
+    mockSearchParams.delete("view");
+    mockSearchParams.delete("thread");
+  });
+
+  it("moves a pinned row immediately and rolls back only the preference on failure", async () => {
+    const user = userEvent.setup();
+    const newer = { ...ACTIVE_THREAD, engagement_id: "newer", counterpart_name: "Trang", updated_at: "2026-12-12T10:00:00Z" };
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [newer, ACTIVE_THREAD] });
+    let rejectSave!: (error: Error) => void;
+    preferenceMock.mockReturnValueOnce(new Promise((_, reject) => { rejectSave = reject; }));
+    render(<DirectMessagingWorkspace />);
+    const list = within(await screen.findByTestId("messages-thread-list"));
+    await user.click(list.getByLabelText("Tùy chọn cuộc trò chuyện với Trần Hoàng Nam"));
+    await user.click(screen.getByRole("button", { name: "Ghim" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(list.getAllByRole("listitem")[0]).toHaveTextContent("Trần Hoàng Nam");
+    expect(list.getByLabelText("Đã ghim")).toBeInTheDocument();
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [newer, { ...ACTIVE_THREAD, last_message_preview: "Tin mới" }] });
+    window.dispatchEvent(new Event("focus"));
+    await list.findByText(/Tin mới/);
+    expect(list.getByLabelText("Đã ghim")).toBeInTheDocument();
+    rejectSave(new Error("Không thể ghim"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không thể ghim");
+    expect(list.queryByLabelText("Đã ghim")).toBeNull();
+    expect(list.getAllByRole("listitem")[1]).toHaveTextContent("Tin mới");
+  });
+
+  it("shows mute immediately and keeps newer messages when the save returns an old preview", async () => {
+    const user = userEvent.setup();
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [ACTIVE_THREAD] });
+    let confirm!: (result: { thread: MessageThreadSummary; total_unread_count: number }) => void;
+    preferenceMock.mockReturnValueOnce(new Promise(resolve => { confirm = resolve; }));
+    render(<DirectMessagingWorkspace />);
+    const list = within(await screen.findByTestId("messages-thread-list"));
+    const menu = list.getByLabelText("Tùy chọn cuộc trò chuyện với Trần Hoàng Nam");
+    await user.click(menu);
+    await user.click(screen.getByRole("button", { name: "Tắt thông báo" }));
+    expect(list.getByLabelText("Đã tắt thông báo")).toBeInTheDocument();
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [{ ...ACTIVE_THREAD, last_message_preview: "Tin mới", unread_count: 2 }] });
+    window.dispatchEvent(new Event("focus"));
+    await list.findByText(/Tin mới/);
+    await user.click(menu);
+    const unmute = screen.getByRole("button", { name: "Bật thông báo" });
+    expect(unmute).toBeDisabled();
+    confirm({ thread: { ...ACTIVE_THREAD, is_muted: true }, total_unread_count: 0 });
+    await waitFor(() => expect(unmute).toBeEnabled());
+    expect(list.getByText(/Tin mới/)).toBeInTheDocument();
+    expect(list.getByText("2 tin nhắn chưa đọc")).toBeInTheDocument();
+    expect(listThreadsMock).toHaveBeenCalledTimes(2);
   });
 
   it("blocks Admin with NFR-11 privacy notice and fires zero API calls", () => {
@@ -90,11 +142,57 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     expect(listThreadsMock).not.toHaveBeenCalled();
   });
 
+  it("keeps an authorized hidden deep link open with an empty inbox until a new message restores it", async () => {
+    const user = userEvent.setup();
+    mockSearchParams.set("thread", ACTIVE_THREAD.engagement_id);
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [] });
+    getThreadMock.mockResolvedValue({ thread: ACTIVE_THREAD, messages: [] });
+    render(<DirectMessagingWorkspace />);
+    const input = await screen.findByLabelText("Nhập tin nhắn văn bản");
+    await user.type(input, "Tin mới");
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(listThreadsMock).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText("Nhập tin nhắn văn bản")).toHaveValue("Tin mới");
+    expect(screen.queryByRole("listitem")).toBeNull();
+    sendMsgMock.mockImplementationOnce(async () => {
+      listThreadsMock.mockResolvedValue({ role: "learner", items: [{ ...ACTIVE_THREAD, last_message_preview: "Tin mới" }] });
+      return { message: { id: "new", conversation_id: "conv-1", body: "Tin mới", is_mine: true, created_at: ACTIVE_THREAD.updated_at } };
+    });
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn" }));
+    expect(await screen.findByRole("listitem")).toHaveTextContent("Tin mới");
+    expect(screen.getByTestId("messages-chat-log")).toHaveTextContent("Tin mới");
+  });
+
+  it("clears a missing deep link on 404", async () => {
+    mockSearchParams.set("thread", ACTIVE_THREAD.engagement_id);
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [] });
+    getThreadMock.mockRejectedValueOnce(new ApiClientError("server", 404, "Không tìm thấy"));
+    render(<DirectMessagingWorkspace />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false }));
+    expect(screen.getByTestId("messages-empty-state")).toBeInTheDocument();
+  });
+
   it("renders empty state when participant has zero engagements", async () => {
     listThreadsMock.mockResolvedValue({ role: "learner", items: [] });
     render(<DirectMessagingWorkspace />);
     expect(await screen.findByTestId("messages-empty-state")).toBeInTheDocument();
     expect(screen.getByText(/Bạn chưa có cuộc trò chuyện nào/i)).toBeInTheDocument();
+  });
+
+  it("only shows permitted minimal identity in the separate profile view", async () => {
+    mockSearchParams.set("thread", "eng-active");
+    mockSearchParams.set("view", "profile");
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [ACTIVE_THREAD] });
+    const { rerender } = render(<DirectMessagingWorkspace />);
+    expect(await screen.findByRole("heading", { name: "Trần Hoàng Nam" })).toBeInTheDocument();
+    expect(getThreadMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("messages-chat-log")).toBeNull();
+
+    mockSearchParams.set("thread", "not-a-participant");
+    rerender(<DirectMessagingWorkspace />);
+    expect(await screen.findByText("Không có hồ sơ trong cuộc trò chuyện này.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trần Hoàng Nam" })).toBeNull();
+    expect(getThreadMock).not.toHaveBeenCalled();
   });
 
   it("renders active chat, validates blank text, omits file inputs, and sends message", async () => {
@@ -137,6 +235,9 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     });
 
     const { container } = render(<DirectMessagingWorkspace />);
+    expect(await screen.findByText("Chọn một cuộc trò chuyện")).toBeInTheDocument();
+    expect(getThreadMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /REQ-4F667D/ }));
     expect(await screen.findByTestId("messages-chat-log")).toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).toBeNull();
 

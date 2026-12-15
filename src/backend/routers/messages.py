@@ -12,11 +12,15 @@ from schemas.messages import (
     MessageThreadListResponse,
     SendClassMessageRequest,
     SendClassMessageResponse,
+    ThreadPreferenceRequest,
+    ThreadPreferenceResponse,
 )
 from services.messages import (
     get_message_thread_detail,
+    hide_own_message,
     list_message_threads,
     send_message_to_thread,
+    update_thread_preference,
 )
 
 router = APIRouter(prefix="/api/messages", tags=["Direct Messaging"])
@@ -51,3 +55,24 @@ async def post_thread_message(
     if res.idempotent_replay:
         response.status_code = 200
     return res
+
+
+@router.patch("/threads/{engagement_id}/preferences", response_model=ThreadPreferenceResponse)
+async def patch_thread_preferences(
+    engagement_id: UUID,
+    payload: ThreadPreferenceRequest,
+    context: Authenticated,
+    request: Request,
+) -> ThreadPreferenceResponse:
+    return await update_thread_preference(request, context, engagement_id, payload)
+
+
+@router.delete("/threads/{engagement_id}/messages/{message_id}", status_code=204)
+async def delete_own_message(
+    engagement_id: UUID,
+    message_id: UUID,
+    context: Authenticated,
+    request: Request,
+) -> Response:
+    await hide_own_message(request, context, engagement_id, message_id)
+    return Response(status_code=204)

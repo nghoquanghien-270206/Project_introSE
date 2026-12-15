@@ -954,13 +954,13 @@ try {
     .getByTestId("floating-chat-dock")
     .evaluate((el) => el.querySelectorAll("button div, button p").length);
   assert.equal(dockButtonsInvalid, 0, "FloatingChatDock must never nest div/p inside button");
-  await learner.page.getByTestId("dock-pinned-ai-item").waitFor();
+  await learner.page.getByTestId("dock-pinned-ai-item").click();
   await snap(learner.page, "01-chat-dock-learner-ai-1280x720.png", { width: 1280, height: 720 });
 
   await learner.page.getByTestId("dock-thread-item-eng-active").click();
   await learner.page.getByTestId("dock-messages-log").waitFor();
   assert.equal(await learner.page.getByTestId("floating-chat-dock").locator('input[type="file"]').count(), 0);
-  await learner.page.getByPlaceholder("Nhập tin nhắn văn bản…").fill("Em cảm ơn thầy Nam rất nhiều ạ!");
+  await learner.page.getByRole("textbox", { name: "Nhập tin nhắn văn bản", exact: true }).fill("Em cảm ơn thầy Nam rất nhiều ạ!");
   await learner.page.getByRole("button", { name: "Gửi tin nhắn" }).click();
   await learner.page.getByTestId("dock-messages-log").getByText("Em cảm ơn thầy Nam rất nhiều ạ!").waitFor();
   await snap(learner.page, "02-chat-dock-learner-uc20-1280x720.png", { width: 1280, height: 720 });
@@ -968,7 +968,7 @@ try {
   await assertNoOverflow(learner.page, "chat-dock-mobile-390");
 
   await learner.page.setViewportSize({ width: 1280, height: 720 });
-  await learner.page.goto(`${BASE_URL}/messages`, { waitUntil: "networkidle" });
+  await learner.page.goto(`${BASE_URL}/messages?thread=eng-active`, { waitUntil: "networkidle" });
   await learner.page.getByTestId("messages-chat-log").waitFor();
   await assertNoOverflow(learner.page, "messages-fallback-desktop-1280");
 

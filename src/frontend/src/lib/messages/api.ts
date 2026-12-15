@@ -2,6 +2,8 @@ import { apiFetch } from "@/lib/apiClient";
 import type {
   MessageThreadDetailResponse,
   MessageThreadListResponse,
+  MessagePreferenceAction,
+  MessagePreferenceResponse,
   SendClassMessageResponse,
 } from "./types";
 
@@ -32,6 +34,21 @@ export async function sendClassMessage(
       },
     },
   );
+}
+
+export async function updateMessagePreference(
+  engagementId: string,
+  action: MessagePreferenceAction,
+  lastReadMessageId?: string,
+): Promise<MessagePreferenceResponse> {
+  return apiFetch<MessagePreferenceResponse>(`/api/messages/threads/${encodeURIComponent(engagementId)}/preferences`, {
+    method: "PATCH",
+    body: { action, last_read_message_id: lastReadMessageId },
+  });
+}
+
+export async function hideOwnMessage(engagementId: string, messageId: string): Promise<void> {
+  await apiFetch<void>(`/api/messages/threads/${encodeURIComponent(engagementId)}/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
 }
 
 export function formatMessageClock24h(iso: string | null | undefined): string {

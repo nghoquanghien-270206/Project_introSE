@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import UUID
 
@@ -16,6 +17,8 @@ from schemas.messages import (
     MessageThreadSummary,
     SendClassMessageRequest,
     SendClassMessageResponse,
+    ThreadPreferenceRequest,
+    ThreadPreferenceResponse,
 )
 from services.notifications import enqueue_notification
 from services.privileged_supabase import privileged_client
@@ -140,6 +143,7 @@ def _build_thread_summary(
     allow_conv = chat_state in ("active", "locked_disputed")
     conv_id = str(conv["id"]) if (allow_conv and conv and conv.get("id")) else None
     last_msg_at = str(conv["last_message_at"]) if (allow_conv and conv and conv.get("last_message_at")) else None
+    inbox = conv if conv_id and conv else {}
     preview = last_preview if allow_conv else None
     updated_at = last_msg_at or str(ce.get("updated_at") or ce.get("created_at") or "")
     tr_id = str(ce.get("tuition_request_id") or ce.get("id") or "")
@@ -157,6 +161,12 @@ def _build_thread_summary(
         last_message_preview=preview,
         last_message_at=last_msg_at,
         updated_at=updated_at,
+        unread_count=inbox.get("unread_count", 0),
+        is_pinned=inbox.get("is_pinned", False),
+        is_muted=inbox.get("is_muted", False),
+        counterpart_public_tutor_profile_id=(
+            None if is_tutor_mode else inbox.get("counterpart_public_tutor_profile_id")
+        ),
     )
 
 
@@ -180,51 +190,33 @@ async def list_message_threads(
         return MessageThreadListResponse(role="tutor" if is_tutor_mode else "learner", items=[])
 
     eng_ids = [str(ce["id"]) for ce in engagements]
-    convs = await user_rest_get(
-        request,
-        context.access_token,
-        "class_conversations",
-        {"engagement_id": f"in.({','.join(eng_ids)})"},
-    )
-    conv_by_eng = {str(c["engagement_id"]): c for c in convs if c.get("engagement_id")}
-
-    # Fetch latest message preview per active/disputed conversation
-    last_preview_by_conv: dict[str, str] = {}
-    conv_ids = [str(c["id"]) for c in convs if c.get("id")]
-    if conv_ids:
-        recent_msgs = await user_rest_get(
+    counterpart_col = "learner_id" if is_tutor_mode else "tutor_id"
+    convs, counterpart_names, req_meta_map = await asyncio.gather(
+        user_rest_get(
             request,
             context.access_token,
-            "class_messages",
-            {
-                "conversation_id": f"in.({','.join(conv_ids)})",
-                "select": "conversation_id,body,created_at",
-                "order": "created_at.desc",
-                "limit": str(max(50, len(conv_ids) * 5)),
-            },
-        )
-        for msg in recent_msgs:
-            cid = str(msg.get("conversation_id") or "")
-            if cid and cid not in last_preview_by_conv:
-                last_preview_by_conv[cid] = str(msg.get("body") or "")
-
-    counterpart_col = "learner_id" if is_tutor_mode else "tutor_id"
-    counterpart_names = await _resolve_counterpart_names(
-        request,
-        context,
-        [str(ce.get(counterpart_col) or "") for ce in engagements],
-        is_tutor_mode=is_tutor_mode,
+            "class_message_inbox",
+            {"engagement_id": f"in.({','.join(eng_ids)})"},
+        ),
+        _resolve_counterpart_names(
+            request,
+            context,
+            [str(ce.get(counterpart_col) or "") for ce in engagements],
+            is_tutor_mode=is_tutor_mode,
+        ),
+        _load_request_metadata(
+            request,
+            context,
+            [str(ce.get("tuition_request_id") or "") for ce in engagements],
+        ),
     )
-    req_meta_map = await _load_request_metadata(
-        request,
-        context,
-        [str(ce.get("tuition_request_id") or "") for ce in engagements],
-    )
+    conv_by_eng = {str(c["engagement_id"]): c for c in convs if c.get("engagement_id")}
 
     items: list[MessageThreadSummary] = []
     for ce in engagements:
         conv = conv_by_eng.get(str(ce["id"]))
-        cid = str(conv["id"]) if conv and conv.get("id") else ""
+        if conv and conv["is_hidden"]:
+            continue
         items.append(
             _build_thread_summary(
                 ce,
@@ -232,12 +224,16 @@ async def list_message_threads(
                 conv=conv,
                 req_meta=req_meta_map.get(str(ce.get("tuition_request_id") or ""), {}),
                 counterpart_name=counterpart_names.get(str(ce.get(counterpart_col) or ""), ""),
-                last_preview=last_preview_by_conv.get(cid),
+                last_preview=conv.get("last_message_preview") if conv else None,
             )
         )
 
-    items.sort(key=lambda item: item.updated_at or "", reverse=True)
-    return MessageThreadListResponse(role="tutor" if is_tutor_mode else "learner", items=items)
+    items.sort(key=lambda item: (item.is_pinned, item.updated_at, item.engagement_id), reverse=True)
+    return MessageThreadListResponse(
+        role="tutor" if is_tutor_mode else "learner",
+        items=items,
+        total_unread_count=sum(item.unread_count for item in items),
+    )
 
 
 async def get_message_thread_detail(
@@ -275,7 +271,7 @@ async def get_message_thread_detail(
     conv_rows = await user_rest_get(
         request,
         context.access_token,
-        "class_conversations",
+        "class_message_inbox",
         {"engagement_id": f"eq.{engagement_id}", "limit": "1"},
     )
     conv = conv_rows[0] if conv_rows else None
@@ -283,15 +279,26 @@ async def get_message_thread_detail(
 
     messages: list[ClassMessageItem] = []
     if conv and chat_state in ("active", "locked_disputed"):
-        raw_msgs = await user_rest_get(
-            request,
-            context.access_token,
-            "class_messages",
-            {
-                "conversation_id": f"eq.{conv['id']}",
-                "order": "created_at.asc,id.asc",
-            },
-        )
+        # Seek by the same ordinal used by read receipts, not timestamp or
+        # offset. Never silently display only the first PostgREST page.
+        after = 0
+        raw_msgs = []
+        while True:
+            page = await user_rest_get(
+                request,
+                context.access_token,
+                "class_messages",
+                {
+                    "conversation_id": f"eq.{conv['id']}",
+                    "message_seq": f"gt.{after}",
+                    "order": "message_seq.asc",
+                    "limit": "500",
+                },
+            )
+            raw_msgs.extend(page)
+            if len(page) < 500:
+                break
+            after = page[-1]["message_seq"]
         for m in raw_msgs:
             is_mine = str(m.get("sender_id")) == uid
             messages.append(
@@ -403,3 +410,45 @@ async def send_message_to_thread(
         ),
         idempotent_replay=idempotent_replay,
     )
+
+
+async def _set_chat_state(
+    request: Request,
+    context: AuthContext,
+    engagement_id: UUID,
+    action: str,
+    message_id: UUID | None,
+) -> None:
+    _require_non_admin_participant(context)
+    result = await user_rpc(
+        request, context.access_token, "set_class_chat_preference",
+        {
+            "p_engagement_id": str(engagement_id),
+            "p_action": action,
+            "p_message_id": str(message_id) if message_id else None,
+        },
+    )
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        raise HTTPException(503, "Không thể cập nhật cuộc trò chuyện lúc này.")
+
+
+async def update_thread_preference(
+    request: Request,
+    context: AuthContext,
+    engagement_id: UUID,
+    payload: ThreadPreferenceRequest,
+) -> ThreadPreferenceResponse:
+    await _set_chat_state(request, context, engagement_id, payload.action, payload.last_read_message_id)
+    inbox = await list_message_threads(request, context)
+    return ThreadPreferenceResponse(
+        thread=next((t for t in inbox.items if t.engagement_id == str(engagement_id)), None),
+        total_unread_count=inbox.total_unread_count,
+    )
+
+
+async def hide_own_message(
+    request: Request, context: AuthContext, engagement_id: UUID, message_id: UUID,
+) -> None:
+    # The caller's JWT is the only source of identity; the RPC verifies both
+    # participation and sender ownership in the same transaction.
+    await _set_chat_state(request, context, engagement_id, "hide_message", message_id)

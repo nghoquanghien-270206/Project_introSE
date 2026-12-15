@@ -78,6 +78,21 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 | Tutor | **Trang chủ** (`/`), **Bảng tin lớp** (`/classes`), **Ứng tuyển của tôi** (`/applications`), **Lịch dạy** (`/tutors/schedule`), **Giao dịch** (`/transactions`). Show **Hồ sơ gia sư** under **Tài khoản** strictly in Tutor Mode; the bottom-right **Floating Chat Dock** (`💬 Chat`) omits the Learner AI assistant and shows only `UC-20` class threads plus the **Hỗ trợ từ Quản trị viên** (`/support/new`) shortcut (with `/messages` as optional full-page fallback). |
 | Admin | **Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**. Require Admin permissions; the brand logo always links to `/` where Administrators stay on a clean banner-only landing view, and the **Floating Chat Dock** is completely hidden (`NFR-11`). |
 
+### Chat controls
+
+Show a small circular options button inside the conversation row on hover, keyboard focus or while the menu is open. Keep it visible on touch devices. A pin and a crossed-out bell indicate the participant’s preferences independently of the unread count.
+
+- In the floating panel and on `/messages`, **Enter** sends once, **Shift+Enter** adds a line break, and Enter during input-method composition does not send. Keep a visible submit button. Use the same rounded, auto-growing composer and circular Send button in AI chat, the class dock and `/messages`.
+- Show the count of incoming unread **messages**, not classes, at the top right of the launcher. Each conversation shows its own count. Omit zero badges and expose the count in the accessible name. A Bell alert and an unread chat message are different states.
+- In the signed-in inbox, use a narrow list and a wider transcript or empty prompt on desktop. On mobile, switch between the list and the active conversation with a visible back action. Keep the guest's direct AI entry and authorized class deep links.
+- Anchor the ellipsis menu next to its row without reflow. Keep explicit Vietnamese labels for unread, pin, mute and personal deletion. Close on outside interaction or Escape, returning focus on Escape; keep the popover inside the viewport.
+- The active conversation header shows only the participant name and a small chevron. The separate popup has a **Tắt thông báo** switch and **Xem hồ sơ**. The latter opens an eligible public tutor page or a separate participant-only identity view; never expose private account details in the header, popup or identity view.
+- Render safe Markdown for both sides of class and AI conversations. Preserve line breaks, wrap long text and keep code within the bubble. Disallow raw HTML, embedded images and unsafe link schemes. Keep verified profile actions distinct from message links.
+
+See [UC-20](direct_messaging_specifications.md#inbox-and-participant-controls) for the exact effect of each participant action.
+
+### Role navigation
+
 - Schedule navigation labels must reflect the active role: use **Lịch học** in Learner mode and **Lịch dạy** in Tutor mode. Any secondary link inside Tutor screens that opens the teaching calendar must use consistent Tutor terminology (for example, **Xem lịch dạy**) instead of reusing **Lịch học** (note: **Hồ sơ gia sư** omits a duplicate schedule link and relies directly on the **Lịch dạy** header tab).
 - When switching modes manually via the header **Người học / Gia sư** toggle, guard against duplicate clicks and stale session/unmount responses, verify Tutor eligibility authoritatively with the server (opening the suspension or verification restriction dialog when blocked), and upon confirmed success always route to `/` so the user lands directly on their role-tailored homepage (tutor discovery for learners and the class board for tutors). Clicking an item in the **In-App Notification Bell** preserves its separate cross-mode deep-link contract: switch mode automatically when needed and navigate directly to `action_href` without overriding it with `/`.
 - Applicants can open their application and verification status from the account menu without having Tutor Mode enabled. Private teaching actions require the role and permissions stated by the approved feature use case.

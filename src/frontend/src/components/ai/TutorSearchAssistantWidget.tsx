@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageSquare, RotateCcw, Send, X } from "lucide-react";
+import { MessageSquare, RotateCcw, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { SignInRequired } from "@/components/auth/SignInRequired";
 import { AvatarImage } from "@/components/ui/AvatarImage";
@@ -21,6 +21,8 @@ import {
   type AssistantHandoff,
   type AssistantTutorCard,
 } from "@/lib/ai/types";
+import { ChatMarkdown } from "@/components/messages/ChatMarkdown";
+import { ChatComposer } from "@/components/messages/ChatComposer";
 import "./assistant-motion.css";
 
 interface ChatTranscriptMessage {
@@ -44,7 +46,7 @@ const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
   text: "Chào bạn! Bạn muốn gia sư là sinh viên, giáo viên hay cả hai? Bạn cần học môn nào, lớp mấy, hoặc muốn hỏi chính sách gì?",
 };
 
-const MAX_TEXTAREA_HEIGHT = 110; // 4 lines * 22px + 20px vertical padding + 2px border
+
 
 export function TutorAssistantConversationPane({
   embedded = false,
@@ -81,14 +83,7 @@ export function TutorAssistantConversationPane({
     }
   }, [messages, sending]);
 
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    const nextHeight = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT);
-    el.style.height = `${Math.max(44, nextHeight)}px`;
-    el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
-  }, [input, inputRef]);
+
 
   useEffect(() => {
     const ctrl = requestCtrlRef.current;
@@ -200,7 +195,7 @@ export function TutorAssistantConversationPane({
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-y-auto bg-[var(--surface)]">
       {embedded ? (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--soft)]/60 px-3.5 py-2">
+        <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 sm:px-4">
           <div className="min-w-0">
             <p className="text-sm font-bold text-[var(--ink)] truncate">Trợ lý AI TutorBridge</p>
             <p className="text-sm text-[var(--muted)] truncate">Tìm gia sư phù hợp &amp; giải đáp chính sách</p>
@@ -215,21 +210,21 @@ export function TutorAssistantConversationPane({
         ref={logRef}
         role="log"
         aria-live="polite"
-        className="flex-1 min-h-[96px] overflow-y-auto px-3.5 py-3 space-y-3 overscroll-contain bg-[var(--paper)]/40"
+        className="tb-chat-log flex-1 min-h-[4rem] overflow-y-auto px-3.5 py-3.5 space-y-3 overscroll-contain sm:px-4"
       >
         {messages.map((msg) => (
           <div
             key={msg.id}
             className={`tb-msg-in max-w-[92%] rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed break-words ${
               msg.role === "user"
-                ? "ml-auto border-[var(--gold-line)] bg-[var(--warm)] text-[var(--ink)]"
-                : "mr-auto border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
+                ? "tb-chat-bubble-out ml-auto text-[var(--ink)]"
+                : "tb-chat-bubble-in mr-auto text-[var(--ink)]"
             }`}
           >
             <strong className="mb-1 block text-sm font-bold text-[var(--muted)]">
               {msg.role === "user" ? "Bạn" : "Trợ lý"}
             </strong>
-            <p className="m-0 whitespace-pre-line">{msg.text}</p>
+            <ChatMarkdown body={msg.text} />
 
             {msg.unfilteredNote && (
               <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
@@ -302,57 +297,36 @@ export function TutorAssistantConversationPane({
         )}
       </div>
 
-      <div className="border-t border-[var(--line)] bg-[var(--surface)] px-3.5 py-2.5 space-y-2">
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+      <div className="tb-chat-compose-foot shrink-0 space-y-2">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
           {QUICK_PROMPTS.map((q) => (
             <button
               key={q.label}
               type="button"
               disabled={sending}
               onClick={() => void submitQuery(q.prompt, { appendUser: true })}
-              className="tb-tab-btn shrink-0 min-h-[44px] sm:min-h-[36px] rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
+              className="tb-tab-btn max-w-full shrink-0 min-h-[44px] sm:min-h-[36px] whitespace-normal break-words rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50"
             >
               {q.label}
             </button>
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="flex items-end gap-2">
-          <label htmlFor="tutor-assistant-input" className="sr-only">
-            Nhắn cho trợ lý
-          </label>
-          <textarea
-            id="tutor-assistant-input"
-            ref={inputRef}
-            rows={1}
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              if (inputError) setInputError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (!sending) {
-                  void submitQuery(input, { appendUser: true });
-                }
-              }
-            }}
-            aria-invalid={Boolean(inputError)}
-            aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
-            placeholder="Nhắn…"
-            className="min-w-0 min-h-[max(44px,calc(1.375em+22px))] flex-1 resize-none overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--paper)] px-3.5 py-[10px] text-base sm:text-sm leading-[1.375] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] focus:border-[var(--accent)]"
-          />
-          <button
-            type="submit"
-            disabled={sending}
-            aria-label="Gửi tin nhắn trợ lý"
-            title="Gửi tin nhắn"
-            className="tb-tab-btn inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
-          >
-            <Send size={18} aria-hidden="true" />
-          </button>
-        </form>
+        <ChatComposer
+          id="tutor-assistant-input"
+          label="Nhắn cho trợ lý"
+          sendLabel="Gửi tin nhắn trợ lý"
+          inputRef={inputRef}
+          value={input}
+          sending={sending}
+          invalid={Boolean(inputError)}
+          describedBy={inputError ? "tutor-assistant-input-error" : undefined}
+          onChange={(next) => {
+            setInput(next);
+            if (inputError) setInputError(null);
+          }}
+          onSubmit={handleSubmit}
+        />
 
         {inputError && (
           <p id="tutor-assistant-input-error" role="alert" className="m-0 text-sm font-bold text-[var(--error)]">
@@ -488,13 +462,13 @@ export function TutorSearchAssistantWidget() {
           aria-label="Trò chuyện với trợ lý tìm gia sư"
           className="assistant-panel-rise fixed right-2.5 bottom-2.5 sm:right-5 sm:bottom-5 z-50 flex h-[580px] max-h-[calc(100dvh-32px)] w-[420px] flex-col overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl max-md:w-[calc(100vw-20px)] max-md:h-[min(580px,calc(100dvh-24px))] max-md:max-w-[calc(100vw-20px)]"
         >
-          <div className="flex items-center justify-between gap-3 bg-[var(--accent)] px-4 py-3 text-white">
-            <h2 className="m-0 text-base font-bold text-white">Trợ lý tìm gia sư</h2>
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-[var(--ink)]">
+            <h2 className="m-0 text-base font-bold text-[var(--ink)]">Trợ lý tìm gia sư</h2>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Đóng khung chat"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white/95 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="tb-chat-icon-button"
             >
               <X size={18} aria-hidden="true" />
             </button>

@@ -66,6 +66,7 @@ vi.mock("@/lib/ai/api", async () => {
 });
 
 import { FloatingChatDock } from "../FloatingChatDock";
+import { ApiClientError } from "@/lib/apiClient";
 import { openFloatingChatDock } from "@/lib/chat/dockBus";
 
 const ACTIVE_THREAD = {
@@ -165,6 +166,26 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     }
   });
 
+  test("fits the open panel above a simulated software keyboard", async () => {
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 720, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    try {
+      const user = userEvent.setup();
+      render(<FloatingChatDock />);
+      await user.click(screen.getByTestId("floating-chat-launcher"));
+      const panel = screen.getByTestId("floating-chat-dock");
+      expect(panel.style.getPropertyValue("--chat-available-height")).toBe("720px");
+
+      viewport.offsetTop = 12;
+      viewport.height = 310;
+      viewport.dispatchEvent(new Event("resize"));
+      expect(panel.style.getPropertyValue("--chat-available-height")).toBe("310px");
+      expect(panel.style.getPropertyValue("--chat-keyboard")).toBe(Math.max(0, window.innerHeight - 322) + "px");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("keyboard open and Escape return focus to the standalone launcher", async () => {
     const user = userEvent.setup();
     render(<FloatingChatDock />);
@@ -212,9 +233,11 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
       within(sidebar).getByRole("link", { name: /Hỗ trợ từ Quản trị viên/i }),
     ).toHaveAttribute("href", "/support/new");
 
+    expect(screen.getByText("Chọn một cuộc trò chuyện")).toBeInTheDocument();
+    expect(getMessageThreadMock).not.toHaveBeenCalled();
     // Clicking class thread switches to text-only UC-20 conversation
     await user.click(within(sidebar).getByTestId("dock-thread-item-eng-dock-1"));
-    await screen.findByText("Chào bạn ạ");
+    expect(await within(await screen.findByTestId("dock-messages-log")).findByText("Chào bạn ạ")).toBeInTheDocument();
     expect(dock.querySelectorAll('input[type="file"]')).toHaveLength(0);
   });
 
@@ -246,6 +269,40 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     ).toHaveAttribute("href", "/support/new");
   });
 
+  test("a hidden class stays open across inbox refresh and reappears after sending", async () => {
+    const user = userEvent.setup();
+    authState.user = { id: "learner-1" };
+    authState.profile = { id: "learner-1" };
+    listMessageThreadsMock.mockResolvedValue({ role: "learner", items: [] });
+    getMessageThreadMock.mockResolvedValue({ thread: ACTIVE_THREAD, messages: [] });
+    render(<FloatingChatDock />);
+    openFloatingChatDock({ selection: { kind: "thread", threadId: ACTIVE_THREAD.engagement_id } });
+    const input = await screen.findByLabelText("Nhập tin nhắn văn bản");
+    await user.type(input, "Tin mới");
+    const calls = listMessageThreadsMock.mock.calls.length;
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(listMessageThreadsMock.mock.calls.length).toBeGreaterThan(calls));
+    expect(input).toHaveValue("Tin mới");
+    expect(screen.queryByTestId("dock-thread-item-eng-dock-1")).toBeNull();
+    sendClassMessageMock.mockImplementationOnce(async () => {
+      listMessageThreadsMock.mockResolvedValue({ role: "learner", items: [{ ...ACTIVE_THREAD, last_message_preview: "Tin mới" }] });
+      return { message: { id: "new", conversation_id: "conv-dock-1", body: "Tin mới", is_mine: true, created_at: ACTIVE_THREAD.updated_at } };
+    });
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn" }));
+    expect(await screen.findByTestId("dock-thread-item-eng-dock-1")).toHaveTextContent("Tin mới");
+    expect(screen.getByTestId("dock-messages-log")).toHaveTextContent("Tin mới");
+  });
+
+  test("a forbidden detail clears the dock selection even when the list still contains it", async () => {
+    authState.user = { id: "learner-1" };
+    authState.profile = { id: "learner-1" };
+    getMessageThreadMock.mockRejectedValue(new ApiClientError("forbidden", 403, "Không có quyền"));
+    render(<FloatingChatDock />);
+    openFloatingChatDock({ selection: { kind: "thread", threadId: ACTIVE_THREAD.engagement_id } });
+    expect(await screen.findByText("Chọn một cuộc trò chuyện")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nhập tin nhắn văn bản")).toBeNull();
+  });
+
   test("openFloatingChatDock event deep-opens dock directly to specified engagement thread", async () => {
     authState.user = { id: "learner-1" };
     authState.profile = { id: "learner-1" };
@@ -256,6 +313,6 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
 
     openFloatingChatDock({ selection: { kind: "thread", threadId: "eng-dock-1" } });
     expect(await screen.findByTestId("floating-chat-dock")).toBeInTheDocument();
-    await screen.findByText("Chào bạn ạ");
+    expect(await within(await screen.findByTestId("dock-messages-log")).findByText("Chào bạn ạ")).toBeInTheDocument();
   });
 });

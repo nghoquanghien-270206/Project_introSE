@@ -14,7 +14,7 @@
 
 ---
 
-## 1. Official SQL Migration Execution Order (25 Migrations)
+## 1. Official SQL Migration Execution Order (27 Migrations)
 
 All migrations in `src/supabase/migrations/` execute strictly in ascending UTC timestamp order without circular foreign keys or duplicate table definitions:
 
@@ -45,6 +45,8 @@ All migrations in `src/supabase/migrations/` execute strictly in ascending UTC t
 | **23** | `20261212120000_add_direct_messaging_and_ratings.sql` | Messaging & Ratings (`UC-20` / `UC-23`) | Adds `class_engagements_id_parties_unique`, `public.class_conversations`, `public.class_messages` (text-only `1..2,000` chars + `client_message_id` idempotency + conditional `supabase_realtime`), `public.tutor_reviews`, `tutor_profiles` (`rating_avg`, `rating_count`, `is_featured_tutor`), participant-only/Admin-deny RLS (`NFR-11`), `mask_reviewer_display_name()`, `recalculate_tutor_rating_stats()`, `trg_sync_messaging_and_rating_on_engagement_change` (`assigned` auto-unlock & `cancelled` hard-delete chat / revoke review), `public.public_tutor_reviews` security-barrier view, 26-column `public.public_tutors` view, and `send_class_message`, `submit_tutor_review`, `update_tutor_review` RPCs |
 | **24** | `20261213120000_add_direct_tutor_registration_flow.sql` | Tuition (`UC-14` / `UC-15` Direct) | Adds `is_direct_booking` and `direct_booking_expires_at` (`created_at + 7 days`) on `public.tuition_requests`, helper `public.is_targeted_direct_tutor()`, private targeted RLS on `requests_read`/`slots_read`/`applications_insert` + `guard_tuition_application()`, blocks `select_tuition_candidate()` on direct bookings, updates 4-arg `publish_tuition_request()`, and adds `accept_direct_tuition_request()`, `decline_direct_tuition_request()`, and `expire_direct_tuition_requests()` RPCs |
 | **25** | `20261213180000_allow_reapply_withdrawn_application.sql` | Tuition (`UC-15` Reapply) | Adds `reapply_tuition_application(uuid, text, numeric, text)` (`SECURITY DEFINER`) restoring own `'withdrawn'` `class_applications` row back to `'pending'` on open, non-paused, non-direct public requests (preserving `applied_at`, `UNIQUE (request_id, tutor_id)`, and existing `applications_edit` RLS while logging `'application_reapplied'` in `tuition_request_events`) |
+| **26** | `20261214120000_paginate_public_classes_rpc.sql` | Tuition (Public Class Board) | Adds `list_public_classes()` for server-side public filtering, pagination and schedule retrieval. |
+| **27** | `20261215120000_chat_inbox_preferences.sql` | Messaging (UC-20) | Adds ordered message sequences, per-participant `class_chat_preferences` and `class_chat_hidden_messages`, the `class_message_inbox` view, the `set_class_chat_preference()` RPC and suppression of muted chat alerts. Existing history starts read. |
 
 ---
 
@@ -91,11 +93,11 @@ erDiagram
 
 ---
 
-## 3. Shared Schema Inventory (31 Tables, 4 Views, 3 Storage Buckets)
+## 3. Shared Schema Inventory (33 Tables, 5 Views, 3 Storage Buckets)
 
 ### 3.1. Base Tables by Domain
 
-| Domain | Tables (Total: 31) | Primary Foreign Keys & Shared Invariants |
+| Domain | Tables (Total: 33) | Primary Foreign Keys & Shared Invariants |
 | :--- | :--- | :--- |
 | **Auth (1)** | `profiles` | `id -> auth.users(id)`. Single canonical account table referenced by all domains; no duplicate user tables. |
 | **Tutor (7)** | `tutor_applications`, `tutor_profiles`, `tutor_profile_revisions`, `tutor_credentials`, `tutor_ai_cv_generations`, `tutor_payout_accounts`, `tutor_suspension_referrals` | All user refs point to `profiles(id)`; `tutor_profiles.account_id UNIQUE`; `ON DELETE RESTRICT` on audit refs; `tutor_credentials` enforces `application_id XOR revision_id`; atomic `approve_tutor_application()` elevates `profiles.is_tutor = true`; `tutor_payout_accounts` enforces at most one `is_active = true` row per account (`verified` & `suspended` continuity) while archiving historical rows for FK integrity; `tutor_suspension_referrals` anchors `UC-22 -> UC-09.2` moderation. |
@@ -103,8 +105,9 @@ erDiagram
 | **Insurance (13)** | `class_engagements`, `schedule_reports`, `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds`, `support_tickets`, `ticket_evidence`, `ticket_supplements`, `insurance_claims`, `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | All financial/audit links use `ON DELETE RESTRICT`; `class_engagements` uses composite FK `(selected_application_id, tuition_request_id) -> class_applications(id, request_id)` and `class_engagements_id_parties_unique` `(id, learner_id, tutor_id)`; `insurance_claims` enforces `ticket_id UNIQUE`, composite FK `(ticket_id, engagement_id) -> support_tickets(id, engagement_id)`, and `pre_start -> in_coverage` promotion; `ticket_supplements` enforces `(ticket_id, operation_id)` idempotency; `payment_exception_dispositions` records late/partial/duplicate transfer arbitration. |
 | **Shared Notifications (2)** | `email_notifications`, `user_notifications` | Both tables enforce `UNIQUE (source_event_type, source_event_id, recipient_id, template_key)`. `email_notifications` adds `body_context jsonb`, `next_retry_at timestamptz`, and `'abandoned'` status for `X5` retries; `user_notifications` stores role-scoped (`target_area`), internal-route-only (`action_href LIKE '/%'`) in-app alerts for the Header Notification Bell. |
 | **Messaging & Ratings (3)** | `class_conversations`, `class_messages`, `tutor_reviews` | `class_conversations` & `class_messages` (`body` 1..2,000 chars + `client_message_id` idempotency) enforce participant-only/Admin-deny `SELECT` RLS (`NFR-11`) and hard deletion on engagement cancellation via `trg_sync_messaging_and_rating_on_engagement_change`; `tutor_reviews` enforces 30-day submission, 7-day edit lock, cancellation revocation (`is_revoked`), and atomic `recalculate_tutor_rating_stats()` (`>= 4.00` stars = `is_featured_tutor`). |
+| **Personal Inbox (2)** | `class_chat_preferences`, `class_chat_hidden_messages` | A participant’s read and hide positions, pin and mute flags are keyed by conversation and account. A sent-message hide record affects the sender’s view only. Both tables cascade when the underlying conversation or message is removed. |
 
-### 3.2. Security-Barrier Views & Cross-Module RPCs
+### 3.2. Views and Cross-Module RPCs
 
 | Object | Type | Purpose & Security Boundary |
 | :--- | :---: | :--- |
@@ -112,6 +115,8 @@ erDiagram
 | `public.public_tutors` | View (`security_barrier`) | Joins `tutor_profiles` + `public_tutor_identities` (`26` public columns appending `rating_avg`, `rating_count`, `is_featured_tutor` plus `tutor_code`, `tutor_avatar_url`) for Landing, Search, and AI Chatbot (`X3`), exposing `approved_gender` and approved teaching fields while strictly hiding CCCD, `declared_full_name`, phone/email, credentials, drafts, deprecated `hourly_rate_vnd`, and AI CV logs. |
 | `public.public_tutor_reviews` | View (`security_barrier`) | Filters non-revoked verified reviews (`is_revoked = false`) and exposes partially masked Learner names via `mask_reviewer_display_name()`, `stars`, `comment`, timestamps, and `is_edited` while hiding `learner_id` and `engagement_id`. |
 | `public.tutor_schedule_overview` | View (`security_barrier`) | Read-only `UC-11` calendar source scoped strictly to verified tutors (`ca.tutor_id = auth.uid()` and `profiles.is_tutor = true`), merging `class_engagements` snapshots (`ce.sessions_per_week`, `ce.session_duration_minutes as session_minutes`), latest submitted `schedule_reports` (`weekly_weekdays`, `weekly_slots`), ordered `request_availability_slots jsonb` from `availability_slots`, `tuition_requests` (`title`, `subject`, `grade`, `learning_mode`, `schedule_type`), and Learner `display_name` (zero PII leakage). |
+| `public.class_message_inbox` | View (`security_invoker`) | Reads only the current participant’s visible history under RLS. Returns unread incoming counts, pin/mute state, visible preview and an eligible published tutor profile ID where applicable. |
+| `public.set_class_chat_preference()` | RPC (`SECURITY DEFINER`) | Changes only the authenticated participant’s inbox state. Enforces class membership, excludes Administrators and validates referenced messages. |
 | `public.send_class_message(...)`, `submit_tutor_review(...)`, `update_tutor_review(...)` | RPCs (`SECURITY DEFINER`) | Atomic `UC-20` text-only messaging with idempotent `client_message_id` (`NFR-11` Admin exclusion) and `UC-23` 30-day review submit / 7-day edit RPCs updating `tutor_profiles` rollups. |
 | `public.is_targeted_direct_tutor(...)`, `accept_direct_tuition_request(...)`, `decline_direct_tuition_request(...)`, `expire_direct_tuition_requests(...)`, `reapply_tuition_application(...)` | Helper / RPCs (`SECURITY DEFINER`) | Enforces single-tutor privacy on direct bookings, converts Tutor acceptance directly into a selected `class_engagements` (bypassing Admin `select_tuition_candidate()`), cancels on explicit decline, sweeps expired 7-day direct bookings, and restores withdrawn Tutor applications cleanly on open public requests. |
 | `public.approve_tutor_application(...)` | RPC (`SECURITY DEFINER`) | Verifies `is_admin = true`, locks `tutor_applications FOR UPDATE`, checks `review_version`, upserts `tutor_profiles` (preserving live immediate fields on active profiles while restoring them when reactivating from `suspended`), and sets `profiles.is_tutor = true` atomically. |
