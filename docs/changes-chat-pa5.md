@@ -6,7 +6,7 @@ The comparison starts with the [submitted PA4 package](../Submission/PA4-Group10
 
 ## Files changed in this chat update
 
-The inventory covers authored documentation, including change logs, test criteria and operational guidance. Spec Kit-generated files and architecture documents are excluded from this inventory only.
+The inventory covers authored chat documentation, including change logs, test criteria and operational guidance. It excludes architecture documents.
 
 | File | What changed |
 | --- | --- |

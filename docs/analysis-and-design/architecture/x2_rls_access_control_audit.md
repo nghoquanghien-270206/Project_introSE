@@ -13,7 +13,7 @@
 
 ## 1. Audit Scope and Methodology
 
-This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #25**:
+This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #27**:
 
 - **33 PostgreSQL tables** across 6 domains after the inbox migration: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), Shared Notifications (`email_notifications` & `user_notifications`) (2), and Direct In-App Messaging & Verified Ratings (`class_conversations`, `class_messages`, `tutor_reviews`, `class_chat_preferences`, `class_chat_hidden_messages`) (5).
 - **4 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, `public.tutor_schedule_overview`, and `public.public_tutor_reviews`.
