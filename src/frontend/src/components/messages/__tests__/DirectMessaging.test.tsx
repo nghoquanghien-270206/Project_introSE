@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DirectMessagingWorkspace } from "../DirectMessagingWorkspace";
+import { ApiClientError } from "@/lib/apiClient";
 import type { MessageThreadSummary } from "@/lib/messages/types";
 
 const mockAuth = { isAdmin: false, mode: "learner" as "learner" | "tutor" };
@@ -139,6 +140,36 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     render(<DirectMessagingWorkspace />);
     expect(screen.getByText(/Không có quyền truy cập tin nhắn riêng tư/i)).toBeInTheDocument();
     expect(listThreadsMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps an authorized hidden deep link open with an empty inbox until a new message restores it", async () => {
+    const user = userEvent.setup();
+    mockSearchParams.set("thread", ACTIVE_THREAD.engagement_id);
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [] });
+    getThreadMock.mockResolvedValue({ thread: ACTIVE_THREAD, messages: [] });
+    render(<DirectMessagingWorkspace />);
+    const input = await screen.findByLabelText("Nhập tin nhắn văn bản");
+    await user.type(input, "Tin mới");
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(listThreadsMock).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText("Nhập tin nhắn văn bản")).toHaveValue("Tin mới");
+    expect(screen.queryByRole("listitem")).toBeNull();
+    sendMsgMock.mockImplementationOnce(async () => {
+      listThreadsMock.mockResolvedValue({ role: "learner", items: [{ ...ACTIVE_THREAD, last_message_preview: "Tin mới" }] });
+      return { message: { id: "new", conversation_id: "conv-1", body: "Tin mới", is_mine: true, created_at: ACTIVE_THREAD.updated_at } };
+    });
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn" }));
+    expect(await screen.findByRole("listitem")).toHaveTextContent("Tin mới");
+    expect(screen.getByTestId("messages-chat-log")).toHaveTextContent("Tin mới");
+  });
+
+  it("clears a missing deep link on 404", async () => {
+    mockSearchParams.set("thread", ACTIVE_THREAD.engagement_id);
+    listThreadsMock.mockResolvedValue({ role: "learner", items: [] });
+    getThreadMock.mockRejectedValueOnce(new ApiClientError("server", 404, "Không tìm thấy"));
+    render(<DirectMessagingWorkspace />);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false }));
+    expect(screen.getByTestId("messages-empty-state")).toBeInTheDocument();
   });
 
   it("renders empty state when participant has zero engagements", async () => {

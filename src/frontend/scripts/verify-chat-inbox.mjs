@@ -128,6 +128,11 @@ try {
    if(p==="/auth/v1/token")return respond(session);
    if(p==="/auth/v1/user")return respond(actor);
    if(p==="/rest/v1/profiles"||p==="/api/auth/me")return respond({...profile,active_role:principals==="tutor"?"tutor":"learner",is_tutor:principals==="tutor",is_admin:principals==="admin"});
+   if(p==="/api/bookings/overview")return respond({role:principals,items:[threads[1]],paused_reopen_items:[],tickets:[]});
+   if(p==="/api/transactions/eng-2")return respond({
+     engagement:{id:"eng-2",status:"assigned",payment_plan:"prepaid"},tuition_request:{title:threads[1].class_title},
+     obligations:[],sessions:[],ledger:[],deposit_refunds:[],payouts:[],payment_exception_dispositions:[],tickets:[],
+   });
    if(p==="/api/ai/assistant"){sent.ai++;return respond({status:"success",reply:"**AI reply**\n- assistant bullet <em>example</em>",criteria:{},tutors:[]});}
    if(p==="/api/messages/threads"){listCalls++;return respond({role:principals,items:threads.filter(t=>!persisted[t.engagement_id].hidden).map(decorated).sort((a,b)=>Number(b.is_pinned)-Number(a.is_pinned)),total_unread_count:total()})}
    if(p.startsWith("/api/messages/threads/")){
@@ -146,8 +151,15 @@ try {
       return respond({thread:pref.hidden?null:decorated(t),total_unread_count:total()})
     }
     if(method==="DELETE"){const messageId=p.split("/").at(-1);assert.ok(messages[key].some(m=>m.id===messageId&&m.is_mine));messages[key]=messages[key].filter(m=>m.id!==messageId);return r.fulfill({status:204,headers,body:""})}
-    if(method==="POST"){const v=q.postDataJSON();const m={...initial(1,true),id:"sent-"+(++sent.human),body:v.body,client_message_id:v.client_message_id};messages[key].push(m);return respond({message:m,idempotent_replay:false},201)}
-    return respond({thread:decorated(t),messages:messages[key]});
+    if(method==="POST"){
+      const v=q.postDataJSON();
+      const m={...initial(1,true),conversation_id:t.conversation_id,id:"sent-"+(++sent.human),body:v.body,client_message_id:v.client_message_id};
+      if(pref.hidden)messages[key]=[];
+      pref.hidden=false;
+      messages[key].push(m);
+      return respond({message:m,idempotent_replay:false},201);
+    }
+    return respond({thread:decorated(t),messages:pref.hidden?[]:messages[key]});
    }
    if(p==="/api/tutors")return respond({items:[],total:0});
    if(p.startsWith("/api/"))return respond({items:[],total:0,unread_count:0});
@@ -360,7 +372,23 @@ try {
  await snapshot(page,"chat-mobile-full");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  console.log("PASS: mobile dock and full-page Enter, formatted sent message, own hide leaves peer copy, conversation confirmation and no horizontal overflow.");
- principals="tutor";
+ for (const [role, path] of [["learner","/bookings"],["tutor","/transactions/eng-2"]]) {
+   principals=role;
+   persisted["eng-2"].hidden=true;
+   await page.goto(base+path);
+   await page.getByRole("button",{name:"Nhắn tin",exact:true}).click();
+   await dockMobile.fill("Tin sau khi ẩn");
+   assert.equal(await page.getByTestId("dock-thread-item-eng-2").count(),0);
+   assert.equal(await page.getByTestId("dock-messages-log").getByText("Human incoming").count(),0);
+   await page.waitForResponse(r=>r.url().endsWith("/api/messages/threads") && r.request().method()==="GET",{timeout:12000});
+   assert.equal(await dockMobile.inputValue(),"Tin sau khi ẩn");
+   await dockMobile.press("Enter");
+   await page.getByTestId("dock-messages-log").getByText("Tin sau khi ẩn").waitFor();
+   await page.getByRole("button",{name:"Quay lại danh sách trò chuyện"}).click();
+   await page.getByTestId("dock-thread-item-eng-2").waitFor();
+   assert.equal(persisted["eng-2"].hidden,false);
+   console.log("PASS: hidden chat survives inbox refresh and returns after sending from",path);
+ }
  await page.goto(base+"/messages?thread=eng-1");
  await page.getByRole("button",{name:"Tùy chọn với Tutor Audit 1",exact:true}).click();
  const learnerView=page.getByRole("link",{name:"Xem hồ sơ",exact:true});

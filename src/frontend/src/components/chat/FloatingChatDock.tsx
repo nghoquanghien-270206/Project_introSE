@@ -43,6 +43,7 @@ import { ChatComposer } from "@/components/messages/ChatComposer";
 import { announceInboxChange, isInboxToggle, useInboxRefresh, useThreadList, useVisibleThreadReceipt, waitForChatReceipt } from "@/components/messages/useChatInbox";
 import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
 import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
+import { ApiClientError } from "@/lib/apiClient";
 
 const AUTH_HIDDEN_PREFIXES = [
   "/messages",
@@ -135,13 +136,6 @@ export function FloatingChatDock() {
       if (ticket !== listSequence.current || viewerRef.current !== viewer) return;
       setInbox({ viewer, unread: res.total_unread_count ?? 0 });
       setThreads(res.items);
-      setSelection((prev) => {
-        if (showAiAssistant && prev.kind === "ai") return prev;
-        if (prev.kind === "thread" && prev.threadId && res.items.some((t) => t.engagement_id === prev.threadId)) {
-          return prev;
-        }
-        return { kind: "thread", threadId: "" };
-      });
     } catch (err) {
       if (!silent && ticket === listSequence.current && viewerRef.current === viewer) {
         setThreadsError(err instanceof Error ? err.message : "Không tải được danh sách trò chuyện.");
@@ -149,7 +143,7 @@ export function FloatingChatDock() {
     } finally {
       if (viewerRef.current === viewer && (ticket === listSequence.current || !silent)) setThreadsLoading(false);
     }
-  }, [isAdmin, showAiAssistant, signedIn, setThreads, viewer]);
+  }, [isAdmin, signedIn, setThreads, viewer]);
   useInboxRefresh(signedIn && !isHidden, loadThreads);
 
   const loadThreadDetail = useCallback(
@@ -170,10 +164,14 @@ export function FloatingChatDock() {
           ),
         );
       } catch (err) {
-        if (!silent) {
-          if (selectedRef.current === engagementId && viewerRef.current === viewer) {
-            setComposerError(err instanceof Error ? err.message : "Không tải được nội dung trò chuyện.");
-          }
+        if (ticket !== detailSequence.current || selectedRef.current !== engagementId || viewerRef.current !== viewer) return;
+        if (err instanceof ApiClientError && (err.status === 403 || err.status === 404)) {
+          setSelection({ kind: "thread", threadId: "" });
+          setMobileView("list");
+          setDraft("");
+          setActionError(err.message);
+        } else if (!silent) {
+          setComposerError(err instanceof Error ? err.message : "Không tải được nội dung trò chuyện.");
         }
       } finally {
         if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) setDetailLoading(false);
@@ -496,6 +494,9 @@ export function FloatingChatDock() {
     setComposerError("");
     try {
       const res = await sendClassMessage(selectedThreadId, trimmed, clientMsgId);
+      if (viewerRef.current === viewer && !threads.some(item => item.engagement_id === selectedThreadId)) {
+        announceInboxChange();
+      }
       if (selectedRef.current !== selectedThreadId || viewerRef.current !== viewer) return;
       pendingClientMsgIdRef.current = null;
       setDraft("");

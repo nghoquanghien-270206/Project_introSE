@@ -463,7 +463,7 @@ export function TutorSearchAssistantWidget() {
           className="assistant-panel-rise fixed right-2.5 bottom-2.5 sm:right-5 sm:bottom-5 z-50 flex h-[580px] max-h-[calc(100dvh-32px)] w-[420px] flex-col overflow-hidden rounded-[18px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl max-md:w-[calc(100vw-20px)] max-md:h-[min(580px,calc(100dvh-24px))] max-md:max-w-[calc(100vw-20px)]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-[var(--ink)]">
-            <h2 className="m-0 text-base font-bold text-white">Trợ lý tìm gia sư</h2>
+            <h2 className="m-0 text-base font-bold text-[var(--ink)]">Trợ lý tìm gia sư</h2>
             <button
               type="button"
               onClick={() => setOpen(false)}

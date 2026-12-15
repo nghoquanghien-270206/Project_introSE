@@ -110,6 +110,13 @@ test("Migration #27: personal chat state, exact unread counts and NFR-11", async
     assert.equal((await inbox(learner)).is_hidden, false);
     assert.deepEqual(await bodies(learner), ["New"]);
     assert.equal(await unread(learner), 1);
+    await apply(learner, "hide");
+    assert.equal((await inbox(learner)).is_hidden, true);
+    await send(learner, "Reopened by sender");
+    assert.equal((await inbox(learner)).is_hidden, false);
+    assert.deepEqual(await bodies(learner), ["Reopened by sender"]);
+    assert.equal(await unread(learner), 0);
+    assert.deepEqual((await bodies(tutor)).slice(-2), ["New", "Reopened by sender"]);
     await db.query("update class_engagements set status='cancelled' where id=$1", [engagement]);
     for (const name of ["class_messages", "class_chat_preferences", "class_chat_hidden_messages"]) {
       assert.equal((await db.query("select * from " + name)).rows.length, 0);

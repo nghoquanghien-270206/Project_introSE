@@ -32,6 +32,7 @@ import { CounterpartIdentity, CounterpartMenu, EmptyConversation, OwnMessageActi
 import { ChatComposer } from "./ChatComposer";
 import { announceInboxChange, isInboxToggle, useInboxRefresh, useThreadList, useVisibleThreadReceipt, waitForChatReceipt } from "./useChatInbox";
 import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
+import { ApiClientError } from "@/lib/apiClient";
 import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
 
 function getInitials(name: string): string {
@@ -53,7 +54,7 @@ function getStatusBadgeClass(state: MessageThreadSummary["chat_state"]): string 
 
 export function DirectMessagingWorkspace() {
   const { isAdmin, mode, user, profile } = useAuth();
-  const router = useRouter();
+  const { replace } = useRouter();
   const searchParams = useSearchParams();
   const threadParam = searchParams.get("thread");
   const viewingProfile = searchParams.get("view") === "profile";
@@ -101,7 +102,6 @@ export function DirectMessagingWorkspace() {
       setRole(res.role);
       setInboxViewer(viewer);
       setThreads(res.items);
-      setSelectedId((prev) => prev && res.items.some((t) => t.engagement_id === prev) ? prev : null);
     } catch (err) {
       if (!silent && ticket === listSequence.current && viewerRef.current === viewer) {
         setErrorMessage(err instanceof Error ? err.message : "Không tải được danh sách cuộc trò chuyện.");
@@ -130,14 +130,20 @@ export function DirectMessagingWorkspace() {
           ),
         );
       } catch (err) {
-        if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) {
+        if (ticket !== detailSequence.current || selectedRef.current !== engagementId || viewerRef.current !== viewer) return;
+        if (err instanceof ApiClientError && (err.status === 403 || err.status === 404)) {
+          setSelectedId(null);
+          setDraft("");
+          setActionError(err.message);
+          replace("/messages", { scroll: false });
+        } else if (!silent) {
           setComposerError(err instanceof Error ? err.message : "Không tải được nội dung cuộc trò chuyện.");
         }
       } finally {
         if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) setLoadingDetail(false);
       }
     },
-    [isAdmin, setThreads, viewer],
+    [isAdmin, replace, setThreads, viewer],
   );
 
   useEffect(() => {
@@ -145,14 +151,15 @@ export function DirectMessagingWorkspace() {
   }, [loadThreads, mode]);
 
   useEffect(() => {
-    if (!threadParam) setSelectedId(null);
+    // A hidden class can still be opened by its participants through a direct link.
+    setSelectedId(threadParam);
   }, [threadParam]);
 
   useEffect(() => {
-    if (threadParam && threads.some((t) => t.engagement_id === threadParam)) {
-      setSelectedId(threadParam);
-    }
-  }, [threadParam, threads]);
+    setActiveThread(null);
+    setMessages([]);
+    setDraft("");
+  }, [viewer]);
 
   useEffect(() => {
     if (!selectedId || isAdmin || viewingProfile) {
@@ -229,7 +236,7 @@ export function DirectMessagingWorkspace() {
     holdRead.current = null;
     if (selectedId === engagementId) void loadThreadDetail(engagementId, true);
     setSelectedId(engagementId);
-    router.replace(`/messages?thread=${encodeURIComponent(engagementId)}`, { scroll: false });
+    replace(`/messages?thread=${encodeURIComponent(engagementId)}`, { scroll: false });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -254,6 +261,9 @@ export function DirectMessagingWorkspace() {
     setComposerError("");
     try {
       const res = await sendClassMessage(selectedId, trimmed, clientMsgId);
+      if (viewerRef.current === viewer && !threads.some(item => item.engagement_id === selectedId)) {
+        announceInboxChange();
+      }
       if (selectedRef.current !== selectedId || viewerRef.current !== viewer) return;
       pendingClientMsgIdRef.current = null;
       setDraft("");
@@ -332,7 +342,7 @@ export function DirectMessagingWorkspace() {
           setMessages([]);
           setDraft("");
           setSelectedId(null);
-          router.replace("/messages", { scroll: false });
+          replace("/messages", { scroll: false });
         }
       }
       announceInboxChange();
@@ -445,7 +455,7 @@ export function DirectMessagingWorkspace() {
             Thử lại
           </button>
         </div>
-      ) : threads.length === 0 ? (
+      ) : threads.length === 0 && !selectedId ? (
         <div
           data-testid="messages-empty-state"
           className="rounded-xl border border-line bg-surface p-8 text-center space-y-3 max-w-xl mx-auto"
@@ -543,7 +553,7 @@ export function DirectMessagingWorkspace() {
                 <header className="tb-chat-conversation-head" data-chat-participant-header>
                   <span className="lg:hidden">
                     <button type="button" aria-label="Quay lại danh sách trò chuyện"
-                      onClick={() => { setSelectedId(null); router.replace("/messages", { scroll: false }); }}
+                      onClick={() => { setSelectedId(null); replace("/messages", { scroll: false }); }}
                       className="tb-chat-icon-button">
                       <ArrowLeft size={18} aria-hidden="true" />
                     </button>
