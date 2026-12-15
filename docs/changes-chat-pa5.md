@@ -25,6 +25,21 @@ The inventory covers authored documentation, including change logs, test criteri
 | [docs/test/changes-ui-execution-pa5.md](test/changes-ui-execution-pa5.md) | Record the additional chat checks and their purpose. |
 | [src/supabase/migrations/README.md](../src/supabase/migrations/README.md) | Place the inbox migration after public-class pagination and explain rollout behavior. |
 
+## Chat layout follow-up
+
+The [submitted PA4 class prototype](../Submission/PA4-Group10_WINRAR/use_cases/prototype-direct-messaging.html) showed a class list with a preview and status. It had no personal pin or mute controls. The [updated prototype](analysis-and-design/prototype-direct-messaging.html) demonstrates both indicators and the in-row menu. The application also saves each choice for the current participant.
+
+Earlier in PA5, a participant had to wait for the server to close the menu and show a change. Both inbox views now update immediately. A failed save restores the confirmed setting and reports the error. Newer messages and unread counts survive either outcome. The initiating view uses the returned preference directly, and the service reads independent inbox data in parallel.
+
+The inbox now starts with the list and a wider empty pane on desktop, or the list alone on mobile. The ellipsis is a compact anchored popover. The active header only shows the participant name; its dropdown provides a mute switch and **Xem hồ sơ**, which opens a separate authorized view. AI and class chat use the same composer component.
+
+| Authored document | Follow-up |
+| --- | --- |
+| [UC-20 specification](analysis-and-design/direct_messaging_specifications.md) and [Changes](analysis-and-design/changes-direct-messaging-specifications-pa5.md) | Specify the new interaction and authorized profile destinations. |
+| [Shared UI guidelines](analysis-and-design/shared-ui-ux-guidelines.md) and [Changes](analysis-and-design/change-shared-ui-ux-pa5.md) | Specify layout, compact dismissible menus, single-name header and shared composer. |
+| [PA5 UI checks](test/pa5-ui-execution.md#chat-acceptance-checks) and [Changes](test/changes-ui-execution-pa5.md) | Verify stable layout, viewport bounds, focus, mute state and profile protection. |
+| [Chat changes index](changes-chat-pa5.md) | Record the follow-up separately from the earlier PA5 inbox changes. |
+
 ## What changed since the PA4 submission
 
 ### Messaging and AI

@@ -211,14 +211,28 @@ These are acceptance criteria, not results from the earlier homepage run. Use se
 | Unread total | Receive two messages in one class and one in another. Expect row counts 2 and 1 and a total of 3, not 2. Opening only the list changes nothing. Read the first class: total 1. Read the second: no badge. |
 | Race and persistence | Read through a displayed message while a later one arrives. The later message remains unread. Reopening the page preserves state. A delayed older read cannot rewind the cursor. Marking unread must not fabricate a message. |
 | Preferences | Pin and unpin a class, mute it, receive another message and unmute. Check ordering, unread count and suppression of new Bell alerts while muted. The other account must not inherit these preferences. |
+| Slow or rejected save | Delay each pin and mute action. Check the menu closes and the icons and order update before the response. Refresh with a new message while saving. Reject a pin and verify the error and original order. Confirm a mute with an older preview and verify the new preview and count remain. |
 | Deletion | Remove a sent message for the sender only; deny removal of a received message. Hide a conversation for one user. A new message brings it back without older hidden text. The other participant still sees their history. |
-| Identity and access | Inspect a published tutor, an unavailable tutor profile and a learner. Only the public tutor has a profile link. No private contact fields appear. Deny access across unrelated classes, guest sessions and Administrator sessions. |
+| Identity and access | Until the user opens the name menu, show only the participant name in the header. **Xem hồ sơ** opens the public tutor page only if eligible, otherwise a separate view containing the authorized name and role. An unrelated conversation yields no profile content. Deny guest and Administrator access to class data. |
+| Inbox layout and popovers | On desktop start at the class list with the wider pane empty; on mobile keep the list-to-thread back action. Open the ellipsis and name menus with keyboard or touch. Check viewport boundaries, unchanged list/header dimensions, focus inside the popup, outside click and Escape (return focus), and both states of the **Tắt thông báo** switch. |
 | Rendering | Send emphasis, a list, a line break and a long code span in human and AI chat. Check both sides. Literal HTML must not execute, unsafe links must not activate and remote images must not load. Test keyboard focus and wrapping on desktop and mobile. |
 | Migration and lifecycle | Existing history starts read. Recheck a locked class, read-only disputed class and cancellation cleanup. Verify account changes clear inbox data. Do not infer database behavior from a mocked API. |
 
 ### Local chat verification
 
+The preference update passed 215 frontend component tests and seven direct messaging API tests. The production build generated all 29 static pages. With a simulated 700 ms delay on each preference request, local Chrome observed the menu closing and the icon changing within 7–11 ms of a programmatic click across six trials. This measures the first animation frame with the expected DOM state. It does not measure hosted database latency. Component tests also verified rollback after a rejected pin and preservation of a newer preview and unread count after a successful mute.
+
+| Desktop at rest | Pointer over the row |
+| --- | --- |
+| ![No options button at rest](../images/direct-messaging/threads-idle.png) | ![In-row options button](../images/direct-messaging/threads-hover.png) |
+| **Pinned and muted** | **Touch emulation** |
+| ![Pin and crossed-out bell](../images/direct-messaging/threads-preferences.png) | ![Touch controls and unread counts](../images/direct-messaging/threads-touch.png) |
+
+Earlier chat verification runs covered the following checks.
+
 - `npm run build` generated 29 static pages; component tests passed 210/210. The existing image-element advisories were unchanged.
 - `node scripts/verify-chat-inbox.mjs` from `src/frontend` validates the built UI: Guest AI, Learner in both chat views, Tutor minimal counterpart identity, and Administrator exclusion. The browser uses local synthetic endpoints, including recorded read and preference requests; it does not claim hosted persistence.
 - FastAPI passed 183/183 tests and the local PGlite replay passed 54/54 tests, including the six-role RLS audit and migration 27 tests for durable isolation, unread counts, mute, self-only hiding, and cancellation cleanup.
 - No hosted database migration or deployment was run.
+
+For the compact-menu follow-up, the local production build generated 29/29 static pages and Vitest passed 213/213. The Edge fixture verified anchored row and name menus at desktop 1440 px and mobile 390 px, including a 320 px / 200% text check for the row menu. It checked unchanged layout dimensions, dismissal and focus, mute state, the separate permitted identity view, and an unrelated thread returning no identity. These are local UI results, not a deployed-service or physical-device check.

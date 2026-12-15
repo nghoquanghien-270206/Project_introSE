@@ -26,7 +26,7 @@ Matched Learners and Tutors exchange real-time **text-only** messages directly i
 
 1. After full brokerage fee settlement verifies and records official assignment (prepaid full fee verified, or postpaid final 35% fee verified), TutorBridge automatically unlocks the direct conversation thread between the matched Learner and Tutor.
 2. Either participant opens the bottom-right **Floating Chat Dock** (`💬 Chat` — or expands to `/messages`) and sees only `UC-20` conversation threads belonging to their account (in Learner Mode appearing beneath the pinned **Trợ lý AI TutorBridge** assistant; in Tutor Mode displaying only `UC-20` class threads plus the **Hỗ trợ từ Quản trị viên** shortcut to `/support/new`), showing the counterpart's display name, class code/title, current chat state, and latest message preview.
-3. Selecting an active thread loads the chronological text message history (message content, sender identity, and local 24-hour send timestamp without visible timezone suffixes).
+3. The signed-in inbox starts with the conversation list, not a preselected thread. On desktop the wider pane prompts the user to choose a conversation; on mobile the list gives way to the selected thread and provides a back action. Selecting an active thread or following an authorized deep link loads chronological text messages (content, sender and local 24-hour timestamp without a visible timezone suffix).
 4. The participant writes a text message (`1..2,000` trimmed characters) in the composer and presses **Enter** or selects **Gửi tin nhắn**. **Shift+Enter** adds a line break. Enter during composition confirms the input method, not the message.
 5. The backend service verifies session authentication, participant membership, confirmed fee-settled assignment state, text length bounds, and idempotency token, then persists the message and updates the conversation's latest-message timestamp.
 6. Both participants observe the updated message list in real time or on refresh without reloading the page. Official schedule reporting (`UC-17a`) remains a separate action in **Thông báo lịch học**.
@@ -37,15 +37,21 @@ Matched Learners and Tutors exchange real-time **text-only** messages directly i
 
 Both the floating dock and `/messages` use the signed-in participant’s view of each class. The [shared interaction rules](shared-ui-ux-guidelines.md#chat-controls) also cover the AI composer.
 
+Selecting **Ghim**, **Bỏ ghim**, **Tắt thông báo** or **Bật thông báo** closes the row menu immediately. The pin, row order, crossed-out bell and participant notification switch reflect the choice while the save is pending. The switch in the name menu stays visible when used directly. Further preference actions wait for the save to finish.
+
+The current view applies only the confirmed preference to the latest conversation data. If the save fails, show an error and restore the last confirmed setting. Keep any messages and unread counts received during the request.
+
 | Action | Effect for this participant | Boundary |
 | --- | --- | --- |
 | Read messages | Each row counts unread incoming messages. The top-right Chat badge sums those counts, including muted classes. Hide a count of zero. | Opening the list alone does not read a thread. Mark only through the last message actually displayed; a delayed acknowledgement must not clear a newer arrival. Do not count sent messages, AI replies, support links or Bell alerts. |
 | Mark unread | **Đánh dấu chưa đọc** moves the read position to before the latest visible incoming message. | Do not create a synthetic message or invent a count in a conversation with no incoming message. |
 | Pin or unpin | Keep pinned classes ahead of regular classes. | The fixed AI entry, when available, remains separate. The other participant’s order does not change. |
-| Mute or unmute | **Tắt thông báo** stops new Bell alerts for this conversation. | Messages still arrive and remain unread until viewed. The other account’s preferences do not change. |
+| Mute or unmute | Use **Tắt thông báo** in the row options or the switch in the participant-name menu. Muting stops new Bell alerts for this conversation. | Messages still arrive and remain unread until viewed. The other account’s preferences do not change. |
 | Delete a conversation for me | Hide the thread and its history from the current account. A later message can bring the thread back without restoring the hidden history. | This is not a class cancellation or a remote deletion. The other participant keeps their history. |
 | Delete one message for me | Hide a message the current participant sent, only in their own view. | Do not offer this action on received messages. This is not a recall. |
-| View personal information | Open the counterpart’s limited class identity from the conversation header. Offer `/tutors/[id]` only when a public tutor profile ID is available. | Use the public profile ID, not an account ID. For a learner or unavailable public profile, show only the permitted name, role and class context. Do not link to account settings or disclose private contact details. |
+| View personal information | The conversation header shows only the participant name and the menu chevron. Opening that menu reveals **Tắt thông báo** and **Xem hồ sơ**, not inline profile content. **Xem hồ sơ** opens `/tutors/[id]` if an eligible public tutor profile exists, otherwise a separate in-app view at `/messages?thread=<engagement>&view=profile`. | The in-app view is based on the authorized class thread, shows only the counterpart name and role, and does not open or mark the message history as read. No data is shown for an unrelated, hidden, or unavailable chat. Do not use a private account ID or expose account settings, phone numbers or email. |
+
+The row ellipsis opens a compact popover positioned next to its trigger without resizing the row or content pane. It keeps mark unread, pin, mute and personal deletion; the participant-name menu keeps only notification and profile actions. Both popovers fit within the visible viewport and close on outside interaction or Escape; Escape restores focus to the trigger.
 
 Both participants can read formatted text in the transcript. Preserve line breaks and render safe Markdown without interpreting raw HTML, loading embedded images or activating unsafe links. Formatting never expands class access. A disputed class stays read-only for sending; class cancellation still removes the shared records.
 

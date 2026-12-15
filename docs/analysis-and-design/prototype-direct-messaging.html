@@ -14,6 +14,16 @@
     .thread-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
     .thread-item{width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);display:grid;gap:6px;transition:border-color var(--motion-fast),background-color var(--motion-fast)}
     .thread-item:hover{background:var(--soft);border-color:var(--accent)}
+    .thread-list li{position:relative;min-width:0}
+    .thread-list li:has(.options) .thread-top{padding-right:40px}
+    .options{position:absolute;right:8px;top:12px;border-radius:50%;width:34px;height:34px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+    .preferences{position:absolute;inset:auto;margin:0;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+    .preferences button{display:block;width:100%;text-align:left;padding:12px;border:0;background:transparent;color:var(--ink)}
+    .preferences button:hover{background:var(--soft)}
+    @media(hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){
+      .thread-list li:not(:hover) .options:not(:focus-visible,[aria-expanded=true]){opacity:0;pointer-events:none}
+      .thread-list li:not(:hover,:has(.options:focus-visible,[aria-expanded=true])) .thread-top{padding-right:0}
+    }
     .thread-item.is-active{border-color:var(--accent);background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
     .thread-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .thread-peer{display:flex;align-items:center;gap:10px;min-width:0}
@@ -275,7 +285,9 @@
 
       const isTutor = state.role === 'tutor';
       $('#thread-count-badge').textContent = `${state.threads.length} lớp`;
-      $('#thread-list').innerHTML = state.threads.map(t => {
+      const prefs = t => t[state.role] ??= { pinned:false, muted:false };
+      $('#thread-list').innerHTML = [...state.threads].sort((a,b) => prefs(b).pinned - prefs(a).pinned).map(t => {
+        const { pinned, muted } = prefs(t);
         const peerName = isTutor ? t.learnerName : t.tutorName;
         const peerInitials = isTutor ? t.learnerInitials : t.tutorInitials;
         const active = t.id === state.selectedThreadId;
@@ -290,7 +302,10 @@
               <div class="thread-peer">
                 <span class="thread-avatar" aria-hidden="true">${esc(peerInitials)}</span>
                 <div>
-                  <div class="thread-name">${esc(peerName)}</div>
+                  <div class="thread-name">${esc(peerName)}
+                    ${pinned ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Đã ghim"><path d="M13 3l8 8m-2-2-6 6v5l-9-9h5l6-6M9 15l-6 6"/></svg>' : ''}
+                    ${muted ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Đã tắt thông báo"><path d="M2 2l20 20M8 4a6 6 0 0 1 10 5l1 6M6 7l-2 10h13m-7 3q2 3 4 0"/></svg>' : ''}
+                  </div>
                   <div class="thread-class">${esc(t.classCode)} · ${esc(t.classTitle)}</div>
                 </div>
               </div>
@@ -300,6 +315,11 @@
             </div>
             <div class="thread-preview">${esc(lastText)}</div>
           </button>
+          ${t.status === 'assigned' ? `<button class="options" aria-label="Tùy chọn cuộc trò chuyện với ${esc(peerName)}" popovertarget="options-${t.id}">•••</button>
+          <div class="preferences" id="options-${t.id}" popover>
+            <button data-pref="pinned">${pinned ? 'Bỏ ghim' : 'Ghim'}</button>
+            <button data-pref="muted">${muted ? 'Bật thông báo' : 'Tắt thông báo'}</button>
+          </div>` : ''}
         </li>`;
       }).join('');
 
@@ -389,6 +409,23 @@
     $('#reopen-review').addEventListener('click', () => { $('#prototype-review').hidden = false; $('#reopen-review').hidden = true; });
 
     $('#thread-list').addEventListener('click', e => {
+      const option = e.target.closest('.options');
+      if (option) {
+        const popup = option.popoverTargetElement;
+        const rect = option.getBoundingClientRect();
+        popup.style.right = Math.max(4, innerWidth - rect.right) + 'px';
+        popup.style.top = Math.min(rect.bottom, innerHeight - 120) + 'px';
+        popup.ontoggle = () => option.setAttribute('aria-expanded', popup.matches(':popover-open'));
+      }
+      const key = e.target.dataset.pref;
+      if (key) {
+        const id = e.target.closest('li').querySelector('[data-thread]').dataset.thread;
+        const prefs = state.threads.find(t => t.id === id)[state.role];
+        prefs[key] = !prefs[key];
+        syncAndRender();
+        $('#thread-list .options').focus();
+        return;
+      }
       const btn = e.target.closest('[data-thread]');
       if (!btn) return;
       state.selectedThreadId = btn.dataset.thread;

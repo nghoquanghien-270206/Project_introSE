@@ -80,9 +80,13 @@ Admin area:      [Logo]       [Admin navigation]                             [T�
 
 ### Chat controls
 
-- In the floating panel and on `/messages`, **Enter** sends once, **Shift+Enter** adds a line break, and Enter during input-method composition does not send. Keep a visible submit button. The same keyboard rules apply to AI chat.
+Show a small circular options button inside the conversation row on hover, keyboard focus or while the menu is open. Keep it visible on touch devices. A pin and a crossed-out bell indicate the participant’s preferences independently of the unread count.
+
+- In the floating panel and on `/messages`, **Enter** sends once, **Shift+Enter** adds a line break, and Enter during input-method composition does not send. Keep a visible submit button. Use the same rounded, auto-growing composer and circular Send button in AI chat, the class dock and `/messages`.
 - Show the count of incoming unread **messages**, not classes, at the top right of the launcher. Each conversation shows its own count. Omit zero badges and expose the count in the accessible name. A Bell alert and an unread chat message are different states.
-- Keep options reachable by keyboard and touch. Use explicit Vietnamese labels for marking unread, pinning, muting and deleting. State that deletion only affects the current user. Offer participant information from the header without exposing a private account page.
+- In the signed-in inbox, use a narrow list and a wider transcript or empty prompt on desktop. On mobile, switch between the list and the active conversation with a visible back action. Keep the guest's direct AI entry and authorized class deep links.
+- Anchor the ellipsis menu next to its row without reflow. Keep explicit Vietnamese labels for unread, pin, mute and personal deletion. Close on outside interaction or Escape, returning focus on Escape; keep the popover inside the viewport.
+- The active conversation header shows only the participant name and a small chevron. The separate popup has a **Tắt thông báo** switch and **Xem hồ sơ**. The latter opens an eligible public tutor page or a separate participant-only identity view; never expose private account details in the header, popup or identity view.
 - Render safe Markdown for both sides of class and AI conversations. Preserve line breaks, wrap long text and keep code within the bubble. Disallow raw HTML, embedded images and unsafe link schemes. Keep verified profile actions distinct from message links.
 
 See [UC-20](direct_messaging_specifications.md#inbox-and-participant-controls) for the exact effect of each participant action.
