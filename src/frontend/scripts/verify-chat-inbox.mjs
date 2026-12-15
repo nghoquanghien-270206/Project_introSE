@@ -16,6 +16,75 @@ if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
 const snapshot = async (page, name) => {
   if (screenshotDir) await page.screenshot({ path: resolve(screenshotDir, name + ".png"), animations: "disabled" });
 };
+// Measure all user-facing composers through the same style and behavior checks.
+async function inspectComposer(field) {
+  await field.waitFor();
+  const sizes = () => field.evaluate((input) => {
+    const form = input.form;
+    const button = form.querySelector("button[type=submit]");
+    const style = getComputedStyle(input);
+    const bounds = input.getBoundingClientRect();
+    const send = button.getBoundingClientRect();
+    return {
+      radius: style.borderTopLeftRadius, color: style.backgroundColor,
+      resize: style.resize, font: style.fontSize,
+      height: bounds.height, sendWidth: send.width, sendHeight: send.height,
+      fits: send.right <= form.getBoundingClientRect().right + 1,
+      hint: input.getAttribute("enterkeyhint"), placeholder: input.placeholder,
+      scrollable: style.overflowY === "auto"
+    };
+  });
+  await field.fill("");
+  const idle = await sizes();
+  assert.ok(idle.radius === "14px" && idle.resize === "none" && idle.fits);
+  assert.ok(idle.sendWidth >= 44 && idle.sendHeight >= 44 && idle.height >= 44);
+  assert.equal(idle.hint, "send");
+  assert.equal(idle.placeholder, "Nhắn…");
+  await field.fill(Array.from({ length: 10 }, (_, i) => "Dòng " + i).join("\n"));
+  const expanded = await sizes();
+  assert.ok(expanded.height > idle.height && expanded.height <= 110 && expanded.scrollable && expanded.fits);
+  await field.fill("");
+  assert.equal((await sizes()).height, idle.height);
+  return idle;
+}
+
+async function checkCompactComposer(page, field, { restoreWidth, restoreHeight }) {
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await field.scrollIntoViewIfNeeded();
+    const fit = await field.evaluate((input) => {
+      const send = input.form.querySelector("button[type=submit]").getBoundingClientRect();
+      const text = input.getBoundingClientRect();
+      const frame = input.closest(".tb-chat-panel")?.getBoundingClientRect();
+      return { input: [text.left, text.right], send: [send.left, send.right], frame: frame ? [frame.left, frame.right] : null, scroll: document.documentElement.scrollWidth, viewport: innerWidth };
+    });
+    assert.ok(fit.input[0] >= 0 && fit.send[1] <= width && fit.scroll === fit.viewport, JSON.stringify({ width, fit }));
+    if (fit.frame) assert.ok(fit.frame[0] >= 0 && fit.frame[1] <= width, JSON.stringify({ width, fit }));
+  }
+  await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  await page.setViewportSize({ width: restoreWidth, height: restoreHeight });
+}
+
+async function verifyFloatingMenu(page, trigger, stableElement, maxWidth) {
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+  const before = await stableElement.boundingBox();
+  await page.keyboard.press("Enter");
+  const popup = page.locator("[data-chat-popover]");
+  await popup.waitFor();
+  const after = await stableElement.boundingBox();
+  for (const key of ["x", "y", "width", "height"]) assert.ok(Math.abs(before[key] - after[key]) <= 1, JSON.stringify({ before, after }));
+  const bounds = await popup.boundingBox();
+  const viewport = page.viewportSize();
+  assert.ok(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= viewport.width
+    && bounds.y + bounds.height <= viewport.height && bounds.width <= maxWidth, JSON.stringify({ bounds, viewport }));
+  assert.equal(await popup.evaluate((element) => element.parentElement === document.body && element.contains(document.activeElement)), true);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({state:"hidden"});
+  assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
+}
+
 const id="11111111-1234-4123-8123-111111111111", other="22222222-1234-4123-8123-222222222222", email="chat-audit@local.test";
 const actor={id,email,email_confirmed_at:"2026-12-08T00:00:00Z",app_metadata:{provider:"email"},user_metadata:{},aud:"authenticated",role:"authenticated",created_at:"2026-12-08T00:00:00Z"};
 const profile={id,email,display_name:"Learner Audit",contact_phone:"",avatar_url:"",is_parent:true,is_tutor:false,is_admin:false,active_role:"learner"};
@@ -27,6 +96,7 @@ const initial=(i,mine=false)=>({id:"msg-"+i+"-"+mine,conversation_id:"cv-"+i,sen
 const messages={"eng-1":[initial(1),initial(1,true)],"eng-2":[initial(2)]};const sent={ai:0,human:0};
 let principals="learner";
 let readWrites=0, listCalls=0;
+let delayPreferences = false;
 const persisted=Object.fromEntries(threads.map((t,i)=>[t.engagement_id,{unread_count:i+1,is_pinned:false,is_muted:false,hidden:false}]));
 const total=()=>Object.values(persisted).filter(p=>!p.hidden).reduce((n,p)=>n+p.unread_count,0);
 const decorated=t=>({...t,...persisted[t.engagement_id],counterpart_public_tutor_profile_id:principals==="learner"?"tutor-public-id":null,counterpart_role_label:principals==="learner"?"Gia sư":"Người học"});
@@ -65,6 +135,9 @@ try {
     const pref=persisted[key];
     if(method==="PATCH"){
       const {action,last_read_message_id}=q.postDataJSON();
+      if (delayPreferences && ["pin","unpin","mute","unmute"].includes(action)) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+      }
       if(action==="mark_read"){assert.ok(messages[key].some(m=>m.id===last_read_message_id));readWrites++;pref.unread_count=0;}
       if(action==="mark_unread")pref.unread_count=1;
       if(action==="pin"||action==="unpin")pref.is_pinned=action==="pin";
@@ -83,6 +156,13 @@ try {
  await page.goto(base+"/");
  await page.locator(".tb-chat-launcher").click();
  let field=page.locator("#tutor-assistant-input");
+ const aiDesktop = await inspectComposer(field);
+ await page.setViewportSize({width:390,height:844});
+ const aiMobile = await inspectComposer(field);
+ await snapshot(page,"chat-mobile-ai");
+ await page.setViewportSize({width:1440,height:900});
+ await snapshot(page,"chat-desktop-ai");
+ await checkCompactComposer(page, field, { restoreWidth: 1440, restoreHeight: 900 });
  await field.fill("**AI user**");
  await field.press("Shift+Enter");
  assert.ok((await field.inputValue()).endsWith("\n"));
@@ -115,8 +195,12 @@ try {
  await launcher.click();
  await page.getByTestId("dock-thread-item-eng-1").getByText("1",{exact:true}).waitFor();
  await page.getByTestId("dock-thread-item-eng-2").getByText("2",{exact:true}).waitFor();
+ await page.getByText("Chọn một cuộc trò chuyện",{exact:true}).waitFor();
+ assert.equal(readWrites,0);
+ await snapshot(page,"chat-desktop-empty");
  await page.getByTestId("dock-thread-item-eng-1").click();
  field=page.locator("#dock-direct-message-input");
+ assert.deepEqual(await inspectComposer(field), aiDesktop);
  await field.fill("**Human keyboard**");
  await field.press("Shift+Enter");
  assert.equal(await field.inputValue(),"**Human keyboard**\n");
@@ -128,15 +212,77 @@ try {
  assert.equal(await page.locator("[role=log] em").count(),0);
  await page.getByTestId("dock-thread-item-eng-1").getByText("1",{exact:true}).waitFor({state:"hidden"});
  assert.equal(readWrites,1);
- let profileLink=page.getByRole("link",{name:"Xem hồ sơ gia sư",exact:true});
- await page.getByLabel("Xem thông tin Tutor Audit 1").click();
+ const dock = page.getByTestId("floating-chat-dock");
+ const participantHeader = dock.locator("[data-chat-participant-header]");
+ assert.equal((await participantHeader.innerText()).trim(),"Tutor Audit 1");
+ assert.equal(await page.getByRole("link",{name:"Xem hồ sơ",exact:true}).count(),0);
+ const nameTrigger=page.getByRole("button",{name:"Tùy chọn với Tutor Audit 1",exact:true});
+ await verifyFloatingMenu(page,nameTrigger,participantHeader,246);
+ assert.equal(await dock.isVisible(),true);
+ await nameTrigger.click();
+ const profileLink=page.getByRole("link",{name:"Xem hồ sơ",exact:true});
  assert.equal(await profileLink.getAttribute("href"),"/tutors/tutor-public-id");
+ const muteSwitch=page.getByRole("switch",{name:"Tắt thông báo"});
+ assert.equal(await muteSwitch.getAttribute("aria-checked"),"false");
+ await muteSwitch.click();
+ await page.waitForFunction(()=>document.querySelector('[role=switch][aria-checked=true][aria-disabled=false]'));
  await snapshot(page,"chat-desktop-profile");
- let menu=page.getByLabel("Tùy chọn cuộc trò chuyện với Tutor Audit 1");
+ await muteSwitch.click();
+ await page.waitForFunction(()=>document.querySelector('[role=switch][aria-checked=false][aria-disabled=false]'));
+ await dock.getByRole("heading",{name:"Chat",exact:true}).click();
+ await page.locator("[data-chat-popover]").waitFor({state:"hidden"});
+ const menu=page.getByRole("button",{name:"Tùy chọn cuộc trò chuyện với Tutor Audit 1",exact:true});
+ const firstThread = page.getByTestId("dock-thread-item-eng-1");
+ const list = firstThread.locator("xpath=ancestor::ul[1]");
+ const captureList = async name => {
+   if (screenshotDir) await list.screenshot({path:resolve(screenshotDir, name + ".png")});
+ };
+ await page.mouse.move(0,0);
+ assert.equal(await menu.evaluate(el => getComputedStyle(el).opacity),"0");
+ await captureList("threads-idle");
+ await firstThread.hover();
+ assert.equal(await menu.evaluate(el => getComputedStyle(el).opacity),"1");
+ await captureList("threads-hover");
+ await page.mouse.move(0,0);
+ await verifyFloatingMenu(page,menu,page.getByTestId("dock-thread-item-eng-2"),218);
+ assert.equal(await menu.evaluate(el => getComputedStyle(el).opacity),"1");
+ await firstThread.hover();
  await menu.click();
  await snapshot(page,"chat-desktop-actions");
- await page.getByRole("button",{name:"Ghim",exact:true}).click();
- await menu.click(); await page.getByRole("button",{name:"Tắt thông báo",exact:true}).click();
+ delayPreferences = true;
+ for (const [label, icon, enabled] of [
+   ["Ghim","Đã ghim",true], ["Bỏ ghim","Đã ghim",false],
+   ["Tắt thông báo","Đã tắt thông báo",true], ["Bật thông báo","Đã tắt thông báo",false],
+   ["Ghim","Đã ghim",true], ["Tắt thông báo","Đã tắt thông báo",true],
+ ]) {
+   if (!await page.locator("[data-chat-popover]").count()) {
+     await firstThread.hover();
+     await menu.click();
+   }
+   const button = page.getByRole("button",{name:label,exact:true});
+   await button.click({trial:true});
+   const elapsed = await button.evaluate((el, {icon, enabled}) => {
+     const start = performance.now();
+     el.click();
+     return new Promise(resolve => {
+       const check = () => {
+         const row = document.querySelector('[data-testid="dock-thread-item-eng-1"]');
+         const visible = Boolean(row.querySelector('[aria-label="' + icon + '"]'));
+         const ms = performance.now() - start;
+         if (ms >= 700 || (visible === enabled && !el.isConnected)) resolve(ms);
+         else requestAnimationFrame(check);
+       };
+       requestAnimationFrame(check);
+     });
+   }, {icon, enabled});
+   assert.ok(elapsed < 700, label + " waited for the server");
+   console.log(label, Math.round(elapsed), "ms with 700 ms simulated latency");
+ }
+ delayPreferences = false;
+ await dock.getByRole("heading",{name:"Chat",exact:true}).click();
+ assert.equal(await menu.evaluate(el => getComputedStyle(el).opacity),"0");
+ await captureList("threads-preferences");
+ await firstThread.hover();
  await menu.click(); await page.getByRole("button",{name:"Đánh dấu chưa đọc",exact:true}).click();
  await page.getByTestId("dock-thread-item-eng-1").getByText("1",{exact:true}).waitFor();
  assert.equal(persisted["eng-1"].is_pinned,true);assert.equal(persisted["eng-1"].is_muted,true);
@@ -149,12 +295,43 @@ try {
  await launcher.click();
  const back=page.getByRole("button",{name:"Quay lại danh sách trò chuyện"});
  if(await back.isVisible())await back.click();
+ const mobileOptions = page.getByRole("button",{name:"Tùy chọn cuộc trò chuyện với Tutor Audit 2",exact:true});
+ const touch = await context.newCDPSession(page);
+ await touch.send("Emulation.setTouchEmulationEnabled",{enabled:true});
+ await page.waitForFunction(() => matchMedia("(pointer: coarse)").matches);
+ assert.equal(await mobileOptions.evaluate(el => getComputedStyle(el).opacity),"1");
+ await captureList("threads-touch");
+ await touch.send("Emulation.setTouchEmulationEnabled",{enabled:false});
+ await touch.detach();
+ await verifyFloatingMenu(page,mobileOptions,page.getByTestId("dock-thread-item-eng-1"),218);
+ await page.setViewportSize({width:320,height:560});
+ await page.evaluate(()=>{document.documentElement.style.fontSize="200%";});
+ await verifyFloatingMenu(page,mobileOptions,page.getByTestId("dock-thread-item-eng-2"),218);
+ await mobileOptions.click();
+ const finalOption = page.getByRole("button",{name:"Xóa cuộc trò chuyện",exact:true});
+ await finalOption.scrollIntoViewIfNeeded();
+ const optionBounds = await finalOption.boundingBox();
+ assert.ok(optionBounds && optionBounds.y >= 0 && optionBounds.y + optionBounds.height <= 560);
+ await page.keyboard.press("Escape");
+ await page.evaluate(()=>document.documentElement.style.removeProperty("font-size"));
+ await page.setViewportSize({width:390,height:844});
  await page.getByTestId("dock-thread-item-eng-2").click();
- await page.locator("#dock-direct-message-input").waitFor();
+ await verifyFloatingMenu(page,page.getByRole("button",{name:"Tùy chọn với Tutor Audit 2",exact:true}),page.locator("[data-chat-participant-header]"),246);
+ const dockMobile = page.locator("#dock-direct-message-input");
+ assert.deepEqual(await inspectComposer(dockMobile), aiMobile);
+ await checkCompactComposer(page, dockMobile, { restoreWidth: 390, restoreHeight: 844 });
+ await page.locator("[role=log] strong",{hasText:"Human incoming"}).waitFor();
  await snapshot(page,"chat-mobile-dock");
  await page.getByRole("button",{name:"Thu gọn khung chat"}).click();
  await page.goto(base+"/messages?thread=eng-1");
  field=page.locator("#direct-message-input");
+ assert.deepEqual(await inspectComposer(field), aiMobile);
+ await snapshot(page,"chat-mobile-full-composer");
+ await page.setViewportSize({width:1440,height:900});
+ assert.deepEqual(await inspectComposer(field), aiDesktop);
+ await snapshot(page,"chat-desktop-full-composer");
+ await checkCompactComposer(page, field, { restoreWidth: 390, restoreHeight: 844 });
+ console.log("PASS: the three composers match on desktop and mobile, auto-grow, cap at 110 px, and remain within the viewport at 200% text.");
  await field.fill("**From full page**");
  await field.press("Shift+Enter");
  await field.press("Enter");
@@ -166,22 +343,39 @@ try {
  await bubble.waitFor({state:"hidden"});
  assert.equal(messages["eng-1"].some(m=>m.body==="**From full page**"),false);
  assert.equal(messages["eng-1"].some(m=>!m.is_mine),true);
- await page.getByLabel("Tùy chọn cuộc trò chuyện với Tutor Audit 2").click();
+ const fullHeader = page.locator("[data-chat-participant-header]");
+ assert.equal((await fullHeader.innerText()).trim(),"Tutor Audit 1");
+ await verifyFloatingMenu(page,page.getByRole("button",{name:"Tùy chọn với Tutor Audit 1",exact:true}),fullHeader,246);
+ await page.getByRole("button",{name:"Quay lại danh sách trò chuyện",exact:true}).click();
+ await page.waitForURL(base+"/messages");
+ const fullList = page.getByTestId("messages-thread-list");
+ const fullActions = fullList.getByRole("button",{name:"Tùy chọn cuộc trò chuyện với Tutor Audit 2",exact:true});
+ await verifyFloatingMenu(page,fullActions,fullList,218);
+ await fullActions.click();
  await page.getByRole("button",{name:"Xóa cuộc trò chuyện",exact:true}).click();
  await page.getByRole("button",{name:"Xóa khỏi hộp thư",exact:true}).click();
- await page.getByRole("button",{name:/Tutor Audit 2/}).waitFor({state:"hidden"});
+ await fullList.getByRole("button",{name:/^Tutor Audit 2/}).waitFor({state:"hidden"});
  assert.equal(persisted["eng-2"].hidden,true);
  await page.locator(".tb-chat-launcher").getByText(/tin nhắn chưa đọc/).waitFor({state:"hidden"});
  await snapshot(page,"chat-mobile-full");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  console.log("PASS: mobile dock and full-page Enter, formatted sent message, own hide leaves peer copy, conversation confirmation and no horizontal overflow.");
  principals="tutor";
- await page.reload();
- const header=page.getByRole("region",{name:"Nội dung cuộc trò chuyện"});
- await header.getByLabel("Xem thông tin Tutor Audit 1").click();
- assert.equal(await header.getByText("Người học").count(),1);
- assert.equal(await header.getByRole("link",{name:"Xem hồ sơ gia sư",exact:true}).count(),0);
- console.log("PASS: tutor sees minimal Learner identity, no public learner account link.");
+ await page.goto(base+"/messages?thread=eng-1");
+ await page.getByRole("button",{name:"Tùy chọn với Tutor Audit 1",exact:true}).click();
+ const learnerView=page.getByRole("link",{name:"Xem hồ sơ",exact:true});
+ assert.equal(await learnerView.getAttribute("href"),"/messages?thread=eng-1&view=profile");
+ assert.equal(await page.getByRole("heading",{name:"Hồ sơ trong cuộc trò chuyện"}).count(),0);
+ await learnerView.click();
+ await page.getByRole("heading",{name:"Hồ sơ trong cuộc trò chuyện"}).waitFor();
+ await page.getByRole("heading",{name:"Tutor Audit 1",exact:true}).waitFor();
+ assert.equal(await page.getByText("Người học",{exact:true}).count() >= 1,true);
+ assert.equal(await page.getByTestId("messages-chat-log").count(),0);
+ await snapshot(page,"chat-learner-profile-view");
+ await page.goto(base+"/messages?thread=unrelated&view=profile");
+ await page.getByText("Không có hồ sơ trong cuộc trò chuyện này.",{exact:true}).waitFor();
+ assert.equal(await page.getByRole("heading",{name:"Tutor Audit 1",exact:true}).count(),0);
+ console.log("PASS: compact anchored menus preserve row/header geometry on desktop and mobile; keyboard focus and Escape work. Private Learner profile is separate and an unrelated conversation shows nothing.");
  principals="admin";const prior=listCalls;
  await page.reload();
  await page.getByRole("heading",{name:/quyền|quản trị|được phép|không thể/i}).waitFor({timeout:7500});

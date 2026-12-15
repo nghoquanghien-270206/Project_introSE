@@ -165,6 +165,26 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     }
   });
 
+  test("fits the open panel above a simulated software keyboard", async () => {
+    const viewport = Object.assign(new EventTarget(), { offsetTop: 0, height: 720, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    try {
+      const user = userEvent.setup();
+      render(<FloatingChatDock />);
+      await user.click(screen.getByTestId("floating-chat-launcher"));
+      const panel = screen.getByTestId("floating-chat-dock");
+      expect(panel.style.getPropertyValue("--chat-available-height")).toBe("720px");
+
+      viewport.offsetTop = 12;
+      viewport.height = 310;
+      viewport.dispatchEvent(new Event("resize"));
+      expect(panel.style.getPropertyValue("--chat-available-height")).toBe("310px");
+      expect(panel.style.getPropertyValue("--chat-keyboard")).toBe(Math.max(0, window.innerHeight - 322) + "px");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("keyboard open and Escape return focus to the standalone launcher", async () => {
     const user = userEvent.setup();
     render(<FloatingChatDock />);
@@ -212,9 +232,11 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
       within(sidebar).getByRole("link", { name: /Hỗ trợ từ Quản trị viên/i }),
     ).toHaveAttribute("href", "/support/new");
 
+    expect(screen.getByText("Chọn một cuộc trò chuyện")).toBeInTheDocument();
+    expect(getMessageThreadMock).not.toHaveBeenCalled();
     // Clicking class thread switches to text-only UC-20 conversation
     await user.click(within(sidebar).getByTestId("dock-thread-item-eng-dock-1"));
-    await screen.findByText("Chào bạn ạ");
+    expect(await within(await screen.findByTestId("dock-messages-log")).findByText("Chào bạn ạ")).toBeInTheDocument();
     expect(dock.querySelectorAll('input[type="file"]')).toHaveLength(0);
   });
 
@@ -256,6 +278,6 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
 
     openFloatingChatDock({ selection: { kind: "thread", threadId: "eng-dock-1" } });
     expect(await screen.findByTestId("floating-chat-dock")).toBeInTheDocument();
-    await screen.findByText("Chào bạn ạ");
+    expect(await within(await screen.findByTestId("dock-messages-log")).findByText("Chào bạn ạ")).toBeInTheDocument();
   });
 });

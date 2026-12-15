@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { updateMessagePreference } from "@/lib/messages/api";
-import type { ClassMessageItem, MessageThreadSummary, MessagePreferenceResponse } from "@/lib/messages/types";
+import type { ClassMessageItem, MessagePreferenceAction, MessageThreadSummary, MessagePreferenceResponse } from "@/lib/messages/types";
 
 const INBOX_CHANGED = "tutorbridge-chat-inbox-changed";
 const REFRESH_INTERVAL = 8000;
@@ -12,14 +12,64 @@ export async function waitForChatReceipt(engagementId: string) {
   await pendingReceipts.get(engagementId);
 }
 
-export function announceInboxChange() {
-  window.dispatchEvent(new Event(INBOX_CHANGED));
+type Toggle = "pin" | "unpin" | "mute" | "unmute";
+
+export function isInboxToggle(action: MessagePreferenceAction): action is Toggle {
+  return action === "pin" || action === "unpin" || action === "mute" || action === "unmute";
 }
 
-export function useInboxRefresh(enabled: boolean, load: (silent?: boolean) => Promise<void>) {
+// Match the server's order when a class moves between pinned and regular rows.
+function applyToggle(items: MessageThreadSummary[], id: string, field: "is_pinned" | "is_muted", value: boolean) {
+  const previous = items.find(item => item.engagement_id === id);
+  if (!previous) return items;
+  const updated = { ...previous, [field]: value };
+  const next = items.map(item => item === previous ? updated : item);
+  if (Boolean(previous.is_pinned) !== Boolean(updated.is_pinned)) {
+    next.sort((a, b) => Number(!!b.is_pinned) - Number(!!a.is_pinned)
+      || Date.parse(b.updated_at) - Date.parse(a.updated_at)
+      || b.engagement_id.localeCompare(a.engagement_id));
+  }
+  return next;
+}
+
+export function useThreadList(viewer: string) {
+  const [confirmed, setThreads] = useState<MessageThreadSummary[]>([]);
+  const [pending, setPending] = useState<{ viewer: string; id: string; field: "is_pinned" | "is_muted"; value: boolean } | null>(null);
+  // Overlay only the pending field so refreshes and incoming messages survive rollback.
+  const threads = useMemo(() => {
+    if (!pending || pending.viewer !== viewer) return confirmed;
+    return applyToggle(confirmed, pending.id, pending.field, pending.value);
+  }, [confirmed, pending, viewer]);
+
+  const saveToggle = async (id: string, action: Toggle, viewerRef: RefObject<string>) => {
+    const field = action === "pin" || action === "unpin" ? "is_pinned" : "is_muted";
+    setPending({ viewer, id, field, value: action === "pin" || action === "mute" });
+    try {
+      await waitForChatReceipt(id);
+      if (viewerRef.current !== viewer) return false;
+      const { thread } = await updateMessagePreference(id, action);
+      if (viewerRef.current !== viewer) return false;
+      if (!thread) throw new Error("Cuộc trò chuyện không còn khả dụng.");
+      setThreads(items => applyToggle(items, id, field, Boolean(thread[field])));
+      return true;
+    } finally {
+      setPending(null);
+    }
+  };
+  return { threads, setThreads, saveToggle };
+}
+
+type LoadInbox = (silent?: boolean) => Promise<void>;
+
+export function announceInboxChange(source?: LoadInbox) {
+  window.dispatchEvent(new CustomEvent(INBOX_CHANGED, { detail: source }));
+}
+
+export function useInboxRefresh(enabled: boolean, load: LoadInbox) {
   useEffect(() => {
     if (!enabled) return;
-    const run = () => {
+    const run = (event?: Event) => {
+      if (event instanceof CustomEvent && event.detail === load) return;
       if (document.visibilityState !== "hidden") void load(true);
     };
     const timer = window.setInterval(run, REFRESH_INTERVAL);

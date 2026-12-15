@@ -1,11 +1,31 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { BellOff, ChevronDown, Ellipsis, Mail, Pin, Trash2, UserRound } from "lucide-react";
+import { BellOff, ChevronDown, ChevronRight, Ellipsis, Mail, MessagesSquare, Pin, Trash2, UserRound } from "lucide-react";
 import type { MessagePreferenceAction, MessageThreadSummary } from "@/lib/messages/types";
+import { ChatPopup } from "./ChatPopup";
+import { isInboxToggle } from "./useChatInbox";
 
 const outline = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
+const actionRow = `flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium hover:bg-[var(--soft)] disabled:opacity-60 ${outline}`;
+
+function useChatDisclosure() {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const close = useCallback((restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) anchor.current?.focus({ preventScroll: true });
+  }, []);
+  return { anchor, id, open, setOpen, close };
+}
+
+type PreferenceProps = {
+  thread: MessageThreadSummary;
+  onAction: (action: MessagePreferenceAction) => Promise<boolean>;
+  busy: boolean;
+};
 
 export function UnreadBadge({ count, launcher = false }: { count: number; launcher?: boolean }) {
   if (!Number.isSafeInteger(count) || count < 1) return null;
@@ -20,26 +40,36 @@ export function UnreadBadge({ count, launcher = false }: { count: number; launch
   );
 }
 
-export function ThreadActions({ thread, onAction, busy }: { thread: MessageThreadSummary; onAction: (action: MessagePreferenceAction) => Promise<boolean>; busy: boolean }) {
-  const disclosure = useRef<HTMLDetailsElement>(null);
-  const trigger = useRef<HTMLElement>(null);
+export function ThreadIndicators({ thread }: { thread: MessageThreadSummary }) {
+  return (
+    <>
+      <UnreadBadge count={thread.unread_count ?? 0} />
+      {thread.is_pinned || thread.is_muted ? (
+        <span className="flex shrink-0 flex-col gap-1 text-[var(--muted)]">
+          {thread.is_pinned && <Pin size={15} role="img" aria-label="Đã ghim" className="rotate-45" />}
+          {thread.is_muted && <BellOff size={15} role="img" aria-label="Đã tắt thông báo" />}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+export function ThreadActions({ thread, onAction, busy }: PreferenceProps) {
+  const { anchor, id, open, setOpen, close } = useChatDisclosure();
   const [confirmHide, setConfirmHide] = useState(false);
-  const id = useId();
   const confirmation = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!confirmHide) return;
-    confirmation.current?.focus();
-  }, [confirmHide]);
+    if (confirmHide && open) confirmation.current?.focus({ preventScroll: true });
+  }, [confirmHide, open]);
 
-  const close = () => {
-    if (disclosure.current) disclosure.current.open = false;
-    setConfirmHide(false);
-    trigger.current?.focus();
-  };
   const apply = async (action: MessagePreferenceAction) => {
-    const complete = await onAction(action);
-    if (complete) close();
+    if (isInboxToggle(action)) {
+      close(true);
+      void onAction(action);
+      return;
+    }
+    if (await onAction(action)) close(true);
   };
   const actions = [
     { Icon: Mail, label: "Đánh dấu chưa đọc", action: "mark_unread" },
@@ -47,64 +77,105 @@ export function ThreadActions({ thread, onAction, busy }: { thread: MessageThrea
     { Icon: BellOff, label: thread.is_muted ? "Bật thông báo" : "Tắt thông báo", action: thread.is_muted ? "unmute" : "mute" },
     { Icon: Trash2, label: "Xóa cuộc trò chuyện", action: "hide" },
   ] as const;
+  const label = `Tùy chọn cuộc trò chuyện với ${thread.counterpart_name}`;
+
   return (
-    <details ref={disclosure} onToggle={(event) => { if (!event.currentTarget.open) setConfirmHide(false); }}
-      onKeyDown={(event) => { if (event.key === "Escape" && disclosure.current?.open) { event.preventDefault(); event.stopPropagation(); close(); } }}
-      className="group/thread-tools col-start-2 row-start-1 text-[var(--ink)]">
-      <summary ref={trigger} aria-label={`Tùy chọn cuộc trò chuyện với ${thread.counterpart_name}`} aria-controls={id}
-        className={`inline-grid min-h-11 min-w-11 cursor-pointer list-none place-content-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] [&::-webkit-details-marker]:hidden ${outline}`}>
-        <Ellipsis aria-hidden="true" size={19} />
-      </summary>
-      <div id={id} className="absolute inset-x-2 top-full z-30 mt-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-lg">
-        {confirmHide ? (
-          <div className="space-y-2 p-1 text-sm">
-            <p className="font-bold">Xóa cuộc trò chuyện khỏi hộp thư của bạn?</p>
-            <p className="text-[var(--muted)]">Người kia vẫn giữ lịch sử. Cuộc trò chuyện sẽ xuất hiện lại nếu có tin nhắn mới.</p>
-            <div className="flex flex-wrap gap-1">
-              <button type="button" onClick={close} className="shared-button secondary" ref={confirmation}>Giữ lại</button>
-              <button type="button" disabled={busy} onClick={() => void apply("hide")} className={`min-h-11 rounded-lg px-2 font-semibold text-[var(--error)] hover:bg-[var(--error-bg)] ${outline}`}>Xóa khỏi hộp thư</button>
+    <>
+      <button type="button" ref={anchor} aria-label={label} aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined}
+        onClick={() => { setConfirmHide(false); setOpen(!open); }}
+        className="tb-thread-options absolute end-1 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[var(--muted)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <span className="grid size-8 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)] shadow-sm">
+          <Ellipsis aria-hidden="true" size={16} strokeWidth={2.5} />
+        </span>
+      </button>
+      {open ? (
+        <ChatPopup id={id} label={label} anchor={anchor} align="end" width={218} onClose={close}>
+          {confirmHide ? (
+            <div className="space-y-2 px-2 py-1.5 text-sm">
+              <p className="font-bold">Xóa cuộc trò chuyện khỏi hộp thư của bạn?</p>
+              <p className="text-[var(--muted)]">Người kia vẫn giữ lịch sử. Có tin nhắn mới thì cuộc trò chuyện sẽ xuất hiện lại.</p>
+              <button ref={confirmation} type="button" onClick={() => close(true)} className={actionRow}>Giữ lại</button>
+              <button type="button" disabled={busy} onClick={() => void apply("hide")}
+                className={`${actionRow} text-[var(--error)]`}>Xóa khỏi hộp thư</button>
             </div>
-          </div>
-        ) : (
-          <ul>
-            {actions.map(({ Icon, label, action }) => (
-              <li key={action}>
-                <button type="button" disabled={busy} onClick={() => action === "hide" ? setConfirmHide(true) : void apply(action)}
-                  className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold hover:bg-[var(--soft)] disabled:opacity-60 ${outline} ${action === "hide" ? "text-[var(--error)]" : ""}`}>
-                  <Icon aria-hidden="true" size={16} className="shrink-0" />{label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
+          ) : actions.map(({ Icon, label: actionLabel, action }) => (
+            <button key={action} type="button" disabled={busy}
+              onClick={() => action === "hide" ? setConfirmHide(true) : void apply(action)}
+              className={`${actionRow} ${action === "hide" ? "text-[var(--error)]" : ""}`}>
+              <Icon aria-hidden="true" size={16} className="shrink-0" />{actionLabel}
+            </button>
+          ))}
+        </ChatPopup>
+      ) : null}
+    </>
   );
 }
 
-export function CounterpartProfile({ thread, onNavigate }: { thread: MessageThreadSummary; onNavigate?: () => void }) {
-  const details = useRef<HTMLDetailsElement>(null);
-  const name = useRef<HTMLElement>(null);
+export function CounterpartMenu({ thread, onAction, busy, onNavigate }: PreferenceProps & { onNavigate?: () => void }) {
+  const { anchor, id, open, setOpen, close } = useChatDisclosure();
+  const tutorId = thread.counterpart_public_tutor_profile_id;
+  const href = tutorId ? `/tutors/${encodeURIComponent(tutorId)}`
+    : thread.conversation_id ? `/messages?thread=${encodeURIComponent(thread.engagement_id)}&view=profile` : null;
+  if (!href && !thread.conversation_id) return <h3 className="min-w-0 break-words text-base font-bold">{thread.counterpart_name}</h3>;
+
   return (
-    <details key={thread.engagement_id} ref={details} className="min-w-0"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && details.current?.open) {
-          event.stopPropagation(); details.current.open = false; name.current?.focus();
-        }
-      }}>
-      <summary ref={name} aria-label={`Xem thông tin ${thread.counterpart_name}`}
-        className={`flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md font-bold text-[var(--ink)] hover:text-[var(--accent)] [&::-webkit-details-marker]:hidden ${outline}`}>
-        <span className="truncate">{thread.counterpart_name}</span><ChevronDown aria-hidden="true" size={15} className="shrink-0" />
-      </summary>
-      <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm">
-        <p className="break-words font-bold">{thread.counterpart_name}</p>
-        <p className="text-[var(--muted)]"><UserRound size={14} aria-hidden="true" className="inline" /> {thread.counterpart_role_label}</p>
-        {thread.counterpart_public_tutor_profile_id ? (
-          <Link href={`/tutors/${encodeURIComponent(thread.counterpart_public_tutor_profile_id)}`} onClick={onNavigate}
-            className={`inline-flex min-h-11 items-center rounded-sm font-semibold text-[var(--accent)] underline underline-offset-2 ${outline}`}>Xem hồ sơ gia sư</Link>
-        ) : null}
+    <>
+      <button type="button" ref={anchor} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
+        aria-label={`Tùy chọn với ${thread.counterpart_name}`} onClick={() => setOpen(!open)}
+        className={`flex min-h-11 max-w-full items-center gap-1.5 rounded-lg px-1.5 text-left font-bold text-[var(--ink)] hover:bg-[var(--soft)] hover:text-[var(--accent)] aria-expanded:bg-[var(--soft)] ${outline}`}>
+        <span className="min-w-0 truncate">{thread.counterpart_name}</span>
+        <ChevronDown aria-hidden="true" size={15} className="shrink-0 text-[var(--muted)]" />
+      </button>
+      {open ? (
+        <ChatPopup id={id} label={`Thông báo và hồ sơ: ${thread.counterpart_name}`} anchor={anchor} width={246} onClose={close}>
+          <div className="border-b border-[var(--line)] px-2.5 pb-2 pt-1.5">
+            <span className="block truncate text-sm font-bold">{thread.counterpart_name}</span>
+          </div>
+          {thread.conversation_id ? (
+            <button type="button" role="switch" aria-label="Tắt thông báo" aria-checked={Boolean(thread.is_muted)}
+              aria-disabled={busy} onClick={() => { if (!busy) void onAction(thread.is_muted ? "unmute" : "mute"); }}
+              className={`${actionRow} justify-between aria-disabled:opacity-60`}>
+              <span>Tắt thông báo</span>
+              <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full ${thread.is_muted ? "bg-[var(--accent)]" : "bg-[var(--muted)]"}`}>
+                <span className={`absolute inset-y-0.5 h-4 w-4 rounded-full bg-white ${thread.is_muted ? "end-0.5" : "start-0.5"}`} />
+              </span>
+            </button>
+          ) : null}
+          {href ? (
+            <Link href={href} onClick={() => { close(false); onNavigate?.(); }} className={`${actionRow} justify-between`}>
+              <span>Xem hồ sơ</span>
+              <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />
+            </Link>
+          ) : null}
+        </ChatPopup>
+      ) : null}
+    </>
+  );
+}
+
+export function CounterpartIdentity({ thread }: { thread: MessageThreadSummary }) {
+  return (
+    <div className="rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-5">
+      <div aria-hidden="true" className="mb-3 inline-grid h-12 w-12 place-content-center rounded-full bg-[var(--soft)] text-[var(--accent)]">
+        <UserRound size={22} />
       </div>
-    </details>
+      <h2 className="break-words text-lg font-bold text-[var(--ink)]">{thread.counterpart_name}</h2>
+      <p className="mt-1 text-sm text-[var(--muted)]">{thread.counterpart_role_label}</p>
+    </div>
+  );
+}
+
+export function EmptyConversation() {
+  return (
+    <div className="tb-chat-log grid min-h-48 min-w-0 flex-1 place-items-center p-6 text-center">
+      <div className="max-w-xs space-y-2">
+        <div aria-hidden="true" className="mx-auto mb-3 inline-grid h-14 w-14 place-content-center rounded-2xl bg-[var(--soft)] text-[var(--accent)]">
+          <MessagesSquare size={27} />
+        </div>
+        <p className="font-bold text-[var(--ink)]">Chọn một cuộc trò chuyện</p>
+        <p className="text-sm text-[var(--muted)]">Mở một mục trong danh sách để xem tin nhắn.</p>
+      </div>
+    </div>
   );
 }
 

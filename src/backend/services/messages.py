@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from uuid import UUID
 
@@ -189,26 +190,27 @@ async def list_message_threads(
         return MessageThreadListResponse(role="tutor" if is_tutor_mode else "learner", items=[])
 
     eng_ids = [str(ce["id"]) for ce in engagements]
-    convs = await user_rest_get(
-        request,
-        context.access_token,
-        "class_message_inbox",
-        {"engagement_id": f"in.({','.join(eng_ids)})"},
+    counterpart_col = "learner_id" if is_tutor_mode else "tutor_id"
+    convs, counterpart_names, req_meta_map = await asyncio.gather(
+        user_rest_get(
+            request,
+            context.access_token,
+            "class_message_inbox",
+            {"engagement_id": f"in.({','.join(eng_ids)})"},
+        ),
+        _resolve_counterpart_names(
+            request,
+            context,
+            [str(ce.get(counterpart_col) or "") for ce in engagements],
+            is_tutor_mode=is_tutor_mode,
+        ),
+        _load_request_metadata(
+            request,
+            context,
+            [str(ce.get("tuition_request_id") or "") for ce in engagements],
+        ),
     )
     conv_by_eng = {str(c["engagement_id"]): c for c in convs if c.get("engagement_id")}
-
-    counterpart_col = "learner_id" if is_tutor_mode else "tutor_id"
-    counterpart_names = await _resolve_counterpart_names(
-        request,
-        context,
-        [str(ce.get(counterpart_col) or "") for ce in engagements],
-        is_tutor_mode=is_tutor_mode,
-    )
-    req_meta_map = await _load_request_metadata(
-        request,
-        context,
-        [str(ce.get("tuition_request_id") or "") for ce in engagements],
-    )
 
     items: list[MessageThreadSummary] = []
     for ce in engagements:

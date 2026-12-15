@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { ChatMarkdown } from "../ChatMarkdown";
-import { CounterpartProfile, OwnMessageAction, ThreadActions, UnreadBadge } from "../ConversationTools";
+import { CounterpartMenu, OwnMessageAction, ThreadActions, UnreadBadge } from "../ConversationTools";
 import { submitMessageOnEnter } from "../messageComposer";
 import type { MessageThreadSummary } from "@/lib/messages/types";
 
@@ -48,15 +48,33 @@ describe("Chat inbox controls", () => {
     expect(action).toHaveBeenLastCalledWith("hide");
   });
 
-  test("tutor identity links to public profile only; learner identity stays inside the thread", async () => {
+  test("header menu keeps identity separate and switches mute without leaving the conversation", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<CounterpartProfile thread={thread} />);
-    await user.click(screen.getByLabelText("Xem thông tin Trang"));
-    expect(screen.getByRole("link", { name: "Xem hồ sơ gia sư" })).toHaveAttribute("href", "/tutors/tutor-profile-id");
-    rerender(<CounterpartProfile thread={{ ...thread, engagement_id: "other", counterpart_role_label: "Người học", counterpart_public_tutor_profile_id: null }} />);
-    await user.click(screen.getByLabelText("Xem thông tin Trang"));
-    expect(screen.getByText("Người học")).toBeInTheDocument();
+    const onAction = vi.fn(async () => true);
+    const { rerender } = render(<CounterpartMenu thread={thread} busy={false} onAction={onAction} />);
     expect(screen.queryByRole("link")).toBeNull();
+    const trigger = screen.getByRole("button", { name: "Tùy chọn với Trang" });
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute("href", "/tutors/tutor-profile-id");
+    const mute = screen.getByRole("switch", { name: "Tắt thông báo" });
+    expect(mute).toHaveFocus();
+    expect(mute).toHaveAttribute("aria-checked", "false");
+    await user.keyboard(" ");
+    expect(onAction).toHaveBeenCalledWith("mute");
+    rerender(<CounterpartMenu thread={{ ...thread, is_muted: true }} busy={false} onAction={onAction} />);
+    expect(mute).toHaveAttribute("aria-checked", "true");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
+
+    rerender(<CounterpartMenu thread={{ ...thread, engagement_id: "other", counterpart_role_label: "Người học", counterpart_public_tutor_profile_id: null }} busy={false} onAction={onAction} />);
+    await user.click(trigger);
+    expect(screen.getByRole("link", { name: "Xem hồ sơ" })).toHaveAttribute("href", "/messages?thread=other&view=profile");
+    expect(screen.queryByText("Người học")).toBeNull();
+    await user.click(document.body);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("individual hide explicitly applies only locally and waits for confirmation", async () => {

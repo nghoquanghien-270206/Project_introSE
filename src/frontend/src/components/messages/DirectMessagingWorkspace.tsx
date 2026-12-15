@@ -7,10 +7,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   Lock,
   MessageSquare,
   RefreshCw,
-  Send,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
@@ -28,9 +28,9 @@ import type {
 } from "@/lib/messages/types";
 import { supabase } from "@/lib/supabase";
 import { ChatMarkdown } from "./ChatMarkdown";
-import { CounterpartProfile, OwnMessageAction, ThreadActions, UnreadBadge } from "./ConversationTools";
-import { submitMessageOnEnter } from "./messageComposer";
-import { announceInboxChange, useInboxRefresh, useVisibleThreadReceipt, waitForChatReceipt } from "./useChatInbox";
+import { CounterpartIdentity, CounterpartMenu, EmptyConversation, OwnMessageAction, ThreadActions, ThreadIndicators } from "./ConversationTools";
+import { ChatComposer } from "./ChatComposer";
+import { announceInboxChange, isInboxToggle, useInboxRefresh, useThreadList, useVisibleThreadReceipt, waitForChatReceipt } from "./useChatInbox";
 import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
 import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
 
@@ -56,8 +56,8 @@ export function DirectMessagingWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const threadParam = searchParams.get("thread");
+  const viewingProfile = searchParams.get("view") === "profile";
 
-  const [threads, setThreads] = useState<MessageThreadSummary[]>([]);
   const [role, setRole] = useState<"learner" | "tutor">(mode === "tutor" ? "tutor" : "learner");
   const [selectedId, setSelectedId] = useState<string | null>(threadParam);
   const [activeThread, setActiveThread] = useState<MessageThreadSummary | null>(null);
@@ -75,6 +75,7 @@ export function DirectMessagingWorkspace() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const viewer = `${user?.id ?? profile?.id ?? ""}:${mode}`;
+  const { threads, setThreads, saveToggle } = useThreadList(viewer);
   const [inboxViewer, setInboxViewer] = useState("");
   const viewerRef = useRef(viewer);
   viewerRef.current = viewer;
@@ -100,15 +101,7 @@ export function DirectMessagingWorkspace() {
       setRole(res.role);
       setInboxViewer(viewer);
       setThreads(res.items);
-      setSelectedId((prev) => {
-        if (threadParam && res.items.some((t) => t.engagement_id === threadParam)) {
-          return threadParam;
-        }
-        if (prev && res.items.some((t) => t.engagement_id === prev)) {
-          return prev;
-        }
-        return res.items[0]?.engagement_id ?? null;
-      });
+      setSelectedId((prev) => prev && res.items.some((t) => t.engagement_id === prev) ? prev : null);
     } catch (err) {
       if (!silent && ticket === listSequence.current && viewerRef.current === viewer) {
         setErrorMessage(err instanceof Error ? err.message : "Không tải được danh sách cuộc trò chuyện.");
@@ -116,19 +109,21 @@ export function DirectMessagingWorkspace() {
     } finally {
       if (viewerRef.current === viewer && (ticket === listSequence.current || !silent)) setLoadingThreads(false);
     }
-  }, [isAdmin, threadParam, viewer]);
+  }, [isAdmin, setThreads, viewer]);
   useInboxRefresh(!isAdmin, loadThreads);
 
   const loadThreadDetail = useCallback(
     async (engagementId: string, silent = false) => {
       if (isAdmin) return;
       const ticket = ++detailSequence.current;
+      const listTicket = listSequence.current;
       if (!silent) setLoadingDetail(true);
       try {
         const res = await getMessageThread(engagementId);
         if (ticket !== detailSequence.current || selectedRef.current !== engagementId || viewerRef.current !== viewer) return;
         setActiveThread(res.thread);
         setMessages(res.messages);
+        if (listTicket !== listSequence.current) return;
         setThreads((prev) =>
           prev.map((item) =>
             item.engagement_id === res.thread.engagement_id ? res.thread : item,
@@ -142,12 +137,16 @@ export function DirectMessagingWorkspace() {
         if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) setLoadingDetail(false);
       }
     },
-    [isAdmin, viewer],
+    [isAdmin, setThreads, viewer],
   );
 
   useEffect(() => {
     void loadThreads();
   }, [loadThreads, mode]);
+
+  useEffect(() => {
+    if (!threadParam) setSelectedId(null);
+  }, [threadParam]);
 
   useEffect(() => {
     if (threadParam && threads.some((t) => t.engagement_id === threadParam)) {
@@ -156,7 +155,7 @@ export function DirectMessagingWorkspace() {
   }, [threadParam, threads]);
 
   useEffect(() => {
-    if (!selectedId || isAdmin) {
+    if (!selectedId || isAdmin || viewingProfile) {
       setActiveThread(null);
       setMessages([]);
       return;
@@ -164,14 +163,14 @@ export function DirectMessagingWorkspace() {
     setComposerError("");
     pendingClientMsgIdRef.current = null;
     void loadThreadDetail(selectedId, false);
-  }, [selectedId, isAdmin, loadThreadDetail]);
+  }, [selectedId, isAdmin, loadThreadDetail, viewingProfile]);
 
   // Realtime subscription + lightweight 5s visible-tab polling fallback for active assigned threads
   const activeConversationId = activeThread?.conversation_id ?? null;
   const activeChatState = activeThread?.chat_state ?? null;
 
   useEffect(() => {
-    if (!selectedId || activeChatState !== "active" || isAdmin) {
+    if (!selectedId || activeChatState !== "active" || isAdmin || viewingProfile) {
       return;
     }
 
@@ -218,7 +217,7 @@ export function DirectMessagingWorkspace() {
       window.clearInterval(interval);
       if (cleanupRealtime) cleanupRealtime();
     };
-  }, [selectedId, activeConversationId, activeChatState, isAdmin, loadThreadDetail]);
+  }, [selectedId, activeConversationId, activeChatState, isAdmin, loadThreadDetail, viewingProfile]);
 
   useEffect(() => {
     if (messages.length > 0 && logEndRef.current && typeof logEndRef.current.scrollIntoView === "function") {
@@ -294,13 +293,12 @@ export function DirectMessagingWorkspace() {
   const applyReceipt = useCallback((receipt: MessagePreferenceResponse) => {
     if (viewerRef.current !== viewer || !receipt.thread) return;
     listSequence.current++;
-    detailSequence.current++;
     const updated = receipt.thread;
-    setThreads((prev) => prev.map((t) => t.engagement_id === updated.engagement_id ? updated : t));
-  }, [viewer]);
+    setThreads((prev) => prev.map((item) => item.engagement_id === updated.engagement_id ? updated : item));
+  }, [setThreads, viewer]);
 
   useVisibleThreadReceipt({
-    visible: !isAdmin && Boolean(selectedId) && !loadingDetail && !actionBusy,
+    visible: !viewingProfile && !isAdmin && Boolean(selectedId) && !loadingDetail && !actionBusy,
     summary: currentSummary,
     messages,
     end: logEndRef,
@@ -315,6 +313,12 @@ export function DirectMessagingWorkspace() {
     const prevHold = holdRead.current;
     if (action === "mark_unread") holdRead.current = thread.engagement_id;
     try {
+      if (isInboxToggle(action)) {
+        if (!await saveToggle(thread.engagement_id, action, viewerRef)) return false;
+        listSequence.current++;
+        announceInboxChange(loadThreads);
+        return true;
+      }
       await waitForChatReceipt(thread.engagement_id);
       if (viewerRef.current !== viewer) return false;
       applyReceipt(await updateMessagePreference(thread.engagement_id, action));
@@ -389,13 +393,28 @@ export function DirectMessagingWorkspace() {
     );
   }
 
+  if (viewingProfile) {
+    const identity = inboxViewer === viewer && threadParam
+      ? threads.find((item) => item.engagement_id === threadParam && Boolean(item.conversation_id))
+      : undefined;
+    const back = identity ? `/messages?thread=${encodeURIComponent(identity.engagement_id)}` : "/messages";
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-5">
+        <Link href={back} className="shared-button secondary inline-flex">
+          <ArrowLeft aria-hidden="true" size={16} /> Quay lại tin nhắn
+        </Link>
+        <h1 className="text-xl font-bold text-[var(--ink)]">Hồ sơ trong cuộc trò chuyện</h1>
+        {loadingThreads ? <p role="status">Đang tải…</p>
+          : identity ? <CounterpartIdentity thread={identity} />
+          : <p className="text-[var(--muted)]">Không có hồ sơ trong cuộc trò chuyện này.</p>}
+      </div>
+    );
+  }
+
   return (
     <div className="py-4 sm:py-5 space-y-4 tb-page-enter">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.12em] text-accent">
-            Trao đổi trực tiếp
-          </p>
           <h1 className="text-xl sm:text-2xl font-bold text-ink">Tin nhắn lớp học</h1>
           <p className="mt-0.5 text-sm text-muted">
             Kênh nhắn tin văn bản giữa Người học và Gia sư được mở sau khi hoàn tất thủ tục đóng phí và giao nhận lớp.
@@ -448,12 +467,12 @@ export function DirectMessagingWorkspace() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)] items-stretch">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 lg:grid-cols-[minmax(15rem,28%)_minmax(0,1fr)]">
           {/* Left: Thread list */}
           <aside
             aria-label="Danh sách lớp đang trao đổi"
             data-testid="messages-thread-list"
-            className="rounded-xl border border-line bg-surface p-3.5 shadow-xs flex flex-col gap-3"
+            className={`${currentSummary ? "hidden lg:flex" : "flex"} min-w-0 flex-col gap-3 rounded-[18px] border border-line bg-paper p-3.5`}
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-ink">Cuộc trò chuyện</h2>
@@ -473,15 +492,15 @@ export function DirectMessagingWorkspace() {
                     ? "Đang xử lý tranh chấp · Tạm khóa gửi tin"
                     : "Chờ hoàn tất đóng phí giao nhận lớp";
                 return (
-                  <li key={item.engagement_id} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-0.5">
+                  <li key={item.engagement_id} className="tb-thread-row relative">
                     <button
                       type="button"
                       onClick={() => selectThread(item.engagement_id)}
                       aria-current={isActive ? "true" : undefined}
                       className={`tb-tab-btn w-full min-h-[44px] text-left rounded-xl border p-3 space-y-1.5 cursor-pointer ${
                         isActive
-                          ? "border-accent bg-soft shadow-[inset_3px_0_0_var(--accent)]"
-                          : "border-line bg-surface hover:border-accent/60 hover:bg-soft/50"
+                          ? "border-accent bg-soft"
+                          : "border-transparent hover:bg-soft"
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -496,21 +515,16 @@ export function DirectMessagingWorkspace() {
                             {item.counterpart_name}
                           </span>
                           <span className="block truncate text-sm text-muted">
-                            {item.class_code} · {item.class_title}
+                            {item.class_code} · {previewText === item.last_message_preview ? previewText : item.class_title}
                           </span>
                         </span>
-                        <UnreadBadge count={item.unread_count ?? 0} />
+                        <ThreadIndicators thread={item} />
                       </span>
-                      <span className="block">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm font-semibold ${getStatusBadgeClass(
-                            item.chat_state,
-                          )}`}
-                        >
+                      {item.chat_state !== "active" ? (
+                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm font-semibold ${getStatusBadgeClass(item.chat_state)}`}>
                           {item.status_label}
                         </span>
-                      </span>
-                      <span className="block truncate text-sm text-muted">{previewText}</span>
+                      ) : null}
                     </button>
                     {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                   </li>
@@ -522,32 +536,24 @@ export function DirectMessagingWorkspace() {
           {/* Right: Active conversation panel */}
           <section
             aria-label="Nội dung cuộc trò chuyện"
-            className="rounded-xl border border-line bg-surface shadow-xs flex flex-col min-h-[520px] overflow-hidden"
+            className={`${currentSummary ? "flex" : "hidden lg:flex"} min-h-[min(32rem,85dvh)] min-w-0 flex-col overflow-hidden rounded-[18px] border border-line bg-surface`}
           >
             {currentSummary ? (
               <>
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white"
-                    >
-                      {getInitials(currentSummary.counterpart_name)}
-                    </span>
-                    <div className="min-w-0">
-                      <CounterpartProfile thread={currentSummary} />
-                      <p className="truncate text-sm text-muted">
-                        {currentSummary.class_code} — {currentSummary.class_title}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${getStatusBadgeClass(
-                      currentSummary.chat_state,
-                    )}`}
-                  >
-                    {currentSummary.status_label}
+                <header className="tb-chat-conversation-head" data-chat-participant-header>
+                  <span className="lg:hidden">
+                    <button type="button" aria-label="Quay lại danh sách trò chuyện"
+                      onClick={() => { setSelectedId(null); router.replace("/messages", { scroll: false }); }}
+                      className="tb-chat-icon-button">
+                      <ArrowLeft size={18} aria-hidden="true" />
+                    </button>
                   </span>
+                  <CounterpartMenu
+                    key={currentSummary.engagement_id}
+                    thread={currentSummary}
+                    busy={actionBusy}
+                    onAction={(action) => handlePreference(currentSummary, action)}
+                  />
                 </header>
 
                 {loadingDetail ? (
@@ -608,7 +614,7 @@ export function DirectMessagingWorkspace() {
                       data-testid="messages-chat-log"
                       role="log"
                       aria-live="polite"
-                      className="flex-1 overflow-y-auto bg-paper p-4 space-y-3 max-h-[460px]"
+                      className="tb-chat-log flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 py-4 sm:px-5 max-h-[460px]"
                     >
                       {messages.length === 0 ? (
                         <p className="text-center text-sm text-muted py-10">
@@ -628,8 +634,8 @@ export function DirectMessagingWorkspace() {
                             <div
                               className={`rounded-2xl border px-3.5 py-2.5 min-w-0 max-w-full text-sm leading-relaxed break-words ${
                                 m.is_mine
-                                  ? "border-[#c9d4ff] bg-[#e6ebff] text-ink"
-                                  : "border-line bg-surface text-ink"
+                                  ? "tb-chat-bubble-out text-ink"
+                                  : "tb-chat-bubble-in text-ink"
                               }`}
                             >
                               <ChatMarkdown body={m.body} />
@@ -645,60 +651,38 @@ export function DirectMessagingWorkspace() {
                     </div>
 
                     {currentSummary.chat_state === "active" && (
-                      <div
-                        data-testid="messages-composer"
-                        className="border-t border-line bg-surface p-3.5 space-y-2"
-                      >
+                      <div data-testid="messages-composer" className="tb-chat-compose-foot space-y-2">
                         {composerError && (
-                          <div
-                            role="alert"
-                            className="tb-alert-reveal rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm font-semibold text-[var(--error)]"
-                          >
-                            {composerError}
-                          </div>
+                          <p id="direct-composer-error" role="alert" className="m-0 text-sm font-semibold text-[var(--error)]">{composerError}</p>
                         )}
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-                          <span>Chỉ hỗ trợ tin nhắn văn bản (tối đa 2.000 ký tự).</span>
-                          <span className="tb-tabular">{draft.length.toLocaleString("vi-VN")} / 2.000</span>
-                        </div>
-                        <form
+                        <ChatComposer
+                          id="direct-message-input"
+                          label="Nhập tin nhắn văn bản"
+                          sendLabel="Gửi tin nhắn"
+                          value={draft}
+                          sending={sending}
+                          maxLength={2000}
+                          invalid={Boolean(composerError)}
+                          describedBy={composerError ? "direct-composer-error direct-composer-limit" : "direct-composer-limit"}
+                          onChange={(next) => {
+                            setDraft(next);
+                            pendingClientMsgIdRef.current = null;
+                            if (composerError) setComposerError("");
+                          }}
                           onSubmit={handleSubmit}
-                          noValidate
-                          className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end"
-                        >
-                          <label htmlFor="direct-message-input" className="sr-only">
-                            Nhập tin nhắn văn bản
-                          </label>
-                          <textarea
-                            id="direct-message-input"
-                            onKeyDown={submitMessageOnEnter}
-                            enterKeyHint="send"
-                            rows={2}
-                            maxLength={2000}
-                            value={draft}
-                            onChange={(e) => {
-                              setDraft(e.target.value);
-                              pendingClientMsgIdRef.current = null;
-                              if (composerError) setComposerError("");
-                            }}
-                            placeholder="Nhập tin nhắn trao đổi về mục tiêu học, tài liệu hoặc lịch học..."
-                            className="flex-1 min-w-0 min-h-[46px] max-h-[120px] rounded-lg border border-line bg-paper px-3 py-2 text-base md:text-sm text-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                          />
-                          <button
-                            type="submit"
-                            disabled={sending}
-                            className="shared-button shrink-0"
-                          >
-                            <Send className="h-4 w-4" aria-hidden="true" />
-                            {sending ? "Đang gửi…" : "Gửi tin nhắn"}
-                          </button>
-                        </form>
+                        />
+                        <div id="direct-composer-limit" className="flex flex-wrap justify-between gap-x-2 px-0.5 text-sm text-muted">
+                          <span className="sr-only">Chỉ hỗ trợ tin nhắn văn bản (tối đa 2.000 ký tự).</span>
+                          {draft.length >= 1800 ? (
+                            <span className="tb-tabular ms-auto">{draft.length.toLocaleString("vi-VN")} / 2.000</span>
+                          ) : null}
+                        </div>
                       </div>
                     )}
                   </>
                 )}
               </>
-            ) : null}
+            ) : <EmptyConversation />}
           </section>
         </div>
       )}
