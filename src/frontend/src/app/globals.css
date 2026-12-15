@@ -198,11 +198,10 @@ html { scroll-padding-top: 72px; }
 .shared-header { position:sticky; top:0; z-index:40; border-bottom:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow-panel); transition:box-shadow var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard); }
 .shared-header.is-scrolled { border-bottom-color:#c3cde0; box-shadow:0 8px 24px #1d294317; }
 .header-row { position:relative; display:flex; align-items:center; gap:16px; width:100%; min-height:58px; padding:8px clamp(16px, 2vw, 32px); margin:auto; }
-.header-brand { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; color:var(--ink); font-size:18px; font-weight:700; text-decoration:none; }
-.header-brand>span { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--accent); color:var(--surface); transition:transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard); }
-.header-brand:hover>span { transform:scale(1.05); box-shadow:0 4px 12px #214aa538; }
-.header-brand:active>span { transform:scale(0.97); }
-.header-brand svg { width:20px; height:20px; }
+.header-brand { display:inline-flex; align-items:center; gap:4px; min-height:44px; flex-shrink:0; color:var(--ink); font-size:18px; font-weight:700; text-decoration:none; }
+.header-brand>img { flex:none; transition:transform var(--motion-fast) var(--ease-standard); }
+.header-brand:hover>img { transform:scale(1.05); }
+.header-brand:active>img { transform:scale(0.97); }
 .desktop-navigation { margin:auto; flex-shrink:0; }
 .area-navigation { display:flex; align-items:center; gap:4px; }
 .area-navigation a { display:flex; align-items:center; min-height:36px; padding:6px 10px; font-size:14px; font-weight:700; color:var(--muted); white-space:nowrap; text-decoration:none; border-radius:var(--radius-control); transition:background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard); }
@@ -592,8 +591,8 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { transition:
   .account-trigger:active:not(:disabled),
   .notification-trigger:active:not(:disabled),
   .notification-item:hover,
-  .header-brand:hover>span,
-  .header-brand:active>span,
+  .header-brand:hover>img,
+  .header-brand:active>img,
   .tb-tab-btn:active:not(:disabled),
   .tb-star-btn:hover:not(:disabled),
   .tb-star-btn:active:not(:disabled),

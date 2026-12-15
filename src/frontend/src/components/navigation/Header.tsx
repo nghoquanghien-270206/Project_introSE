@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -13,6 +14,15 @@ import { NotificationBellPanel, NotificationBellTrigger, useInAppNotifications }
 import type { InAppNotificationItem } from "@/lib/notifications/api";
 import { openFloatingChatDock } from "@/lib/chat/dockBus";
 import { ChevronDown, Menu, X } from "lucide-react";
+
+function HeaderBrand({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link href="/" data-brand className="header-brand" onClick={onClick}>
+      <Image src="/icon.svg" alt="" width={38} height={38} unoptimized priority />
+      TutorBridge
+    </Link>
+  );
+}
 
 function HeaderContent() {
   const { user, profile, mode, isTutor, isAdmin, isLoading, switchMode, signOut } = useAuth();
@@ -313,9 +323,7 @@ function HeaderContent() {
       if (!event.currentTarget.contains(event.relatedTarget)) closeMenus();
     }}>
       <div className="header-row" ref={rowRef}>
-        <Link href="/" data-brand className="header-brand" onClick={closeMenus}>
-          <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 19h20M5 20V5m14 15V5M2 15c4 0 8-3 10-7 2 4 6 7 10 7M9 13v6m6-6v6"/></svg></span>TutorBridge
-        </Link>
+        <HeaderBrand onClick={closeMenus} />
         <div data-area-nav className="desktop-navigation">{navigation()}</div>
         <div data-identity className="header-identity">
           {isLoading ? <div className="identity-loading" role="status" aria-label="Đang kiểm tra phiên đăng nhập"/> : signedIn ? <>
@@ -426,5 +434,5 @@ function HeaderContent() {
 }
 
 export function Header() {
-  return <Suspense fallback={<header className="shared-header"><div className="header-row"><Link href="/" className="header-brand">TutorBridge</Link><div className="identity-loading ml-auto" role="status" aria-label="Đang kiểm tra phiên đăng nhập" /></div></header>}><HeaderContent /></Suspense>;
+  return <Suspense fallback={<header className="shared-header"><div className="header-row"><HeaderBrand /><div className="identity-loading ml-auto" role="status" aria-label="Đang kiểm tra phiên đăng nhập" /></div></header>}><HeaderContent /></Suspense>;
 }
