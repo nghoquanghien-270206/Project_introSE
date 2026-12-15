@@ -102,9 +102,14 @@ try {
  await page.waitForURL(u=>u.pathname!=="/sign-in");
  const launcher=page.locator(".tb-chat-launcher");
  await launcher.getByText("3",{exact:true}).waitFor();
- const badge=launcher.getByText("3",{exact:true}).locator("..");
- const badgeRect=await badge.boundingBox(), launcherRect=await launcher.boundingBox();
- assert.ok(badgeRect.y < launcherRect.y && badgeRect.x + badgeRect.width > launcherRect.x + launcherRect.width);
+ // Compare in the same layout frame; the launcher can finish a transition between reads.
+ await page.waitForFunction(() => {
+   const control = document.querySelector(".tb-chat-launcher");
+   const badge = control?.querySelector("span.absolute");
+   if (!badge) return false;
+   const outer = control.getBoundingClientRect(), dot = badge.getBoundingClientRect();
+   return dot.top < outer.top && dot.right > outer.right;
+ });
  await snapshot(page,"chat-launcher-unread");
  assert.equal(readWrites,0);
  await launcher.click();

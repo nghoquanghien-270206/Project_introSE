@@ -21,11 +21,11 @@ test("only one visible read is in flight when another message arrives or another
   let resolveReceipt!: (value: MessagePreferenceResponse) => void;
   update.mockReturnValueOnce(new Promise<MessagePreferenceResponse>((resolve) => { resolveReceipt = resolve; }));
   const message = (id: string) => ({ id, conversation_id: "conversation" }) as ClassMessageItem;
-  const renderReceipt = (id: string) => useVisibleThreadReceipt({
+  const useReceiptFixture = (id: string) => useVisibleThreadReceipt({
     visible: true, summary, messages: [message(id)], end, hold, onReceipt,
   });
-  const first = renderHook(renderReceipt, { initialProps: "m1" });
-  const second = renderHook(renderReceipt, { initialProps: "m2" });
+  const first = renderHook(useReceiptFixture, { initialProps: "m1" });
+  const second = renderHook(useReceiptFixture, { initialProps: "m2" });
   first.rerender("m2");
   expect(update).toHaveBeenCalledTimes(1);
   expect(update).toHaveBeenCalledWith("receipt-test", "mark_read", "m1");
