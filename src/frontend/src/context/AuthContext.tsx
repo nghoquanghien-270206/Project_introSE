@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { bumpApiSessionGeneration } from "@/lib/apiClient";
+import { isUnverifiedEmailError, mapAuthError } from "@/lib/authErrors";
 import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 import { clearPublicClassCache, reconcilePublicClassCacheViewer } from "@/lib/tuition/publicClassCache";
@@ -342,7 +343,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "sign_up") };
     }
     return { success: true };
   };
@@ -358,7 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "resend_otp") };
     }
     return { success: true };
   };
@@ -394,7 +395,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "verify_otp") };
     }
 
     if (data.session) {
@@ -457,11 +458,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      if (error.message.toLowerCase().includes("email not confirmed")) {
+      if (isUnverifiedEmailError(error)) {
         setPendingEmail(email);
-        return { success: false, unverified: true, error: "Email chưa được xác minh." };
+        return { success: false, unverified: true, error: mapAuthError(error, "sign_in") };
       }
-      return { success: false, error: "Email hoặc mật khẩu chưa đúng. Vui lòng thử lại." };
+      return { success: false, error: mapAuthError(error, "sign_in") };
     }
 
     if (data.session) {
@@ -519,7 +520,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
     });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "request_password_reset") };
     }
     return { success: true };
   };
@@ -530,7 +531,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "update_password") };
     }
     return { success: true };
   };

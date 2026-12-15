@@ -7,41 +7,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { verifyOtpSchema, VerifyOtpInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { mapAuthError } from "@/lib/authErrors";
 import { useReturnPath } from "@/lib/useReturnPath";
 import { authDestination } from "@/lib/authReturn";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
-
-const mapOtpError = (err?: string): string => {
-  if (!err) return "Mã xác minh chưa đúng hoặc đã hết hạn.";
-  const lower = err.toLowerCase();
-  if (
-    lower.includes("rate limit") ||
-    lower.includes("too many") ||
-    lower.includes("over_email_send_rate_limit")
-  ) {
-    return "Bạn gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút trước khi gửi lại.";
-  }
-  if (
-    lower.includes("expired") ||
-    lower.includes("invalid") ||
-    lower.includes("token") ||
-    lower.includes("otp")
-  ) {
-    return "Mã xác minh chưa đúng hoặc đã hết hạn. Vui lòng kiểm tra lại.";
-  }
-  if (
-    lower.includes("already confirmed") ||
-    lower.includes("already verified")
-  ) {
-    return "Email này đã được xác minh. Bạn có thể đăng nhập ngay.";
-  }
-  if (lower.includes("not found")) {
-    return "Không tìm thấy tài khoản tương ứng với email này.";
-  }
-  return err;
-};
 
 function VerifyForm() {
   const router = useRouter();
@@ -124,7 +95,7 @@ function VerifyForm() {
     try {
       const res = await verifyOtp(activeEmail, data.code);
       if (!res.success) {
-        setServerError(mapOtpError(res.error));
+        setServerError(res.error || mapAuthError(null, "verify_otp"));
         return;
       }
 
@@ -142,7 +113,7 @@ function VerifyForm() {
     try {
       const res = await resendOtp(activeEmail);
       if (!res.success) {
-        setServerError(mapOtpError(res.error) || "Chưa thể gửi lại mã xác minh. Vui lòng thử lại sau ít phút.");
+        setServerError(res.error || mapAuthError(null, "resend_otp"));
         return;
       }
       setSuccessNotice("Đã gửi mã xác minh mới vào hộp thư của bạn.");
