@@ -215,3 +215,10 @@ These are acceptance criteria, not results from the earlier homepage run. Use se
 | Identity and access | Inspect a published tutor, an unavailable tutor profile and a learner. Only the public tutor has a profile link. No private contact fields appear. Deny access across unrelated classes, guest sessions and Administrator sessions. |
 | Rendering | Send emphasis, a list, a line break and a long code span in human and AI chat. Check both sides. Literal HTML must not execute, unsafe links must not activate and remote images must not load. Test keyboard focus and wrapping on desktop and mobile. |
 | Migration and lifecycle | Existing history starts read. Recheck a locked class, read-only disputed class and cancellation cleanup. Verify account changes clear inbox data. Do not infer database behavior from a mocked API. |
+
+### Local chat verification
+
+- `npm run build` generated 29 static pages; component tests passed 210/210. The existing image-element advisories were unchanged.
+- `node scripts/verify-chat-inbox.mjs` from `src/frontend` validates the built UI: Guest AI, Learner in both chat views, Tutor minimal counterpart identity, and Administrator exclusion. The browser uses local synthetic endpoints, including recorded read and preference requests; it does not claim hosted persistence.
+- FastAPI passed 183/183 tests and the local PGlite replay passed 54/54 tests, including the six-role RLS audit and migration 27 tests for durable isolation, unread counts, mute, self-only hiding, and cancellation cleanup.
+- No hosted database migration or deployment was run.

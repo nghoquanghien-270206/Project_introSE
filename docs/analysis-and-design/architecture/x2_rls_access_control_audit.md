@@ -15,7 +15,7 @@
 
 This audit evaluates Row-Level Security (RLS), table/column privileges (`GRANT` / `REVOKE`), `SECURITY DEFINER` RPCs, security-barrier views, Supabase Storage bucket rules, and application-layer authentication guards across the entire shared Tutor Bridge database schema established in **X1** and extended through **Migration #25**:
 
-- **31 PostgreSQL tables** across 6 domains: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), Shared Notifications (`email_notifications` & `user_notifications`) (2), and Direct In-App Messaging & Verified Ratings (`class_conversations`, `class_messages`, `tutor_reviews`) (3).
+- **33 PostgreSQL tables** across 6 domains after the inbox migration: Auth (1), Tutor Profile, Verification & Moderation (7), Tuition Requests & Applications (5), Managing, Disputes & 30-Day Insurance (13), Shared Notifications (`email_notifications` & `user_notifications`) (2), and Direct In-App Messaging & Verified Ratings (`class_conversations`, `class_messages`, `tutor_reviews`, `class_chat_preferences`, `class_chat_hidden_messages`) (5).
 - **4 security-barrier views:** `public.public_tutor_identities`, `public.public_tutors`, `public.tutor_schedule_overview`, and `public.public_tutor_reviews`.
 - **3 Supabase Storage buckets:** `avatars` (public, `10 MB`), `tutor-credentials` (private, `10 MB`), and `insurance-evidence` (private, `10 MB`).
 - **Participant-Only Chat Privacy (`NFR-11`):** `public.class_conversations` and `public.class_messages` strictly grant `SELECT` to the engagement's `learner_id` and `tutor_id` only; Guests, outsiders, and System Administrators (`is_admin = true`) receive `0` rows from RLS and `403` from `/api/messages/*`.
@@ -107,6 +107,16 @@ Legend:
 | `public.get_released_engagement_contact(uuid)` *(RPC)* | **DENY** (`EXECUTE` revoked) | `learner`: **ALLOW** own engagement. `other_learner`: **0 rows**. | **0 rows** before `contact_released_at`; **ALLOW** once `contact_released_at IS NOT NULL` AND `ce.status <> 'cancelled'`; **0 rows** immediately once `ce.status = 'cancelled'`. | **0 rows** when cancelled. | **ALLOW** any engagement (for dispute resolution; never returns `legacy_payload`). |
 
 ---
+
+### 3.5. Participant inbox (UC-20)
+
+| Object | Participant with authenticated JWT | Other user, guest or Administrator |
+| --- | --- | --- |
+| `class_chat_preferences` and `class_chat_hidden_messages` | Read only own rows. Direct writes are denied. | No access to a participant’s rows. |
+| `class_message_inbox` | Read only own view of eligible class conversations. The view runs with invoker rights. The restrictive message policy enforces personal hides in message queries as well. | No visibility into private threads, previews or unread counts. |
+| `set_class_chat_preference()` | Validates the caller and engagement. Reads cannot rewind a newer read position. Only the sender may hide their own message from their view. | Guest execution is denied. An authenticated caller outside the class and an Administrator cannot change preferences or remove messages. |
+
+The inbox keeps the participant-only boundary in NFR-11. Personal deletion does not affect the other view, and cancellation still removes the shared conversation. Muting stops new chat alerts but still counts unread messages. The [local PGlite inbox suite](../../../src/supabase/tests/pa5_migration_27.test.mjs) passed with a PostgreSQL engine and separate participant roles; no hosted database migration or verification was performed.
 
 ## 4. Audit Findings and Remediations
 
