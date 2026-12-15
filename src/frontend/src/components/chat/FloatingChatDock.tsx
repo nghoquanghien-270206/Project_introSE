@@ -38,6 +38,12 @@ import type {
   MessageThreadSummary,
 } from "@/lib/messages/types";
 import { supabase } from "@/lib/supabase";
+import { ChatMarkdown } from "@/components/messages/ChatMarkdown";
+import { CounterpartProfile, OwnMessageAction, ThreadActions, UnreadBadge } from "@/components/messages/ConversationTools";
+import { submitMessageOnEnter } from "@/components/messages/messageComposer";
+import { announceInboxChange, useInboxRefresh, useVisibleThreadReceipt, waitForChatReceipt } from "@/components/messages/useChatInbox";
+import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
+import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
 
 const AUTH_HIDDEN_PREFIXES = [
   "/messages",
@@ -102,16 +108,31 @@ export function FloatingChatDock() {
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const collapseRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
+  const viewer = `${user?.id ?? profile?.id ?? ""}:${mode}`;
+  const viewerRef = useRef(viewer);
+  viewerRef.current = viewer;
+  const [inbox, setInbox] = useState({ viewer: "", unread: 0 });
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const holdRead = useRef<string | null>(null);
+  const selectedRef = useRef("");
+  const listSequence = useRef(0);
+  const detailSequence = useRef(0);
 
-  const loadThreads = useCallback(async () => {
+  const loadThreads = useCallback(async (silent = false) => {
+    const ticket = ++listSequence.current;
     if (!signedIn || isAdmin) {
       setThreads([]);
       return;
     }
-    setThreadsLoading(true);
-    setThreadsError("");
+    if (!silent) {
+      setThreadsLoading(true);
+      setThreadsError("");
+    }
     try {
       const res = await listMessageThreads();
+      if (ticket !== listSequence.current || viewerRef.current !== viewer) return;
+      setInbox({ viewer, unread: res.total_unread_count ?? 0 });
       setThreads(res.items);
       setSelection((prev) => {
         if (showAiAssistant && prev.kind === "ai") return prev;
@@ -124,20 +145,23 @@ export function FloatingChatDock() {
         return showAiAssistant ? { kind: "ai" } : { kind: "thread", threadId: "" };
       });
     } catch (err) {
-      setThreadsError(
-        err instanceof Error ? err.message : "Không tải được danh sách trò chuyện.",
-      );
+      if (!silent && ticket === listSequence.current && viewerRef.current === viewer) {
+        setThreadsError(err instanceof Error ? err.message : "Không tải được danh sách trò chuyện.");
+      }
     } finally {
-      setThreadsLoading(false);
+      if (viewerRef.current === viewer && (ticket === listSequence.current || !silent)) setThreadsLoading(false);
     }
-  }, [isAdmin, showAiAssistant, signedIn]);
+  }, [isAdmin, showAiAssistant, signedIn, viewer]);
+  useInboxRefresh(signedIn && !isHidden, loadThreads);
 
   const loadThreadDetail = useCallback(
     async (engagementId: string, silent = false) => {
       if (!engagementId || !signedIn || isAdmin) return;
+      const ticket = ++detailSequence.current;
       if (!silent) setDetailLoading(true);
       try {
         const res = await getMessageThread(engagementId);
+        if (ticket !== detailSequence.current || selectedRef.current !== engagementId || viewerRef.current !== viewer) return;
         setActiveThread(res.thread);
         setMessages(res.messages);
         setThreads((prev) =>
@@ -147,15 +171,15 @@ export function FloatingChatDock() {
         );
       } catch (err) {
         if (!silent) {
-          setComposerError(
-            err instanceof Error ? err.message : "Không tải được nội dung trò chuyện.",
-          );
+          if (selectedRef.current === engagementId && viewerRef.current === viewer) {
+            setComposerError(err instanceof Error ? err.message : "Không tải được nội dung trò chuyện.");
+          }
         }
       } finally {
-        if (!silent) setDetailLoading(false);
+        if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) setDetailLoading(false);
       }
     },
-    [isAdmin, signedIn],
+    [isAdmin, signedIn, viewer],
   );
 
   // Sync role switches cleanly (Decision 2A: Tutor hides AI assistant)
@@ -195,6 +219,7 @@ export function FloatingChatDock() {
         setSelection({ kind: "ai" });
         setMobileView("pane");
       } else if (detail.selection?.kind === "thread" && detail.selection.threadId) {
+        holdRead.current = null;
         setSelection({ kind: "thread", threadId: detail.selection.threadId });
         setMobileView("pane");
       }
@@ -205,6 +230,7 @@ export function FloatingChatDock() {
   }, [isHidden, loadThreads, showAiAssistant, signedIn]);
 
   const selectedThreadId = selection.kind === "thread" ? selection.threadId : "";
+  selectedRef.current = selectedThreadId;
 
   useEffect(() => {
     if (!open || !selectedThreadId || isHidden) {
@@ -308,11 +334,31 @@ export function FloatingChatDock() {
 
   const currentSummary = useMemo(
     () =>
-      activeThread ||
-      threads.find((t) => t.engagement_id === selectedThreadId) ||
-      null,
-    [activeThread, selectedThreadId, threads],
+      inbox.viewer === viewer
+        ? threads.find((t) => t.engagement_id === selectedThreadId) ||
+          (activeThread?.engagement_id === selectedThreadId ? activeThread : null)
+        : null,
+    [activeThread, inbox.viewer, selectedThreadId, threads, viewer],
   );
+
+  const applyReceipt = useCallback((receipt: MessagePreferenceResponse) => {
+    if (viewerRef.current !== viewer) return;
+    listSequence.current++;
+    detailSequence.current++;
+    setInbox({ viewer, unread: receipt.total_unread_count });
+    if (receipt.thread) {
+      const updated = receipt.thread;
+      setThreads((prev) => prev.map((item) => item.engagement_id === updated.engagement_id ? updated : item));
+    }
+  }, [viewer]);
+  useVisibleThreadReceipt({
+    visible: open && !isHidden && Boolean(selectedThreadId) && !detailLoading && !actionBusy,
+    summary: currentSummary,
+    messages,
+    end: logEndRef,
+    hold: holdRead,
+    onReceipt: applyReceipt,
+  });
 
   useEffect(() => {
     if (isHidden || open) return;
@@ -353,7 +399,61 @@ export function FloatingChatDock() {
     return null;
   }
 
-  const activeThreadCount = threads.filter((t) => t.chat_state === "active").length;
+  const totalUnread = inbox.viewer === viewer ? inbox.unread : 0;
+  const handlePreference = async (thread: MessageThreadSummary, action: MessagePreferenceAction) => {
+    if (actionBusy) return false;
+    setActionBusy(true);
+    setActionError("");
+    const prevHold = holdRead.current;
+    if (action === "mark_unread") holdRead.current = thread.engagement_id;
+    try {
+      await waitForChatReceipt(thread.engagement_id);
+      if (viewerRef.current !== viewer) return false;
+      applyReceipt(await updateMessagePreference(thread.engagement_id, action));
+      if (viewerRef.current !== viewer) return false;
+      if (action === "hide") {
+        setThreads((prev) => prev.filter((item) => item.engagement_id !== thread.engagement_id));
+        if (selectedRef.current === thread.engagement_id) {
+          setActiveThread(null);
+          setMessages([]);
+          setDraft("");
+          setSelection(showAiAssistant ? { kind: "ai" } : { kind: "thread", threadId: "" });
+          setMobileView("list");
+        }
+      }
+      announceInboxChange();
+      return true;
+    } catch (err) {
+      if (viewerRef.current === viewer) {
+        holdRead.current = prevHold;
+        setActionError(err instanceof Error ? err.message : "Không thể cập nhật cuộc trò chuyện.");
+      }
+      return false;
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleHideMessage = async (message: ClassMessageItem) => {
+    if (!message.is_mine || !selectedThreadId || message.conversation_id !== currentSummary?.conversation_id || actionBusy) return false;
+    setActionBusy(true);
+    setActionError("");
+    try {
+      await hideOwnMessage(selectedThreadId, message.id);
+      if (viewerRef.current !== viewer) return false;
+      if (selectedRef.current === selectedThreadId) {
+        setMessages((prev) => prev.filter((item) => item.id !== message.id));
+        void loadThreadDetail(selectedThreadId, true);
+      }
+      announceInboxChange();
+      return true;
+    } catch (err) {
+      if (viewerRef.current === viewer) setActionError(err instanceof Error ? err.message : "Không thể xóa tin nhắn khỏi phía bạn.");
+      return false;
+    } finally {
+      setActionBusy(false);
+    }
+  };
   const roleArea: "learner" | "tutor" = mode === "tutor" ? "tutor" : "learner";
 
   const handleSendThreadMessage = async (e: React.FormEvent) => {
@@ -377,6 +477,7 @@ export function FloatingChatDock() {
     setComposerError("");
     try {
       const res = await sendClassMessage(selectedThreadId, trimmed, clientMsgId);
+      if (selectedRef.current !== selectedThreadId || viewerRef.current !== viewer) return;
       pendingClientMsgIdRef.current = null;
       setDraft("");
       setMessages((prev) => {
@@ -420,11 +521,7 @@ export function FloatingChatDock() {
         >
           <MessageSquare size={18} aria-hidden="true" />
           <span>Chat</span>
-          {signedIn && activeThreadCount > 0 ? (
-            <span className="tb-tabular tb-pop-in inline-flex min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 py-0.5 text-sm font-bold leading-none text-[var(--accent)]">
-              {activeThreadCount}
-            </span>
-          ) : null}
+          {signedIn ? <UnreadBadge count={totalUnread} launcher /> : null}
         </button>
       )}
 
@@ -436,6 +533,7 @@ export function FloatingChatDock() {
           className="assistant-panel-rise tb-chat-panel fixed z-50 flex flex-col overflow-hidden rounded-[16px] border border-[var(--line)] bg-[var(--surface)] shadow-2xl"
         >
           {/* Top Shopee-style Dock Bar */}
+          {actionError ? <p role="alert" className="shrink-0 border-b border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]">{actionError}</p> : null}
           <header className="flex items-center justify-between gap-2 bg-[var(--accent)] px-4 py-2.5 text-white shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               {mobileView === "pane" && (
@@ -450,7 +548,7 @@ export function FloatingChatDock() {
               )}
               <MessageSquare size={18} aria-hidden="true" className="shrink-0" />
               <h2 className="m-0 text-base font-bold text-white truncate tb-tabular">
-                Chat{signedIn && threads.length > 0 ? ` (${threads.length})` : ""}
+                Chat
               </h2>
             </div>
             <div className="flex items-center gap-1 shrink-0">
@@ -577,11 +675,13 @@ export function FloatingChatDock() {
                             selection.kind === "thread" &&
                             selection.threadId === item.engagement_id;
                           return (
-                            <li key={item.engagement_id}>
+                            <li key={item.engagement_id} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-0.5">
                               <button
                                 type="button"
                                 data-testid={`dock-thread-item-${item.engagement_id}`}
                                 onClick={() => {
+                                  holdRead.current = null;
+                                  if (item.engagement_id === selectedThreadId) void loadThreadDetail(item.engagement_id, true);
                                   setSelection({ kind: "thread", threadId: item.engagement_id });
                                   setMobileView("pane");
                                 }}
@@ -606,6 +706,7 @@ export function FloatingChatDock() {
                                       {item.class_code} · {item.class_title}
                                     </span>
                                   </span>
+                                  <UnreadBadge count={item.unread_count ?? 0} />
                                 </span>
                                 <span className="block">
                                   <span
@@ -617,6 +718,7 @@ export function FloatingChatDock() {
                                   </span>
                                 </span>
                               </button>
+                              {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                             </li>
                           );
                         })}
@@ -665,9 +767,7 @@ export function FloatingChatDock() {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--soft)]/40 px-3.5 py-2.5">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[var(--ink)] truncate">
-                        {currentSummary.counterpart_name}
-                      </p>
+                      <CounterpartProfile thread={currentSummary} onNavigate={() => setOpen(false)} />
                       <p className="text-sm text-[var(--muted)] truncate">
                         {currentSummary.class_code} — {currentSummary.class_title}
                       </p>
@@ -735,7 +835,7 @@ export function FloatingChatDock() {
                             Chưa có tin nhắn nào. Hãy gửi lời chào để bắt đầu trao đổi!
                           </p>
                         ) : (
-                          messages.map((m) => (
+                          messages.filter((m) => m.conversation_id === currentSummary.conversation_id).map((m) => (
                             <div
                               key={m.id}
                               className={`tb-msg-in flex flex-col gap-0.5 max-w-[85%] ${
@@ -746,21 +846,22 @@ export function FloatingChatDock() {
                                 {m.sender_name}
                               </span>
                               <div
-                                className={`rounded-2xl border px-3 py-2 text-sm leading-relaxed whitespace-pre-line break-words ${
+                                className={`rounded-2xl border px-3 py-2 min-w-0 max-w-full text-sm leading-relaxed break-words ${
                                   m.is_mine
                                     ? "border-[#c9d4ff] bg-[#e6ebff] text-[var(--ink)]"
                                     : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
                                 }`}
                               >
-                                {m.body}
+                                <ChatMarkdown body={m.body} />
                               </div>
-                              <span className="text-sm text-[var(--muted)] tb-tabular">
-                                {formatMessageClock24h(m.created_at)}
-                              </span>
+                              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                <span className="text-sm text-[var(--muted)] tb-tabular">{formatMessageClock24h(m.created_at)}</span>
+                                {m.is_mine ? <OwnMessageAction busy={actionBusy} onHide={() => handleHideMessage(m)} /> : null}
+                              </div>
                             </div>
                           ))
                         )}
-                        <div ref={logEndRef} />
+                        <div ref={logEndRef} className="h-px shrink-0" />
                       </div>
 
                       {currentSummary.chat_state === "active" && (
@@ -779,6 +880,8 @@ export function FloatingChatDock() {
                             </label>
                             <textarea
                               id="dock-direct-message-input"
+                              onKeyDown={submitMessageOnEnter}
+                              enterKeyHint="send"
                               rows={1}
                               maxLength={2000}
                               value={draft}

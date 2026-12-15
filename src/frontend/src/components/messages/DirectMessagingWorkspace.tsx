@@ -27,6 +27,12 @@ import type {
   MessageThreadSummary,
 } from "@/lib/messages/types";
 import { supabase } from "@/lib/supabase";
+import { ChatMarkdown } from "./ChatMarkdown";
+import { CounterpartProfile, OwnMessageAction, ThreadActions, UnreadBadge } from "./ConversationTools";
+import { submitMessageOnEnter } from "./messageComposer";
+import { announceInboxChange, useInboxRefresh, useVisibleThreadReceipt, waitForChatReceipt } from "./useChatInbox";
+import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
+import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
 
 function getInitials(name: string): string {
   const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
@@ -46,7 +52,7 @@ function getStatusBadgeClass(state: MessageThreadSummary["chat_state"]): string 
 }
 
 export function DirectMessagingWorkspace() {
-  const { isAdmin, mode } = useAuth();
+  const { isAdmin, mode, user, profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const threadParam = searchParams.get("thread");
@@ -66,17 +72,33 @@ export function DirectMessagingWorkspace() {
   const [sending, setSending] = useState(false);
   const pendingClientMsgIdRef = useRef<string | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const viewer = `${user?.id ?? profile?.id ?? ""}:${mode}`;
+  const [inboxViewer, setInboxViewer] = useState("");
+  const viewerRef = useRef(viewer);
+  viewerRef.current = viewer;
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
+  const holdRead = useRef<string | null>(null);
+  const listSequence = useRef(0);
+  const detailSequence = useRef(0);
 
-  const loadThreads = useCallback(async () => {
+  const loadThreads = useCallback(async (silent = false) => {
+    const ticket = ++listSequence.current;
     if (isAdmin) {
       setLoadingThreads(false);
       return;
     }
-    setLoadingThreads(true);
-    setErrorMessage("");
+    if (!silent) {
+      setLoadingThreads(true);
+      setErrorMessage("");
+    }
     try {
       const res = await listMessageThreads();
+      if (ticket !== listSequence.current || viewerRef.current !== viewer) return;
       setRole(res.role);
+      setInboxViewer(viewer);
       setThreads(res.items);
       setSelectedId((prev) => {
         if (threadParam && res.items.some((t) => t.engagement_id === threadParam)) {
@@ -88,20 +110,23 @@ export function DirectMessagingWorkspace() {
         return res.items[0]?.engagement_id ?? null;
       });
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Không tải được danh sách cuộc trò chuyện.",
-      );
+      if (!silent && ticket === listSequence.current && viewerRef.current === viewer) {
+        setErrorMessage(err instanceof Error ? err.message : "Không tải được danh sách cuộc trò chuyện.");
+      }
     } finally {
-      setLoadingThreads(false);
+      if (viewerRef.current === viewer && (ticket === listSequence.current || !silent)) setLoadingThreads(false);
     }
-  }, [isAdmin, threadParam]);
+  }, [isAdmin, threadParam, viewer]);
+  useInboxRefresh(!isAdmin, loadThreads);
 
   const loadThreadDetail = useCallback(
     async (engagementId: string, silent = false) => {
       if (isAdmin) return;
+      const ticket = ++detailSequence.current;
       if (!silent) setLoadingDetail(true);
       try {
         const res = await getMessageThread(engagementId);
+        if (ticket !== detailSequence.current || selectedRef.current !== engagementId || viewerRef.current !== viewer) return;
         setActiveThread(res.thread);
         setMessages(res.messages);
         setThreads((prev) =>
@@ -110,16 +135,14 @@ export function DirectMessagingWorkspace() {
           ),
         );
       } catch (err) {
-        if (!silent) {
-          setComposerError(
-            err instanceof Error ? err.message : "Không tải được nội dung cuộc trò chuyện.",
-          );
+        if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) {
+          setComposerError(err instanceof Error ? err.message : "Không tải được nội dung cuộc trò chuyện.");
         }
       } finally {
-        if (!silent) setLoadingDetail(false);
+        if (!silent && selectedRef.current === engagementId && viewerRef.current === viewer) setLoadingDetail(false);
       }
     },
-    [isAdmin],
+    [isAdmin, viewer],
   );
 
   useEffect(() => {
@@ -204,13 +227,15 @@ export function DirectMessagingWorkspace() {
   }, [messages.length]);
 
   const selectThread = (engagementId: string) => {
+    holdRead.current = null;
+    if (selectedId === engagementId) void loadThreadDetail(engagementId, true);
     setSelectedId(engagementId);
     router.replace(`/messages?thread=${encodeURIComponent(engagementId)}`, { scroll: false });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedId || !activeThread || activeThread.chat_state !== "active" || sending) {
+    if (!selectedId || !activeThread || activeThread.engagement_id !== selectedId || activeThread.chat_state !== "active" || sending) {
       return;
     }
     const trimmed = draft.trim();
@@ -230,6 +255,7 @@ export function DirectMessagingWorkspace() {
     setComposerError("");
     try {
       const res = await sendClassMessage(selectedId, trimmed, clientMsgId);
+      if (selectedRef.current !== selectedId || viewerRef.current !== viewer) return;
       pendingClientMsgIdRef.current = null;
       setDraft("");
       setMessages((prev) => {
@@ -260,9 +286,84 @@ export function DirectMessagingWorkspace() {
   };
 
   const currentSummary = useMemo(
-    () => activeThread || threads.find((t) => t.engagement_id === selectedId) || null,
-    [activeThread, threads, selectedId],
+    () => inboxViewer === viewer
+      ? threads.find((t) => t.engagement_id === selectedId) || (activeThread?.engagement_id === selectedId ? activeThread : null)
+      : null,
+    [activeThread, inboxViewer, threads, selectedId, viewer],
   );
+  const applyReceipt = useCallback((receipt: MessagePreferenceResponse) => {
+    if (viewerRef.current !== viewer || !receipt.thread) return;
+    listSequence.current++;
+    detailSequence.current++;
+    const updated = receipt.thread;
+    setThreads((prev) => prev.map((t) => t.engagement_id === updated.engagement_id ? updated : t));
+  }, [viewer]);
+
+  useVisibleThreadReceipt({
+    visible: !isAdmin && Boolean(selectedId) && !loadingDetail && !actionBusy,
+    summary: currentSummary,
+    messages,
+    end: logEndRef,
+    hold: holdRead,
+    onReceipt: applyReceipt,
+  });
+
+  const handlePreference = async (thread: MessageThreadSummary, action: MessagePreferenceAction) => {
+    if (actionBusy) return false;
+    setActionBusy(true);
+    setActionError("");
+    const prevHold = holdRead.current;
+    if (action === "mark_unread") holdRead.current = thread.engagement_id;
+    try {
+      await waitForChatReceipt(thread.engagement_id);
+      if (viewerRef.current !== viewer) return false;
+      applyReceipt(await updateMessagePreference(thread.engagement_id, action));
+      if (viewerRef.current !== viewer) return false;
+      if (action === "hide") {
+        detailSequence.current++;
+        listSequence.current++;
+        setThreads((prev) => prev.filter((t) => t.engagement_id !== thread.engagement_id));
+        if (selectedRef.current === thread.engagement_id) {
+          setActiveThread(null);
+          setMessages([]);
+          setDraft("");
+          setSelectedId(null);
+          router.replace("/messages", { scroll: false });
+        }
+      }
+      announceInboxChange();
+      return true;
+    } catch (err) {
+      if (viewerRef.current === viewer) {
+        holdRead.current = prevHold;
+        setActionError(err instanceof Error ? err.message : "Không thể cập nhật cuộc trò chuyện.");
+      }
+      return false;
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleHideMessage = async (message: ClassMessageItem) => {
+    if (!selectedId || !message.is_mine || message.conversation_id !== currentSummary?.conversation_id || actionBusy) return false;
+    setActionBusy(true);
+    setActionError("");
+    try {
+      await hideOwnMessage(selectedId, message.id);
+      if (viewerRef.current !== viewer) return false;
+      if (selectedRef.current === selectedId) {
+        setMessages((prev) => prev.filter((item) => item.id !== message.id));
+        void loadThreadDetail(selectedId, true);
+      }
+      announceInboxChange();
+      return true;
+    } catch (err) {
+      if (viewerRef.current === viewer) setActionError(err instanceof Error ? err.message : "Không thể xóa tin nhắn khỏi phía bạn.");
+      return false;
+    } finally {
+      setActionBusy(false);
+    }
+  };
 
   // Strict NFR-11 Admin privacy block (zero API calls, clear message)
   if (isAdmin) {
@@ -310,6 +411,7 @@ export function DirectMessagingWorkspace() {
         </button>
       </div>
 
+      {actionError ? <p role="alert" className="rounded-lg border border-[var(--error-line)] bg-[var(--error-bg)] px-3 py-2 text-sm text-[var(--error)]">{actionError}</p> : null}
       {loadingThreads ? (
         <div className="rounded-xl border border-line bg-surface p-6 text-sm text-muted">
           Đang tải danh sách cuộc trò chuyện…
@@ -371,7 +473,7 @@ export function DirectMessagingWorkspace() {
                     ? "Đang xử lý tranh chấp · Tạm khóa gửi tin"
                     : "Chờ hoàn tất đóng phí giao nhận lớp";
                 return (
-                  <li key={item.engagement_id}>
+                  <li key={item.engagement_id} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-0.5">
                     <button
                       type="button"
                       onClick={() => selectThread(item.engagement_id)}
@@ -397,6 +499,7 @@ export function DirectMessagingWorkspace() {
                             {item.class_code} · {item.class_title}
                           </span>
                         </span>
+                        <UnreadBadge count={item.unread_count ?? 0} />
                       </span>
                       <span className="block">
                         <span
@@ -409,6 +512,7 @@ export function DirectMessagingWorkspace() {
                       </span>
                       <span className="block truncate text-sm text-muted">{previewText}</span>
                     </button>
+                    {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                   </li>
                 );
               })}
@@ -431,12 +535,7 @@ export function DirectMessagingWorkspace() {
                       {getInitials(currentSummary.counterpart_name)}
                     </span>
                     <div className="min-w-0">
-                      <h2 className="truncate text-base font-bold text-ink">
-                        {currentSummary.counterpart_name}{" "}
-                        <span className="font-normal text-sm text-muted">
-                          · {currentSummary.counterpart_role_label}
-                        </span>
-                      </h2>
+                      <CounterpartProfile thread={currentSummary} />
                       <p className="truncate text-sm text-muted">
                         {currentSummary.class_code} — {currentSummary.class_title}
                       </p>
@@ -516,7 +615,7 @@ export function DirectMessagingWorkspace() {
                           Chưa có tin nhắn nào. Hãy gửi lời chào để trao đổi về mục tiêu và lịch học.
                         </p>
                       ) : (
-                        messages.map((m) => (
+                        messages.filter((m) => m.conversation_id === currentSummary.conversation_id).map((m) => (
                           <div
                             key={m.id}
                             className={`tb-msg-in flex flex-col gap-1 max-w-[85%] sm:max-w-[74%] ${
@@ -527,21 +626,22 @@ export function DirectMessagingWorkspace() {
                               {m.sender_name}
                             </span>
                             <div
-                              className={`rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line break-words ${
+                              className={`rounded-2xl border px-3.5 py-2.5 min-w-0 max-w-full text-sm leading-relaxed break-words ${
                                 m.is_mine
                                   ? "border-[#c9d4ff] bg-[#e6ebff] text-ink"
                                   : "border-line bg-surface text-ink"
                               }`}
                             >
-                              {m.body}
+                              <ChatMarkdown body={m.body} />
                             </div>
-                            <span className="text-sm text-muted tb-tabular">
-                              {formatMessageClock24h(m.created_at)}
-                            </span>
+                            <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              <span className="text-sm text-muted tb-tabular">{formatMessageClock24h(m.created_at)}</span>
+                              {m.is_mine ? <OwnMessageAction busy={actionBusy} onHide={() => handleHideMessage(m)} /> : null}
+                            </div>
                           </div>
                         ))
                       )}
-                      <div ref={logEndRef} />
+                      <div ref={logEndRef} className="h-px shrink-0" />
                     </div>
 
                     {currentSummary.chat_state === "active" && (
@@ -571,6 +671,8 @@ export function DirectMessagingWorkspace() {
                           </label>
                           <textarea
                             id="direct-message-input"
+                            onKeyDown={submitMessageOnEnter}
+                            enterKeyHint="send"
                             rows={2}
                             maxLength={2000}
                             value={draft}

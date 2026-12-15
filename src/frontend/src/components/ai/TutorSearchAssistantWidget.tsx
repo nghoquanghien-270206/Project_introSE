@@ -21,6 +21,8 @@ import {
   type AssistantHandoff,
   type AssistantTutorCard,
 } from "@/lib/ai/types";
+import { ChatMarkdown } from "@/components/messages/ChatMarkdown";
+import { submitMessageOnEnter } from "@/components/messages/messageComposer";
 import "./assistant-motion.css";
 
 interface ChatTranscriptMessage {
@@ -229,7 +231,7 @@ export function TutorAssistantConversationPane({
             <strong className="mb-1 block text-sm font-bold text-[var(--muted)]">
               {msg.role === "user" ? "Bạn" : "Trợ lý"}
             </strong>
-            <p className="m-0 whitespace-pre-line">{msg.text}</p>
+            <ChatMarkdown body={msg.text} />
 
             {msg.unfilteredNote && (
               <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-sm text-[var(--muted)]">
@@ -330,14 +332,7 @@ export function TutorAssistantConversationPane({
               setInput(e.target.value);
               if (inputError) setInputError(null);
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                if (!sending) {
-                  void submitQuery(input, { appendUser: true });
-                }
-              }
-            }}
+            onKeyDown={submitMessageOnEnter}
             aria-invalid={Boolean(inputError)}
             aria-describedby={inputError ? "tutor-assistant-input-error" : undefined}
             placeholder="Nhắn…"
