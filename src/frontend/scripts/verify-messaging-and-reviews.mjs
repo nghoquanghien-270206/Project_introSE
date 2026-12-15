@@ -1091,10 +1091,13 @@ try {
 
   await admin.page.goto(`${BASE_URL}/admin?view=selections`, { waitUntil: "networkidle" });
   assert.ok(admin.page.url().includes("/admin"), `Expected Admin portal URL, got ${admin.page.url()}`);
-  await admin.page.getByText(/1\s+ứng viên\s+\(0\s+đang chờ\)/i).waitFor();
+  const selection = admin.page.getByRole("article")
+    .filter({ hasText: "Toán lớp 10 ôn thi chuyên" })
+    .filter({ hasText: /(?<!\d)1\s+ứng viên/i });
+  await selection.getByText("0 đang chờ", { exact: true }).waitFor();
   await admin.page.getByTestId("admin-selection-list-update-banner").waitFor({ timeout: 15000 });
   await admin.page.getByRole("button", { name: "Cập nhật danh sách" }).click();
-  await admin.page.getByText(/1\s+ứng viên\s+\(1\s+đang chờ\)/i).waitFor();
+  await selection.getByText("1 đang chờ", { exact: true }).waitFor();
 
   await admin.page.goto(`${BASE_URL}/admin?view=selections&requestId=req-poll-1`, { waitUntil: "networkidle" });
   await admin.page.getByText("Đã rút đơn", { exact: true }).waitFor();

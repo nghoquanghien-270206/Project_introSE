@@ -168,7 +168,7 @@ try {
     await recovery.getByRole('button',{name:'Kiểm tra trạng thái'}).click();
     if(state==='unknown-saved'){
       await recovery.waitForURL('**#/requests');
-      assert.match(await recovery.locator('main').innerText(),/đã được ghi nhận/);
+      await recovery.locator('main').getByText(/đã được ghi nhận/).waitFor();
     }else if(state==='unknown-missing'){
       assert.equal(await send.isEnabled(),true);
       await recovery.getByRole('button',{name:'Kiểm tra nội dung'}).click();

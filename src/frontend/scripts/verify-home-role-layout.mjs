@@ -630,6 +630,7 @@ async function assertDiscoveryFilters(page, snap) {
     assert.equal(await search.getAttribute("placeholder"), prompt);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => document.fonts.ready);
       assert.ok(await search.evaluate((el) => {
         const hint = getComputedStyle(el, "::placeholder");
         const input = getComputedStyle(el);
