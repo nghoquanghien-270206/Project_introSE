@@ -8,11 +8,12 @@ from typing import Any
 from fastapi import Request
 
 from schemas.tuition_common import normalize_area_name, normalize_subject_name
-from services.notifications import enqueue_notification
+from services.notifications import enqueue_notification, is_background_sweep_disabled
 from services.privileged_supabase import privileged_client
 
 logger = logging.getLogger(__name__)
 PAGE_SIZE = 100
+IMMEDIATE_BROADCAST_DELIVERY_CAP = 10
 
 
 def _normalized(value: Any) -> str:
@@ -117,7 +118,7 @@ async def notify_preferred_tutor(
             recipient_id=account_id,
             recipient_email="",
             template_key=template_key,
-            deliver_now=False,
+            deliver_now=is_background_sweep_disabled(),
             db_client=client,
         )
         return account_id
@@ -140,6 +141,7 @@ async def notify_matching_tutors(
         return 0
 
     excluded = {str(aid).strip() for aid in (exclude_account_ids or set()) if str(aid).strip()}
+    deliver_immediately = is_background_sweep_disabled()
     queued = 0
     offset = 0
     async with privileged_client(request) as client:
@@ -174,7 +176,7 @@ async def notify_matching_tutors(
                     recipient_id=account_id,
                     recipient_email="",
                     template_key="class_match_alert",
-                    deliver_now=False,
+                    deliver_now=deliver_immediately and queued < IMMEDIATE_BROADCAST_DELIVERY_CAP,
                     db_client=client,
                 )
                 if result is not None:

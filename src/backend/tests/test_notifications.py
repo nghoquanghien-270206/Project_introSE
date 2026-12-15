@@ -31,6 +31,7 @@ from services.notifications import (  # noqa: E402
     dispatch_pending_notifications,
     enqueue_notification,
     render_body,
+    render_html_body,
 )
 
 LEARNER_ID = UUID("00000000-0000-4000-8000-000000000002")
@@ -541,6 +542,194 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(self.user_notifications), 4)
         self.assertEqual(len(self.email_notifications), 0)
+
+    def test_html_email_template_minimalist_left_aligned_and_xss_escaped(self):
+        with patch.dict(os.environ, {"FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app"}):
+            html_out = render_html_body(
+                "direct_booking_declined",
+                body_context={"decline_reason": '<script>alert("xss")</script>'},
+                source_event_id=str(EVENT_ID),
+            )
+            self.assertIn("background-color:#f6f9fc", html_out)
+            self.assertIn("text-align:left", html_out)
+            self.assertIn(">Lớp học<", html_out)
+            self.assertNotIn("X5 ·", html_out)
+            self.assertNotIn("Auth ·", html_out)
+            self.assertNotIn("<script>", html_out)
+            self.assertIn("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;", html_out)
+            self.assertIn("https://tutorbridge-web-chi.vercel.app/requests", html_out)
+
+            chat_unlocked = build_notification_content(
+                "direct_message_unlocked",
+                source_event_id=str(EVENT_ID),
+                body_context={"engagement_id": str(EVENT_ID), "recipient_role": "learner"},
+            )
+            self.assertIn("khung Chat", chat_unlocked["body"])
+            self.assertNotIn("mục Tin nhắn", chat_unlocked["body"])
+
+            suspended = build_notification_content(
+                "tutor_profile_suspended",
+                body_context={"suspended_reason": "Thiếu hồ sơ", "action_time_label": "15/12/2026 20:00"},
+            )
+            self.assertIn("giờ Việt Nam", suspended["body"])
+            self.assertNotIn("UTC+7", suspended["body"])
+
+    async def test_smtp_delivery_sends_multipart_alternative_plain_and_html(self):
+        fake_req = type("Req", (), {"app": app})()
+        record = {
+            "id": "em-smtp-html-1",
+            "source_event_type": "payment_receipt",
+            "source_event_id": str(EVENT_ID),
+            "recipient_id": str(TUTOR_ID),
+            "recipient_email": "tutor@example.com",
+            "template_key": "payment_receipt",
+            "status": "pending",
+            "attempt_count": 0,
+        }
+        self.email_notifications.append(record)
+        sent_messages: list = []
+
+        class _FakeSMTP:
+            def __init__(self, host, port, timeout=10):
+                self.host = host
+                self.port = port
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def starttls(self):
+                pass
+
+            def login(self, user, password):
+                pass
+
+            def send_message(self, msg):
+                sent_messages.append(msg)
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "EMAIL_PROVIDER": "smtp",
+                    "SMTP_HOST": "smtp.gmail.com",
+                    "SMTP_PORT": "587",
+                    "SMTP_USER": "sender@gmail.com",
+                    "SMTP_PASSWORD": "secret",
+                    "EMAIL_FROM": "TutorBridge <sender@gmail.com>",
+                    "FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app",
+                    "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
+                },
+            ),
+            patch("services.notifications.smtplib.SMTP", _FakeSMTP),
+        ):
+            updated = await deliver_notification_row(fake_req, record)
+
+        self.assertEqual(updated["status"], "sent")
+        self.assertEqual(len(sent_messages), 1)
+        msg = sent_messages[0]
+        self.assertEqual(msg.get_content_type(), "multipart/alternative")
+        parts = list(msg.iter_parts())
+        self.assertEqual([p.get_content_type() for p in parts], ["text/plain", "text/html"])
+        self.assertIn("https://tutorbridge-web-chi.vercel.app/transactions", parts[0].get_content())
+        self.assertIn("background-color:#f6f9fc", parts[1].get_content())
+        self.assertIn(">Giao dịch<", parts[1].get_content())
+
+    async def test_resend_delivery_sends_both_plain_text_and_html(self):
+        fake_req = type("Req", (), {"app": app})()
+        record = {
+            "id": "em-resend-html-1",
+            "source_event_type": "direct_booking_invite",
+            "source_event_id": str(EVENT_ID),
+            "recipient_id": str(TUTOR_ID),
+            "recipient_email": "tutor@example.com",
+            "template_key": "direct_booking_invite",
+            "status": "pending",
+            "attempt_count": 0,
+        }
+        self.email_notifications.append(record)
+        captured_payloads: list[dict] = []
+
+        class _FakeAsyncClient:
+            def __init__(self, timeout=10):
+                self.timeout = timeout
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                captured_payloads.append({"url": url, "json": json})
+                return httpx.Response(200, json={"id": "re_12345"})
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "EMAIL_PROVIDER": "resend",
+                    "RESEND_API_KEY": "re_test_key",
+                    "EMAIL_FROM": "TutorBridge <no-reply@tutorbridge.vn>",
+                    "FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app",
+                    "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
+                },
+            ),
+            patch("services.notifications.httpx.AsyncClient", _FakeAsyncClient),
+        ):
+            updated = await deliver_notification_row(fake_req, record)
+
+        self.assertEqual(updated["status"], "sent")
+        self.assertEqual(updated["provider_message_id"], "re_12345")
+        self.assertEqual(len(captured_payloads), 1)
+        payload = captured_payloads[0]["json"]
+        self.assertIn("text", payload)
+        self.assertIn("html", payload)
+        self.assertIn("background-color:#f6f9fc", payload["html"])
+        self.assertIn(">Lớp học<", payload["html"])
+        self.assertIn("Ghim ở đầu Bảng tin lớp", payload["html"])
+
+    async def test_vercel_disable_background_sweep_delivers_direct_and_match_invites_immediately(self):
+        fake_req = type("Req", (), {"app": app})()
+        tuition = {
+            "id": str(EVENT_ID),
+            "user_id": str(LEARNER_ID),
+            "status": "available",
+            "subject": "Toán",
+            "additional_subjects": [],
+            "grade": "grade_9",
+            "learning_mode": "in_person",
+            "district": "Thủ Đức",
+            "recruitment_paused_at": None,
+            "needs_spec_review": False,
+            "preferred_tutor_profile_id": "55555555-5555-4555-8555-555555555551",
+        }
+        deliver_flags: list[tuple[str, bool]] = []
+
+        async def _capture_enqueue(request, **kwargs):
+            deliver_flags.append((kwargs["template_key"], bool(kwargs.get("deliver_now"))))
+            return {"id": "captured"}
+
+        with patch("services.class_match_notifications.enqueue_notification", side_effect=_capture_enqueue):
+            with patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "true", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+                await notify_preferred_tutor(fake_req, tuition, template_key="direct_booking_invite")
+                await notify_matching_tutors(fake_req, tuition)
+
+            with patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "false", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+                await notify_preferred_tutor(fake_req, tuition, template_key="direct_booking_invite")
+                await notify_matching_tutors(fake_req, tuition)
+
+        self.assertEqual(
+            deliver_flags,
+            [
+                ("direct_booking_invite", True),
+                ("class_match_alert", True),
+                ("direct_booking_invite", False),
+                ("class_match_alert", False),
+            ],
+        )
 
 
 if __name__ == "__main__":
