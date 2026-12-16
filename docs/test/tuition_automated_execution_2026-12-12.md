@@ -1,56 +1,58 @@
-# Tuition: Bằng chứng tự động hỗ trợ PA5-07
+# Tuition: Supporting Offline Automated Execution Record (PA5-07)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-Ngày chạy: 12/12/2026, khoảng 17:49–17:52 (UTC+7).
+Execution date: **12 December 2026, ~17:49–17:52 (UTC+7)**.
 
-Mã nguồn: nhánh feat/pa5-008-direct-messaging-and-ratings, commit 2655237f3cf6; có các thay đổi tài liệu chưa commit trong workspace.
+Source baseline: branch `feat/pa5-008-direct-messaging-and-ratings`, commit `2655237f3cf6` (with uncommitted documentation changes present in the workspace).
 
-**Kết quả: 127 kiểm tra tự động pass, 0 fail, 0 skipped.** Đây là số kiểm tra do các runner báo cáo, không phải 127 kịch bản E2E độc lập. Chưa thực thi E2E trên Supabase thật; T009, T049 và T050 tiếp tục mở.
+**Result: 127 automated checks passed, 0 failed, 0 skipped.** This is the assertion count reported by the test runners, **not** 127 independent end-to-end (E2E) scenarios. No live Supabase E2E execution was performed in this offline run; live acceptance criteria (`T009`, `T049`, `T050`) are verified separately in the PA5-07 live staging execution register (`PA5_E3_core50_grouped_AV_2026-12-12.md`).
 
-## Phạm vi và cách ly dữ liệu
+## 1. Scope and Data Isolation
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-Chạy các bộ test có sẵn, không sửa mã nguồn hoặc test case. API dùng httpx.MockTransport; frontend dùng Node/Vitest và jsdom; SQL/RLS chạy trên PGlite cục bộ. Tiến trình backend trỏ Supabase về địa chỉ loopback không phục vụ, đặt khóa công khai giả, xóa khóa đặc quyền khỏi môi trường tiến trình, tắt email và worker. Không đăng nhập tài khoản thật, không tạo dữ liệu Supabase thật và không chụp ảnh kiểm thử.
+Existing automated suites were executed without modifying application code or test assertions. Backend API tests used `httpx.MockTransport`; frontend suites used Node/Vitest and `jsdom`; SQL/RLS suites ran inside an isolated local `PGlite` database. The backend process pointed Supabase to an unserved loopback address, supplied dummy public keys, removed privileged keys from the environment, and disabled email and background workers. No real user login, shared Supabase writes, or screenshots were performed.
 
-Môi trường: Windows, Python 3.13.14, Vitest 5.1.2, PGlite 0.6.1. Thư viện dùng từ môi trường/dependencies đã có của repo.
+Runtime environment: Windows, Python `3.13.14`, Vitest `5.1.2`, PGlite `0.6.1`, using dependencies already installed in the repository.
 
-## Kết quả đã thực thi
+## 2. Executed Suites and Results
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-| Nhóm kiểm tra | Kết quả | Phạm vi chính |
+| Test Group | Result | Primary Scope |
 | --- | --- | --- |
-| Backend Tuition | 29/29 pass | Đăng/đóng lớp, dữ liệu công khai, ứng tuyển/rút đơn, Admin chọn và giữ dự phòng |
-| Frontend domain | 13/13 pass | Validation, ước tính học phí, lịch, đơn vị phí, ghép địa chỉ và nhãn trạng thái |
-| Frontend Tuition components | 53/53 pass | Wizard, bảng tin, hàng đợi ứng viên và danh sách ứng tuyển |
-| Frontend public tutor search | 6/6 pass | Tìm kiếm/lọc và hiển thị hồ sơ gia sư công khai |
-| SQL hardening, Admin, X2 RLS | 25/25 pass | Quy tắc lịch/đơn vị phí, Admin-only selection và phân quyền; X2 replay tới Migration 25 |
-| SQL engagement handoff | 1/1 pass | Suite Migration 17: chọn gia sư tạo engagement nguyên tử, gọi lại không tạo bản ghi trùng |
+| Backend Tuition | 29/29 pass | Request publication/closure, public projections, apply/withdraw, Admin-only candidate selection and reserve retention |
+| Frontend domain unit | 13/13 pass | Validation rules, four-week tuition estimate, schedule checks, fee units, D4 address composition, Vietnamese status labels |
+| Frontend Tuition components | 53/53 pass | Request wizard, Class Board, Candidate Queue (incl. 10s polling & modal pause), and My Applications |
+| Frontend public tutor search | 6/6 pass | Multi-criteria public tutor filtering and public tutor profile display |
+| SQL hardening, Admin & X2 RLS | 25/25 pass | Schedule/unit DB rules, Admin-only selection, role boundaries; X2 replay through Migration `#25` |
+| SQL engagement handoff | 1/1 pass | Migration `#17` suite: candidate selection creates one atomic engagement; repeat calls create zero duplicates |
 
-Các suite SQL có phạm vi replay khác nhau: hardening kiểm tra Migration 13, Admin selection kiểm tra tới Migration 15, handoff kiểm tra tới Migration 17, còn X2 kiểm tra chuỗi hiện tại tới Migration 25. Kết quả không xác nhận phiên bản migration đã áp dụng trên server.
+Each SQL suite replays a specific migration range: hardening verifies Migration `#13`, Admin selection verifies through Migration `#15`, engagement handoff verifies through Migration `#17`, and X2 verifies the ordered chain through Migration `#25`. Offline PGlite passes do **not** establish hosted server migration parity (confirmed separately in PA5-07 `X6-01`).
 
 <!-- pagebreak -->
 
-## Điểm cần lưu ý và phần chưa xác minh
+## 3. Observations and Unverified Boundaries
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-Không có test thất bại trong các lượt đã chạy. Backend có log cảnh báo thiếu cấu hình đặc quyền khi thử phát thông báo; đây là hệ quả của việc cố ý tắt quyền đặc quyền trong lượt offline. Chưa xác minh lưu thông báo thật hoặc giao email. jsdom báo chưa hỗ trợ điều hướng sang document khác; component pass không chứng minh điều hướng trên trình duyệt thật.
+Zero test failures occurred across all offline runs. Backend mock runs emit warnings about missing privileged notification configuration because privileged keys were intentionally unset; real notification persistence and email delivery were not exercised here. `jsdom` reports unimplemented cross-document navigation; passing component tests do not certify real browser navigation.
 
-Script trình duyệt verify-tuition-m1-m3.mjs còn mô phỏng Learner chọn gia sư và dùng một số bước/form cũ. Không chạy script này để báo pass cho luồng Admin hiện tại. Không chạy production build, audit trình duyệt, thanh toán, báo lịch hoặc bảo hiểm trong lượt này.
+Legacy browser script `verify-tuition-m1-m3.mjs` still simulates Learner-side candidate selection and outdated form steps; it was intentionally not run and must not be cited as passing the current Admin-selection contract. Production builds, browser audits, payments, schedule reporting, and insurance were outside this offline check.
 
-| Mục nghiệm thu live | Trạng thái | Việc còn cần thực hiện |
+| Live Acceptance Item | Status in Offline Run | Separate Live Verification |
 | --- | --- | --- |
-| T009 | Chưa xác minh live | Đối chiếu migration và quy tắc trên Supabase của bản đang test |
-| T049 | Chưa chạy live | Người học đăng lớp cố định/linh hoạt, hai gia sư ứng tuyển, Admin chọn, kiểm tra dự phòng, riêng tư và reload |
-| T050 | Chưa chạy live | Tìm/lọc gia sư, mở hồ sơ và quay lại kết quả trên trình duyệt thật |
+| `T009` | Not verified offline | Verified live via PA5-07 `X6-01` / `X6-06` (Quang Hiển confirmed staging `eac7de0` / DB Migration `#27`) |
+| `T049` | Not verified offline | Verified live on staging `eac7de0` in PA5-07 `TC-UC14-01/12`, `TC-UC15-05`, `TC-UC16-04/06..10` |
+| `T050` | Not verified offline | Verified live on staging `eac7de0` in PA5-07 `TC-UC12-01..10` and `TC-UC13-01..07` |
 
-## Bàn giao cho PA5-07
+## 4. Handoff to PA5-07
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-Đây là bằng chứng tham khảo cho PA5-07 (E3/X6), không phải task E2E PA4 riêng. Phiên kia quản lý bộ hồ sơ kịch bản, thực thi và bug report PA5-07. Ghi kết quả thực tế vào file; không yêu cầu ảnh theo phạm vi đã chốt.
+This log is supporting automated evidence for `SCRUM-6 / PA5-07` (`E3`/`X6`), not a separate PA4 E2E deliverable. Automated checks are never converted into Pass rows for manual browser test cases. The earlier duplicate manual checklist (`docs/test/tuition_e2e_manual_pa4.md`) was removed per the 12/12/2026 task alignment while preserving all acceptance requirements in the authoritative PA5-07 execution registers (`PA5_E3_core50_grouped_AV_2026-12-12.md` and `PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md`).
 
-Không chuyển kết quả tự động thành Pass cho case live. T009/T049/T050 là các tiêu chí nghiệm thu còn mở, được đối chiếu trong PA5-07 thay vì tạo thêm công việc trùng. Hướng dẫn E2E riêng vừa tạo đã được gỡ theo phân công task ngày 12/12/2026.
+## 5. Logs and Reproduction Commands
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
-## Log và cách chạy lại
+Raw logs are archived locally under `outputs/pa4-tuition-check-20261212` (`backend.log`, `frontend-unit.log`, `frontend-components.log`, `frontend-search.log`, `database.log`, `database-engagement.log`).
 
-Log nằm trong outputs/pa4-tuition-check-20261212, gồm backend.log, frontend-unit.log, frontend-components.log, frontend-search.log, database.log và database-engagement.log.
-
-Backend: từ src, chạy python -m unittest với bốn file test_tuition_requests.py, test_classes_and_apply.py, test_tutor_applications.py và test_candidate_selection.py trong backend/tests; dùng venv của backend và môi trường offline như mô tả ở trên.
-
-Frontend: từ src/frontend, chạy npm run test:unit; chạy Vitest cho RequestWizard.test.tsx, CandidateQueue.test.tsx, ClassBoard.test.tsx, MyApplications.test.tsx và PublicTutorSearch.test.tsx.
-
-Database: từ repo root, đặt NODE_PATH trỏ src/frontend/node_modules; chạy node --test với tuition_db_rules_hardening.test.mjs, tuition_admin_selection.test.mjs, rls_x2_audit.test.mjs và pa5_migration_17.test.mjs trong src/supabase/tests.
+- **Backend:** From `src/`, run `python -m unittest` on `backend/tests/test_tuition_requests.py`, `test_classes_and_apply.py`, `test_tutor_applications.py`, and `test_candidate_selection.py` using the backend virtualenv and isolated offline environment described above.
+- **Frontend:** From `src/frontend/`, run `npm run test:unit` and Vitest on `RequestWizard.test.tsx`, `CandidateQueue.test.tsx`, `ClassBoard.test.tsx`, `MyApplications.test.tsx`, and `PublicTutorSearch.test.tsx`.
+- **Database:** From repository root with `NODE_PATH` pointing to `src/frontend/node_modules`, run `node --test` on `tuition_db_rules_hardening.test.mjs`, `tuition_admin_selection.test.mjs`, `rls_x2_audit.test.mjs`, and `pa5_migration_17.test.mjs` under `src/supabase/tests/`.

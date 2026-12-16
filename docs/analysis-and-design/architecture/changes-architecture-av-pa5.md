@@ -1,4 +1,5 @@
 # PA5-08: Architecture and product-document reconciliation
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Scope:** Anh Võ's B4, C2, D2, Use-Case Model, Proposal and Vision updates (`SCRUM-7 / PA5-08`). Synchronized on `16/12/2026` against `main` commit **`eac7de0`** (PR `#143`, `#148`, `#149`, `#150`); independent human peer review remains pending. Historical B4/C2/D2 working artifacts and archived submissions remain unchanged; the canonical consolidated documents receive the updates.
 

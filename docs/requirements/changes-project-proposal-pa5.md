@@ -1,4 +1,5 @@
 # Project Proposal changes — PA5-08
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Prepared on 12/12/2026 and synchronized on 16/12/2026 against `main` commit `eac7de0`, with AI assistance for Ức Nguyễn Anh Võ. Peer review remains pending. This log records the current edits to [project-proposal.md](project-proposal.md); it does not rewrite an archived submission or claim live acceptance.
 

@@ -1,4 +1,5 @@
 # UC-20 Direct Messaging — Tester-Reported Fix Record
+> **Author:** Ức Nguyễn Anh Võ (recording fixes tested & reported by Nguyễn Trần Trọng Nhân) | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Tester / reporter:** Nguyễn Trần Trọng Nhân, as identified by the user.  
 **Tested date:** 15/12/2026, explicitly supplied in the group message.  
@@ -10,6 +11,7 @@
 This entry follows the execution-register fields and bug-record structure used in Anh Võ's PA5 test documentation (`PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md`, §6.1). That document's functional totals remain scoped to Tuition UC-12–UC-16. This supplemental UC-20/cross-chat record does not add cases or Pass results to the 50-case Tuition run and does not change the existing assignment owners.
 
 ## 1. Reported observations and fix outcome
+> **Author:** Ức Nguyễn Anh Võ (from Nguyễn Trần Trọng Nhân's 15/12/2026 test report) | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 The identifiers below are local observation references, not assigned official test-case or Bug Report IDs. The expected behaviors are draft interpretations for traceability; the original message does not supply detailed test steps or formal expected-result wording.
 
@@ -25,6 +27,7 @@ The identifiers below are local observation references, not assigned official te
 The source message identifies the tested date and states that all listed issues have been fixed. It does not establish a separate retest date, a measured performance result or a formal closure decision for each issue. AI/chat input consistency is cross-component coverage; it does not certify the whole UC-24 AI feature.
 
 ## 2. Execution-register fields
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | Field | Recorded value |
 | --- | --- |
@@ -40,6 +43,7 @@ The source message identifies the tested date and states that all listed issues 
 | Status | Reported fixed by tester; independent run not performed |
 
 ## 3. Bug-record fields for template transfer
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 For each observation, the future official template can retain its own case/Bug ID and link back to the corresponding local reference. Preserve the following common fields when transferring:
 
@@ -58,6 +62,7 @@ For each observation, the future official template can retain its own case/Bug I
 | Fix revision / retest run-date / final closure | Not supplied. Do not invent a retest or mark Closed after verified retest from this message alone |
 
 ## 4. Scope handoff
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Recorded here: **six reported observations, all described as fixed by Nhân**. New test executions by the recorder: **zero**. Independently observed Pass/Fail totals added by this record: **zero**. The selected 127-check automated results from 12/12/2026 are unchanged and are not used as evidence for these later fixes.
 
