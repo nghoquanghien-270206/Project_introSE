@@ -8,6 +8,8 @@
 
 This changelog records updates made to [project_plan.md](project_plan.md) and [project_plan_pa4_draft.md](project_plan_pa4_draft.md) to govern Sprint 5 (PA5) execution cleanly in two stages: baseline synchronization + remediation first, followed by final feature completion (`UC-20` & `UC-23`), system testing, and final submission packaging.
 
+**Scope clarification recorded 16/12/2026:** The user supplied the instructor's Discord reply dated 12/12/2026 stating that PA5 does not need the reports discussed in Nhân's Planning/Sprint Review question. The project plan and Anh Võ's task register now exclude those two reports from active deliverables. The local Review Report draft was archived as internal notes. Testing artifacts and the separately named Reflective Report have not been removed on the basis of that reply.
+
 ---
 
 ## 2. Itemized Changes (PA4 -> PA5)
