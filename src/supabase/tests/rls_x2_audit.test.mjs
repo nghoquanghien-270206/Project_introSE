@@ -50,6 +50,7 @@ const MIGRATION_FILES = [
   "20261213180000_allow_reapply_withdrawn_application.sql",
   "20261214120000_paginate_public_classes_rpc.sql",
   "20261215120000_chat_inbox_preferences.sql",
+  "20261216120000_flexible_tutor_profile_and_multi_experience.sql",
 ];
 
 const ACTORS = {
