@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from typing import Any
 
 from fastapi import Request
 
 from schemas.tuition_common import normalize_area_name, normalize_subject_name
-from services.notifications import enqueue_notification
+from services.notifications import (
+    deliver_notification_row,
+    enqueue_notification,
+    is_background_sweep_disabled,
+)
 from services.privileged_supabase import privileged_client
 
 logger = logging.getLogger(__name__)
 PAGE_SIZE = 100
+IMMEDIATE_BROADCAST_DELIVERY_CAP = 10
+IMMEDIATE_BROADCAST_CONCURRENCY = 5
 
 
 def _normalized(value: Any) -> str:
@@ -117,7 +125,7 @@ async def notify_preferred_tutor(
             recipient_id=account_id,
             recipient_email="",
             template_key=template_key,
-            deliver_now=False,
+            deliver_now=is_background_sweep_disabled(),
             db_client=client,
         )
         return account_id
@@ -140,9 +148,15 @@ async def notify_matching_tutors(
         return 0
 
     excluded = {str(aid).strip() for aid in (exclude_account_ids or set()) if str(aid).strip()}
+    deliver_immediately = (
+        is_background_sweep_disabled()
+        and os.getenv("EMAIL_PROVIDER", "disabled").strip().lower() != "disabled"
+    )
     queued = 0
+    pending_email_rows: list[dict[str, Any]] = []
     offset = 0
     async with privileged_client(request) as client:
+        # Phase 1: Persist 100% of in-app bell alerts and email outbox rows before any outbound SMTP/HTTP send
         while True:
             response = await client.get(
                 "/rest/v1/tutor_profiles",
@@ -179,7 +193,29 @@ async def notify_matching_tutors(
                 )
                 if result is not None:
                     queued += 1
+                    # Only real pending email outbox rows count toward the immediate email delivery cap
+                    if (
+                        deliver_immediately
+                        and isinstance(result, dict)
+                        and bool(result.get("recipient_email"))
+                        and result.get("status") == "pending"
+                        and len(pending_email_rows) < IMMEDIATE_BROADCAST_DELIVERY_CAP
+                    ):
+                        pending_email_rows.append(result)
             if len(rows) < PAGE_SIZE:
                 break
             offset += PAGE_SIZE
+
+        # Phase 2: Deliver up to IMMEDIATE_BROADCAST_DELIVERY_CAP confirmed email outbox rows with bounded concurrency
+        if pending_email_rows:
+            sem = asyncio.Semaphore(IMMEDIATE_BROADCAST_CONCURRENCY)
+
+            async def _deliver_one(row: dict[str, Any]) -> None:
+                async with sem:
+                    try:
+                        await deliver_notification_row(request, row, db_client=client)
+                    except Exception as exc:  # noqa: BLE001 - single delivery error never stops sibling sends
+                        logger.warning("Immediate broadcast email failed for %s: %s", row.get("id"), exc)
+
+            await asyncio.gather(*(_deliver_one(row) for row in pending_email_rows))
     return queued

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import HTTPException, Request
 
@@ -274,7 +274,12 @@ async def update_engagement_review(
         await enqueue_notification(
             request,
             source_event_type="tutor_review_updated",
-            source_event_id=f"{result['id']}:{result.get('updated_at', '')}",
+            source_event_id=str(
+                uuid5(
+                    NAMESPACE_URL,
+                    f"tutor_review_updated:{result['id']}:{result.get('updated_at', '')}",
+                )
+            ),
             recipient_id=tutor_id,
             recipient_email="",
             template_key="tutor_review_updated",

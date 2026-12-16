@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, RegisterInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { isExistingAccountError } from "@/lib/authErrors";
 import { useReturnPath } from "@/lib/useReturnPath";
 import { authDestination } from "@/lib/authReturn";
 import { AuthShell } from "@/components/auth/AuthShell";
@@ -43,16 +44,10 @@ export default function RegisterPage() {
     try {
       const res = await signUp(data.email, data.password);
       if (!res.success) {
-        if (
-          res.error?.includes("tồn tại") ||
-          res.error?.toLowerCase().includes("already registered") ||
-          res.error?.toLowerCase().includes("already in use") ||
-          res.error?.toLowerCase().includes("user already exists") ||
-          res.error?.toLowerCase().includes("identit")
-        ) {
+        if (res.existingAccount || isExistingAccountError(res.error)) {
           setExistingAccount(true);
         } else {
-          setServerError(res.error || "Gửi yêu cầu thất bại. Vui lòng thử lại.");
+          setServerError(res.error || "Chưa thể đăng ký lúc này. Vui lòng thử lại sau ít phút.");
         }
         return;
       }
@@ -179,6 +174,8 @@ export default function RegisterPage() {
 
           <GoogleButton
             onClick={async () => {
+              setServerError(null);
+              setExistingAccount(false);
               try { if (await signInWithGoogle(next)) router.push(next); }
               catch { setServerError("Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại."); }
             }}

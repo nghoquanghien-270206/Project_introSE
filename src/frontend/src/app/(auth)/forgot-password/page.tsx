@@ -31,7 +31,13 @@ export default function ForgotPasswordPage() {
     setServerError(null);
 
     try {
-      await requestPasswordReset(data.email);
+      const res = await requestPasswordReset(data.email);
+      if (!res.success && res.retryable) {
+        setServerError(
+          res.error || "Kết nối đang tạm gián đoạn. Vui lòng thử lại sau ít phút.",
+        );
+        return;
+      }
       setSubmitted(true);
     } catch {
       setServerError("Chưa gửi được yêu cầu. Vui lòng kiểm tra kết nối và thử lại.");

@@ -1,47 +1,19 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { verifyOtpSchema, VerifyOtpInput } from "@/lib/validations/auth";
 import { useAuth } from "@/context/AuthContext";
+import { mapAuthError } from "@/lib/authErrors";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { useReturnPath } from "@/lib/useReturnPath";
 import { authDestination } from "@/lib/authReturn";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/ui/Alert";
 import { Loader2 } from "lucide-react";
-
-const mapOtpError = (err?: string): string => {
-  if (!err) return "Mã xác minh chưa đúng hoặc đã hết hạn.";
-  const lower = err.toLowerCase();
-  if (
-    lower.includes("rate limit") ||
-    lower.includes("too many") ||
-    lower.includes("over_email_send_rate_limit")
-  ) {
-    return "Bạn gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút trước khi gửi lại.";
-  }
-  if (
-    lower.includes("expired") ||
-    lower.includes("invalid") ||
-    lower.includes("token") ||
-    lower.includes("otp")
-  ) {
-    return "Mã xác minh chưa đúng hoặc đã hết hạn. Vui lòng kiểm tra lại.";
-  }
-  if (
-    lower.includes("already confirmed") ||
-    lower.includes("already verified")
-  ) {
-    return "Email này đã được xác minh. Bạn có thể đăng nhập ngay.";
-  }
-  if (lower.includes("not found")) {
-    return "Không tìm thấy tài khoản tương ứng với email này.";
-  }
-  return err;
-};
 
 function VerifyForm() {
   const router = useRouter();
@@ -51,36 +23,38 @@ function VerifyForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number>(0);
+  const [resending, setResending] = useState<boolean>(false);
+  const resendingRef = useRef<boolean>(false);
 
-  // 1. Lấy email chờ xác minh theo thứ tự: searchParams.get("email") -> sessionStorage.getItem("tb_pending_email") -> pendingEmail -> "learner@example.test"
-  const emailParam = searchParams.get("email");
-  const [activeEmail, setActiveEmail] = useState<string>(() => {
-    if (emailParam) return emailParam;
-    if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("tb_pending_email");
-      if (stored) return stored;
-    }
-    return pendingEmail || "learner@example.test";
-  });
+  // 1. Khởi tạo thuần đồng bộ giữa SSR và Client (không đọc sessionStorage trong initializer để tránh lệch hydration)
+  const emailParam = (searchParams.get("email") || "").trim();
+  const [activeEmail, setActiveEmail] = useState<string>(
+    () => emailParam || pendingEmail.trim() || (isSupabaseConfigured ? "" : "learner@example.test"),
+  );
 
-  // 2. Lưu email vào sessionStorage.setItem("tb_pending_email", email) khi render để người dùng F5 trang không bị mất email thật
+  // 2. Đồng bộ email từ/vào sessionStorage trong useEffect (bọc try/catch) để F5 trang không mất email đang xác minh
   useEffect(() => {
-    let resolved = emailParam;
+    let resolved = emailParam || pendingEmail.trim();
     if (!resolved && typeof window !== "undefined") {
-      resolved = sessionStorage.getItem("tb_pending_email");
+      try {
+        resolved = (sessionStorage.getItem("tb_pending_email") || "").trim();
+      } catch {
+        // Ignore storage restrictions in private browsing
+      }
     }
-    if (!resolved) {
-      resolved = pendingEmail;
-    }
-    if (!resolved) {
+    if (!resolved && !isSupabaseConfigured) {
       resolved = "learner@example.test";
     }
 
     setActiveEmail(resolved);
     if (typeof window !== "undefined" && resolved) {
-      sessionStorage.setItem("tb_pending_email", resolved);
+      try {
+        sessionStorage.setItem("tb_pending_email", resolved);
+      } catch {
+        // Ignore storage quota / private-mode restrictions
+      }
     }
-    if (setPendingEmail && resolved) {
+    if (setPendingEmail && resolved && resolved !== pendingEmail) {
       setPendingEmail(resolved);
     }
   }, [emailParam, pendingEmail, setPendingEmail]);
@@ -118,13 +92,17 @@ function VerifyForm() {
   }, [cooldown]);
 
   const onSubmit = async (data: VerifyOtpInput) => {
+    if (!activeEmail) {
+      setServerError("Không tìm thấy địa chỉ email cần xác minh. Hãy quay lại đăng ký hoặc đăng nhập.");
+      return;
+    }
     setServerError(null);
     setSuccessNotice(null);
 
     try {
       const res = await verifyOtp(activeEmail, data.code);
       if (!res.success) {
-        setServerError(mapOtpError(res.error));
+        setServerError(res.error || mapAuthError(null, "verify_otp"));
         return;
       }
 
@@ -135,20 +113,25 @@ function VerifyForm() {
   };
 
   const handleResend = async () => {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || resendingRef.current || !activeEmail) return;
+    resendingRef.current = true;
+    setResending(true);
     setServerError(null);
     setSuccessNotice(null);
 
     try {
       const res = await resendOtp(activeEmail);
       if (!res.success) {
-        setServerError(mapOtpError(res.error) || "Chưa thể gửi lại mã xác minh. Vui lòng thử lại sau ít phút.");
+        setServerError(res.error || mapAuthError(null, "resend_otp"));
         return;
       }
       setSuccessNotice("Đã gửi mã xác minh mới vào hộp thư của bạn.");
       setCooldown(60); // 60s cooldown
     } catch {
       setServerError("Chưa thể gửi lại mã. Vui lòng thử lại sau ít phút.");
+    } finally {
+      resendingRef.current = false;
+      setResending(false);
     }
   };
 
@@ -160,8 +143,14 @@ function VerifyForm() {
             Xác minh email
           </h1>
           <p className="text-sm text-muted mt-1">
-            Nhập mã xác minh OTP đã gửi đến{" "}
-            <strong className="text-ink font-bold">{maskedEmail}</strong>.
+            {activeEmail ? (
+              <>
+                Nhập mã xác minh OTP đã gửi đến{" "}
+                <strong className="text-ink font-bold">{maskedEmail}</strong>.
+              </>
+            ) : (
+              "Chưa có email chờ xác minh. Hãy quay lại đăng ký hoặc đăng nhập."
+            )}
           </p>
         </div>
 
@@ -197,8 +186,10 @@ function VerifyForm() {
 
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+            disabled={isSubmitting || !activeEmail}
+            className={`w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 ${
+              isSubmitting ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"
+            }`}
           >
             {isSubmitting ? (
               <>
@@ -215,10 +206,14 @@ function VerifyForm() {
           <button
             type="button"
             onClick={handleResend}
-            disabled={cooldown > 0}
+            disabled={cooldown > 0 || resending || !activeEmail}
             className="text-accent hover:underline disabled:text-muted disabled:no-underline py-2"
           >
-            {cooldown > 0 ? `Gửi lại mã sau (${cooldown}s)` : "Gửi lại mã xác minh"}
+            {resending
+              ? "Đang gửi lại mã…"
+              : cooldown > 0
+                ? `Gửi lại mã sau (${cooldown}s)`
+                : "Gửi lại mã xác minh"}
           </button>
 
           <Link href={authDestination("/register", next)} className="text-muted hover:text-ink hover:underline py-2">

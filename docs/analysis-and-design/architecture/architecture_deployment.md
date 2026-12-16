@@ -35,7 +35,7 @@ flowchart TB
 
         subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
             SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>31 Base Tables, 4 Views, 25 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>33 Base Tables, 5 Views, 27 SQL Migrations, Strict X2 RLS & RPCs"]
             SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
         end
 
@@ -47,8 +47,8 @@ flowchart TB
         direction TB
         GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV Integrated on main;<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CHAT_MODEL)"]
         PaymentLive["SePay / VietQR Payment Gateway<br/>Code Integrated (POST /api/webhooks/payments/{provider});<br/>Staging runs PAYMENT_PROVIDER_MODE=sandbox (inline SVG QR)"]
-        EmailLive["Transactional Email / SMTP Service (X5)<br/>Outbox Integrated (notifications.py / email_notifications);<br/>PA4 Staging runs EMAIL_PROVIDER=disabled (Auth Mailer via Supabase Auth)"]
-        CronLive["External Scheduler / Cron<br/>/api/internal/jobs/* ready (X-Cron-Secret);<br/>Periodic trigger not yet scheduled"]
+        EmailLive["Transactional Email / SMTP Service (X5)<br/>Multipart HTML + Plain-Text Outbox (notifications.py / email_notifications);<br/>Supports Gmail SMTP+STARTTLS (strict TLS) & Resend; serverless inline send via DISABLE_BACKGROUND_SWEEP=true"]
+        CronLive["External Scheduler / Cron<br/>POST /api/internal/jobs/deadline-sweep &amp; /notifications-dispatch (X-Cron-Secret);<br/>Drains pending/retryable email outbox overflow beyond inline cap"]
         ProdEnv["Dedicated Production Environment<br/>& Custom Domain (tutorbridge.vn)<br/>Planned Post-PA4"]
     end
 
@@ -71,8 +71,8 @@ flowchart TB
     %% Flag-Gated / Inactive Connections (Dashed Arrows)
     VercelBE -.->|"HTTPS REST (x-goog-api-key; Live Key Env-Dependent)"| GeminiNode
     VercelBE -.->|"HTTPS REST / Webhook (Currently Sandbox)"| PaymentLive
-    VercelBE -.->|"HTTPS REST / SMTP+STARTTLS (EMAIL_PROVIDER=disabled in PA4)"| EmailLive
-    CronLive -.->|"HTTPS POST + X-Cron-Secret (Not Scheduled)"| VercelBE
+    VercelBE -.->|"HTTPS REST (Resend) / SMTP+STARTTLS (strict TLS; X5 multipart HTML+text)"| EmailLive
+    CronLive -.->|"HTTPS POST + X-Cron-Secret (external cron drains overflow outbox)"| VercelBE
 ```
 
 ---
@@ -85,13 +85,13 @@ flowchart TB
 | **Vercel Frontend Node (`tutorbridge-web`)** | Vercel Cloud (Hobby — Edge CDN & Serverless SSR) | **`Web Application`** (`Next.js 15.5.29`, App Router pages + `/auth/callback`, `middleware.ts`, `Inter` via `next/font/google`) | Inbound HTTPS (TLS 1.3); Outbound HTTPS to `Supabase Auth` & `Supabase PostgreSQL + PostgREST` | `https://tutorbridge-web-chi.vercel.app` | **Live & Verified** |
 | **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `17` routers, `93` endpoints, `24` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
 | **Supabase Auth Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Auth (GoTrue)`** (Email/Password, 6-digit OTP, PKCE recovery, OAuth 2.0, Built-in Auth Mailer) | HTTPS (`/auth/v1/*`, OAuth 2.0 PKCE with Google) | `https://wxiagktdwuojjbstjarr.supabase.co/auth/v1` | **Live & Verified** |
-| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`31` base tables, `4` security-barrier views, `24` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified *(Migrations `#23`–`#24` queued for remote apply)*** |
+| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`33` base tables, `5` views, `27` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
 | **Supabase Storage Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Storage`** (`avatars` public `10 MB`; `tutor-credentials` & `insurance-evidence` private `10 MB`) | HTTPS Storage REST (`/storage/v1/*`, User-JWT & 120 s signed URLs) | `https://wxiagktdwuojjbstjarr.supabase.co/storage/v1` | **Live & Verified** |
 | **Google OAuth 2.0 Provider** | Google Cloud Identity | External Identity Provider | HTTPS OAuth 2.0 / PKCE (`/auth/v1/callback`) | `https://accounts.google.com` | **Connected** |
 | **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
 | **SePay / VietQR Payment Gateway** | External Payment & QR Services | External Payment Reconciliation & QR Format (`POST /api/webhooks/payments/{provider}`) | HTTPS REST lookup, Webhook `POST` (`Apikey`/`Bearer`/HMAC-SHA256), `GET` QR image | `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR) | **Sandbox Mode on Staging** |
-| **Transactional Email / SMTP (`X5`)** | External Email Provider (Resend / SMTP) | Outbox Adapter (`notifications.py` / `email_notifications`) — Auth OTP/reset runs via Supabase Auth Mailer | HTTPS REST (Resend) or `SMTP + STARTTLS` (disabled in PA4) | `EMAIL_PROVIDER=disabled` | **Disabled in PA4 Runtime** |
-| **External Scheduler / Cron** | External HTTP Cron Trigger | Operational Trigger for `/api/internal/jobs/deadline-sweep` & `/notifications-dispatch` | Inbound HTTPS `POST` with `X-Cron-Secret` | Not yet scheduled | **Code Ready / Not Scheduled** |
+| **Transactional Email / SMTP (`X5`)** | External Email Provider (Gmail SMTP / Resend) | Outbox Adapter (`notifications.py` / `email_notifications`) — multipart `text/plain` + minimalist left-aligned `text/html`; Auth OTP/reset runs via Supabase Auth Mailer with matching Vietnamese HTML templates | HTTPS REST (Resend) or `SMTP + STARTTLS` / `SMTPS` with verified TLS certificate validation | `EMAIL_PROVIDER=smtp` or `resend` (`disabled` locally) | **Live-Ready (`X5` Active on Staging Env)** |
+| **External Scheduler / Cron** | External HTTP Cron Trigger | Operational Trigger for `POST /api/internal/jobs/deadline-sweep` & `POST /api/internal/jobs/notifications-dispatch` (drains broadcast outbox rows exceeding the `10`-email serverless inline cap & retries failed deliveries) | Inbound HTTPS `POST` with `X-Cron-Secret` (UTF-8 constant-time compare; fails closed `503` when `APP_ENV=staging\|production` or `VERCEL_ENV=production\|preview` uses empty/default/placeholder secret) | Configured via external cron trigger | **Endpoint Ready / Recommended for Overflow Drain** |
 | **Production Cluster & Custom Domain** | Vercel + Isolated Production Supabase Project | Dedicated Production Deployment | End-to-end HTTPS (TLS 1.3) | Planned post-PA4 | **Planned** |
 
 ---
@@ -103,12 +103,13 @@ flowchart TB
 | **Frontend URL** | `http://localhost:3000` | `https://tutorbridge-web-chi.vercel.app` | Dedicated custom domain |
 | **Backend API URL** | `http://localhost:8000` | `https://tutorbridge-api-lake.vercel.app` | Dedicated API domain |
 | **Database & Auth** | Supabase `tutorbridge-pa3-dev` / Local PGlite | Supabase `tutorbridge-pa3-dev` | Isolated Production Supabase project |
-| **Database Migrations** | `24` SQL migrations (`13` local PGlite suites / `40` tests verified) | Shared `tutorbridge-pa3-dev` (`24`-migration chain; apply `#23`–`#24` on remote SQL Editor after merge) | Dedicated Production DB (`24` migrations) |
+| **Database Migrations** | `27` SQL migrations (`33` public tables, `5` views verified under local PGlite X2 audit) | Shared `tutorbridge-pa3-dev` (`27`-migration chain) | Dedicated Production DB (`27` migrations) |
 | **Transport Protocol** | HTTP (local) -> HTTPS (Supabase) | **HTTPS (TLS 1.3) end-to-end** | **HTTPS (TLS 1.3) end-to-end** |
-| **`APP_ENV`** | `development` | `staging` *(blocks default webhook/cron secrets)* | `production` *(blocks sandbox payment mode & default secrets)* |
+| **`APP_ENV` / `VERCEL_ENV`** | `development` | `staging` *(blocks default webhook/cron secrets; `VERCEL_ENV=production\|preview` also fails closed on default/placeholder `CRON_SECRET`)* | `production` *(blocks sandbox payment mode & default secrets)* |
 | **CORS (`FRONTEND_ORIGIN`)** | `http://localhost:3000,http://127.0.0.1:3000` | `http://localhost:3000,https://tutorbridge-web-chi.vercel.app` | Production frontend origin only |
-| **`PAYMENT_PROVIDER_MODE`** | `sandbox` (inline SVG QR) | `sandbox` (inline SVG QR; manual Admin refunds) | `sepay` (`sandbox` blocked by backend guard) |
-| **`EMAIL_PROVIDER`** | `disabled` (Auth OTP/reset via Supabase Auth) | `disabled` (PA4 outbox-only; Tutor/Insurance enqueue `email_notifications`, Tuition `UC-16` logs `tuition_request_events`) | `resend` or `smtp` (live `X5` activation in PA5) |
+| **`PAYMENT_PROVIDER_MODE`** | `sandbox` (inline SVG QR) | `sandbox` or `sepay` (inline SVG QR in sandbox; live SePay reconciliation when configured) | `sepay` (`sandbox` blocked by backend guard) |
+| **`EMAIL_PROVIDER`** | `disabled` (or local `smtp` test; Auth OTP/reset via Supabase Auth) | `smtp` (Gmail SMTP+STARTTLS) or `resend` — multipart `text/plain` + minimalist left-aligned `text/html` | `resend` or `smtp` (strict TLS verification enabled) |
+| **`DISABLE_BACKGROUND_SWEEP`** | `false` (in-process 60 s background sweep enabled) | `true` (Vercel Serverless: single-recipient emails send inline; broadcasts persist 100% of in-app/outbox rows first, deliver up to `10` confirmed emails inline with bounded concurrency, and drain overflow via `POST /api/internal/jobs/notifications-dispatch`) | `true` on serverless (paired with external cron calling `POST /api/internal/jobs/notifications-dispatch`) |
 | **Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`)** | Backend `.env` (optional locally) | Backend Vercel Env (server-only for `UC-24` & `UC-25`; never exposed to Frontend) | Backend secret manager |
 | **Supabase `service_role` Key** | Optional locally; Backend `.env` only | **Backend Vercel Env only** (isolated in `privileged_supabase.py`) | Backend secret manager only |
 | **GitHub CI/CD Trigger** | Manual local `npm run dev` / `uvicorn` | Automatic deploy on owner push to `main` or Vercel Deploy Hooks | Protected release branch / tags |
@@ -238,7 +239,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 #### 2.5.2. Resolution of Intermediate Discrepancies
 
 1. **Staging Redeployment (`Section 1.3`):** Both Vercel projects (`tutorbridge-web` and `tutorbridge-api`) were subsequently redeployed from `main`, resolving the `404` Tuition routes and enabling CORS `DELETE` as verified in Section 2.6.
-2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) matches the PA5 baseline across `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29` (`Inter` typography), **`31` Base Tables / `4` Views / `24` SQL Migrations**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and dual-channel notifications (`user_notifications` + `X5` outbox).
+2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) matches the PA5 baseline across `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29` (`Inter` typography), **`33` Base Tables / `5` Views / `27` SQL Migrations**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and dual-channel notifications (`user_notifications` + `X5` outbox).
 
 ---
 

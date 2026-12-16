@@ -3,6 +3,12 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { bumpApiSessionGeneration } from "@/lib/apiClient";
+import {
+  isExistingAccountError,
+  isRetryableAuthError,
+  isUnverifiedEmailError,
+  mapAuthError,
+} from "@/lib/authErrors";
 import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 import { clearPublicClassCache, reconcilePublicClassCacheViewer } from "@/lib/tuition/publicClassCache";
@@ -29,12 +35,12 @@ interface AuthContextType {
   isLoading: boolean;
   pendingEmail: string;
   setPendingEmail: (email: string) => void;
-  signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string; existingAccount?: boolean }>;
   resendOtp: (email: string) => Promise<{ success: boolean; error?: string }>;
   verifyOtp: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; unverified?: boolean; isAdmin?: boolean }>;
   signInWithGoogle: (next?: string) => Promise<boolean>;
-  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string; retryable?: boolean }>;
   updatePassword: (password: string) => Promise<{ success: boolean; error?: string }>;
   updateProfile: (data: { display_name: string; contact_phone: string; avatar_url?: string }) => Promise<{ success: boolean; error?: string }>;
   switchMode: (newMode: "learner" | "tutor") => Promise<{ success: boolean; error?: string; restricted?: boolean }>;
@@ -93,7 +99,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [pendingEmail, setPendingEmail] = useState<string>("learner@example.test");
+  const [pendingEmail, setPendingEmailState] = useState<string>(() =>
+    isSupabaseConfigured ? "" : "learner@example.test",
+  );
+  const setPendingEmail = useCallback((email: string) => {
+    const clean = email.trim();
+    setPendingEmailState(clean);
+    if (typeof window !== "undefined") {
+      try {
+        if (clean) {
+          sessionStorage.setItem("tb_pending_email", clean);
+        } else {
+          sessionStorage.removeItem("tb_pending_email");
+        }
+      } catch {
+        // Ignore storage quota / private-mode restrictions
+      }
+    }
+  }, []);
   const sessionGeneration = useRef(0);
   const accountId = useRef<string | null>(null);
   const inFlightProfileRef = useRef<{
@@ -327,23 +350,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signUp = async (email: string, password: string) => {
-    setPendingEmail(email);
     if (!isSupabaseConfigured) {
       // Simulated flow matching prototype
       if (email.toLowerCase() === "existing@example.test") {
-        return { success: false, error: "Tài khoản với email này đã tồn tại." };
+        return {
+          success: false,
+          existingAccount: true,
+          error: "Tài khoản với email này đã tồn tại.",
+        };
       }
+      setPendingEmail(email);
       return { success: true };
     }
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        existingAccount: isExistingAccountError(error),
+        error: mapAuthError(error, "sign_up"),
+      };
     }
+
+    // Supabase returns HTTP 200 with empty identities array for already-confirmed accounts when email confirmation is enabled
+    if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+      return {
+        success: false,
+        existingAccount: true,
+        error: "Email này đã được đăng ký. Hãy đăng nhập hoặc đặt lại mật khẩu.",
+      };
+    }
+
+    setPendingEmail(email);
     return { success: true };
   };
 
@@ -358,7 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "resend_otp") };
     }
     return { success: true };
   };
@@ -394,7 +436,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "verify_otp") };
     }
 
     if (data.session) {
@@ -457,11 +499,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (error) {
-      if (error.message.toLowerCase().includes("email not confirmed")) {
+      if (isUnverifiedEmailError(error)) {
         setPendingEmail(email);
-        return { success: false, unverified: true, error: "Email chưa được xác minh." };
+        return { success: false, unverified: true, error: mapAuthError(error, "sign_in") };
       }
-      return { success: false, error: "Email hoặc mật khẩu chưa đúng. Vui lòng thử lại." };
+      return { success: false, error: mapAuthError(error, "sign_in") };
     }
 
     if (data.session) {
@@ -519,7 +561,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
     });
     if (error) {
-      return { success: false, error: error.message };
+      return {
+        success: false,
+        retryable: isRetryableAuthError(error),
+        error: mapAuthError(error, "request_password_reset"),
+      };
     }
     return { success: true };
   };
@@ -530,7 +576,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: mapAuthError(error, "update_password") };
     }
     return { success: true };
   };
