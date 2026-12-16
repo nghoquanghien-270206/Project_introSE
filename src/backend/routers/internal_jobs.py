@@ -16,11 +16,12 @@ router = APIRouter(prefix="/api/internal/jobs", tags=["Internal Workers"])
 
 def verify_cron_secret(x_cron_secret: str | None) -> None:
     expected = os.getenv("CRON_SECRET", "").strip()
-    if os.getenv("APP_ENV", "development").strip().lower() in {"production", "staging"} and expected in {"", "dev-cron-secret"}:
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+    vercel_env = os.getenv("VERCEL_ENV", "").strip().lower()
+    is_deployed = app_env in {"production", "staging"} or vercel_env == "production"
+    if is_deployed and expected in {"", "dev-cron-secret"}:
         raise HTTPException(503, "CRON_SECRET must be configured for this environment.")
     if not expected:
-        if os.getenv("APP_ENV", "development").strip().lower() == "production":
-            raise HTTPException(503, "CRON_SECRET is not configured.")
         expected = "dev-cron-secret"
     if not x_cron_secret or not hmac.compare_digest(x_cron_secret.strip(), expected):
         raise HTTPException(401, "Invalid cron secret.")
