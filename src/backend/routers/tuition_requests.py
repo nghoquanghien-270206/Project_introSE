@@ -26,7 +26,7 @@ from services.candidate_queue import (
 )
 from services.class_match_notifications import notify_matching_tutors, notify_preferred_tutor
 from services.deadline_sweep import sweep_expired_direct_bookings
-from services.notifications import enqueue_notification
+from services.notifications import enqueue_notification, is_background_sweep_disabled
 from services.privileged_supabase import privileged_client
 from services.supabase_client import user_rest_get
 from services.tuition_requests import (
@@ -123,6 +123,7 @@ async def close_tuition_request(
             pending_tutor_ids = []
 
     closed = await close_owned_request(client, auth, request_id, payload.closure_reason)
+    deliver_now_serverless = is_background_sweep_disabled()
     for tutor_id in pending_tutor_ids:
         try:
             await enqueue_notification(
@@ -132,7 +133,7 @@ async def close_tuition_request(
                 recipient_id=tutor_id,
                 recipient_email="",
                 template_key="tuition_request_closed_tutor",
-                deliver_now=False,
+                deliver_now=deliver_now_serverless,
             )
         except Exception:  # noqa: BLE001 - notification failure cannot undo request closure
             logger.exception("Request-closed notification failed for %s / %s", request_id, tutor_id)
@@ -190,7 +191,7 @@ async def select_tuition_candidate_route(
                 recipient_id=tutor_id,
                 recipient_email="",
                 template_key="candidate_selected",
-                deliver_now=False,
+                deliver_now=is_background_sweep_disabled(),
             )
     except Exception:  # noqa: BLE001 - notification failure cannot undo candidate selection
         logger.exception("Candidate selected notification failed for %s", payload.application_id)

@@ -25,7 +25,7 @@ from schemas.tuition_common import (
     normalize_subject_name,
 )
 from schemas.tuition_requests import ScheduleSlotPayload
-from services.notifications import enqueue_notification
+from services.notifications import enqueue_notification, is_background_sweep_disabled
 from services.privileged_supabase import privileged_client
 from services.supabase_proxy import auth_headers, raise_for_supabase_error
 from services.tuition_validation import compute_four_week_estimate, format_hhmm
@@ -1053,7 +1053,7 @@ async def accept_direct_class(
                     recipient_id=str(req_rows[0]["user_id"]),
                     recipient_email="",
                     template_key="direct_booking_accepted",
-                    deliver_now=False,
+                    deliver_now=is_background_sweep_disabled(),
                     db_client=priv,
                 )
     except Exception:  # noqa: BLE001 - notification failure never rolls back accepted engagement
@@ -1116,7 +1116,7 @@ async def decline_direct_class(
                     recipient_email="",
                     template_key="direct_booking_declined",
                     body_context={"decline_reason": clean_reason} if clean_reason else None,
-                    deliver_now=False,
+                    deliver_now=is_background_sweep_disabled(),
                     db_client=priv,
                 )
     except Exception:  # noqa: BLE001 - notification failure never rolls back decline
