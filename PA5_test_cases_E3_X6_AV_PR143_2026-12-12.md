@@ -1,5 +1,5 @@
 # PA5 Test Plan, Functional Test Cases and Execution Register — Tuition (E3) and Staging Smoke (X6)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Template Alignment (`PA5-2026.pdf`):** Written in English Markdown (`.md`) aligned with the RUP Test Plan (`rup_tstpln.dot`), `test-cases template-v1.1.xlsx`, and `test-report template-v1.1.xlsx` column structures (Markdown + converted PDF submission format; no binary `.xlsx` required). AI-assisted support is disclosed separately in `ai_usage.md`.
 
@@ -10,17 +10,14 @@ Design date: **12 December 2026 (UTC+7)**. Planned executor: **Ức Nguyễn Anh
 No application code, database or migration is changed by preparing this document. No test case below was executed in this writing session. Historical screenshots/automated checks are references, not evidence that this new manual suite passed.
 
 ## 1. Test Plan
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 ### 1.1 Objectives and scope
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Validate UC-12 through UC-16 using positive, negative, boundary, role/privacy, recovery and concurrent-use scenarios. UC-14 includes its fixed/flexible schedule variants; targeted direct registration is covered through its current UC-13/14/15 contract. E3 is the Tuition end-to-end assignment; X6 is staging smoke coverage. Transactional email is an integration dependency owned by Hiền (X5); complete Insurance E2E (E4), cross-flow reconciliation (E5), AI functional tests and other modules remain the team owners’ responsibilities.
 
 PA5 requires at least five use cases and ten functional cases per selected use case. The primary cases below meet that design minimum without counting email/staging cases. This document alone does not complete the team submission: the team must also validate AI features, document execution, supply final Markdown and PDF, and complete the other PA5 deliverables.
 
 ### 1.2 Version and requirement references
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Baseline: final PR143 head **`2655237f3cf64113400c2eff5614aacf536a6374`**, checked out locally; PR143 was confirmed merged. Record the actual frontend/backend revision again for every execution batch. Do not assume the current staging deployment matches this baseline.
 
@@ -29,7 +26,6 @@ References: [Tuition specification](docs/analysis-and-design/tuition_request_sea
 Public requests use Tutor applications and Admin selection. Direct registrations are private to the authorized owner/target/Admin access and bypass ordinary Admin candidate selection; the targeted Tutor accepts or declines. Selected does not mean Assigned or paid. Reapplication restores a Withdrawn application only while current eligibility permits it.
 
 ### 1.3 Environment, tools and fixtures
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Local reference: frontend `http://localhost:3001` using `npm run build` then `npm run start`; backend `http://localhost:8000`. Use ordinary browser interaction/DevTools, screenshots and sanitized authorized API/fixture tools. Manual functional execution is sufficient; automated tests supplement but do not replace its evidence.
 
@@ -50,7 +46,6 @@ Staging reference URLs from deployment documentation: `https://tutorbridge-web-c
 D1/D2 four-week estimate: **200,000 × 2 × 4 = 1,600,000 VND**, not an actual calendar-month invoice or net salary. D2’s three windows are not three purchased lessons. Record real test IDs rather than assuming a fixture already exists. Use isolated browser profiles for simultaneous roles.
 
 ### 1.4 Responsibilities and schedule
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | Phase | Owner / dependency | Timing and required record |
 | --- | --- | --- |
@@ -63,7 +58,6 @@ D1/D2 four-week estimate: **200,000 × 2 × 4 = 1,600,000 VND**, not an actual c
 | Fix/retest and human review | Relevant feature owner + Anh Võ/reviewer | After a reported fix; preserve the original failure and record a new run |
 
 ### 1.5 Entry and exit criteria
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Entry: identify code/deployment revisions; working approved accounts and isolated disposable test data; required schema/RPCs through migration 25 available in the target environment; known defects recorded; test tools and evidence location prepared. Do not execute migrations, alter production clocks, transfer real money or access another person’s private data just to prepare a case. Missing prerequisites are recorded as Blocked when execution is attempted.
 
@@ -72,14 +66,12 @@ Email entry additionally requires Hiền to confirm provider, sender/domain, dis
 Exit for a completed execution report: all planned applicable cases have actual dates/results/evidence; every Fail links to at least one complete bug report; no unresolved Critical/Major defect blocks the tested journey; deferred Minor defects have an explicit recorded decision; per-feature totals reconcile; the human reviewer has reviewed expected/actual results. Pending email/staging dependencies must remain visible and prevent a claim that those parts are complete. Do not label Not run or Blocked as Pass. The final submission needs English Markdown and a PDF generated after the results are finalized.
 
 ### 1.6 Execution and evidence rules
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Each case defines one functional objective; where it lists variants, record every variant and mark the whole case Pass only when all were exercised successfully. Save the test ID, execution date/time, role, environment, revision, created record IDs, actual result and evidence. Use Pass/Fail for executed cases; Not run/Blocked are progress states only. Never prefill execution dates or results from code inspection.
 
 Use screenshots named by case/run, e.g. `TC-UC12-01_R1_01.png`. Hide credentials/tokens/private evidence in shared material. For any failure, record severity and a Bug ID before finalizing the run. Retest uses a new run ID/date/revision and keeps the first failed record. Unit/mock/API-read-only results do not establish real email delivery or complete authenticated E2E.
 
 ### 1.7 Review and refinement of earlier generated cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | Earlier material / issue | Refinement in this document | Human validation still required |
 | --- | --- | --- |
@@ -92,7 +84,6 @@ Use screenshots named by case/run, e.g. `TC-UC12-01_R1_01.png`. Hide credentials
 | Prior automated results and old screenshots | Retain historical references but initialize this suite as Not run | Review actual browser results; do not submit generated content without understanding it |
 
 ### 1.8 RUP Test Plan Alignment, Risks & Dependencies (Subsystem 3 Input to Master Test Plan)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To align Subsystem 3 (`E3` Tuition & `X6` Staging Smoke) with the official RUP Test Plan template (`rup_tstpln.dot`), the table below maps each applicable RUP area and explicitly documents out-of-scope techniques per `PA5-2026.pdf`:
 
@@ -105,13 +96,10 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 | **12–13. Risks, Dependencies & Defect Process** | Primary risks: single-profile browser session collision (mitigated via 2-browser live pairing), active-selection `422` close guard (mitigated by disposable `PA5-AV-*` prefix & 24h auto-expiry), baseline drift (`AV-PA5-006`, resolved against `eac7de0`). Defect tracking & signoff in §6–§8. | Human peer review & final PDF packaging remain tracked with Trọng Nhân (`PA5-12`) and Quang Hiển (`PA5-03`). |
 
 ## 2. Functional Test Cases — E3
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 ### UC-12 — 12 functional cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC12-01 — Filter tutors by subject
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -132,7 +120,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-02 — Filter tutors by grade
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -151,7 +138,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-03 — Search by public tutor name
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -170,7 +156,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-04 — Filter using approved public gender
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -190,7 +175,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-05 — Filter by school or training institution
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -209,7 +193,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-06 — Filter by teaching area
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -228,7 +211,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-07 — Filter by teaching format
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -247,7 +229,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-08 — Combine and reset filters
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -269,7 +250,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-09 — Paginate tutor results
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -290,7 +270,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-10 — Handle a search with no matches
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P1
 
@@ -310,7 +289,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-11 — Recover from a tutor-list loading failure
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P2
 
@@ -330,7 +308,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC12-12 — Ignore stale search responses
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-12 · **Priority:** P2
 
@@ -350,10 +327,8 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 ### UC-13 — 10 functional cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC13-01 — Display the selected public tutor identity
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -371,7 +346,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-02 — Display approved teaching information
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -390,7 +364,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-03 — Protect private tutor evidence
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -409,7 +382,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-04 — Show an honest unrated state
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -428,7 +400,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-05 — Read verified ratings and masked reviews
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -448,7 +419,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-06 — Handle an unavailable profile safely
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -467,7 +437,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-07 — Return to the originating search context
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P2
 
@@ -486,7 +455,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-08 — Start a direct request as Learner
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -505,7 +473,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-09 — Preserve direct-request intent across Guest sign-in
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -524,7 +491,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC13-10 — Apply role and self-profile CTA restrictions
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-13 · **Priority:** P1
 
@@ -545,10 +511,8 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 ### UC-14 — 16 functional cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC14-01 — Publish a valid public request
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -569,7 +533,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-02 — Require a non-empty title
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -587,7 +550,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-03 — Require subject, grade and teaching format
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -606,7 +568,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-04 — Require student information
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -624,7 +585,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-05 — Require tutor requirements
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -642,7 +602,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-06 — Validate a positive session rate and 10,000 VND spinner step
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -663,7 +622,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-07 — Require and compose an in-person address
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -684,7 +642,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-08 — Avoid duplicate address components
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -704,7 +661,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-09 — Handle Online learning without leaking a previous address
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -723,7 +679,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-10 — Calculate a fixed schedule from either time endpoint
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -745,7 +700,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-11 — Reject a fixed lesson crossing midnight
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -765,7 +719,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-12 — Keep flexible windows distinct from payable lessons
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -786,7 +739,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-13 — Preserve and intentionally discard the in-memory draft
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P2
 
@@ -806,7 +758,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-14 — Reconcile an uncertain publication before retrying
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -828,7 +779,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-15 — Publish a private direct registration for the intended tutor
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -851,7 +801,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC14-16 — Manage owned requests, status labels and closure
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-14 · **Priority:** P1
 
@@ -873,10 +822,8 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 ### UC-15 — 15 functional cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC15-01 — Filter public classes without mixing rate units
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -895,7 +842,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-02 — Ignore out-of-order class-filter responses
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P2
 
@@ -913,7 +859,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-03 — Restore the class-list context after viewing a class
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P2
 
@@ -932,7 +877,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-04 — Display accurate public class details
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -952,7 +896,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-05 — Submit a first valid application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -972,7 +915,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-06 — Prevent a duplicate active application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -991,7 +933,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-07 — Enforce application eligibility
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1011,7 +952,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-08 — Withdraw a Pending application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1031,7 +971,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-09 — Reapply after withdrawal while preserving history
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1052,7 +991,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-10 — Block reapplication when eligibility changes
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1070,7 +1008,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-11 — Recover from an uncertain application response
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1090,7 +1027,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-12 — Accept a targeted direct registration
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1111,7 +1047,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-13 — Decline a targeted direct registration
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1132,7 +1067,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-14 — Enforce direct-registration expiry
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1153,7 +1087,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC15-15 — Display application lifecycle and engagement handoff accurately
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-15 · **Priority:** P1
 
@@ -1174,10 +1107,8 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 ### UC-16 — 12 functional cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC16-01 — List public candidate-selection requests
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1196,7 +1127,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-02 — Inspect a candidate and return to the same queue
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1215,7 +1145,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-03 — Cancel a selection confirmation
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1233,7 +1162,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-04 — Select one candidate while retaining reserves
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1253,7 +1181,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-05 — Reject unauthorized selection
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1272,7 +1199,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-06 — Reject stale or ineligible selections
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1291,7 +1217,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-07 — Prevent concurrent active selections
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1310,7 +1235,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-08 — Detect a new applicant while the queue stays open
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1332,7 +1256,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-09 — Detect reapplication without an increased row count
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1352,7 +1275,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-10 — Keep polling safe while a modal is open or the tab is hidden
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P2
 
@@ -1373,7 +1295,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-11 — Render Admin status pills consistently for long content
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P2
 
@@ -1393,7 +1314,6 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 #### TC-UC16-12 — Respect downstream assignment and reserve-closing conditions
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Use case:** UC-16 · **Priority:** P1
 
@@ -1414,12 +1334,10 @@ The team-wide Master Test Plan (`PA5-04`) is coordinated by Thúy Hiền. To ali
 **Initial execution state:** Not run. Record date, actual result, evidence and Pass/Fail in Section 5 after execution.
 
 ## 3. Email Integration Cases — Awaiting Hiền
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 All five cases are **Not run — awaiting Hiền’s provider confirmation**. Check actual inbox receipt independently of in-app bell/outbox creation. Once ready, record event time, delivery time, recipient, class/event ID and duplicate behavior, including spam-folder checks. If delivery prerequisites remain unavailable when attempted, record Blocked and the concrete dependency; never infer Pass from “code complete”.
 
 ### EMAIL-01 — Receive a matching-public-class alert
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1439,7 +1357,6 @@ All five cases are **Not run — awaiting Hiền’s provider confirmation**. Ch
 **Status:** Not run — awaiting Hiền’s provider confirmation.
 
 ### EMAIL-02 — Receive only the targeted direct invitation
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1459,7 +1376,6 @@ All five cases are **Not run — awaiting Hiền’s provider confirmation**. Ch
 **Status:** Not run — awaiting Hiền’s provider confirmation.
 
 ### EMAIL-03 — Notify the selected Tutor without prematurely closing reserves
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1478,7 +1394,6 @@ All five cases are **Not run — awaiting Hiền’s provider confirmation**. Ch
 **Status:** Not run — awaiting Hiền’s provider confirmation.
 
 ### EMAIL-04 — Deliver request-closure and direct lifecycle notices
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1498,7 +1413,6 @@ All five cases are **Not run — awaiting Hiền’s provider confirmation**. Ch
 **Status:** Not run — awaiting Hiền’s provider confirmation.
 
 ### EMAIL-05 — Deliver reserve closure only after valid assignment
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1519,12 +1433,10 @@ All five cases are **Not run — awaiting Hiền’s provider confirmation**. Ch
 **Status:** Not run — awaiting Hiền’s provider confirmation.
 
 ## 4. Staging Smoke Cases — X6
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 These eight supplementary cases do not count toward the ten-per-UC minimum. No new staging execution is claimed. Use the confirmed deployment, never local results as staging evidence.
 
 ### X6-01 — Identify the staging release under test
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1543,7 +1455,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-02 — Load the public staging routes
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1561,7 +1472,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-03 — Connect the staging web to the correct API
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1581,7 +1491,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-04 — Smoke-check authenticated role boundaries
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1602,7 +1511,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-05 — Smoke-check the public Tuition journey
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1622,7 +1530,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-06 — Smoke-check deployed reapplication and queue updates
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1641,7 +1548,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-07 — Check staging status/address responsive presentation
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P2
 
@@ -1661,7 +1567,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ### X6-08 — Smoke-check the next-module handoffs
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Priority:** P1
 
@@ -1682,7 +1587,6 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 **Initial execution state:** Not run; staging deployment confirmation is required.
 
 ## 5. Execution Register
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Primary register delegation (16/12/2026):** Live/automated execution rows for the **50 selected core E3 functional cases** (`UC-12`–`UC-16`) are maintained in [PA5_E3_core50_grouped_AV_2026-12-12.md](PA5_E3_core50_grouped_AV_2026-12-12.md#5-execution-register) (currently **`45 Executed`: `45 Pass`, `0 Fail`**, `5 Blocked` on two-browser concurrent/polling isolation only). The 15 unselected supplementary functional rows below remain `Not run` design entries rather than a duplicate register. The **8 X6 staging smoke rows (`X6-01`–`X6-08`)** below are updated directly from the 16/12/2026 staging runs (`R1`/`R2`/`R2-Auth`/`R3-Admin`). Add an R2/R3 row for retests; do not overwrite a failed R1.
 
@@ -1769,12 +1673,10 @@ These eight supplementary cases do not count toward the ten-per-UC minimum. No n
 | X6-08 | R3-Admin | 16/12/2026, 13:36–14:15 UTC+7 / Ức Nguyễn Anh Võ (AI-assisted browser) | Staging `eac7de0` (DB `#27`); `L2`, `T1`; `Selected` engagements `b18521b0-...` & `af9cacc4-...` | Partial verified: eligible fee/transaction routes (`/transactions/b18521b0-.../plans` & `/transactions/af9cacc4-...`) opened cleanly without service errors or contact leaks, and non-Assigned gating was verified on `/messages` (`Chờ hoàn tất đóng phí giao lớp`) and `/bookings/af9cacc4-.../review` (`Chưa mở đánh giá` for `L2`; non-owner rejection for `T1`). Blocked solely on an `Assigned` (`Đã giao lớp`) engagement fixture for `L2`/`T1` to smoke-check active unlocked chat/review views. | Blocked | Live staging browser logs (16/12/2026 13:39 & 14:15 ICT); awaiting Assigned fixture |
 
 ## 6. Bug Reports and Historical Defects
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Every executed failed case must reference at least one Bug ID. Bug status is separate from test status: Open, In progress, Fixed pending retest, Closed after verified retest, or Deferred. Critical blocks the system/causes severe data harm; Major blocks a key journey; Minor is a limited presentation/usability issue; enhancement requests are not automatically defects. Actual severity must be reviewed against observed impact.
 
 ### 6.0 Bug Report Summary Table (Instructor Template Columns)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | Defect ID | Defect Title | Defect Description | Function ID | Severity | Reported By | Date Reported | Status | Comment |
 | --- | --- | --- | --- | :---: | --- | :---: | :---: | --- |
@@ -1786,7 +1688,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 | AV-PA5-006 | Staging `/tutors` displays 12 tutors/page instead of older baseline 10 | Staging requested `GET /api/tutors?limit=12&offset=0` and displayed 12 cards on Page 1 vs. older local `2655237` `limit=10` (see detailed steps below). | UC-12 (`TC-UC12-09` R1) | Low (Minor) | Ức Nguyễn Anh Võ | 16/12/2026 | Closed | Closed — Not a Defect (Baseline Drift). Quang Hiển confirmed staging runs `eac7de0` (PR `#148` intentionally updated `/tutors` to `limit=12`, `/` `limit=10`). Historical R1 Fail preserved; R2 Pass. |
 
 ### AV-PA5-001 — Learner recruiting pill wraps inconsistently
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC14-16
 
@@ -1805,7 +1706,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Observation date:** Reported in the 12 December 2026 working record; precise execution time/deployment revision was not independently captured. Do not fabricate missing metadata or pre-mark the linked new case Fail/Pass.
 
 ### AV-PA5-002 — Pause reason exposes an internal code
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC14-16
 
@@ -1824,7 +1724,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Observation date:** Reported in the 12 December 2026 working record; precise execution time/deployment revision was not independently captured. Do not fabricate missing metadata or pre-mark the linked new case Fail/Pass.
 
 ### AV-PA5-003 — Application status drops below metadata
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC15-15
 
@@ -1843,7 +1742,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Observation date:** Reported in the 12 December 2026 working record; precise execution time/deployment revision was not independently captured. Do not fabricate missing metadata or pre-mark the linked new case Fail/Pass.
 
 ### AV-PA5-004 — Admin does not see a newly submitted application until refresh
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC16-08; TC-UC16-09
 
@@ -1862,7 +1760,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Observation date:** Reported in the 12 December 2026 working record; precise execution time/deployment revision was not independently captured. Do not fabricate missing metadata or pre-mark the linked new case Fail/Pass.
 
 ### AV-PA5-005 — Admin class-card status drops below long metadata
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC16-11
 
@@ -1881,7 +1778,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Observation date:** Reported in the 12 December 2026 working record; precise execution time/deployment revision was not independently captured. Do not fabricate missing metadata or pre-mark the linked new case Fail/Pass.
 
 ### AV-PA5-006 — Staging `/tutors` directory displays 12 tutors per page instead of documented 10
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Related case(s):** TC-UC12-09 (Run R1)
 
@@ -1909,7 +1805,6 @@ Every executed failed case must reference at least one Bug ID. Bug status is sep
 **Fix revision / retest run-date / retest actual result / final status:** No code revert required (`eac7de0` / PR `#148` intentional contract). Historical R1 Fail is preserved in the execution register; `TC-UC12-09` R2 (16/12/2026, 12:52 UTC+7) reconciled against `eac7de0` / PR `#148` (`12` cards page 1, `8` distinct cards page 2, `?page=2`, `0` overlap) -> **Pass**. Status: **Closed (Not a Defect)**.
 
 ### 6.1 New bug record template
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 ```text
 Bug ID / linked failed case(s) / run ID:
@@ -1926,7 +1821,6 @@ Fix revision / retest run-date / retest actual result / final status:
 ```
 
 ## 7. Coverage and Test Summary
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Tester:** Ức Nguyễn Anh Võ · **Date:** 16/12/2026 (UTC+7) · **Environment:** Live Staging `eac7de0` (DB Migration `#27`)
 
@@ -1948,7 +1842,6 @@ Updated: **16 December 2026, 16:05 UTC+7**. Features planned for the primary sui
 Update per-feature executed/pass/fail counts and list open/deferred defects after every run. Report email/staging dependencies explicitly. A complete final run may pass all tested cases while the Bug Report still records defects discovered and fixed earlier. Any accepted deferred issue remains disclosed; never change expected results solely to make a known defect pass.
 
 ## 8. Human Review and Finalization Checklist
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 - Review every case against the actual current implementation/specification; confirm fixture availability and understand what the case validates.
 - Record the real human reviewer/editor after review, replacing Pending only with actual confirmation. Each section/case header already has a preparation/review/edit line.

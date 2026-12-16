@@ -1,5 +1,5 @@
 # PA5 E3 — 50 Core Functional Cases and Grouped Execution Guide
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Template Alignment (`PA5-2026.pdf`):** Written in English Markdown (`.md`) using the exact `Features` (4-column) and `Test cases` (10-column) table structure from `test-cases template-v1.1.xlsx`. AI-assisted support is disclosed separately in `ai_usage.md`.
 
@@ -8,7 +8,6 @@ Design/refinement date: **12 December 2026 (UTC+7)**. Executor: **Ức Nguyễn 
 This is the selected execution scope: **exactly 10 cases for each of UC-12–UC-16, 50 total**. Original IDs are retained for traceability. The [full 78-case plan](PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md) remains the requirement/fixture/bug-history reference; its Test Plan, responsibilities, entry/exit criteria and evidence rules apply here. Use this file’s register for the selected run. The 15 unselected functional cases are supplementary coverage, not silently deleted requirements. The five email cases remain **Not run — awaiting Hiền’s provider confirmation**; eight X6 staging cases are separate and await deployment readiness. Neither counts toward these 50.
 
 ## 0. Features Overview (Instructor Template Structure)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Project:** TutorBridge · **Team:** Group 10 · **Staging Baseline:** `main` `eac7de0` (DB Migration `#27`)
 
@@ -21,7 +20,6 @@ This is the selected execution scope: **exactly 10 cases for each of UC-12–UC-
 | UC-16 | Admin candidate selection, reserves & concurrency | Admin-only public selection queue (direct excluded), reserve retention, stale-withdrawal HTTP `409`, 2-Admin concurrent race HTTP `409`, 10s polling banner & modal pause | 10 core cases: 10 Pass, 0 Fail (9 live browser + 1 refined automated contract) |
 
 ## 1. Execution rules and data reuse
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 All browser cases start Not run. Existing automated success must not turn an entire UI journey into Pass. A case passes only when every listed expected result/variant is observed. For a failed case, link a Bug ID, preserve evidence and record a new run for retesting. Missing fixtures or a second authorized actor mean Blocked, not Pass. Never change real-user permissions or use real payments to manufacture a scenario.
 
@@ -40,67 +38,56 @@ The automated scope of **TC-UC15-10** is refined to isolated database/RPC eligib
 | T-rated / T-unrated | Existing public approved review fixtures | `T-rated`: `Nguyễn Minh Quân` (`b467c66c-c79a-44b1-a646-8dbd3d16dc44`, `100006`, `5.0 ★`, 1 verified review); `T-unrated`: `Trương Công Thành` (`91e1fba7-c1d2-4db4-b229-18814fef5d9e`, `100017`, unrated) — observed read-only on live staging 16/12/2026 |
 
 ## 2. Recommended run order
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 This order reduces setup; it does not combine distinct cases into a single result. Reuse one screenshot across related cases only when it visibly proves each stated expectation; link it from each relevant row.
 
 ### Batch A — Learner / Guest: search and inspect tutors
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC12-01, UC12-02, UC12-03, UC12-04, UC12-05, UC12-06, UC12-07, UC12-08, UC12-09, UC12-10, UC13-01, UC13-02, UC13-03, UC13-04, UC13-05, UC13-06, UC13-07.
 
 Use one directory session. Reset between independent filters; reuse the same known public tutor. Return from profiles rather than restarting. A rated and an unrated profile are separate fixtures.
 
 ### Batch B — Learner: validate one public-request draft, then publish
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC14-02, UC14-03, UC14-06, UC14-07, UC14-10, UC14-11, UC14-01.
 
 Reuse one unsaved draft for validation. Restore valid values after every negative check. Use online/in-person variants deliberately; take evidence before moving on. Publish public request R-PUBLIC only after these checks.
 
 ### Batch C — Learner / Guest / Tutor: direct request and additional fixtures
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC13-08, UC13-09, UC13-10, UC14-12, UC14-15.
 
 Reuse T1’s profile. Create distinct R-FLEX and private R-DIRECT; do not turn R-PUBLIC into a private request. Check role/self restrictions with existing authorized sessions. Guest sign-in uses an existing approved account, separate from X5 transactional email.
 
 ### Batch D — Tutor / Admin: apply, observe updates, withdraw and reapply
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC15-01, UC15-04, UC15-05, UC15-06, UC15-07, UC16-01, UC16-08, UC15-08, UC16-09, UC15-09, UC16-10.
 
 Open Admin queue before the new application. Use T1 and T2 on R-PUBLIC. For same-count reapply, first let Admin load the Withdrawn state, then reapply; compare equal row counts and changed status. Check the update banner and click Update. Reuse this cycle for modal/hidden-tab observations; do not select a tutor yet.
 
 ### Batch E — Admin: inspect, cancel, stale/concurrent selection, then select
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC16-02, UC16-03, UC16-06, UC16-07, UC16-04.
 
 Use separate disposable R-STALE and R-RACE fixtures so negative/race checks do not consume R-PUBLIC. R-RACE needs two authorized Admin sessions; if unavailable, record Blocked and arrange a teammate. Finally select on R-PUBLIC and retain a reserve.
 
 ### Batch F — Tutor / Learner: handoffs and owned-request lifecycle
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC15-12, UC15-15, UC14-16.
 
 Accept R-DIRECT as its targeted tutor; this is a distinct route from public selection. Check the engagement/plans handoff without paying real money. Close disposable R-CLOSE, not a class still needed by another case.
 
 ### Batch G — Automated contract/database verification
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Cases in order:** UC15-10, UC16-05.
 
 Run isolated fixtures and mocked role/API checks. These two core cases have explicitly refined automated scope below; no shared database writes. Browser pixel layout and authenticated deployment are not claimed.
 
 ## 3. Core test cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 ### UC-12 — 10 core cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC12-01 — Filter tutors by subject
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -121,7 +108,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-02 — Filter tutors by grade
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -140,7 +126,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-03 — Search by public tutor name
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -159,7 +144,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-04 — Filter using approved public gender
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -179,7 +163,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-05 — Filter by school or training institution
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -198,7 +181,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-06 — Filter by teaching area
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -217,7 +199,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-07 — Filter by teaching format
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -236,7 +217,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-08 — Combine and reset filters
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -258,7 +238,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-09 — Paginate tutor results
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -279,7 +258,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC12-10 — Handle a search with no matches
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -299,10 +277,8 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 ### UC-13 — 10 core cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC13-01 — Display the selected public tutor identity
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -320,7 +296,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-02 — Display approved teaching information
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -339,7 +314,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-03 — Protect private tutor evidence
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -358,7 +332,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-04 — Show an honest unrated state
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -377,7 +350,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-05 — Read verified ratings and masked reviews
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -397,7 +369,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-06 — Handle an unavailable profile safely
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -416,7 +387,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-07 — Return to the originating search context
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** A · **Priority:** P2 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -435,7 +405,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-08 — Start a direct request as Learner
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** C · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -454,7 +423,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-09 — Preserve direct-request intent across Guest sign-in
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** C · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -473,7 +441,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC13-10 — Apply role and self-profile CTA restrictions
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** C · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -494,10 +461,8 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 ### UC-14 — 10 core cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC14-01 — Publish a valid public request
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -518,7 +483,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-02 — Require a non-empty title
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -536,7 +500,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-03 — Require subject, grade and teaching format
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -555,7 +518,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-06 — Validate a positive session rate and 10,000 VND spinner step
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -576,7 +538,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-07 — Require and compose an in-person address
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -597,7 +558,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-10 — Calculate a fixed schedule from either time endpoint
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -619,7 +579,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-11 — Reject a fixed lesson crossing midnight
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** B · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -639,7 +598,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-12 — Keep flexible windows distinct from payable lessons
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** C · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -660,7 +618,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-15 — Publish a private direct registration for the intended tutor
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** C · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -683,7 +640,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC14-16 — Manage owned requests, status labels and closure
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** F · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -705,10 +661,8 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 ### UC-15 — 10 core cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC15-01 — Filter public classes without mixing rate units
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -727,7 +681,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-04 — Display accurate public class details
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -747,7 +700,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-05 — Submit a first valid application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -767,7 +719,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-06 — Prevent a duplicate active application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -786,7 +737,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-07 — Enforce application eligibility
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -806,7 +756,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-08 — Withdraw a Pending application
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -826,7 +775,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-09 — Reapply after withdrawal while preserving history
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -847,7 +795,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-10 — Block reapplication when eligibility changes
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** G · **Priority:** P1 · **Method:** Automated contract/fixture verification (refined scope)
 
@@ -864,7 +811,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-12 — Accept a targeted direct registration
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** F · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -885,7 +831,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC15-15 — Display application lifecycle and engagement handoff accurately
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** F · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -906,10 +851,8 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 ### UC-16 — 10 core cases
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 #### TC-UC16-01 — List public candidate-selection requests
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -928,7 +871,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-02 — Inspect a candidate and return to the same queue
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** E · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -947,7 +889,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-03 — Cancel a selection confirmation
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** E · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -965,7 +906,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-04 — Select one candidate while retaining reserves
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** E · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -985,7 +925,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-05 — Reject unauthorized selection
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** G · **Priority:** P1 · **Method:** Automated contract/fixture verification (refined scope)
 
@@ -1003,7 +942,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-06 — Reject stale or ineligible selections
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** E · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -1022,7 +960,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-07 — Prevent concurrent active selections
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** E · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -1041,7 +978,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-08 — Detect a new applicant while the queue stays open
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -1063,7 +999,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-09 — Detect reapplication without an increased row count
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P1 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -1083,7 +1018,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 #### TC-UC16-10 — Keep polling safe while a modal is open or the tab is hidden
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 **Batch:** D · **Priority:** P2 · **Method:** Manual browser execution with automated supporting evidence where available
 
@@ -1104,7 +1038,6 @@ Run isolated fixtures and mocked role/API checks. These two core cases have expl
 **Result:** See Section 5; keep browser assertions separate from automated evidence.
 
 ## 4. Automated checks and their limits
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Execution date: **12 December 2026 (UTC+7)**; baseline as above. Automated supporting checks: **59/59 component assertions across five files, 50/50 backend unit tests, 13/13 Tuition unit tests, 24/24 read-only localhost API checks**. **2/2 isolated PGlite suites passed**, replaying the existing migrations only inside a disposable test database. Logs: [components](outputs/pa5-core50-2026-12-12/components.log), [backend](outputs/pa5-core50-2026-12-12/backend.log), [unit](outputs/pa5-core50-2026-12-12/unit.log), [API details](outputs/pa5-core50-2026-12-12/readonly-api-results.json), [PGlite](outputs/pa5-core50-2026-12-12/pglite.log).
 
@@ -1119,7 +1052,6 @@ The initial sandbox run could not launch the virtualenv Python or reach localhos
 | Isolated migration #25 + selection SQL tests | RPC/RLS history, eligibility and selection invariants | Deployment configuration and browser E2E |
 
 ## 5. Execution register
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 This section is the **primary execution register** for the 50 selected E3 functional cases (the [full 78-case plan](PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md) references this register for core functional runs and retains the X6 staging register and Bug Report). One row per selected case. Do not enter Pass for a manual row on the basis of supporting checks alone.
 
@@ -1186,7 +1118,6 @@ This section is the **primary execution register** for the 50 selected E3 functi
 | UC-16 | TC-UC16-10 | Keep polling safe while a modal is open or the tab is hidden | 1. Open a selection/profile modal across a poll interval.; 2. Hide the tab across another interval.; 3. Return/close the modal and observe subsequent successful polling. | background polling does not disrupt open modal; hidden-tab polling suppressed; updates resume cleanly without replacing active context. | holding modal `"Chọn gia sư Gia sư Test 2 (PR84)?"` open for 12s while `T1` reapplied externally recorded `0` `GET .../applications` polling requests, `0` banners, and zero modal disruption; closing modal (`Quay lại`) cleanly resumed 10s polling and surfaced the update banner without overwriting DOM. *(Factual webview note: programmatic `bringToFront()` on another tab inside the embedded Electron webview kept `agent-tab-4` marked `[user viewing]`, so `document.visibilityState` did not flip to `"hidden"` [`+1 GET` over 14s]; source guard `document.visibilityState === "hidden"` verified at `CandidateQueueView.tsx:140` alongside `CandidateQueue.test.tsx`.)* | Pass | Ức Nguyễn Anh Võ | 16/12/2026, 14:43–14:46 UTC+7 | Batch D · Run R4-Concurrent · Staging `eac7de0` (DB `#27`); Admin `A2` + external `T1`; `PA5-AV-POLL-R1` (`18c0a87f-...`) · Live 2-browser staging log (16/12/2026 14:44 ICT) + `CandidateQueueView.tsx:140` |
 
 ## 6. Coverage, exclusions and open issues
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | UC | Selected | Manual cases pending | Automated cases planned |
 | --- | ---: | ---: | ---: |
@@ -1206,7 +1137,6 @@ This section is the **primary execution register** for the 50 selected E3 functi
 **Email:** EMAIL-01–EMAIL-05 remain Not run, awaiting Hiền’s provider confirmation. **X6:** Staging smoke register in the [full plan](PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md#5-execution-register) now stands at **`7 Pass`** (`X6-01`–`X6-07`) and **`1 Blocked`** (`X6-08`, awaiting an active `Assigned` engagement fixture from Hiền; fee-plan handoff & non-Assigned gating already verified live).
 
 ## 7. Current execution summary
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Updated: **16 December 2026, 16:05 UTC+7** (latest case status across R1/R2/R2-Auth/R3-Admin/R4-Concurrent; historical R1 Fail on `TC-UC12-09` preserved in Section 5).
 
