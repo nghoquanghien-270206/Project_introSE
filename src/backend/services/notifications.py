@@ -7,9 +7,11 @@ import html
 import logging
 import os
 import smtplib
+import ssl
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID
@@ -45,6 +47,36 @@ async def _notification_client(request: Request | None, db_client: httpx.AsyncCl
 def is_background_sweep_disabled() -> bool:
     """Return True when the in-process background sweep worker is disabled (e.g. Vercel Serverless)."""
     return os.getenv("DISABLE_BACKGROUND_SWEEP", "").strip().lower() in {"1", "true"}
+
+
+def _is_valid_single_email(raw: str | None) -> bool:
+    """Strictly validate a single external recipient address (no commas, semicolons, whitespace, CRLF, or .local)."""
+    value = str(raw or "").strip()
+    if not value:
+        return False
+    if any(ch in value for ch in ("\r", "\n", ",", ";", " ", "\t")):
+        return False
+    if value.lower().endswith(".local"):
+        return False
+    _, parsed = parseaddr(value)
+    if parsed != value or value.count("@") != 1:
+        return False
+    local, domain = value.split("@", 1)
+    return bool(local and domain and "." in domain and not domain.startswith(".") and not domain.endswith("."))
+
+
+def _sanitize_relative_href(href: str | None) -> str:
+    """Allow strictly safe single-leading-slash relative app paths (blocking //, /\\, backslashes, and control chars)."""
+    raw = str(href or "").strip()
+    if not raw or not raw.startswith("/") or raw.startswith("//") or raw.startswith("/\\") or "\\" in raw:
+        return "/"
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in raw):
+        return "/"
+    return raw
+
+
+def _escape_html_multiline(value: str) -> str:
+    return html.escape(value, quote=True).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
 
 
 def _web_origin() -> str:
@@ -104,7 +136,7 @@ async def resolve_confirmed_account_email(
     if not user_obj.get("email_confirmed_at"):
         return None
     email = str(user_obj.get("email") or "").strip()
-    if not email or "@" not in email or email.lower().endswith(".local"):
+    if not _is_valid_single_email(email):
         return None
     return email
 
@@ -288,7 +320,7 @@ def build_notification_content(
             return {
                 "title": "Cập nhật trạng thái lớp học",
                 "body": "Trạng thái lớp học của bạn vừa được cập nhật sau khi xử lý yêu cầu liên quan. Kiểm tra tại Lịch học.",
-                "action_href": learner_href if learner_href.startswith("/") else "/bookings",
+                "action_href": _sanitize_relative_href(learner_href) if learner_href else "/bookings",
                 "target_area": "learner",
             }
         if act == "request_clarification":
@@ -335,7 +367,7 @@ def build_notification_content(
     if key == "direct_message_unlocked":
         role = str(ctx.get("recipient_role") or "").strip().lower()
         target_area = "tutor" if role == "tutor" else "learner"
-        eng_id = str(ctx.get("engagement_id") or source_event_id or "").strip()
+        eng_id = quote(str(ctx.get("engagement_id") or source_event_id or "").strip(), safe="")
         return {
             "title": "Đã mở kênh chat lớp học",
             "body": "Lớp học đã hoàn tất giao nhận. Bạn có thể nhắn tin trao đổi trực tiếp trong khung Chat ở góc dưới màn hình.",
@@ -345,7 +377,7 @@ def build_notification_content(
     if key == "direct_message_received":
         role = str(ctx.get("recipient_role") or "").strip().lower()
         target_area = "tutor" if role == "tutor" else "learner"
-        eng_id = str(ctx.get("engagement_id") or "").strip()
+        eng_id = quote(str(ctx.get("engagement_id") or "").strip(), safe="")
         return {
             "title": "Bạn có tin nhắn mới",
             "body": "Đối tác lớp học vừa gửi tin nhắn mới. Mở khung Chat để xem và trả lời.",
@@ -353,7 +385,7 @@ def build_notification_content(
             "target_area": target_area,
         }
     if key == "tutor_review_submitted":
-        prof_id = str(ctx.get("tutor_profile_id") or "").strip()
+        prof_id = quote(str(ctx.get("tutor_profile_id") or "").strip(), safe="")
         return {
             "title": "Bạn nhận được đánh giá mới",
             "body": "Người học vừa gửi đánh giá cho lớp đã học. Xem điểm uy tín mới trên hồ sơ công khai.",
@@ -361,7 +393,7 @@ def build_notification_content(
             "target_area": "tutor",
         }
     if key == "tutor_review_updated":
-        prof_id = str(ctx.get("tutor_profile_id") or "").strip()
+        prof_id = quote(str(ctx.get("tutor_profile_id") or "").strip(), safe="")
         return {
             "title": "Đánh giá lớp học vừa được cập nhật",
             "body": "Người học vừa chỉnh sửa đánh giá trong hạn 7 ngày. Điểm uy tín trên hồ sơ đã được cập nhật.",
@@ -432,8 +464,8 @@ def build_notification_content(
 def _email_presentation_meta(
     template_key: str,
     body_context: dict[str, Any] | None = None,
-) -> tuple[str, str, list[tuple[str, str]]]:
-    """Return clean header category label (no technical prefix), CTA button label, and optional left-aligned meta rows."""
+) -> tuple[str, str, list[tuple[str, str]], str | None]:
+    """Return (category_label, cta_label, meta_rows, html_body_override) so dynamic details render once in HTML."""
     ctx = body_context or {}
     key = _resolve_effective_template_key(template_key, ctx)
 
@@ -446,11 +478,28 @@ def _email_presentation_meta(
         "tutor_profile_reinstated",
     ):
         rows: list[tuple[str, str]] = []
-        if key in ("tutor_application_rejected", "tutor_revision_rejected"):
+        if key == "tutor_application_rejected":
             feedback = str(ctx.get("rejection_feedback") or "").strip()
             if feedback:
                 rows.append(("Phản hồi", feedback))
-            return "Hồ sơ gia sư", "Xem phản hồi", rows
+                return (
+                    "Hồ sơ gia sư",
+                    "Xem phản hồi",
+                    rows,
+                    "Hồ sơ gia sư của bạn chưa được duyệt và cần bổ sung thêm. Xem hướng dẫn chi tiết tại Trạng thái xác minh.",
+                )
+            return "Hồ sơ gia sư", "Xem phản hồi", rows, None
+        if key == "tutor_revision_rejected":
+            feedback = str(ctx.get("rejection_feedback") or "").strip()
+            if feedback:
+                rows.append(("Phản hồi", feedback))
+                return (
+                    "Hồ sơ gia sư",
+                    "Xem phản hồi",
+                    rows,
+                    "Bản chỉnh sửa chưa được duyệt; thông tin đã xác minh trước đó vẫn giữ nguyên. Kiểm tra chi tiết tại Trạng thái xác minh.",
+                )
+            return "Hồ sơ gia sư", "Xem phản hồi", rows, None
         if key == "tutor_profile_suspended":
             reason = str(ctx.get("suspended_reason") or "").strip()
             at_label = str(ctx.get("action_time_label") or "").strip()
@@ -458,14 +507,25 @@ def _email_presentation_meta(
                 rows.append(("Lý do", reason))
             if at_label:
                 rows.append(("Thời gian", f"{at_label} (giờ Việt Nam)"))
-            return "Hồ sơ gia sư", "Xem trạng thái", rows
+            intro = (
+                "Hồ sơ gia sư của bạn đang tạm ngưng. Hồ sơ công khai và công cụ gia sư sẽ tạm ẩn."
+                if rows
+                else None
+            )
+            return "Hồ sơ gia sư", "Xem trạng thái", rows, intro
         if key == "tutor_profile_reinstated":
             at_label = str(ctx.get("action_time_label") or "").strip()
             if at_label:
                 rows.append(("Thời gian", f"{at_label} (giờ Việt Nam)"))
-            return "Hồ sơ gia sư", "Mở hồ sơ gia sư", rows
+                return (
+                    "Hồ sơ gia sư",
+                    "Mở hồ sơ gia sư",
+                    rows,
+                    "Tin vui! Hồ sơ gia sư của bạn đã được mở lại và hoạt động bình thường trên TutorBridge.",
+                )
+            return "Hồ sơ gia sư", "Mở hồ sơ gia sư", rows, None
         cta = "Xem hồ sơ" if key == "tutor_revision_approved" else "Mở hồ sơ gia sư"
-        return "Hồ sơ gia sư", cta, rows
+        return "Hồ sơ gia sư", cta, rows, None
 
     if key in ("payment_receipt", "payout_completed"):
         status_text = (
@@ -473,24 +533,30 @@ def _email_presentation_meta(
             if key == "payment_receipt"
             else "Đã chuyển khoản hoàn tất"
         )
-        return "Giao dịch", "Xem giao dịch", [("Trạng thái", status_text)]
+        return "Giao dịch", "Xem giao dịch", [("Trạng thái", status_text)], None
 
     if key == "schedule_report_submitted":
         slots_text = _format_weekly_slots_vi(ctx.get("weekly_slots"))
-        rows = [("Lịch học", slots_text)] if slots_text else []
-        return "Lịch học", "Xem lịch học", rows
+        if slots_text:
+            return (
+                "Lịch học",
+                "Xem lịch học",
+                [("Lịch học", slots_text)],
+                "Gia sư vừa cập nhật lịch học cho lớp của bạn. Kiểm tra chi tiết tại Lịch học.",
+            )
+        return "Lịch học", "Xem lịch học", [], None
 
     if key == "schedule_report_overdue":
-        return "Lịch học", "Mở lịch dạy", []
+        return "Lịch học", "Mở lịch dạy", [], None
 
     if key in ("ticket_submitted", "arbitration_decided"):
-        return "Hỗ trợ", "Xem chi tiết", []
+        return "Hỗ trợ", "Xem chi tiết", [], None
 
     if key in ("tutor_review_submitted", "tutor_review_updated"):
-        return "Đánh giá", "Xem hồ sơ", []
+        return "Đánh giá", "Xem hồ sơ", [], None
 
     if key in ("direct_message_unlocked", "direct_message_received"):
-        return "Tin nhắn", "Mở khung Chat", []
+        return "Tin nhắn", "Mở khung Chat", [], None
 
     if key == "direct_booking_invite":
         return (
@@ -500,27 +566,34 @@ def _email_presentation_meta(
                 ("Hiển thị", "Ghim ở đầu Bảng tin lớp của bạn"),
                 ("Hạn phản hồi", "Trong vòng 7 ngày"),
             ],
+            "Có người học vừa đăng ký học riêng với bạn. Hãy xem chi tiết lớp và phản hồi sớm trên Bảng tin lớp.",
         )
 
     if key == "direct_booking_declined":
         reason = str(ctx.get("decline_reason") or "").strip()
-        rows = [("Lý do", reason)] if reason else []
-        return "Lớp học", "Xem yêu cầu học", rows
+        if reason:
+            return (
+                "Lớp học",
+                "Xem yêu cầu học",
+                [("Lý do", reason)],
+                "Gia sư bạn chọn đã từ chối lời mời học trực tiếp nên yêu cầu đã đóng. Bạn có thể chọn gia sư khác.",
+            )
+        return "Lớp học", "Xem yêu cầu học", [], None
 
     if key in ("direct_booking_accepted", "direct_booking_expired", "direct_booking_unpaid_cancelled"):
-        return "Lớp học", "Xem yêu cầu học", []
+        return "Lớp học", "Xem yêu cầu học", [], None
 
     if key in ("class_match_alert", "preferred_tutor_invite", "class_assigned_reserve_closed"):
         cta = "Xem Bảng tin lớp" if key == "class_assigned_reserve_closed" else "Xem lớp học"
-        return "Lớp học", cta, []
+        return "Lớp học", cta, [], None
 
     if key in ("candidate_selected", "selection_expired_cancelled_tutor", "tuition_request_closed_tutor"):
-        return "Lớp học", "Xem ứng tuyển", []
+        return "Lớp học", "Xem ứng tuyển", [], None
 
     if key == "selection_expired_cancelled_learner":
-        return "Lớp học", "Xem lịch học", []
+        return "Lớp học", "Xem lịch học", [], None
 
-    return "Thông báo", "Mở TutorBridge", []
+    return "Thông báo", "Mở TutorBridge", [], None
 
 
 def render_subject(template_key: str, body_context: dict[str, Any] | None = None) -> str:
@@ -530,7 +603,7 @@ def render_subject(template_key: str, body_context: dict[str, Any] | None = None
 
 def _safe_action_url(action_href: str) -> str:
     origin = _web_origin()
-    clean_href = action_href if (action_href.startswith("/") and not action_href.startswith("//")) else "/"
+    clean_href = _sanitize_relative_href(action_href)
     return f"{origin}{clean_href}"
 
 
@@ -561,18 +634,18 @@ def render_html_body(
     *,
     source_event_id: str | UUID = "",
 ) -> str:
-    """Compose clean minimalist left-aligned HTML email matching Supabase Auth templates (Stripe/Vercel card + Linear left alignment)."""
+    """Compose cross-client minimalist left-aligned HTML email matching Supabase Auth templates."""
     content = build_notification_content(
         template_key,
         source_event_id=source_event_id,
         body_context=body_context,
     )
-    category, cta_label, meta_rows = _email_presentation_meta(template_key, body_context)
+    category, cta_label, meta_rows, html_body_override = _email_presentation_meta(template_key, body_context)
     full_url = _safe_action_url(content["action_href"])
 
     esc_category = html.escape(category, quote=True)
     esc_title = html.escape(content["title"], quote=True)
-    esc_body = html.escape(content["body"], quote=True)
+    esc_body = _escape_html_multiline(html_body_override or content["body"])
     esc_cta = html.escape(cta_label, quote=True)
     esc_url = html.escape(full_url, quote=True)
 
@@ -580,49 +653,58 @@ def render_html_body(
     if meta_rows:
         rows_html = "".join(
             (
-                '<div style="font-size:12.5px;line-height:1.6;color:#475569;">'
+                '<tr><td style="padding:2px 0;font-size:12.5px;line-height:1.6;color:#475569;'
+                'text-align:left;overflow-wrap:anywhere;word-break:break-word;">'
                 f'<strong style="color:#0f172a;">{html.escape(label, quote=True)}:</strong> '
-                f"{html.escape(value, quote=True)}"
-                "</div>"
+                f"{_escape_html_multiline(value)}"
+                "</td></tr>"
             )
             for label, value in meta_rows
         )
         meta_block = (
-            '<div style="margin:0 0 16px;padding:10px 14px;background-color:#f8fafc;'
-            'border:1px solid #eef2f7;border-radius:8px;text-align:left;">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            'style="margin:0 0 16px;border-collapse:separate;border-spacing:0;">'
+            '<tr><td style="padding:10px 14px;background-color:#f8fafc;border:1px solid #eef2f7;'
+            'border-radius:8px;text-align:left;">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             f"{rows_html}"
-            "</div>"
+            "</table></td></tr></table>"
         )
 
     return (
         '<!DOCTYPE html><html lang="vi">'
+        '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">'
+        f"<title>{esc_title}</title></head>"
         '<body style="margin:0;padding:0;background-color:#f6f9fc;'
         "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;\">"
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="background-color:#f6f9fc;padding:24px 16px;">'
-        '<tr><td align="center">'
+        'style="background-color:#f6f9fc;">'
+        '<tr><td align="center" style="padding:24px 16px;">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
         'style="max-width:520px;background-color:#ffffff;border:1px solid #e6ebf1;border-radius:10px;">'
         '<tr><td style="padding:24px 28px 20px;text-align:left;">'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="border-bottom:1px solid #eef2f7;padding-bottom:14px;margin-bottom:18px;">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
         '<tr>'
-        '<td align="left" style="font-size:15px;font-weight:800;letter-spacing:-0.02em;color:#0f172a;">TutorBridge</td>'
-        f'<td align="right" style="font-size:12px;font-weight:500;color:#64748b;">{esc_category}</td>'
+        '<td align="left" style="padding-bottom:14px;border-bottom:1px solid #eef2f7;'
+        'font-size:15px;font-weight:800;letter-spacing:-0.02em;color:#0f172a;">TutorBridge</td>'
+        '<td align="right" style="padding-bottom:14px;border-bottom:1px solid #eef2f7;'
+        f'font-size:12px;font-weight:500;color:#64748b;">{esc_category}</td>'
         '</tr></table>'
-        f'<h1 style="margin:0 0 8px;font-size:18px;font-weight:700;line-height:1.35;color:#0f172a;text-align:left;">{esc_title}</h1>'
-        f'<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;text-align:left;">{esc_body}</p>'
+        f'<h1 style="margin:18px 0 8px;font-size:18px;font-weight:700;line-height:1.35;color:#0f172a;text-align:left;">{esc_title}</h1>'
+        f'<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#334155;text-align:left;overflow-wrap:anywhere;word-break:break-word;">{esc_body}</p>'
         f"{meta_block}"
-        '<div style="margin:0 0 18px;text-align:left;">'
-        f'<a href="{esc_url}" style="display:inline-block;background-color:#111827;color:#ffffff;'
-        'font-size:13.5px;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:8px;">'
-        f"{esc_cta}</a></div>"
-        '<div style="padding-top:14px;border-top:1px solid #eef2f7;text-align:left;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">'
+        '<tr><td align="left" style="background-color:#111827;border-radius:8px;">'
+        f'<a href="{esc_url}" style="display:inline-block;padding:10px 18px;font-size:13.5px;'
+        f'font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">{esc_cta}</a>'
+        '</td></tr></table>'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+        '<tr><td style="padding-top:14px;border-top:1px solid #eef2f7;text-align:left;">'
         '<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#64748b;">'
         'Cần hỗ trợ? Gửi yêu cầu tại mục Hỗ trợ trên TutorBridge.</p>'
         '<p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;word-break:break-all;">'
         f'Hoặc mở trực tiếp: <a href="{esc_url}" style="color:#2563eb;text-decoration:underline;">{esc_url}</a></p>'
-        '</div>'
+        '</td></tr></table>'
         '</td></tr></table>'
         '</td></tr></table>'
         '</body></html>'
@@ -661,7 +743,7 @@ async def enqueue_notification(
             "template_key": effective_key,
             "title": content["title"][:160],
             "body": content["body"][:600],
-            "action_href": content["action_href"] if content["action_href"].startswith("/") else "/",
+            "action_href": _sanitize_relative_href(content["action_href"]),
         }
         try:
             async with _notification_client(request, db_client) as client:
@@ -685,11 +767,9 @@ async def enqueue_notification(
     if in_app_only:
         return in_app_record
 
-    # Channel 2: Transactional Email Outbox (resolve confirmed account email; never persist .local placeholders)
-    provider = os.getenv("EMAIL_PROVIDER", "disabled").strip().lower()
+    # Channel 2: Transactional Email Outbox (resolve confirmed account email; never persist .local or malformed addresses)
     raw_email = str(recipient_email or "").strip()
-    is_synthetic = raw_email.lower().endswith(".local")
-    resolved_email = raw_email if (raw_email and "@" in raw_email and not is_synthetic) else ""
+    resolved_email = raw_email if _is_valid_single_email(raw_email) else ""
     if not resolved_email:
         confirmed = await resolve_confirmed_account_email(request, recipient_id, db_client=db_client)
         if confirmed:
@@ -740,9 +820,14 @@ async def enqueue_notification(
                 return existing_rows[0] if existing_rows else in_app_record
             record = rows[0]
 
-        if not deliver_now:
+        if not deliver_now or os.getenv("EMAIL_PROVIDER", "disabled").strip().lower() == "disabled":
             return record
-        return await deliver_notification_row(request, record, body_context=body_context)
+        return await deliver_notification_row(
+            request,
+            record,
+            body_context=body_context,
+            db_client=db_client,
+        )
     except Exception as exc:  # noqa: BLE001 - non-blocking notification outbox
         logger.warning("Failed to enqueue/deliver notification %s (%s): %s", effective_key, source_event_id, exc)
         return in_app_record
@@ -752,6 +837,8 @@ async def deliver_notification_row(
     request: Request | None,
     record: dict[str, Any],
     body_context: dict[str, Any] | None = None,
+    *,
+    db_client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
     """Attempt outbound send for an already-persisted email_notifications row (safe for independent retry)."""
     if record.get("status") == "sent":
@@ -765,7 +852,7 @@ async def deliver_notification_row(
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat()
     recipient_addr = str(record.get("recipient_email") or "").strip()
-    if not recipient_addr or "@" not in recipient_addr or recipient_addr.lower().endswith(".local"):
+    if not _is_valid_single_email(recipient_addr):
         abandon_payload: dict[str, Any] = {
             "status": "abandoned",
             "last_error": "Địa chỉ email không hợp lệ hoặc thuộc miền nội bộ (.local); đã hủy gửi ngoài.",
@@ -773,7 +860,7 @@ async def deliver_notification_row(
             "updated_at": now_iso,
         }
         try:
-            async with privileged_client(request) as client:
+            async with _notification_client(request, db_client) as client:
                 res = await client.patch(
                     "/rest/v1/email_notifications",
                     headers={"Prefer": "return=representation"},
@@ -782,9 +869,25 @@ async def deliver_notification_row(
                 )
                 if res.is_success and isinstance(res.json(), list) and res.json():
                     return res.json()[0]
+                if not res.is_success:
+                    logger.warning(
+                        "Failed to persist abandoned status for email_notification %s: HTTP %s",
+                        record.get("id"),
+                        res.status_code,
+                    )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Failed to abandon synthetic email_notification %s: %s", record.get("id"), exc)
+            logger.warning("Failed to abandon malformed email_notification %s: %s", record.get("id"), exc)
         return {**record, **abandon_payload}
+
+    if provider == "disabled":
+        logger.info(
+            "[EMAIL_PROVIDER=disabled] Notification recorded as pending (not sent) for %s -> %s (id=%s)",
+            record.get("template_key"),
+            recipient_addr,
+            record.get("id"),
+        )
+        return record
+
     template_key = str(record.get("template_key") or "")
     source_event_id = str(record.get("source_event_id") or "")
     subject = render_subject(template_key, body_context=effective_ctx)
@@ -803,78 +906,75 @@ async def deliver_notification_row(
     provider_message_id: str | None = None
     last_error: str | None = None
     next_retry_at: str | None = None
+    sender = (os.getenv("EMAIL_FROM") or "").strip() or "no-reply@tutorbridge.example"
 
-    if provider == "disabled":
-        logger.info(
-            "[EMAIL_PROVIDER=disabled] Notification recorded as pending (not sent) for %s -> %s (id=%s)",
-            template_key,
-            record.get("recipient_email"),
-            record.get("id"),
-        )
-        last_error = "EMAIL_PROVIDER=disabled: chưa gửi email thực tế."
-    else:
-        attempt_count += 1
-        try:
-            if provider == "resend":
-                api_key = os.getenv("RESEND_API_KEY", "").strip()
-                sender = os.getenv("EMAIL_FROM", "no-reply@tutorbridge.example").strip()
-                if not api_key:
-                    raise RuntimeError("RESEND_API_KEY is not configured.")
-                async with httpx.AsyncClient(timeout=10) as email_client:
-                    resp = await email_client.post(
-                        "https://api.resend.com/emails",
-                        headers={"Authorization": f"Bearer {api_key}"},
-                        json={
-                            "from": sender,
-                            "to": [record["recipient_email"]],
-                            "subject": subject,
-                            "text": body_text,
-                            "html": body_html,
-                        },
-                    )
-                    if not resp.is_success:
-                        raise RuntimeError(f"Resend error {resp.status_code}: {resp.text[:200]}")
-                    provider_message_id = str(resp.json().get("id") or "")
-                    status = "sent"
-            elif provider == "smtp":
-                host = os.getenv("SMTP_HOST", "").strip()
-                port = int((os.getenv("SMTP_PORT") or "587").strip())
-                user = os.getenv("SMTP_USER", "").strip()
-                password = os.getenv("SMTP_PASSWORD", "").strip()
-                sender = os.getenv("EMAIL_FROM", "no-reply@tutorbridge.example").strip()
-                if not host:
-                    raise RuntimeError("SMTP_HOST is not configured.")
-                msg = EmailMessage()
-                msg["Subject"] = subject
-                msg["From"] = sender
-                msg["To"] = record["recipient_email"]
-                msg.set_content(body_text)
-                msg.add_alternative(body_html, subtype="html")
+    attempt_count += 1
+    try:
+        if provider == "resend":
+            api_key = os.getenv("RESEND_API_KEY", "").strip()
+            if not api_key:
+                raise RuntimeError("RESEND_API_KEY is not configured.")
+            async with httpx.AsyncClient(timeout=10) as email_client:
+                resp = await email_client.post(
+                    "https://api.resend.com/emails",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json={
+                        "from": sender,
+                        "to": [recipient_addr],
+                        "subject": subject,
+                        "text": body_text,
+                        "html": body_html,
+                    },
+                )
+                if not resp.is_success:
+                    raise RuntimeError(f"Resend error {resp.status_code}: {resp.text[:200]}")
+                provider_message_id = str(resp.json().get("id") or "")
+                status = "sent"
+        elif provider == "smtp":
+            host = os.getenv("SMTP_HOST", "").strip()
+            port = int((os.getenv("SMTP_PORT") or "587").strip())
+            user = os.getenv("SMTP_USER", "").strip()
+            password = os.getenv("SMTP_PASSWORD", "").strip()
+            if not host:
+                raise RuntimeError("SMTP_HOST is not configured.")
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = sender
+            msg["To"] = recipient_addr
+            msg["Date"] = formatdate(localtime=False)
+            msg["Message-ID"] = make_msgid(domain="tutorbridge.vn")
+            msg.set_content(body_text)
+            msg.add_alternative(body_html, subtype="html")
+            tls_context = ssl.create_default_context()
 
-                def _send_smtp() -> None:
-                    smtp_type = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
-                    with smtp_type(host, port, timeout=10) as smtp:
-                        if port != 465:
-                            smtp.starttls()
+            def _send_smtp() -> None:
+                if port == 465:
+                    with smtplib.SMTP_SSL(host, port, timeout=10, context=tls_context) as smtp:
+                        if user and password:
+                            smtp.login(user, password)
+                        smtp.send_message(msg)
+                else:
+                    with smtplib.SMTP(host, port, timeout=10) as smtp:
+                        smtp.starttls(context=tls_context)
                         if user and password:
                             smtp.login(user, password)
                         smtp.send_message(msg)
 
-                await asyncio.to_thread(_send_smtp)
-                provider_message_id = f"smtp:{record.get('id')}"
-                status = "sent"
-            else:
-                raise RuntimeError(f"Unsupported EMAIL_PROVIDER={provider!r}")
-        except Exception as exc:  # noqa: BLE001 - notification failure never fails financial state
-            last_error = str(exc)[:500]
-            if attempt_count >= MAX_ATTEMPTS:
-                status = "abandoned"
-                next_retry_at = None
-            else:
-                status = "failed"
-                backoff_minutes = 2 ** attempt_count
-                next_retry_at = (now_dt + timedelta(minutes=backoff_minutes)).isoformat()
-            logger.warning("Email delivery failed for %s (attempt %s): %s", record.get("id"), attempt_count, last_error)
+            await asyncio.to_thread(_send_smtp)
+            provider_message_id = f"smtp:{record.get('id')}"
+            status = "sent"
+        else:
+            raise RuntimeError(f"Unsupported EMAIL_PROVIDER={provider!r}")
+    except Exception as exc:  # noqa: BLE001 - notification failure never fails financial state
+        last_error = str(exc)[:500]
+        if attempt_count >= MAX_ATTEMPTS:
+            status = "abandoned"
+            next_retry_at = None
+        else:
+            status = "failed"
+            backoff_minutes = 2 ** attempt_count
+            next_retry_at = (now_dt + timedelta(minutes=backoff_minutes)).isoformat()
+        logger.warning("Email delivery failed for %s (attempt %s): %s", record.get("id"), attempt_count, last_error)
 
     patch_payload: dict[str, Any] = {
         "status": status,
@@ -882,16 +982,15 @@ async def deliver_notification_row(
         "last_error": last_error,
         "next_retry_at": next_retry_at,
         "updated_at": now_iso,
+        "last_attempt_at": now_iso,
     }
-    if provider != "disabled":
-        patch_payload["last_attempt_at"] = now_iso
     if status == "sent":
         patch_payload["sent_at"] = now_iso
         patch_payload["provider_message_id"] = provider_message_id
         patch_payload["next_retry_at"] = None
 
     try:
-        async with privileged_client(request) as client:
+        async with _notification_client(request, db_client) as client:
             res = await client.patch(
                 "/rest/v1/email_notifications",
                 headers={"Prefer": "return=representation"},
@@ -900,6 +999,12 @@ async def deliver_notification_row(
             )
             if res.is_success and isinstance(res.json(), list) and res.json():
                 return res.json()[0]
+            if not res.is_success:
+                logger.warning(
+                    "Failed to update email_notifications status for %s: HTTP %s",
+                    record.get("id"),
+                    res.status_code,
+                )
     except Exception as exc:  # noqa: BLE001
         logger.warning("Failed to update email_notifications status for %s: %s", record.get("id"), exc)
     return {**record, **patch_payload}
@@ -920,6 +1025,11 @@ async def dispatch_pending_notifications(request: Request | None, limit: int = 5
 
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat()
+    sent = 0
+    failed = 0
+    abandoned = 0
+    skipped_disabled = 0
+    skipped_backoff = 0
     async with privileged_client(request) as client:
         res = await client.get(
             "/rest/v1/email_notifications",
@@ -933,31 +1043,26 @@ async def dispatch_pending_notifications(request: Request | None, limit: int = 5
         )
         rows = res.json() if res.is_success and isinstance(res.json(), list) else []
 
-    sent = 0
-    failed = 0
-    abandoned = 0
-    skipped_disabled = 0
-    skipped_backoff = 0
-    for row in rows:
-        raw_next_retry = row.get("next_retry_at")
-        if raw_next_retry:
-            try:
-                due_dt = datetime.fromisoformat(str(raw_next_retry).replace("Z", "+00:00"))
-                if due_dt > now_dt:
-                    skipped_backoff += 1
-                    continue
-            except ValueError:
-                pass
-        updated = await deliver_notification_row(request, row)
-        st = updated.get("status")
-        if st == "sent":
-            sent += 1
-        elif st == "abandoned":
-            abandoned += 1
-        elif os.getenv("EMAIL_PROVIDER", "disabled").strip().lower() == "disabled":
-            skipped_disabled += 1
-        else:
-            failed += 1
+        for row in rows:
+            raw_next_retry = row.get("next_retry_at")
+            if raw_next_retry:
+                try:
+                    due_dt = datetime.fromisoformat(str(raw_next_retry).replace("Z", "+00:00"))
+                    if due_dt > now_dt:
+                        skipped_backoff += 1
+                        continue
+                except ValueError:
+                    pass
+            updated = await deliver_notification_row(request, row, db_client=client)
+            st = updated.get("status")
+            if st == "sent":
+                sent += 1
+            elif st == "abandoned":
+                abandoned += 1
+            elif os.getenv("EMAIL_PROVIDER", "disabled").strip().lower() == "disabled":
+                skipped_disabled += 1
+            else:
+                failed += 1
     return {
         "checked": len(rows),
         "sent": sent,
