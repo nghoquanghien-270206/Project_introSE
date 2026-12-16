@@ -44,7 +44,7 @@ export default function RegisterPage() {
     try {
       const res = await signUp(data.email, data.password);
       if (!res.success) {
-        if (isExistingAccountError(res.error)) {
+        if (res.existingAccount || isExistingAccountError(res.error)) {
           setExistingAccount(true);
         } else {
           setServerError(res.error || "Chưa thể đăng ký lúc này. Vui lòng thử lại sau ít phút.");
@@ -174,6 +174,8 @@ export default function RegisterPage() {
 
           <GoogleButton
             onClick={async () => {
+              setServerError(null);
+              setExistingAccount(false);
               try { if (await signInWithGoogle(next)) router.push(next); }
               catch { setServerError("Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại."); }
             }}
