@@ -559,7 +559,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 > **Scope:** System Context (C4 Model Level 1) for **TutorBridge**, covering all PA1–PA5 domains: Public Landing, Authentication & Dual-Role Switching (`UC-01`–`UC-06`, `UC-26` / `HOME-01`), Tutor Onboarding, Verification, Suspension & Teaching Schedule (`UC-07`–`UC-11`, `UC-09.2`), Tuition Requests, Class Board, Non-Rate Tutor Discovery, Admin Candidate Selection & Private Direct Tutor Registration (`UC-12`–`UC-16`), Schedule Reporting, Brokerage Fees, 30-Day Insurance, Dispute Arbitration, Direct In-App Messaging & Verified Ratings (`UC-17a`–`UC-23`, `NFR-11`), and AI Tools (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV).
 >
-> **Audit & Connector Rule:** Reflects the PA5 codebase (`31` base tables, `4` security-barrier views, `24` SQL migrations, `3` Storage buckets). Solid connectors indicate active runtime/code-wired paths; dashed connectors indicate sandbox/disabled provider adapters or unscheduled cron paths awaiting live operational activation.
+> **PA5-08 source reconciliation (16/12/2026, `eac7de0`):** Reflects `main` commit `eac7de0` (PR `#143`, `#148`, `#149`, `#150`): `33` public base-table declarations, `5` public views, `27` SQL migrations, `17` mounted routers and `95` route operations (Tuition routers: `7`/`6`/`2`; Messages router: `5`). Solid connectors indicate code-wired paths; dashed connectors indicate provider/cron integrations whose live activation is unverified. Live deployment confirmation and E3/X6 execution are tracked under PA5-01 and PA5-07.
 
 ### 4.1. System Overview & Context Boundary
 
@@ -582,15 +582,15 @@ flowchart TB
         LEARNER["Learner (Parent / Student)<br/>(active_role = learner)"]
         TUTOR["Tutor & Tutor Applicant<br/>(Dual-Role Account: learner / tutor;<br/>Tutor Applicant = onboarding state)"]
         ADMIN["Platform Administrator<br/>(is_admin = true)"]
-        CRON["External Cron Trigger<br/>(X-Cron-Secret — Not Scheduled)"]
+        CRON["External Cron Trigger<br/>(X-Cron-Secret — Hosted Schedule Unverified)"]
     end
 
     subgraph TB["TutorBridge System Boundary"]
-        SYS["TutorBridge Application<br/>(Next.js 15.5.29 on Vercel tutorbridge-web +<br/>FastAPI 17 Routers / 93 Endpoints on Vercel tutorbridge-api)<br/>Auth & Home (UC-01..06, UC-26), Tutor Verification/Suspension & Schedule (UC-07..11, UC-09.2),<br/>Tuition Requests, Class Board, Admin Selection & Direct Booking (UC-12..16),<br/>Schedule Reports, Fees, 30-Day Insurance, Disputes, Messaging & Ratings (UC-17a..23),<br/>AI Search Assistant (UC-24) & AI Tutor CV (UC-25)"]
+        SYS["TutorBridge Application<br/>(Next.js 15.5.29 on Vercel tutorbridge-web +<br/>FastAPI 17 Routers / 95 Endpoints on Vercel tutorbridge-api)<br/>Auth & Home (UC-01..06, UC-26), Tutor Verification/Suspension & Schedule (UC-07..11, UC-09.2),<br/>Tuition Requests, Class Board, Admin Selection & Direct Booking (UC-12..16),<br/>Schedule Reports, Fees, 30-Day Insurance, Disputes, Messaging & Ratings (UC-17a..23),<br/>AI Search Assistant (UC-24) & AI Tutor CV (UC-25)"]
 
         subgraph Supa["Supabase Managed Platform"]
             SUPA_AUTH["Supabase Auth (GoTrue) & Built-in Auth Mailer<br/>(Email/Password, 6-Digit OTP,<br/>PKCE Recovery, JWT Session Management)"]
-            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(31 Base Tables, 4 Views, 25 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
+            SUPA_DATA["Supabase PostgreSQL, PostgREST & Storage<br/>(33 Base Tables, 5 Views, 27 Migrations, X2 RLS & RPCs;<br/>3 Buckets: avatars public 10 MB, tutor-credentials &<br/>insurance-evidence private 10 MB)"]
         end
     end
 
@@ -599,17 +599,17 @@ flowchart TB
         GEMINI["Google Gemini API<br/>(UC-24 AI Search Assistant & UC-25 AI Tutor CV;<br/>Server-Only httpx REST, Live Key Env-Dependent)"]
     end
 
-    subgraph ConfigPending["External Payment & Messaging Systems (Sandbox / Disabled in PA4)"]
+    subgraph ConfigPending["External Payment & Email Systems (Live Activation Unverified)"]
         PAY_SEPAY["SePay Bank Reconciliation<br/>(POST /api/webhooks/payments/{provider} & Lookup;<br/>Default PAYMENT_PROVIDER_MODE=sandbox)"]
         PAY_VIETQR["VietQR Transfer QR Format<br/>(img.vietqr.io URL in Live Modes;<br/>Inline SVG QR in Sandbox)"]
-        EMAIL_SVC["Transactional Email / SMTP Service (X5)<br/>(Outbox notifications.py Wired;<br/>EMAIL_PROVIDER=disabled in PA4 Runtime)"]
+        EMAIL_SVC["Transactional Email Provider (X5)<br/>(Resend / SMTP adapters + outbox wired;<br/>default disabled; hosted delivery unverified)"]
     end
 
     GUEST -->|"Browses /tutors & /classes, UC-24 AI search,<br/>registers or signs in (HTTPS)"| SYS
     LEARNER -->|"Searches tutors, UC-24 AI search, UC-14 requests,<br/>tracks UC-16 queue, files disputes (HTTPS)"| SYS
-    TUTOR -->|"Submits credentials; verified Tutor: UC-10, UC-11 & UC-25,<br/>applies UC-15, reports UC-17a, settles fees & claims (HTTPS)"| SYS
-    ADMIN -->|"Verifies & suspends tutors (UC-09/09.2), selects UC-16 candidates,<br/>arbitrates UC-22 disputes & confirms manual payouts (HTTPS)"| SYS
-    CRON -.->|"Periodic deadline-sweep & outbox dispatch<br/>(Not yet scheduled)"| SYS
+    TUTOR -->|"Submits credentials; verified Tutor: UC-10, UC-11 & UC-25,<br/>applies/reapplies or accepts/declines direct (UC-15), reports UC-17a, settles fees & claims (HTTPS)"| SYS
+    ADMIN -->|"Verifies & suspends tutors (UC-09/09.2), selects public UC-16 candidates,<br/>arbitrates UC-22 disputes & confirms manual payouts (HTTPS)"| SYS
+    CRON -.->|"Periodic deadline-sweep & outbox dispatch<br/>(Hosted activation unverified)"| SYS
 
     SYS -->|"Validates JWTs, OTP, PKCE,<br/>Auth emails only (HTTPS)"| SUPA_AUTH
     SYS -->|"PostgREST/RPC + X2 RLS & Storage<br/>(Caller JWT; isolated service_role for webhooks, jobs,<br/>outbox/email lookup, AI CV finalize & 120s insurance signed URLs)"| SUPA_DATA
@@ -619,7 +619,7 @@ flowchart TB
     SYS -.->|"Outbound transfer lookup reconciliation<br/>(Default sandbox)"| PAY_SEPAY
     PAY_SEPAY -.->|"Inbound webhook: POST /api/webhooks/payments/{provider}<br/>(Live callback unverified)"| SYS
     SYS -.->|"QR URL/payload format for bank transfer<br/>(Inline SVG in sandbox)"| PAY_VIETQR
-    SYS -.->|"Dispatches outbox alerts X5<br/>(EMAIL_PROVIDER=disabled in PA4)"| EMAIL_SVC
+    SYS -.->|"Dispatches outbox alerts X5<br/>(Default disabled; hosted delivery unverified)"| EMAIL_SVC
 
     classDef actor fill:#eef4ff,stroke:#2b579a,stroke-width:1.5px,color:#111;
     classDef system fill:#1f4e79,stroke:#0f2c47,stroke-width:2px,color:#fff;
@@ -640,8 +640,8 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Visitor / Guest** | Unauthenticated browser user (`anon`). Cannot inspect private contact/address records, publish requests, or apply to classes. | Browses live homepage (`/`), verified tutor directory (`/tutors`, `/tutors/[id]`, non-rate `UC-12`/`UC-13`), public Class Board (`/classes`, `/classes/[id]`), consults the public **`UC-24` AI Tutor Search & Policy Assistant**, registers via Email + 6-digit OTP (`UC-01`), or signs in via Email/Password or Google OAuth 2.0 (`UC-02`). |
 | **Learner (Parent / Student)** | Authenticated user (`active_role = 'learner'`). Owns only their tuition requests, private addresses, and support tickets. | Searches verified tutors & consults **`UC-24` AI Search Assistant** (pinned #1 inside bottom-right `FloatingChatDock`); posts public **`UC-14` tuition requests** or private **Direct Tutor Registrations** (`Đăng ký học với gia sư này`, 7-day tutor response window); views **`UC-16` application queue outcomes read-only** (selection is executed by Admin for public classes); exchanges text-only messages with assigned tutors (`UC-20`), submits verified ratings (`UC-23`), monitors reported schedules, requests recruitment reopening, and submits support/dispute tickets (`UC-21`). |
-| **Tutor & Tutor Applicant** | Operates on a single **Dual-Role (`Learner Mode <-> Tutor Mode`)** account via `active_role` (`'learner'` or `'tutor'`); **Tutor Applicant** is an onboarding state (`tutor_applications`). Verified status (`is_tutor = true`) is granted atomically by Admin approval RPC; suspended tutors lose public visibility and cannot apply for new classes. | Applicants submit 5-step credentials (`UC-07`) and track status (`UC-08`); verified Tutors manage two-tier profiles (`UC-10`), view the UTC+7 teaching calendar (`UC-11`), generate up to 3 successful **`UC-25` AI Tutor CV** PNGs, browse `/classes` & apply/withdraw (`UC-15`), report lesson schedules (`UC-17a`), settle brokerage fees/deposits via SePay/VietQR (`UC-18`), confirm post-trial continuation (`UC-17b`), and submit 30-day insurance claims (`UC-19`) or support tickets (`UC-21`). |
-| **Platform Administrator** | Privileged operator (`is_admin = true`), authenticated via standard sign-in with automatic redirect to `/admin` and enforced by `middleware.ts` + `is_current_user_admin()`. | Audits initial tutor applications and profile revisions (`UC-09`), manages **tutor suspension, reinstatement, and `UC-22` suspension referrals (`UC-09.2`)**, executes **`UC-16` primary candidate selection** (`/admin?view=selections`), monitors incoming SePay payments & records manual deposit returns (`UC-18`), arbitrates disputes/insurance claims, refers severe violations (`22-A8` -> `UC-09.2`), and confirms manual refund payouts with private proof (`UC-22`). |
+| **Tutor & Tutor Applicant** | Operates on a single **Dual-Role (`Learner Mode <-> Tutor Mode`)** account via `active_role` (`'learner'` or `'tutor'`); **Tutor Applicant** is an onboarding state (`tutor_applications`). Verified status (`is_tutor = true`) is granted atomically by Admin approval RPC; suspended tutors lose public visibility and cannot apply for new classes or accept direct registrations. | Applicants submit 5-step credentials (`UC-07`) and track status (`UC-08`); verified Tutors manage two-tier profiles (`UC-10`), view the UTC+7 teaching calendar (`UC-11`), generate up to 3 successful **`UC-25` AI Tutor CV** PNGs, browse `/classes` to apply/withdraw/reapply (`Migration #25`) on public requests or accept/decline targeted private Direct Registrations within 7 days (`Migration #24`, `UC-15`), report lesson schedules (`UC-17a`), settle brokerage fees/deposits via SePay/VietQR (`UC-18`), confirm post-trial continuation (`UC-17b`), message assigned learners (`UC-20`), and submit 30-day insurance claims (`UC-19`) or support tickets (`UC-21`). |
+| **Platform Administrator** | Privileged operator (`is_admin = true`), authenticated via standard sign-in with automatic redirect to `/admin` and enforced by `middleware.ts` + `is_current_user_admin()`. Strictly excluded from private `UC-20` class chats (`NFR-11`). | Audits initial tutor applications and profile revisions (`UC-09`), manages **tutor suspension, reinstatement, and `UC-22` suspension referrals (`UC-09.2`)**, executes **`UC-16` primary candidate selection on public requests only** (`/admin?view=selections`; private direct registrations bypass Admin selection), monitors incoming SePay payments & records manual deposit returns (`UC-18`), arbitrates disputes/insurance claims, refers severe violations (`22-A8` -> `UC-09.2`), and confirms manual refund payouts with private proof (`UC-22`). |
 
 ### 4.4. Written Explanation of Managed Services, External Systems & Hosting
 
@@ -652,7 +652,7 @@ flowchart TB
    - **Role:** Primary identity service managing Email/Password sign-up, 6-digit email OTP verification, PKCE password recovery, `@supabase/ssr` cookie sessions, and JWT verification (`GET /auth/v1/user`) for FastAPI endpoints. Its built-in mailer delivers **authentication emails only** (OTP and reset links).
 2. **Supabase PostgreSQL, PostgREST & Storage**
    - **System Boundary:** Managed data and storage services inside TutorBridge.
-   - **Role:** Hosts **31 base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`, `3` Messaging & Ratings: `class_conversations`, `class_messages`, `tutor_reviews`), **4 security-barrier views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`, `public_tutor_reviews`), **24 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
+   - **Role:** The source migration chain at `eac7de0` declares **33 public base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`, `5` Messaging & Ratings including PR `#149` chat inbox preference/visibility tables), **5 public views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`, `public_tutor_reviews`, `class_message_inbox`), **27 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
    - **Security Boundary:** Ordinary user/Admin API operations forward the caller's Bearer JWT under `X2` RLS. Server-only `service_role` access is strictly isolated in `services/privileged_supabase.py` for inbound payment webhooks, deadline/outbox workers, `resolve_confirmed_account_email`, post-reservation AI CV finalization, and 120 s `insurance-evidence` signed URLs after User-JWT authorization.
 3. **Google OAuth 2.0**
    - **Role:** External identity provider connected via Supabase Auth PKCE flow (`/auth/callback` -> `exchangeCodeForSession`), hydrating `public.profiles`.
@@ -668,18 +668,18 @@ flowchart TB
    - **PA4 Runtime Status:** Integrated in code on `main`, defaulting to `PAYMENT_PROVIDER_MODE=sandbox` in development/staging; live SePay bank webhook activation is not yet verified, and all outgoing refunds/deposit returns remain manual Admin-confirmed transfers.
 7. **Transactional Email / SMTP Service (`X5`)**
    - **Role:** Asynchronous business notification adapter (`services/notifications.py`) backed by `public.email_notifications` and `POST /api/internal/jobs/notifications-dispatch`.
-   - **PA4 Runtime Status:** Outbox code is wired on `main` with **`EMAIL_PROVIDER=disabled`** in PA4 runtime (live SMTP delivery deferred to PA5). Tutor (`UC-09`/`UC-09.2`) and Insurance (`UC-17a`/`UC-18`/`UC-21`/`UC-22`) flows enqueue rows into `email_notifications` without sending external email, whereas Tuition `UC-16` records internal audit events solely in `tuition_request_events`.
+   - **Current Source Status:** Resend/SMTP adapters, retryable email outbox, serverless HTML dispatch (PR `#150`), and recipient-isolated In-App Notification Bell are implemented. Tuition publication dispatches matching alerts or a targeted direct invitation; Admin selection enqueues `candidate_selected`; closure notifies pending applicants on a best-effort basis. Core mutations remain committed if notification dispatch fails. PA4's disabled-provider observation is historical; hosted provider, sender, worker and actual inbox delivery require X5 verification and must not be inferred from source wiring.
 
 #### 4.4.3. Alignment Across `B1`–`B4` Inventories
 
 | Section | Unified System Facts Aligned Across Section B |
 | :--- | :--- |
 | **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `37` App Router pages + `/auth/callback`, `16` component directories, `20` Vitest test suites + unit/script suites, full-width role-tailored `HomeMarketplace` (`FEATURED_LIMIT = 6` responsive portrait rail), centered `1,200 px` layout, Google Maps `/tutors/[id]` ratings below **Đăng ký học với gia sư này**, unified Shopee-style `<FloatingChatDock />` (`UC-24` AI pinned #1 in Guest/Learner + `UC-20` class chats + `/support/new`), 4-tab Admin Portal, and Direct Registration Class Board UI. |
-| **`B2` (Backend, DB, Auth & Storage)** | FastAPI over `httpx` (zero vendor SDKs), `17` mounted routers (`93` endpoints), `24` services, `23` backend unit-test files, `24` SQL migrations, `31` base tables, `4` security-barrier views, `3` Storage buckets (10 MB), `13` PGlite suites (`40` tests), User-JWT `X2` RLS enforcement (`NFR-11` Admin chat isolation & single-tutor direct-booking privacy), and strictly isolated `privileged_supabase.py`. |
+| **`B2` (Backend, DB, Auth & Storage)** | Source inventory at `eac7de0`: FastAPI over `httpx` (zero vendor SDKs), `17` mounted routers (`95` route operations), `24` services, `27` SQL migrations, `33` public base-table declarations, `5` public views, and `3` Storage buckets (10 MB). File counts indicate available coverage, not a new execution result. User-JWT `X2` RLS enforces Admin chat exclusion (`NFR-11`), direct-booking privacy (`#24`), guarded withdrawn reapplication (`#25`), and per-participant chat inbox isolation (`#27`); privileged operations remain isolated in `privileged_supabase.py`. |
 | **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`sandbox` default), and `X5` outbox (`EMAIL_PROVIDER=disabled` in PA4). |
 
 ### 4.5. Runtime Integration Boundaries & Traceability
 
-- **Source Code Fidelity vs. Operational Activation:** This Section B document reflects the PA5 source codebase across all four sub-inventories (`B1`–`B4`) with unified metrics. Operational activation on hosted environments (applying Migrations `#23`–`#24` on remote Supabase, live SePay webhooks, live Gemini API keys/quotas, external cron triggers, and live `X5` SMTP delivery) is tracked separately from source completeness.
+- **Source Code Fidelity vs. Operational Activation:** This B4 reconciliation reflects `main` commit `eac7de0`. Deployment owner Quang Hiển confirmed staging (`tutorbridge-web` & `tutorbridge-api`) runs `eac7de0` with `tutorbridge-pa3-dev` migrated through Migration `#27`; live SePay webhooks, Gemini keys/quotas, external cron triggers and X5 inbox delivery remain operational checks. PA5-01 owns deployment, PA5-07 owns E3/X6 execution, and PA5-08 maintains this architecture record; the same acceptance is not a separate PA4 E2E task.
 - **Key Domain Invariants Preserved:** Public tutor profiles and `UC-12`/`UC-13` search omit Tutor pricing and price filters; per-session tuition (`VND/session`) and uniform `session_minutes` belong solely to Learner tuition requests (`UC-14`); `UC-16` candidate selection is enforced strictly for Administrators on standard public requests while private Direct Tutor Registrations route strictly to the targeted Tutor; `UC-20` private class chats isolate strictly to the assigned Learner–Tutor pair (`NFR-11`, hard-deleting on cancellation).
 - **Companion PA4 Architecture Documents:** Section C Container & Component Diagrams (`architecture_container_and_component.md`), Section D Deployment Diagram & Verification (`architecture_deployment.md`), [X1 - Shared Database Schema](x1_shared_database_schema.md), and [X2 - RLS Access Control Audit](x2_rls_access_control_audit.md).
