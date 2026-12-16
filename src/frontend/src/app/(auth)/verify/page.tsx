@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -24,28 +24,23 @@ function VerifyForm() {
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number>(0);
   const [resending, setResending] = useState<boolean>(false);
+  const resendingRef = useRef<boolean>(false);
 
-  // 1. Lấy email chờ xác minh theo thứ tự: query ?email= -> pendingEmail mới từ AuthContext -> sessionStorage -> fallback demo (chỉ khi không cấu hình Supabase)
+  // 1. Khởi tạo thuần đồng bộ giữa SSR và Client (không đọc sessionStorage trong initializer để tránh lệch hydration)
   const emailParam = (searchParams.get("email") || "").trim();
-  const resolveTargetEmail = () => {
-    if (emailParam) return emailParam;
-    if (pendingEmail && pendingEmail.trim()) return pendingEmail.trim();
-    if (typeof window !== "undefined") {
-      const stored = (sessionStorage.getItem("tb_pending_email") || "").trim();
-      if (stored) return stored;
-    }
-    return isSupabaseConfigured ? "" : "learner@example.test";
-  };
-  const [activeEmail, setActiveEmail] = useState<string>(resolveTargetEmail);
+  const [activeEmail, setActiveEmail] = useState<string>(
+    () => emailParam || pendingEmail.trim() || (isSupabaseConfigured ? "" : "learner@example.test"),
+  );
 
-  // 2. Đồng bộ email vào sessionStorage để F5 trang không mất email đang xác minh
+  // 2. Đồng bộ email từ/vào sessionStorage trong useEffect (bọc try/catch) để F5 trang không mất email đang xác minh
   useEffect(() => {
-    let resolved = emailParam;
-    if (!resolved && pendingEmail && pendingEmail.trim()) {
-      resolved = pendingEmail.trim();
-    }
+    let resolved = emailParam || pendingEmail.trim();
     if (!resolved && typeof window !== "undefined") {
-      resolved = (sessionStorage.getItem("tb_pending_email") || "").trim();
+      try {
+        resolved = (sessionStorage.getItem("tb_pending_email") || "").trim();
+      } catch {
+        // Ignore storage restrictions in private browsing
+      }
     }
     if (!resolved && !isSupabaseConfigured) {
       resolved = "learner@example.test";
@@ -53,7 +48,11 @@ function VerifyForm() {
 
     setActiveEmail(resolved);
     if (typeof window !== "undefined" && resolved) {
-      sessionStorage.setItem("tb_pending_email", resolved);
+      try {
+        sessionStorage.setItem("tb_pending_email", resolved);
+      } catch {
+        // Ignore storage quota / private-mode restrictions
+      }
     }
     if (setPendingEmail && resolved && resolved !== pendingEmail) {
       setPendingEmail(resolved);
@@ -114,7 +113,8 @@ function VerifyForm() {
   };
 
   const handleResend = async () => {
-    if (cooldown > 0 || resending || !activeEmail) return;
+    if (cooldown > 0 || resendingRef.current || !activeEmail) return;
+    resendingRef.current = true;
     setResending(true);
     setServerError(null);
     setSuccessNotice(null);
@@ -130,6 +130,7 @@ function VerifyForm() {
     } catch {
       setServerError("Chưa thể gửi lại mã. Vui lòng thử lại sau ít phút.");
     } finally {
+      resendingRef.current = false;
       setResending(false);
     }
   };
@@ -186,7 +187,9 @@ function VerifyForm() {
           <button
             type="submit"
             disabled={isSubmitting || !activeEmail}
-            className="w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 disabled:cursor-wait"
+            className={`w-full min-h-[46px] rounded-full bg-accent text-white font-bold text-sm hover:bg-accent-hover transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-70 ${
+              isSubmitting ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"
+            }`}
           >
             {isSubmitting ? (
               <>

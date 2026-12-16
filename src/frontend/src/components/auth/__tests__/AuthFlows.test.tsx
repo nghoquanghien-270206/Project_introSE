@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -137,6 +137,47 @@ describe("Auth pages (UC-04 forgot-password retryable errors, register duplicate
     render(<VerifyPage />);
     expect(screen.queryByText(/learner@example\.test|l•••@example\.test/)).not.toBeInTheDocument();
     expect(screen.getByText(/Chưa có email chờ xác minh/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Xác minh" })).toBeDisabled();
+    const submitBtn = screen.getByRole("button", { name: "Xác minh" });
+    expect(submitBtn).toBeDisabled();
+    expect(submitBtn.className).toContain("disabled:cursor-not-allowed");
+    expect(submitBtn.className).not.toContain("disabled:cursor-wait");
+  });
+
+  it("VerifyPage hydrates sessionStorage safely inside effect and blocks same-tick double clicks via ref", async () => {
+    window.sessionStorage.setItem("tb_pending_email", "stored@example.com");
+    let resolveResend!: (value: { success: boolean }) => void;
+    authMock.resendOtp.mockImplementationOnce(
+      () =>
+        new Promise<{ success: boolean }>((resolve) => {
+          resolveResend = resolve;
+        }),
+    );
+
+    render(<VerifyPage />);
+    expect(await screen.findByText("s•••@example.com")).toBeInTheDocument();
+
+    const resendBtn = screen.getByRole("button", { name: "Gửi lại mã xác minh" });
+    // Two synchronous clicks in the exact same tick before React flushes resending=true
+    fireEvent.click(resendBtn);
+    fireEvent.click(resendBtn);
+    expect(authMock.resendOtp).toHaveBeenCalledTimes(1);
+    expect(authMock.resendOtp).toHaveBeenCalledWith("stored@example.com");
+
+    resolveResend({ success: true });
+    await waitFor(() => {
+      expect(screen.getByText("Đã gửi mã xác minh mới vào hộp thư của bạn.")).toBeInTheDocument();
+    });
+  });
+
+  it("VerifyPage tolerates blocked sessionStorage without throwing", () => {
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    try {
+      render(<VerifyPage />);
+      expect(screen.getByText(/Chưa có email chờ xác minh/i)).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
