@@ -60,11 +60,20 @@ function isNetworkOrServerFailure(fields: {
   status: number | null;
 }): boolean {
   const { code, message, status } = fields;
-  return (
+  if (
     status === 0 ||
     status === 408 ||
     (status !== null && status >= 500) ||
-    code === "request_timeout" ||
+    code === "request_timeout"
+  ) {
+    return true;
+  }
+  const hasExplicitNonTimeoutCode = Boolean(code) && code !== "request_timeout";
+  const isNonTimeout4xx = status !== null && status >= 400 && status < 500 && status !== 408;
+  if (hasExplicitNonTimeoutCode || isNonTimeout4xx) {
+    return false;
+  }
+  return (
     message.includes("failed to fetch") ||
     message.includes("fetch failed") ||
     message.includes("network") ||
@@ -81,9 +90,13 @@ function isRateLimitFailure(fields: {
   status: number | null;
 }): boolean {
   const { code, message, status } = fields;
+  if (status === 429 || RATE_LIMIT_CODES.has(code)) {
+    return true;
+  }
+  if (code) {
+    return false;
+  }
   return (
-    status === 429 ||
-    RATE_LIMIT_CODES.has(code) ||
     message.includes("only request this after") ||
     message.includes("rate limit") ||
     message.includes("too many requests") ||

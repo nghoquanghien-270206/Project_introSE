@@ -45,10 +45,31 @@ describe("authErrors (strict precedence Vietnamese Supabase Auth error mapper)",
     // Email echoing "otp" must map to invalid email, not expired OTP
     expect(
       mapAuthError(
-        { code: "email_address_invalid", message: 'Email address "info@hotpot.vn" is invalid' },
+        { code: "email_address_invalid", status: 400, message: 'Email address "info@hotpot.vn" is invalid' },
         "sign_up",
       ),
     ).toBe("Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.");
+
+    // Emails echoing "network", "timeout", "aborted", or "rate limit" on 4xx GoTrue errors
+    // must NOT be hijacked as retryable network/rate-limit errors
+    for (const echoed of [
+      'Email address "admin@network.vn" is invalid',
+      'Email address "timeout@example.com" is invalid',
+      'Email address "aborted@example.com" is invalid',
+      'Email address "rate-limit@example.com" is invalid',
+    ]) {
+      const errWithCode = { code: "email_address_invalid", status: 400, message: echoed };
+      expect(isRetryableAuthError(errWithCode)).toBe(false);
+      expect(mapAuthError(errWithCode, "sign_up")).toBe(
+        "Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.",
+      );
+
+      const err400NoCode = { status: 400, message: echoed };
+      expect(isRetryableAuthError(err400NoCode)).toBe(false);
+      expect(mapAuthError(err400NoCode, "sign_up")).toBe(
+        "Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.",
+      );
+    }
 
     // otp_disabled / Signups not allowed for otp must map to signup disabled
     expect(
