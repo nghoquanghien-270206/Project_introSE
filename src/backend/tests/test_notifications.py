@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 from uuid import UUID
 
 import httpx
@@ -46,6 +48,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.email_notifications: list[dict] = []
         self.notification_post_params: list[tuple[str, dict[str, str]]] = []
         self.email_get_calls: int = 0
+        self.email_patch_calls: int = 0
         self.last_email_get_params: dict[str, str] = {}
         self.rpc_calls: list[tuple[str, dict]] = []
         self.confirmed_emails: dict[str, str] = {
@@ -184,6 +187,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                 self.email_notifications.append(row)
                 return httpx.Response(201, json=[row])
             if request.method == "PATCH":
+                self.email_patch_calls += 1
                 patch_body = json.loads(request.content.decode("utf-8"))
                 target_id = request.url.params.get("id", "").replace("eq.", "")
                 for row in self.email_notifications:
@@ -588,6 +592,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         }
         self.email_notifications.append(record)
         sent_messages: list = []
+        captured_tls: dict[str, object] = {}
 
         class _FakeSMTP:
             def __init__(self, host, port, timeout=10):
@@ -600,8 +605,8 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
             def __exit__(self, exc_type, exc, tb):
                 return False
 
-            def starttls(self):
-                pass
+            def starttls(self, context=None):
+                captured_tls["context"] = context
 
             def login(self, user, password):
                 pass
@@ -618,7 +623,7 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
                     "SMTP_PORT": "587",
                     "SMTP_USER": "sender@gmail.com",
                     "SMTP_PASSWORD": "secret",
-                    "EMAIL_FROM": "TutorBridge <sender@gmail.com>",
+                    "EMAIL_FROM": "   ",
                     "FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app",
                     "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
                 },
@@ -629,13 +634,79 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(updated["status"], "sent")
         self.assertEqual(len(sent_messages), 1)
+        tls_ctx = captured_tls.get("context")
+        self.assertIsInstance(tls_ctx, ssl.SSLContext)
+        assert isinstance(tls_ctx, ssl.SSLContext)
+        self.assertTrue(tls_ctx.check_hostname)
+        self.assertEqual(tls_ctx.verify_mode, ssl.CERT_REQUIRED)
+
         msg = sent_messages[0]
+        self.assertEqual(msg["From"], "no-reply@tutorbridge.example")
+        self.assertTrue(bool(msg["Date"]))
+        self.assertIn("@tutorbridge.vn>", str(msg["Message-ID"]))
         self.assertEqual(msg.get_content_type(), "multipart/alternative")
         parts = list(msg.iter_parts())
         self.assertEqual([p.get_content_type() for p in parts], ["text/plain", "text/html"])
         self.assertIn("https://tutorbridge-web-chi.vercel.app/transactions", parts[0].get_content())
         self.assertIn("background-color:#f6f9fc", parts[1].get_content())
         self.assertIn(">Giao dịch<", parts[1].get_content())
+
+    async def test_smtp_ssl_port_465_uses_verified_tls_context(self):
+        fake_req = type("Req", (), {"app": app})()
+        record = {
+            "id": "em-smtp-ssl-465",
+            "source_event_type": "payment_receipt",
+            "source_event_id": str(EVENT_ID),
+            "recipient_id": str(TUTOR_ID),
+            "recipient_email": "tutor@example.com",
+            "template_key": "payment_receipt",
+            "status": "pending",
+            "attempt_count": 0,
+        }
+        self.email_notifications.append(record)
+        captured: dict[str, object] = {}
+
+        class _FakeSMTPSSL:
+            def __init__(self, host, port, timeout=10, context=None):
+                captured["port"] = port
+                captured["context"] = context
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def login(self, user, password):
+                pass
+
+            def send_message(self, msg):
+                captured["msg"] = msg
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "EMAIL_PROVIDER": "smtp",
+                    "SMTP_HOST": "smtp.gmail.com",
+                    "SMTP_PORT": "465",
+                    "SMTP_USER": "sender@gmail.com",
+                    "SMTP_PASSWORD": "secret",
+                    "EMAIL_FROM": "TutorBridge <sender@gmail.com>",
+                    "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
+                },
+            ),
+            patch("services.notifications.smtplib.SMTP_SSL", _FakeSMTPSSL),
+        ):
+            updated = await deliver_notification_row(fake_req, record)
+
+        self.assertEqual(updated["status"], "sent")
+        self.assertEqual(captured["port"], 465)
+        tls_ctx = captured.get("context")
+        self.assertIsInstance(tls_ctx, ssl.SSLContext)
+        assert isinstance(tls_ctx, ssl.SSLContext)
+        self.assertTrue(tls_ctx.check_hostname)
+        self.assertEqual(tls_ctx.verify_mode, ssl.CERT_REQUIRED)
 
     async def test_resend_delivery_sends_both_plain_text_and_html(self):
         fake_req = type("Req", (), {"app": app})()
@@ -691,9 +762,143 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(">Lớp học<", payload["html"])
         self.assertIn("Ghim ở đầu Bảng tin lớp", payload["html"])
 
-    async def test_vercel_disable_background_sweep_delivers_direct_and_match_invites_immediately(self):
+    def test_html_email_dynamic_metadata_never_duplicates_while_plain_text_and_bell_stay_complete(self):
+        cases = [
+            (
+                "direct_booking_declined",
+                {"decline_reason": "Bận lịch dạy tối thứ 4\nKhông sắp xếp được"},
+                ["Bận lịch dạy tối thứ 4", "Không sắp xếp được"],
+            ),
+            (
+                "tutor_application_rejected",
+                {"rejection_feedback": "Thiếu ảnh mặt sau CCCD rõ nét"},
+                ["Thiếu ảnh mặt sau CCCD rõ nét"],
+            ),
+            (
+                "tutor_revision_rejected",
+                {"rejection_feedback": "Chứng chỉ IELTS chưa rõ ngày cấp"},
+                ["Chứng chỉ IELTS chưa rõ ngày cấp"],
+            ),
+            (
+                "tutor_profile_suspended",
+                {"suspended_reason": "Vi phạm nội quy liên hệ ngoài nền tảng", "action_time_label": "15/12/2026 21:30"},
+                ["Vi phạm nội quy liên hệ ngoài nền tảng", "15/12/2026 21:30"],
+            ),
+            (
+                "tutor_profile_reinstated",
+                {"action_time_label": "16/12/2026 08:15"},
+                ["16/12/2026 08:15"],
+            ),
+            (
+                "schedule_report_submitted",
+                {
+                    "weekly_slots": [
+                        {"day_of_week": "tuesday", "start_time": "18:30:00", "end_time": "20:00:00"},
+                        {"day_of_week": "friday", "start_time": "19:00:00", "end_time": "20:30:00"},
+                    ]
+                },
+                ["Thứ 3 (18:30–20:00)", "Thứ 6 (19:00–20:30)"],
+            ),
+        ]
+        with patch.dict(os.environ, {"FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app"}):
+            for template_key, ctx, tokens in cases:
+                with self.subTest(template_key=template_key):
+                    html_out = render_html_body(template_key, body_context=ctx, source_event_id=str(EVENT_ID))
+                    plain_out = render_body(template_key, body_context=ctx, source_event_id=str(EVENT_ID))
+                    bell_out = build_notification_content(template_key, body_context=ctx, source_event_id=str(EVENT_ID))
+
+                    self.assertIn('<meta charset="utf-8">', html_out)
+                    self.assertIn('name="viewport"', html_out)
+                    self.assertIn("overflow-wrap:anywhere", html_out)
+                    self.assertIn("background-color:#111827", html_out)
+                    for token in tokens:
+                        self.assertEqual(
+                            html_out.count(token),
+                            1,
+                            f"Dynamic value {token!r} must appear exactly once in HTML for {template_key}",
+                        )
+                        self.assertIn(token, plain_out)
+                        self.assertIn(token, bell_out["body"])
+
+            multiline_html = render_html_body(
+                "direct_booking_declined",
+                body_context={"decline_reason": "Dòng 1\nDòng 2"},
+                source_event_id=str(EVENT_ID),
+            )
+            self.assertIn("Dòng 1<br>Dòng 2", multiline_html)
+
+    def test_url_sanitization_and_id_percent_encoding_prevent_open_redirect(self):
+        with patch.dict(os.environ, {"FRONTEND_ORIGIN": "https://tutorbridge-web-chi.vercel.app"}):
+            for bad_href in ("//evil.example/phish", "/\\evil.example/phish", "https://evil.example/phish"):
+                content = build_notification_content(
+                    "arbitration_decided",
+                    body_context={
+                        "recipient_role": "learner",
+                        "ticket_category": "insurance",
+                        "learner_href": bad_href,
+                    },
+                )
+                self.assertEqual(content["action_href"], "/")
+                rendered_html = render_html_body(
+                    "arbitration_decided",
+                    body_context={
+                        "recipient_role": "learner",
+                        "ticket_category": "insurance",
+                        "learner_href": bad_href,
+                    },
+                )
+                self.assertNotIn("evil.example", rendered_html)
+
+            msg_content = build_notification_content(
+                "direct_message_unlocked",
+                body_context={"engagement_id": "eng-1&evil=1#frag", "recipient_role": "learner"},
+            )
+            self.assertEqual(msg_content["action_href"], "/messages?thread=eng-1%26evil%3D1%23frag")
+
+            rev_content = build_notification_content(
+                "tutor_review_submitted",
+                body_context={"tutor_profile_id": "../admin?x=1"},
+            )
+            self.assertEqual(rev_content["action_href"], "/tutors/..%2Fadmin%3Fx%3D1")
+
+    async def test_malformed_recipient_emails_abandoned_and_disabled_mode_skips_extra_patch(self):
         fake_req = type("Req", (), {"app": app})()
-        tuition = {
+        for idx, bad_email in enumerate(("a@b.com,c@d.com", "a@b.com\r\nBcc:evil@x.com", "user@internal.local")):
+            row = {
+                "id": f"em-bad-{idx}",
+                "source_event_type": "payment_receipt",
+                "source_event_id": str(EVENT_ID),
+                "recipient_id": str(TUTOR_ID),
+                "recipient_email": bad_email,
+                "template_key": "payment_receipt",
+                "status": "pending",
+                "attempt_count": 0,
+            }
+            self.email_notifications.append(row)
+            with patch.dict(os.environ, {"EMAIL_PROVIDER": "smtp", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+                updated = await deliver_notification_row(fake_req, row)
+            self.assertEqual(updated["status"], "abandoned")
+            self.assertEqual(updated["attempt_count"], 0)
+
+        self.email_patch_calls = 0
+        valid_row = {
+            "id": "em-disabled-no-patch",
+            "source_event_type": "payment_receipt",
+            "source_event_id": str(EVENT_ID),
+            "recipient_id": str(TUTOR_ID),
+            "recipient_email": "valid.tutor@example.com",
+            "template_key": "payment_receipt",
+            "status": "pending",
+            "attempt_count": 0,
+        }
+        self.email_notifications.append(valid_row)
+        with patch.dict(os.environ, {"EMAIL_PROVIDER": "disabled", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
+            unchanged = await deliver_notification_row(fake_req, valid_row)
+        self.assertEqual(unchanged["status"], "pending")
+        self.assertEqual(self.email_patch_calls, 0)
+
+    def _make_matching_tuition(self) -> dict:
+        return {
             "id": str(EVENT_ID),
             "user_id": str(LEARNER_ID),
             "status": "available",
@@ -706,29 +911,251 @@ class DualChannelNotificationsTest(unittest.IsolatedAsyncioTestCase):
             "needs_spec_review": False,
             "preferred_tutor_profile_id": "55555555-5555-4555-8555-555555555551",
         }
-        deliver_flags: list[tuple[str, bool]] = []
 
-        async def _capture_enqueue(request, **kwargs):
-            deliver_flags.append((kwargs["template_key"], bool(kwargs.get("deliver_now"))))
+    def _make_matched_tutors(self, count: int) -> list[dict]:
+        return [
+            {
+                "id": f"55555555-5555-4555-8555-0000000000{i:02d}",
+                "account_id": f"00000000-0000-4000-8000-0000000001{i:02d}",
+                "verification_status": "verified",
+                "is_public": True,
+                "approved_subjects": ["Toán học"],
+                "approved_grade_levels": ["grade_9"],
+                "teaching_formats": ["in_person"],
+                "teaching_areas": ["TP. Thủ Đức"],
+            }
+            for i in range(1, count + 1)
+        ]
+
+    async def test_broadcast_two_phase_in_app_only_tutors_do_not_consume_email_cap(self):
+        fake_req = type("Req", (), {"app": app})()
+        tutors = self._make_matched_tutors(11)
+        self.tutor_profiles_pool = tutors
+        # First 10 tutors have NO confirmed email; 11th tutor DOES have a confirmed email.
+        self.confirmed_emails = {tutors[10]["account_id"]: "tutor11@example.com"}
+
+        sent_to: list[str] = []
+
+        class _FakeSMTP:
+            def __init__(self, host, port, timeout=10):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def starttls(self, context=None):
+                pass
+
+            def login(self, user, password):
+                pass
+
+            def send_message(self, msg):
+                sent_to.append(str(msg["To"]))
+
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "DISABLE_BACKGROUND_SWEEP": "true",
+                    "EMAIL_PROVIDER": "smtp",
+                    "SMTP_HOST": "smtp.gmail.com",
+                    "SMTP_PORT": "587",
+                    "SMTP_USER": "sender@gmail.com",
+                    "SMTP_PASSWORD": "secret",
+                    "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
+                },
+            ),
+            patch("services.notifications.smtplib.SMTP", _FakeSMTP),
+        ):
+            notified = await notify_matching_tutors(fake_req, self._make_matching_tuition())
+
+        self.assertEqual(notified, 11)
+        self.assertEqual(len(self.user_notifications), 11)
+        self.assertEqual(len(self.email_notifications), 1)
+        self.assertEqual(sent_to, ["tutor11@example.com"])
+        self.assertEqual(self.email_notifications[0]["status"], "sent")
+
+    async def test_broadcast_two_phase_caps_immediate_at_10_and_drains_overflow_via_cron_dispatch(self):
+        fake_req = type("Req", (), {"app": app})()
+        tutors = self._make_matched_tutors(11)
+        self.tutor_profiles_pool = tutors
+        self.confirmed_emails = {
+            t["account_id"]: f"tutor{idx + 1}@example.com" for idx, t in enumerate(tutors)
+        }
+
+        sent_to: list[str] = []
+
+        class _FakeSMTP:
+            def __init__(self, host, port, timeout=10):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def starttls(self, context=None):
+                pass
+
+            def login(self, user, password):
+                pass
+
+            def send_message(self, msg):
+                sent_to.append(str(msg["To"]))
+
+        env = {
+            "DISABLE_BACKGROUND_SWEEP": "true",
+            "EMAIL_PROVIDER": "smtp",
+            "SMTP_HOST": "smtp.gmail.com",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "sender@gmail.com",
+            "SMTP_PASSWORD": "secret",
+            "SUPABASE_SERVICE_ROLE_KEY": "svc-key",
+        }
+        with patch.dict(os.environ, env), patch("services.notifications.smtplib.SMTP", _FakeSMTP):
+            notified = await notify_matching_tutors(fake_req, self._make_matching_tuition())
+            self.assertEqual(notified, 11)
+            self.assertEqual(len(self.user_notifications), 11)
+            self.assertEqual(len(self.email_notifications), 11)
+            self.assertEqual(len(sent_to), 10)
+            pending_rows = [r for r in self.email_notifications if r["status"] == "pending"]
+            self.assertEqual(len(pending_rows), 1)
+
+            summary = await dispatch_pending_notifications(fake_req)
+            self.assertEqual(summary["checked"], 1)
+            self.assertEqual(summary["sent"], 1)
+            self.assertEqual(len(sent_to), 11)
+            self.assertTrue(all(r["status"] == "sent" for r in self.email_notifications))
+
+    async def test_serverless_immediate_delivery_wired_for_direct_and_single_recipient_triggers(self):
+        from routers.tuition_requests import close_tuition_request, select_tuition_candidate_route
+        from schemas.candidate_queue import CandidateSelectionPayload
+        from schemas.tuition_requests import CloseRequestPayload
+        from services.classes import accept_direct_class, decline_direct_class
+
+        fake_req = type("Req", (), {"app": app})()
+        tuition = self._make_matching_tuition()
+
+        # 1. Preferred tutor direct invite honors DISABLE_BACKGROUND_SWEEP
+        invite_flags: list[bool] = []
+
+        async def _capture_invite(request, **kwargs):
+            invite_flags.append(bool(kwargs.get("deliver_now")))
             return {"id": "captured"}
 
-        with patch("services.class_match_notifications.enqueue_notification", side_effect=_capture_enqueue):
+        with patch("services.class_match_notifications.enqueue_notification", side_effect=_capture_invite):
             with patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "true", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
                 await notify_preferred_tutor(fake_req, tuition, template_key="direct_booking_invite")
-                await notify_matching_tutors(fake_req, tuition)
-
             with patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "false", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}):
                 await notify_preferred_tutor(fake_req, tuition, template_key="direct_booking_invite")
-                await notify_matching_tutors(fake_req, tuition)
+        self.assertEqual(invite_flags, [True, False])
+
+        # 2. Direct booking accept & decline in services.classes honor DISABLE_BACKGROUND_SWEEP
+        auth = SimpleNamespace(
+            user=SimpleNamespace(id=TUTOR_ID, is_tutor=True, is_admin=False, active_role="tutor"),
+            access_token="tok",
+        )
+        cls_events: list[tuple[str, bool]] = []
+
+        async def _capture_cls(request, **kwargs):
+            cls_events.append((str(kwargs["template_key"]), bool(kwargs.get("deliver_now"))))
+            return {"id": "captured"}
+
+        def _direct_booking_mock(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/rest/v1/rpc/accept_direct_tuition_request":
+                return httpx.Response(200, json=str(EVENT_ID))
+            if req.url.path == "/rest/v1/rpc/decline_direct_tuition_request":
+                return httpx.Response(200, json={"status": "closed"})
+            if req.url.path == "/rest/v1/tuition_requests":
+                return httpx.Response(200, json=[{"user_id": str(LEARNER_ID)}])
+            return httpx.Response(200, json=[])
+
+        fake_eval_ctx = SimpleNamespace(
+            state=SimpleNamespace(
+                reason="ok",
+                is_direct_booking=True,
+                is_preferred_tutor=True,
+                direct_engagement_id=None,
+                can_accept_direct=True,
+                can_decline_direct=True,
+                message="",
+            )
+        )
+
+        async with httpx.AsyncClient(
+            base_url="https://supabase.example.test",
+            transport=httpx.MockTransport(_direct_booking_mock),
+        ) as direct_supa:
+            app.state.supabase_privileged = direct_supa
+            try:
+                with (
+                    patch("services.classes._evaluate_tutor_eligibility", new=AsyncMock(return_value=fake_eval_ctx)),
+                    patch("services.classes.enqueue_notification", side_effect=_capture_cls),
+                    patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "true", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}),
+                ):
+                    await accept_direct_class(fake_req, direct_supa, auth, EVENT_ID)
+                    await decline_direct_class(fake_req, direct_supa, auth, EVENT_ID, "Bận lịch")
+            finally:
+                app.state.supabase_privileged = self.supa
+        self.assertEqual(
+            cls_events,
+            [("direct_booking_accepted", True), ("direct_booking_declined", True)],
+        )
+
+        # 3. candidate_selected & tuition_request_closed_tutor in routers.tuition_requests honor DISABLE_BACKGROUND_SWEEP
+        req_events: list[tuple[str, bool]] = []
+
+        async def _capture_req(request, **kwargs):
+            req_events.append((str(kwargs["template_key"]), bool(kwargs.get("deliver_now"))))
+            return {"id": "captured"}
+
+        learner_auth = SimpleNamespace(
+            user=SimpleNamespace(id=LEARNER_ID, is_tutor=False, is_admin=False, active_role="learner"),
+            access_token="tok",
+        )
+
+        def _req_router_mock(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/rest/v1/class_applications":
+                return httpx.Response(200, json=[{"tutor_id": str(TUTOR_ID)}])
+            return httpx.Response(200, json=[])
+
+        async with httpx.AsyncClient(
+            base_url="https://supabase.example.test",
+            transport=httpx.MockTransport(_req_router_mock),
+        ) as router_supa:
+            app.state.supabase = router_supa
+            app.state.supabase_privileged = router_supa
+            try:
+                with (
+                    patch("routers.tuition_requests.enqueue_notification", side_effect=_capture_req),
+                    patch("routers.tuition_requests.close_owned_request", new=AsyncMock(return_value={"id": str(EVENT_ID)})),
+                    patch("routers.tuition_requests.select_candidate_for_request", new=AsyncMock(return_value={"status": "ok"})),
+                    patch("routers.tuition_requests.user_rest_get", new=AsyncMock(return_value=[{"tutor_id": str(TUTOR_ID)}])),
+                    patch.dict(os.environ, {"DISABLE_BACKGROUND_SWEEP": "true", "SUPABASE_SERVICE_ROLE_KEY": "svc-key"}),
+                ):
+                    await close_tuition_request(
+                        EVENT_ID,
+                        CloseRequestPayload(closure_reason="Đã tìm được gia sư"),
+                        fake_req,
+                        learner_auth,
+                    )
+                    await select_tuition_candidate_route(
+                        EVENT_ID,
+                        CandidateSelectionPayload(application_id=NOTIF_ID),
+                        fake_req,
+                        learner_auth,
+                    )
+            finally:
+                app.state.supabase = self.supa
+                app.state.supabase_privileged = self.supa
 
         self.assertEqual(
-            deliver_flags,
-            [
-                ("direct_booking_invite", True),
-                ("class_match_alert", True),
-                ("direct_booking_invite", False),
-                ("class_match_alert", False),
-            ],
+            req_events,
+            [("tuition_request_closed_tutor", True), ("candidate_selected", True)],
         )
 
 

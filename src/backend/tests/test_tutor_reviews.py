@@ -96,6 +96,52 @@ class TutorReviewsApiTest(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(kwargs["in_app_only"])
                 self.assertEqual(kwargs["template_key"], "tutor_review_submitted")
 
+    async def test_update_review_emits_valid_deterministic_uuid_source_event_id(self):
+        app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
+        rpc_res_v1 = {
+            "id": self.rev_id,
+            "engagement_id": self.eng_id,
+            "tutor_profile_id": self.tutor_profile_id,
+            "tutor_id": self.tutor_id,
+            "stars": 4,
+            "comment": "Cập nhật lần 1.",
+            "created_at": "2026-12-11T10:00:00Z",
+            "updated_at": "2026-12-12T10:00:00Z",
+            "edit_deadline_at": "2026-12-18T10:00:00Z",
+            "is_edited": True,
+            "is_revoked": False,
+            "rating_avg": 4.0,
+            "rating_count": 1,
+            "is_featured_tutor": True,
+        }
+        rpc_res_v2 = {**rpc_res_v1, "updated_at": "2026-12-13T10:00:00Z"}
+
+        with (
+            patch("services.reviews.user_rpc", new=AsyncMock(side_effect=[rpc_res_v1, rpc_res_v1, rpc_res_v2])),
+            patch("services.reviews.enqueue_notification", new=AsyncMock()) as mock_notify,
+        ):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                r1 = await client.patch(f"/api/reviews/{self.rev_id}", json={"stars": 4, "comment": "Cập nhật lần 1."})
+                r1_replay = await client.patch(f"/api/reviews/{self.rev_id}", json={"stars": 4, "comment": "Cập nhật lần 1."})
+                r2 = await client.patch(f"/api/reviews/{self.rev_id}", json={"stars": 5, "comment": "Cập nhật lần 2."})
+
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r1_replay.status_code, 200)
+            self.assertEqual(r2.status_code, 200)
+            self.assertEqual(mock_notify.await_count, 3)
+            ev1 = mock_notify.call_args_list[0].kwargs["source_event_id"]
+            ev1_replay = mock_notify.call_args_list[1].kwargs["source_event_id"]
+            ev2 = mock_notify.call_args_list[2].kwargs["source_event_id"]
+
+            # Must be valid PostgreSQL UUID strings (never composite review_id:updated_at text)
+            self.assertEqual(str(UUID(ev1)), ev1)
+            self.assertEqual(str(UUID(ev2)), ev2)
+            self.assertEqual(ev1, ev1_replay)
+            self.assertNotEqual(ev1, ev2)
+            self.assertTrue(mock_notify.call_args_list[0].kwargs["in_app_only"])
+            self.assertEqual(mock_notify.call_args_list[0].kwargs["template_key"], "tutor_review_updated")
+
     async def test_rpc_conflict_errors_map_to_409_and_403(self):
         app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
         for code, expected in (

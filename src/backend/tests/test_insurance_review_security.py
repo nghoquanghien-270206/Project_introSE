@@ -44,6 +44,21 @@ class ReviewSecurityTest(unittest.IsolatedAsyncioTestCase):
                     verify_webhook_signature("sepay", "Apikey wrong", b"{}")
                 self.assertEqual(caught.exception.status_code, 401)
 
+        for secret in ("", "dev-cron-secret"):
+            with self.subTest(vercel_env="production", cron=secret), patch.dict(
+                os.environ,
+                {"APP_ENV": "development", "VERCEL_ENV": "production", "CRON_SECRET": secret},
+            ):
+                with self.assertRaises(HTTPException) as caught:
+                    verify_cron_secret("dev-cron-secret")
+                self.assertEqual(caught.exception.status_code, 503)
+
+        with patch.dict(
+            os.environ,
+            {"APP_ENV": "development", "VERCEL_ENV": "production", "CRON_SECRET": "vercel-prod-secret"},
+        ):
+            verify_cron_secret("vercel-prod-secret")
+
     async def test_local_defaults_and_sandbox_image(self):
         with patch.dict(os.environ, {"APP_ENV":"development","CRON_SECRET":"","PAYMENT_PROVIDER_MODE":"sandbox","PAYMENT_WEBHOOK_SECRET":""}):
             verify_cron_secret("dev-cron-secret")
