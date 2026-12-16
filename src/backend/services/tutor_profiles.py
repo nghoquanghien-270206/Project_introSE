@@ -27,6 +27,7 @@ from schemas.tutor_profiles import (
     ApplicationRecord,
     CreateSuspensionReferralRequest,
     CredentialMetadata,
+    ExperienceItem,
     MyTutorProfileResponse,
     OperationStatusResponse,
     ProfileSaveRequest,
@@ -44,6 +45,7 @@ from schemas.tutor_profiles import (
     TutorSuspensionState,
     VerificationStatusResponse,
     api_error,
+    sync_legacy_experience_from_items,
 )
 from services.notifications import enqueue_notification, resolve_confirmed_account_email
 from services.tutor_credentials import (
@@ -1011,34 +1013,40 @@ async def get_admin_revision_detail(
     rev = RevisionRecord.model_validate({**rev_row, "credentials": creds})
 
     changed: list[str] = []
-    if rev.proposed_declared_full_name and rev.proposed_declared_full_name != acc_display_name:
+    baseline_declared_name = (prof.declared_full_name or acc_display_name or "").strip()
+    if (rev.proposed_tutor_avatar_url or None) != (prof.tutor_avatar_url or None):
+        changed.append("tutor_avatar_url")
+    if rev.proposed_declared_full_name and rev.proposed_declared_full_name.strip() != baseline_declared_name:
         changed.append("declared_full_name")
-    if rev.proposed_gender and rev.proposed_gender != prof.approved_gender:
-        changed.append("gender")
     if rev.proposed_applicant_group and rev.proposed_applicant_group != prof.approved_applicant_group:
         changed.append("applicant_group")
     if rev.proposed_institution and rev.proposed_institution != prof.approved_institution:
         changed.append("institution")
     if rev.proposed_academic_details and rev.proposed_academic_details != prof.approved_academic_details:
         changed.append("academic_details")
-    if rev.proposed_subjects != prof.approved_subjects:
-        changed.append("subjects")
-    if rev.proposed_grade_levels != prof.approved_grade_levels:
-        changed.append("grade_levels")
-    if rev.proposed_bio != prof.approved_bio:
-        changed.append("bio")
-    if rev.proposed_teaching_methods != prof.approved_teaching_methods:
-        changed.append("teaching_methods")
-    if rev.proposed_strengths != prof.approved_strengths:
-        changed.append("strengths")
-    if (
-        rev.proposed_has_experience != prof.approved_has_experience
-        or rev.proposed_experience_workplace != prof.approved_experience_workplace
-        or rev.proposed_experience_period != prof.approved_experience_period
-        or rev.proposed_experience_summary != prof.approved_experience_summary
-        or (rev.proposed_tutor_avatar_url or None) != (prof.tutor_avatar_url or None)
-    ):
-        changed.append("experience")
+    if rev.credentials:
+        changed.append("credentials")
+
+    if not rev.moderated_only:
+        if rev.proposed_gender and rev.proposed_gender != prof.approved_gender:
+            changed.append("gender")
+        if rev.proposed_subjects != prof.approved_subjects:
+            changed.append("subjects")
+        if rev.proposed_grade_levels != prof.approved_grade_levels:
+            changed.append("grade_levels")
+        if rev.proposed_bio != prof.approved_bio:
+            changed.append("bio")
+        if rev.proposed_teaching_methods != prof.approved_teaching_methods:
+            changed.append("teaching_methods")
+        if rev.proposed_strengths != prof.approved_strengths:
+            changed.append("strengths")
+        if (
+            rev.proposed_has_experience != prof.approved_has_experience
+            or rev.proposed_experience_workplace != prof.approved_experience_workplace
+            or rev.proposed_experience_period != prof.approved_experience_period
+            or rev.proposed_experience_summary != prof.approved_experience_summary
+        ):
+            changed.append("experience")
 
     return AdminRevisionDetailResponse(
         revision=rev,
@@ -1750,46 +1758,118 @@ async def get_my_tutor_profile(
             raise api_error(404, "TUTOR_PROFILE_NOT_FOUND", "Chưa tìm thấy hồ sơ gia sư đã xác minh.")
         profile = TutorProfileRecord.model_validate(prof_rows[0])
 
-        rev_res = await client.get(
-            "/rest/v1/tutor_profile_revisions",
-            headers=auth_headers(context),
-            params={
-                "tutor_profile_id": f"eq.{profile.id}",
+        app_params = (
+            {
+                "id": f"eq.{profile.current_application_id}",
+                "select": "id,declared_full_name,application_phone,application_email,status",
+                "limit": "1",
+            }
+            if profile.current_application_id
+            else {
+                "account_id": f"eq.{context.user.id}",
+                "status": "eq.approved",
                 "order": "created_at.desc",
-                "limit": "5",
-            },
+                "select": "id,declared_full_name,application_phone,application_email,status",
+                "limit": "1",
+            }
+        )
+
+        rev_res, app_res, cred_res = await asyncio.gather(
+            client.get(
+                "/rest/v1/tutor_profile_revisions",
+                headers=auth_headers(context),
+                params={
+                    "tutor_profile_id": f"eq.{profile.id}",
+                    "order": "created_at.desc",
+                    "limit": "25",
+                },
+            ),
+            client.get(
+                "/rest/v1/tutor_applications",
+                headers=auth_headers(context),
+                params=app_params,
+            ),
+            client.get(
+                "/rest/v1/tutor_credentials",
+                headers=auth_headers(context),
+                params={
+                    "account_id": f"eq.{context.user.id}",
+                    "is_active": "eq.true",
+                    "order": "created_at.asc",
+                    "select": "id,application_id,revision_id,category,target_subjects,file_name,mime_type,file_size_bytes,checksum_sha256,storage_provider,storage_bucket,storage_path,upload_operation_id,is_active,created_at",
+                },
+            ),
         )
         if not rev_res.is_success:
             raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải trạng thái bản cập nhật.")
         rev_rows = rev_res.json()
+        app_rows = app_res.json() if app_res.is_success and isinstance(app_res.json(), list) else []
+        cred_rows = cred_res.json() if cred_res.is_success and isinstance(cred_res.json(), list) else []
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải hồ sơ gia sư.") from exc
 
-    pending_row = next((r for r in rev_rows if r["status"] == "pending"), None)
-    rejected_row = next((r for r in rev_rows if r["status"] == "rejected"), None)
+    if (
+        profile.approved_has_experience
+        and not profile.approved_experience_items
+        and (
+            (profile.approved_experience_workplace or "").strip()
+            or (profile.approved_experience_period or "").strip()
+            or (profile.approved_experience_summary or "").strip()
+        )
+    ):
+        profile.approved_experience_items = [
+            ExperienceItem(
+                workplace=(profile.approved_experience_workplace or "Kinh nghiệm giảng dạy").strip() or "Kinh nghiệm giảng dạy",
+                period=(profile.approved_experience_period or "Đã kê khai").strip() or "Đã kê khai",
+                summary=(profile.approved_experience_summary or "").strip(),
+            )
+        ]
 
-    if pending_row and rejected_row:
-        pending_creds, rejected_creds = await asyncio.gather(
-            _fetch_credentials_for_parent(
-                client, context, revision_id=UUID(str(pending_row["id"])), active_only=True
-            ),
-            _fetch_credentials_for_parent(
-                client, context, revision_id=UUID(str(rejected_row["id"])), active_only=True
-            ),
-        )
-    elif pending_row:
-        pending_creds = await _fetch_credentials_for_parent(
-            client, context, revision_id=UUID(str(pending_row["id"])), active_only=True
-        )
-        rejected_creds = []
-    elif rejected_row:
-        pending_creds = []
-        rejected_creds = await _fetch_credentials_for_parent(
-            client, context, revision_id=UUID(str(rejected_row["id"])), active_only=True
-        )
-    else:
-        pending_creds = []
-        rejected_creds = []
+    app_row = app_rows[0] if app_rows else None
+    pending_row = next((r for r in rev_rows if r.get("status") == "pending"), None)
+    rejected_row = next((r for r in rev_rows if r.get("status") == "rejected"), None)
+    approved_rev_rows = [r for r in rev_rows if r.get("status") == "approved"]
+    approved_rev_ids = {str(r["id"]) for r in approved_rev_rows if r.get("id")}
+    approved_app_id = str(app_row["id"]) if app_row and app_row.get("id") else None
+    pending_id = str(pending_row["id"]) if pending_row and pending_row.get("id") else None
+    rejected_id = str(rejected_row["id"]) if rejected_row and rejected_row.get("id") else None
+
+    verified_credentials: list[CredentialMetadata] = []
+    pending_creds: list[CredentialMetadata] = []
+    rejected_creds: list[CredentialMetadata] = []
+
+    for row in cred_rows:
+        row_app_id = str(row.get("application_id") or "")
+        row_rev_id = str(row.get("revision_id") or "")
+        if pending_id and row_rev_id == pending_id:
+            pending_creds.append(CredentialMetadata.model_validate(row))
+        elif rejected_id and row_rev_id == rejected_id:
+            rejected_creds.append(CredentialMetadata.model_validate(row))
+        elif (approved_app_id and row_app_id == approved_app_id) or (row_rev_id and row_rev_id in approved_rev_ids):
+            verified_credentials.append(CredentialMetadata.model_validate(row))
+
+    latest_approved_name = next(
+        (
+            str(r.get("proposed_declared_full_name") or "").strip()
+            for r in approved_rev_rows
+            if str(r.get("proposed_declared_full_name") or "").strip()
+        ),
+        "",
+    )
+    resolved_declared_name = (
+        (profile.declared_full_name or "").strip()
+        or latest_approved_name
+        or str((app_row or {}).get("declared_full_name") or "").strip()
+        or context.user.display_name
+    )
+    resolved_phone = (
+        str((app_row or {}).get("application_phone") or "").strip()
+        or (getattr(context.user, "contact_phone", None) or "").strip()
+    )
+    resolved_email = (
+        str((app_row or {}).get("application_email") or "").strip()
+        or (context.user.email or "").strip()
+    )
 
     pending_rev = (
         RevisionRecord.model_validate({**pending_row, "credentials": pending_creds}) if pending_row else None
@@ -1801,6 +1881,10 @@ async def get_my_tutor_profile(
     return MyTutorProfileResponse(
         display_name=context.user.display_name,
         avatar_url=(profile.tutor_avatar_url or "").strip() or context.user.avatar_url,
+        declared_full_name=resolved_declared_name,
+        application_phone=resolved_phone,
+        application_email=resolved_email,
+        verified_credentials=verified_credentials,
         profile=profile,
         pending_revision=pending_rev,
         latest_rejected_revision=rejected_rev,
@@ -1819,64 +1903,147 @@ async def save_my_tutor_profile(
     pending = current_state.pending_revision
 
     immediate_dict: dict[str, Any] | None = None
-    if payload.immediate_changes is not None:
+    if payload.immediate_changes is not None and payload.immediate_changes.model_fields_set:
         imm = payload.immediate_changes
-        next_formats = imm.teaching_formats if imm.teaching_formats is not None else prof.teaching_formats
-        raw_areas = imm.teaching_areas if imm.teaching_areas is not None else prof.teaching_areas
-        if "in_person" in next_formats and not raw_areas:
-            raise api_error(
-                422,
-                "TEACHING_AREA_REQUIRED",
-                "Vui lòng chọn ít nhất một khu vực khi giảng dạy trực tiếp.",
-                {"teaching_areas": "Cần chọn ít nhất một khu vực dạy trực tiếp."},
+        fields_set = imm.model_fields_set
+        immediate_dict = {}
+
+        if {"is_public", "teaching_formats", "teaching_areas", "draft_teaching_areas"} & fields_set:
+            next_formats = imm.teaching_formats if imm.teaching_formats is not None else prof.teaching_formats
+            raw_areas = imm.teaching_areas if imm.teaching_areas is not None else prof.teaching_areas
+            if "in_person" in next_formats and not raw_areas:
+                raise api_error(
+                    422,
+                    "TEACHING_AREA_REQUIRED",
+                    "Vui lòng chọn ít nhất một khu vực khi giảng dạy trực tiếp.",
+                    {"teaching_areas": "Cần chọn ít nhất một khu vực dạy trực tiếp."},
+                )
+            effective_areas = raw_areas if "in_person" in next_formats else []
+            draft_areas = (
+                imm.draft_teaching_areas
+                if imm.draft_teaching_areas is not None
+                else (raw_areas if raw_areas else prof.draft_teaching_areas)
             )
-        effective_areas = raw_areas if "in_person" in next_formats else []
-        draft_areas = (
-            imm.draft_teaching_areas
-            if imm.draft_teaching_areas is not None
-            else (raw_areas if raw_areas else prof.draft_teaching_areas)
-        )
-        immediate_dict = {
-            "is_public": imm.is_public if imm.is_public is not None else prof.is_public,
-            "teaching_formats": next_formats,
-            "teaching_areas": effective_areas,
-            "draft_teaching_areas": draft_areas,
-        }
+            immediate_dict.update(
+                {
+                    "is_public": imm.is_public if imm.is_public is not None else prof.is_public,
+                    "teaching_formats": next_formats,
+                    "teaching_areas": effective_areas,
+                    "draft_teaching_areas": draft_areas,
+                }
+            )
+
+        if "gender" in fields_set:
+            immediate_dict["gender"] = imm.gender or ""
+        if "subjects" in fields_set and imm.subjects is not None:
+            immediate_dict["subjects"] = imm.subjects
+        if "grade_levels" in fields_set and imm.grade_levels is not None:
+            immediate_dict["grade_levels"] = imm.grade_levels
+        if "bio" in fields_set and imm.bio is not None:
+            immediate_dict["bio"] = imm.bio
+        if "teaching_methods" in fields_set and imm.teaching_methods is not None:
+            immediate_dict["teaching_methods"] = imm.teaching_methods
+        if "strengths" in fields_set and imm.strengths is not None:
+            immediate_dict["strengths"] = imm.strengths
+
+        if "has_experience" in fields_set or "experience_items" in fields_set:
+            if imm.has_experience is False:
+                immediate_dict.update(
+                    {
+                        "has_experience": False,
+                        "experience_items": [],
+                        "experience_workplace": None,
+                        "experience_period": None,
+                        "experience_summary": None,
+                    }
+                )
+            elif imm.experience_items is not None:
+                has_exp, wp, per, sum_txt, serialized_items = sync_legacy_experience_from_items(imm.experience_items)
+                if imm.has_experience is True and not has_exp:
+                    raise api_error(
+                        422,
+                        "EXPERIENCE_DETAILS_REQUIRED",
+                        "Vui lòng nhập ít nhất một mốc kinh nghiệm giảng dạy.",
+                        {"experience": "Cần ít nhất một mốc kinh nghiệm khi đã đánh dấu có kinh nghiệm."},
+                    )
+                immediate_dict.update(
+                    {
+                        "has_experience": has_exp,
+                        "experience_items": serialized_items,
+                        "experience_workplace": wp,
+                        "experience_period": per,
+                        "experience_summary": sum_txt,
+                    }
+                )
+            elif imm.has_experience is True and not prof.approved_experience_items:
+                raise api_error(
+                    422,
+                    "EXPERIENCE_DETAILS_REQUIRED",
+                    "Vui lòng nhập ít nhất một mốc kinh nghiệm giảng dạy.",
+                    {"experience": "Cần ít nhất một mốc kinh nghiệm giảng dạy."},
+                )
+
+        if not immediate_dict:
+            immediate_dict = None
+
+    _LEGACY_TEACHING_KEYS = {
+        "proposed_gender",
+        "proposed_subjects",
+        "proposed_grade_levels",
+        "proposed_bio",
+        "proposed_teaching_methods",
+        "proposed_strengths",
+        "proposed_has_experience",
+        "proposed_experience_workplace",
+        "proposed_experience_period",
+        "proposed_experience_summary",
+    }
 
     reviewed_dict: dict[str, Any] | None = None
     if payload.reviewed_changes is not None:
         rev_data = payload.reviewed_changes.model_dump(exclude_none=True)
-        if set(rev_data.keys()) - {"revision_kind"}:
-            eff_group = rev_data.get("proposed_applicant_group") or (
-                pending.proposed_applicant_group if pending else prof.approved_applicant_group
-            )
-            eff_has_exp = rev_data.get(
-                "proposed_has_experience",
-                pending.proposed_has_experience if pending else prof.approved_has_experience,
-            )
-            eff_workplace = rev_data.get(
-                "proposed_experience_workplace",
-                pending.proposed_experience_workplace if pending else prof.approved_experience_workplace,
-            )
-            eff_period = rev_data.get(
-                "proposed_experience_period",
-                pending.proposed_experience_period if pending else prof.approved_experience_period,
-            )
-            if eff_group == "professional" and eff_has_exp:
-                if not (eff_workplace or "").strip() or not (eff_period or "").strip():
-                    raise api_error(
-                        422,
-                        "EXPERIENCE_DETAILS_REQUIRED",
-                        "Vui lòng nhập đầy đủ nơi giảng dạy và thời gian giảng dạy.",
-                        {"experience": "Cần nhập nơi giảng dạy và thời gian giảng dạy."},
-                    )
+        if set(rev_data.keys()) - {"revision_kind", "moderated_only"}:
+            has_legacy_teaching = bool(set(rev_data.keys()) & _LEGACY_TEACHING_KEYS)
+            if "moderated_only" not in rev_data:
+                rev_data["moderated_only"] = (
+                    False
+                    if (has_legacy_teaching or (pending is not None and not pending.moderated_only))
+                    else True
+                )
+            if has_legacy_teaching:
+                eff_group = rev_data.get("proposed_applicant_group") or (
+                    pending.proposed_applicant_group if pending else prof.approved_applicant_group
+                )
+                eff_has_exp = rev_data.get(
+                    "proposed_has_experience",
+                    pending.proposed_has_experience if pending else prof.approved_has_experience,
+                )
+                eff_workplace = rev_data.get(
+                    "proposed_experience_workplace",
+                    pending.proposed_experience_workplace if pending else prof.approved_experience_workplace,
+                )
+                eff_period = rev_data.get(
+                    "proposed_experience_period",
+                    pending.proposed_experience_period if pending else prof.approved_experience_period,
+                )
+                if eff_group == "professional" and eff_has_exp:
+                    if not (eff_workplace or "").strip() or not (eff_period or "").strip():
+                        raise api_error(
+                            422,
+                            "EXPERIENCE_DETAILS_REQUIRED",
+                            "Vui lòng nhập đầy đủ nơi giảng dạy và thời gian giảng dạy.",
+                            {"experience": "Cần nhập nơi giảng dạy và thời gian giảng dạy."},
+                        )
             reviewed_dict = rev_data
 
     # Verify any newly attached credentials exist in Storage and match declared metadata
     prepared_creds = await verify_staged_credentials(client, context, payload.new_credentials)
 
     if prepared_creds and reviewed_dict is None:
-        reviewed_dict = {"revision_kind": "credential_update"}
+        reviewed_dict = {
+            "revision_kind": "credential_update",
+            "moderated_only": False if (pending is not None and not pending.moderated_only) else True,
+        }
 
     try:
         rpc_res = await client.post(
@@ -1906,7 +2073,7 @@ async def save_my_tutor_profile(
                 "CREDENTIAL_METADATA_MISMATCH",
                 "Thông tin tệp minh chứng không khớp với dữ liệu trong kho lưu trữ.",
             )
-        if rpc_res.status_code in (400, 422) or "check" in err_text:
+        if rpc_res.status_code in (400, 422) or "check" in err_text or "validation_error" in err_text:
             raise api_error(422, "VALIDATION_ERROR", "Dữ liệu hồ sơ không hợp lệ. Vui lòng kiểm tra lại.")
         raise api_error(503, "SAVE_FAILED", "Chưa thể lưu thay đổi hồ sơ. Vui lòng thử lại.")
 
@@ -1914,11 +2081,11 @@ async def save_my_tutor_profile(
     imm_done = bool(result.get("immediate_applied"))
     rev_id = result.get("revision_id")
     if imm_done and reviewed_dict is not None:
-        msg = "Thông tin áp dụng ngay đã được cập nhật. Các thay đổi chuyên môn đã gửi chờ xét duyệt."
+        msg = "Các thông tin giảng dạy, giới thiệu và kinh nghiệm đã cập nhật ngay. Thay đổi liên quan đến ảnh thẻ, CCCD, học vấn và giấy tờ đã gửi Quản trị viên xét duyệt."
     elif imm_done:
-        msg = "Thông tin giảng dạy đã được cập nhật công khai."
+        msg = "Thông tin giảng dạy, giới thiệu và kinh nghiệm cá nhân đã được cập nhật trực tiếp lên hồ sơ."
     else:
-        msg = "Thay đổi chuyên môn đã được lưu vào bản chờ xét duyệt."
+        msg = "Các thay đổi về định danh, học vấn và giấy tờ đã được lưu vào bản chờ Quản trị viên xét duyệt."
 
     return ProfileSaveResponse(
         profile_id=result["profile_id"],

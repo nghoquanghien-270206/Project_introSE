@@ -1953,4 +1953,157 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         pub_req = next(r for r in reversed(self.requests) if r.url.path == "/rest/v1/public_tutors")
         self.assertIn("tutor_code.ilike.*100016*", pub_req.url.params.get("or", ""))
 
+    async def test_flexible_uc10_two_tier_save_multi_experience_and_self_profile(self):
+        self._seed_verified_profile(tutor_mode=True)
+        self.profiles[0]["declared_full_name"] = "Nguyễn Thúy Hiền (CCCD)"
+        self.profiles[0]["approved_has_experience"] = True
+        self.profiles[0]["approved_experience_workplace"] = "Gia sư tự do"
+        self.profiles[0]["approved_experience_period"] = "06/2024 – nay"
+        self.profiles[0]["approved_experience_summary"] = "Kèm 1-1 Toán THCS."
+        self.applications.append(
+            {
+                "id": str(APP_ID),
+                "application_code": "APP-20261216-FLEX01",
+                "account_id": str(OWNER_ID),
+                "declared_full_name": "Nguyễn Thúy Hiền (CCCD)",
+                "application_phone": "0348167447",
+                "application_email": "hien.nguyen@student.hcmus.edu.vn",
+                "status": "approved",
+                "review_version": 1,
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        self.credentials.extend(
+            [
+                {
+                    "id": str(CRED_ID),
+                    "account_id": str(OWNER_ID),
+                    "application_id": str(APP_ID),
+                    "revision_id": None,
+                    "category": "cccd_front",
+                    "target_subjects": [],
+                    "file_name": "cccd_mat_truoc.jpg",
+                    "mime_type": "image/jpeg",
+                    "file_size_bytes": 2048,
+                    "storage_bucket": "tutor-credentials",
+                    "storage_path": f"{OWNER_ID}/cccd_front.jpg",
+                    "is_active": True,
+                    "created_at": NOW_ISO,
+                },
+            ]
+        )
+
+        # 1. GET /api/tutors/me/profile returns declared_full_name, contact, verified_credentials & fallback experience_items
+        me_res = await self.local.get(
+            "/api/tutors/me/profile",
+            headers={"Authorization": "Bearer owner"},
+        )
+        self.assertEqual(me_res.status_code, 200, me_res.text)
+        me_json = me_res.json()
+        self.assertEqual(me_json["declared_full_name"], "Nguyễn Thúy Hiền (CCCD)")
+        self.assertEqual(me_json["application_phone"], "0348167447")
+        self.assertEqual(me_json["application_email"], "hien.nguyen@student.hcmus.edu.vn")
+        self.assertEqual(len(me_json["verified_credentials"]), 1)
+        self.assertEqual(len(me_json["profile"]["approved_experience_items"]), 1)
+        self.assertEqual(me_json["profile"]["approved_experience_items"][0]["workplace"], "Gia sư tự do")
+
+        # 2. Immediate Step 1 save (subjects, gender clear, bio, methods, strengths, 3 experience items) -> p_revision stays None
+        save_imm = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {
+                    "gender": "",
+                    "subjects": ["Toán", "Tiếng Anh", "Python"],
+                    "grade_levels": ["grade_6", "grade_9"],
+                    "bio": "Sinh viên CNTT tận tâm kèm 1-1 dễ hiểu.",
+                    "teaching_methods": "Cô đọng trọng tâm và luyện đề thực chiến.",
+                    "strengths": "Kiên nhẫn và theo sát học sinh.",
+                    "has_experience": True,
+                    "experience_items": [
+                        {"workplace": "Gia sư tự do Quận 5", "period": "06/2024 – nay", "summary": "Dạy Toán lớp 6-7"},
+                        {"workplace": "CLB CNTT", "period": "09/2024 – 05/2025", "summary": "Kèm nhóm nhỏ"},
+                        {"workplace": "Trung tâm A+", "period": "01/2026 – nay", "summary": ""},
+                    ],
+                },
+            },
+        )
+        self.assertEqual(save_imm.status_code, 200, save_imm.text)
+        self.assertTrue(save_imm.json()["immediate_applied"])
+        self.assertIsNone(save_imm.json()["revision_id"])
+        imm_call = next(body for fn, body in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertIsNone(imm_call["p_revision"])
+        self.assertEqual(imm_call["p_immediate"]["gender"], "")
+        self.assertEqual(imm_call["p_immediate"]["subjects"], ["Toán", "Tiếng Anh", "Python"])
+        self.assertEqual(len(imm_call["p_immediate"]["experience_items"]), 3)
+        self.assertEqual(imm_call["p_immediate"]["experience_workplace"], "Gia sư tự do Quận 5")
+        self.assertIn("CLB CNTT", imm_call["p_immediate"]["experience_summary"])
+        self.assertIn("Trung tâm A+", imm_call["p_immediate"]["experience_summary"])
+
+        # 3. Moderated Step 2 save ('teaching_proof', CCCD full name, group, institution, academic details)
+        staged_teach = self._seed_staged_credential(
+            "teaching_proof",
+            path=f"{OWNER_ID}/staging/2/teaching_proof/cert.pdf",
+            file_name="cert.pdf",
+        )
+        save_mod = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "reviewed_changes": {
+                    "revision_kind": "combined",
+                    "proposed_declared_full_name": "Nguyễn Thúy Hiền (Cập nhật CCCD)",
+                    "proposed_applicant_group": "professional",
+                    "proposed_institution": "ĐH KHTN - ĐHQG TP.HCM",
+                    "proposed_academic_details": "Cử nhân CNTT + Chứng chỉ IELTS 7.5",
+                },
+                "new_credentials": [staged_teach],
+            },
+        )
+        self.assertEqual(save_mod.status_code, 200, save_mod.text)
+        mod_call = next(body for fn, body in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertIsNone(mod_call["p_immediate"])
+        self.assertTrue(mod_call["p_revision"]["moderated_only"])
+        self.assertEqual(mod_call["p_credentials"][0]["category"], "teaching_proof")
+
+        # 4. Admin revision detail for moderated_only revision detects moderated changes only
+        self.revisions.append(
+            {
+                "id": str(REV_ID),
+                "tutor_profile_id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "revision_kind": "combined",
+                "moderated_only": True,
+                "review_version": 1,
+                "proposed_applicant_group": "professional",
+                "proposed_declared_full_name": "Nguyễn Thúy Hiền (Cập nhật CCCD)",
+                "proposed_institution": "ĐH KHTN - ĐHQG TP.HCM",
+                "proposed_academic_details": "Cử nhân CNTT + Chứng chỉ IELTS 7.5",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_10"],
+                "proposed_bio": "Gia sư Toán tận tâm, hệ thống kiến thức vững chắc.",
+                "proposed_teaching_methods": "Giảng giải từ nền tảng, luyện đề theo chuyên đề.",
+                "proposed_strengths": "",
+                "proposed_has_experience": False,
+                "status": "pending",
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        detail_res = await self.local.get(
+            f"/api/tutors/admin/revisions/{REV_ID}",
+            headers={"Authorization": "Bearer admin"},
+        )
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        changed = detail_res.json()["changed_fields"]
+        self.assertIn("declared_full_name", changed)
+        self.assertIn("applicant_group", changed)
+        self.assertIn("institution", changed)
+        self.assertIn("academic_details", changed)
+        self.assertNotIn("subjects", changed)
+
+
 

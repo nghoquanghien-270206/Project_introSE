@@ -41,6 +41,7 @@ CredentialCategory = Literal[
     "employment_proof",
     "experience_proof",
     "new_subject_proof",
+    "teaching_proof",
 ]
 ReviewStatus = Literal["pending", "approved", "rejected"]
 TutorSuspensionReferralStatus = Literal["pending", "suspended", "dismissed"]
@@ -283,6 +284,51 @@ class ApplicationRecord(BaseModel):
     credentials: list[CredentialMetadata] = Field(default_factory=list)
 
 
+class ExperienceItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    workplace: Annotated[str, Field(min_length=1, max_length=200)]
+    period: Annotated[str, Field(min_length=1, max_length=120)]
+    summary: Annotated[str, Field(max_length=500)] = ""
+
+    @field_validator("workplace", "period")
+    @classmethod
+    def strip_required_item_fields(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Vui lòng nhập đầy đủ nơi giảng dạy và khoảng thời gian.")
+        return cleaned
+
+    @field_validator("summary")
+    @classmethod
+    def strip_summary(cls, value: str) -> str:
+        return value.strip()
+
+
+def sync_legacy_experience_from_items(
+    items: list[ExperienceItem],
+) -> tuple[bool, str | None, str | None, str | None, list[dict[str, str]]]:
+    if not items:
+        return False, None, None, None, []
+    workplace = items[0].workplace
+    period = items[0].period
+    extra_lines: list[str] = []
+    for it in items[1:]:
+        line = f"{it.workplace} ({it.period})"
+        if it.summary:
+            line = f"{line}: {it.summary}"
+        extra_lines.append(line)
+    parts: list[str] = []
+    if items[0].summary:
+        parts.append(items[0].summary)
+    if extra_lines:
+        parts.append("\n• ".join(extra_lines))
+    combined = "\n• ".join(parts).strip()
+    if len(combined) > 2000:
+        combined = combined[:1997] + "..."
+    return True, workplace, period, (combined or None), [it.model_dump() for it in items]
+
+
 class RevisionRecord(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -290,6 +336,7 @@ class RevisionRecord(BaseModel):
     tutor_profile_id: UUID
     account_id: UUID
     revision_kind: RevisionKind
+    moderated_only: bool = False
     review_version: int
     last_operation_id: UUID | None = None
     proposed_applicant_group: ApplicantGroup | None = None
@@ -324,6 +371,7 @@ class TutorProfileRecord(BaseModel):
     account_id: UUID
     tutor_code: str | None = None
     tutor_avatar_url: str | None = None
+    declared_full_name: str | None = None
     verification_status: Literal["verified", "suspended"]
     current_application_id: UUID | None = None
     verified_at: datetime | None = None
@@ -346,6 +394,7 @@ class TutorProfileRecord(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
+    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
     suspended_reason: str | None = None
     suspended_at: datetime | None = None
     suspended_by: UUID | None = None
@@ -390,6 +439,14 @@ class ImmediateProfileChanges(BaseModel):
     teaching_formats: list[TeachingFormat] | None = None
     teaching_areas: list[str] | None = None
     draft_teaching_areas: list[str] | None = None
+    gender: GenderOption | Literal[""] | None = None
+    subjects: list[str] | None = None
+    grade_levels: list[GradeLevel] | None = None
+    bio: Annotated[str | None, Field(min_length=10, max_length=3000)] = None
+    teaching_methods: Annotated[str | None, Field(min_length=10, max_length=3000)] = None
+    strengths: Annotated[str | None, Field(max_length=2000)] = None
+    has_experience: bool | None = None
+    experience_items: Annotated[list[ExperienceItem] | None, Field(max_length=5)] = None
 
     @field_validator("teaching_areas", "draft_teaching_areas")
     @classmethod
@@ -398,9 +455,56 @@ class ImmediateProfileChanges(BaseModel):
             return None
         return _clean_string_list(value)
 
+    @field_validator("subjects")
+    @classmethod
+    def clean_immediate_subjects(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned = _clean_string_list(value)
+        if not cleaned:
+            raise ValueError("Vui lòng chọn ít nhất một môn giảng dạy.")
+        return cleaned
+
+    @field_validator("grade_levels")
+    @classmethod
+    def clean_immediate_grades(cls, value: list[GradeLevel] | None) -> list[GradeLevel] | None:
+        if value is None:
+            return None
+        seen: list[GradeLevel] = []
+        for g in value:
+            if g not in seen:
+                seen.append(g)
+        if not seen:
+            raise ValueError("Vui lòng chọn ít nhất một khối lớp.")
+        return seen
+
+    @field_validator("bio", "teaching_methods")
+    @classmethod
+    def strip_immediate_required_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise ValueError("Nội dung cần ít nhất 10 ký tự.")
+        return cleaned
+
+    @field_validator("strengths")
+    @classmethod
+    def strip_immediate_strengths(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip()
+
+    @model_validator(mode="after")
+    def validate_experience_bundle(self) -> "ImmediateProfileChanges":
+        if self.has_experience is True and self.experience_items is not None and len(self.experience_items) == 0:
+            raise ValueError("Vui lòng nhập ít nhất một mốc kinh nghiệm giảng dạy.")
+        return self
+
 
 class ReviewedProfileChanges(BaseModel):
     revision_kind: RevisionKind = "profile_update"
+    moderated_only: bool | None = None
     proposed_applicant_group: ApplicantGroup | None = None
     proposed_declared_full_name: Annotated[str | None, Field(min_length=2, max_length=120)] = None
     proposed_gender: GenderOption | None = None
@@ -456,11 +560,11 @@ class ProfileSaveRequest(BaseModel):
     def require_at_least_one_change(self) -> "ProfileSaveRequest":
         has_immediate = (
             self.immediate_changes is not None
-            and bool(self.immediate_changes.model_dump(exclude_none=True))
+            and bool(self.immediate_changes.model_fields_set)
         )
         has_reviewed = (
             self.reviewed_changes is not None
-            and bool(self.reviewed_changes.model_dump(exclude_none=True, exclude={"revision_kind"}))
+            and bool(self.reviewed_changes.model_dump(exclude_none=True, exclude={"revision_kind", "moderated_only"}))
         )
         if not has_immediate and not has_reviewed and not self.new_credentials:
             raise ValueError("Chưa có thay đổi nào để lưu.")
@@ -470,6 +574,10 @@ class ProfileSaveRequest(BaseModel):
 class MyTutorProfileResponse(BaseModel):
     display_name: str
     avatar_url: str
+    declared_full_name: str = ""
+    application_phone: str = ""
+    application_email: str = ""
+    verified_credentials: list[CredentialMetadata] = Field(default_factory=list)
     profile: TutorProfileRecord
     pending_revision: RevisionRecord | None = None
     latest_rejected_revision: RevisionRecord | None = None
@@ -520,6 +628,7 @@ class PublicTutorSummary(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
+    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
     verified_at: datetime | None = None
     updated_at: datetime | None = None
     rating_avg: float | None = None
@@ -559,6 +668,7 @@ class AdminTutorProfileSummary(BaseModel):
     account_id: UUID
     tutor_code: str | None = None
     tutor_avatar_url: str | None = None
+    declared_full_name: str | None = None
     account_display_name: str = ""
     verification_status: Literal["verified", "suspended"]
     is_public: bool = False
@@ -577,6 +687,7 @@ class AdminTutorProfileSummary(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
+    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
     suspended_reason: str | None = None
     suspended_at: datetime | None = None
     suspended_by_display: str | None = None
