@@ -1,5 +1,5 @@
 # PA5-09 — 15-Minute Live Demo Script, Staging Data Ledger & Rehearsal Plan
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Coordinator:** Ức Nguyễn Anh Võ | **Contributors (Proposed Split):** Nguyễn Hồ Quang Hiển, Nguyễn Thúy Hiền, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ
 >
@@ -10,7 +10,6 @@
 ---
 
 ## 1. Demo Scope, Boundaries & Ground Rules
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
 
 - **Objective (`PA5-2026.pdf` §B Alignment):** Demonstrate the working **TutorBridge** product in **exactly 15 minutes (900 seconds)** with all four members presenting across the three required blocks:
   1. **Brief Introduction (`1:00` / `60 s`, within 1–2 min target):** Problem statement, **product position statement**, target users, and staging/sandbox disclosure.
@@ -24,7 +23,6 @@
 ---
 
 ## 2. Run of Show — Exactly 15:00 (900 Seconds)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
 
 **PA5-2026.pdf §B Block Breakdown:** Brief Introduction **`1:00`** (`60 s`) · Live Demo **`11:30`** (`690 s`) · Technical Overview **`2:30`** (`150 s`) · **Total: `15:00` (`900 s`)**.
 
@@ -46,7 +44,6 @@
 ---
 
 ## 3. Staging Data Ledger
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
 
 > **Provisioning Rule:** Do **not** commit passwords, JWTs, or private emails in this file. Only verified read-only public staging IDs observed on `16/12/2026` are pre-filled below. All authenticated/mutating fixtures remain **`Pending provisioning`** until approved staging accounts and disposable write boundaries are confirmed by the environment owners. Where fixtures overlap with PA5-07, synchronize IDs with `PA5_E3_core50_grouped_AV_2026-12-12.md`.
 
@@ -70,7 +67,6 @@
 ---
 
 ## 4. Readiness Gate & Transparent Fallback Plan
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
 
 > **Coordination Note:** This file records current readiness truthfully from observed repository/staging evidence. **No messages were sent to teammates automatically**; each owner below must explicitly confirm their item before the team rehearsal.
 
@@ -96,7 +92,6 @@
 ---
 
 ## 5. Technical Dry-Run vs. Four-Member Rehearsal Log
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending team confirmation | **Editor:** Ức Nguyễn Anh Võ
 
 > **Integrity Rule:** A **Technical Dry-Run** (verifying URLs, browser profiles, fixtures, and clicks solo or in pairs) is **distinct** from a **Full Four-Member Rehearsal** (all four speakers presenting live in sequence under a real stopwatch). Record elapsed timings, missed cues, and blockers **only after actually executing a run**.
 

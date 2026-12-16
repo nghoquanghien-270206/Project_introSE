@@ -1,5 +1,5 @@
 # Tuition: Supporting Offline Automated Execution Record (PA5-07)
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Execution date: **12 December 2026, ~17:49–17:52 (UTC+7)**.
 
@@ -8,14 +8,12 @@ Source baseline: branch `feat/pa5-008-direct-messaging-and-ratings`, commit `265
 **Result: 127 automated checks passed, 0 failed, 0 skipped.** This is the assertion count reported by the test runners, **not** 127 independent end-to-end (E2E) scenarios. No live Supabase E2E execution was performed in this offline run; live acceptance criteria (`T009`, `T049`, `T050`) are verified separately in the PA5-07 live staging execution register (`PA5_E3_core50_grouped_AV_2026-12-12.md`).
 
 ## 1. Scope and Data Isolation
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Existing automated suites were executed without modifying application code or test assertions. Backend API tests used `httpx.MockTransport`; frontend suites used Node/Vitest and `jsdom`; SQL/RLS suites ran inside an isolated local `PGlite` database. The backend process pointed Supabase to an unserved loopback address, supplied dummy public keys, removed privileged keys from the environment, and disabled email and background workers. No real user login, shared Supabase writes, or screenshots were performed.
 
 Runtime environment: Windows, Python `3.13.14`, Vitest `5.1.2`, PGlite `0.6.1`, using dependencies already installed in the repository.
 
 ## 2. Executed Suites and Results
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 | Test Group | Result | Primary Scope |
 | --- | --- | --- |
@@ -31,7 +29,6 @@ Each SQL suite replays a specific migration range: hardening verifies Migration 
 <!-- pagebreak -->
 
 ## 3. Observations and Unverified Boundaries
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Zero test failures occurred across all offline runs. Backend mock runs emit warnings about missing privileged notification configuration because privileged keys were intentionally unset; real notification persistence and email delivery were not exercised here. `jsdom` reports unimplemented cross-document navigation; passing component tests do not certify real browser navigation.
 
@@ -44,12 +41,10 @@ Legacy browser script `verify-tuition-m1-m3.mjs` still simulates Learner-side ca
 | `T050` | Not verified offline | Verified live on staging `eac7de0` in PA5-07 `TC-UC12-01..10` and `TC-UC13-01..07` |
 
 ## 4. Handoff to PA5-07
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 This log is supporting automated evidence for `SCRUM-6 / PA5-07` (`E3`/`X6`), not a separate PA4 E2E deliverable. Automated checks are never converted into Pass rows for manual browser test cases. The earlier duplicate manual checklist (`docs/test/tuition_e2e_manual_pa4.md`) was removed per the 12/12/2026 task alignment while preserving all acceptance requirements in the authoritative PA5-07 execution registers (`PA5_E3_core50_grouped_AV_2026-12-12.md` and `PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md`).
 
 ## 5. Logs and Reproduction Commands
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Raw logs are archived locally under `outputs/pa4-tuition-check-20261212` (`backend.log`, `frontend-unit.log`, `frontend-components.log`, `frontend-search.log`, `database.log`, `database-engagement.log`).
 

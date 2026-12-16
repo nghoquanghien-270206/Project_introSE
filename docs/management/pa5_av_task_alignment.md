@@ -1,5 +1,5 @@
 # PA5 task alignment — Anh Võ
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Source: the latest two Jira screenshots supplied by the user on 16/12/2026, replacing the earlier task-list snapshot. Some titles remain truncated; the scope below records the visible work areas, assignees, statuses and deadlines without inventing missing acceptance criteria. This register does not add tasks or change the external board.
 
@@ -14,7 +14,6 @@ Source: the latest two Jira screenshots supplied by the user on 16/12/2026, repl
 | SCRUM-8 / PA5-09 | 17/12/2026 | 15-minute live demo, staging data and team rehearsal; [demo plan](../demo/pa5_live_demo_plan.md) | Prepare the script and data/readiness checklist here; actual staging setup/rehearsal requires the identified environment and participants |
 
 ## Latest team board snapshot
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 Status labels are transcribed as shown. Rows with a truncated title describe only its visible portion.
 
@@ -43,7 +42,6 @@ Status labels are transcribed as shown. Rows with a truncated title describe onl
 - **Reflective Report:** Still explicitly present under Hiền's PA5-06 in the new screenshots. Planning/Sprint Review reports are absent from this latest list and remain excluded under the instructor clarification; do not remove Reflective Report by analogy.
 
 ## Jira progress and handoff
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 1. Check the existing SCRUM-6 output first: case design, actual execution rows, bug/retest records and X6 environment/revision evidence are different completion criteria. Reuse the other session's files; do not create a duplicate suite or assume the task was completed there.
 2. Finish the source/document work for SCRUM-7, including the newly explicit Use-Case Model, due 16/12 in the screenshot. Link the resulting files/diff and actual checks when the team updates Jira. Pending independent review or live deployment evidence must remain explicit.
@@ -53,7 +51,6 @@ Status labels are transcribed as shown. Rows with a truncated title describe onl
 Dependencies remain with the owners shown in the team snapshot. In particular, Nhân owns Tutor/AI testing and cross-review, while his additional chat fix report is evidence supplied to the team; formal UC-20 scope is also visible under Hiển/Hiền. These are transcribed assignments, not new delegations or completion claims.
 
 ## Reporting scope after the instructor clarification
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 - **Planning Report PA5 / Sprint Review Report PA5:** Not required; do not finalize, export or package them as new PA5 deliverables. The former SCRUM-22 entry is no longer an active assignment in this register. The external task board has not been edited by this chat.
 - **Earlier local Review Report draft:** Retained only as local internal working notes (`outputs/pa5-internal-notes/pa5_review_working_notes_20261216.md`), outside the submission-document directory. No additional retrospective or review-sign-off work is created for it.
@@ -61,7 +58,6 @@ Dependencies remain with the owners shown in the team snapshot. In particular, N
 - **Reflective Report:** A separate Part C deliverable in the current [project plan](project_plan.md#415-sprint-5-planned-tasks). The screenshot does not explicitly discuss that item; retain it unless the actual PA5 requirements or a specific instructor clarification remove it.
 
 ## Duplicate removed
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Pending | **Editor:** Ức Nguyễn Anh Võ
 
 The separately created `docs/test/tuition_e2e_manual_pa4.md` was removed at the user's request. E3/X6 carryover is part of PA5-07, not a second PA4 E2E assignment. The Spec 003 T009/T049/T050 requirements remain open until their evidence exists; removing the duplicate guide does not waive acceptance requirements or delete test scripts.
 
