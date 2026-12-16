@@ -78,10 +78,12 @@ export function TutorPolicyDialog({
         <section className="space-y-2">
           <h3 className="text-[20px] font-bold">4. Quy trình cập nhật sau khi xác minh</h3>
           <p className="text-[14px] text-[var(--muted)]">
-            Sau khi được xác minh, thay đổi về hình thức dạy và khu vực dạy có hiệu lực ngay. Thay
-            đổi nhóm ứng viên, giới tính, đơn vị công tác/học tập, môn dạy, khối lớp, kinh nghiệm,
-            giới thiệu, phương pháp và điểm mạnh được lưu thành một bản cập nhật chờ duyệt; hồ sơ
-            công khai đã duyệt vẫn giữ nguyên hiệu lực trong thời gian chờ xét duyệt.
+            Sau khi được xác minh, các thông tin giảng dạy (chế độ hiển thị, hình thức, khu vực dạy,
+            giới tính tùy chọn, môn dạy, khối lớp, các mốc kinh nghiệm giảng dạy, giới thiệu, phương
+            pháp và điểm mạnh) được áp dụng trực tiếp ngay khi lưu hợp lệ. Các thay đổi về ảnh thẻ
+            đại diện 3×4, họ tên theo CCCD, nhóm ứng viên, trường/đơn vị đào tạo, chi tiết học vấn và
+            giấy tờ xác minh được gửi thành một bản cập nhật chờ Quản trị viên xét duyệt mà không
+            làm gián đoạn hồ sơ công khai hiện tại.
           </p>
         </section>
 

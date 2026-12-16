@@ -1041,6 +1041,29 @@ export function AdminVerificationPortal() {
                             : "Giữ nguyên"}
                         </td>
                       </tr>
+                      <tr>
+                        <td className="p-3 font-bold">Họ và tên CCCD (riêng tư)</td>
+                        <td className="p-3">
+                          {revDetail.approved_profile.declared_full_name || "Theo hồ sơ gốc"}
+                        </td>
+                        <td className="p-3 font-semibold">
+                          {revDetail.revision.proposed_declared_full_name || "Giữ nguyên"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-bold">Trường / Đơn vị đào tạo</td>
+                        <td className="p-3">{revDetail.approved_profile.approved_institution}</td>
+                        <td className="p-3 font-semibold">
+                          {revDetail.revision.proposed_institution || "Giữ nguyên"}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-bold">Học vấn / Chuyên môn &amp; Chi tiết bằng cấp</td>
+                        <td className="p-3">{revDetail.approved_profile.approved_academic_details}</td>
+                        <td className="p-3 font-semibold">
+                          {revDetail.revision.proposed_academic_details || "Giữ nguyên"}
+                        </td>
+                      </tr>
                       {revDetail.revision.proposed_tutor_avatar_url && (
                         <tr>
                           <td className="p-3 font-bold">Ảnh thẻ gia sư (3×4)</td>
@@ -1064,50 +1087,54 @@ export function AdminVerificationPortal() {
                           </td>
                         </tr>
                       )}
-                      <tr>
-                        <td className="p-3 font-bold">Giới tính</td>
-                        <td className="p-3">{formatGenderLabel(revDetail.approved_profile.approved_gender)}</td>
-                        <td className="p-3">
-                          {revDetail.revision.proposed_gender
-                            ? formatGenderLabel(revDetail.revision.proposed_gender)
-                            : "Giữ nguyên"}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-bold">Môn dạy</td>
-                        <td className="p-3">{revDetail.approved_profile.approved_subjects.join(", ")}</td>
-                        <td className="p-3 font-bold text-[var(--accent)]">
-                          {revDetail.revision.proposed_subjects.join(", ")}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-bold">Khối lớp</td>
-                        <td className="p-3">
-                          {revDetail.approved_profile.approved_grade_levels
-                            .map((g) => GRADE_LEVEL_LABELS[g])
-                            .join(", ")}
-                        </td>
-                        <td className="p-3">
-                          {revDetail.revision.proposed_grade_levels
-                            .map((g) => GRADE_LEVEL_LABELS[g])
-                            .join(", ")}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-bold">Giới thiệu</td>
-                        <td className="p-3">{revDetail.approved_profile.approved_bio}</td>
-                        <td className="p-3">{revDetail.revision.proposed_bio}</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-bold">Phương pháp</td>
-                        <td className="p-3">{revDetail.approved_profile.approved_teaching_methods}</td>
-                        <td className="p-3">{revDetail.revision.proposed_teaching_methods}</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-bold">Điểm mạnh</td>
-                        <td className="p-3">{revDetail.approved_profile.approved_strengths || "Không có"}</td>
-                        <td className="p-3">{revDetail.revision.proposed_strengths || "Không có"}</td>
-                      </tr>
+                      {!revDetail.revision.moderated_only && (
+                        <>
+                          <tr>
+                            <td className="p-3 font-bold">Giới tính</td>
+                            <td className="p-3">{formatGenderLabel(revDetail.approved_profile.approved_gender)}</td>
+                            <td className="p-3">
+                              {revDetail.revision.proposed_gender
+                                ? formatGenderLabel(revDetail.revision.proposed_gender)
+                                : "Giữ nguyên"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="p-3 font-bold">Môn dạy</td>
+                            <td className="p-3">{revDetail.approved_profile.approved_subjects.join(", ")}</td>
+                            <td className="p-3 font-bold text-[var(--accent)]">
+                              {revDetail.revision.proposed_subjects.join(", ")}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="p-3 font-bold">Khối lớp</td>
+                            <td className="p-3">
+                              {revDetail.approved_profile.approved_grade_levels
+                                .map((g) => GRADE_LEVEL_LABELS[g])
+                                .join(", ")}
+                            </td>
+                            <td className="p-3">
+                              {revDetail.revision.proposed_grade_levels
+                                .map((g) => GRADE_LEVEL_LABELS[g])
+                                .join(", ")}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="p-3 font-bold">Giới thiệu</td>
+                            <td className="p-3">{revDetail.approved_profile.approved_bio}</td>
+                            <td className="p-3">{revDetail.revision.proposed_bio}</td>
+                          </tr>
+                          <tr>
+                            <td className="p-3 font-bold">Phương pháp</td>
+                            <td className="p-3">{revDetail.approved_profile.approved_teaching_methods}</td>
+                            <td className="p-3">{revDetail.revision.proposed_teaching_methods}</td>
+                          </tr>
+                          <tr>
+                            <td className="p-3 font-bold">Điểm mạnh</td>
+                            <td className="p-3">{revDetail.approved_profile.approved_strengths || "Không có"}</td>
+                            <td className="p-3">{revDetail.revision.proposed_strengths || "Không có"}</td>
+                          </tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1374,7 +1401,7 @@ export function AdminVerificationPortal() {
           <p className="mb-6 text-[16px] text-[var(--muted)]">
             {selected.kind === "application"
               ? "Phê duyệt hồ sơ sẽ kích hoạt trạng thái Gia sư đã xác minh và mở quyền chuyển sang chế độ Gia sư cho tài khoản này."
-              : "Phê duyệt sẽ công khai toàn bộ nội dung chuyên môn mới của bản cập nhật và vẫn giữ nguyên học phí, hình thức và khu vực hiện tại của gia sư."}
+              : "Phê duyệt sẽ công khai cập nhật ảnh thẻ, danh tính CCCD riêng tư và thông tin học vấn/bằng chứng đã duyệt, đồng thời giữ nguyên các thông tin giảng dạy, hình thức và khu vực cập nhật tức thì hiện tại của gia sư."}
           </p>
           <div className="flex flex-wrap gap-3">
             <button

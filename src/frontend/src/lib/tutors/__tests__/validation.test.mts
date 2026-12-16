@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clearAllTutorRecoveryState } from "../recovery.ts";
-import { formatGenderLabel, step2Schema, validateStep4Credentials } from "../types.ts";
+import {
+  COMMON_TEACHING_AREAS,
+  CREDENTIAL_CATEGORY_LABELS,
+  formatFileSizeBytes,
+  formatGenderLabel,
+  resolveProfileExperienceItems,
+  step2Schema,
+  validateStep4Credentials,
+} from "../types.ts";
 
 test("step2Schema allows empty areas for online-only and requires area for in_person", () => {
   const onlineOnly = step2Schema.safeParse({
@@ -68,4 +76,50 @@ test("clearAllTutorRecoveryState purges only tutor recovery keys", () => {
   clearAllTutorRecoveryState(mockStorage);
   assert.equal(store.has("tb_tutor_op_recovery_v1:acc1:tutor_application"), false);
   assert.equal(store.get("other_key"), "keep");
+});
+
+test("COMMON_TEACHING_AREAS lists 17 HCMC districts and includes teaching_proof label", () => {
+  assert.equal(COMMON_TEACHING_AREAS.length, 17);
+  assert.equal(COMMON_TEACHING_AREAS.includes("Quận 12"), true);
+  assert.equal(COMMON_TEACHING_AREAS.includes("TP. Thủ Đức"), true);
+  assert.equal(
+    CREDENTIAL_CATEGORY_LABELS.teaching_proof,
+    "Bằng chứng dạy học / chứng nhận giảng dạy"
+  );
+});
+
+test("resolveProfileExperienceItems prefers approved_experience_items and falls back to legacy fields", () => {
+  const multi = resolveProfileExperienceItems({
+    approved_has_experience: true,
+    approved_experience_items: [
+      { workplace: "Trung tâm A", period: "2023 - 2024", summary: "Dạy Toán" },
+      { workplace: "Gia sư 1-1", period: "2024 - nay", summary: "Luyện thi lớp 10" },
+    ],
+    approved_experience_workplace: "Legacy",
+  });
+  assert.equal(multi.length, 2);
+  assert.equal(multi[1].workplace, "Gia sư 1-1");
+
+  const fallback = resolveProfileExperienceItems({
+    approved_has_experience: true,
+    approved_experience_items: null,
+    approved_experience_workplace: "Trung tâm Cũ",
+    approved_experience_period: "2022 - 2023",
+    approved_experience_summary: "Ôn Toán 9",
+  });
+  assert.deepEqual(fallback, [
+    { workplace: "Trung tâm Cũ", period: "2022 - 2023", summary: "Ôn Toán 9" },
+  ]);
+
+  assert.deepEqual(
+    resolveProfileExperienceItems({ approved_has_experience: false, approved_experience_items: [] }),
+    []
+  );
+});
+
+test("formatFileSizeBytes formats B, KB, MB cleanly", () => {
+  assert.equal(formatFileSizeBytes(null), "1.0 MB");
+  assert.equal(formatFileSizeBytes(512), "512 B");
+  assert.equal(formatFileSizeBytes(2048), "2 KB");
+  assert.equal(formatFileSizeBytes(1572864), "1.5 MB");
 });

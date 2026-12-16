@@ -1,0 +1,280 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { TutorProfileWorkspace } from "../TutorProfileWorkspace";
+
+const {
+  getMyTutorProfileMock,
+  saveMyTutorProfileMock,
+  createCredentialSignedUrlMock,
+  uploadCredentialFileMock,
+  deactivateCredentialMock,
+  checkOperationStatusMock,
+  getVerificationStatusMock,
+  uploadTutorCardAvatarMock,
+  validateTutorAvatarFileMock,
+  routerPushMock,
+  routerRefreshMock,
+  authMock,
+} = vi.hoisted(() => ({
+  getMyTutorProfileMock: vi.fn(),
+  saveMyTutorProfileMock: vi.fn(),
+  createCredentialSignedUrlMock: vi.fn(),
+  uploadCredentialFileMock: vi.fn(),
+  deactivateCredentialMock: vi.fn(),
+  checkOperationStatusMock: vi.fn(),
+  getVerificationStatusMock: vi.fn(),
+  uploadTutorCardAvatarMock: vi.fn(),
+  validateTutorAvatarFileMock: vi.fn(() => null),
+  routerPushMock: vi.fn(),
+  routerRefreshMock: vi.fn(),
+  authMock: {
+    user: { id: "acc-tutor-1", email: "hien@example.com" },
+    profile: {
+      id: "acc-tutor-1",
+      full_name: "Nguyễn Thúy Hiền",
+      email: "hien@example.com",
+      phone: "0348167447",
+      avatar_url: null,
+    },
+    isTutor: true,
+    mode: "tutor" as const,
+    refreshProfile: vi.fn(),
+    switchMode: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/tutors/api", () => ({
+  getMyTutorProfile: getMyTutorProfileMock,
+  saveMyTutorProfile: saveMyTutorProfileMock,
+  createCredentialSignedUrl: createCredentialSignedUrlMock,
+  uploadCredentialFile: uploadCredentialFileMock,
+  deactivateCredential: deactivateCredentialMock,
+  checkOperationStatus: checkOperationStatusMock,
+  getVerificationStatus: getVerificationStatusMock,
+}));
+
+vi.mock("@/lib/tutors/avatarUpload", () => ({
+  uploadTutorCardAvatar: uploadTutorCardAvatarMock,
+  validateTutorAvatarFile: validateTutorAvatarFileMock,
+}));
+
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => authMock,
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: routerPushMock, refresh: routerRefreshMock }),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+function makeBaseProfileResponse() {
+  return {
+    display_name: "Nguyễn Thúy Hiền",
+    avatar_url: "",
+    declared_full_name: "Nguyễn Thúy Hiền",
+    application_phone: "0348167447",
+    application_email: "hien@example.com",
+    profile: {
+      id: "tutor-uuid-1",
+      account_id: "acc-tutor-1",
+      tutor_code: "100001",
+      tutor_avatar_url: "https://cdn.example.com/avatar-3x4.jpg",
+      declared_full_name: "Nguyễn Thúy Hiền",
+      verification_status: "verified" as const,
+      verified_at: "2026-10-01T08:00:00Z",
+      is_public: true,
+      teaching_formats: ["in_person", "online"] as const,
+      teaching_areas: ["Quận 1", "Bình Thạnh"],
+      draft_teaching_areas: ["Quận 1", "Bình Thạnh"],
+      approved_applicant_group: "student" as const,
+      approved_gender: "female" as const,
+      approved_institution: "Trường Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+      approved_academic_details: "Sinh viên năm 2 Công nghệ thông tin, điểm thi 26.45",
+      approved_subjects: ["Toán", "Tiếng Anh"],
+      approved_grade_levels: ["grade_6", "grade_7"] as const,
+      approved_bio: "Sinh viên năm 2 kiên nhẫn, giảng dạy bám sát năng lực từng bạn.",
+      approved_teaching_methods: "Cô đọng trọng tâm theo từng chuyên đề và luyện đề mỗi tuần.",
+      approved_strengths: "Kiên nhẫn, ứng xử mềm mỏng đúng lúc.",
+      approved_has_experience: true,
+      approved_experience_items: [
+        {
+          workplace: "Gia sư 1-1 tại Quận 5",
+          period: "09/2023 - 05/2024",
+          summary: "Kèm học sinh lớp 6 từ 5 lên 9 điểm.",
+        },
+      ],
+      approved_experience_workplace: "Gia sư 1-1 tại Quận 5",
+      approved_experience_period: "09/2023 - 05/2024",
+      approved_experience_summary: "Kèm học sinh lớp 6 từ 5 lên 9 điểm.",
+      created_at: "2026-10-01T08:00:00Z",
+      updated_at: "2026-10-01T08:00:00Z",
+    },
+    verified_credentials: [
+      {
+        id: "cred-cccd-front",
+        owner_type: "tutor_profile" as const,
+        category: "cccd_front" as const,
+        file_name: "cccd-mat-truoc.jpg",
+        mime_type: "image/jpeg",
+        file_size_bytes: 245760,
+        status: "verified" as const,
+        review_version: 1,
+        uploaded_at: "2026-10-01T08:00:00Z",
+      },
+      {
+        id: "cred-degree-pdf",
+        owner_type: "tutor_profile" as const,
+        category: "degree_cert" as const,
+        file_name: "bang-diem-hcmus.pdf",
+        mime_type: "application/pdf",
+        file_size_bytes: 524288,
+        status: "verified" as const,
+        review_version: 1,
+        uploaded_at: "2026-10-01T08:00:00Z",
+      },
+    ],
+    pending_revision: null,
+    latest_rejected_revision: null,
+  };
+}
+
+describe("TutorProfileWorkspace", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    getMyTutorProfileMock.mockResolvedValue(makeBaseProfileResponse());
+    saveMyTutorProfileMock.mockResolvedValue({
+      immediate_applied: true,
+      revision_id: null,
+      revision_status: null,
+      message: "Đã cập nhật hồ sơ thành công.",
+    });
+    createCredentialSignedUrlMock.mockImplementation(async (id: string) => ({
+      signed_url: `https://signed.example.com/${id}.jpg`,
+      expires_in: 600,
+    }));
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  test("renders 5-card View Mode with private rail, single edit button, and zero contact-admin copy", async () => {
+    const { container } = render(<TutorProfileWorkspace />);
+
+    await screen.findByText(/Mã số:\s*100001/);
+    expect(screen.getByText("0348167447")).toBeTruthy();
+    expect(screen.getByText("hien@example.com")).toBeTruthy();
+    expect(screen.getByText("Gia sư 1-1 tại Quận 5")).toBeTruthy();
+    expect(screen.getAllByText(/Bằng cấp \/ chứng chỉ/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: /Chỉnh sửa hồ sơ/i })).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /Chỉnh sửa/i })).toHaveLength(1);
+    expect(container.textContent?.toLowerCase()).not.toContain("liên hệ admin");
+  });
+
+  test("saves Step 1 immediate changes (area toggle, custom subject add/remove, multi-entry experience) without creating a revision", async () => {
+    render(<TutorProfileWorkspace />);
+
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+
+    expect(screen.queryByText(/Cập nhật luôn khi bấm Lưu/i)).toBeNull();
+    expect(screen.queryByText(/Chưa có thay đổi ở nhóm/i)).toBeNull();
+
+    // Toggle Quận 12
+    const q12Btn = screen.getByRole("button", { name: "Quận 12" });
+    fireEvent.click(q12Btn);
+
+    // Add a custom subject, then add another and remove the first custom chip
+    const customInput = screen.getByLabelText("Thêm môn dạy khác");
+    fireEvent.change(customInput, { target: { value: "Python" } });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm" }));
+    expect(screen.getByRole("button", { name: /Python/i })).toBeTruthy();
+
+    fireEvent.change(customInput, { target: { value: "Báo bài" } });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm" }));
+    fireEvent.click(screen.getByRole("button", { name: /Python/i }));
+
+    // Add second experience milestone
+    fireEvent.click(screen.getByRole("button", { name: /Thêm mốc kinh nghiệm/i }));
+    const workplaceInputs = screen.getAllByPlaceholderText(/Trung tâm|Gia sư/i);
+    const periodInputs = screen.getAllByPlaceholderText(/09\/2023|2024/i);
+    fireEvent.change(workplaceInputs[1], { target: { value: "Trung tâm Ánh Dương" } });
+    fireEvent.change(periodInputs[1], { target: { value: "06/2024 - nay" } });
+
+    // Advance Step 1 -> Step 2 -> Step 3
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByLabelText(/Họ và tên theo CCCD/i);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByText(/1\. Thông tin cập nhật ngay khi lưu/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /Lưu hồ sơ/i }));
+
+    await waitFor(() => {
+      expect(saveMyTutorProfileMock).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = saveMyTutorProfileMock.mock.calls[0][0];
+    expect(payload.reviewed_changes).toBeNull();
+    expect(payload.immediate_changes.teaching_areas).toEqual(
+      expect.arrayContaining(["Quận 1", "Bình Thạnh", "Quận 12"])
+    );
+    expect(payload.immediate_changes.subjects).toContain("Báo bài");
+    expect(payload.immediate_changes.subjects).not.toContain("Python");
+    expect(payload.immediate_changes.experience_items).toHaveLength(2);
+    expect(payload.immediate_changes.experience_items[1]).toMatchObject({
+      workplace: "Trung tâm Ánh Dương",
+      period: "06/2024 - nay",
+    });
+  });
+
+  test("Step 2 loads inline image thumbnails via signed URL, shows PDF tile, and saves moderated_only revision", async () => {
+    render(<TutorProfileWorkspace />);
+
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+
+    const cccdNameInput = await screen.findByLabelText(/Họ và tên theo CCCD/i);
+
+    // Signed URL fetched only for the image credential, not the PDF
+    await waitFor(() => {
+      expect(createCredentialSignedUrlMock).toHaveBeenCalledWith("cred-cccd-front");
+    });
+    expect(createCredentialSignedUrlMock).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => {
+      const thumbImg = screen.getByAltText(/cccd-mat-truoc\.jpg/) as HTMLImageElement;
+      expect(thumbImg.src).toBe("https://signed.example.com/cred-cccd-front.jpg");
+    });
+    expect(screen.getByText("bang-diem-hcmus.pdf")).toBeTruthy();
+
+    fireEvent.change(cccdNameInput, { target: { value: "Nguyễn Thúy Hiền (Cập nhật)" } });
+    fireEvent.change(screen.getByLabelText(/Trường học \/ Đại học đang theo học/i), {
+      target: { value: "Trường Đại học Bách khoa - ĐHQG TP.HCM" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByText(/Họ và tên CCCD \(riêng tư\)/i);
+    fireEvent.click(screen.getByRole("button", { name: /Lưu hồ sơ/i }));
+
+    await waitFor(() => {
+      expect(saveMyTutorProfileMock).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = saveMyTutorProfileMock.mock.calls[0][0];
+    expect(payload.immediate_changes).toBeNull();
+    expect(payload.reviewed_changes).toMatchObject({
+      moderated_only: true,
+      proposed_declared_full_name: "Nguyễn Thúy Hiền (Cập nhật)",
+      proposed_institution: "Trường Đại học Bách khoa - ĐHQG TP.HCM",
+    });
+  });
+});

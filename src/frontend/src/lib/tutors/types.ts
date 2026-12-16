@@ -29,7 +29,8 @@ export type CredentialCategory =
   | "degree_cert"
   | "employment_proof"
   | "experience_proof"
-  | "new_subject_proof";
+  | "new_subject_proof"
+  | "teaching_proof";
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
 export type TutorSuspensionReferralStatus = "pending" | "suspended" | "dismissed";
@@ -87,6 +88,7 @@ export const CREDENTIAL_CATEGORY_LABELS: Record<CredentialCategory, string> = {
   employment_proof: "Giấy xác nhận công tác",
   experience_proof: "Minh chứng kinh nghiệm giảng dạy",
   new_subject_proof: "Minh chứng môn dạy mới",
+  teaching_proof: "Bằng chứng dạy học / chứng nhận giảng dạy",
 };
 
 export const COMMON_SUBJECT_OPTIONS = [
@@ -111,22 +113,74 @@ export const COMMON_TEACHING_AREAS = [
   "Quận 3",
   "Quận 4",
   "Quận 5",
+  "Quận 6",
   "Quận 7",
+  "Quận 8",
   "Quận 10",
+  "Quận 11",
+  "Quận 12",
   "Bình Thạnh",
   "Phú Nhuận",
   "Tân Bình",
+  "Tân Phú",
   "Gò Vấp",
   "TP. Thủ Đức",
   "Bình Tân",
 ];
 
 export const COMMON_TUTOR_INSTITUTIONS = [
+  "Trường Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+  "Trường Đại học Bách khoa - ĐHQG TP.HCM",
+  "Trường Đại học Sư phạm TP.HCM",
+  "Trường Đại học Kinh tế TP.HCM",
+  "Trường Đại học KHXH&NV - ĐHQG TP.HCM",
   "ĐH Bách khoa TP.HCM",
   "ĐH KHXH&NV TP.HCM",
   "ĐH Khoa học Tự nhiên TP.HCM",
-  "ĐH Sư phạm TP.HCM",
 ];
+
+export interface ExperienceItem {
+  workplace: string;
+  period: string;
+  summary?: string;
+}
+
+export function resolveProfileExperienceItems(profile: {
+  approved_has_experience?: boolean;
+  approved_experience_items?: ExperienceItem[] | null;
+  approved_experience_workplace?: string | null;
+  approved_experience_period?: string | null;
+  approved_experience_summary?: string | null;
+}): ExperienceItem[] {
+  const items = Array.isArray(profile.approved_experience_items)
+    ? profile.approved_experience_items.filter(
+        (it) => Boolean(it && (it.workplace?.trim() || it.period?.trim() || it.summary?.trim()))
+      )
+    : [];
+  if (items.length > 0) return items;
+  if (
+    profile.approved_has_experience &&
+    (profile.approved_experience_workplace?.trim() ||
+      profile.approved_experience_period?.trim() ||
+      profile.approved_experience_summary?.trim())
+  ) {
+    return [
+      {
+        workplace: profile.approved_experience_workplace?.trim() || "Kinh nghiệm giảng dạy",
+        period: profile.approved_experience_period?.trim() || "Đã kê khai",
+        summary: profile.approved_experience_summary?.trim() || "",
+      },
+    ];
+  }
+  return [];
+}
+
+export function formatFileSizeBytes(bytes: number | null | undefined): string {
+  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "1.0 MB";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export const MAX_CREDENTIAL_FILE_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_CREDENTIAL_MIME_TYPES = [
@@ -233,6 +287,7 @@ export interface TutorProfileRecord {
   account_id: string;
   tutor_code?: string | null;
   tutor_avatar_url?: string | null;
+  declared_full_name?: string | null;
   verification_status: "verified" | "suspended";
   current_application_id?: string | null;
   verified_at?: string | null;
@@ -254,6 +309,7 @@ export interface TutorProfileRecord {
   approved_experience_workplace?: string | null;
   approved_experience_period?: string | null;
   approved_experience_summary?: string | null;
+  approved_experience_items?: ExperienceItem[];
   suspended_reason?: string | null;
   suspended_at?: string | null;
   suspended_by?: string | null;
@@ -279,6 +335,7 @@ export interface RevisionRecord {
   tutor_profile_id: string;
   account_id: string;
   revision_kind: RevisionKind;
+  moderated_only?: boolean;
   review_version: number;
   proposed_applicant_group?: ApplicantGroup | null;
   proposed_declared_full_name?: string | null;
@@ -326,6 +383,10 @@ export interface OperationStatusResponse {
 export interface MyTutorProfileResponse {
   display_name: string;
   avatar_url: string;
+  declared_full_name?: string;
+  application_phone?: string;
+  application_email?: string;
+  verified_credentials?: CredentialMetadata[];
   profile: TutorProfileRecord;
   pending_revision: RevisionRecord | null;
   latest_rejected_revision: RevisionRecord | null;
@@ -353,6 +414,7 @@ export interface PublicTutorSummary {
   approved_experience_workplace?: string | null;
   approved_experience_period?: string | null;
   approved_experience_summary?: string | null;
+  approved_experience_items?: ExperienceItem[];
   verified_at?: string | null;
   updated_at?: string | null;
   rating_avg?: number | null;
@@ -374,6 +436,7 @@ export interface AdminTutorProfileSummary {
   account_id: string;
   tutor_code?: string | null;
   tutor_avatar_url?: string | null;
+  declared_full_name?: string | null;
   account_display_name: string;
   verification_status: "verified" | "suspended";
   is_public: boolean;
@@ -392,6 +455,7 @@ export interface AdminTutorProfileSummary {
   approved_experience_workplace?: string | null;
   approved_experience_period?: string | null;
   approved_experience_summary?: string | null;
+  approved_experience_items?: ExperienceItem[];
   suspended_reason?: string | null;
   suspended_at?: string | null;
   suspended_by_display?: string | null;
