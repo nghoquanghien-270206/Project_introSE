@@ -1,0 +1,14 @@
+
+> tutorbridge-frontend@0.1.0 test:components
+> vitest run src/components/tutors/__tests__/PublicTutorSearch.test.tsx src/components/requests/__tests__/RequestWizard.test.tsx src/components/requests/__tests__/CandidateQueue.test.tsx src/components/classes/__tests__/ClassBoard.test.tsx src/components/applications/__tests__/MyApplications.test.tsx
+
+
+ RUN  v5.1.2 D:/Hk1(3)/IntroSE/Project_introSE/src/frontend
+
+Not implemented: navigation to another Document
+
+ Test Files  5 passed (5)
+      Tests  59 passed (59)
+   Start at  17:15:22
+   Duration  14.79s (tests 57%, environment 27%, setup 7%, import 6%, transform 1%)
+

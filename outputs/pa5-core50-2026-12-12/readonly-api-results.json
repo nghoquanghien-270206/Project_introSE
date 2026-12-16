@@ -1,0 +1,171 @@
+{
+  "commit": "2655237f3cf64113400c2eff5614aacf536a6374",
+  "scope": "Read-only local API checks; no account credentials, no data mutations",
+  "total": 24,
+  "passed": 24,
+  "failed": 0,
+  "results": [
+    {
+      "id": "API-01",
+      "name": "Public tutor list shape and private-field exclusion",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 10,
+      "total": 20
+    },
+    {
+      "id": "API-02",
+      "name": "Public tutor detail matches requested profile and excludes private fields",
+      "status": "PASS",
+      "httpStatus": 200
+    },
+    {
+      "id": "API-03",
+      "name": "Tutor subject filter returns matching public subjects",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 10
+    },
+    {
+      "id": "API-04",
+      "name": "Reject invalid tutor query/id",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/tutors?limit=0"
+    },
+    {
+      "id": "API-05",
+      "name": "Reject invalid tutor query/id",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/tutors?grade_level=not-a-grade"
+    },
+    {
+      "id": "API-06",
+      "name": "Reject invalid tutor query/id",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/tutors/not-a-uuid"
+    },
+    {
+      "id": "API-07",
+      "name": "Tutor empty search is a valid empty result",
+      "status": "PASS",
+      "httpStatus": 200
+    },
+    {
+      "id": "API-08",
+      "name": "Missing tutor returns 404",
+      "status": "PASS",
+      "httpStatus": 404
+    },
+    {
+      "id": "API-09",
+      "name": "Guest class listing excludes private addresses and direct bookings",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 48,
+      "total": 48
+    },
+    {
+      "id": "API-10",
+      "name": "Public class detail matches listing and excludes private fields",
+      "status": "PASS",
+      "httpStatus": 200
+    },
+    {
+      "id": "API-11",
+      "name": "Viewer state requires authentication",
+      "status": "PASS",
+      "httpStatus": 401
+    },
+    {
+      "id": "API-12",
+      "name": "Class schedule filter is respected",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 26
+    },
+    {
+      "id": "API-13",
+      "name": "Class schedule filter is respected",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 22
+    },
+    {
+      "id": "API-14",
+      "name": "Per-session tuition range excludes hourly and out-of-range classes",
+      "status": "PASS",
+      "httpStatus": 200,
+      "sampled": 22
+    },
+    {
+      "id": "API-15",
+      "name": "Reject invalid class filters",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/classes?page=0"
+    },
+    {
+      "id": "API-16",
+      "name": "Reject invalid class filters",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/classes?price_unit=month"
+    },
+    {
+      "id": "API-17",
+      "name": "Reject invalid class filters",
+      "status": "PASS",
+      "httpStatus": 422,
+      "path": "/api/classes?min_budget_vnd=300000&max_budget_vnd=200000"
+    },
+    {
+      "id": "API-18",
+      "name": "Missing class returns 404",
+      "status": "PASS",
+      "httpStatus": 404
+    },
+    {
+      "id": "API-19",
+      "name": "Protected read endpoint rejects Guest",
+      "status": "PASS",
+      "httpStatus": 401,
+      "path": "/api/requests/mine"
+    },
+    {
+      "id": "API-20",
+      "name": "Protected read endpoint rejects Guest",
+      "status": "PASS",
+      "httpStatus": 401,
+      "path": "/api/requests/admin/queue"
+    },
+    {
+      "id": "API-21",
+      "name": "Protected read endpoint rejects Guest",
+      "status": "PASS",
+      "httpStatus": 401,
+      "path": "/api/applications/mine"
+    },
+    {
+      "id": "API-22",
+      "name": "Protected read endpoint rejects Guest",
+      "status": "PASS",
+      "httpStatus": 401,
+      "path": "/api/notifications"
+    },
+    {
+      "id": "API-23",
+      "name": "CORS allows the local test frontend",
+      "status": "PASS",
+      "httpStatus": 200
+    },
+    {
+      "id": "API-24",
+      "name": "CORS rejects an unapproved origin",
+      "status": "PASS",
+      "httpStatus": 400
+    }
+  ]
+}

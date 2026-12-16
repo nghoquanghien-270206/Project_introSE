@@ -1,0 +1,133 @@
+.....Failed to insert user_notification tutor_application_approved: 
+Failed to insert user_notification tutor_application_rejected: 
+Failed to insert user_notification tutor_application_approved: 
+Failed to enqueue email_notification tutor_application_approved: {"message":"injected failure"}
+.............Failed to insert user_notification tutor_profile_suspended: 
+Failed to insert user_notification tutor_profile_reinstated: 
+...Class-match alert failed for tuition request ac92bb3b-18db-4858-977d-b127eff3cb94
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+.Class-match alert failed for tuition request 22c65a00-dd1c-4e7a-b773-5a147b84f820
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+.Class-match alert failed for tuition request d990f906-ac80-4a2d-ba29-356d4a69d1ac
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+...Class-match alert failed for tuition request 0e2ee3e8-cfa0-40e5-8c40-f77f88c24e9f
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+...Class-match alert failed for tuition request 7ddb15cd-3131-45e6-94ec-02741c25e4a2
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+.Class-match alert failed for tuition request 86269aab-f919-491d-9c4d-b99343fe8d42
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+Class-match alert failed for tuition request 3214e063-d7c9-4955-8059-e7954b7c0f9b
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+Class-match alert failed for tuition request 96bd55b4-e40e-4104-874c-02872d6efde6
+Traceback (most recent call last):
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\routers\tuition_requests.py", line 59, in _dispatch_class_match_alerts
+    await notify_matching_tutors(request, tuition_snapshot)
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\class_match_notifications.py", line 145, in notify_matching_tutors
+    async with privileged_client(request) as client:
+               ~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 42, in privileged_client
+    service_key = get_service_role_key()
+  File "D:\Hk1(3)\IntroSE\Project_introSE\src\backend\services\privileged_supabase.py", line 28, in get_service_role_key
+    raise HTTPException(503, "Privileged Supabase service configuration is missing.")
+fastapi.exceptions.HTTPException: 503: Privileged Supabase service configuration is missing.
+..............Failed to persist user_notification candidate_selected (aaaa0001-1234-4123-8123-000000000001): 503: Privileged Supabase service configuration is missing.
+Failed to resolve confirmed account email for 22222222-1234-4123-8123-222222222221: 503: Privileged Supabase service configuration is missing.
+......
+----------------------------------------------------------------------
+Ran 50 tests in 1.303s
+
+OK
