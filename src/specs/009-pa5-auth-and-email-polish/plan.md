@@ -1,6 +1,6 @@
 # Implementation Plan: PA5 Auth Error Localization & X5 Email Delivery Hardening
 
-**Branch**: `feat/pa5-email-polish` | **Date**: 2026-12-16 | **Spec**: [spec.md](spec.md)
+**Date**: 2026-12-16 | **Spec**: [spec.md](spec.md)
 **Input**: Feature specification from `src/specs/009-pa5-auth-and-email-polish/spec.md`
 
 ## Summary

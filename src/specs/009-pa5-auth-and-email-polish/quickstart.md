@@ -1,13 +1,12 @@
 # Quickstart Verification Guide: PA5 Auth & X5 Email Hardening
 
 ## Prerequisites
-- Branch `feat/pa5-email-polish`
 - Backend virtualenv: `src/backend/.venv`
 - Frontend dependencies installed: `src/frontend/node_modules`
 
 ## 1. Backend Verification
 ```powershell
-Set-Location d:\1-Project_introSE\src\backend
+Set-Location src/backend
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 Expected: 100% tests pass, including:
@@ -17,11 +16,11 @@ Expected: 100% tests pass, including:
 - Two-phase `notify_matching_tutors` tests: (a) 10 in-app-only + 1 confirmed tutor -> 11 bell alerts & 1 immediate send; (b) 11 confirmed tutors -> 11 bell alerts, 10 immediate sends, 1 remaining `pending` drained cleanly by `dispatch_pending_notifications`
 - Serverless immediate delivery on `candidate_selected`, `tuition_request_closed_tutor`, `direct_booking_accepted`, `direct_booking_declined`
 - `tutor_review_updated` valid UUID `source_event_id`
-- `verify_cron_secret` fail-closed when `VERCEL_ENV=production`
+- `verify_cron_secret` fail-closed when `VERCEL_ENV` is `production`/`preview` or `CHANGE_ME_CRON_SECRET` is used, and UTF-8 safe (`401` on non-ASCII headers)
 
 ## 2. Frontend Verification
 ```powershell
-Set-Location d:\1-Project_introSE\src\frontend
+Set-Location src/frontend
 npm run lint
 npm run test:unit
 npx vitest run

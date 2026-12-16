@@ -98,6 +98,19 @@
 
 ---
 
+## Phase 7: Convergence — Peer Review Follow-Up Hardening
+
+**Purpose**: Resolve all blocking and non-blocking findings from peer code review (docs hygiene, UTF-8 & preview cron secret hardening, 4xx GoTrue code precedence over network/rate-limit substring checks, `/verify` SSR hydration safety & same-tick ref lock, relative quickstart paths, and deployment schema counts).
+
+- [X] T022 [P] [US4] Remove repo branch identifiers from `src/specs/009-pa5-auth-and-email-polish/{spec.md,plan.md,quickstart.md}`, replace Windows absolute paths in `quickstart.md` with relative `src/backend` / `src/frontend`, and sync migration/schema counts (`33` base tables, `5` views, `27` SQL migrations) in `docs/analysis-and-design/architecture/architecture_deployment.md`.
+- [X] T023 [P] [US4] Update `verify_cron_secret` in `src/backend/routers/internal_jobs.py` to compare UTF-8 encoded bytes via `hmac.compare_digest` (returning HTTP 401 on non-ASCII inputs instead of HTTP 500) and fail closed (HTTP 503) for `VERCEL_ENV in {"production", "preview"}` and placeholder `"CHANGE_ME_CRON_SECRET"`; update `src/backend/.env.example` and add regression tests in `src/backend/tests/test_insurance_review_security.py`.
+- [X] T024 [P] [US1] Tighten `isNetworkOrServerFailure` and `isRateLimitFailure` in `src/frontend/src/lib/authErrors.ts` so message-text transport/rate-limit heuristics never override explicit 4xx GoTrue error codes/statuses (e.g., `email_address_invalid` echoing `admin@network.vn`, `timeout@example.com`, `aborted@example.com`, or `rate-limit@example.com`), and expand `src/frontend/src/lib/__tests__/authErrors.test.ts`.
+- [X] T025 [P] [US1] Make `src/frontend/src/app/(auth)/verify/page.tsx` hydration-safe by removing `sessionStorage` reads from `useState` initializer (keeping `sessionStorage` read/write inside `useEffect` wrapped in `try/catch`), adding a synchronous `useRef` guard in `handleResend` against same-tick double-clicks, and using `disabled:cursor-not-allowed` when disabled due to missing email vs `disabled:cursor-wait` when submitting; expand `src/frontend/src/components/auth/__tests__/AuthFlows.test.tsx`.
+- [X] T026 Run full Backend `unittest`, Frontend `npm run lint`, `npm run test:unit`, `npx vitest run`, `npx tsc --noEmit` on touched files, `npm run build`, and recursive hygiene scan across both `src/specs/009-pa5-auth-and-email-polish/` and `docs/analysis-and-design/architecture/architecture_deployment.md`.
+- [X] T027 Execute final read-only `/speckit-converge` check against `spec.md`, `plan.md`, `tasks.md`, `contracts/auth-and-email-contracts.md`, and `constitution.md` until `0 findings` (`✅ Converged`).
+
+---
+
 ## Dependencies & Execution Order
 
 - **Phase 1 (T001)** runs first so Vitest discovers all `src/lib/**/__tests__/*.test.ts` tests.
