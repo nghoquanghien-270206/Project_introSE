@@ -65,10 +65,10 @@ rejected --(UC-07 resubmit)--> [new row inserted as pending; old rejected row re
 
 | Field Group | Columns | Publication & Update Authority |
 | :--- | :--- | :--- |
-| Identity & Status | `id`, `account_id` (UNIQUE), `verification_status` (`'verified' \| 'suspended'`), `current_application_id`, `verified_at`, `verified_by` | Controlled exclusively by Admin approval and suspension/reinstatement RPCs |
+| Identity & Status | `id`, `account_id` (UNIQUE), `tutor_code` (immutable sequential `100001+`), `verification_status` (`'verified' \| 'suspended'`), `current_application_id`, `verified_at`, `verified_by` | Controlled exclusively by Admin approval and suspension/reinstatement RPCs |
 | **Suspension & Reinstatement Audit (`UC-09.2`)** | `suspended_reason`, `suspended_at`, `suspended_by`, `reinstated_at`, `reinstated_by`, `reinstated_note` *(Admin-only)*, `suspension_version`, `last_suspension_op_id` | Controlled exclusively by `suspend_tutor_profile` and `reinstate_tutor_profile` Admin RPCs (`suspension_version` enforces optimistic concurrency; `last_suspension_op_id` provides uncertain-outcome reconciliation). `reinstated_note` is strictly internal and must never be exposed to Learners or public endpoints |
-| **Immediate Fields (UC-10)** | `is_public`, `teaching_formats`, `teaching_areas`, `draft_teaching_areas`, `last_immediate_save_op_id` | Owner (`verified`) can update directly; published immediately on valid save, even during mixed saves; **preserved** when Admin approves a profile revision (`hourly_rate_vnd` relaxed to `NULL` / omitted) |
-| **Approved Reviewed Fields (UC-10)** | `approved_applicant_group`, `approved_gender`, `approved_institution`, `approved_academic_details`, `approved_subjects`, `approved_grade_levels`, `approved_bio`, `approved_teaching_methods`, `approved_strengths`, `approved_has_experience`, `approved_experience_workplace`, `approved_experience_period`, `approved_experience_summary` | Updated **only** by `approve_tutor_application` or `approve_tutor_profile_revision` RPCs; never directly writable by `authenticated` |
+| **Immediate Self-Managed Fields (UC-10 Step 1)** | `is_public`, `teaching_formats`, `teaching_areas`, `draft_teaching_areas`, `approved_gender`, `approved_subjects`, `approved_grade_levels`, `approved_bio`, `approved_teaching_methods`, `approved_strengths`, `approved_has_experience`, `approved_experience_workplace`, `approved_experience_period`, `approved_experience_summary`, `approved_experience_items` (`jsonb` array, 0–5 `{workplace, period, summary}` items), `last_immediate_save_op_id` | Owner (`verified`) updates via `save_tutor_profile_changes` (and least-privilege column-level `UPDATE` grants); published immediately on valid save, even during mixed saves; **preserved** when Admin approves a `moderated_only` profile revision (`approved_experience_items` dual-syncs to legacy `approved_has_experience`/`workplace`/`period`/`summary` columns; `hourly_rate_vnd` deprecated/omitted) |
+| **Admin-Moderated Identity & Academic Fields (UC-10 Step 2 / UC-09)** | `tutor_avatar_url`, `declared_full_name` *(private)*, `approved_applicant_group`, `approved_institution`, `approved_academic_details` | Updated **only** by `approve_tutor_application` or `approve_tutor_profile_revision` RPCs; never directly writable by `authenticated` |
 
 **Invariants**:
 - `tutor_profiles_formats_areas_check`: `teaching_formats` non-empty; `'in_person'` requires non-empty `teaching_areas`; `'online'`-only requires `teaching_areas = '{}'`. Inactive areas persist in `draft_teaching_areas`.
@@ -111,19 +111,21 @@ rejected --(UC-07 resubmit)--> [new row inserted as pending; old rejected row re
 | :--- | :--- |
 | `id`, `tutor_profile_id`, `account_id` | Composite FK `(tutor_profile_id, account_id)` → `tutor_profiles(id, account_id)` |
 | `revision_kind` | `'profile_update' \| 'credential_update' \| 'combined'` |
+| `moderated_only` | `boolean not null default false`; when `true`, `approve_tutor_profile_revision` updates only moderated columns (`tutor_avatar_url`, `declared_full_name`, `approved_applicant_group`, `approved_institution`, `approved_academic_details`) so immediate Step 1 edits are never overwritten |
 | `review_version` | Auto-incremented by DB trigger `trg_tutor_profile_revision_bump_version` on every `pending -> pending` update; no client `UPDATE(review_version)` grant |
 | `last_operation_id` | Unique `(account_id, last_operation_id)` for UC-10 3c reconciliation |
-| `proposed_*` columns | Proposed values for `applicant_group`, `declared_full_name`, `gender`, `institution`, `academic_details`, `subjects`, `grade_levels`, `bio`, `teaching_methods`, `strengths`, `has_experience`, `experience_workplace`, `experience_period`, `experience_summary` |
+| `proposed_*` columns | Proposed values for `tutor_avatar_url`, `applicant_group`, `declared_full_name`, `gender`, `institution`, `academic_details`, `subjects`, `grade_levels`, `bio`, `teaching_methods`, `strengths`, `has_experience`, `experience_workplace`, `experience_period`, `experience_summary` (`gender` through `experience_summary` remain populated for transition/legacy non-`moderated_only` revisions) |
 | `submitted_rate_snapshot_vnd` | Deprecated legacy snapshot column (written as `NULL` after Migration #11) |
 | `status` | `'pending' \| 'approved' \| 'rejected'`; partial unique index enforces ≤ 1 `'pending'` per `tutor_profile_id` |
 | `decision_operation_id`, `reviewer_id`, `reviewed_at`, `rejection_feedback` | Managed exclusively by `approve_tutor_profile_revision` / `reject_tutor_profile_revision` RPCs |
 
 **State Machine (`tutor_profile_revisions`)**:
 ```text
-[no pending] --(UC-10 reviewed edit or UC-07 1b credential update)--> pending (review_version = 1)
-pending --(UC-10 continue editing reviewed fields / credential supplement)--> pending (review_version += 1)
-pending --(UC-10 immediate-only save)--> [unchanged! status, proposals, version, files untouched]
-pending --(approve_tutor_profile_revision RPC)--> approved (copies proposed_* to tutor_profiles.approved_*, preserves immediate fields)
+[no pending] --(UC-10 Step 2 moderated edit or credential update)--> pending (review_version = 1, moderated_only = true)
+pending --(UC-10 continue editing moderated fields / credential supplement)--> pending (review_version += 1)
+pending --(UC-10 immediate-only Step 1 save)--> [unchanged! status, proposals, version, files untouched]
+pending --(approve_tutor_profile_revision RPC, moderated_only = true)--> approved (copies proposed portrait/CCCD name/group/institution/academic details to tutor_profiles, preserves all Step 1 immediate fields)
+pending --(approve_tutor_profile_revision RPC, moderated_only = false)--> approved (legacy full-teaching publish, still preserving formats/areas)
 pending --(reject_tutor_profile_revision RPC with feedback)--> rejected (tutor_profiles approved_* & verified status preserved)
 ```
 
@@ -134,7 +136,7 @@ pending --(reject_tutor_profile_revision RPC with feedback)--> rejected (tutor_p
 | Column / Constraint | Rule |
 | :--- | :--- |
 | Parent XOR | Exactly one of `application_id` or `revision_id` is non-null, with composite FK matching `account_id` |
-| `category` | `'cccd_front'`, `'cccd_back'`, `'student_card'`, `'enrollment_cert'`, `'transcript'`, `'academic_material'`, `'degree_cert'`, `'employment_proof'`, `'experience_proof'`, `'new_subject_proof'` |
+| `category` | `'cccd_front'`, `'cccd_back'`, `'student_card'`, `'enrollment_cert'`, `'transcript'`, `'academic_material'`, `'degree_cert'`, `'employment_proof'`, `'experience_proof'`, `'new_subject_proof'`, `'teaching_proof'` |
 | `target_subjects` | `text[]` tagging subjects supported by `'new_subject_proof'` |
 | File constraints | `mime_type in ('application/pdf', 'image/png', 'image/jpeg')`, `1 <= file_size_bytes <= 10485760` (10 MB) |
 | Storage namespace | `storage_bucket = 'tutor-credentials'`, `storage_path like account_id::text || '/%'`, `storage_path !~* '^https?://'`, UNIQUE `storage_path` |
@@ -215,6 +217,12 @@ Implemented additive Migration `#16` (`20261205180000_tutor_suspension_managemen
    - Sync triggers `trg_tutor_profiles_sync_gender_from_app` (`BEFORE INSERT OR UPDATE OF current_application_id`) and `trg_tutor_profile_revision_sync_approved_gender` (`AFTER UPDATE OF status`) publish `gender` / `proposed_gender` into `approved_gender` without redefining X1/X2 Admin RPCs (preserving X2's `suspended`-tutor guard untouched).
 4. **ACID `SECURITY INVOKER` Helper Functions** (granted to `authenticated`):
    - `public.submit_tutor_application(p_payload jsonb, p_credentials jsonb) returns uuid`: validates idempotency by `client_submission_id`, inserts `tutor_applications` + all `tutor_credentials` rows atomically.
-   - `public.save_tutor_profile_changes(p_operation_id uuid, p_immediate jsonb, p_revision jsonb, p_credentials jsonb) returns jsonb`: executes immediate-only, reviewed-only, or mixed save in one transaction; preserves existing pending revision when `p_revision is null`; coalesces omitted `proposed_*` fields from pending revision → `tutor_profiles.approved_*` (including `approved_gender`); bumps `review_version` via existing trigger.
+   - `public.save_tutor_profile_changes(p_operation_id uuid, p_immediate jsonb, p_revision jsonb, p_credentials jsonb) returns jsonb`: executes immediate-only Step 1 updates (including `is_public`, formats, areas, gender, subjects, grades, bio, teaching methods, strengths, and multi-entry `experience_items` dual-synced to legacy experience columns), Step 2 `moderated_only` identity/portrait/academic/credential updates (`tutor_avatar_url`, `declared_full_name`, `applicant_group`, `institution`, `academic_details`, `new_credentials` including `'teaching_proof'`), or mixed saves in one transaction; preserves existing pending revision when `p_revision is null`; bumps `review_version` cleanly after credential inserts.
    - `public.supplement_tutor_revision_credentials(p_revision_id uuid, p_upload_operation_id uuid, p_credentials jsonb) returns jsonb`: idempotently inserts active `tutor_credentials` rows onto a `pending` revision and touches `tutor_profile_revisions.updated_at` so `review_version` increments atomically.
    - `public.tutor_schedule_overview` (`UC-11`, hardened in X2): exposes `engagement_id`, `class_title`, `subject`, `grade`, `learner_display_name`, `payment_plan`, `commission_rate`, `schedule_type`, `engagement_status`, `official_start_date`, `contact_released_at`, `schedule_report_id`, `weekly_slots`, `first_trial_start_at`, `first_trial_end_at`, and `request_availability_slots` strictly to the owning Verified Tutor in Tutor Mode, enabling `GET /api/tutors/me/schedule` to project both calendar entries and `reportable_classes` (`contact_released_at IS NOT NULL`, `schedule_report_id IS NULL`, active monitoring, non-cancelled, excluding `prepaid + fixed`).
+
+Implemented additive Migration `#28` (`src/supabase/migrations/20261216120000_flexible_tutor_profile_and_multi_experience.sql`):
+- Adds `declared_full_name` and `approved_experience_items jsonb not null default '[]'::jsonb` (with length check `<= 5`) onto `public.tutor_profiles` plus idempotent backfills and updated initial-approval trigger `sync_tutor_profile_avatar_from_application()`.
+- Grants least-privilege column-level `UPDATE` on `public.tutor_profiles` to `authenticated` strictly for immediate Step 1 self-managed columns while keeping moderated/admin columns locked.
+- Adds `'teaching_proof'` to `public.tutor_credentials` `category` check and `moderated_only boolean not null default false` onto `public.tutor_profile_revisions`.
+- Updates `sync_tutor_profile_gender_from_revision()`, `save_tutor_profile_changes(uuid, jsonb, jsonb, jsonb)`, and `approve_tutor_profile_revision(uuid, integer, uuid)` (`moderated_only` branch prevents clobbering newer immediate Step 1 teaching edits).
