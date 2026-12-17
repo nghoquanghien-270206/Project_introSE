@@ -1,6 +1,15 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
+
+const { createServerClientMock } = vi.hoisted(() => ({
+  createServerClientMock: vi.fn(),
+}));
+
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: createServerClientMock,
+}));
+
 import { middleware } from "@/middleware";
 
 function makeCookieHeader(profile: Record<string, unknown> | null) {
@@ -10,6 +19,7 @@ function makeCookieHeader(profile: Record<string, unknown> | null) {
 
 describe("Next.js middleware route guards", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
   });
@@ -102,5 +112,35 @@ describe("Next.js middleware route guards", () => {
     );
     expect(adminRes.status).toBe(307);
     expect(new URL(adminRes.headers.get("location")!).pathname).toBe("/admin");
+  });
+
+  test("blocks unverified OTP account (email_confirmed_at: null) on /account/settings with 307 redirect to /sign-in", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test-anon-key");
+    const getUserMock = vi.fn().mockResolvedValue({
+      data: {
+        user: {
+          id: "unverified-1",
+          email: "unverified@example.test",
+          email_confirmed_at: null,
+        },
+      },
+      error: null,
+    });
+    createServerClientMock.mockReturnValueOnce({
+      auth: { getUser: getUserMock },
+    });
+
+    const res = await middleware(
+      new NextRequest("http://localhost:3000/account/settings"),
+    );
+
+    expect(createServerClientMock).toHaveBeenCalledTimes(1);
+    expect(getUserMock).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(307);
+    const location = new URL(res.headers.get("location")!);
+    expect(location.pathname).toBe("/sign-in");
+    expect(location.searchParams.get("next")).toBe("/account/settings");
+    expect(location.search).toBe("?next=%2Faccount%2Fsettings");
   });
 });
