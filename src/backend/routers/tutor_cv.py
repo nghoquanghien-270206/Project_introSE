@@ -145,7 +145,7 @@ async def generate_tutor_cv_image_data(
                 "/rest/v1/tutor_ai_cv_generations",
                 headers={"Prefer": "return=representation"},
                 params={"id": f"eq.{generation_id}", "account_id": f"eq.{user.id}", "status": "eq.pending"},
-                json={"generated_output": cv_card.model_dump(), "status": "succeeded"},
+                json={"generated_output": cv_card.model_dump(), "status": "succeeded", "model_name": model_name},
             )
     except httpx.RequestError as error:
         logger.warning("Could not confirm CV generation %s completion after network error: %s", generation_id, error)

@@ -40,6 +40,7 @@ class TutorCvRouteTest(unittest.IsolatedAsyncioTestCase):
             with patch("routers.tutor_cv.gemini_config", return_value=("test-key", "test-model")), patch("routers.tutor_cv.generate_cv_with_gemini", AsyncMock(return_value=(card, "test-model"))):
                 await generate_tutor_cv_image_data(request, auth, Response())
             self.assertEqual(len(privileged_calls), 1)
+            self.assertEqual(json.loads(privileged_calls[0].content).get("model_name"), "test-model")
             self.assertEqual([call.method for call in user_calls], ["GET", "POST"])
 
             request.app.state.supabase_privileged = None
