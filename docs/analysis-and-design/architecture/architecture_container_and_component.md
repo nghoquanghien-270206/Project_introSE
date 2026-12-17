@@ -632,14 +632,17 @@ Public tutor search in the finalized PA5 architecture flows through three stages
 ---
 
 ## 5. Domain Component Map Input: Managing & Insurance (`C4`)
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+> **PA5 Source Scope (18/12/2026):** Synchronized with the finalized PA5 codebase (`29` SQL migrations, `33` RLS-protected public tables, `5` public views [`4` security-barrier + `1` security-invoker `class_message_inbox`], `3` Storage buckets [`1` public `avatars` + `2` private `tutor-credentials`, `insurance-evidence`], `17` FastAPI routers / `95` HTTP endpoints, `28` notification templates [`24` dual-channel In-App Bell + X5 Email + `4` In-App-only for chat/ratings], `24` BE [`200`] / `28` Vitest [`275`] + `5` `.mts` + `3` `.test.mjs` / `18` PGlite suites). Change log: [changes-architecture-b1-c4-pa5.md](changes-architecture-b1-c4-pa5.md).
 
 ### 5.1. Scope
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-This section maps the finalized frontend components, backend APIs/services, and database/storage boundaries on `main` for class engagement transactions, schedule reporting (`UC-17a`), brokerage fee settlement (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claims (`UC-19`), support tickets (`UC-21`), and Admin arbitration, manual payouts, and `22-A8` severe-violation suspension referrals (`UC-22` -> `UC-09.2`).
+This section maps the finalized frontend components, backend APIs/services, and database/storage boundaries across the integrated PA5 architecture (**29 SQL migrations**, **33 RLS-protected public tables**, **5 public views** (4 security-barrier views and 1 security-invoker view `class_message_inbox`), **3 Supabase Storage buckets** (1 public `avatars`; 2 private `tutor-credentials`, `insurance-evidence`), **17 FastAPI routers / 95 HTTP endpoints**, and **28 notification templates (24 dual-channel In-App Bell + X5 Email and 4 In-App-only for chat/ratings)**) for class engagement transactions, schedule reporting (`UC-17a`), brokerage fee settlement (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claims (`UC-19`), support tickets (`UC-21`), Admin arbitration, manual payouts, `22-A8` severe-violation suspension referrals (`UC-22` -> `UC-09.2`), and post-assignment/cancellation handoffs to `UC-20` Direct Messaging (with `class_chat_preferences` and `class_chat_hidden_messages`) and `UC-23` Verified Ratings.
 
 ### 5.2. Component Map
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 ```mermaid
 flowchart TB
@@ -652,46 +655,52 @@ flowchart TB
     Claim["InsuranceEstimatorView"]
     Ticket["TicketFormStepper / TicketDetailView / PrivateEvidenceUploader"]
     Admin["AdminDisputeQueue / AdminDisputeDetail (22-A8 Referral Card) / ManualPayoutModal"]
+    ChatUI["NotificationBell / FloatingChatDock & DirectMessagingWorkspace (UC-20) / TutorReviewWorkspace (UC-23)"]
     Client["apiClient + AuthContext + insuranceStatus.ts"]
     Entry --> Tx
     Guard --> Tx
     Tx --> Plan & Calendar & Claim
+    Tx -.->|"assigned / cancelled handoff"| ChatUI
     Claim --> Ticket
-    Plan & Calendar & Claim & Ticket & Admin --> Client
+    Plan & Calendar & Claim & Ticket & Admin & ChatUI --> Client
   end
-  subgraph BE["Backend — FastAPI"]
+  subgraph BE["Backend — FastAPI (17 routers / 95 endpoints)"]
     Guards["User-JWT / Verified Tutor / Learner / Admin Guards"]
-    Routes["transactions / payments / bookings / support / admin_disputes"]
+    Routes["transactions (9) / payments (4) / bookings (4) / support (4) / admin_disputes (11)"]
+    ChatRev["messages (5) / reviews (3) / notifications (3)"]
     TutorRef["routers/tutor_profiles.py (POST /api/tutors/admin/suspension-referrals)"]
     Money["money: fees / coverage / rounding"]
     Provider["payment_provider: QR / webhook / reconciliation"]
-    Workers["internal_jobs / deadline_sweep / notifications (EMAIL_PROVIDER=disabled)"]
-    Guards --> Routes & TutorRef
+    Workers["internal_jobs (2) / deadline_sweep / notifications (28 templates: 24 dual-channel + 4 In-App-only; DISABLE_BACKGROUND_SWEEP=true)"]
+    Guards --> Routes & ChatRev & TutorRef
     Routes --> Money & Provider
+    Routes & Workers -.->|"dual-channel enqueue + immediate dispatch"| Workers
   end
-  subgraph DB["Supabase"]
+  subgraph DB["Supabase (29 migrations / 33 tables / 5 views / 3 buckets)"]
     Tuition["tuition_requests / class_applications / availability_slots"]
     Engagement["class_engagements / schedule_reports"]
     Finance["payment_obligations / payment_sessions / payment_ledger / deposit_refunds"]
-    Cases["insurance_claims / support_tickets / arbitration_decisions / payouts / payment_exception_dispositions"]
+    Cases["insurance_claims / support_tickets / ticket_supplements / arbitration_decisions / payouts / payment_exception_dispositions"]
+    Handoff["class_conversations / class_messages / class_chat_preferences (#27) / class_chat_hidden_messages / tutor_reviews (#23)"]
     Referrals["tutor_suspension_referrals (Migration #16)"]
     RPC["Atomic RPCs / X2 RLS / Triggers"]
     Evidence["Private Storage: insurance-evidence / ticket_evidence"]
-    Outbox["email_notifications"]
+    Outbox["user_notifications (#18) / email_notifications (X5)"]
   end
   Client -->|"Bearer JWT / JSON"| Guards
-  Routes -->|"User-JWT"| RPC
+  Routes & ChatRev -->|"User-JWT"| RPC
   Admin -.->|"22-A8 Referral Submit"| TutorRef
   TutorRef -->|"Admin User-JWT"| Referrals
   Routes -->|"Admin GET /disputes/{ticket_id} referral lookup"| Referrals
-  RPC --> Tuition & Engagement & Finance & Cases
+  RPC --> Tuition & Engagement & Finance & Cases & Handoff
   Ticket -->|"Supabase User Session Direct Upload"| Evidence
   Workers -->|"Isolated service_role (privileged_supabase)"| Finance & Outbox
   Provider -.->|"Incoming QR & Webhook Reconciliation (default sandbox)"| Bank["SePay / VietQR"]
-  Workers -.->|"EMAIL_PROVIDER=disabled in PA4"| Mail["Resend / SMTP (X5)"]
+  Workers -.->|"X5 multipart HTML+text Email (SMTP+STARTTLS / Resend)"| Mail["SMTP+STARTTLS / Resend (X5)"]
 ```
 
 ### 5.3. Frontend Components and Responsibilities
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Component / Screen | Responsibility | Source |
 | :--- | :--- | :--- |
@@ -700,41 +709,49 @@ flowchart TB
 | `FeePlanSelector`, `VietQrPaymentView`, `ContinuationPanel` | Select eligible fee plans (`30%` prepaid / `35%` postpaid + `100,000 VND` deposit), display SePay incoming transfer QR and server-verified reconciliation status, and confirm post-trial continuation (`UC-17b`). | [FeePlanSelector.tsx](../../../src/frontend/src/components/transactions/FeePlanSelector.tsx), [VietQrPaymentView.tsx](../../../src/frontend/src/components/transactions/VietQrPaymentView.tsx), [ContinuationPanel.tsx](../../../src/frontend/src/components/transactions/ContinuationPanel.tsx) |
 | `ScheduleReportForm` | Report the first trial lesson and/or recurring weekly schedule according to the payment plan and fixed/flexible schedule mode (`UC-17a`). | [ScheduleReportForm.tsx](../../../src/frontend/src/components/bookings/ScheduleReportForm.tsx) |
 | `ReopenRecruitmentCard` | Request recruitment reopening subject to cancellation eligibility and Learner consent. | [ReopenRecruitmentCard.tsx](../../../src/frontend/src/components/bookings/ReopenRecruitmentCard.tsx) |
-| `InsuranceEstimatorView` | Display engagement-derived fees and session rates; collect taught-session count and actual class stop date; submit a 30-day insurance claim (`UC-19`) for Admin review. | [InsuranceEstimatorView.tsx](../../../src/frontend/src/components/transactions/InsuranceEstimatorView.tsx) |
+| `InsuranceEstimatorView` | Display engagement-derived fees and session rates; collect taught-session count (bounded to the 4-week coverage cap `0 .. sessions_per_week * 4`, matching backend `HTTP 422` enforcement) and actual class stop date; submit a 30-day insurance claim (`UC-19`) for Admin review. | [InsuranceEstimatorView.tsx](../../../src/frontend/src/components/transactions/InsuranceEstimatorView.tsx) |
 | `TicketFormStepper`, `TicketDetailView`, `PrivateEvidenceUploader` | Create, track, and supplement support tickets (`UC-21`) and upload private evidence directly to the `insurance-evidence` bucket. | [TicketFormStepper.tsx](../../../src/frontend/src/components/support/TicketFormStepper.tsx), [TicketDetailView.tsx](../../../src/frontend/src/components/support/TicketDetailView.tsx), [PrivateEvidenceUploader.tsx](../../../src/frontend/src/components/support/PrivateEvidenceUploader.tsx) |
-| `AdminDisputeQueue`, `AdminDisputeDetail`, `ManualPayoutModal` | Review transaction/dispute queues, record arbitration decisions (`UC-22`), confirm manual payouts with transfer reference & private evidence, and submit/inspect **`22-A8` Severe-Violation Suspension Referrals** (`POST /api/tutors/admin/suspension-referrals`, deep-linking to `/admin?view=verification&referralId=<id>`). | [AdminDisputeQueue.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeQueue.tsx), [AdminDisputeDetail.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeDetail.tsx), [ManualPayoutModal.tsx](../../../src/frontend/src/components/admin/disputes/ManualPayoutModal.tsx) |
-| `AuthContext`, `apiClient`, `insuranceStatus.ts` | Manage sessions, Bearer tokens, API error classification, session-switch response rejection, and Vietnamese status label formatting. | [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [apiClient.ts](../../../src/frontend/src/lib/apiClient.ts), [insuranceStatus.ts](../../../src/frontend/src/lib/insuranceStatus.ts) |
+| `AdminDisputeQueue`, `AdminDisputeDetail`, `ManualPayoutModal` | Review transaction/dispute queues and details with enriched readable metadata (`request_code`, `class_title`, `tutor_name`, `provider_transaction_id`, plus `tuition_request.title` on `AdminDisputeDetail` case detail views and readable `#XXXXXXXX` fallback instead of raw UUIDs), record arbitration decisions (`UC-22`), verify payout accounts, confirm manual payouts with transfer reference & private evidence, and submit/inspect **`22-A8` Severe-Violation Suspension Referrals** (`POST /api/tutors/admin/suspension-referrals`, deep-linking to `/admin?view=verification&referralId=<id>`). | [AdminDisputeQueue.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeQueue.tsx), [AdminDisputeDetail.tsx](../../../src/frontend/src/components/admin/disputes/AdminDisputeDetail.tsx), [ManualPayoutModal.tsx](../../../src/frontend/src/components/admin/disputes/ManualPayoutModal.tsx) |
+| `NotificationBell`, `FloatingChatDock`, `DirectMessagingWorkspace` (`ConversationTools` / `useChatInbox`), `TutorReviewWorkspace` | Downstream cross-module surfaces driven by engagement assignment/cancellation: In-App Bell notifications (`user_notifications`), `UC-20` class chat with `#27` pin/mute/unread/hide/self-delete inbox controls, and `UC-23` 30-day Learner rating & 7-day edit window (`/bookings/[engagementId]/review`). | [NotificationBell.tsx](../../../src/frontend/src/components/navigation/NotificationBell.tsx), [FloatingChatDock.tsx](../../../src/frontend/src/components/chat/FloatingChatDock.tsx), [DirectMessagingWorkspace.tsx](../../../src/frontend/src/components/messages/DirectMessagingWorkspace.tsx), [TutorReviewWorkspace.tsx](../../../src/frontend/src/components/reviews/TutorReviewWorkspace.tsx) |
+| `AuthContext`, `apiClient`, `insuranceStatus.ts` | Manage sessions, Bearer tokens, API error classification, session-switch response rejection, and shared `getObligationStatusUi(kind, status)` unambiguous Vietnamese status formatting (`Đã nộp tiền cọc` vs `Đã thanh toán phí môi giới`) with responsive wrapping (`shrink-0 sm:whitespace-nowrap`). | [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx), [apiClient.ts](../../../src/frontend/src/lib/apiClient.ts), [insuranceStatus.ts](../../../src/frontend/src/lib/insuranceStatus.ts) |
 
-Production routes include `/bookings`, `/bookings/[engagementId]/schedule-report`, `/transactions`, `/transactions/[engagementId]/*`, `/support/*`, `/admin?view=disputes`, `/admin?view=transactions`, and `/admin/disputes/[caseId]`. On `/admin`, `view=verification` is reserved for the Tutor verification/suspension portal and `view=selections` is reserved for the Tuition Admin `UC-16` candidate selection portal.
+Production routes include `/bookings`, `/bookings/[engagementId]/schedule-report`, `/bookings/[engagementId]/review`, `/messages`, `/transactions`, `/transactions/[engagementId]/*`, `/support/*`, `/admin?view=disputes`, `/admin?view=transactions`, and `/admin/disputes/[caseId]`. On `/admin`, `view=verification` is reserved for the Tutor verification/suspension portal and `view=selections` is reserved for the Tuition Admin `UC-16` candidate selection portal.
 
 ### 5.4. Backend APIs and Services
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+
+System-wide, the FastAPI backend exposes **17 routers / 95 HTTP endpoints** (`src/backend/routers/`); Managing, Insurance, Notification, and post-assignment handoff endpoints are:
 
 | Component | Main APIs / Responsibilities | Source |
 | :--- | :--- | :--- |
-| `transactions` router (`9`) | `GET /api/transactions`, `POST /from-application/{application_id}`, engagement details, fee plans, post-trial continuation, insurance summary, estimate, and claim submission. | [transactions.py](../../../src/backend/routers/transactions.py) |
+| `transactions` router (`9`) | `GET /api/transactions`, `POST /from-application/{application_id}`, engagement details, fee plans, post-trial continuation, insurance summary, estimate, and claim submission (enforcing 4-week taught-session cap validation with `HTTP 422` on `/insurance/estimate` and `/insurance/claim`). | [transactions.py](../../../src/backend/routers/transactions.py) |
 | `bookings` router (`4`) | `GET /api/bookings/overview`, `GET`/`POST /api/bookings/engagements/{engagement_id}/schedule-report`, and `POST .../reopen`. | [bookings.py](../../../src/backend/routers/bookings.py) |
-| `payments` router (`3`) | `POST /api/payments/{engagement_id}/sessions`, `GET /api/payments/sessions/{session_id}/status`, and `POST /api/webhooks/payments/{provider}` for SePay reconciliation. | [payments.py](../../../src/backend/routers/payments.py) |
+| `payments` router (`4`) | `POST /api/payments/{engagement_id}/sessions`, `GET /api/payments/sessions/{session_id}/status`, `POST /api/payments/sessions/{session_id}/sandbox-simulate`, and `POST /api/webhooks/payments/{provider}` for SePay reconciliation. | [payments.py](../../../src/backend/routers/payments.py) |
 | `support` router (`4`) | `POST /api/support/tickets`, operation-ID lookup, ticket detail (with post-auth 120 s signed evidence URLs), and supplementary evidence submissions. | [support.py](../../../src/backend/routers/support.py) |
-| `admin_disputes` router (`9`) | `/api/admin/transactions`, `/disputes`, `/disputes/{ticket_id}` *(reading linked `suspension_referral` from `public.tutor_suspension_referrals`)*, arbitration decisions, deposit-refund reviews, payment-exception resolution, and manual payout completion. | [admin_disputes.py](../../../src/backend/routers/admin_disputes.py) |
+| `admin_disputes` router (`11`) | `/api/admin/transactions`, `/payout-accounts` & `/payout-accounts/{payout_account_id}/review`, `/disputes`, `/disputes/{ticket_id}` *(reading linked `suspension_referral` from `public.tutor_suspension_referrals`)*, arbitration decisions, deposit-refund reviews, payment-exception resolution, and manual payout completion, with chunked parallel metadata enrichment (`request_code`, `class_title`, `tutor_name`, `provider_transaction_id`) across queues and detail views. | [admin_disputes.py](../../../src/backend/routers/admin_disputes.py) |
+| `notifications` (`3`), `messages` (`5`), & `reviews` (`3`) handoff routers | In-App Notification Bell list/read-all/mark-read (`notifications`), `UC-20` thread listing, messaging, `#27` `PATCH /threads/{engagement_id}/preferences` (pin/mute/unread/hide), & `DELETE /threads/{engagement_id}/messages/{message_id}` (`messages`), plus `UC-23` Learner review submit/edit (`reviews`). | [notifications.py](../../../src/backend/routers/notifications.py), [messages.py](../../../src/backend/routers/messages.py), [reviews.py](../../../src/backend/routers/reviews.py) |
 | Auth guards | Enforce User-JWT, `email_confirmed_at`, Dual-Role, fail-closed Tutor verification, and Admin guards. | [dependencies/auth.py](../../../src/backend/dependencies/auth.py) |
 | `money` & `payment_provider` | Integer VND fee/insurance calculations (`round_vnd_to_thousand`), QR generation, webhook authentication, and SePay transfer lookup (`sandbox` provides an inline SVG placeholder). | [money.py](../../../src/backend/services/money.py), [payment_provider.py](../../../src/backend/services/payment_provider.py) |
-| `internal_jobs`, `deadline_sweep`, `notifications`, `privileged_supabase` | Cron-protected deadline sweeps (`X-Cron-Secret`), isolated `service_role` outbox/reconciliation/120 s evidence signing, and `X5` outbox dispatch (`EMAIL_PROVIDER=disabled` in PA4 runtime). | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py), [notifications.py](../../../src/backend/services/notifications.py), [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) |
+| `internal_jobs` (`2`), `deadline_sweep`, `notifications`, `privileged_supabase` | Cron-protected deadline sweeps and outbox dispatch (`X-Cron-Secret`), isolated `service_role` reconciliation/120 s evidence signing, and **28 notification templates (24 dual-channel In-App Bell + X5 Email and 4 In-App-only for chat/ratings)** persisting In-App Bell records (`user_notifications`) and dispatching `X5` `multipart/alternative` HTML+plain-text emails via `SMTP+STARTTLS` or `Resend`, supporting `DISABLE_BACKGROUND_SWEEP=true` for immediate serverless Vercel dispatch. | [internal_jobs.py](../../../src/backend/routers/internal_jobs.py), [deadline_sweep.py](../../../src/backend/services/deadline_sweep.py), [notifications.py](../../../src/backend/services/notifications.py), [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) |
 
 ### 5.5. Database and Cross-Module Boundaries
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Data Group | Integration / Responsibility |
 | :--- | :--- |
 | `tuition_requests`, `class_applications`, `availability_slots` | Tuition module supplies requests, applicants, and schedule slots. An Admin-selected `application_id` creates/resolves an engagement; subsequent Managing & Insurance screens operate on `engagement_id`. |
 | `class_engagements`, `schedule_reports` | Store engagement snapshots, fee plans, and first-lesson/recurring schedule reports; Tutor calendar reads `tutor_schedule_overview`. |
 | `payment_obligations`, `payment_sessions`, `payment_ledger`, `deposit_refunds` | Store brokerage fee obligations, QR sessions, reconciled SePay receipts, and separate `100,000 VND` postpaid commitment deposits (refunded manually by Admin after timely full fee verification; never deducted from the 35% fee). |
-| `insurance_claims`, `support_tickets`, `ticket_evidence` | Store claim records, taught-session counts, stop dates, and private evidence paths (`insurance-evidence` bucket). Admin arbitration determines refund approval; frontend estimates are advisory only. |
+| `insurance_claims`, `support_tickets`, `ticket_evidence`, `ticket_supplements` | Store claim records, taught-session counts, stop dates, supplementary case notes (`Migration #17`), and private evidence paths (`insurance-evidence` bucket). Admin arbitration determines refund approval; frontend estimates are advisory only. |
 | `arbitration_decisions`, `payouts`, `payment_exception_dispositions` | Record Admin decisions, manual outgoing disbursements (requiring transfer reference + private proof), and payment exception resolutions. |
-| `tutor_profiles`, `tutor_payout_accounts`, `tutor_suspension_referrals` | Tutor module supplies verification status and payout account records, and receives severe-violation referrals (`22-A8`) through `public.tutor_suspension_referrals` (Migration `#16`). |
-| `email_notifications` | Shared `X5` outbox table; Insurance/Admin events enqueue rows under `EMAIL_PROVIDER=disabled` in PA4 runtime independently of financial commit integrity. |
+| `tutor_profiles`, `tutor_payout_accounts`, `tutor_suspension_referrals` | Tutor module supplies verification status and payout account records, and receives severe-violation referrals (`22-A8`) through `public.tutor_suspension_referrals` (`Migration #16`). |
+| `user_notifications` (`#18`), `email_notifications` | In-App & `X5` email persistence (`user_notifications` In-App Bell + `email_notifications` outbox) across **28 notification templates (24 dual-channel In-App Bell + X5 Email and 4 In-App-only for chat/ratings)** (`multipart/alternative` HTML + plain-text email via `SMTP+STARTTLS` / `Resend`, `DISABLE_BACKGROUND_SWEEP=true`), committed independently of financial integrity. |
+| `class_conversations`, `class_messages`, `class_chat_preferences`, `class_chat_hidden_messages` (`#23`, `#27`) & `tutor_reviews` (`#23`) | Cross-module handoff tables triggered on engagement state transitions: `assigned` unlocks `UC-20` messaging and opens the 30-day `UC-23` review window; `#27` adds per-user pin/mute/mark-unread/hide-thread preferences and self-message deletion; `cancelled` atomically hard-deletes chat threads and revokes submitted reviews while recalculating Tutor reputation. |
 
-Critical state transitions use atomic RPCs, operation IDs for idempotency, row locks, and `X2` RLS/triggers. See [Migration #10](../../../src/supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql), [Migration #16](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql), [migration order](../../../src/supabase/migrations/README.md), and [X1 schema](x1_shared_database_schema.md).
+Across the full schema (**29 SQL migrations**, **33 RLS-protected public tables**, **5 public views** (4 security-barrier views and 1 security-invoker view `class_message_inbox`), and **3 Supabase Storage buckets** (1 public `avatars`; 2 private `tutor-credentials`, `insurance-evidence`)), critical state transitions use atomic RPCs, operation IDs for idempotency, row locks, and `X2` RLS/triggers. See [Migration #10](../../../src/supabase/migrations/20261129110000_extend_insurance_for_prestart_and_rpcs.sql), [Migration #16](../../../src/supabase/migrations/20261205180000_tutor_suspension_management.sql), [Migration #23](../../../src/supabase/migrations/20261212120000_add_direct_messaging_and_ratings.sql), [Migration #27](../../../src/supabase/migrations/20261215120000_chat_inbox_preferences.sql), [Migration #28](../../../src/supabase/migrations/20261216120000_flexible_tutor_profile_and_multi_experience.sql), [Migration #29](../../../src/supabase/migrations/20261217120000_preserve_reviewer_role_prefix_masking.sql), [migration order](../../../src/supabase/migrations/README.md), and [X1 schema](x1_shared_database_schema.md).
 
 ### 5.6. Integration Flows
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 1. **An Administrator selects an eligible candidate in Tuition (`/admin?view=selections`, Migration `#15`)**; the system creates/resolves an engagement and the selected verified Tutor chooses an eligible fee plan.
 2. Verified payment reconciliation determines contact release (`get_released_engagement_contact`) and engagement status; the frontend never asserts bank receipt independently.
@@ -742,7 +759,9 @@ Critical state transitions use atomic RPCs, operation IDs for idempotency, row l
 4. From an eligible engagement, the Tutor opens `/transactions/{engagementId}/insurance`, estimates coverage, and submits a 30-day insurance claim (`UC-19`) or support ticket (`UC-21`).
 5. An Administrator reviews the case (`/admin/disputes/[caseId]`), records an arbitration decision (`UC-22`), and separately confirms any manual outgoing transfer with a transfer reference and private evidence.
 6. Where arbitration identifies a severe tutor violation (`22-A8`), the Administrator submits a suspension referral from `AdminDisputeDetail` to `POST /api/tutors/admin/suspension-referrals`, creating a record in `public.tutor_suspension_referrals` and linking directly to `/admin?view=verification&referralId=<id>` for `UC-09.2` suspension review.
+7. **Post-Assignment & Cancellation Cross-Module Handoff (`UC-20` / `UC-23` / `X5`):** Upon transition to `assigned`, PostgreSQL triggers unlock the `UC-20` direct messaging conversation (`FloatingChatDock` / `/messages` backed by `#27` `class_chat_preferences` & `class_chat_hidden_messages`) and open the Learner's 30-day `UC-23` verified review window (`/bookings/[engagementId]/review`), emitting `user_notifications` + `X5` dual-channel alerts; conversely, engagement cancellation (`UC-17c`, deadline expiry, or Admin arbitration) atomically hard-deletes the chat thread and revokes any submitted review while recalculating Tutor reputation & Featured Tutor eligibility.
 
-### 5.7. Automated Verification & Operational Scope on `main`
+### 5.7. Automated Verification & Operational Scope
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-Managing & Insurance flows are verified across the integrated test suites: backend [`test_payments_and_webhooks.py`](../../../src/backend/tests/test_payments_and_webhooks.py), [`test_schedule_reports.py`](../../../src/backend/tests/test_schedule_reports.py), [`test_insurance_and_support.py`](../../../src/backend/tests/test_insurance_and_support.py), [`test_insurance_review_security.py`](../../../src/backend/tests/test_insurance_review_security.py), [`test_admin_disputes.py`](../../../src/backend/tests/test_admin_disputes.py), [`test_money_and_policy.py`](../../../src/backend/tests/test_money_and_policy.py), [`test_pa5_payments_and_payouts.py`](../../../src/backend/tests/test_pa5_payments_and_payouts.py), and [`test_pa5_bookings_support_disputes.py`](../../../src/backend/tests/test_pa5_bookings_support_disputes.py); frontend Vitest + [`test-insurance-ui.test.mjs`](../../../src/frontend/scripts/test-insurance-ui.test.mjs); and database/RLS [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs), [`pa5_migration_19.test.mjs`](../../../src/supabase/tests/pa5_migration_19.test.mjs), [`pa5_migration_20.test.mjs`](../../../src/supabase/tests/pa5_migration_20.test.mjs), [`pa5_migration_21.test.mjs`](../../../src/supabase/tests/pa5_migration_21.test.mjs), and [`pa5_migration_22.test.mjs`](../../../src/supabase/tests/pa5_migration_22.test.mjs) (replaying all 22 migrations). Live SePay webhook callbacks, live `X5` email delivery, and remote Supabase parity remain operational verification items outside repository-only checks.
+Managing, Insurance, Notifications, and post-assignment handoff flows are verified across the integrated test suites: **24 backend `unittest` modules (200 tests)** including [`test_payments_and_webhooks.py`](../../../src/backend/tests/test_payments_and_webhooks.py), [`test_schedule_reports.py`](../../../src/backend/tests/test_schedule_reports.py), [`test_insurance_and_support.py`](../../../src/backend/tests/test_insurance_and_support.py), [`test_insurance_review_security.py`](../../../src/backend/tests/test_insurance_review_security.py), [`test_admin_disputes.py`](../../../src/backend/tests/test_admin_disputes.py), [`test_money_and_policy.py`](../../../src/backend/tests/test_money_and_policy.py), [`test_pa5_payments_and_payouts.py`](../../../src/backend/tests/test_pa5_payments_and_payouts.py), [`test_pa5_bookings_support_disputes.py`](../../../src/backend/tests/test_pa5_bookings_support_disputes.py), [`test_notifications.py`](../../../src/backend/tests/test_notifications.py), [`test_direct_messaging.py`](../../../src/backend/tests/test_direct_messaging.py), and [`test_tutor_reviews.py`](../../../src/backend/tests/test_tutor_reviews.py); **28 frontend Vitest suites (275 tests)**, **5 `node:test` `.mts` unit suites**, and **3 script `.test.mjs` suites** including [`test-insurance-ui.test.mjs`](../../../src/frontend/scripts/test-insurance-ui.test.mjs); and **18 PGlite database/RLS suites** replaying all **29 SQL migrations** including [`rls_x2_audit.test.mjs`](../../../src/supabase/tests/rls_x2_audit.test.mjs), [`pa5_migration_17.test.mjs`](../../../src/supabase/tests/pa5_migration_17.test.mjs), [`pa5_migration_19.test.mjs`](../../../src/supabase/tests/pa5_migration_19.test.mjs), [`pa5_migration_20.test.mjs`](../../../src/supabase/tests/pa5_migration_20.test.mjs), [`pa5_migration_21.test.mjs`](../../../src/supabase/tests/pa5_migration_21.test.mjs), [`pa5_migration_22.test.mjs`](../../../src/supabase/tests/pa5_migration_22.test.mjs), [`pa5_migration_23.test.mjs`](../../../src/supabase/tests/pa5_migration_23.test.mjs), [`pa5_migration_24.test.mjs`](../../../src/supabase/tests/pa5_migration_24.test.mjs), [`pa5_migration_25.test.mjs`](../../../src/supabase/tests/pa5_migration_25.test.mjs), [`pa5_migration_27.test.mjs`](../../../src/supabase/tests/pa5_migration_27.test.mjs), [`pa5_migration_28.test.mjs`](../../../src/supabase/tests/pa5_migration_28.test.mjs), [`pa5_migration_29.test.mjs`](../../../src/supabase/tests/pa5_migration_29.test.mjs), [`public_classes_rpc.test.mjs`](../../../src/supabase/tests/public_classes_rpc.test.mjs), and [`cv_generation_quota.test.mjs`](../../../src/supabase/tests/cv_generation_quota.test.mjs). Live SePay webhook callbacks, live `X5` email delivery, and remote Supabase parity remain operational staging checks outside repository-only tests.
