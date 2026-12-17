@@ -482,6 +482,68 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
     );
     assert.equal(stuAfterNoExp.rows[0].approved_has_experience, false);
     assert.deepEqual(stuAfterNoExp.rows[0].approved_experience_items, []);
+
+    // 9. 3-Valued Logic Check: is_valid_tutor_experience_items rejects missing-key objects & Step C repairs them idempotently
+    for (const [invalidJson, expected] of [
+      ["[{}]", false],
+      ['[{"workplace":"A"}]', false],
+      ['[{"period":"2024"}]', false],
+      ['[{"summary":"only summary"}]', false],
+      ["[]", true],
+      ['[{"workplace":"Trung tâm A","period":"2024","summary":"Toán"}]', true],
+    ]) {
+      const valRes = await db.query("select public.is_valid_tutor_experience_items($1::jsonb) as valid", [invalidJson]);
+      assert.equal(valRes.rows[0].valid, expected, `is_valid_tutor_experience_items(${invalidJson})`);
+    }
+
+    await assert.rejects(
+      db.query("update public.tutor_profiles set approved_experience_items = '[{}]'::jsonb where account_id = $1", [
+        ACTORS.tutorPre,
+      ]),
+      /tutor_profiles_experience_items_array_check/i,
+    );
+
+    // Simulate corrupted pre-existing row & re-apply Migration #28 -> Step C self-heals to valid JSON
+    await db.exec(`
+      alter table public.tutor_profiles drop constraint if exists tutor_profiles_experience_items_array_check;
+      update public.tutor_profiles
+      set approved_has_experience = true,
+          approved_experience_workplace = 'Gia sư phục hồi',
+          approved_experience_period = '2025',
+          approved_experience_items = '[{}]'::jsonb
+      where account_id = '${ACTORS.tutorPre}';
+    `);
+    await db.exec(fs.readFileSync(path.join(migrationsDir, "20261216120000_flexible_tutor_profile_and_multi_experience.sql"), "utf8"));
+    const repaired = await db.query(
+      "select approved_experience_items from public.tutor_profiles where account_id = $1",
+      [ACTORS.tutorPre],
+    );
+    assert.deepEqual(repaired.rows[0].approved_experience_items, [
+      { workplace: "Gia sư phục hồi", period: "2025", summary: "" },
+    ]);
+
+    // 10. Direct RPC p_revision JSON null fields preserve existing/pending values cleanly
+    await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutorPre]);
+    await asRole(db, "authenticated", ACTORS.tutorPre, () =>
+      db.query(
+        `select public.save_tutor_profile_changes($1::uuid, null, $2::jsonb, '[]'::jsonb)`,
+        [
+          "28000000-0000-4000-8000-000000000095",
+          JSON.stringify({
+            revision_kind: "profile_update",
+            proposed_institution: "ĐH Sư phạm TP.HCM",
+            proposed_declared_full_name: null,
+          }),
+        ],
+      ),
+    );
+    const revAfterNull = await db.query(
+      `select proposed_declared_full_name, proposed_institution from public.tutor_profile_revisions
+       where account_id = $1 and status = 'pending' limit 1`,
+      [ACTORS.tutorPre],
+    );
+    assert.equal(revAfterNull.rows[0].proposed_institution, "ĐH Sư phạm TP.HCM");
+    assert.ok(revAfterNull.rows[0].proposed_declared_full_name.length >= 2);
   } finally {
     await db.close();
   }

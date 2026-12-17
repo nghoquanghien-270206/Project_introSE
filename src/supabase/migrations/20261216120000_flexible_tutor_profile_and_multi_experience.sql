@@ -26,20 +26,20 @@ as $$
     and not exists (
       select 1
       from jsonb_array_elements(p_items) as elem
-      where jsonb_typeof(elem) <> 'object'
+      where jsonb_typeof(elem) is distinct from 'object'
         or exists (
           select 1
           from jsonb_object_keys(elem) as k(key)
           where k.key not in ('workplace', 'period', 'summary')
         )
-        or jsonb_typeof(elem->'workplace') <> 'string'
+        or jsonb_typeof(elem->'workplace') is distinct from 'string'
         or char_length(btrim(elem->>'workplace')) not between 1 and 200
-        or jsonb_typeof(elem->'period') <> 'string'
+        or jsonb_typeof(elem->'period') is distinct from 'string'
         or char_length(btrim(elem->>'period')) not between 1 and 120
         or (
           elem ? 'summary'
           and (
-            jsonb_typeof(elem->'summary') <> 'string'
+            jsonb_typeof(elem->'summary') is distinct from 'string'
             or char_length(btrim(elem->>'summary')) > 500
           )
         )
@@ -749,7 +749,10 @@ begin
       raise exception 'Invalid proposed_applicant_group (VALIDATION_ERROR)';
     end if;
 
-    if v_has_revision_obj and p_revision ? 'proposed_declared_full_name' and p_revision->'proposed_declared_full_name' is not null then
+    if v_has_revision_obj and p_revision ? 'proposed_declared_full_name' and jsonb_typeof(p_revision->'proposed_declared_full_name') is distinct from 'null' then
+      if jsonb_typeof(p_revision->'proposed_declared_full_name') <> 'string' then
+        raise exception 'proposed_declared_full_name must be a string (VALIDATION_ERROR)';
+      end if;
       v_prop_full_name := btrim(coalesce(p_revision->>'proposed_declared_full_name', ''));
       if char_length(v_prop_full_name) < 2 or char_length(v_prop_full_name) > 120 then
         raise exception 'proposed_declared_full_name must be 2..120 characters (VALIDATION_ERROR)';
@@ -768,7 +771,10 @@ begin
       else v_profile.approved_gender
     end;
 
-    if v_has_revision_obj and p_revision ? 'proposed_institution' and p_revision->'proposed_institution' is not null then
+    if v_has_revision_obj and p_revision ? 'proposed_institution' and jsonb_typeof(p_revision->'proposed_institution') is distinct from 'null' then
+      if jsonb_typeof(p_revision->'proposed_institution') <> 'string' then
+        raise exception 'proposed_institution must be a string (VALIDATION_ERROR)';
+      end if;
       v_prop_institution := btrim(coalesce(p_revision->>'proposed_institution', ''));
       if char_length(v_prop_institution) < 2 or char_length(v_prop_institution) > 200 then
         raise exception 'proposed_institution must be 2..200 characters (VALIDATION_ERROR)';
@@ -780,7 +786,10 @@ begin
       end;
     end if;
 
-    if v_has_revision_obj and p_revision ? 'proposed_academic_details' and p_revision->'proposed_academic_details' is not null then
+    if v_has_revision_obj and p_revision ? 'proposed_academic_details' and jsonb_typeof(p_revision->'proposed_academic_details') is distinct from 'null' then
+      if jsonb_typeof(p_revision->'proposed_academic_details') <> 'string' then
+        raise exception 'proposed_academic_details must be a string (VALIDATION_ERROR)';
+      end if;
       v_prop_academic := btrim(coalesce(p_revision->>'proposed_academic_details', ''));
       if char_length(v_prop_academic) < 2 or char_length(v_prop_academic) > 1500 then
         raise exception 'proposed_academic_details must be 2..1500 characters (VALIDATION_ERROR)';
