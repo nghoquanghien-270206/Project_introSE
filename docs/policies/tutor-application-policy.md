@@ -4,7 +4,7 @@ Tài liệu áp dụng cho người dùng đăng ký làm gia sư trên TutorBri
 
 ## 1. Thông tin và nhóm ứng viên
 
-Cung cấp họ và tên theo CCCD (khác với tên tài khoản), số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Khai báo môn nhận dạy, khối/lớp, hình thức dạy, khu vực áp dụng, phần giới thiệu và phương pháp giảng dạy; điểm mạnh là thông tin tùy chọn. Giới tính là thông tin tùy chọn: Nam, Nữ, Khác hoặc Không muốn chia sẻ; để trống sẽ hiển thị Chưa cung cấp. Thông tin giới tính không tự cập nhật tài khoản và được giữ riêng tư khi hồ sơ đang chờ duyệt hoặc bị từ chối; chỉ sau khi được Admin phê duyệt, giới tính đã duyệt mới hiển thị trên hồ sơ công khai của gia sư. Chọn một nhóm phù hợp trước khi tải minh chứng:
+Cung cấp họ và tên theo CCCD (khác với tên tài khoản), số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Khai báo môn nhận dạy, khối/lớp, hình thức dạy, khu vực áp dụng, phần giới thiệu và phương pháp giảng dạy; điểm mạnh là thông tin tùy chọn. Giới tính là thông tin tùy chọn: Nam, Nữ, Khác hoặc Không muốn chia sẻ; để trống sẽ hiển thị Chưa cung cấp. Thông tin giới tính không tự cập nhật tài khoản; ở hồ sơ đăng ký ban đầu, giá trị giới tính được giữ riêng tư khi hồ sơ đang chờ duyệt hoặc bị từ chối và chỉ hiển thị trên hồ sơ công khai sau khi hồ sơ đăng ký được Admin phê duyệt (sau khi đã trở thành gia sư xác minh, gia sư có thể cập nhật trực tiếp theo mục 5). Chọn một nhóm phù hợp trước khi tải minh chứng:
 
 - **Học sinh / sinh viên:** cung cấp trường đang theo học và thông tin học tập liên quan.
 - **Giáo viên / người đi làm / ứng viên khác:** cung cấp đơn vị hoặc nơi hoạt động và thông tin chuyên môn liên quan.
@@ -24,7 +24,7 @@ Hệ thống kiểm tra tính đầy đủ của hồ sơ. Admin đánh giá n�
 
 **Khi kê khai kinh nghiệm giảng dạy:** ứng viên thuộc nhóm giáo viên/người đi làm/ứng viên khác phải bổ sung nơi dạy, thời gian dạy (từ tháng/năm đến tháng/năm hoặc đang giảng dạy) và tệp xác nhận, hợp đồng hoặc tài liệu tương đương hỗ trợ thông tin đã khai. Nếu không kê khai kinh nghiệm, mục này không bắt buộc.
 
-Kinh nghiệm công khai chỉ lấy từ nội dung đã kê khai và được duyệt. Hồ sơ chưa kê khai hiển thị “Chưa kê khai kinh nghiệm giảng dạy”; hệ thống không tự thêm số năm hoặc nội dung kinh nghiệm mẫu.
+Ở bước xét duyệt hồ sơ đăng ký ban đầu, kinh nghiệm công khai lấy từ nội dung ứng viên đã kê khai và được Admin phê duyệt (sau khi trở thành gia sư đã xác minh, gia sư có thể chủ động cập nhật các mốc kinh nghiệm giảng dạy trực tiếp theo mục 5). Hồ sơ chưa kê khai hiển thị “Chưa kê khai kinh nghiệm giảng dạy”; hệ thống không tự thêm số năm hoặc nội dung kinh nghiệm mẫu.
 
 Trong cùng một mục, “hoặc” là các lựa chọn thay thế; các mục bắt buộc khác nhau đều phải được cung cấp. Chỉ nộp thẻ học sinh/sinh viên không thay thế được mục tài liệu học tập hoặc CCCD hai mặt.
 

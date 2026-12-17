@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hồ sơ gia sư (Xem trước đề xuất bổ sung) · TutorBridge</title>
+  <title>Hồ sơ gia sư · TutorBridge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2107,7 +2107,7 @@
           <div class="preview-mock-doc">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <strong>${esc(label)}</strong>
-              <span class="status-badge info">${esc(fmt === "PDF" ? "Tài liệu PDF" : `Hình ảnh ${fmt}`)} · ${esc(cred.size || "1.0 MB")}</span>
+              <span class="status-badge info">${esc(fmt === "PDF" ? "Tài liệu PDF" : `Hình ảnh ${fmt}`)} · ${esc(cred.size || "Chưa rõ")}</span>
             </div>
             <p class="field-hint">Tên tệp: <strong style="color:var(--ink)">${esc(cred.file_name)}</strong></p>
             <div class="preview-full-frame">
@@ -2139,7 +2139,7 @@
                 <span class="cred-thumb-fmt">${esc(fmt)}</span>
               </div>
               <div class="cred-thumb-meta-row">
-                <span class="cred-thumb-meta tabular" title="${esc(cred.file_name)}">${esc(cred.file_name)} · ${esc(cred.size || "1.0 MB")}</span>
+                <span class="cred-thumb-meta tabular" title="${esc(cred.file_name)}">${esc(cred.file_name)} · ${esc(cred.size || "Chưa rõ")}</span>
               </div>
               ${removeIndex !== null ? `
                 <div class="cred-thumb-actions">
