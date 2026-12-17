@@ -104,7 +104,7 @@ interface ProfileEditorState {
 
 type SignedThumbEntry =
   | { status: "loading" }
-  | { status: "loaded"; url: string; fetchedAt: number }
+  | { status: "loaded"; url: string; fetchedAt: number; retried?: boolean }
   | { status: "error"; retriedAt?: number };
 
 const SIGNED_THUMB_FRESH_MS = 95_000;
@@ -329,6 +329,11 @@ export function TutorProfileWorkspace() {
       inFlightThumbsRef.current.clear();
       signedThumbCacheRef.current = {};
       setSignedThumbUrls({});
+      setSaving(false);
+      setUploadingAvatar(false);
+      setUploadingCred(false);
+      setDeactivatingId(null);
+      setError("");
       setData(null);
       setSuspendedInfo(null);
       setEditing(false);
@@ -347,6 +352,8 @@ export function TutorProfileWorkspace() {
       setAvatarUploadError("");
       setViewAvatarFailed(false);
       setEditAvatarFailed(false);
+      setSaveOpId(createOperationId());
+      setUploadOpId(createOperationId());
     }
   }, [accountId]);
 
@@ -421,6 +428,8 @@ export function TutorProfileWorkspace() {
 
   useEffect(() => {
     if (editing && mode !== "tutor") {
+      revokeAllObjectUrls();
+      setNewFiles([]);
       setEditing(false);
       setDiscardConfirmOpen(false);
       setConfirmDeactivateCred(null);
@@ -464,9 +473,10 @@ export function TutorProfileWorkspace() {
     [data?.pending_revision?.credentials]
   );
 
-  function fetchCredentialThumbs(credIds: string[]) {
+  function fetchCredentialThumbs(credIds: string[], opts?: { isRetry?: boolean }) {
     if (!accountId || credIds.length === 0) return;
     const sessionAccount = accountId;
+    const isRetry = Boolean(opts?.isRetry);
     const toFetch = credIds.filter((id) => !inFlightThumbsRef.current.has(id));
     if (toFetch.length === 0) return;
 
@@ -495,7 +505,7 @@ export function TutorProfileWorkspace() {
         const credId = toFetch[i];
         const entry: SignedThumbEntry =
           result.status === "fulfilled" && result.value.url
-            ? { status: "loaded", url: result.value.url, fetchedAt: Date.now() }
+            ? { status: "loaded", url: result.value.url, fetchedAt: Date.now(), retried: isRetry }
             : { status: "error", retriedAt: Date.now() };
         signedThumbCacheRef.current[credId] = entry;
         updates[credId] = entry;
@@ -512,6 +522,17 @@ export function TutorProfileWorkspace() {
       cached.retriedAt &&
       Date.now() - cached.retriedAt < SIGNED_THUMB_ERROR_COOLDOWN_MS
     ) {
+      return;
+    }
+    if (cached?.status === "loaded") {
+      const age = Date.now() - cached.fetchedAt;
+      if (cached.retried || age < SIGNED_THUMB_ERROR_COOLDOWN_MS) {
+        const errEntry: SignedThumbEntry = { status: "error", retriedAt: Date.now() };
+        signedThumbCacheRef.current[credId] = errEntry;
+        setSignedThumbUrls((prev) => ({ ...prev, [credId]: errEntry }));
+        return;
+      }
+      fetchCredentialThumbs([credId], { isRetry: true });
       return;
     }
     fetchCredentialThumbs([credId]);
@@ -635,6 +656,7 @@ export function TutorProfileWorkspace() {
       proposed_institution: rev?.proposed_institution || p.approved_institution,
       proposed_academic_details: rev?.proposed_academic_details || p.approved_academic_details,
     });
+    revokeAllObjectUrls();
     setNewFiles([]);
     setCredUploadError("");
     setAvatarUploadError("");
@@ -764,6 +786,7 @@ export function TutorProfileWorkspace() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const reqAccount = accountId;
     const validationErr = validateTutorAvatarFile(file);
     if (validationErr) {
       setAvatarUploadError(validationErr);
@@ -772,11 +795,13 @@ export function TutorProfileWorkspace() {
     setAvatarUploadError("");
     const reader = new FileReader();
     reader.onload = () => {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       if (typeof reader.result === "string") {
         setRawAvatarForCrop(reader.result);
       }
     };
     reader.onerror = () => {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setAvatarUploadError("Không đọc được tệp ảnh vừa chọn. Vui lòng thử ảnh khác.");
     };
     reader.readAsDataURL(file);
@@ -1100,12 +1125,13 @@ export function TutorProfileWorkspace() {
         }
       : null;
 
+    const reqAccount = accountId;
     setSaving(true);
     setFieldErrors({});
     setSaveBanner(null);
     const stagedCredsForRecovery = newFiles.map(({ localObjectUrl: _u, ...rest }) => rest);
-    if (accountId) {
-      saveRecoveryRecord<RecoverableProfileDraft>(accountId, "tutor_profile_save", opId, {
+    if (reqAccount) {
+      saveRecoveryRecord<RecoverableProfileDraft>(reqAccount, "tutor_profile_save", opId, {
         ...editor,
         staged_credentials: stagedCredsForRecovery,
       });
@@ -1119,7 +1145,8 @@ export function TutorProfileWorkspace() {
         new_credentials: newFiles.map(({ localObjectUrl: _u, id: _i, ...rest }) => rest),
       });
 
-      if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
+      if (reqAccount) clearRecoveryRecord(reqAccount, "tutor_profile_save");
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setUncertainState(null);
       setDirty(false);
       setEditing(false);
@@ -1131,6 +1158,10 @@ export function TutorProfileWorkspace() {
       await load();
     } catch (err: unknown) {
       const apiErr = err as { isUncertain?: boolean; message?: string; fieldErrors?: Record<string, string> };
+      if (!apiErr?.isUncertain && reqAccount) {
+        clearRecoveryRecord(reqAccount, "tutor_profile_save");
+      }
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       if (apiErr?.isUncertain) {
         setUncertainState({
           operationId: opId,
@@ -1138,7 +1169,6 @@ export function TutorProfileWorkspace() {
           confirmedAbsent: false,
         });
       } else {
-        if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
         if (apiErr?.fieldErrors) setFieldErrors(apiErr.fieldErrors);
         setSaveBanner({
           tone: "error",
@@ -1146,17 +1176,24 @@ export function TutorProfileWorkspace() {
         });
       }
     } finally {
-      setSaving(false);
+      if (isMountedRef.current && accountIdRef.current === reqAccount) {
+        setSaving(false);
+      }
     }
   }
 
   async function handleCheckUncertain() {
     if (!uncertainState) return;
+    const reqAccount = accountId;
+    const targetOpId = uncertainState.operationId;
     setUncertainState((prev) => (prev ? { ...prev, checking: true } : null));
     try {
-      const res = await checkOperationStatus(uncertainState.operationId);
+      const res = await checkOperationStatus(targetOpId);
+      if (res.state === "recorded" && reqAccount) {
+        clearRecoveryRecord(reqAccount, "tutor_profile_save");
+      }
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       if (res.state === "recorded") {
-        if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
         setUncertainState(null);
         setDirty(false);
         setEditing(false);
@@ -1177,6 +1214,7 @@ export function TutorProfileWorkspace() {
         );
       }
     } catch {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setUncertainState((prev) =>
         prev ? { ...prev, checking: false, confirmedAbsent: false } : null
       );
@@ -1329,7 +1367,7 @@ export function TutorProfileWorkspace() {
         </div>
       )}
 
-      {uncertainState && (
+      {uncertainState && mode === "tutor" && (
         <UncertainOutcomeBanner
           operationId={uncertainState.operationId}
           checking={uncertainState.checking}
@@ -3109,6 +3147,8 @@ export function TutorProfileWorkspace() {
                   } else {
                     if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
                     revokeAllObjectUrls();
+                    setUncertainState(null);
+                    setEditor(null);
                     setNewFiles([]);
                     setEditing(false);
                   }
@@ -3195,6 +3235,8 @@ export function TutorProfileWorkspace() {
           setDiscardConfirmOpen(false);
           if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
           revokeAllObjectUrls();
+          setUncertainState(null);
+          setEditor(null);
           setDirty(false);
           setEditing(false);
           setNewFiles([]);

@@ -158,6 +158,8 @@ function makeBaseProfileResponse() {
 describe("TutorProfileWorkspace", () => {
   let createObjectUrlMock: ReturnType<typeof vi.fn>;
   let revokeObjectUrlMock: ReturnType<typeof vi.fn>;
+  const originalCreateObjectUrl = URL.createObjectURL;
+  const originalRevokeObjectUrl = URL.revokeObjectURL;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -179,10 +181,15 @@ describe("TutorProfileWorkspace", () => {
     let blobSeq = 0;
     createObjectUrlMock = vi.fn(() => `blob:mock-${++blobSeq}`);
     revokeObjectUrlMock = vi.fn();
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL: createObjectUrlMock,
-      revokeObjectURL: revokeObjectUrlMock,
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      writable: true,
+      value: createObjectUrlMock,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      writable: true,
+      value: revokeObjectUrlMock,
     });
 
     getMyTutorProfileMock.mockResolvedValue(makeBaseProfileResponse());
@@ -202,7 +209,16 @@ describe("TutorProfileWorkspace", () => {
 
   afterEach(() => {
     cleanup();
-    vi.unstubAllGlobals();
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      writable: true,
+      value: originalCreateObjectUrl,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      writable: true,
+      value: originalRevokeObjectUrl,
+    });
   });
 
   test("renders 5-card View Mode with private rail, single edit button, and zero contact-admin copy", async () => {
@@ -521,5 +537,132 @@ describe("TutorProfileWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "2. Định danh, Học vấn & Giấy tờ" }));
     await screen.findAllByText(/chung-chi-khoi-phuc\.pdf/);
+  });
+
+  test("thumbnail <img onError> on newly signed URL falls back cleanly without infinite loop and preserves URL constructor", async () => {
+    expect(new URL("https://example.com/a.jpg").hostname).toBe("example.com");
+
+    render(<TutorProfileWorkspace />);
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+
+    const thumbImg = (await screen.findByAltText(/cccd-mat-truoc\.jpg/)) as HTMLImageElement;
+    expect(createCredentialSignedUrlMock).toHaveBeenCalledTimes(1);
+
+    // Firing image load error right after initial fetch immediately transitions to error fallback with 0 extra calls
+    fireEvent.error(thumbImg);
+    await screen.findByText(/Không tải được ảnh · Bấm để xem/);
+    expect(createCredentialSignedUrlMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("switching accountId during in-flight upload and save unlocks wizardBusy and blocks late banner leakage", async () => {
+    let rejectUpload!: (err: unknown) => void;
+    let resolveUpload!: (val: unknown) => void;
+    uploadCredentialFileMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          resolveUpload = resolve;
+          rejectUpload = reject;
+        })
+    );
+    let resolveSave!: (val: unknown) => void;
+    saveMyTutorProfileMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        })
+    );
+
+    const view = render(<TutorProfileWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i }));
+
+    // Trigger in-flight save + step back to Step 2? Simulate save directly after editing bio
+    const bioInput = screen.getByLabelText(/Giới thiệu bản thân/i);
+    fireEvent.change(bioInput, { target: { value: "Gia sư Toán chuyên luyện thi lớp 10 lâu năm." } });
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+
+    // Start in-flight credential upload on account 1
+    const fileInput = await screen.findByLabelText("Chọn tệp giấy tờ xác minh tải lên");
+    const pngFile = new File([new Uint8Array([137, 80, 78, 71])], "late.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+    await waitFor(() => expect(uploadCredentialFileMock).toHaveBeenCalledTimes(1));
+
+    // Switch account mid-flight while uploadCredentialFile is still pending -> new account editor must NOT be stuck busy
+    const secondProfile = makeBaseProfileResponse();
+    secondProfile.display_name = "Trần Minh Khoa";
+    secondProfile.declared_full_name = "Trần Minh Khoa";
+    secondProfile.profile.account_id = "acc-tutor-2";
+    secondProfile.profile.tutor_code = "200002";
+    getMyTutorProfileMock.mockResolvedValueOnce(secondProfile);
+
+    authMock.user = { id: "acc-tutor-2", email: "khoa@example.com" };
+    authMock.profile = {
+      id: "acc-tutor-2",
+      display_name: "Trần Minh Khoa",
+      full_name: "Trần Minh Khoa",
+      email: "khoa@example.com",
+      contact_phone: "0988777666",
+      phone: "0988777666",
+      avatar_url: null,
+    };
+    view.rerender(<TutorProfileWorkspace />);
+    await screen.findByText(/Mã số:\s*200002/);
+
+    // Resolve stale upload from account 1 and verify account 2 editor controls stay interactive
+    resolveUpload({
+      id: "cred-stale-1",
+      category: "transcript",
+      file_name: "late.png",
+      mime_type: "image/png",
+      file_size_bytes: 1024,
+      checksum_sha256: "stale",
+      storage_bucket: "tutor-credentials",
+      storage_path: "acc-tutor-1/staging/1/transcript/late.png",
+      upload_operation_id: "op-stale",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Chỉnh sửa hồ sơ/i }));
+    const nextBtn = screen.getByRole("button", { name: /Tiếp tục/i }) as HTMLButtonElement;
+    expect(nextBtn.disabled).toBe(false);
+
+    // Trigger in-flight save on account 2, then switch to account 3 before save resolves -> no leaked banner on account 3
+    fireEvent.change(screen.getByLabelText(/Giới thiệu bản thân/i), {
+      target: { value: "Gia sư Khoa giảng dạy dễ hiểu tận tâm." },
+    });
+    fireEvent.click(nextBtn);
+    await screen.findByLabelText(/Họ và tên theo CCCD/i);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByText(/1\. Thông tin cập nhật ngay khi lưu/i);
+    fireEvent.click(screen.getByRole("button", { name: /Lưu hồ sơ/i }));
+    await waitFor(() => expect(saveMyTutorProfileMock).toHaveBeenCalledTimes(1));
+
+    const thirdProfile = makeBaseProfileResponse();
+    thirdProfile.display_name = "Lê Minh An";
+    thirdProfile.profile.account_id = "acc-tutor-3";
+    thirdProfile.profile.tutor_code = "300003";
+    getMyTutorProfileMock.mockResolvedValueOnce(thirdProfile);
+    authMock.user = { id: "acc-tutor-3", email: "an@example.com" };
+    authMock.profile = {
+      id: "acc-tutor-3",
+      display_name: "Lê Minh An",
+      full_name: "Lê Minh An",
+      email: "an@example.com",
+      contact_phone: "0977666555",
+      phone: "0977666555",
+      avatar_url: null,
+    };
+    view.rerender(<TutorProfileWorkspace />);
+    await screen.findByText(/Mã số:\s*300003/);
+
+    resolveSave({
+      immediate_applied: true,
+      revision_id: null,
+      revision_status: null,
+      message: "LEAKED_BANNER_FROM_ACC_2",
+    });
+    await Promise.resolve();
+    expect(screen.queryByText("LEAKED_BANNER_FROM_ACC_2")).toBeNull();
+    void rejectUpload;
   });
 });

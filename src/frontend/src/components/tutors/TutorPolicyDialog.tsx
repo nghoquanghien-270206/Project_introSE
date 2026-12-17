@@ -21,10 +21,10 @@ export function TutorPolicyDialog({
           <p className="text-[14px] text-[var(--muted)]">
             Ứng viên cung cấp họ và tên theo CCCD (tách riêng với tên hiển thị và ảnh đại diện
             tài khoản), số điện thoại, email liên hệ, đơn vị đang học hoặc công tác và thông tin
-            Giới tính là thông tin tùy chọn khi đăng ký ban đầu; giá trị giới tính trên đơn đăng ký ban đầu
-            chỉ hiển thị công khai sau khi được Quản trị viên phê duyệt, còn các đề xuất đang chờ
-            duyệt hoặc bị từ chối luôn được giữ riêng tư và không tự động ghi đè hồ sơ tài khoản
-            (sau khi xác minh, gia sư có thể tự cập nhật mục này tại Mục 4).
+            chuyên môn. Giới tính là thông tin tùy chọn khi đăng ký ban đầu; giá trị giới tính trên
+            đơn đăng ký ban đầu chỉ hiển thị công khai sau khi được Quản trị viên phê duyệt, còn các
+            đề xuất đang chờ duyệt hoặc bị từ chối luôn được giữ riêng tư và không tự động ghi đè
+            hồ sơ tài khoản (sau khi xác minh, gia sư có thể tự cập nhật mục này tại Mục 4).
           </p>
           <ul className="list-disc pl-5 text-[14px] space-y-1 text-[var(--muted)]">
             <li>

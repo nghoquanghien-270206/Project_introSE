@@ -341,7 +341,7 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                 return (
                   <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[var(--muted)]">
                     {expItems.map((item, idx) => (
-                      <li key={`${item.workplace}-${idx}`}>
+                      <li key={`${item.workplace}-${idx}`} className="whitespace-pre-line">
                         <strong className="font-semibold text-[var(--ink)]">{item.workplace}</strong>{" "}
                         <span>({item.period})</span>
                         {item.summary ? ` — ${item.summary}` : ""}
