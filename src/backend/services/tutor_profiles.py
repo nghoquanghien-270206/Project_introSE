@@ -48,7 +48,6 @@ from schemas.tutor_profiles import (
     sync_legacy_experience_from_items,
 )
 from services.notifications import enqueue_notification, resolve_confirmed_account_email
-from services.reviews import normalize_masked_reviewer_name
 from services.tutor_credentials import (
     auth_headers,
     copy_credential_object,
@@ -1755,15 +1754,7 @@ async def get_public_tutor_detail(
             },
         )
         if rev_res.is_success and isinstance(rev_res.json(), list):
-            reviews_list = [
-                {
-                    **row,
-                    "reviewer_masked_name": normalize_masked_reviewer_name(row.get("reviewer_masked_name")),
-                }
-                if isinstance(row, dict)
-                else row
-                for row in rev_res.json()
-            ]
+            reviews_list = rev_res.json()
     except httpx.RequestError:
         reviews_list = []
     tutor_row["reviews"] = reviews_list

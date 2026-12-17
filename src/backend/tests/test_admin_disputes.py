@@ -24,6 +24,7 @@ DR_ID = UUID("dddddddd-dddd-4ddd-8ddd-dddddddddddd")
 LED_ID = UUID("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee")
 PAY_ID = UUID("ffffffff-ffff-4fff-8fff-ffffffffffff")
 TPA_ID = UUID("99999999-9999-4999-8999-999999999999")
+REQ_ID = UUID("a1b2c3d4-1111-4111-8111-111111111111")
 
 
 class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
@@ -73,6 +74,12 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": uid, "email": "admin@test.local", "email_confirmed_at": "2026-11-20T00:00:00Z"})
         if path == "/rest/v1/profiles":
+            id_filter = req.url.params.get("id") or ""
+            if id_filter.startswith("in.(") and str(TUTOR_ID) in id_filter:
+                return httpx.Response(200, json=[{
+                    "id": str(TUTOR_ID),
+                    "display_name": "Gia sư Minh Quân",
+                }])
             return httpx.Response(200, json=[{
                 "id": uid, "display_name": "Admin", "contact_phone": "", "avatar_url": "",
                 "is_parent": True, "is_tutor": is_tutor, "is_admin": is_admin,
@@ -87,7 +94,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/class_engagements":
             return httpx.Response(200, json=[{
                 "id": "eng-1",
-                "tuition_request_id": "req-1111-4111-8111-111111111111",
+                "tuition_request_id": str(REQ_ID),
                 "tutor_id": str(TUTOR_ID),
                 "learner_id": str(LEARNER_ID),
                 "status": "disputed",
@@ -96,7 +103,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
             }])
         if path == "/rest/v1/tuition_requests":
             return httpx.Response(200, json=[{
-                "id": "req-1111-4111-8111-111111111111",
+                "id": str(REQ_ID),
                 "title": "Toán lớp 9 · Quận 1",
                 "status": "assigned",
             }])
@@ -477,7 +484,15 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(items[0]["item_kind"], "payment_exception")
         self.assertEqual(items[0]["payment_reference"], "SEPAY-TX-998877")
         self.assertEqual(items[0]["class_title"], "Toán lớp 9 · Quận 1")
-        self.assertEqual(items[0]["request_code"], "REQ-REQ-11")
+        self.assertEqual(items[0]["request_code"], "REQ-A1B2C3")
+        self.assertEqual(items[0]["tutor_name"], "Gia sư Minh Quân")
+
+        by_tutor = await self.client.get(
+            "/api/admin/disputes?search=Minh Quân",
+            headers={"Authorization": "Bearer admin-jwt"},
+        )
+        self.assertEqual(by_tutor.status_code, 200)
+        self.assertGreaterEqual(len(by_tutor.json()["items"]), 1)
 
         by_class = await self.client.get(
             "/api/admin/disputes?search=Quận 1",

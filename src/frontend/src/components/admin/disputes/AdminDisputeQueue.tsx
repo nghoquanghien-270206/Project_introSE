@@ -11,6 +11,7 @@ import {
   DEPOSIT_STATUS_UI,
   ENGAGEMENT_STATUS_UI,
   formatPaymentExceptionReason,
+  getObligationStatusUi,
   getStatusUi,
   PAYMENT_EXCEPTION_STATUS_UI,
   PAYMENT_STATUS_UI,
@@ -49,6 +50,9 @@ interface TransactionMonitorRow {
   status: string;
   open_due_at?: string | null;
   destination_ref?: string | null;
+  request_code?: string | null;
+  class_title?: string | null;
+  tutor_name?: string | null;
   latest_ledger?: {
     id: string;
     status: string;
@@ -748,7 +752,7 @@ export function AdminDisputeQueue() {
                       value={search}
                       onChange={(e) => changeSearch(e.target.value)}
                       onKeyDown={handleSearchKeyDown}
-                      placeholder="Nhập mã giao dịch hoặc mã lớp..."
+                      placeholder="Nhập tên lớp, gia sư hoặc mã giao dịch..."
                       className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-base sm:text-sm text-[var(--ink)]"
                     />
                   </div>
@@ -875,14 +879,17 @@ export function AdminDisputeQueue() {
                         ? getStatusUi(DEPOSIT_STATUS_UI, item.status)
                         : excDisp
                           ? getStatusUi(PAYMENT_EXCEPTION_STATUS_UI, excDisp.status)
-                          : getStatusUi(PAYMENT_STATUS_UI, item.status) || getStatusUi(ENGAGEMENT_STATUS_UI, item.status);
+                          : getObligationStatusUi(item.kind, item.status);
                     const ledgerExcId =
                       item.latest_ledger && item.latest_ledger.status === "exception" ? item.latest_ledger.id : null;
+                    const txClassLabel = [item.request_code, item.class_title].filter(Boolean).join(" — ");
                     return (
                       <Card key={`${item.record_kind}-${item.id}`} className="tb-card-hover flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                            <Badge variant={statusMeta.variant} className="shrink-0 sm:whitespace-nowrap">
+                              {statusMeta.label}
+                            </Badge>
                             <span className="text-[14px] font-bold text-[var(--ink)]">
                               {TRANSACTION_KIND_LABEL[item.kind] ?? item.kind}
                             </span>
@@ -892,9 +899,16 @@ export function AdminDisputeQueue() {
                             {item.open_due_at ? ` · Hạn: ${formatVnDateTimeIct(item.open_due_at)}` : ""}
                             {item.destination_ref ? ` · Tài khoản đích: ${item.destination_ref}` : ""}
                           </p>
-                          <p className="text-sm text-[var(--muted)] tb-tabular">
-                            Mã lớp: <span className="font-mono">{item.engagement_id.slice(0, 8)}</span>
-                          </p>
+                          {txClassLabel || item.tutor_name ? (
+                            <p className="text-sm text-[var(--muted)] tb-tabular">
+                              {[
+                                txClassLabel ? `Lớp: ${txClassLabel}` : null,
+                                item.tutor_name ? `Gia sư: ${item.tutor_name}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
                           {item.latest_ledger?.status === "exception" ? (
                             <p className={`text-sm font-bold ${excDisp ? "text-[var(--muted)]" : "text-[var(--error)]"}`}>
                               Lý do ngoại lệ: {formatPaymentExceptionReason(item.latest_ledger.exception_reason)}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -20,6 +22,7 @@ from services.privileged_supabase import create_signed_evidence_url
 from services.supabase_client import user_rest_get, user_rpc
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Arbitration & Transactions"])
+logger = logging.getLogger(__name__)
 
 EXCEPTION_REASON_LABELS: dict[str, str] = {
     "underpaid": "Chuyển thiếu số tiền",
@@ -66,6 +69,85 @@ def _format_admin_payout_destination(account: dict[str, Any] | None, fallback_re
             return f"{bank_name} · ****{last4}"
     clean_fallback = str(fallback_ref or "").strip()
     return clean_fallback or None
+
+
+async def _fetch_rows_by_in_chunks(
+    request: Request,
+    access_token: str,
+    table: str,
+    column: str,
+    ids: list[str],
+    select: str,
+    chunk_size: int = 50,
+) -> list[dict[str, Any]]:
+    unique_ids = list(dict.fromkeys(str(item).strip() for item in ids if item and str(item).strip()))
+    if not unique_ids:
+        return []
+    results: list[dict[str, Any]] = []
+    for i in range(0, len(unique_ids), chunk_size):
+        batch = unique_ids[i : i + chunk_size]
+        try:
+            rows = await user_rest_get(
+                request,
+                access_token,
+                table,
+                {column: f"in.({','.join(batch)})", "select": select},
+            )
+            results.extend(row for row in rows if isinstance(row, dict))
+        except HTTPException as exc:
+            if exc.status_code in (401, 403):
+                raise
+            logger.warning("Admin metadata lookup failed for %s (%s): %s", table, column, exc.detail)
+    return results
+
+
+async def _enrich_engagement_metadata(
+    request: Request,
+    access_token: str,
+    engagement_ids: list[str | None],
+) -> dict[str, dict[str, str | None]]:
+    clean_eng_ids = [eid for eid in engagement_ids if eid]
+    ce_rows = await _fetch_rows_by_in_chunks(
+        request, access_token, "class_engagements", "id", clean_eng_ids, "id,tuition_request_id,tutor_id"
+    )
+    eng_by_id = {str(ce["id"]): ce for ce in ce_rows if ce.get("id")}
+    req_ids = [str(ce["tuition_request_id"]) for ce in eng_by_id.values() if ce.get("tuition_request_id")]
+    tutor_ids = [str(ce["tutor_id"]) for ce in eng_by_id.values() if ce.get("tutor_id")]
+
+    tr_rows, prof_rows = await asyncio.gather(
+        _fetch_rows_by_in_chunks(request, access_token, "tuition_requests", "id", req_ids, "id,title"),
+        _fetch_rows_by_in_chunks(request, access_token, "profiles", "id", tutor_ids, "id,display_name"),
+    )
+    req_by_id = {str(tr["id"]): tr for tr in tr_rows if tr.get("id")}
+    tutor_name_by_id = {
+        str(prof["id"]): str(prof["display_name"])
+        for prof in prof_rows
+        if prof.get("id") and prof.get("display_name")
+    }
+
+    metadata: dict[str, dict[str, str | None]] = {}
+    for eng_id, ce in eng_by_id.items():
+        req_id = str(ce["tuition_request_id"]) if ce.get("tuition_request_id") else None
+        req_row = req_by_id.get(req_id) if req_id else None
+        tutor_id = str(ce["tutor_id"]) if ce.get("tutor_id") else None
+        metadata[eng_id] = {
+            "request_code": f"REQ-{req_id[:6].upper()}" if req_id else None,
+            "class_title": str(req_row["title"]) if req_row and req_row.get("title") else None,
+            "tutor_name": tutor_name_by_id.get(tutor_id) if tutor_id else None,
+        }
+    return metadata
+
+
+async def _lookup_tutor_name(request: Request, access_token: str, tutor_id: str | None) -> str | None:
+    if not tutor_id:
+        return None
+    rows = await _fetch_rows_by_in_chunks(
+        request, access_token, "profiles", "id", [str(tutor_id)], "id,display_name"
+    )
+    for row in rows:
+        if str(row.get("id")) == str(tutor_id) and row.get("display_name"):
+            return str(row["display_name"])
+    return None
 
 
 async def _fetch_payout_accounts_by_ids(
@@ -163,6 +245,7 @@ async def list_admin_transactions(
         ledger_by_ob.setdefault(row["obligation_id"], []).append(row)
 
     rows: list[dict[str, Any]] = []
+    ob_candidates: list[dict[str, Any]] = []
     for ob in obligations:
         ob_ledgers = ledger_by_ob.get(ob["id"], [])
         exc_ledger = next((l for l in ob_ledgers if l.get("status") == "exception"), None)
@@ -188,10 +271,9 @@ async def list_admin_transactions(
         }
         if status and item["status"] != status and not (exc_disp is not None and exc_disp.get("status") == status):
             continue
-        if search and search.strip().lower() not in f"{item['id']} {item['engagement_id']} {item['kind']}".lower():
-            continue
-        rows.append(item)
+        ob_candidates.append(item)
 
+    dr_candidates: list[dict[str, Any]] = []
     if kind in ("all", "deposit_refund"):
         account_map = await _fetch_payout_accounts_by_ids(
             request,
@@ -214,9 +296,41 @@ async def list_admin_transactions(
             }
             if status and item["status"] != status:
                 continue
-            if search and search.strip().lower() not in f"{item['id']} {item['engagement_id']} {dest_label or ''}".lower():
+            dr_candidates.append(item)
+
+    all_candidates = [*ob_candidates, *dr_candidates]
+    tx_meta_by_eng = await _enrich_engagement_metadata(
+        request,
+        context.access_token,
+        [item.get("engagement_id") for item in all_candidates],
+    )
+    for item in all_candidates:
+        meta = tx_meta_by_eng.get(str(item.get("engagement_id") or ""), {})
+        item["request_code"] = meta.get("request_code")
+        item["class_title"] = meta.get("class_title")
+        item["tutor_name"] = meta.get("tutor_name")
+        if search:
+            latest_tx = (
+                item.get("latest_ledger", {}).get("provider_transaction_id")
+                if isinstance(item.get("latest_ledger"), dict)
+                else ""
+            )
+            hay = " ".join(
+                str(part)
+                for part in (
+                    item["id"],
+                    item["engagement_id"],
+                    item["kind"],
+                    item.get("destination_ref") or "",
+                    item.get("request_code") or "",
+                    item.get("class_title") or "",
+                    item.get("tutor_name") or "",
+                    latest_tx or "",
+                )
+            ).lower()
+            if search.strip().lower() not in hay:
                 continue
-            rows.append(item)
+        rows.append(item)
 
     total = len(rows)
     start = (page - 1) * page_size
@@ -313,24 +427,19 @@ async def list_admin_disputes(
         {"select": DEPOSIT_REFUND_PUBLIC_SELECT, "order": "created_at.desc"},
     )
 
-    obligation_eng_by_id: dict[str, str] = {}
-    ob_ids = list({str(led["obligation_id"]) for led in exception_ledgers if isinstance(led, dict) and led.get("obligation_id")})
-    if ob_ids:
-        try:
-            ob_rows = await user_rest_get(
-                request,
-                context.access_token,
-                "payment_obligations",
-                {"id": f"in.({','.join(ob_ids)})", "select": "id,engagement_id"},
-            )
-            obligation_eng_by_id = {
-                str(o["id"]): str(o["engagement_id"])
-                for o in ob_rows
-                if isinstance(o, dict) and o.get("id") and o.get("engagement_id")
-            }
-        except HTTPException as exc:
-            if exc.status_code in (401, 403):
-                raise
+    ob_rows = await _fetch_rows_by_in_chunks(
+        request,
+        context.access_token,
+        "payment_obligations",
+        "id",
+        [str(led["obligation_id"]) for led in exception_ledgers if isinstance(led, dict) and led.get("obligation_id")],
+        "id,engagement_id",
+    )
+    obligation_eng_by_id = {
+        str(o["id"]): str(o["engagement_id"])
+        for o in ob_rows
+        if o.get("id") and o.get("engagement_id")
+    }
 
     queue: list[dict[str, Any]] = []
     for t in tickets:
@@ -390,67 +499,16 @@ async def list_admin_disputes(
                 }
             )
 
-    eng_ids = list({str(row["engagement_id"]) for row in queue if row.get("engagement_id")})
-    eng_by_id: dict[str, dict[str, Any]] = {}
-    if eng_ids:
-        try:
-            ce_rows = await user_rest_get(
-                request,
-                context.access_token,
-                "class_engagements",
-                {"id": f"in.({','.join(eng_ids)})", "select": "id,tuition_request_id,tutor_id"},
-            )
-            eng_by_id = {str(ce["id"]): ce for ce in ce_rows if isinstance(ce, dict) and ce.get("id")}
-        except HTTPException as exc:
-            if exc.status_code in (401, 403):
-                raise
-
-    req_ids = list(
-        {
-            str(ce["tuition_request_id"])
-            for ce in eng_by_id.values()
-            if ce.get("tuition_request_id")
-        }
+    eng_meta_by_id = await _enrich_engagement_metadata(
+        request,
+        context.access_token,
+        [row.get("engagement_id") for row in queue],
     )
-    req_by_id: dict[str, dict[str, Any]] = {}
-    if req_ids:
-        try:
-            tr_rows = await user_rest_get(
-                request,
-                context.access_token,
-                "tuition_requests",
-                {"id": f"in.({','.join(req_ids)})", "select": "id,title"},
-            )
-            req_by_id = {str(tr["id"]): tr for tr in tr_rows if isinstance(tr, dict) and tr.get("id")}
-        except HTTPException as exc:
-            if exc.status_code in (401, 403):
-                raise
-
-    tutor_ids = list({str(ce["tutor_id"]) for ce in eng_by_id.values() if ce.get("tutor_id")})
-    tutor_name_by_id: dict[str, str] = {}
-    if tutor_ids:
-        try:
-            prof_rows = await user_rest_get(
-                request,
-                context.access_token,
-                "profiles",
-                {"id": f"in.({','.join(tutor_ids)})", "select": "id,display_name"},
-            )
-            for prof in prof_rows:
-                if isinstance(prof, dict) and prof.get("id") and prof.get("display_name"):
-                    tutor_name_by_id[str(prof["id"])] = str(prof["display_name"])
-        except HTTPException as exc:
-            if exc.status_code in (401, 403):
-                raise
-
     for row in queue:
-        ce = eng_by_id.get(str(row.get("engagement_id") or ""))
-        req_id = str(ce["tuition_request_id"]) if ce and ce.get("tuition_request_id") else None
-        req_row = req_by_id.get(req_id) if req_id else None
-        tutor_id = str(ce["tutor_id"]) if ce and ce.get("tutor_id") else None
-        row["request_code"] = f"REQ-{req_id[:6].upper()}" if req_id else None
-        row["class_title"] = req_row.get("title") if req_row else None
-        row["tutor_name"] = tutor_name_by_id.get(tutor_id) if tutor_id else None
+        meta = eng_meta_by_id.get(str(row.get("engagement_id") or ""), {})
+        row["request_code"] = meta.get("request_code")
+        row["class_title"] = meta.get("class_title")
+        row["tutor_name"] = meta.get("tutor_name")
 
     filtered = []
     for row in queue:
@@ -643,11 +701,16 @@ async def get_admin_dispute_detail(
             "review_version": ref.get("review_version"),
         }
 
+    tutor_name = await _lookup_tutor_name(
+        request, context.access_token, ce.get("tutor_id") if ce else None
+    )
+
     return {
         "item_kind": "ticket",
         "ticket": ticket,
         "engagement": ce,
         "tuition_request": tuition_req,
+        "tutor_name": tutor_name,
         "obligations": obligations,
         "ledger": ledger,
         "insurance_claim": claims[0] if claims else None,
@@ -815,11 +878,15 @@ async def get_admin_deposit_refund_detail(
         eng.get("tutor_id") if eng else None,
         dr.get("payout_account_id"),
     )
+    tutor_name = await _lookup_tutor_name(
+        request, context.access_token, eng.get("tutor_id") if eng else None
+    )
     return {
         "item_kind": "deposit_refund",
         "deposit_refund": dr,
         "engagement": eng,
         "tuition_request": tuition_req,
+        "tutor_name": tutor_name,
         "verified_payout_accounts": payout_accounts,
         "target_payout_account": target_payout_account,
     }
@@ -893,12 +960,16 @@ async def get_admin_payment_exception_detail(
         eng.get("tutor_id") if eng else None,
         disp.get("payout_account_id") if disp else None,
     )
+    tutor_name = await _lookup_tutor_name(
+        request, context.access_token, eng.get("tutor_id") if eng else None
+    )
     return {
         "item_kind": "payment_exception",
         "ledger": led,
         "obligation": ob,
         "engagement": eng,
         "tuition_request": tuition_req,
+        "tutor_name": tutor_name,
         "disposition": disp,
         "verified_payout_accounts": payout_accounts,
         "target_payout_account": target_payout_account,

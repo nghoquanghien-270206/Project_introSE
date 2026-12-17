@@ -632,7 +632,7 @@ export function AdminDisputeDetail({
               {data.tuition_request?.id || data.tuition_request?.title ? (
                 <div>
                   <dt className="text-[var(--muted)]">Lớp học liên quan</dt>
-                  <dd className="font-bold text-[var(--ink)]">
+                  <dd className="font-bold text-[var(--ink)] break-words">
                     {[
                       data.tuition_request?.id ? `REQ-${String(data.tuition_request.id).slice(0, 6).toUpperCase()}` : null,
                       data.tuition_request?.title,
@@ -642,10 +642,22 @@ export function AdminDisputeDetail({
                   </dd>
                 </div>
               ) : null}
+              {data.tutor_name ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Gia sư</dt>
+                  <dd className="font-bold text-[var(--ink)]">{data.tutor_name}</dd>
+                </div>
+              ) : null}
               {excLedger?.provider_transaction_id ? (
                 <div>
                   <dt className="text-[var(--muted)]">Mã giao dịch ngân hàng</dt>
-                  <dd className="font-mono font-bold text-[var(--ink)]">{excLedger.provider_transaction_id}</dd>
+                  <dd className="font-mono font-bold break-all text-[var(--ink)]">{excLedger.provider_transaction_id}</dd>
+                </div>
+              ) : null}
+              {!data.tuition_request?.id && !data.tuition_request?.title && !excLedger?.provider_transaction_id ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Mã tham chiếu nội bộ</dt>
+                  <dd className="font-mono font-bold text-[var(--ink)]">#{caseId.slice(0, 8).toUpperCase()}</dd>
                 </div>
               ) : null}
               {eng ? (

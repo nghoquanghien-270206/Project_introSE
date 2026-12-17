@@ -1003,6 +1003,61 @@ describe("T035: PA5 apiClient, MyApplications fallback, FeePlanSelector HTML & V
     expect(screen.getByText(/Lịch sử đối soát ngân hàng/i)).toBeInTheDocument();
   });
 
+  test("TransactionDetailView renders 'Đã nộp tiền cọc' for paid deposit and 'Đã thanh toán phí môi giới' for paid fee", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          engagement: {
+            id: "eng-dep-and-fee",
+            payment_plan: "postpaid",
+            commission_rate: 0.35,
+            monthly_tuition_vnd: 2040000,
+            fee_due_vnd: 714000,
+            status: "assigned",
+          },
+          tuition_request: {
+            id: "req-dep-and-fee",
+            title: "Gia sư Ngữ văn lớp 10",
+            request_code: "REQ-B0FF2A",
+            subject: "Ngữ văn",
+            grade: "grade_10",
+          },
+          obligations: [
+            {
+              id: "ob-dep",
+              kind: "postpaid_deposit",
+              amount_due_vnd: 100000,
+              status: "paid",
+              open_due_at: "2026-12-18T16:00:00Z",
+            },
+            {
+              id: "ob-fee",
+              kind: "postpaid_fee",
+              amount_due_vnd: 714000,
+              status: "paid",
+              open_due_at: "2026-12-19T16:00:00Z",
+            },
+          ],
+          sessions: [],
+          ledger: [],
+          deposit_refunds: [],
+          payouts: [],
+          payment_exception_dispositions: [],
+          insurance_claim: null,
+          decisions: [],
+          schedule_report: null,
+          tickets: [],
+          released_contact: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<TransactionDetailView engagementId="eng-dep-and-fee" />);
+    expect(await screen.findByText("Đã nộp tiền cọc")).toBeInTheDocument();
+    expect(screen.getByText("Đã thanh toán phí môi giới")).toBeInTheDocument();
+  });
+
   test("VietQrPaymentView shows centered prepaid success view without QR or sandbox once prepaid_fee matches", async () => {
     const user = userEvent.setup();
     const dueAtIso = new Date(Date.now() + 600_000).toISOString();

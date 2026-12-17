@@ -270,3 +270,13 @@ export function getStatusUi(map: Record<string, StatusUiMeta>, status: string | 
   if (!status) return { label: "Không xác định", variant: "neutral" };
   return map[status] ?? { label: "Đang cập nhật", variant: "neutral" };
 }
+
+export function getObligationStatusUi(
+  kind: string | null | undefined,
+  status: string | null | undefined,
+): StatusUiMeta {
+  if (kind === "postpaid_deposit" && status === "paid") {
+    return { label: "Đã nộp tiền cọc", variant: "success" };
+  }
+  return getStatusUi(PAYMENT_STATUS_UI, status);
+}

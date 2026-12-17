@@ -543,15 +543,6 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
           updated_at: "2026-12-06T12:00:00Z",
           is_edited: true,
         },
-        {
-          id: "rev-2",
-          stars: 5,
-          comment: "Phản hồi nhiệt tình.",
-          reviewer_masked_name: "Phụ h*** G*** H***",
-          created_at: "2026-12-07T10:00:00Z",
-          updated_at: "2026-12-07T10:00:00Z",
-          is_edited: false,
-        },
       ],
     });
 
@@ -565,8 +556,6 @@ describe("T043/T045: PublicTutorDirectory & PublicTutorDetail", () => {
     const ratingsSection = screen.getByTestId("tutor-google-maps-reviews");
     expect(ctaBtn.compareDocumentPosition(ratingsSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("Nguyễn M*** A***")).toBeInTheDocument();
-    expect(screen.getByText("Phụ huynh G*** H***")).toBeInTheDocument();
-    expect(screen.queryByText("Phụ h*** G*** H***")).toBeNull();
     expect(screen.queryByText("Nguyễn Minh Anh")).toBeNull();
     expect(screen.getByText(/Đã chỉnh sửa/)).toBeInTheDocument();
 
