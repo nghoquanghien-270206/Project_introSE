@@ -131,12 +131,9 @@ export const COMMON_TEACHING_AREAS = [
 export const COMMON_TUTOR_INSTITUTIONS = [
   "Trường Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
   "Trường Đại học Bách khoa - ĐHQG TP.HCM",
-  "Trường Đại học Sư phạm TP.HCM",
+  "ĐH Sư phạm TP.HCM",
   "Trường Đại học Kinh tế TP.HCM",
   "Trường Đại học KHXH&NV - ĐHQG TP.HCM",
-  "ĐH Bách khoa TP.HCM",
-  "ĐH KHXH&NV TP.HCM",
-  "ĐH Khoa học Tự nhiên TP.HCM",
 ];
 
 export interface ExperienceItem {
@@ -176,7 +173,7 @@ export function resolveProfileExperienceItems(profile: {
 }
 
 export function formatFileSizeBytes(bytes: number | null | undefined): string {
-  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "1.0 MB";
+  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "Chưa rõ";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

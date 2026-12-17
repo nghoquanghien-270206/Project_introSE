@@ -323,7 +323,7 @@ function AccountVerification() {
 
               {rev.status === "approved" && (
                 <p className="text-[16px] text-[var(--muted)]">
-                  Bản cập nhật đã được phê duyệt{rev.reviewed_at ? ` vào ${formatDateTimeVn(rev.reviewed_at)}` : ""} và đã áp dụng lên hồ sơ công khai.
+                  Bản cập nhật đã được phê duyệt{rev.reviewed_at ? ` vào ${formatDateTimeVn(rev.reviewed_at)}` : ""} và đã áp dụng lên hồ sơ gia sư.
                 </p>
               )}
 
@@ -346,17 +346,43 @@ function AccountVerification() {
               {showRevReceipt && (
                 <div className="tutor-item-enter rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 space-y-2 text-[14px]">
                   <p className="font-bold text-[var(--ink)]">Nội dung bản cập nhật đã ghi nhận</p>
+                  {rev.proposed_declared_full_name && (
+                    <p><strong>Họ và tên CCCD đề xuất (riêng tư):</strong> {rev.proposed_declared_full_name}</p>
+                  )}
                   {rev.proposed_applicant_group && (
                     <p><strong>Nhóm đề xuất:</strong> {APPLICANT_GROUP_LABELS[rev.proposed_applicant_group]}</p>
                   )}
-                  <p><strong>Môn dạy đề xuất:</strong> {rev.proposed_subjects.join(", ")}</p>
-                  <p>
-                    <strong>Khối lớp đề xuất:</strong>{" "}
-                    {rev.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
-                  </p>
-                  <p><strong>Giới thiệu đề xuất:</strong> {rev.proposed_bio}</p>
-                  <p><strong>Phương pháp đề xuất:</strong> {rev.proposed_teaching_methods}</p>
-                  {rev.proposed_strengths && <p><strong>Điểm mạnh đề xuất:</strong> {rev.proposed_strengths}</p>}
+                  {rev.proposed_institution && (
+                    <p><strong>Trường / Đơn vị đề xuất:</strong> {rev.proposed_institution}</p>
+                  )}
+                  {rev.proposed_academic_details && (
+                    <p><strong>Học vấn / Chuyên môn đề xuất:</strong> {rev.proposed_academic_details}</p>
+                  )}
+                  {rev.proposed_tutor_avatar_url && (
+                    <p>
+                      <strong>Ảnh thẻ 3×4 đề xuất:</strong>{" "}
+                      <a
+                        href={rev.proposed_tutor_avatar_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[var(--accent)] underline font-semibold"
+                      >
+                        Xem ảnh thẻ đề xuất
+                      </a>
+                    </p>
+                  )}
+                  {!rev.moderated_only && (
+                    <>
+                      <p><strong>Môn dạy đề xuất:</strong> {rev.proposed_subjects.join(", ")}</p>
+                      <p>
+                        <strong>Khối lớp đề xuất:</strong>{" "}
+                        {rev.proposed_grade_levels.map((g) => GRADE_LEVEL_LABELS[g]).join(", ")}
+                      </p>
+                      <p><strong>Giới thiệu đề xuất:</strong> {rev.proposed_bio}</p>
+                      <p><strong>Phương pháp đề xuất:</strong> {rev.proposed_teaching_methods}</p>
+                      {rev.proposed_strengths && <p><strong>Điểm mạnh đề xuất:</strong> {rev.proposed_strengths}</p>}
+                    </>
+                  )}
                   {rev.credentials.length > 0 && (
                     <div className="space-y-1.5 pt-1">
                       <p className="font-bold">Minh chứng đính kèm bản cập nhật:</p>

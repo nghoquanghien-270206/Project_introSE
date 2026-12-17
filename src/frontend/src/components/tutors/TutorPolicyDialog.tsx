@@ -21,9 +21,10 @@ export function TutorPolicyDialog({
           <p className="text-[14px] text-[var(--muted)]">
             Ứng viên cung cấp họ và tên theo CCCD (tách riêng với tên hiển thị và ảnh đại diện
             tài khoản), số điện thoại, email liên hệ, đơn vị đang học hoặc công tác và thông tin
-            chuyên môn. Giới tính là thông tin tùy chọn; giá trị giới tính chỉ hiển thị công khai
-            sau khi được Quản trị viên phê duyệt, còn các đề xuất đang chờ duyệt hoặc bị từ chối
-            luôn được giữ riêng tư và không tự động ghi đè hồ sơ tài khoản.
+            Giới tính là thông tin tùy chọn khi đăng ký ban đầu; giá trị giới tính trên đơn đăng ký ban đầu
+            chỉ hiển thị công khai sau khi được Quản trị viên phê duyệt, còn các đề xuất đang chờ
+            duyệt hoặc bị từ chối luôn được giữ riêng tư và không tự động ghi đè hồ sơ tài khoản
+            (sau khi xác minh, gia sư có thể tự cập nhật mục này tại Mục 4).
           </p>
           <ul className="list-disc pl-5 text-[14px] space-y-1 text-[var(--muted)]">
             <li>
@@ -51,8 +52,9 @@ export function TutorPolicyDialog({
             </li>
             <li>
               <strong>Nhóm giáo viên / người đi làm / ứng viên khác:</strong> cần có Bằng cấp, chứng
-              chỉ <em>hoặc</em> Giấy xác nhận công tác. Nếu có kê khai kinh nghiệm giảng dạy thì
-              cần bổ sung nơi dạy, thời gian dạy và tệp xác nhận kinh nghiệm.
+              chỉ <em>hoặc</em> Giấy xác nhận công tác. Khi đăng ký ban đầu, nếu có kê khai kinh nghiệm
+              giảng dạy thì cần bổ sung nơi dạy, thời gian dạy và tệp xác nhận kinh nghiệm (sau khi
+              xác minh, bạn có thể tự thêm hoặc cập nhật nhiều mốc kinh nghiệm theo Mục 4).
             </li>
           </ul>
         </section>

@@ -3,6 +3,7 @@ import test from "node:test";
 import { clearAllTutorRecoveryState } from "../recovery.ts";
 import {
   COMMON_TEACHING_AREAS,
+  COMMON_TUTOR_INSTITUTIONS,
   CREDENTIAL_CATEGORY_LABELS,
   formatFileSizeBytes,
   formatGenderLabel,
@@ -117,9 +118,15 @@ test("resolveProfileExperienceItems prefers approved_experience_items and falls 
   );
 });
 
-test("formatFileSizeBytes formats B, KB, MB cleanly", () => {
-  assert.equal(formatFileSizeBytes(null), "1.0 MB");
+test("formatFileSizeBytes formats B, KB, MB and falls back to Chưa rõ", () => {
+  assert.equal(formatFileSizeBytes(null), "Chưa rõ");
+  assert.equal(formatFileSizeBytes(0), "Chưa rõ");
   assert.equal(formatFileSizeBytes(512), "512 B");
   assert.equal(formatFileSizeBytes(2048), "2 KB");
   assert.equal(formatFileSizeBytes(1572864), "1.5 MB");
+});
+
+test("COMMON_TUTOR_INSTITUTIONS is deduplicated and includes ĐH Sư phạm TP.HCM", () => {
+  assert.equal(new Set(COMMON_TUTOR_INSTITUTIONS).size, COMMON_TUTOR_INSTITUTIONS.length);
+  assert.equal(COMMON_TUTOR_INSTITUTIONS.includes("ĐH Sư phạm TP.HCM"), true);
 });

@@ -31,8 +31,10 @@ const {
     user: { id: "acc-tutor-1", email: "hien@example.com" },
     profile: {
       id: "acc-tutor-1",
+      display_name: "Nguyễn Thúy Hiền",
       full_name: "Nguyễn Thúy Hiền",
       email: "hien@example.com",
+      contact_phone: "0348167447",
       phone: "0348167447",
       avatar_url: null,
     },
@@ -121,22 +123,30 @@ function makeBaseProfileResponse() {
         id: "cred-cccd-front",
         owner_type: "tutor_profile" as const,
         category: "cccd_front" as const,
+        target_subjects: [],
         file_name: "cccd-mat-truoc.jpg",
         mime_type: "image/jpeg",
         file_size_bytes: 245760,
+        storage_path: "acc-tutor-1/cccd-mat-truoc.jpg",
+        is_active: true,
         status: "verified" as const,
         review_version: 1,
+        created_at: "2026-10-01T08:00:00Z",
         uploaded_at: "2026-10-01T08:00:00Z",
       },
       {
         id: "cred-degree-pdf",
         owner_type: "tutor_profile" as const,
         category: "degree_cert" as const,
+        target_subjects: [],
         file_name: "bang-diem-hcmus.pdf",
         mime_type: "application/pdf",
         file_size_bytes: 524288,
+        storage_path: "acc-tutor-1/bang-diem-hcmus.pdf",
+        is_active: true,
         status: "verified" as const,
         review_version: 1,
+        created_at: "2026-10-01T08:00:00Z",
         uploaded_at: "2026-10-01T08:00:00Z",
       },
     ],
@@ -146,9 +156,35 @@ function makeBaseProfileResponse() {
 }
 
 describe("TutorProfileWorkspace", () => {
+  let createObjectUrlMock: ReturnType<typeof vi.fn>;
+  let revokeObjectUrlMock: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    authMock.user = { id: "acc-tutor-1", email: "hien@example.com" };
+    authMock.profile = {
+      id: "acc-tutor-1",
+      display_name: "Nguyễn Thúy Hiền",
+      full_name: "Nguyễn Thúy Hiền",
+      email: "hien@example.com",
+      contact_phone: "0348167447",
+      phone: "0348167447",
+      avatar_url: null,
+    };
+    authMock.isTutor = true;
+    authMock.mode = "tutor";
+
+    let blobSeq = 0;
+    createObjectUrlMock = vi.fn(() => `blob:mock-${++blobSeq}`);
+    revokeObjectUrlMock = vi.fn();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: createObjectUrlMock,
+      revokeObjectURL: revokeObjectUrlMock,
+    });
+
     getMyTutorProfileMock.mockResolvedValue(makeBaseProfileResponse());
     saveMyTutorProfileMock.mockResolvedValue({
       immediate_applied: true,
@@ -158,12 +194,15 @@ describe("TutorProfileWorkspace", () => {
     });
     createCredentialSignedUrlMock.mockImplementation(async (id: string) => ({
       signed_url: `https://signed.example.com/${id}.jpg`,
-      expires_in: 600,
+      expires_in: 120,
+      expires_in_seconds: 120,
     }));
+    deactivateCredentialMock.mockResolvedValue({ status: "ok" });
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   test("renders 5-card View Mode with private rail, single edit button, and zero contact-admin copy", async () => {
@@ -271,10 +310,216 @@ describe("TutorProfileWorkspace", () => {
 
     const payload = saveMyTutorProfileMock.mock.calls[0][0];
     expect(payload.immediate_changes).toBeNull();
-    expect(payload.reviewed_changes).toMatchObject({
-      moderated_only: true,
+    expect(payload.reviewed_changes).toEqual({
+      revision_kind: "profile_update",
       proposed_declared_full_name: "Nguyễn Thúy Hiền (Cập nhật)",
       proposed_institution: "Trường Đại học Bách khoa - ĐHQG TP.HCM",
     });
+    expect(payload.reviewed_changes).not.toHaveProperty("moderated_only");
+    expect(payload.reviewed_changes).not.toHaveProperty("proposed_applicant_group");
+    expect(payload.reviewed_changes).not.toHaveProperty("proposed_academic_details");
+  });
+
+  test("uploading teaching_proof file stages blob preview and removing it calls URL.revokeObjectURL", async () => {
+    uploadCredentialFileMock.mockResolvedValue({
+      id: "cred-staged-1",
+      category: "teaching_proof",
+      file_name: "teaching-cert.png",
+      mime_type: "image/png",
+      file_size_bytes: 12345,
+      checksum_sha256: "abc123",
+      storage_bucket: "tutor-credentials",
+      storage_path: "acc-tutor-1/staging/1/teaching_proof/teaching-cert.png",
+      upload_operation_id: "op-up-1",
+    });
+
+    render(<TutorProfileWorkspace />);
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByLabelText(/Loại giấy tờ muốn tải lên/i);
+
+    fireEvent.change(screen.getByLabelText(/Loại giấy tờ muốn tải lên/i), {
+      target: { value: "teaching_proof" },
+    });
+    const fileInput = screen.getByLabelText("Chọn tệp giấy tờ xác minh tải lên");
+    const pngFile = new File([new Uint8Array([137, 80, 78, 71])], "teaching-cert.png", {
+      type: "image/png",
+    });
+    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+
+    await waitFor(() => {
+      expect(uploadCredentialFileMock).toHaveBeenCalledTimes(1);
+    });
+    expect(uploadCredentialFileMock.mock.calls[0][0].category).toBe("teaching_proof");
+    await screen.findByText(/teaching-cert\.png/);
+
+    const removeButtons = screen.getAllByRole("button", { name: /Gỡ tệp/i });
+    fireEvent.click(removeButtons[removeButtons.length - 1]);
+    expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:mock-1");
+    expect(screen.queryByText(/teaching-cert\.png/)).toBeNull();
+  });
+
+  test("removing pending server credential requires confirmation dialog before calling deactivateCredential", async () => {
+    const base = makeBaseProfileResponse();
+    (base as { pending_revision: unknown }).pending_revision = {
+      id: "rev-pending-1",
+      tutor_profile_id: "tutor-uuid-1",
+      account_id: "acc-tutor-1",
+      revision_kind: "credential_update",
+      moderated_only: true,
+      review_version: 2,
+      proposed_subjects: ["Toán", "Tiếng Anh"],
+      proposed_grade_levels: ["grade_6", "grade_7"],
+      proposed_bio: base.profile.approved_bio,
+      proposed_teaching_methods: base.profile.approved_teaching_methods,
+      proposed_strengths: base.profile.approved_strengths,
+      proposed_has_experience: true,
+      status: "pending",
+      created_at: "2026-10-02T08:00:00Z",
+      updated_at: "2026-10-02T08:00:00Z",
+      credentials: [
+        {
+          id: "cred-pending-1",
+          owner_type: "tutor_profile_revision",
+          category: "teaching_proof",
+          target_subjects: [],
+          file_name: "chung-chi-moi.pdf",
+          mime_type: "application/pdf",
+          file_size_bytes: 4096,
+          storage_path: "acc-tutor-1/revisions/2/chung-chi-moi.pdf",
+          is_active: true,
+          status: "pending",
+          review_version: 2,
+          created_at: "2026-10-02T08:00:00Z",
+          uploaded_at: "2026-10-02T08:00:00Z",
+        },
+      ],
+    };
+    getMyTutorProfileMock.mockResolvedValue(base);
+
+    render(<TutorProfileWorkspace />);
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findAllByText(/chung-chi-moi\.pdf/);
+
+    fireEvent.click(screen.getByRole("button", { name: /Gỡ tệp/i }));
+    expect(deactivateCredentialMock).not.toHaveBeenCalled();
+    await screen.findByText("Xác nhận gỡ giấy tờ chờ duyệt");
+
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận gỡ tệp" }));
+    await waitFor(() => {
+      expect(deactivateCredentialMock).toHaveBeenCalledWith("cred-pending-1");
+    });
+  });
+
+  test("Step 2 -> Step 1 -> Step 2 resolves delayed signed URL without deadlock and Step 3 pill validates Step 2", async () => {
+    let resolveThumb!: (v: { signed_url: string; expires_in: number; expires_in_seconds: number }) => void;
+    createCredentialSignedUrlMock.mockImplementationOnce(
+      () =>
+        new Promise<{ signed_url: string; expires_in: number; expires_in_seconds: number }>((resolve) => {
+          resolveThumb = resolve;
+        })
+    );
+
+    render(<TutorProfileWorkspace />);
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Tiếp tục/i }));
+    await screen.findByLabelText(/Họ và tên theo CCCD/i);
+
+    // Bounce Step 2 -> Step 1 -> Step 2 while signed URL promise is still pending
+    fireEvent.click(screen.getByRole("button", { name: "1. Giảng dạy & Giới thiệu" }));
+    await screen.findByLabelText("Thêm môn dạy khác");
+    fireEvent.click(screen.getByRole("button", { name: "2. Định danh, Học vấn & Giấy tờ" }));
+    const instInput = await screen.findByLabelText(/Trường học \/ Đại học đang theo học/i);
+
+    // Resolve signed URL after navigating back
+    resolveThumb({
+      signed_url: "https://signed.example.com/delayed-thumb.jpg",
+      expires_in: 120,
+      expires_in_seconds: 120,
+    });
+    await waitFor(() => {
+      const thumbImg = screen.getByAltText(/cccd-mat-truoc\.jpg/) as HTMLImageElement;
+      expect(thumbImg.src).toBe("https://signed.example.com/delayed-thumb.jpg");
+    });
+
+    // Clear Step 2 required field, go to Step 1, then click Step 3 pill -> redirects to Step 2 with error
+    fireEvent.change(instInput, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "1. Giảng dạy & Giới thiệu" }));
+    await screen.findByLabelText("Thêm môn dạy khác");
+    fireEvent.click(screen.getByRole("button", { name: "3. Kiểm tra & Lưu" }));
+    await screen.findByText(/Vui lòng nhập tên trường học hoặc đơn vị công tác/i);
+  });
+
+  test("switching accountId clears previous tutor PII and resets active editor state", async () => {
+    const view = render(<TutorProfileWorkspace />);
+    const editBtn = await screen.findByRole("button", { name: /Chỉnh sửa hồ sơ/i });
+    fireEvent.click(editBtn);
+    expect(screen.getByDisplayValue(/Kèm học sinh lớp 6/i)).toBeTruthy();
+
+    const secondProfile = makeBaseProfileResponse();
+    secondProfile.display_name = "Trần Minh Khoa";
+    secondProfile.declared_full_name = "Trần Minh Khoa (CCCD mới)";
+    secondProfile.profile.account_id = "acc-tutor-2";
+    secondProfile.profile.tutor_code = "200002";
+    getMyTutorProfileMock.mockResolvedValue(secondProfile);
+
+    authMock.user = { id: "acc-tutor-2", email: "khoa@example.com" };
+    authMock.profile = {
+      id: "acc-tutor-2",
+      display_name: "Trần Minh Khoa",
+      full_name: "Trần Minh Khoa",
+      email: "khoa@example.com",
+      contact_phone: "0988777666",
+      phone: "0988777666",
+      avatar_url: null,
+    };
+
+    view.rerender(<TutorProfileWorkspace />);
+    await screen.findByText(/Mã số:\s*200002/);
+    expect(screen.queryByDisplayValue(/Kèm học sinh lớp 6/i)).toBeNull();
+    expect(screen.queryByText("Nguyễn Thúy Hiền")).toBeNull();
+  });
+
+  test("recovers interrupted save draft and staged credentials from sessionStorage", async () => {
+    window.sessionStorage.setItem(
+      "tb_tutor_op_recovery_v1:acc-tutor-1:tutor_profile_save",
+      JSON.stringify({
+        accountId: "acc-tutor-1",
+        flow: "tutor_profile_save",
+        operationId: "op-rec-123",
+        createdAt: new Date().toISOString(),
+        draft: {
+          bio: "Bản nháp đang lưu dở trước khi mất kết nối mạng.",
+          teaching_methods: "Phương pháp cô đọng trọng tâm.",
+          teaching_formats: ["online"],
+          subjects: ["Toán"],
+          grade_levels: ["grade_10"],
+          staged_credentials: [
+            {
+              id: "cred-rec-1",
+              category: "teaching_proof",
+              file_name: "chung-chi-khoi-phuc.pdf",
+              mime_type: "application/pdf",
+              file_size_bytes: 2048,
+              checksum_sha256: "rec-sha",
+              storage_bucket: "tutor-credentials",
+              storage_path: "acc-tutor-1/staging/99/teaching_proof/chung-chi-khoi-phuc.pdf",
+              upload_operation_id: "op-up-99",
+            },
+          ],
+        },
+      })
+    );
+
+    render(<TutorProfileWorkspace />);
+    await screen.findByText(/op-rec-123/i);
+    expect(screen.getByDisplayValue("Bản nháp đang lưu dở trước khi mất kết nối mạng.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "2. Định danh, Học vấn & Giấy tờ" }));
+    await screen.findAllByText(/chung-chi-khoi-phuc\.pdf/);
   });
 });

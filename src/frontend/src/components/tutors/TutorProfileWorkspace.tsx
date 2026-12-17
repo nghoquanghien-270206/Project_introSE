@@ -66,6 +66,7 @@ import {
   X,
 } from "lucide-react";
 import { AvatarCropModal } from "@/components/ui/AvatarCropModal";
+import { Dialog } from "@/components/ui/Dialog";
 import { uploadTutorCardAvatar, validateTutorAvatarFile } from "@/lib/tutors/avatarUpload";
 import { CredentialPreviewDialog, type PreviewTarget } from "./CredentialPreviewDialog";
 import type { UploadedFileItem } from "./CredentialUploader";
@@ -103,8 +104,15 @@ interface ProfileEditorState {
 
 type SignedThumbEntry =
   | { status: "loading" }
-  | { status: "loaded"; url: string }
-  | { status: "error" };
+  | { status: "loaded"; url: string; fetchedAt: number }
+  | { status: "error"; retriedAt?: number };
+
+const SIGNED_THUMB_FRESH_MS = 95_000;
+const SIGNED_THUMB_ERROR_COOLDOWN_MS = 5_000;
+
+interface RecoverableProfileDraft extends Partial<ProfileEditorState> {
+  staged_credentials?: UploadedFileItem[];
+}
 
 const STUDENT_UPLOAD_CATEGORIES: CredentialCategory[] = [
   "cccd_front",
@@ -271,10 +279,13 @@ export function TutorProfileWorkspace() {
   } | null>(null);
 
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
+  const [confirmDeactivateCred, setConfirmDeactivateCred] = useState<CredentialMetadata | null>(null);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [rawAvatarForCrop, setRawAvatarForCrop] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUploadError, setAvatarUploadError] = useState("");
+  const [viewAvatarFailed, setViewAvatarFailed] = useState(false);
+  const [editAvatarFailed, setEditAvatarFailed] = useState(false);
   const [signedThumbUrls, setSignedThumbUrls] = useState<Record<string, SignedThumbEntry>>({});
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -282,43 +293,101 @@ export function TutorProfileWorkspace() {
   const pendingExpFocusIdxRef = useRef<number | null>(null);
   const expInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const signedThumbCacheRef = useRef<Record<string, SignedThumbEntry>>({});
+  const inFlightThumbsRef = useRef<Set<string>>(new Set());
+  const createdObjectUrlsRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
   const accountIdRef = useRef(accountId);
+  const previousAccountIdRef = useRef(accountId);
+  const loadSeqRef = useRef(0);
+
+  function revokeSingleObjectUrl(url: string | null | undefined) {
+    if (!url || !createdObjectUrlsRef.current.has(url)) return;
+    URL.revokeObjectURL(url);
+    createdObjectUrlsRef.current.delete(url);
+  }
+
+  function revokeAllObjectUrls() {
+    createdObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    createdObjectUrlsRef.current.clear();
+  }
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      revokeAllObjectUrls();
+    };
+  }, []);
+
+  useEffect(() => {
+    const prevAccount = previousAccountIdRef.current;
+    previousAccountIdRef.current = accountId;
     accountIdRef.current = accountId;
-    signedThumbCacheRef.current = {};
-    setSignedThumbUrls({});
+    if (prevAccount !== accountId) {
+      loadSeqRef.current += 1;
+      revokeAllObjectUrls();
+      inFlightThumbsRef.current.clear();
+      signedThumbCacheRef.current = {};
+      setSignedThumbUrls({});
+      setData(null);
+      setSuspendedInfo(null);
+      setEditing(false);
+      setEditStep(1);
+      setEditor(null);
+      setDirty(false);
+      setNewFiles([]);
+      setPreviewTarget(null);
+      setConfirmDeactivateCred(null);
+      setDiscardConfirmOpen(false);
+      setRawAvatarForCrop(null);
+      setFieldErrors({});
+      setSaveBanner(null);
+      setUncertainState(null);
+      setCredUploadError("");
+      setAvatarUploadError("");
+      setViewAvatarFailed(false);
+      setEditAvatarFailed(false);
+    }
   }, [accountId]);
 
-  const load = async () => {
+  const load = async (opts?: { silent?: boolean }) => {
+    const seq = ++loadSeqRef.current;
+    const reqAccount = accountId;
     if (!isTutor) {
-      if (!accountId) {
+      if (!reqAccount) {
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
         setLoading(false);
         return;
       }
-      setLoading(true);
+      if (!opts?.silent) setLoading(true);
       try {
         const vs = await getVerificationStatus();
+        if (!isMountedRef.current || seq !== loadSeqRef.current || accountIdRef.current !== reqAccount) return;
         setSuspendedInfo(vs);
         if (vs.is_verified_tutor) {
           void refreshProfile();
         }
       } catch {
+        if (!isMountedRef.current || seq !== loadSeqRef.current || accountIdRef.current !== reqAccount) return;
         setSuspendedInfo(null);
       } finally {
-        setLoading(false);
+        if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+        if (!opts?.silent) setLoading(false);
       }
       return;
     }
-    setLoading(true);
+    if (!opts?.silent) setLoading(true);
     setError("");
     try {
       const res = await getMyTutorProfile();
+      if (!isMountedRef.current || seq !== loadSeqRef.current || accountIdRef.current !== reqAccount) return;
       setData(res);
     } catch (err) {
+      if (!isMountedRef.current || seq !== loadSeqRef.current || accountIdRef.current !== reqAccount) return;
       setError(err instanceof Error ? err.message : "Chưa tải được hồ sơ gia sư.");
     } finally {
-      setLoading(false);
+      if (!isMountedRef.current || seq !== loadSeqRef.current) return;
+      if (!opts?.silent) setLoading(false);
     }
   };
 
@@ -329,11 +398,19 @@ export function TutorProfileWorkspace() {
 
   useEffect(() => {
     if (!accountId) return;
-    const recovered = loadRecoveryRecord<Partial<ProfileEditorState>>(accountId, "tutor_profile_save");
+    const recovered = loadRecoveryRecord<RecoverableProfileDraft>(accountId, "tutor_profile_save");
     if (recovered) {
       setSaveOpId(recovered.operationId);
       setEditor(normalizeRecoveredDraft(recovered.draft));
+      if (Array.isArray(recovered.draft.staged_credentials)) {
+        const restored = recovered.draft.staged_credentials.filter(
+          (item): item is UploadedFileItem =>
+            Boolean(item && typeof item === "object" && item.storage_path && item.file_name)
+        );
+        setNewFiles(restored);
+      }
       setEditing(true);
+      setDirty(true);
       setUncertainState({
         operationId: recovered.operationId,
         checking: false,
@@ -341,6 +418,33 @@ export function TutorProfileWorkspace() {
       });
     }
   }, [accountId]);
+
+  useEffect(() => {
+    if (editing && mode !== "tutor") {
+      setEditing(false);
+      setDiscardConfirmOpen(false);
+      setConfirmDeactivateCred(null);
+      setRawAvatarForCrop(null);
+    }
+  }, [editing, mode]);
+
+  useEffect(() => {
+    if (!editing || !dirty || saving) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [editing, dirty, saving]);
+
+  useEffect(() => {
+    setViewAvatarFailed(false);
+  }, [data?.profile.tutor_avatar_url, data?.avatar_url]);
+
+  useEffect(() => {
+    setEditAvatarFailed(false);
+  }, [editor?.tutor_avatar_url, data?.avatar_url]);
 
   // Focus newly added experience workplace input immediately after adding an entry
   useEffect(() => {
@@ -360,52 +464,83 @@ export function TutorProfileWorkspace() {
     [data?.pending_revision?.credentials]
   );
 
-  // Automatically fetch short-lived signed URLs for stored & pending IMAGE credentials when entering Step 2/3
-  useEffect(() => {
-    if (!editing || editStep !== 2 || !accountId) return;
-    const imageCreds = [...verifiedCredentials, ...pendingCredentials].filter(
-      (c) => c.id && c.mime_type !== "application/pdf"
-    );
-    const missing = imageCreds.filter((c) => !signedThumbCacheRef.current[c.id]);
-    if (missing.length === 0) return;
-
-    let cancelled = false;
+  function fetchCredentialThumbs(credIds: string[]) {
+    if (!accountId || credIds.length === 0) return;
     const sessionAccount = accountId;
+    const toFetch = credIds.filter((id) => !inFlightThumbsRef.current.has(id));
+    if (toFetch.length === 0) return;
 
+    toFetch.forEach((id) => {
+      inFlightThumbsRef.current.add(id);
+      signedThumbCacheRef.current[id] = { status: "loading" };
+    });
     setSignedThumbUrls((prev) => {
       const next = { ...prev };
-      missing.forEach((c) => {
-        signedThumbCacheRef.current[c.id] = { status: "loading" };
-        next[c.id] = { status: "loading" };
+      toFetch.forEach((id) => {
+        next[id] = { status: "loading" };
       });
       return next;
     });
 
     void Promise.allSettled(
-      missing.map(async (cred) => {
-        const res = await createCredentialSignedUrl(cred.id);
-        return { id: cred.id, url: res.signed_url };
+      toFetch.map(async (id) => {
+        const res = await createCredentialSignedUrl(id);
+        return { id, url: res.signed_url };
       })
     ).then((results) => {
-      if (cancelled || accountIdRef.current !== sessionAccount) return;
-      setSignedThumbUrls((prev) => {
-        const next = { ...prev };
-        results.forEach((result, i) => {
-          const credId = missing[i].id;
-          const entry: SignedThumbEntry =
-            result.status === "fulfilled" && result.value.url
-              ? { status: "loaded", url: result.value.url }
-              : { status: "error" };
-          signedThumbCacheRef.current[credId] = entry;
-          next[credId] = entry;
-        });
-        return next;
+      toFetch.forEach((id) => inFlightThumbsRef.current.delete(id));
+      if (!isMountedRef.current || accountIdRef.current !== sessionAccount) return;
+      const updates: Record<string, SignedThumbEntry> = {};
+      results.forEach((result, i) => {
+        const credId = toFetch[i];
+        const entry: SignedThumbEntry =
+          result.status === "fulfilled" && result.value.url
+            ? { status: "loaded", url: result.value.url, fetchedAt: Date.now() }
+            : { status: "error", retriedAt: Date.now() };
+        signedThumbCacheRef.current[credId] = entry;
+        updates[credId] = entry;
       });
+      setSignedThumbUrls((prev) => ({ ...prev, ...updates }));
     });
+  }
 
-    return () => {
-      cancelled = true;
-    };
+  function refreshCredentialThumb(credId: string) {
+    if (!accountId || inFlightThumbsRef.current.has(credId)) return;
+    const cached = signedThumbCacheRef.current[credId];
+    if (
+      cached?.status === "error" &&
+      cached.retriedAt &&
+      Date.now() - cached.retriedAt < SIGNED_THUMB_ERROR_COOLDOWN_MS
+    ) {
+      return;
+    }
+    fetchCredentialThumbs([credId]);
+  }
+
+  // Automatically fetch/refresh short-lived signed URLs for stored & pending IMAGE credentials when entering Step 2
+  useEffect(() => {
+    if (!editing || editStep !== 2 || !accountId) return;
+    const now = Date.now();
+    const imageCreds = [...verifiedCredentials, ...pendingCredentials].filter(
+      (c) => c.id && c.mime_type !== "application/pdf"
+    );
+    const neededIds = imageCreds
+      .filter((c) => {
+        if (inFlightThumbsRef.current.has(c.id)) return false;
+        const cached = signedThumbCacheRef.current[c.id];
+        if (!cached) return true;
+        if (cached.status === "loading") return false;
+        if (cached.status === "error") {
+          return !cached.retriedAt || now - cached.retriedAt >= SIGNED_THUMB_ERROR_COOLDOWN_MS;
+        }
+        return now - cached.fetchedAt > SIGNED_THUMB_FRESH_MS;
+      })
+      .map((c) => c.id);
+
+    if (neededIds.length > 0) {
+      fetchCredentialThumbs(neededIds);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, editStep, accountId, verifiedCredentials, pendingCredentials]);
 
   const resolvedDeclaredName = useMemo(() => {
@@ -648,27 +783,34 @@ export function TutorProfileWorkspace() {
   }
 
   async function handleApplyCroppedAvatar(croppedDataUrl: string) {
+    const reqAccount = accountId;
     setRawAvatarForCrop(null);
     setAvatarUploadError("");
     setUploadingAvatar(true);
     try {
-      const publicUrl = await uploadTutorCardAvatar(croppedDataUrl, accountId || "tutor");
+      const publicUrl = await uploadTutorCardAvatar(croppedDataUrl, reqAccount || "tutor");
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setDirty(true);
       setEditor((prev) => (prev ? { ...prev, tutor_avatar_url: publicUrl } : prev));
     } catch (err) {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setAvatarUploadError(
         err instanceof Error ? err.message : "Chưa tải được ảnh thẻ gia sư. Vui lòng thử lại."
       );
     } finally {
-      setUploadingAvatar(false);
+      if (isMountedRef.current && accountIdRef.current === reqAccount) {
+        setUploadingAvatar(false);
+      }
     }
   }
 
   async function handleSelectNewCredentials(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
+    const reqAccount = accountId;
     setCredUploadError("");
 
     for (let i = 0; i < fileList.length; i += 1) {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) break;
       const file = fileList[i];
       if (file.size <= 0) {
         setCredUploadError("Tệp rỗng hoặc không đọc được. Các tệp hợp lệ trước đó vẫn được giữ nguyên.");
@@ -704,17 +846,22 @@ export function TutorProfileWorkspace() {
           category: uploadCategory,
           uploadOperationId: uploadOpId,
         });
+        if (!isMountedRef.current || accountIdRef.current !== reqAccount) break;
         const localObjectUrl = URL.createObjectURL(file);
+        createdObjectUrlsRef.current.add(localObjectUrl);
         setDirty(true);
         setNewFiles((prev) => [...prev, { ...staged, localObjectUrl }]);
       } catch (err) {
+        if (!isMountedRef.current || accountIdRef.current !== reqAccount) break;
         setCredUploadError(
           err instanceof Error
             ? `${err.message} Các tệp hợp lệ trước đó vẫn được giữ nguyên.`
             : "Tải tệp chưa thành công. Các tệp hợp lệ trước đó vẫn được giữ nguyên."
         );
       } finally {
-        setUploadingCred(false);
+        if (isMountedRef.current && accountIdRef.current === reqAccount) {
+          setUploadingCred(false);
+        }
       }
     }
 
@@ -723,19 +870,25 @@ export function TutorProfileWorkspace() {
     }
   }
 
-  async function handleDeactivatePendingFile(cred: CredentialMetadata) {
+  async function confirmAndDeactivatePendingFile(cred: CredentialMetadata) {
     if (deactivatingId) return;
+    const reqAccount = accountId;
+    setConfirmDeactivateCred(null);
     setDeactivatingId(cred.id);
     setCredUploadError("");
     try {
       await deactivateCredential(cred.id);
-      await load();
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
+      await load({ silent: true });
     } catch (err) {
+      if (!isMountedRef.current || accountIdRef.current !== reqAccount) return;
       setCredUploadError(
         err instanceof Error ? err.message : "Chưa gỡ được tệp đang chờ duyệt. Vui lòng thử lại."
       );
     } finally {
-      setDeactivatingId(null);
+      if (isMountedRef.current && accountIdRef.current === reqAccount) {
+        setDeactivatingId(null);
+      }
     }
   }
 
@@ -844,8 +997,10 @@ export function TutorProfileWorkspace() {
       pendingRev.proposed_academic_details.trim() !== prof.approved_academic_details.trim()
   );
 
+  const wizardBusy = saving || uploadingAvatar || uploadingCred || Boolean(deactivatingId);
+
   async function executeSave(opId: string) {
-    if (!editor || saving) return;
+    if (!editor || wizardBusy) return;
     if (!validateStep(1)) {
       setEditStep(1);
       return;
@@ -876,6 +1031,10 @@ export function TutorProfileWorkspace() {
       newFiles.length > 0;
 
     if (!immediateChanged && !reviewedChanged) {
+      if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
+      setUncertainState(null);
+      revokeAllObjectUrls();
+      setNewFiles([]);
       setEditing(false);
       setDirty(false);
       setSaveBanner({ tone: "success", text: "Chưa có thay đổi nào cần lưu." });
@@ -915,33 +1074,48 @@ export function TutorProfileWorkspace() {
       diffFlags.proposed_institution ||
       diffFlags.proposed_academic_details;
 
+    const sparseReviewedChanges: Record<string, unknown> | null = reviewedChanged
+      ? {
+          revision_kind:
+            newFiles.length > 0 && moderatedTextChanged
+              ? "combined"
+              : newFiles.length > 0
+                ? "credential_update"
+                : "profile_update",
+          ...(diffFlags.proposed_declared_full_name
+            ? { proposed_declared_full_name: editor.proposed_declared_full_name.trim() }
+            : {}),
+          ...(diffFlags.proposed_applicant_group
+            ? { proposed_applicant_group: editor.proposed_applicant_group }
+            : {}),
+          ...(diffFlags.proposed_institution
+            ? { proposed_institution: editor.proposed_institution.trim() }
+            : {}),
+          ...(diffFlags.proposed_academic_details
+            ? { proposed_academic_details: editor.proposed_academic_details.trim() }
+            : {}),
+          ...(diffFlags.tutor_avatar_url
+            ? { proposed_tutor_avatar_url: editor.tutor_avatar_url || null }
+            : {}),
+        }
+      : null;
+
     setSaving(true);
     setFieldErrors({});
     setSaveBanner(null);
-    if (accountId) saveRecoveryRecord(accountId, "tutor_profile_save", opId, editor);
+    const stagedCredsForRecovery = newFiles.map(({ localObjectUrl: _u, ...rest }) => rest);
+    if (accountId) {
+      saveRecoveryRecord<RecoverableProfileDraft>(accountId, "tutor_profile_save", opId, {
+        ...editor,
+        staged_credentials: stagedCredsForRecovery,
+      });
+    }
 
     try {
       const res = await saveMyTutorProfile({
         operation_id: opId,
         immediate_changes: immediateChanged ? immediatePayload : null,
-        reviewed_changes: reviewedChanged
-          ? {
-              revision_kind:
-                newFiles.length > 0 && moderatedTextChanged
-                  ? "combined"
-                  : newFiles.length > 0
-                    ? "credential_update"
-                    : "profile_update",
-              moderated_only: true,
-              proposed_declared_full_name: editor.proposed_declared_full_name.trim(),
-              proposed_applicant_group: editor.proposed_applicant_group,
-              proposed_institution: editor.proposed_institution.trim(),
-              proposed_academic_details: editor.proposed_academic_details.trim(),
-              ...(editor.tutor_avatar_url !== (prof.tutor_avatar_url || "")
-                ? { proposed_tutor_avatar_url: editor.tutor_avatar_url || null }
-                : {}),
-            }
-          : null,
+        reviewed_changes: sparseReviewedChanges,
         new_credentials: newFiles.map(({ localObjectUrl: _u, id: _i, ...rest }) => rest),
       });
 
@@ -949,6 +1123,7 @@ export function TutorProfileWorkspace() {
       setUncertainState(null);
       setDirty(false);
       setEditing(false);
+      revokeAllObjectUrls();
       setNewFiles([]);
       setSaveBanner({ tone: "success", text: res.message });
       setSaveOpId(createOperationId());
@@ -985,6 +1160,7 @@ export function TutorProfileWorkspace() {
         setUncertainState(null);
         setDirty(false);
         setEditing(false);
+        revokeAllObjectUrls();
         setNewFiles([]);
         setSaveBanner({ tone: "success", text: res.summary || "Thay đổi đã được hệ thống ghi nhận." });
         await load();
@@ -1019,6 +1195,7 @@ export function TutorProfileWorkspace() {
     isPending,
     onPreview,
     onRemove,
+    onImageError,
     removing,
   }: {
     keyId: string;
@@ -1032,6 +1209,7 @@ export function TutorProfileWorkspace() {
     isPending?: boolean;
     onPreview: () => void;
     onRemove?: () => void;
+    onImageError?: () => void;
     removing?: boolean;
   }) {
     const label = CREDENTIAL_CATEGORY_LABELS[category] || category;
@@ -1068,6 +1246,7 @@ export function TutorProfileWorkspace() {
               src={imageUrl}
               alt={`${label} — ${fileName}`}
               loading="lazy"
+              onError={onImageError}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -1215,11 +1394,12 @@ export function TutorProfileWorkspace() {
             {/* Left Identity Rail */}
             <aside className="rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4">
               <div className="flex flex-col items-center text-center space-y-3">
-                {displayAvatar ? (
+                {displayAvatar && !viewAvatarFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={displayAvatar}
                     alt={data.display_name || "Ảnh thẻ gia sư 3×4"}
+                    onError={() => setViewAvatarFailed(true)}
                     className="w-[144px] aspect-[3/4] rounded-[12px] border border-[var(--line)] bg-[var(--soft)] object-cover"
                   />
                 ) : (
@@ -1666,13 +1846,23 @@ export function TutorProfileWorkspace() {
                   <button
                     key={stepItem.num}
                     type="button"
+                    disabled={wizardBusy}
                     aria-current={isActive ? "step" : undefined}
                     onClick={() => {
                       if (stepItem.num === 2 && !validateStep(1)) return;
-                      if (stepItem.num === 3 && (!validateStep(1) || !validateStep(2))) return;
+                      if (stepItem.num === 3) {
+                        if (!validateStep(1)) {
+                          setEditStep(1);
+                          return;
+                        }
+                        if (!validateStep(2)) {
+                          setEditStep(2);
+                          return;
+                        }
+                      }
                       setEditStep(stepItem.num);
                     }}
-                    className={`min-h-[44px] rounded-[10px] border px-3 py-2 text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                    className={`min-h-[44px] rounded-[10px] border px-3 py-2 text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       isActive
                         ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--surface)]"
                         : isDone
@@ -1818,7 +2008,7 @@ export function TutorProfileWorkspace() {
                             });
                             setEditor({ ...editor, teaching_areas: nextAreas });
                           }}
-                          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[14px] transition-colors ${
+                          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             selected
                               ? "border-[var(--accent)] bg-[var(--info-bg)] font-bold text-[var(--accent)]"
                               : "border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -1894,7 +2084,7 @@ export function TutorProfileWorkspace() {
                             });
                             setEditor({ ...editor, subjects: next });
                           }}
-                          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[14px] transition-colors ${
+                          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             selected
                               ? "border-[var(--accent)] bg-[var(--info-bg)] font-bold text-[var(--accent)]"
                               : "border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--ink)] hover:bg-[var(--soft)]"
@@ -1928,6 +2118,7 @@ export function TutorProfileWorkspace() {
                   <div className="flex flex-wrap gap-2 pt-1">
                     <input
                       type="text"
+                      maxLength={100}
                       value={editor.custom_subject}
                       onChange={(e) => setEditor({ ...editor, custom_subject: e.target.value })}
                       onKeyDown={(e) => {
@@ -1936,6 +2127,11 @@ export function TutorProfileWorkspace() {
                           const trimmed = editor.custom_subject.trim();
                           if (!trimmed) return;
                           setDirty(true);
+                          setFieldErrors((prev) => {
+                            const nextErr = { ...prev };
+                            delete nextErr.subjects;
+                            return nextErr;
+                          });
                           setEditor({
                             ...editor,
                             subjects: editor.subjects.includes(trimmed)
@@ -2043,6 +2239,7 @@ export function TutorProfileWorkspace() {
                   <textarea
                     id="edit_bio"
                     rows={3}
+                    maxLength={3000}
                     value={editor.bio}
                     aria-invalid={Boolean(fieldErrors.bio)}
                     onChange={(e) => {
@@ -2073,6 +2270,7 @@ export function TutorProfileWorkspace() {
                   <textarea
                     id="edit_methods"
                     rows={3}
+                    maxLength={3000}
                     value={editor.teaching_methods}
                     aria-invalid={Boolean(fieldErrors.teaching_methods)}
                     onChange={(e) => {
@@ -2103,6 +2301,7 @@ export function TutorProfileWorkspace() {
                   <textarea
                     id="edit_strengths"
                     rows={2}
+                    maxLength={2000}
                     value={editor.strengths}
                     onChange={(e) => {
                       setDirty(true);
@@ -2324,11 +2523,12 @@ export function TutorProfileWorkspace() {
 
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="w-[104px] aspect-[3/4] shrink-0 overflow-hidden rounded-[12px] border border-[var(--line)] bg-[var(--soft)] flex items-center justify-center">
-                    {editor.tutor_avatar_url || data.avatar_url ? (
+                    {(editor.tutor_avatar_url || data.avatar_url) && !editAvatarFailed ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={editor.tutor_avatar_url || data.avatar_url}
                         alt="Ảnh thẻ gia sư 3×4"
+                        onError={() => setEditAvatarFailed(true)}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -2351,6 +2551,7 @@ export function TutorProfileWorkspace() {
                     <input
                       ref={avatarInputRef}
                       type="file"
+                      tabIndex={-1}
                       accept="image/jpeg,image/png"
                       onChange={handleSelectAvatarFile}
                       className="sr-only"
@@ -2382,6 +2583,7 @@ export function TutorProfileWorkspace() {
                   <input
                     id="edit_declared_name"
                     type="text"
+                    maxLength={120}
                     value={editor.proposed_declared_full_name}
                     aria-invalid={Boolean(fieldErrors.proposed_declared_full_name)}
                     onChange={(e) => {
@@ -2443,6 +2645,7 @@ export function TutorProfileWorkspace() {
                   <input
                     id="edit_institution"
                     type="text"
+                    maxLength={200}
                     list="tutor-institution-presets"
                     value={editor.proposed_institution}
                     aria-invalid={Boolean(fieldErrors.proposed_institution)}
@@ -2479,6 +2682,7 @@ export function TutorProfileWorkspace() {
                   <textarea
                     id="edit_academic_details"
                     rows={4}
+                    maxLength={1500}
                     value={editor.proposed_academic_details}
                     aria-invalid={Boolean(fieldErrors.proposed_academic_details)}
                     onChange={(e) => {
@@ -2539,6 +2743,7 @@ export function TutorProfileWorkspace() {
                             imageUrl: entry?.status === "loaded" ? entry.url : undefined,
                             loadingUrl: cred.mime_type !== "application/pdf" && (!entry || entry.status === "loading"),
                             errorUrl: entry?.status === "error",
+                            onImageError: () => refreshCredentialThumb(cred.id),
                             onPreview: () =>
                               setPreviewTarget({
                                 id: cred.id,
@@ -2580,6 +2785,7 @@ export function TutorProfileWorkspace() {
                     <input
                       ref={newCredInputRef}
                       type="file"
+                      tabIndex={-1}
                       multiple
                       accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
                       onChange={(e) => void handleSelectNewCredentials(e.target.files)}
@@ -2624,13 +2830,14 @@ export function TutorProfileWorkspace() {
                           errorUrl: entry?.status === "error",
                           isPending: true,
                           removing: deactivatingId === cred.id,
+                          onImageError: () => refreshCredentialThumb(cred.id),
                           onPreview: () =>
                             setPreviewTarget({
                               id: cred.id,
                               file_name: cred.file_name,
                               mime_type: cred.mime_type,
                             }),
-                          onRemove: () => void handleDeactivatePendingFile(cred),
+                          onRemove: () => setConfirmDeactivateCred(cred),
                         });
                       })}
 
@@ -2652,6 +2859,7 @@ export function TutorProfileWorkspace() {
                               localObjectUrl: file.localObjectUrl,
                             }),
                           onRemove: () => {
+                            revokeSingleObjectUrl(file.localObjectUrl);
                             setDirty(true);
                             setNewFiles((prev) => prev.filter((_, i) => i !== idx));
                           },
@@ -2775,7 +2983,7 @@ export function TutorProfileWorkspace() {
                         {row.newVal}
                       </dd>
                       {row.changed && (
-                        <p className="mt-1 text-[14px] text-[var(--muted)]">Trước đó: {row.oldVal}</p>
+                        <dd className="mt-1 text-[14px] text-[var(--muted)]">Trước đó: {row.oldVal}</dd>
                       )}
                     </div>
                   ))}
@@ -2799,7 +3007,7 @@ export function TutorProfileWorkspace() {
                         <FieldRuleNote changed tier="reviewed" mode="review" />
                       </dt>
                       <dd className="mt-1 text-[15px] font-bold text-[var(--ink)]">Đã thay ảnh thẻ 3×4 mới</dd>
-                      <p className="mt-1 text-[14px] text-[var(--muted)]">Đang hiển thị: Ảnh thẻ đã duyệt hiện tại</p>
+                      <dd className="mt-1 text-[14px] text-[var(--muted)]">Đang hiển thị: Ảnh thẻ đã duyệt hiện tại</dd>
                     </div>
                   )}
 
@@ -2869,7 +3077,7 @@ export function TutorProfileWorkspace() {
                         {row.newVal}
                       </dd>
                       {row.changed && row.oldVal !== row.newVal && (
-                        <p className="mt-1 text-[14px] text-[var(--muted)]">Đang hiển thị: {row.oldVal}</p>
+                        <dd className="mt-1 text-[14px] text-[var(--muted)]">Đang hiển thị: {row.oldVal}</dd>
                       )}
                     </div>
                   ))}
@@ -2884,7 +3092,7 @@ export function TutorProfileWorkspace() {
               {editStep > 1 && (
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={wizardBusy}
                   onClick={() => setEditStep((s) => (s === 3 ? 2 : 1))}
                   className="shared-button secondary tutor-btn-press"
                 >
@@ -2894,11 +3102,14 @@ export function TutorProfileWorkspace() {
               )}
               <button
                 type="button"
-                disabled={saving}
+                disabled={wizardBusy}
                 onClick={() => {
                   if (dirty) {
                     setDiscardConfirmOpen(true);
                   } else {
+                    if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
+                    revokeAllObjectUrls();
+                    setNewFiles([]);
                     setEditing(false);
                   }
                 }}
@@ -2911,6 +3122,7 @@ export function TutorProfileWorkspace() {
             {editStep < 3 ? (
               <button
                 type="button"
+                disabled={wizardBusy}
                 onClick={() => {
                   const cur = editStep === 1 ? 1 : 2;
                   if (validateStep(cur)) {
@@ -2925,7 +3137,7 @@ export function TutorProfileWorkspace() {
             ) : (
               <button
                 type="button"
-                disabled={saving || Boolean(uncertainState && !uncertainState.confirmedAbsent)}
+                disabled={wizardBusy || Boolean(uncertainState && !uncertainState.confirmedAbsent)}
                 onClick={() => void executeSave(saveOpId)}
                 className="shared-button tutor-btn-press min-w-[150px]"
               >
@@ -2937,6 +3149,36 @@ export function TutorProfileWorkspace() {
         </section>
       ) : null}
 
+      {confirmDeactivateCred && (
+        <Dialog
+          title="Xác nhận gỡ giấy tờ chờ duyệt"
+          onClose={() => {
+            if (!deactivatingId) setConfirmDeactivateCred(null);
+          }}
+        >
+          <p className="mb-5 text-[15px] text-[var(--muted)]">
+            Tệp <strong>{confirmDeactivateCred.file_name}</strong> đang đính kèm trong bản cập nhật chờ duyệt sẽ được gỡ ngay khỏi hàng đợi xét duyệt mà không ảnh hưởng tới các giấy tờ đã duyệt trước đó. Bạn có chắc muốn gỡ tệp này?
+          </p>
+          <div className="flex flex-wrap justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={Boolean(deactivatingId)}
+              onClick={() => setConfirmDeactivateCred(null)}
+              className="shared-button secondary tutor-btn-press"
+            >
+              Giữ lại tệp
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(deactivatingId)}
+              onClick={() => void confirmAndDeactivatePendingFile(confirmDeactivateCred)}
+              className="shared-button tutor-btn-press border-[var(--error)] bg-[var(--error)] text-white"
+            >
+              {deactivatingId ? "Đang gỡ…" : "Xác nhận gỡ tệp"}
+            </button>
+          </div>
+        </Dialog>
+      )}
       {rawAvatarForCrop && (
         <AvatarCropModal
           aspectRatio="3:4"
@@ -2951,6 +3193,8 @@ export function TutorProfileWorkspace() {
         onContinueEditing={() => setDiscardConfirmOpen(false)}
         onDiscard={() => {
           setDiscardConfirmOpen(false);
+          if (accountId) clearRecoveryRecord(accountId, "tutor_profile_save");
+          revokeAllObjectUrls();
           setDirty(false);
           setEditing(false);
           setNewFiles([]);

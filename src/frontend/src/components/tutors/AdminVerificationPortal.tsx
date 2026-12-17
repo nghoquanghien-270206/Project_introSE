@@ -764,7 +764,9 @@ export function AdminVerificationPortal() {
                         </span>
                       </div>
                       <p className="text-[14px] text-[var(--muted)]">
-                        Môn đề xuất: {rev.proposed_subjects.join(", ")}
+                        {rev.moderated_only
+                          ? `Cập nhật định danh / học vấn · Môn dạy hiện tại: ${rev.proposed_subjects.join(", ")}`
+                          : `Môn đề xuất: ${rev.proposed_subjects.join(", ")}`}
                       </p>
                       <p className="text-sm text-[var(--muted)] tb-tabular">
                         Gửi lúc {formatDateTimeVn(rev.created_at)}
@@ -1027,7 +1029,7 @@ export function AdminVerificationPortal() {
                     <thead className="bg-[var(--soft)] text-[var(--ink)]">
                       <tr>
                         <th className="p-3 font-bold">Trường thông tin</th>
-                        <th className="p-3 font-bold">Đang công khai</th>
+                        <th className="p-3 font-bold">Hiện đang áp dụng</th>
                         <th className="p-3 font-bold">Đề xuất cập nhật</th>
                       </tr>
                     </thead>
@@ -1035,8 +1037,15 @@ export function AdminVerificationPortal() {
                       <tr>
                         <td className="p-3 font-bold">Nhóm ứng viên</td>
                         <td className="p-3">{APPLICANT_GROUP_LABELS[revDetail.approved_profile.approved_applicant_group]}</td>
-                        <td className="p-3">
-                          {revDetail.revision.proposed_applicant_group
+                        <td
+                          className={`p-3 ${
+                            revDetail.changed_fields.includes("applicant_group")
+                              ? "font-bold text-[var(--accent)]"
+                              : ""
+                          }`}
+                        >
+                          {revDetail.changed_fields.includes("applicant_group") &&
+                          revDetail.revision.proposed_applicant_group
                             ? APPLICANT_GROUP_LABELS[revDetail.revision.proposed_applicant_group]
                             : "Giữ nguyên"}
                         </td>
@@ -1046,25 +1055,53 @@ export function AdminVerificationPortal() {
                         <td className="p-3">
                           {revDetail.approved_profile.declared_full_name || "Theo hồ sơ gốc"}
                         </td>
-                        <td className="p-3 font-semibold">
-                          {revDetail.revision.proposed_declared_full_name || "Giữ nguyên"}
+                        <td
+                          className={`p-3 ${
+                            revDetail.changed_fields.includes("declared_full_name")
+                              ? "font-bold text-[var(--accent)]"
+                              : ""
+                          }`}
+                        >
+                          {revDetail.changed_fields.includes("declared_full_name") &&
+                          revDetail.revision.proposed_declared_full_name
+                            ? revDetail.revision.proposed_declared_full_name
+                            : "Giữ nguyên"}
                         </td>
                       </tr>
                       <tr>
                         <td className="p-3 font-bold">Trường / Đơn vị đào tạo</td>
                         <td className="p-3">{revDetail.approved_profile.approved_institution}</td>
-                        <td className="p-3 font-semibold">
-                          {revDetail.revision.proposed_institution || "Giữ nguyên"}
+                        <td
+                          className={`p-3 ${
+                            revDetail.changed_fields.includes("institution")
+                              ? "font-bold text-[var(--accent)]"
+                              : ""
+                          }`}
+                        >
+                          {revDetail.changed_fields.includes("institution") &&
+                          revDetail.revision.proposed_institution
+                            ? revDetail.revision.proposed_institution
+                            : "Giữ nguyên"}
                         </td>
                       </tr>
                       <tr>
                         <td className="p-3 font-bold">Học vấn / Chuyên môn &amp; Chi tiết bằng cấp</td>
                         <td className="p-3">{revDetail.approved_profile.approved_academic_details}</td>
-                        <td className="p-3 font-semibold">
-                          {revDetail.revision.proposed_academic_details || "Giữ nguyên"}
+                        <td
+                          className={`p-3 ${
+                            revDetail.changed_fields.includes("academic_details")
+                              ? "font-bold text-[var(--accent)]"
+                              : ""
+                          }`}
+                        >
+                          {revDetail.changed_fields.includes("academic_details") &&
+                          revDetail.revision.proposed_academic_details
+                            ? revDetail.revision.proposed_academic_details
+                            : "Giữ nguyên"}
                         </td>
                       </tr>
-                      {revDetail.revision.proposed_tutor_avatar_url && (
+                      {(revDetail.changed_fields.includes("tutor_avatar_url") ||
+                        Boolean(revDetail.revision.proposed_tutor_avatar_url)) && (
                         <tr>
                           <td className="p-3 font-bold">Ảnh thẻ gia sư (3×4)</td>
                           <td className="p-3">
@@ -1079,11 +1116,19 @@ export function AdminVerificationPortal() {
                             )}
                           </td>
                           <td className="p-3">
-                            <img
-                              src={revDetail.revision.proposed_tutor_avatar_url}
-                              alt="Ảnh thẻ đề xuất mới"
-                              className="w-[72px] aspect-[3/4] rounded-lg border border-[var(--accent)] object-cover"
-                            />
+                            {revDetail.revision.proposed_tutor_avatar_url ? (
+                              <img
+                                src={revDetail.revision.proposed_tutor_avatar_url}
+                                alt="Ảnh thẻ đề xuất mới"
+                                className={`w-[72px] aspect-[3/4] rounded-lg object-cover ${
+                                  revDetail.changed_fields.includes("tutor_avatar_url")
+                                    ? "border-2 border-[var(--accent)]"
+                                    : "border border-[var(--line)]"
+                                }`}
+                              />
+                            ) : (
+                              "Giữ nguyên"
+                            )}
                           </td>
                         </tr>
                       )}
@@ -1401,7 +1446,9 @@ export function AdminVerificationPortal() {
           <p className="mb-6 text-[16px] text-[var(--muted)]">
             {selected.kind === "application"
               ? "Phê duyệt hồ sơ sẽ kích hoạt trạng thái Gia sư đã xác minh và mở quyền chuyển sang chế độ Gia sư cho tài khoản này."
-              : "Phê duyệt sẽ công khai cập nhật ảnh thẻ, danh tính CCCD riêng tư và thông tin học vấn/bằng chứng đã duyệt, đồng thời giữ nguyên các thông tin giảng dạy, hình thức và khu vực cập nhật tức thì hiện tại của gia sư."}
+              : revDetail?.revision.moderated_only === false
+                ? "Phê duyệt bản cập nhật đầy đủ sẽ áp dụng các thay đổi về thông tin giảng dạy, học vấn, định danh và minh chứng của gia sư lên hồ sơ đã duyệt."
+                : "Phê duyệt sẽ áp dụng các thay đổi định danh CCCD (giữ riêng tư), ảnh thẻ, học vấn và minh chứng đã duyệt, đồng thời giữ nguyên thông tin giảng dạy, hình thức và khu vực cập nhật tức thì hiện tại của gia sư."}
           </p>
           <div className="flex flex-wrap gap-3">
             <button
