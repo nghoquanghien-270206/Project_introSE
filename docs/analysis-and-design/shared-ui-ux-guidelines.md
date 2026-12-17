@@ -39,7 +39,7 @@ The canonical shared interaction and visual reference is [the shared UI/UX proto
 - The logo always opens the website home page. For an Admin, keep the account menu at the far right without a **Trang chủ / Quản trị** toggle or Learner/Tutor mode switch. Provide **Quản trị** inside the Admin account menu to enter or return to the Admin area; navigating home preserves the account and its permissions. Do not add a second global header.
 - Where Notifications or Help are implemented, place them consistently before the identity controls. Do not add nonfunctional placeholders solely to fill this position.
 - Use a sticky header with a minimum row height of 58 px in both modes. Allow growth at larger text sizes and leave focused controls and anchors visible.
-- Use the blue bridge-and-book **B** from `/icon.svg` in the browser tab and beside the TutorBridge name. Keep its transparent background and original proportions. The wordmark names the home link, so the adjacent image has empty alternative text. The decorative desk illustration shows the lamp turned toward the books and handwritten **Knowledge** on the notebook.
+- Use the blue bridge-and-book **B** from `/icon.svg` in the browser tab, beside the TutorBridge name, and directly on the warm gold desktop `AuthShell` brand panel without a container box. Keep its transparent background and original proportions. The wordmark names the home link, so the adjacent image has empty alternative text. The decorative desk illustration shows the lamp turned toward the books and handwritten **Knowledge** on the notebook.
 
 ```text
 Guest:           [Logo]       [Public navigation]        [Đăng nhập]

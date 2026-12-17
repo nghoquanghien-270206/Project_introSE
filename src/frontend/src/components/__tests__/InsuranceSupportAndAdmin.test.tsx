@@ -487,6 +487,42 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(dupLink.getAttribute("href")).toBe("/support/tickets/tkt-dup-77");
   });
 
+  test("InsuranceEstimatorView caps session dropdown to 4-week scheduled maximum (8 for 2/wk class)", async () => {
+    const { container } = render(
+      <InsuranceEstimatorView
+        engagementId="eng-ins-cap"
+        transport={{
+          load: async () => ({
+            eligible: true,
+            fee_paid_vnd: 700000,
+            commission_rate: 0.35,
+            tuition_per_session_vnd: 250000,
+            max_sessions_in_coverage: 8,
+            engagement: {
+              id: "eng-ins-cap",
+              payment_plan: "postpaid",
+              fee_due_vnd: 700000,
+              sessions_per_week: 2,
+              official_start_date: "2026-12-02",
+            },
+            trial_reference_date: "2026-12-02",
+          }),
+          submit: vi.fn(),
+          lookup: async () => ({ found: false }),
+        }}
+      />,
+    );
+
+    const sessionsSelect = await waitFor(() => {
+      const el = container.querySelector("#ins-sessions") as HTMLSelectElement | null;
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    expect(Array.from(sessionsSelect.options).map((o) => o.value)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(screen.getByText(/Tối đa 8 buổi trong chu kỳ bảo hiểm 4 tuần của lớp/i)).toBeInTheDocument();
+  });
+
   test("TicketFormStepper hides Tutor-only categories in Learner Mode, populates engagement <select>, and redirects Tutor insurance selection", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(
@@ -1627,5 +1663,124 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     );
     expect(unappliedOption?.disabled).toBe(true);
     expect(container.querySelector("#exception-ledger-select")).toBeNull();
+  });
+
+  test("AdminDisputeQueue hides raw internal UUIDs and shows readable class, tutor, and payment references", async () => {
+    currentAdminView = "disputes";
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [
+            {
+              item_kind: "payment_exception",
+              case_id: "40c4ea91-0000-4000-8000-000000000001",
+              engagement_id: "eng-1",
+              category: "payment",
+              status: "completed",
+              exception_reason: "late",
+              amount_vnd: 540000,
+              created_at: "2026-12-08T16:16:00Z",
+              summary: "Ngoại lệ thanh toán (Chuyển khoản trễ hạn)",
+              request_code: "REQ-ABC123",
+              class_title: "Toán lớp 9",
+              tutor_name: "Gia sư Lan",
+              payment_reference: "SEPAY-540000",
+            },
+          ],
+          total: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<AdminDisputeQueue />);
+    expect(await screen.findByText(/Lớp: REQ-ABC123 — Toán lớp 9/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gia sư: Gia sư Lan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mã GD: SEPAY-540000/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Mã hồ sơ:/i)).toBeNull();
+  });
+
+  test("AdminDisputeQueue transactions tab renders 'Đã nộp tiền cọc' for paid deposit and readable class/tutor info", async () => {
+    currentAdminView = "transactions";
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [
+            {
+              record_kind: "obligation",
+              id: "ob-dep-1",
+              engagement_id: "eng-dep-1",
+              kind: "postpaid_deposit",
+              amount_vnd: 100000,
+              status: "paid",
+              open_due_at: "2026-12-18T16:00:00Z",
+              request_code: "REQ-ABC123",
+              class_title: "Toán lớp 9",
+              tutor_name: "Gia sư Minh Quân",
+              latest_ledger: null,
+              exception_disposition: null,
+            },
+          ],
+          total: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<AdminDisputeQueue />);
+    expect(await screen.findByText("Đã nộp tiền cọc")).toBeInTheDocument();
+    expect(screen.queryByText("Đã thanh toán phí môi giới")).toBeNull();
+    expect(screen.getByText(/Lớp: REQ-ABC123 — Toán lớp 9 · Gia sư: Gia sư Minh Quân/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Mã lớp:/i)).toBeNull();
+  });
+
+  test("AdminDisputeDetail renders Lớp học liên quan, Gia sư, Mã giao dịch ngân hàng and hides raw Mã hồ sơ UUID", async () => {
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          item_kind: "payment_exception",
+          ledger: {
+            id: "40c4ea91-0000-4000-8000-000000000001",
+            status: "exception",
+            amount_received_vnd: 540000,
+            exception_reason: "late",
+            provider_transaction_id: "SEPAY-540000",
+            bank_completed_at: "2026-12-08T16:16:00Z",
+          },
+          engagement: {
+            id: "eng-exc-1",
+            tutor_id: "tutor-exc-1",
+            status: "cancelled",
+            monthly_tuition_vnd: 1800000,
+            fee_due_vnd: 540000,
+          },
+          tuition_request: {
+            id: "abc12300-0000-4000-8000-000000000001",
+            title: "Toán lớp 9",
+            status: "closed",
+          },
+          tutor_name: "Gia sư Minh Quân",
+          disposition: null,
+          verified_payout_accounts: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<AdminDisputeDetail caseId="40c4ea91-0000-4000-8000-000000000001" caseKind="payment_exception" />);
+    expect(await screen.findByText("Lớp học liên quan")).toBeInTheDocument();
+    expect(screen.getByText("REQ-ABC123 — Toán lớp 9")).toBeInTheDocument();
+    expect(screen.getByText("Gia sư Minh Quân")).toBeInTheDocument();
+    expect(screen.getByText("SEPAY-540000")).toBeInTheDocument();
+    expect(screen.queryByText("Mã hồ sơ")).toBeNull();
   });
 });

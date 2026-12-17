@@ -73,6 +73,14 @@ test("insuranceStatus: pure Vietnamese labels without UC IDs or raw developer en
   assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "suspended").variant, "error");
   assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "dismissed").label, "Không tạm ngưng");
   assert.equal(statusUi.getStatusUi(statusUi.REFERRAL_STATUS_UI, "dismissed").variant, "neutral");
+  assert.deepEqual(statusUi.getObligationStatusUi("postpaid_deposit", "paid"), {
+    label: "Đã nộp tiền cọc",
+    variant: "success",
+  });
+  assert.deepEqual(statusUi.getObligationStatusUi("prepaid_fee", "paid"), {
+    label: "Đã thanh toán phí môi giới",
+    variant: "success",
+  });
 });
 
 test("apiClient: session generation invalidates stale requests & network failures classify as outcome_unknown", async () => {

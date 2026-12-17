@@ -83,6 +83,13 @@ export function InsuranceEstimatorView({
 
   const sessions = Number(sessionsTaught);
   const isPreStart = sessions === 0;
+  const sessionsPerWeek = Number(ctx?.engagement?.sessions_per_week ?? 0);
+  const maxSessions =
+    typeof ctx?.max_sessions_in_coverage === "number" && ctx.max_sessions_in_coverage > 0
+      ? ctx.max_sessions_in_coverage
+      : Number.isInteger(sessionsPerWeek) && sessionsPerWeek > 0
+        ? sessionsPerWeek * 4
+        : 60;
 
   useEffect(() => {
     if (state !== "ready" || !ctx?.eligible || ticketId || ctx?.existing_claim?.ticket_id) {
@@ -90,6 +97,12 @@ export function InsuranceEstimatorView({
     }
     const estFn = transport.estimate ?? insuranceApi.estimate;
     if (!estFn) return;
+
+    if (!isPreStart && sessions > maxSessions) {
+      setEstimate(null);
+      setEstimateError(`Số buổi đã dạy không được vượt quá ${maxSessions} buổi trong chu kỳ bảo hiểm 4 tuần của lớp.`);
+      return;
+    }
 
     if (!isPreStart && (!declaredStartDate || !stopDate || stopDate < declaredStartDate)) {
       setEstimate(null);
@@ -133,7 +146,7 @@ export function InsuranceEstimatorView({
     return () => {
       cancelled = true;
     };
-  }, [ctx?.eligible, ctx?.existing_claim?.ticket_id, declaredStartDate, engagementId, isPreStart, sessions, state, stopDate, ticketId, transport.estimate]);
+  }, [ctx?.eligible, ctx?.existing_claim?.ticket_id, declaredStartDate, engagementId, isPreStart, maxSessions, sessions, state, stopDate, ticketId, transport.estimate]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -148,6 +161,8 @@ export function InsuranceEstimatorView({
 
     if (!Number.isInteger(sessions) || sessions < 0) {
       errors.push({ fieldId: "ins-sessions", message: "Vui lòng chọn số buổi đã dạy." });
+    } else if (sessions > maxSessions) {
+      errors.push({ fieldId: "ins-sessions", message: `Số buổi đã dạy không được vượt quá ${maxSessions} buổi trong chu kỳ bảo hiểm 4 tuần của lớp.` });
     }
 
     if (!isPreStart) {
@@ -288,12 +303,17 @@ export function InsuranceEstimatorView({
                 }}
                 className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-3 text-[15px]"
               >
-                {Array.from({ length: 61 }, (_, count) => (
+                {Array.from({ length: maxSessions + 1 }, (_, count) => (
                   <option key={count} value={count}>
                     {count === 0 ? "0 buổi — Hủy trước buổi học đầu tiên" : `${count} buổi`}
                   </option>
                 ))}
               </select>
+              {maxSessions < 60 ? (
+                <p className="text-[13px] text-[var(--muted)]">
+                  Tối đa {maxSessions} buổi trong chu kỳ bảo hiểm 4 tuần của lớp.
+                </p>
+              ) : null}
             </div>
 
             {!isPreStart ? (

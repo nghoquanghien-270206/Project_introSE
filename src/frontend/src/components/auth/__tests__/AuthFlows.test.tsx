@@ -23,6 +23,7 @@ vi.mock("@/lib/supabase", () => ({
 const authMock = {
   pendingEmail: "",
   setPendingEmail: vi.fn(),
+  signIn: vi.fn(),
   signUp: vi.fn(),
   signInWithGoogle: vi.fn(),
   verifyOtp: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("@/context/AuthContext", () => ({
 
 import ForgotPasswordPage from "@/app/(auth)/forgot-password/page";
 import RegisterPage from "@/app/(auth)/register/page";
+import SignInPage from "@/app/(auth)/sign-in/page";
 import VerifyPage from "@/app/(auth)/verify/page";
 
 describe("Auth pages (UC-04 forgot-password retryable errors, register duplicate, verify email & resend lock)", () => {
@@ -44,6 +46,7 @@ describe("Auth pages (UC-04 forgot-password retryable errors, register duplicate
     window.sessionStorage.clear();
     mockSearchParams = new URLSearchParams();
     authMock.pendingEmail = "";
+    authMock.signIn.mockResolvedValue({ success: true });
     authMock.signUp.mockResolvedValue({ success: true });
     authMock.verifyOtp.mockResolvedValue({ success: true });
     authMock.resendOtp.mockResolvedValue({ success: true });
@@ -179,5 +182,98 @@ describe("Auth pages (UC-04 forgot-password retryable errors, register duplicate
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it("SignInPage renders unified /icon.svg brand logo without priority preload and separates unverified-email notice into two aligned lines", async () => {
+    const user = userEvent.setup();
+    authMock.signIn.mockResolvedValueOnce({
+      success: false,
+      unverified: true,
+      error: "Email chưa được xác minh.",
+    });
+
+    const { container } = render(<SignInPage />);
+    const brandImg = container.querySelector('.brand-art img[src="/icon.svg"]');
+    expect(brandImg).toBeInTheDocument();
+    expect(brandImg).toHaveAttribute("alt", "");
+    expect(brandImg).toHaveAttribute("width", "84");
+    expect(brandImg).toHaveAttribute("height", "84");
+    expect(brandImg).toHaveAttribute("loading", "lazy");
+    expect(brandImg).not.toHaveAttribute("fetchpriority", "high");
+
+    await user.type(screen.getByLabelText("Email"), "unverified@example.com");
+    await user.type(screen.getByLabelText("Mật khẩu"), "TutorBridge2026");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+
+    const notice = await screen.findByText("Email của bạn chưa được xác minh.");
+    const verifyLink = screen.getByRole("link", { name: "Nhấn vào đây để xác minh email" });
+    expect(notice.tagName).toBe("P");
+    expect(notice).toHaveClass("m-0");
+    expect(verifyLink).toHaveAttribute("href", "/verify?next=%2F");
+    expect(notice.parentElement).toBe(verifyLink.parentElement);
+    expect(notice.parentElement).toHaveClass("flex", "flex-col", "gap-1");
+    expect(verifyLink).toHaveClass(
+      "w-fit",
+      "font-bold",
+      "underline",
+      "hover:text-[var(--accent-hover)]",
+      "py-0.5",
+      "rounded-sm",
+    );
+    expect(verifyLink).not.toHaveClass("-my-1");
+  });
+
+  it("SignInPage never stacks overlapping alert banners across reset success, OAuth error, unverified email, and Google retry", async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams("reset=success");
+    authMock.signIn.mockResolvedValueOnce({
+      success: false,
+      unverified: true,
+      error: "Email chưa được xác minh.",
+    });
+    authMock.signInWithGoogle.mockRejectedValueOnce(new Error("OAuth error"));
+
+    const { unmount } = render(<SignInPage />);
+    expect(screen.getByRole("status")).toHaveTextContent(/Mật khẩu đã được cập nhật thành công/i);
+
+    await user.type(screen.getByLabelText("Email"), "unverified@example.com");
+    await user.type(screen.getByLabelText("Mật khẩu"), "TutorBridge2026");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+
+    expect(await screen.findByText("Email của bạn chưa được xác minh.")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Tiếp tục với Google" }));
+
+    expect(
+      await screen.findByText("Đăng nhập bằng Google chưa hoàn tất. Bạn có thể thử lại."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Email của bạn chưa được xác minh.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    unmount();
+
+    mockSearchParams = new URLSearchParams("error=oauth_failed");
+    authMock.signIn.mockResolvedValueOnce({
+      success: false,
+      unverified: true,
+      error: "Email chưa được xác minh.",
+    });
+
+    render(<SignInPage />);
+    expect(
+      screen.getByText(/Đăng nhập bằng Google chưa hoàn tất hoặc phiên xác thực đã hết hạn/i),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Email"), "unverified@example.com");
+    await user.type(screen.getByLabelText("Mật khẩu"), "TutorBridge2026");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+
+    expect(await screen.findByText("Email của bạn chưa được xác minh.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Đăng nhập bằng Google chưa hoàn tất hoặc phiên xác thực đã hết hạn/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 });

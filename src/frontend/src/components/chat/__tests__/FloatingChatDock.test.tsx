@@ -424,4 +424,119 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     });
     expect(screen.queryByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeNull();
   });
+
+  test("renders compact ThreadStatusBadge pills with semantic tokens, tooltips, truncation, and valid button markup", async () => {
+    authState.user = { id: "learner-1" };
+    authState.profile = { id: "learner-1" };
+    authState.mode = "learner";
+
+    const lockedThread = {
+      ...ACTIVE_THREAD,
+      engagement_id: "eng-dock-locked",
+      conversation_id: null,
+      class_code: "REQ-LOCK01",
+      class_title: "Tiếng Anh lớp 7",
+      engagement_status: "awaiting_payment" as const,
+      chat_state: "locked_before_fee" as const,
+      status_label: "Chờ hoàn tất đóng phí giao lớp",
+      counterpart_name: "Nguyễn Thị Mai",
+      last_message_preview: null,
+    };
+    const disputedThread = {
+      ...ACTIVE_THREAD,
+      engagement_id: "eng-dock-disputed",
+      conversation_id: "conv-dock-disputed",
+      class_code: "REQ-DISP01",
+      class_title: "Hóa học lớp 10",
+      engagement_status: "disputed" as const,
+      chat_state: "locked_disputed" as const,
+      status_label: "Đang xử lý tranh chấp · Chỉ đọc",
+      counterpart_name: "Lê Minh Quân",
+      last_message_preview: "Lịch sử tin nhắn trước tranh chấp",
+    };
+    const cancelledThread = {
+      ...ACTIVE_THREAD,
+      engagement_id: "eng-dock-cancelled",
+      conversation_id: null,
+      class_code: "REQ-CANC01",
+      class_title: "Vật lý lớp 11",
+      engagement_status: "cancelled" as const,
+      chat_state: "cancelled_deleted" as const,
+      status_label: "Lớp đã hủy · Đã xóa chat",
+      counterpart_name: "Phạm Thu Hà",
+      last_message_preview: null,
+    };
+
+    listMessageThreadsMock.mockResolvedValue({
+      role: "learner",
+      items: [ACTIVE_THREAD, lockedThread, disputedThread, cancelledThread],
+    });
+
+    const user = userEvent.setup();
+    render(<FloatingChatDock />);
+
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    const dock = await screen.findByTestId("floating-chat-dock");
+    const activeRow = await screen.findByTestId("dock-thread-item-eng-dock-1");
+    const lockedRow = screen.getByTestId("dock-thread-item-eng-dock-locked");
+    const disputedRow = screen.getByTestId("dock-thread-item-eng-dock-disputed");
+    const cancelledRow = screen.getByTestId("dock-thread-item-eng-dock-cancelled");
+
+    expect(dock.querySelectorAll("button div, button p")).toHaveLength(0);
+
+    // Active thread omits ThreadStatusBadge
+    expect(within(activeRow).queryByText(ACTIVE_THREAD.status_label)).toBeNull();
+    expect(activeRow.querySelector("[title]")).toBeNull();
+
+    const assertCompactBadge = (
+      row: HTMLElement,
+      compactLabel: string,
+      fullStatusLabel: string,
+      toneClasses: string[],
+    ) => {
+      const inner = within(row).getByText(compactLabel);
+      expect(inner.tagName).toBe("SPAN");
+      expect(inner).toHaveClass("truncate");
+
+      const outer = inner.parentElement as HTMLElement;
+      expect(outer.tagName).toBe("SPAN");
+      expect(outer.closest("button")).toBe(row);
+      expect(outer).toHaveAttribute("title", fullStatusLabel);
+      expect(outer).toHaveClass(
+        "inline-flex",
+        "max-w-full",
+        "items-center",
+        "overflow-hidden",
+        "rounded-[var(--radius-pill)]",
+        "border",
+        "px-2.5",
+        "py-0.5",
+        "text-sm",
+        "font-bold",
+        "leading-5",
+        ...toneClasses,
+      );
+      expect(within(row).queryByText(fullStatusLabel)).toBeNull();
+    };
+
+    assertCompactBadge(lockedRow, "Chờ đóng phí", lockedThread.status_label, [
+      "border-[var(--warning-line)]",
+      "bg-[var(--warning-bg)]",
+      "text-[var(--warning)]",
+    ]);
+    assertCompactBadge(disputedRow, "Đang tranh chấp", disputedThread.status_label, [
+      "border-[var(--warning-line)]",
+      "bg-[var(--warning-bg)]",
+      "text-[var(--warning)]",
+    ]);
+    expect(
+      within(disputedRow).getByText("REQ-DISP01 · Lịch sử tin nhắn trước tranh chấp"),
+    ).toBeInTheDocument();
+
+    assertCompactBadge(cancelledRow, "Lớp đã hủy", cancelledThread.status_label, [
+      "border-[var(--error-line)]",
+      "bg-[var(--error-bg)]",
+      "text-[var(--error)]",
+    ]);
+  });
 });

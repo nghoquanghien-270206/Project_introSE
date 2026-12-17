@@ -28,29 +28,12 @@ import type {
 } from "@/lib/messages/types";
 import { supabase } from "@/lib/supabase";
 import { ChatMarkdown } from "./ChatMarkdown";
-import { CounterpartIdentity, CounterpartMenu, EmptyConversation, OwnMessageAction, ThreadActions, ThreadIndicators } from "./ConversationTools";
+import { CounterpartIdentity, CounterpartMenu, EmptyConversation, getInitials, OwnMessageAction, ThreadActions, ThreadIndicators, ThreadStatusBadge } from "./ConversationTools";
 import { ChatComposer } from "./ChatComposer";
 import { announceInboxChange, isInboxToggle, useInboxRefresh, useThreadList, useVisibleThreadReceipt, waitForChatReceipt } from "./useChatInbox";
 import { hideOwnMessage, updateMessagePreference } from "@/lib/messages/api";
 import { ApiClientError } from "@/lib/apiClient";
 import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
-
-function getInitials(name: string): string {
-  const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
-  if (words.length === 0) return "TB";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
-}
-
-function getStatusBadgeClass(state: MessageThreadSummary["chat_state"]): string {
-  if (state === "active") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-800";
-  }
-  if (state === "cancelled_deleted") {
-    return "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]";
-  }
-  return "border-amber-200 bg-amber-50 text-amber-900";
-}
 
 export function DirectMessagingWorkspace() {
   const { isAdmin, mode, user, profile } = useAuth();
@@ -493,14 +476,6 @@ export function DirectMessagingWorkspace() {
             <ul className="space-y-2">
               {threads.map((item) => {
                 const isActive = item.engagement_id === selectedId;
-                const previewText =
-                  item.chat_state === "active"
-                    ? item.last_message_preview || "Bắt đầu trao đổi văn bản…"
-                    : item.chat_state === "cancelled_deleted"
-                    ? "Lớp đã hủy · Dữ liệu trò chuyện đã xóa"
-                    : item.chat_state === "locked_disputed"
-                    ? "Đang xử lý tranh chấp · Tạm khóa gửi tin"
-                    : "Chờ hoàn tất đóng phí giao nhận lớp";
                 return (
                   <li key={item.engagement_id} className="tb-thread-row relative">
                     <button
@@ -525,16 +500,12 @@ export function DirectMessagingWorkspace() {
                             {item.counterpart_name}
                           </span>
                           <span className="block truncate text-sm text-muted">
-                            {item.class_code} · {previewText === item.last_message_preview ? previewText : item.class_title}
+                            {item.class_code} · {item.last_message_preview || item.class_title}
                           </span>
                         </span>
                         <ThreadIndicators thread={item} />
                       </span>
-                      {item.chat_state !== "active" ? (
-                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm font-semibold ${getStatusBadgeClass(item.chat_state)}`}>
-                          {item.status_label}
-                        </span>
-                      ) : null}
+                      <ThreadStatusBadge thread={item} />
                     </button>
                     {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                   </li>

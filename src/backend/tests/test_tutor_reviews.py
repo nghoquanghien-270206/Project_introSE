@@ -45,6 +45,11 @@ class TutorReviewsApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(mask_reviewer_display_name("Lê Hoàng"), "Lê H***")
         self.assertEqual(mask_reviewer_display_name("Lan"), "L***")
         self.assertEqual(mask_reviewer_display_name("   "), "Người học")
+        self.assertEqual(mask_reviewer_display_name("Phụ huynh Gia Huy"), "Phụ huynh G*** H***")
+        self.assertEqual(mask_reviewer_display_name("phụ huynh Gia Huy"), "Phụ huynh G*** H***")
+        self.assertEqual(mask_reviewer_display_name("Phụ huynh"), "Phụ huynh")
+        self.assertEqual(mask_reviewer_display_name("Học viên Minh Khang"), "Học viên M*** K***")
+        self.assertEqual(mask_reviewer_display_name("Học Văn An"), "Học V*** A***")
 
         now = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
         assigned_recent = (now - timedelta(days=5)).isoformat()

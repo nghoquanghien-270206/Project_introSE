@@ -64,6 +64,7 @@ function SignInForm() {
 
   const handleGoogleSignIn = async () => {
     setServerError(null);
+    setUnverifiedAlert(false);
     try {
       if (await signInWithGoogle(nextUrl)) router.push(nextUrl);
     } catch {
@@ -83,7 +84,7 @@ function SignInForm() {
           </p>
         </div>
 
-        {resetSuccess && !serverError && (
+        {resetSuccess && !serverError && !oauthErrorMessage && !unverifiedAlert && (
           <Alert type="success">
             Mật khẩu đã được cập nhật thành công! Bạn có thể đăng nhập ngay bằng mật khẩu mới.
           </Alert>
@@ -91,15 +92,19 @@ function SignInForm() {
 
         {unverifiedAlert && (
           <Alert type="error">
-            Email của bạn chưa được xác minh.{" "}
-            <Link href={authDestination("/verify", nextUrl)} className="font-bold underline">
-              Nhấn vào đây để xác minh email
-            </Link>
-            .
+            <div className="flex flex-col gap-1">
+              <p className="m-0">Email của bạn chưa được xác minh.</p>
+              <Link
+                href={authDestination("/verify", nextUrl)}
+                className="w-fit font-bold underline hover:text-[var(--accent-hover)] py-0.5 rounded-sm"
+              >
+                Nhấn vào đây để xác minh email
+              </Link>
+            </div>
           </Alert>
         )}
 
-        {(serverError || oauthErrorMessage) && (
+        {!unverifiedAlert && (serverError || oauthErrorMessage) && (
           <Alert type="error">{serverError || oauthErrorMessage}</Alert>
         )}
 

@@ -128,6 +128,7 @@ class InsuranceAndSupportTest(unittest.IsolatedAsyncioTestCase):
         response = await self.client.get(f"/api/transactions/{ENG_ID}/insurance", headers={"Authorization": "Bearer tok"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["trial_reference_date"], "2026-12-06")
+        self.assertEqual(response.json()["max_sessions_in_coverage"], 8)
 
     async def test_uc19_estimate_rounding_pre_start_and_rescheduled_date(self):
         today = date.today()
@@ -141,6 +142,35 @@ class InsuranceAndSupportTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(est.status_code, 200)
         self.assertEqual(est.json()["estimated_refund_vnd"], 613_000)
+
+        # Boundary: sessions_taught == 8 (4 weeks * 2/wk) allowed; 9 & 99 rejected with 422 on estimate + claim
+        cap_ok = await self.client.post(
+            f"/api/transactions/{ENG_ID}/insurance/estimate",
+            headers={"Authorization": "Bearer tok"},
+            json={"claim_kind": "in_coverage", "declared_start_date": in_window_start.isoformat(), "stop_date": stop_d.isoformat(), "sessions_taught": 8},
+        )
+        self.assertEqual(cap_ok.status_code, 200)
+        for bad_sessions in (9, 99):
+            over_est = await self.client.post(
+                f"/api/transactions/{ENG_ID}/insurance/estimate",
+                headers={"Authorization": "Bearer tok"},
+                json={"claim_kind": "in_coverage", "declared_start_date": in_window_start.isoformat(), "stop_date": stop_d.isoformat(), "sessions_taught": bad_sessions},
+            )
+            self.assertEqual(over_est.status_code, 422)
+            over_claim = await self.client.post(
+                f"/api/transactions/{ENG_ID}/insurance/claim",
+                headers={"Authorization": "Bearer tok"},
+                json={
+                    "operation_id": f"00000000-0000-4000-8000-{bad_sessions:012d}",
+                    "claim_kind": "in_coverage",
+                    "reason": "Nhap qua so buoi 4 tuan",
+                    "declared_start_date": in_window_start.isoformat(),
+                    "stop_date": stop_d.isoformat(),
+                    "sessions_taught": bad_sessions,
+                },
+            )
+            self.assertEqual(over_claim.status_code, 422)
+        self.assertEqual(len(self.existing_claims), 0)
 
         # Expired 30-day window -> 422
         old_start = today - timedelta(days=35)

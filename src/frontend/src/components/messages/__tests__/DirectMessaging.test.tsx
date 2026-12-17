@@ -79,6 +79,19 @@ const CANCELLED_THREAD: MessageThreadSummary = {
   last_message_preview: null,
 };
 
+const DISPUTED_THREAD: MessageThreadSummary = {
+  ...ACTIVE_THREAD,
+  engagement_id: "eng-disputed",
+  conversation_id: "conv-disputed",
+  class_code: "REQ-DISP01",
+  class_title: "Hóa học lớp 10",
+  engagement_status: "disputed",
+  chat_state: "locked_disputed",
+  status_label: "Đang xử lý tranh chấp · Chỉ đọc",
+  counterpart_name: "Lê Minh Quân",
+  last_message_preview: "Lịch sử tin nhắn trước tranh chấp",
+};
+
 describe("DirectMessagingWorkspace (UC-20)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -263,5 +276,80 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     await user.click(screen.getByText(/Vật lý lớp 11/i));
     expect(await screen.findByTestId("messages-cancelled-panel")).toBeInTheDocument();
     expect(screen.getByText(/Cuộc trò chuyện đã bị hủy/i)).toBeInTheDocument();
+  });
+
+  it("renders compact ThreadStatusBadge pills with tooltips and preserves locked_disputed historical preview", async () => {
+    listThreadsMock.mockResolvedValue({
+      role: "learner",
+      items: [ACTIVE_THREAD, LOCKED_THREAD, DISPUTED_THREAD, CANCELLED_THREAD],
+    });
+
+    const { container } = render(<DirectMessagingWorkspace />);
+    const list = within(await screen.findByTestId("messages-thread-list"));
+
+    expect(container.querySelectorAll("button div, button p")).toHaveLength(0);
+
+    const activeBtn = list.getByRole("button", { name: /REQ-4F667D/ });
+    const lockedBtn = list.getByRole("button", { name: /REQ-LOCK01/ });
+    const disputedBtn = list.getByRole("button", { name: /REQ-DISP01/ });
+    const cancelledBtn = list.getByRole("button", { name: /REQ-CANC01/ });
+
+    // Active thread omits badge
+    expect(within(activeBtn).queryByText(ACTIVE_THREAD.status_label)).toBeNull();
+    expect(activeBtn.querySelector("[title]")).toBeNull();
+
+    const assertCompactBadge = (
+      row: HTMLElement,
+      compactLabel: string,
+      fullStatusLabel: string,
+      toneClasses: string[],
+    ) => {
+      const inner = within(row).getByText(compactLabel);
+      expect(inner.tagName).toBe("SPAN");
+      expect(inner).toHaveClass("truncate");
+
+      const outer = inner.parentElement as HTMLElement;
+      expect(outer.tagName).toBe("SPAN");
+      expect(outer.closest("button")).toBe(row);
+      expect(outer).toHaveAttribute("title", fullStatusLabel);
+      expect(outer).toHaveClass(
+        "inline-flex",
+        "max-w-full",
+        "items-center",
+        "overflow-hidden",
+        "rounded-[var(--radius-pill)]",
+        "border",
+        "px-2.5",
+        "py-0.5",
+        "text-sm",
+        "font-bold",
+        "leading-5",
+        ...toneClasses,
+      );
+      expect(within(row).queryByText(fullStatusLabel)).toBeNull();
+    };
+
+    assertCompactBadge(lockedBtn, "Chờ đóng phí", LOCKED_THREAD.status_label, [
+      "border-[var(--warning-line)]",
+      "bg-[var(--warning-bg)]",
+      "text-[var(--warning)]",
+    ]);
+    expect(within(lockedBtn).getByText("REQ-LOCK01 · Tiếng Anh lớp 7")).toBeInTheDocument();
+
+    assertCompactBadge(disputedBtn, "Đang tranh chấp", DISPUTED_THREAD.status_label, [
+      "border-[var(--warning-line)]",
+      "bg-[var(--warning-bg)]",
+      "text-[var(--warning)]",
+    ]);
+    expect(
+      within(disputedBtn).getByText("REQ-DISP01 · Lịch sử tin nhắn trước tranh chấp"),
+    ).toBeInTheDocument();
+
+    assertCompactBadge(cancelledBtn, "Lớp đã hủy", CANCELLED_THREAD.status_label, [
+      "border-[var(--error-line)]",
+      "bg-[var(--error-bg)]",
+      "text-[var(--error)]",
+    ]);
+    expect(within(cancelledBtn).getByText("REQ-CANC01 · Vật lý lớp 11")).toBeInTheDocument();
   });
 });

@@ -27,6 +27,46 @@ type PreferenceProps = {
   busy: boolean;
 };
 
+export function getInitials(name: string): string {
+  const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
+  if (words.length === 0) return "TB";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
+}
+
+export function getCompactStatusLabel(
+  state: MessageThreadSummary["chat_state"],
+  fallback: string,
+): string {
+  switch (state) {
+    case "locked_before_fee":
+      return "Chờ đóng phí";
+    case "locked_disputed":
+      return "Đang tranh chấp";
+    case "cancelled_deleted":
+      return "Lớp đã hủy";
+    default:
+      return fallback;
+  }
+}
+
+export function ThreadStatusBadge({ thread }: { thread: MessageThreadSummary }) {
+  if (thread.chat_state === "active") return null;
+  const toneClass =
+    thread.chat_state === "cancelled_deleted"
+      ? "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]"
+      : "border-[var(--warning-line)] bg-[var(--warning-bg)] text-[var(--warning)]";
+  const label = getCompactStatusLabel(thread.chat_state, thread.status_label);
+  return (
+    <span
+      title={thread.status_label}
+      className={`inline-flex max-w-full items-center overflow-hidden rounded-[var(--radius-pill)] border px-2.5 py-0.5 text-sm font-bold leading-5 ${toneClass}`}
+    >
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
 export function UnreadBadge({ count, launcher = false }: { count: number; launcher?: boolean }) {
   if (!Number.isSafeInteger(count) || count < 1) return null;
   return (

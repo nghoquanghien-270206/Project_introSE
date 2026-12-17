@@ -140,16 +140,12 @@ a {
 
 .brand-art {
   position: absolute;
-  left: 36px;
-  top: 58px;
-  width: 88px;
-  height: 88px;
-  border-radius: 24px;
+  top: 54px;
+  left: 26px;
+  width: 84px;
+  height: 84px;
   display: grid;
   place-items: center;
-  color: var(--white);
-  background: var(--accent);
-  box-shadow: 0 14px 28px #17367b33;
   animation: tb-pop-in 280ms var(--ease-standard) backwards;
 }
 
