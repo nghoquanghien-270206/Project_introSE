@@ -13,6 +13,7 @@ import { safeReturnPath } from "@/lib/authReturn";
 import { executeProfileUpdate, executeRoleSwitch } from "@/lib/accountMutation";
 import { clearPublicClassCache, reconcilePublicClassCacheViewer } from "@/lib/tuition/publicClassCache";
 import { clearPrivateListCache } from "@/lib/tuition/privateListCache";
+import { clearAssistantSession } from "@/lib/ai/session";
 
 export interface UserProfile {
   id: string;
@@ -140,6 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (prevAccountId !== null) {
         clearPublicClassCache();
         clearPrivateListCache();
+        clearAssistantSession();
       } else {
         reconcilePublicClassCacheViewer(sessionUser.id);
       }
@@ -324,6 +326,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (event === "SIGNED_OUT" || hadAccount) {
           clearPublicClassCache();
           clearPrivateListCache();
+          clearAssistantSession();
         } else {
           reconcilePublicClassCacheViewer("guest");
         }
@@ -422,6 +425,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profileFetchSeqRef.current++;
       clearPublicClassCache();
       clearPrivateListCache();
+      clearAssistantSession();
       setUser({ id: newProfile.id, email });
       setProfile(newProfile);
       syncCookies(newProfile);
@@ -442,6 +446,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (data.session) {
       clearPublicClassCache();
       clearPrivateListCache();
+      clearAssistantSession();
       setUser(data.session.user);
       await fetchProfile(data.session.user, data.session.access_token);
     }
@@ -463,6 +468,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profileFetchSeqRef.current++;
         clearPublicClassCache();
         clearPrivateListCache();
+        clearAssistantSession();
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
         syncCookies(newProfile);
@@ -484,6 +490,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profileFetchSeqRef.current++;
         clearPublicClassCache();
         clearPrivateListCache();
+        clearAssistantSession();
         setUser({ id: newProfile.id, email });
         setProfile(newProfile);
         syncCookies(newProfile);
@@ -509,6 +516,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (data.session) {
       clearPublicClassCache();
       clearPrivateListCache();
+      clearAssistantSession();
       setUser(data.session.user);
       const loaded = await fetchProfile(data.session.user, data.session.access_token);
       return { success:true, isAdmin:loaded?.is_admin === true };
@@ -546,6 +554,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     profileFetchSeqRef.current++;
     clearPublicClassCache();
     clearPrivateListCache();
+    clearAssistantSession();
     setUser({ id: googleProfile.id, email: googleProfile.email });
     setProfile(googleProfile);
     syncCookies(googleProfile);
@@ -784,6 +793,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profileFetchSeqRef.current++;
       clearPublicClassCache();
       clearPrivateListCache();
+      clearAssistantSession();
       setUser(null);
       setProfile(null);
       if (typeof window !== "undefined") {
