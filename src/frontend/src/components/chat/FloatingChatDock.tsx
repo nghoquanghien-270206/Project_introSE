@@ -39,7 +39,7 @@ import type {
 } from "@/lib/messages/types";
 import { supabase } from "@/lib/supabase";
 import { ChatMarkdown } from "@/components/messages/ChatMarkdown";
-import { CounterpartMenu, EmptyConversation, OwnMessageAction, ThreadActions, ThreadIndicators, UnreadBadge } from "@/components/messages/ConversationTools";
+import { CounterpartMenu, EmptyConversation, getInitials, OwnMessageAction, ThreadActions, ThreadIndicators, ThreadStatusBadge, UnreadBadge } from "@/components/messages/ConversationTools";
 import { ChatComposer } from "@/components/messages/ChatComposer";
 import { announceInboxChange, isInboxToggle, useInboxRefresh, useThreadList, useVisibleThreadReceipt, waitForChatReceipt } from "@/components/messages/useChatInbox";
 import type { MessagePreferenceAction, MessagePreferenceResponse } from "@/lib/messages/types";
@@ -54,23 +54,6 @@ const AUTH_HIDDEN_PREFIXES = [
   "/forgot-password",
   "/reset-password",
 ] as const;
-
-function getInitials(name: string): string {
-  const words = (name.trim().match(/\p{L}+/gu) || []).filter(Boolean);
-  if (words.length === 0) return "TB";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[words.length - 2][0] + words[words.length - 1][0]).toUpperCase();
-}
-
-function getStatusBadgeClass(state: MessageThreadSummary["chat_state"]): string {
-  if (state === "active") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-800";
-  }
-  if (state === "cancelled_deleted") {
-    return "border-[var(--error-line)] bg-[var(--error-bg)] text-[var(--error)]";
-  }
-  return "border-amber-200 bg-amber-50 text-amber-900";
-}
 
 export function FloatingChatDock() {
   const { user, profile, mode, isAdmin, isLoading } = useAuth();
@@ -745,11 +728,7 @@ export function FloatingChatDock() {
                                   </span>
                                   <ThreadIndicators thread={item} />
                                 </span>
-                                {item.chat_state !== "active" ? (
-                                  <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-sm font-semibold ${getStatusBadgeClass(item.chat_state)}`}>
-                                    {item.status_label}
-                                  </span>
-                                ) : null}
+                                <ThreadStatusBadge thread={item} />
                               </button>
                               {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                             </li>
