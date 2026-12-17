@@ -3,7 +3,6 @@
 ---
 
 ## 1. Deployment Diagram & Infrastructure Node Mapping (`D1`)
-
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 > **Live Staging URLs (Verified under `D2` / `X6`):**
@@ -14,6 +13,7 @@
 > **Architecture Note:** The team evaluated Cloudflare Pages / Railway (initial sprint draft) against Vercel and adopted **Vercel Hobby (two projects from one GitHub monorepo)** because Vercel natively hosts both **Next.js 15 App Router + SSR Middleware** (`src/frontend`) and **Python FastAPI Serverless Functions** (`src/backend`) with managed TLS 1.3 HTTPS and GitHub CI/CD. This decision is aligned with Section B ([architecture_system_context.md](architecture_system_context.md)), Section C ([architecture_container_and_component.md](architecture_container_and_component.md)), and the PA4 change logs.
 
 ### 1.1. Deployment Diagram (Mermaid)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 The deployment diagram below maps all **five containers defined in Section C (`C4 Level 2`)** — **`Web Application`**, **`Backend API Service`**, **`Supabase Auth (GoTrue)`**, **`Supabase PostgreSQL + PostgREST`**, and **`Supabase Storage`** — 1-to-1 onto their physical/cloud infrastructure nodes, separating **Live Staging Infrastructure** (solid arrows) from **Sandbox / Disabled / Planned External & Production Nodes** (dashed arrows).
 
@@ -30,12 +30,12 @@ flowchart TB
 
         subgraph VercelWS["Vercel Cloud — Hobby Workspace (Tutor Bridge)"]
             VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>37 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
-            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>17 Routers / 93 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
+            VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>17 Routers / 95 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
         end
 
         subgraph SupaCloud["Supabase Cloud — Project: tutorbridge-pa3-dev"]
             SupaAuth["Supabase Auth (GoTrue)<br/>https://wxiagktdwuojjbstjarr.supabase.co/auth/v1<br/>Email/Password, 6-Digit OTP, PKCE, OAuth & Auth Mailer"]
-            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>33 Base Tables, 5 Views, 27 SQL Migrations, Strict X2 RLS & RPCs"]
+            SupaDB["Supabase PostgreSQL + PostgREST<br/>https://wxiagktdwuojjbstjarr.supabase.co/rest/v1<br/>33 Base Tables, 5 Views, 29 SQL Migrations, Strict X2 RLS & RPCs"]
             SupaStorage["Supabase Storage<br/>https://wxiagktdwuojjbstjarr.supabase.co/storage/v1<br/>avatars (Public 10 MB), tutor-credentials (Private 10 MB),<br/>insurance-evidence (Private 10 MB)"]
         end
 
@@ -45,11 +45,11 @@ flowchart TB
     %% FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES
     subgraph ConfigPending["FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES"]
         direction TB
-        GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV Integrated on main;<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CHAT_MODEL)"]
+        GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV Integrated on main;<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CV_FALLBACK_MODEL, GEMINI_CHAT_MODEL)"]
         PaymentLive["SePay / VietQR Payment Gateway<br/>Code Integrated (POST /api/webhooks/payments/{provider});<br/>Staging runs PAYMENT_PROVIDER_MODE=sandbox (inline SVG QR)"]
         EmailLive["Transactional Email / SMTP Service (X5)<br/>Multipart HTML + Plain-Text Outbox (notifications.py / email_notifications);<br/>Supports Gmail SMTP+STARTTLS (strict TLS) & Resend; serverless inline send via DISABLE_BACKGROUND_SWEEP=true"]
-        CronLive["External Scheduler / Cron<br/>POST /api/internal/jobs/deadline-sweep &amp; /notifications-dispatch (X-Cron-Secret);<br/>Drains pending/retryable email outbox overflow beyond inline cap"]
-        ProdEnv["Dedicated Production Environment<br/>& Custom Domain (tutorbridge.vn)<br/>Planned Post-PA4"]
+        CronLive["External Scheduler / Cron<br/>POST /api/internal/jobs/deadline-sweep & /notifications-dispatch (X-Cron-Secret);<br/>Drains pending/retryable email outbox overflow beyond inline cap"]
+        ProdEnv["Dedicated Production Environment<br/>& Custom Domain (tutorbridge.vn)<br/>Planned Post-PA5"]
     end
 
     %% Live Connections (Solid Arrows)
@@ -59,7 +59,7 @@ flowchart TB
     Browser -.->|"HTTPS / PostgREST (Runtime Fallback)<br/>(User-JWT + X2 RLS: profile read & offline role switch)"| SupaDB
     Browser -->|"HTTPS / Storage REST<br/>(User-JWT: avatars & insurance-evidence)"| SupaStorage
 
-    VercelFE -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin)"| SupaDB
+    VercelFE -->|"HTTPS / PostgREST<br/>(SSR middleware.ts: profiles.is_admin on /sign-in & /register)"| SupaDB
     VercelFE -->|"HTTPS / GoTrue<br/>(SSR /auth/callback PKCE exchange)"| SupaAuth
 
     VercelBE -->|"HTTPS / GoTrue<br/>(Verify User-JWT, email_confirmed_at & Auth Admin lookup)"| SupaAuth
@@ -78,49 +78,52 @@ flowchart TB
 ---
 
 ### 1.2. Deployed Nodes, Container Mapping & Protocol Inventory
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 | Infrastructure Node | Cloud Service / Hardware | Mapped Section C Container(s) / Components | Communication Protocols | Live URL / Endpoint | Status |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | **Client Device (Desktop / Mobile)** | User Browser (`Chrome`, `Edge`, `Safari`, `Firefox`) | Next.js 15 Client Bundle, React `19.3.1` UI, PKCE Auth Cookies | HTTPS (TLS 1.3) to Vercel & Supabase; JSON REST, Multipart, Storage REST | End-user device | **Active** |
 | **Vercel Frontend Node (`tutorbridge-web`)** | Vercel Cloud (Hobby — Edge CDN & Serverless SSR) | **`Web Application`** (`Next.js 15.5.29`, App Router pages + `/auth/callback`, `middleware.ts`, `Inter` via `next/font/google`) | Inbound HTTPS (TLS 1.3); Outbound HTTPS to `Supabase Auth` & `Supabase PostgreSQL + PostgREST` | `https://tutorbridge-web-chi.vercel.app` | **Live & Verified** |
-| **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `17` routers, `93` endpoints, `24` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
+| **Vercel Backend Node (`tutorbridge-api`)** | Vercel Cloud (Hobby — Python Serverless Functions) | **`Backend API Service`** (`Python 3.12+` FastAPI, `17` routers, `95` endpoints, `24` services, `httpx`) | Inbound HTTPS REST/Multipart (CORS allowlist, Bearer JWT, Webhook/Cron secrets); Outbound HTTPS REST to Supabase & external APIs | `https://tutorbridge-api-lake.vercel.app` | **Live & Verified** |
 | **Supabase Auth Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Auth (GoTrue)`** (Email/Password, 6-digit OTP, PKCE recovery, OAuth 2.0, Built-in Auth Mailer) | HTTPS (`/auth/v1/*`, OAuth 2.0 PKCE with Google) | `https://wxiagktdwuojjbstjarr.supabase.co/auth/v1` | **Live & Verified** |
-| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`33` base tables, `5` views, `27` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
+| **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`33` base tables, `5` views, `29` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
 | **Supabase Storage Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Storage`** (`avatars` public `10 MB`; `tutor-credentials` & `insurance-evidence` private `10 MB`) | HTTPS Storage REST (`/storage/v1/*`, User-JWT & 120 s signed URLs) | `https://wxiagktdwuojjbstjarr.supabase.co/storage/v1` | **Live & Verified** |
 | **Google OAuth 2.0 Provider** | Google Cloud Identity | External Identity Provider | HTTPS OAuth 2.0 / PKCE (`/auth/v1/callback`) | `https://accounts.google.com` | **Connected** |
-| **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
+| **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
 | **SePay / VietQR Payment Gateway** | External Payment & QR Services | External Payment Reconciliation & QR Format (`POST /api/webhooks/payments/{provider}`) | HTTPS REST lookup, Webhook `POST` (`Apikey`/`Bearer`/HMAC-SHA256), `GET` QR image | `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR) | **Sandbox Mode on Staging** |
 | **Transactional Email / SMTP (`X5`)** | External Email Provider (Gmail SMTP / Resend) | Outbox Adapter (`notifications.py` / `email_notifications`) — multipart `text/plain` + minimalist left-aligned `text/html`; Auth OTP/reset runs via Supabase Auth Mailer with matching Vietnamese HTML templates | HTTPS REST (Resend) or `SMTP + STARTTLS` / `SMTPS` with verified TLS certificate validation | `EMAIL_PROVIDER=smtp` or `resend` (`disabled` locally) | **Live-Ready (`X5` Active on Staging Env)** |
 | **External Scheduler / Cron** | External HTTP Cron Trigger | Operational Trigger for `POST /api/internal/jobs/deadline-sweep` & `POST /api/internal/jobs/notifications-dispatch` (drains broadcast outbox rows exceeding the `10`-email serverless inline cap & retries failed deliveries) | Inbound HTTPS `POST` with `X-Cron-Secret` (UTF-8 constant-time compare; fails closed `503` when `APP_ENV=staging\|production` or `VERCEL_ENV=production\|preview` uses empty/default/placeholder secret) | Configured via external cron trigger | **Endpoint Ready / Recommended for Overflow Drain** |
-| **Production Cluster & Custom Domain** | Vercel + Isolated Production Supabase Project | Dedicated Production Deployment | End-to-end HTTPS (TLS 1.3) | Planned post-PA4 | **Planned** |
+| **Production Cluster & Custom Domain** | Vercel + Isolated Production Supabase Project | Dedicated Production Deployment | End-to-end HTTPS (TLS 1.3) | Planned Post-PA5 | **Planned** |
 
 ---
 
 ### 1.3. Environment Matrix (Local Dev vs. Staging vs. Production)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 | Configuration Dimension | Local Development | Staging (Live on Vercel) | Production (Planned) |
 | :--- | :--- | :--- | :--- |
 | **Frontend URL** | `http://localhost:3000` | `https://tutorbridge-web-chi.vercel.app` | Dedicated custom domain |
 | **Backend API URL** | `http://localhost:8000` | `https://tutorbridge-api-lake.vercel.app` | Dedicated API domain |
 | **Database & Auth** | Supabase `tutorbridge-pa3-dev` / Local PGlite | Supabase `tutorbridge-pa3-dev` | Isolated Production Supabase project |
-| **Database Migrations** | `27` SQL migrations (`33` public tables, `5` views verified under local PGlite X2 audit) | Shared `tutorbridge-pa3-dev` (`27`-migration chain) | Dedicated Production DB (`27` migrations) |
+| **Database Migrations** | `29` SQL migrations (`33` public tables, `5` views verified under local PGlite X2 audit) | Shared `tutorbridge-pa3-dev` (`29`-migration chain) | Dedicated Production DB (`29` migrations) |
 | **Transport Protocol** | HTTP (local) -> HTTPS (Supabase) | **HTTPS (TLS 1.3) end-to-end** | **HTTPS (TLS 1.3) end-to-end** |
 | **`APP_ENV` / `VERCEL_ENV`** | `development` | `staging` *(blocks default webhook/cron secrets; `VERCEL_ENV=production\|preview` also fails closed on default/placeholder `CRON_SECRET`)* | `production` *(blocks sandbox payment mode & default secrets)* |
 | **CORS (`FRONTEND_ORIGIN`)** | `http://localhost:3000,http://127.0.0.1:3000` | `http://localhost:3000,https://tutorbridge-web-chi.vercel.app` | Production frontend origin only |
 | **`PAYMENT_PROVIDER_MODE`** | `sandbox` (inline SVG QR) | `sandbox` or `sepay` (inline SVG QR in sandbox; live SePay reconciliation when configured) | `sepay` (`sandbox` blocked by backend guard) |
 | **`EMAIL_PROVIDER`** | `disabled` (or local `smtp` test; Auth OTP/reset via Supabase Auth) | `smtp` (Gmail SMTP+STARTTLS) or `resend` — multipart `text/plain` + minimalist left-aligned `text/html` | `resend` or `smtp` (strict TLS verification enabled) |
 | **`DISABLE_BACKGROUND_SWEEP`** | `false` (in-process 60 s background sweep enabled) | `true` (Vercel Serverless: single-recipient emails send inline; broadcasts persist 100% of in-app/outbox rows first, deliver up to `10` confirmed emails inline with bounded concurrency, and drain overflow via `POST /api/internal/jobs/notifications-dispatch`) | `true` on serverless (paired with external cron calling `POST /api/internal/jobs/notifications-dispatch`) |
-| **Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL`)** | Backend `.env` (optional locally) | Backend Vercel Env (server-only for `UC-24` & `UC-25`; never exposed to Frontend) | Backend secret manager |
+| **Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL`)** | Backend `.env` (optional locally) | Backend Vercel Env (server-only for `UC-24` & `UC-25` with `gemini-3.5-flash-lite` CV fallback; never exposed to Frontend) | Backend secret manager |
 | **Supabase `service_role` Key** | Optional locally; Backend `.env` only | **Backend Vercel Env only** (isolated in `privileged_supabase.py`) | Backend secret manager only |
 | **GitHub CI/CD Trigger** | Manual local `npm run dev` / `uvicorn` | Automatic deploy on owner push to `main` or Vercel Deploy Hooks | Protected release branch / tags |
 
 ---
 
 ### 1.4. Staging Verification Criteria (`D2` / `X6` Baseline)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 The staging verification workflow (`D2` Deployment Verification and `X6` Staging Smoke Test) evaluates the live deployment against four baseline criteria:
 
-1. **Frontend reachability & SSR guards:** Verify `https://tutorbridge-web-chi.vercel.app` serves public routes (`/`, `/tutors`, `/classes`, `/sign-in`, `/register`) with HTTP `200` and enforces SSR redirects on protected routes (`/account/settings` -> `/sign-in?next=...`, `/admin` -> `/`).
+1. **Frontend reachability & SSR guards:** Verify `https://tutorbridge-web-chi.vercel.app` serves public routes (`/`, `/tutors`, `/classes`, `/sign-in`, `/register`) with HTTP `200` and enforces SSR redirects on protected routes (`middleware.ts` queries `profiles.is_admin` only on `/sign-in` & `/register`; unauthenticated guests redirect `/account/settings` -> `/sign-in?next=...` and `/admin` -> `/`, while signed-in non-admins on `/admin/*` reach `PrivateArea` `"Bạn không có quyền truy cập trang này"` with `0` Admin API calls).
 2. **Backend API reachability & OpenAPI contract:** Verify `https://tutorbridge-api-lake.vercel.app/docs` and `/openapi.json` return HTTP `200`, public directory/class reads return `200` with zero PII/pricing leakage, and private endpoints reject anonymous requests with HTTP `401`.
 3. **CORS & preflight enforcement:** Verify `OPTIONS` preflight requests (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) succeed (`200`) with matching `Access-Control-Allow-Origin` for `https://tutorbridge-web-chi.vercel.app` and fail closed (`400`, no ACAO) for unapproved origins.
 4. **Diagram-to-deployment parity:** Reconcile observed staging behavior and container metadata in Section 2 (`D2`) directly against Section 1 (`D1`), Section B, and Section C.
