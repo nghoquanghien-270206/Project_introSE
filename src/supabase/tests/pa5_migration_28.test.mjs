@@ -179,7 +179,7 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
 
     // Learner mode cannot execute immediate update (RLS USING filters out rows -> 0 updated)
     const learnerModeUpd = await asRole(db, "authenticated", ACTORS.tutorPre, () =>
-      db.query("update public.tutor_profiles set approved_bio = 'Hack' where account_id = $1 returning id", [
+      db.query("update public.tutor_profiles set is_public = false where account_id = $1 returning id", [
         ACTORS.tutorPre,
       ]),
     );
@@ -188,17 +188,80 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
     // Switch to tutor mode
     await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutorPre]);
 
-    // 3. Least-privilege: moderated columns still reject direct authenticated UPDATE
+    // 3. Least-privilege: direct authenticated UPDATE on all moderated and immediate approved_* columns is rejected
     for (const colSql of [
       "update public.tutor_profiles set declared_full_name = 'Hack Name' where account_id = $1",
       "update public.tutor_profiles set approved_institution = 'Hack Inst' where account_id = $1",
       "update public.tutor_profiles set tutor_avatar_url = 'https://evil.test/x.jpg' where account_id = $1",
+      "update public.tutor_profiles set approved_subjects = '{}'::text[] where account_id = $1",
+      "update public.tutor_profiles set approved_bio = '' where account_id = $1",
+      "update public.tutor_profiles set approved_experience_items = '[123]'::jsonb where account_id = $1",
     ]) {
       await assert.rejects(
         asRole(db, "authenticated", ACTORS.tutorPre, () => db.query(colSql, [ACTORS.tutorPre])),
         /permission denied/i,
       );
     }
+
+    // Learner mode cannot invoke save_tutor_profile_changes RPC
+    await db.query("update public.profiles set active_role = 'learner' where id = $1", [ACTORS.tutorPre]);
+    await assert.rejects(
+      asRole(db, "authenticated", ACTORS.tutorPre, () =>
+        db.query(
+          `select public.save_tutor_profile_changes($1::uuid, '{"is_public":false}'::jsonb, null, '[]'::jsonb)`,
+          ["28000000-0000-4000-8000-000000000090"],
+        ),
+      ),
+      /Tutor mode required/i,
+    );
+    await db.query("update public.profiles set active_role = 'tutor' where id = $1", [ACTORS.tutorPre]);
+
+    // Malformed experience_items payloads and extra/override keys fail closed or get normalized
+    for (const badPayload of [
+      { experience_items: "invalid" },
+      { has_experience: true, experience_items: [123] },
+      { has_experience: true, experience_items: [{ workplace: "   ", period: "2024" }] },
+      { has_experience: true, experience_items: [{ workplace: "A", period: "2024", summary: "x".repeat(501) }] },
+    ]) {
+      await assert.rejects(
+        asRole(db, "authenticated", ACTORS.tutorPre, () =>
+          db.query(
+            `select public.save_tutor_profile_changes($1::uuid, $2::jsonb, null, '[]'::jsonb)`,
+            ["28000000-0000-4000-8000-000000000091", JSON.stringify(badPayload)],
+          ),
+        ),
+        /VALIDATION_ERROR/i,
+      );
+    }
+
+    // Extra keys and client experience_workplace override are ignored; item #1 empty summary starts item #2 with "• "
+    await asRole(db, "authenticated", ACTORS.tutorPre, () =>
+      db.query(
+        `select public.save_tutor_profile_changes($1::uuid, $2::jsonb, null, '[]'::jsonb)`,
+        [
+          "28000000-0000-4000-8000-000000000092",
+          JSON.stringify({
+            has_experience: true,
+            experience_workplace: "Desynced",
+            experience_items: [
+              { workplace: "Mốc 1", period: "2023", summary: "", extra: "junk" },
+              { workplace: "Mốc 2", period: "2024", summary: "Kèm 1-1" },
+            ],
+          }),
+        ],
+      ),
+    );
+    const normExpCheck = await db.query(
+      `select approved_experience_workplace, approved_experience_summary, approved_experience_items
+       from public.tutor_profiles where account_id = $1`,
+      [ACTORS.tutorPre],
+    );
+    assert.equal(normExpCheck.rows[0].approved_experience_workplace, "Mốc 1");
+    assert.equal(normExpCheck.rows[0].approved_experience_summary, "• Mốc 2 (2024): Kèm 1-1");
+    assert.deepEqual(normExpCheck.rows[0].approved_experience_items, [
+      { workplace: "Mốc 1", period: "2023", summary: "" },
+      { workplace: "Mốc 2", period: "2024", summary: "Kèm 1-1" },
+    ]);
 
     // 4. Step 1 Immediate Save (no pending revision created):
     // updates gender (cleared -> null), subjects, grade_levels, bio, methods, strengths, and 3 experience_items
@@ -252,7 +315,7 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
     assert.match(pubAfterStep1.rows[0].approved_experience_summary, /CLB Học thuật ĐH KHTN/);
     assert.match(pubAfterStep1.rows[0].approved_experience_summary, /Trung tâm A\+/);
 
-    // 5. Moderated Step 2 Save (with 'teaching_proof' credential + group = 'professional')
+    // 5. Moderated Step 2 Save (even if client forges moderated_only: false, SQL enforces true!)
     const teachProofPath = `${ACTORS.tutorPre}/teaching_proof_28.pdf`;
     await db.query(
       `insert into storage.objects (bucket_id, name, owner, metadata)
@@ -266,7 +329,7 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
           "28000000-0000-4000-8000-000000000002",
           JSON.stringify({
             revision_kind: "combined",
-            moderated_only: true,
+            moderated_only: false,
             proposed_declared_full_name: "Nguyễn Thúy Hiền (Đã đổi CCCD)",
             proposed_applicant_group: "professional",
             proposed_institution: "ĐH KHTN - ĐHQG TP.HCM",
@@ -290,6 +353,8 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
     const revId = step2Res.rows[0].res.revision_id;
     const revVer = step2Res.rows[0].res.review_version;
     assert.ok(revId);
+    const revFlag = await db.query("select moderated_only from public.tutor_profile_revisions where id = $1", [revId]);
+    assert.equal(revFlag.rows[0].moderated_only, true);
 
     // 6. While Step 2 revision is pending, tutor performs another immediate Step 1 change!
     await asRole(db, "authenticated", ACTORS.tutorPre, () =>
@@ -330,6 +395,93 @@ test("Migration #28: backfill, immediate Step 1 multi-experience dual-write & no
     assert.equal(row.approved_gender, "female");
     assert.deepEqual(row.approved_subjects, ["Toán", "IELTS"]);
     assert.equal(row.approved_experience_items.length, 3);
+
+    // 8. Legacy student backfill with empty workplace/period and 1800-char summary + re-application with has_experience = false
+    const studentId = "00000000-0000-4000-8000-000000000803";
+    const studentAppId = "10000000-0000-4000-8000-000000000002";
+    const studentCredPath = `${studentId}/cccd.jpg`;
+    await db.exec(`
+      insert into auth.users (id, email, email_confirmed_at) values ('${studentId}', 'stu28@example.com', now());
+      insert into public.profiles (id, display_name, avatar_url, active_role, is_tutor, is_admin)
+      values ('${studentId}', 'SV Kinh Nghiem', '', 'learner', false, false)
+      on conflict (id) do update set
+        display_name = excluded.display_name;
+    `);
+    await db.query(
+      `insert into storage.objects (bucket_id, name, owner, metadata)
+       values ('tutor-credentials', $1, $2::uuid, '{"size":1024,"mimetype":"image/jpeg"}'::jsonb)`,
+      [studentCredPath, studentId],
+    );
+    const longSummary = "Kinh nghiệm dạy kèm sinh viên ".repeat(65).trim();
+    assert.ok(longSummary.length > 500);
+    await db.query(
+      `insert into public.tutor_applications (
+        id, application_code, account_id, declared_full_name, application_phone, application_email,
+        applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+        teaching_formats, teaching_areas, bio, teaching_methods, strengths,
+        has_experience, experience_workplace, experience_period, experience_summary
+      ) values (
+        $1, 'APP-28-STU', $2, 'SV Đặng Văn B', '0901112222', 'stu28@example.com',
+        'student', 'ĐH KHTN', 'Sinh viên năm 3', array['Toán'], array['grade_8'],
+        array['online'], array[]::text[], 'Giới thiệu sinh viên tối thiểu 10 ký tự.',
+        'Phương pháp truyền đạt dễ hiểu cho học sinh.', '', true, null, null, $3
+      )`,
+      [studentAppId, studentId, longSummary],
+    );
+    await db.query(
+      `insert into public.tutor_credentials (
+        account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'cccd_front', 'cccd.jpg', 'image/jpeg', 1024, $3)`,
+      [studentId, studentAppId, studentCredPath],
+    );
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.approve_tutor_application($1::uuid, 2, null)", [studentAppId]),
+    );
+    const stuProf = await db.query(
+      "select approved_experience_items from public.tutor_profiles where account_id = $1",
+      [studentId],
+    );
+    assert.equal(stuProf.rows[0].approved_experience_items.length, 1);
+    assert.equal(stuProf.rows[0].approved_experience_items[0].workplace, "Kinh nghiệm giảng dạy");
+    assert.equal(stuProf.rows[0].approved_experience_items[0].period, "Đã kê khai");
+    assert.equal(stuProf.rows[0].approved_experience_items[0].summary.length, 500);
+
+    // Re-application with has_experience = false clears approved_experience_items on approval
+    const studentReAppId = "10000000-0000-4000-8000-000000000003";
+    const studentCred2Path = `${studentId}/cccd2.jpg`;
+    await db.query(
+      `insert into storage.objects (bucket_id, name, owner, metadata)
+       values ('tutor-credentials', $1, $2::uuid, '{"size":1024,"mimetype":"image/jpeg"}'::jsonb)`,
+      [studentCred2Path, studentId],
+    );
+    await db.query(
+      `insert into public.tutor_applications (
+        id, application_code, account_id, declared_full_name, application_phone, application_email,
+        applicant_group, institution, academic_details, proposed_subjects, proposed_grade_levels,
+        teaching_formats, teaching_areas, bio, teaching_methods, strengths, has_experience
+      ) values (
+        $1, 'APP-28-STU-2', $2, 'SV Đặng Văn B', '0901112222', 'stu28@example.com',
+        'student', 'ĐH KHTN', 'Sinh viên năm 4', array['Toán'], array['grade_9'],
+        array['online'], array[]::text[], 'Giới thiệu sinh viên tối thiểu 10 ký tự.',
+        'Phương pháp truyền đạt dễ hiểu cho học sinh.', '', false
+      )`,
+      [studentReAppId, studentId],
+    );
+    await db.query(
+      `insert into public.tutor_credentials (
+        account_id, application_id, category, file_name, mime_type, file_size_bytes, storage_path
+      ) values ($1, $2, 'cccd_front', 'cccd2.jpg', 'image/jpeg', 1024, $3)`,
+      [studentId, studentReAppId, studentCred2Path],
+    );
+    await asRole(db, "authenticated", ACTORS.admin, () =>
+      db.query("select public.approve_tutor_application($1::uuid, 2, null)", [studentReAppId]),
+    );
+    const stuAfterNoExp = await db.query(
+      "select approved_has_experience, approved_experience_items from public.tutor_profiles where account_id = $1",
+      [studentId],
+    );
+    assert.equal(stuAfterNoExp.rows[0].approved_has_experience, false);
+    assert.deepEqual(stuAfterNoExp.rows[0].approved_experience_items, []);
   } finally {
     await db.close();
   }

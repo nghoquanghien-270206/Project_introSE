@@ -1,7 +1,7 @@
 /**
  * X2 Comprehensive RLS & Access-Control Role-Matrix Audit Test Suite
  *
- * Replays migrations #1–27 on a real PostgreSQL engine (PGlite) and executes real
+ * Replays migrations #1–28 on a real PostgreSQL engine (PGlite) and executes real
  * queries under `SET LOCAL ROLE anon`, `SET LOCAL ROLE authenticated` (with JWT sub),
  * and `SET LOCAL ROLE service_role` across all 33 public tables, security-barrier views,
  * 3 Supabase Storage buckets, and all SECURITY DEFINER RPCs.
