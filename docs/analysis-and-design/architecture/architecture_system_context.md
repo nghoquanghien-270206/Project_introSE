@@ -554,7 +554,6 @@ Frontend and backend environment templates contain zero committed secrets and se
 ---
 
 ## 4. C4 Model Level 1 — System Context Diagram & Explanation (`B4`)
-
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Scope:** System Context (C4 Model Level 1) for **TutorBridge**, covering all PA1–PA5 domains: Public Landing, Authentication & Dual-Role Switching (`UC-01`–`UC-06`, `UC-26` / `HOME-01`), Tutor Onboarding, Verification, Suspension & Teaching Schedule (`UC-07`–`UC-11`, `UC-09.2`), Tuition Requests, Class Board, Non-Rate Tutor Discovery, Admin Candidate Selection & Private Direct Tutor Registration (`UC-12`–`UC-16`), Schedule Reporting, Brokerage Fees, 30-Day Insurance, Dispute Arbitration, Direct In-App Messaging & Verified Ratings (`UC-17a`–`UC-23`, `NFR-11`), and AI Tools (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV).
@@ -562,6 +561,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 > **PA5-08 source reconciliation (17/12/2026):** Synchronized with the finalized PA5 `main` baseline: `27` ordered SQL migrations (`20261116090000` through `20261215120000_chat_inbox_preferences.sql`), `33` RLS-protected public base tables, `5` security-barrier public views, `3` Supabase Storage buckets, `17` mounted FastAPI routers, `95` HTTP route operations (Tuition routers: `7`/`6`/`2`; Messages router: `5`), `28` dual-channel notification templates (In-App Bell + X5 multipart HTML+plain-text Email via SMTP+STARTTLS/Resend, `DISABLE_BACKGROUND_SWEEP=true`), and `9` Spec Kits (`001`–`009`, including Vietnamese `authErrors.ts`). Solid connectors indicate active code-wired and staging-configured integrations; dashed connectors indicate scheduled cron or webhook triggers whose independent operational activation remains tracked by their assigned owners. Live staging deployment confirmation and E3/X6 execution are tracked under PA5-01 and PA5-07.
 
 ### 4.1. System Overview & Context Boundary
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **TutorBridge** is a web-based tutoring marketplace and class-management platform connecting Parents/Students (**Learners**) with verified **Tutors**, overseen by **Platform Administrators**. Responsibilities are structured across clear domain boundaries:
 
@@ -573,6 +573,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 At **C4 Level 1 (System Context)**, the **TutorBridge system boundary** encompasses the Next.js 15 web application (`tutorbridge-web`), the FastAPI backend API (`tutorbridge-api`), and the project's managed **Supabase** platform (Auth, PostgreSQL/PostgREST, and Storage), matching Section C (`C4 Level 2`). Four human actor groups, an external cron trigger, and third-party identity, AI, payment, and email systems interact with TutorBridge from outside this boundary.
 
 ### 4.2. C4 Level 1 — System Context Diagram
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 ```mermaid
 %%{init: {"flowchart": {"subGraphTitleMargin": {"top": 10, "bottom": 40}}}}%%
@@ -635,6 +636,7 @@ flowchart TB
 ```
 
 ### 4.3. Written Explanation of Actors & Ownership Boundaries
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Actor | Role & Privilege Boundary | Core Interactions with TutorBridge |
 | :--- | :--- | :--- |
@@ -644,8 +646,10 @@ flowchart TB
 | **Platform Administrator** | Privileged operator (`is_admin = true`), authenticated via standard sign-in with automatic redirect to `/admin` and enforced by `middleware.ts` + `is_current_user_admin()`. Strictly excluded from private `UC-20` class chats (`NFR-11`). | Audits initial tutor applications and profile revisions (`UC-09`), manages **tutor suspension, reinstatement, and `UC-22` suspension referrals (`UC-09.2`)**, executes **`UC-16` primary candidate selection on public requests only** (`/admin?view=selections`; private direct registrations bypass Admin selection), monitors incoming SePay payments & records manual deposit returns (`UC-18`), arbitrates disputes/insurance claims, refers severe violations (`22-A8` -> `UC-09.2`), and confirms manual refund payouts with private proof (`UC-22`). |
 
 ### 4.4. Written Explanation of Managed Services, External Systems & Hosting
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 4.4.1. Managed Internal Services, External Identity, AI & Hosting
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 1. **Supabase Auth (`GoTrue`) & Built-in Auth Mailer**
    - **System Boundary:** Managed service inside TutorBridge (matching Section C `C4 Level 2`).
@@ -662,6 +666,7 @@ flowchart TB
    - **Role:** Supersedes the earlier Cloudflare Pages / Railway draft. Staging deploys as two separate Vercel Hobby projects: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `APP_ENV=staging`), backed by Supabase Cloud (`tutorbridge-pa3-dev`). Next.js `next/font/google` self-hosts `Inter` fonts without external runtime font CDN requests.
 
 #### 4.4.2. Payment Reconciliation & Transactional Email Integrations (PA5 Live Staging Configuration)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 6. **SePay Bank Reconciliation & VietQR Transfer QR Format**
    - **Role Split:** **VietQR** provides the bank-transfer QR format (`img.vietqr.io` in live modes; inline SVG placeholder in local `sandbox`), while **SePay** provides incoming-transfer lookup (`services/payment_provider.py`) and inbound webhook callbacks (`POST /api/webhooks/payments/{provider}` in `routers/payments.py`).
@@ -671,6 +676,7 @@ flowchart TB
    - **PA5 Staging Status:** Both **SMTP+STARTTLS** (port `587`) and **Resend** adapters are implemented in source; staging operates with **`EMAIL_PROVIDER=smtp`** (Gmail SMTP+STARTTLS) and **`DISABLE_BACKGROUND_SWEEP=true`** for serverless safety. Tuition publication dispatches matching alerts or a targeted direct invitation (`direct_booking_invite`); Admin selection enqueues `candidate_selected`; closure notifies pending applicants on a best-effort basis. Core database mutations remain committed if email delivery fails. Historical PA4 `EMAIL_PROVIDER=disabled` observations apply only to earlier baseline passes; end-to-end X5 inbox acceptance remains tracked under PA5-04/SCRUM-17.
 
 #### 4.4.3. Alignment Across `B1`–`B4` Inventories
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Section | Unified System Facts Aligned Across Section B |
 | :--- | :--- |
@@ -679,7 +685,8 @@ flowchart TB
 | **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, live-configured Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`PAYMENT_PROVIDER_MODE=sepay` on staging; `sandbox` default locally), and live-configured `X5` transactional email (`EMAIL_PROVIDER=smtp` via Gmail SMTP+STARTTLS alongside Resend adapter, multipart HTML+plain-text, `DISABLE_BACKGROUND_SWEEP=true`). |
 
 ### 4.5. Runtime Integration Boundaries & Traceability
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
-- **Source Code Fidelity vs. Operational Activation:** This B4 reconciliation reflects the finalized PA5 `main` baseline (`27` migrations, `17` routers, `95` endpoints, `9` Spec Kits `001`–`009`). Deployment owner Quang Hiển confirmed staging (`tutorbridge-web` & `tutorbridge-api`) runs the latest finalized `main` build with `tutorbridge-pa3-dev` migrated through Migration `#27` and live staging provider modes (`EMAIL_PROVIDER=smtp`, `PAYMENT_PROVIDER_MODE=sepay`, Gemini AI, `DISABLE_BACKGROUND_SWEEP=true`). PA5-01 owns deployment, PA5-07 owns E3/X6 execution (`50/50` core E3 Pass & `8/8` X6 Pass), PA5-04/PA5-10 own Payment/Email/AI operational verification, and PA5-08 maintains this architecture record; no separate PA4 E2E task is created.
+- **Source Code Fidelity vs. Operational Activation:** This B4 reconciliation reflects the finalized PA5 `main` baseline (`27` migrations, `17` routers, `95` endpoints, `9` Spec Kits `001`–`009`). Deployment owner Quang Hiển confirmed staging (`tutorbridge-web` & `tutorbridge-api`) runs the latest finalized `main` build with `tutorbridge-pa3-dev` migrated through Migration `#27` and live staging provider modes (`EMAIL_PROVIDER=smtp`, `PAYMENT_PROVIDER_MODE=sepay`, Gemini AI, `DISABLE_BACKGROUND_SWEEP=true`). PA5-01 owns deployment, PA5-07 owns E3/X6 execution (`30/30` focus core E3 [`UC-14`–`UC-16`] & `8/8` X6 Pass = `38/38` Pass; `UC-12`/`UC-13` covered by UI execution and frontend test suites), PA5-04/PA5-10 own Payment/Email/AI operational verification, and PA5-08 maintains this architecture record; no separate PA4 E2E task is created.
 - **Key Domain Invariants Preserved:** Public tutor profiles and `UC-12`/`UC-13` search omit Tutor pricing and price filters; per-session tuition (`VND/session`) and uniform `session_minutes` belong solely to Learner tuition requests (`UC-14`); `UC-16` candidate selection is enforced strictly for Administrators on standard public requests while private Direct Tutor Registrations route strictly to the targeted Tutor; `UC-20` private class chats isolate strictly to the assigned Learner–Tutor pair (`NFR-11`, hard-deleting on cancellation).
 - **Companion PA4 Architecture Documents:** Section C Container & Component Diagrams (`architecture_container_and_component.md`), Section D Deployment Diagram & Verification (`architecture_deployment.md`), [X1 - Shared Database Schema](x1_shared_database_schema.md), and [X2 - RLS Access Control Audit](x2_rls_access_control_audit.md).

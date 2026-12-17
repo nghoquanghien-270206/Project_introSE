@@ -403,6 +403,7 @@ flowchart LR
 ---
 
 ### 5.3. Subsystem 3: Tuition Request, Search/Filter & Class Board (Ức Nguyễn Anh Võ)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 * **Actors:** Guest, Learner, Verified Tutor and Administrator; Google Gemini AI API and Dual-Channel Notification Service (In-App Notification Bell + Transactional Email) support AI search and recruitment/queue notifications.
 * **Use cases:** `UC-12` to `UC-16`, including `UC-14a` and `UC-14b`.

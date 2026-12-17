@@ -212,7 +212,6 @@ flowchart TB
 ---
 
 ## 3. Domain Component Map Input: Tuition Request & Tutor Search (`C2`)
-
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **PA5-08 Source Scope (17/12/2026):** Synchronized with the finalized PA5 `main` baseline (**27 SQL migrations** from `20261116090000` through `20261215120000_chat_inbox_preferences.sql`, **33 RLS-protected public tables**, **5 security-barrier views**, **3 Storage buckets**, **17 FastAPI routers**, **95 HTTP endpoints** including `classes.py` with `6` endpoints, **28 dual-channel notification templates** via In-App Bell + X5 multipart HTML+plain-text SMTP+STARTTLS/Resend with `DISABLE_BACKGROUND_SWEEP=true`, **9 Spec Kits `001`–`009`** including Vietnamese `authErrors.ts`, and **24 backend unittest [`187+` tests] / 24 Vitest [`219+` tests] + 5 `node:test` `.mts` / 16 PGlite DB/RLS suites**). Tuition scope covers tuition requests, Class Board, non-rate Tutor search (`limit=12` on `/tutors`, `limit=10` on `/`), role-tailored homepage, 3×4 Tutor portraits/codes, public Admin `UC-16` selection, private targeted Direct Registration (`#24`), guarded withdrawn reapplication (`#25`), and `paginate_public_classes_rpc` (`#26`, RPC `public.list_public_classes`). Migration `#21` introduced the preferred-tutor field; the current targeted flow is private direct registration rather than a public nomination awaiting Admin selection. Live E3/X6 verification belongs to PA5-07.
@@ -220,6 +219,7 @@ flowchart TB
 > **Ownership:** Quang Hiển owns Authentication and shared shell/layout (`UC-01`–`UC-06`, `UC-26`). Anh Võ owns `UC-12`–`UC-16` search extensions, tuition requests, class applications, and candidate selection integration. Trọng Nhân owns Tutor onboarding, verification, `UC-09.2` suspension, `UC-11` schedule, and `UC-24` chatbot implementation. Thúy Hiền owns `UC-17a` schedule reporting, fee settlement, insurance, disputes, and `UC-25` AI CV generation.
 
 ### 3.1. Tuition Domain Boundary, Shared Dependencies & Hosting Context
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 At C4 Level 2, the **Tuition Request & Tutor Search** module spans three runtime containers without introducing any separate infrastructure node:
 
@@ -230,6 +230,7 @@ At C4 Level 2, the **Tuition Request & Tutor Search** module spans three runtime
 **Deployment & Review Boundary:** Frontend and backend run as separate Vercel staging projects (`https://tutorbridge-web-chi.vercel.app` and `https://tutorbridge-api-lake.vercel.app`) backed by Supabase Cloud. Local automated checks are recorded in [Tuition quickstart](../../../src/specs/003-tuition-requests/quickstart.md).
 
 ### 3.2. Frontend Container — Tuition Component Diagram (C4 Level 3)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 ```mermaid
 %%{init: {"flowchart": {"subGraphTitleMargin": {"top": 10, "bottom": 40}}}}%%
@@ -314,6 +315,7 @@ flowchart TB
 ```
 
 #### 3.2.1. Frontend Component Responsibilities & Shared Reuse
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Component | Source File(s) | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
@@ -330,6 +332,7 @@ flowchart TB
 | **Domain Helpers & API Clients** | `lib/tuition/{api,constants,formatters}.ts`, `lib/tutors/{api,types,requestRace}.ts` | Shared + Tuition | `lib/tuition/api.ts` exposes `publishTuitionRequest`, `reconcileRequestByPublicationKey`, `fetchMyTuitionRequests`, `closeTuitionRequest`, `fetchAdminTuitionQueue`, `fetchPublicClasses`, `fetchPublicClassDetail`, `fetchClassViewerState`, `applyToClass`, `acceptDirectClass`, `declineDirectClass`, `fetchMyApplications`, `withdrawApplication`, `fetchCandidateQueue`, and `selectCandidate`. |
 
 ### 3.3. Backend Container — Tuition Component Diagram (C4 Level 3)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 ```mermaid
 %%{init: {"flowchart": {"subGraphTitleMargin": {"top": 10, "bottom": 40}}}}%%
@@ -406,6 +409,7 @@ flowchart TB
 ```
 
 #### 3.3.1. Backend Component Responsibilities & Relationships
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Component | Source File | Owner / Origin | Responsibility & Key Relationships |
 | :--- | :--- | :---: | :--- |
@@ -417,6 +421,7 @@ flowchart TB
 | **Public Tutor Search Extension** | `routers/tutor_profiles.py`, `services/tutor_profiles.py`, `schemas/tutor_profiles.py` | Base: Nhân; Extended: Tuition | Extends public unauthenticated `GET /api/tutors` (`list_public_tutors`) and `GET /{profile_id}` (`get_public_tutor_detail`) with normalized subject/area filters, `school`, `GradeLevel`, and `limit=12` on `/tutors` (`limit=10` on `/`). |
 
 ### 3.4. Database Objects & Cross-Domain Integration Map
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Database Object | Type | Ownership & Migration Baseline | Purpose in Tuition Module |
 | :--- | :---: | :--- | :--- |
@@ -428,12 +433,13 @@ flowchart TB
 | Tuition lifecycle RPCs | `SECURITY DEFINER` RPCs | Tuition and engagement integration (`#5`, `#13`, `#15`, `#17`, `#24`, `#25`, `#26`) | Atomic publishing (`publication_key`), paginated public board listing (`#26`), Admin-only public selection with engagement provisioning (`#17`), pending withdrawal, guarded withdrawn reapply (`#25`), recruitment closure, and targeted direct accept/decline/expiry (`#24`). Caller identity and current state are checked in the database. |
 
 ### 3.5. Current Policy, Data-Layer Enforcement & Verification Scope
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 1. **Public Tutor Policy:** Search/profile views omit Tutor pricing and price filters (`limit=12` on `/tutors`, `limit=10` on `/`). **Đăng ký học với gia sư này** opens `/requests/new?preferredTutorProfileId={profile_id}` after sign-in/role guards, creating a private direct registration for that Tutor. The targeted Tutor accepts or declines; public applications and Admin selection are excluded from this branch. Public requests without a preferred Tutor retain the ordinary Admin-selection flow. Gender uses neutral missing/undisclosed labels and ratings use verified data only.
 2. **Request Schedule & Billing:** New requests enforce `price_unit = 'session'`, a single uniform `session_minutes`, and `budget * sessions_per_week * 4` for the 4-week tuition estimate. Migration `#13` enforces uniform fixed-slot durations, session-based defaults, and application rate-unit parity; legacy hourly records remain readable without conversion.
 3. **Admin Candidate Selection (`Migration #15`):** `20261205120000_transfer_candidate_selection_to_admin.sql` enforces Administrator authorization on `select_tuition_candidate()`, keeping Learner queue access strictly read-only.
 4. **Downstream Integration Boundary:** Admin public-candidate selection (`#17`) or targeted direct acceptance (`#24`) atomically provisions the engagement before navigation. Ordinary application links to `/transactions/{engagementId}` are conditional read-only handoffs; direct acceptance routes to `/transactions/{engagementId}/plans`. Payment, contact release, official assignment and schedule reporting remain governed by Managing & Insurance. Reading a link must not create a second engagement.
-5. **Verification Scope:** Repository automated coverage on the finalized PA5 `main` baseline comprises **24 backend unittest suites (`187+` tests)**, **24 Vitest suites (`219+` tests) + 5 `node:test` `.mts` suites**, and **16 PGlite DB/RLS suites**. The [12/12/2026 supporting execution report](../../test/tuition_automated_execution_2026-12-12.md) specifically archives the 127 passing Tuition-scoped checks across mocked API, frontend domain/components, and isolated SQL/RLS suites; offline tests do not certify browser E2E, hosted migrations, or live email delivery. PA5-07 owns the shared E3/X6 plan and live staging results (`50/50` core E3 Pass & `8/8` X6 Pass, including `#26` pagination); this PA5-08 source reconciliation adds no duplicate test task.
+5. **Verification Scope:** Repository automated coverage on the finalized PA5 `main` baseline comprises **24 backend unittest suites (`187+` tests)**, **24 Vitest suites (`219+` tests) + 5 `node:test` `.mts` suites**, and **16 PGlite DB/RLS suites**. The [12/12/2026 supporting execution report](../../test/tuition_automated_execution_2026-12-12.md) specifically archives the 127 passing Tuition-scoped checks across mocked API, frontend domain/components, and isolated SQL/RLS suites; offline tests do not certify browser E2E, hosted migrations, or live email delivery. PA5-07 owns the shared E3/X6 test report and live staging results (`30/30` focus core E3 [`UC-14`–`UC-16`] & `8/8` X6 Pass = `38/38` Pass, including `#26` pagination); this PA5-08 source reconciliation adds no duplicate test task.
 
 ---
 

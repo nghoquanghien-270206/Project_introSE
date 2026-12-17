@@ -128,7 +128,6 @@ The staging verification workflow (`D2` Deployment Verification and `X6` Staging
 ---
 
 ## 2. Deployment Verification & Read-Only Staging Smoke Test (`D2` / `X6`)
-
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 > **Verified Staging URLs:**
@@ -143,6 +142,7 @@ The staging verification workflow (`D2` Deployment Verification and `X6` Staging
 > **Strict Read-Only Audit Constraints:** All staging audits performed **read operations only (`GET`, `OPTIONS`, and public page loads)**. They did not sign in, create accounts, send OTPs, create tuition requests, submit applications, select candidates, make payments, invoke webhooks, run migrations, or write to the shared Supabase development database.
 
 ### 2.1. Executive Summary (`D2` Review & `X6` Scope — Initial Pass)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 - **Overall initial `D2` / `X6` status:**
   - **D2 (Deployment Verification):** The infrastructure/configuration comparison and `8` staging screenshots (`4` initial screenshots in Section 2.4 plus `4` follow-up screenshots and `1` JSON log in Section 2.5.1) verify Vercel availability, public OpenAPI access, web-to-API CORS, and anonymous access rejection. Private Vercel Dashboard settings and exact deployed commit SHAs remained outside public HTTP inspection.
@@ -155,6 +155,7 @@ The staging verification workflow (`D2` Deployment Verification and `X6` Staging
 ---
 
 ### 2.2. Config & Deployment Alignment vs. Section 1 (`D1` — Initial Pass)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The comparison below relates repository configuration (`src/frontend/next.config.mjs`, `src/backend/main.py`, and Section 1 `D1`) to the initial staging pass observations.
 
@@ -169,8 +170,10 @@ The comparison below relates repository configuration (`src/frontend/next.config
 ---
 
 ### 2.3. Detailed `X6` Read-Only Smoke Test Results (Initial Pass)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 #### 2.3.1. Backend API, OpenAPI, Security & CORS Checks (`https://tutorbridge-api-lake.vercel.app`)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | ID | Window (ICT) | URL / Endpoint | Action | Expected Result | Actual Result & Evidence | Status |
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
@@ -183,6 +186,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 | **API-07** | `09:50` | `GET /api/classes`, `GET /api/requests/mine`, `GET /api/applications/mine`, `OPTIONS /api/auth/me (DELETE)` | Probe Tuition endpoints & CORS `DELETE` support | Record whether the required endpoints/method are available on staging | All GET requests returned `404` and `DELETE` preflight returned `400` on the initial pre-Tuition build *(subsequently verified `200 OK` in Section 2.6)* | **NOT RUN** *(pre-Tuition build; resolved in §2.6)* |
 
 #### 2.3.2. Frontend Browser Checks (`https://tutorbridge-web-chi.vercel.app`, Chromium CDP Read-Only)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | ID | Window (ICT) | URL / Viewport | Action | Expected Result | Actual Result & Evidence | Status |
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
@@ -195,6 +199,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 | **WEB-07** | `09:50–09:51` | `/classes`, `/requests`, `/requests/new`, `/applications` | Probe integrated Tuition pages | Record whether the required pages are available on staging | All `4/4` routes returned HTTP `404` on the initial pre-Tuition build *(subsequently verified `200 OK` in Section 2.6)* | **NOT RUN** *(pre-Tuition build; resolved in §2.6)* |
 
 #### 2.3.3. Access-Blocked Checks / Checks Outside the Read-Only Scope (`BLOCKED`)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | ID | Check | Reason Not Executed (`BLOCKED`) |
 | :--- | :--- | :--- |
@@ -205,6 +210,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 ---
 
 ### 2.4. Initial Pass Screenshot Evidence
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 - Home page, desktop (`1440x900`): [d2_x6_home_1440.png](../../images/pa4-evidences/d2_x6_home_1440.png)
 - Tutor directory, desktop (`1440x900`): [d2_x6_tutors_1440.png](../../images/pa4-evidences/d2_x6_tutors_1440.png)
@@ -214,6 +220,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 ---
 
 ### 2.5. Post-Tuition Integration Read-Only Recheck (Intermediate Pass)
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Observation window:** `19:08:19–19:08:37 ICT` (read-only `GET`, `OPTIONS`, and public browser checks immediately after Tuition source integration on `main`, prior to staging redeployment). Historical screenshots and results in Sections 2.1–2.4 remain preserved above.
 
@@ -231,6 +238,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 | Deployment/provider settings | No Vercel Dashboard or privileged provider inspection | Private env settings remain outside read-only scope |
 
 #### 2.5.1. Intermediate Recheck Evidence
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 - [Machine-readable request/page observations](../../images/pa4-evidences/d2_refresh_20261204_results.json)
 - [Homepage, desktop](../../images/pa4-evidences/d2_refresh_20261204_home.png)
@@ -239,6 +247,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 - [Public Tutor detail, desktop](../../images/pa4-evidences/d2_refresh_20261204_tutor_detail.png)
 
 #### 2.5.2. Resolution of Intermediate Discrepancies
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 1. **Staging Redeployment (`Section 1.3`):** Both Vercel projects (`tutorbridge-web` and `tutorbridge-api`) were subsequently redeployed from `main`, resolving the `404` Tuition routes and enabling CORS `DELETE` as verified in Section 2.6.
 2. **Synchronization of Section 1 (`D1`) Metadata:** Section 1 (`D1`) matches the PA5 baseline across `Chrome / Edge / Safari / Firefox`, `Next.js 15.5.29` (`Inter` typography), **`33` Base Tables / `5` Views / `27` SQL Migrations**, unified **Google Gemini API** (`UC-24` & `UC-25`), `SePay / VietQR` (`sandbox`), and dual-channel notifications (`user_notifications` + `X5` outbox).
@@ -246,6 +255,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 ---
 
 ### 2.6. Final Pre-Submission Read-Only Staging Recheck
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Scope:** Strictly read-only HTTP `GET` and `OPTIONS` verification against live staging following post-merge redeployment (no sign-in, writes, payments, or webhook invocations). Historical passes in Sections 2.1–2.5 remain preserved above.
 
@@ -258,6 +268,7 @@ The comparison below relates repository configuration (`src/frontend/next.config
 | Authenticated E2E, live SePay webhook, Gemini live key & `X5` email | Out of read-only scope (`PAYMENT_PROVIDER_MODE=sandbox`, `EMAIL_PROVIDER=disabled` in PA4 runtime) | **BLOCKED / DEFERRED** |
 
 ### 2.7. PA5-08 Source-to-Deployment Reconciliation — 17/12/2026
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **Source & Staging baseline:** Finalized PA5 `main` baseline (incorporating Direct Registration `#24`, Withdrawn Reapply `#25`, `paginate_public_classes_rpc` `#26`, `chat_inbox_preferences` `#27`, and Auth/Email Polish Spec Kit `009`), independently confirmed by deployment owner Quang Hiển on `16/12/2026` as deployed on both `tutorbridge-web` and `tutorbridge-api` with Supabase `tutorbridge-pa3-dev` migrated through **Migration `#27`** (`20261215120000_chat_inbox_preferences.sql`). This section reconciles the source inventory and references PA5-07 X6 results without duplicating test execution.
 
@@ -270,4 +281,4 @@ The comparison below relates repository configuration (`src/frontend/next.config
 | Reapplication | Eligible Withdrawn application returns to Pending through `reapply_tuition_application`, preserving uniqueness (`#25`) | Verified live on staging in PA5-07 (`TC-UC15-05/06`, `X6-06` 2-browser live reapply & 10s Admin polling) |
 | Providers & background operations | `28` dual-channel notification templates (In-App Bell + X5 multipart HTML+plain-text Email), `EMAIL_PROVIDER=smtp` (Gmail SMTP+STARTTLS / Resend adapter, `DISABLE_BACKGROUND_SWEEP=true`), `PAYMENT_PROVIDER_MODE=sepay` (SePay/VietQR), live Gemini AI (`UC-24`/`UC-25`), `9` Spec Kits (`001`–`009` incl. Vietnamese `authErrors.ts`) | Staging provider modes confirmed by Quang Hiển (`16–17/12/2026`); live payment webhook, X5 inbox acceptance, Gemini quotas, and external cron scheduling remain verified by their assigned owners (Hiển / Hiền / Nhân) |
 
-**PA5-07 X6 staging observation reference (16–17/12/2026 — consumed from PA5-07 without duplicating tests):** Live staging browser and read-only CLI runs against `https://tutorbridge-web-chi.vercel.app` and `https://tutorbridge-api-lake.vercel.app` completed **`50/50` core E3 cases Pass (`0 Fail`, `0 Blocked`)** and passed **`8/8` X6 staging smoke checks (`0 Fail`, `0 Blocked`)**: **`X6-01`** (deployment owner confirmed finalized `main` / Migration `#27` matching `/openapi.json` `89` paths / `95` operations), **`X6-02`** (public routes HTTP `200`, `0` blocking JS errors, plus `17/12/2026` read-only `#26` Class Board pagination check: `GET /api/classes?page=1&page_size=12` -> `?page=2&page_size=12`, `50` open classes across `Trang 1 / 5`..`Trang 2 / 5`, `12` distinct cards/page, `0` overlapping IDs, reload persistence on `/classes?page=2`, and subject filter `Toán` resetting to `Trang 1 / 2` [`17` classes]), **`X6-03`** (staging web calls staging API with `0` `localhost` calls / zero `service_role` leak; CLI `OPTIONS` preflight allowed `https://tutorbridge-web-chi.vercel.app` `HTTP 200` and rejected `https://evil.example.com` `HTTP 400 Disallowed CORS origin` without `ACAO`), **`X6-04`** (Guest redirects, Learner/Tutor/Admin `A1` & `A2` sign-in, dual-role switching, non-Admin `/admin` denial, unverified `TX` `403`), **`X6-05`** (end-to-end public request `PA5-AV-PUB-ADM-R1` -> `T1`/`T2` apply -> Admin `A2` select `T1` -> `af9cacc4-...` `selected`, `T2` kept `Pending` reserve, `released_contact: null`), **`X6-06`** (2-browser live Migration `#25` withdrawn reapply preserving single application `19bfa9ec-...` + 10s Admin polling banner detecting both `+1 ứng viên` and same-count `Withdrawn -> Pending` drift without DOM overwrite, modal-open polling pause, plus live HTTP `409` stale-withdrawal & 2-Admin concurrent-race rejection), **`X6-07`** (`0px` horizontal overflow & clean `Tab` keyboard focus across all 5 Tuition routes at `1440×900`, `390×844`, and `720×450` 200% zoom layout, with deferred Minor defect `AV-PA5-005` / `DEF-AV-05` disclosed), and **`X6-08`** (`17/12/2026` read-only Learner verification of active `Assigned` engagement `REQ-9A805C` [`e8f48567-9e2c-405c-bf90-9d996f25d4d7`]: unlocked `/messages` chat thread with active composer alongside cancelled threads displaying `"Lớp đã hủy · Đã xóa chat"`, and unlocked `/bookings/e8f48567-9e2c-405c-bf90-9d996f25d4d7/review` displaying `"Đang mở đánh giá"`, 1–5 star rating controls, 30-day window through `06/01/2027`, 7-day edit window, and masked display preview `"Ức N*** A*** V***"`, paired with earlier non-Assigned gating and Migration `#24` direct acceptance `b18521b0-...`). The [local automated evidence](../../test/tuition_automated_execution_2026-12-12.md) supplements that work and does not certify authenticated E2E. No separate PA4 E2E task is created.
+**PA5-07 X6 staging observation reference (16–17/12/2026 — consumed from PA5-07 without duplicating tests):** Live staging browser and read-only CLI runs against `https://tutorbridge-web-chi.vercel.app` and `https://tutorbridge-api-lake.vercel.app` completed **`30/30` focus core E3 cases (`UC-14`–`UC-16`) Pass (`0 Fail`, `0 Blocked`; `UC-12`/`UC-13` covered by UI execution & Vitest)** and passed **`8/8` X6 staging smoke checks (`0 Fail`, `0 Blocked`)** (`38/38` total Pass in `docs/test/UC-14_UC-15_UC-16_test_cases.md`): **`X6-01`** (deployment owner confirmed finalized `main` / Migration `#27` matching `/openapi.json` `89` paths / `95` operations), **`X6-02`** (public routes HTTP `200`, `0` blocking JS errors, plus `17/12/2026` read-only `#26` Class Board pagination check: `GET /api/classes?page=1&page_size=12` -> `?page=2&page_size=12`, `50` open classes across `Trang 1 / 5`..`Trang 2 / 5`, `12` distinct cards/page, `0` overlapping IDs, reload persistence on `/classes?page=2`, and subject filter `Toán` resetting to `Trang 1 / 2` [`17` classes]), **`X6-03`** (staging web calls staging API with `0` `localhost` calls / zero `service_role` leak; CLI `OPTIONS` preflight allowed `https://tutorbridge-web-chi.vercel.app` `HTTP 200` and rejected `https://evil.example.com` `HTTP 400 Disallowed CORS origin` without `ACAO`), **`X6-04`** (Guest redirects, Learner/Tutor/Admin `A1` & `A2` sign-in, dual-role switching, non-Admin `/admin` denial, unverified `TX` `403`), **`X6-05`** (end-to-end public request `PA5-AV-PUB-ADM-R1` -> `T1`/`T2` apply -> Admin `A2` select `T1` -> `af9cacc4-...` `selected`, `T2` kept `Pending` reserve, `released_contact: null`), **`X6-06`** (2-browser live Migration `#25` withdrawn reapply preserving single application `19bfa9ec-...` + 10s Admin polling banner detecting both `+1 ứng viên` and same-count `Withdrawn -> Pending` drift without DOM overwrite, modal-open polling pause, plus live HTTP `409` stale-withdrawal & 2-Admin concurrent-race rejection), **`X6-07`** (`0px` horizontal overflow & clean `Tab` keyboard focus across all 5 Tuition routes at `1440×900`, `390×844`, and `720×450` 200% zoom layout, with deferred Minor defect `AV-PA5-005` / `DEF-AV-05` disclosed), and **`X6-08`** (`17/12/2026` read-only Learner verification of active `Assigned` engagement `REQ-9A805C` [`e8f48567-9e2c-405c-bf90-9d996f25d4d7`]: unlocked `/messages` chat thread with active composer alongside cancelled threads displaying `"Lớp đã hủy · Đã xóa chat"`, and unlocked `/bookings/e8f48567-9e2c-405c-bf90-9d996f25d4d7/review` displaying `"Đang mở đánh giá"`, 1–5 star rating controls, 30-day window through `06/01/2027`, 7-day edit window, and masked display preview `"Ức N*** A*** V***"`, paired with earlier non-Assigned gating and Migration `#24` direct acceptance `b18521b0-...`). The [local automated evidence](../../test/tuition_automated_execution_2026-12-12.md) supplements that work and does not certify authenticated E2E. No separate PA4 E2E task is created.
