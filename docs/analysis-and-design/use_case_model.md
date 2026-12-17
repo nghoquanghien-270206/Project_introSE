@@ -389,7 +389,7 @@ flowchart LR
     UC09_ModerationEmail --- ActorEmail
     DisputeReferral["UC-22: Serious Violation Referral"] -.->|Admin suspension review| UC09_Suspend
     UC10_Immediate -.->|«extend»: immediate fields changed| UC10
-    UC10_Review -.->|«extend»: reviewed fields changed| UC10
+    UC10_Review -.->|«extend»: moderated fields or credentials changed| UC10
     UC10_Review -.->|Requires Admin review; keep last approved values| UC09
     UC10 -.->|Open AI CV generator| CVAction["UC-25: Generate AI CV Image"]
     UC11 -.->|Read recorded lessons and fee plan| RecordedSource["UC-17 / UC-17a: Recorded Lessons; UC-18: Fee Plan"]
