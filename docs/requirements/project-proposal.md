@@ -1,7 +1,7 @@
 # B - Project Proposal: TutorBridge
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
-> **PA5-08 reconciliation, 17/12/2026:** Product behavior below is aligned with the [Vision](vision_document.md), current Tuition/Insurance specifications, and the finalized PA5 `main` baseline. This is a source/document update pending peer review; live deployment, provider delivery and final acceptance are tracked separately under PA5-01, PA5-07 and X5.
+> **PA5 reconciliation, 18/12/2026:** Product behavior below is aligned with the [Vision](vision_document.md), current Tuition/Insurance specifications, and the finalized PA5 codebase. Deployment verification, live provider delivery, and functional test execution are tracked in their respective architecture and test reports.
 
 ## 1. Introduction
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ

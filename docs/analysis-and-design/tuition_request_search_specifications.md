@@ -2,6 +2,7 @@
 > **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 ## 1. Scope & Deliverable Boundary
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 This document specifies only Anh Võ's four feature areas. Public tutor profiles and request schedules/candidate queues are subordinate screens of these areas, rather than additional modules.
 
@@ -15,6 +16,7 @@ This document specifies only Anh Võ's four feature areas. Public tutor profiles
 The scope is UC-12 through UC-16. The [shared UI/UX guidelines](shared-ui-ux-guidelines.md) and [shared visual reference](prototype-shared-ui-ux.html) govern presentation.
 
 ### 1.1. PA3 versus PA4
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Stage | Deliverable for these four feature areas |
 | --- | --- |
@@ -24,6 +26,7 @@ The scope is UC-12 through UC-16. The [shared UI/UX guidelines](shared-ui-ux-gui
 The HTML is a disposable specification mockup, not the production frontend. No PA3 mock interaction demonstrates a deployed API, a database write, a delivered email or a completed payment. The future system behavior described below is a requirement for implementation in PA4; it is not a completion report.
 
 ### 1.2. External Preconditions & Interfaces
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 | Outside this feature specification | Boundary used here |
 | --- | --- |
@@ -33,8 +36,10 @@ The HTML is a disposable specification mockup, not the production frontend. No P
 | Notifications after selection or official assignment | Specify the event and intended recipient at the interface boundary. Delivery belongs to the notification/assignment workflow; no email is sent by this mockup. |
 
 ## 2. Use-Case Specifications
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 ### 2.1. UC-REQ-01 - Post Tuition Request / My Requests
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 On an unsuccessful submission, focus the visible alert above the review form. An uncertain result retains the publication key and presents “Kiểm tra trạng thái” while duplicate publication stays blocked.
 
@@ -49,7 +54,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 | Step | Learner action | Required system behavior |
 | --- | --- | --- |
 | 1 | Open My Tuition Requests (`/requests`). | Show the Learner's requests with clean aligned top-right status pills (using distinct soft blue `--info` pills for **Đang tuyển** vs green `--success` pills for **Đã giao lớp**, and readable Vietnamese pause reasons via `formatRecruitmentPauseReason()`), subject/level, optional nominated preferred tutor summary, full composed private address on `in_person` records, schedule and recorded status across 4 status filter tabs (**Tất cả**, **Đang tuyển**, **Đã giao lớp**, **Đã đóng** — omitting a standalone **Đang học thử** tab while displaying any legacy `in_trial` record under **Tất cả** badged **Chờ cập nhật trạng thái**); omit redundant `Mã yêu cầu:` card footers; offer Create Tuition Request. Use a 30-second in-memory cache scoped by account, role, and session generation (never persisted to browser storage; invalidated on `?published=`, mutations, or `401`/`403`) with background refresh, and gate **Đóng yêu cầu** / confirmation actions until fresh server data arrives. |
-| 2 | Enter a 5–200 character title for a new request (`/requests/new`, standalone or from `UC-SRCH-02` via `preferredTutorProfileId`) and select a main subject, optional additional subjects and level. | Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. When launched with a valid verified, public, non-self `preferredTutorProfileId`, use the targeted heading **`Đăng ký học với gia sư [Tên gia sư]`** directly, omit redundant Step 1 subtitle/summary banner/**Bỏ đề xuất** controls, keep the implicit nomination validated through publication (`Step 3` check + private Direct Tutor Registration flow), prefill only untouched empty compatible fields (subject, grade, single-format learning mode), and show a clear Vietnamese warning on self/unavailable nominations while preserving normal public posting. |
+| 2 | Enter a 5–200 character title for a new request (`/requests/new`, standalone or from `UC-SRCH-02` via `preferredTutorProfileId`), select a primary subject from the select-only dropdown, optionally enter comma-separated additional subjects, and choose a level. | Restrict primary subject (`Môn học chính`) to a `<select>` dropdown (`10` canonical subjects including `IELTS`, plus any approved subjects of a targeted Direct Registration tutor) while keeping `Môn học bổ sung (nếu có)` as a free-text comma-separated input. Offer Grade 1 through Grade 12 individually, University, and Other - Working adults / Additional learning. When launched with a valid verified, public, non-self `preferredTutorProfileId`, use the targeted heading **`Đăng ký học với gia sư [Tên gia sư]`** directly, omit redundant Step 1 subtitle/summary banner/**Bỏ đề xuất** controls, keep the implicit nomination validated through publication (`Step 3` check + private Direct Tutor Registration flow), prefill only untouched empty compatible fields (subject, grade, single-format learning mode), and show a clear Vietnamese warning on self/unavailable nominations while preserving normal public posting. |
 | 3 | Enter tuition amount (`Học phí/buổi`), session duration, teaching format and location. | Require a positive per-session amount (`Học phí/buổi`, `'session'` / `₫/buổi`, `step=10000`, `min=0` while enforcing `> 0`) for all new requests; there is no fixed 100,000 VND floor, and Tutor hourly/per-session pricing filters are out of scope. Historical `'hour'` records remain readable as `₫/giờ` without silent conversion or automatic closure. Omit noisy `(công khai)` / `(công khai, tùy chọn)` label suffixes and remove the legacy ambiguous `Khu vực` label. For in-person learning, require public street name (`Tên đường`), `Quận / Huyện`, and `Thành phố *` (defaulting to `"TP. Hồ Chí Minh"`, stored in `public_area`) separately from the mandatory private full address (`Địa chỉ học riêng tư`), composing both creation and read-side views (`Step 3`, `/requests`, `/requests/[id]/applications`, released contact) into a single deduplicated `[Số nhà], [Tên đường], [Quận / Huyện], [Thành phố]` string. Online requests display their online format instead of a physical address. |
 | 4 | Enter mandatory public student information (`Thông tin người học`), tutor requirements (`Yêu cầu gia sư`) and optional learning goals, then invoke UC-REQ-02. | Require both **Thông tin người học** and **Yêu cầu gia sư** (`*`, enforced by both Frontend and Backend validation) and preserve all entered information while collecting the desired schedule. For Other, allow needs such as workplace English or additional skills to be described in notes. |
 | 5 | Continue to the review step. | Display title, subject/level, unit and amount, frequency/duration, four-week tuition estimate, public location, private address, student information, tutor requirements, learning goals, optional nominated preferred tutor summary, and all selected ranges. |
@@ -73,6 +78,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 **Special requirements:** Public fields follow the CLASS-01 field contract below. The public street name is separate from the private full address: house/building/apartment numbers and contact details must never be included in the public projection. Learner information and tutor requirements are mandatory; goals are optional. Preview all three fields before publication; prompts discourage identifying or contact information. PA4 enforces this boundary beyond the mockup prompts. In the agreed PA4 scope, the authenticated wizard retains its draft only in React memory while moving between its three steps. Reloading or leaving the wizard resets the draft; no server draft API, database draft, or browser storage is used. Publishing remains duplicate-safe and reconciles uncertain results before allowing an explicit retry. The HTML prototype follows the same in-memory draft boundary.
 
 ### 2.2. UC-REQ-02 - Select Desired Schedule & Availability
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **System IDs:** UC-14a / UC-14b. **Primary actor:** Learner. **Purpose:** Describe when learning is desired as part of a request, without booking a lesson.
 
@@ -100,6 +106,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 **Special requirements:** On mobile, stack the day cards and time fields without page-wide horizontal scrolling. A fixed `2 × 90-minute` weekly schedule at `200,000 VND/session` gives a 4-week estimate of `1,600,000 VND` (`200,000 × 2 × 4`). Official schedules start from `1` day/week and never collect separate trial-lesson availability or in-system trial booking dates; brokerage collection and fee-plan rules are outside this UI specification.
 
 ### 2.3. UC-REQ-03 - Manage Candidate Queue & Reserve Applications
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **System ID:** UC-16. **Primary actor:** Administrator (`is_admin = true`). **Secondary actors:** Learner (request owner, read-only status tracking), Applicant Tutor. **Purpose:** Review open class requests and applicant profiles in the Admin Portal, select one eligible Verified Tutor candidate, and preserve remaining applicants in reserve.
 
@@ -111,7 +118,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 
 | Step | Administrator action | Required system behavior |
 | --- | --- | --- |
-| 1 | Open the Candidate Selection view in the Admin Portal (`/admin?view=selections`). | List open public tuition requests (`is_direct_booking = false` — private direct tutor registrations bypass Administrator selection and go directly to the targeted Tutor) with their status, schedule/tuition basis, and applicant counts; run 10-second silent visibility-aware polling comparing full list status fingerprints (catching status transitions even when total count stays unchanged) and show a top-of-list **`Cập nhật danh sách`** banner when changes arrive rather than overwriting Admin review mid-scan; allow opening a specific request's applicant queue. |
+| 1 | Open the Candidate Selection view in the Admin Portal (`/admin?view=selections`). | List open public tuition requests (`is_direct_booking = false` — private direct tutor registrations bypass Administrator selection and go directly to the targeted Tutor) with their status (pinned top-right beside long titles and locations without wrapping below metadata), schedule/tuition basis, and applicant counts; run 10-second silent visibility-aware polling comparing full list status fingerprints (catching status transitions even when total count stays unchanged) and show a top-of-list **`Cập nhật danh sách`** banner when changes arrive rather than overwriting Admin review mid-scan; allow opening a specific request's applicant queue without exposing raw engagement UUIDs in selection banners or status summaries. |
 | 2 | Open a request's applicant queue and inspect candidates. | Show applicant names, public qualifications, proposed rates, recorded statuses, a distinct **Người học đề xuất** badge (icon + text, non-color-only) on any applicant matching the Learner's nominated tutor (plus request-header summary visible to Admin and Learner owner), and public profile links (`UC-SRCH-02` / `UC-13`) preserving Admin queue return context; run 10-second silent visibility- and modal-safe polling detecting per-application status/note/timestamp changes (such as `withdrawn -> pending` reapplications) and surfacing an inline **`Cập nhật danh sách`** banner without disrupting open selection or profile modals. |
 | 3 | Choose one eligible `pending` applicant. | Ask for explicit confirmation; explain that selection records `Selected` (not `Assigned`), keeps other applicants `Pending` in reserve, and opens the 24-hour payment window for the selected Tutor. |
 | 4 | Confirm selection. | Enforce Admin authorization in API, service, and database RPC (`select_tuition_candidate`); record `selected` status and the internal `candidate_selected` audit event in `tuition_request_events`, and keep other applications `Pending` in reserve. |
@@ -131,6 +138,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 **Special requirements:** `Pending`, `Selected`, `In_Trial`, and `Assigned` states must be distinguishable in words. No reserve email is sent at selection, deposit payment, trial teaching, selection expiry, or reopening.
 
 ### 2.4. UC-SRCH-01 - Search & Filter Tutors
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **System ID:** UC-12. **Primary actor:** Visitor or Learner. **Purpose:** Find public verified tutor profiles matching a learning need.
 
@@ -153,6 +161,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 **Special requirements:** Display honest non-fabricated state (`Chưa có đánh giá xác thực`) until verified `UC-23` rating data exists in `public_tutors` and `public_tutor_reviews`. Once `UC-23` is enabled in PA5, `/tutors/[id]` (`UC-13`) and `/tutors` (`UC-12`) render persisted average ratings, review counts, `Gia sư nổi bật` badges (`>= 4.00` stars and `>= 1` active review), and partially masked Learner reviews while never exposing private addresses, Tutor pricing, or mock `Đặt học thử` buttons. AI search is a separate feature and is not implemented here.
 
 ### 2.5. UC-SRCH-02 - View Public Tutor Profile & Existing Reviews
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **System ID:** UC-13. **Primary actor:** Visitor or Learner. **Purpose:** Read public information before deciding to create a request or inspect an applicant.
 
@@ -165,6 +174,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 **Postconditions:** Only public information has been viewed. The use case does not submit ratings, edit a teaching profile, verify credentials, start chat or book a trial.
 
 ### 2.6. CLASS-01 - Browse Class Board, Apply & View My Applications
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 **System ID:** UC-15. **Primary actor:** Verified Tutor. **Purpose:** Discover an open request, apply once, and inspect the submitted application.
 
@@ -178,7 +188,7 @@ On an unsuccessful submission, focus the visible alert above the review form. An
 | 2 | Open class details (`/classes/[id]`). | Show the same public field values as the board card without duplicating the inline schedule summary line above the slot tiles, using distinct headings (**Lịch học cố định** for fixed schedules vs **Giờ rảnh của người học** for flexible schedules), returning to the filtered board when available or `/classes` otherwise (restoring cached public cards, active filters/page, and saved scroll position while revalidating in the background), preserving address/contact privacy. When `GET /api/classes/{id}` and `/viewer-state` identify an active private direct booking (`is_direct_booking = true AND is_targeted_for_viewer = true`), render the **Đăng ký học trực tiếp dành riêng cho bạn** banner with **Xác nhận dạy** and **Từ chối dạy** instead of **Ứng tuyển nhận lớp**; non-targeted callers receive `404`/`403` and zero private details. |
 | 3 | Choose Apply to Class (or respond to Direct Registration). | For normal public classes, show a streamlined confirmation modal with the request identity, class rate summary, prefilled optional note (`proposed_rate: null`, no proposed-rate override field), and authoritative suspended-tutor status alerts; if the Tutor previously withdrew (`withdrawn`) on an open non-paused public request, offer **`Ứng tuyển lại`** (`reason = 'can_reapply'`) via `reapply_tuition_application()`. State that application is not assignment; if a network timeout or `5xx` leaves submission uncertain (`TuitionOutcomeUnknownError`), retain the draft and present **`Kiểm tra trạng thái đơn`** to sync server state before allowing retry. For targeted direct registrations (`can_accept_direct`), clicking **Xác nhận dạy** invokes `POST /api/classes/{id}/direct-accept` and routes immediately to `/transactions/{engagementId}/plans` to select a fee plan, while clicking **Từ chối dạy** opens a confirmation modal (`POST /api/classes/{id}/direct-decline`), cancels the direct request cleanly (`status = 'cancelled'`), and notifies the Learner. |
 | 4 | Confirm application (or reapplication). | Register one Pending application (or restore the existing `withdrawn` row back to `pending` via `reapply_tuition_application()`, preserving `applied_at`, `UNIQUE (request_id, tutor_id)`, and logging `'application_reapplied'` audit history) for this Tutor/request pair in the target system. |
-| 5 | Open My Applications (`/applications`). | Show each submitted application once with aligned single-row top-right status pills (never dropping below metadata on compact viewports), its request link and recorded status (`pending`, `selected`, `trial_scheduled`, `assigned`, `withdrawn`, `closed_unselected`). Only verified full fee settlement confirming that another Tutor received the class (`Assigned`) closes pending reserves and displays Class Taken by Another Tutor. For `withdrawn` rows whose target class remains open and unpaused, guide the Tutor to **`Xem lớp / Ứng tuyển lại`** directly on the class detail page. For eligible active engagements, show the conditional read-only transaction link beside View Class. Use a 30-second in-memory cache scoped by account, role, and session generation (never persisted to browser storage; invalidated on mutations or `401`/`403`) with background refresh, and gate **Rút đơn ứng tuyển**, **Xác nhận rút đơn**, and **Khởi tạo kết nối lớp học** until fresh server data arrives. |
+| 5 | Open My Applications (`/applications`). | Show each submitted application once with aligned single-row top-right status pills (never dropping below metadata on compact viewports), its request link and recorded status (`pending`, `selected`, `trial_scheduled`, `assigned`, `withdrawn`, `closed_unselected`), omitting redundant raw `Mã đơn:` footer hex prefixes and rendering the card footer only when actions are available. Only verified full fee settlement confirming that another Tutor received the class (`Assigned`) closes pending reserves and displays Class Taken by Another Tutor. For `withdrawn` rows whose target class remains open and unpaused, guide the Tutor to **`Xem lớp / Ứng tuyển lại`** directly on the class detail page. For eligible active engagements, show the conditional read-only transaction link beside View Class. Use a 30-second in-memory cache scoped by account, role, and session generation (never persisted to browser storage; invalidated on mutations or `401`/`403`) with background refresh, and gate **Rút đơn ứng tuyển**, **Xác nhận rút đơn**, and **Khởi tạo kết nối lớp học** until fresh server data arrives. |
 | 6 | Return to the same class. | Display the current application status when `pending`/`selected`/`trial_scheduled`/`assigned`/`closed_unselected`, or offer **`Ứng tuyển lại`** (`withdrawn -> pending`) if previously withdrawn while the class remains open and unpaused, preventing duplicate rows. |
 
 #### Public Class Listing Field Contract
@@ -207,6 +217,7 @@ No contact field or contact action appears in either the board card or the publi
 **Special requirements:** Production authorization, duplicate-safe persistence, record-change handling and withdrawal delivery are PA4 implementation requirements. The mockup's account and records are fixtures, not evidence of backend permissions.
 
 ## 3. Screen Flow & Scoped Prototype
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The [single-file HTML prototype](prototype_tuition_request_search.html) embeds its CSS, JavaScript, two licensed Bridge Sans font weights and local fixture data. It needs no sibling resources, server or network. This specification uses English prose and screen names; the product mockup and its screenshots retain Vietnamese UI labels in accordance with the shared presentation contract. Its collapsible Scenario Menu has named cases under exactly the four feature areas above, with action instructions, expected results, replay/next-case controls and an opened-case counter. The counter is a viewing aid, not an automatic pass result.
 
@@ -229,10 +240,12 @@ flowchart TD
 ```
 
 ## 4. Desktop & Mobile UI Evidence
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The 23 embedded images below show the PA5 standalone prototype: 12 desktop and 11 mobile captures. They do not test the application, API or database. See the [execution report](../test/pa5-ui-execution.md) for application results. Desktop captures use 1,440 px width; mobile captures use 390 × 844 CSS px with full-page capture where needed. The [manifest](../images/tuition_request_search/manifest.json) records the case URL, image dimensions and browser layout checks. Historical images are not current acceptance evidence.
 
 ### 4.1. Tutor Search
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 Search includes independent grade levels, school/area/format filters, public gender (`approved_gender`), pagination (`<= 10`/page), and honest unrated fallback (`Chưa có đánh giá xác thực`) without Tutor pricing filters/fields within the non-rate scope. Mobile illustrates English for adult additional-learning needs. The public tutor profile remains part of this feature.
 
@@ -251,6 +264,7 @@ Changing a filter keeps the draft keyword until the user submits the search. On 
 ![Public tutor profile and honest review fallback](../images/tuition_request_search/tutor_profile_modal.png)
 
 ### 4.2. My Tuition Requests
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The list, three-step request form and candidate queue belong to this feature. Creation uses the same 14 levels as search and preserves learning goals for Other. New requests use per-session tuition, uniform session duration and a four-week estimate. Only historical hourly records retain their original hourly unit. Wizard drafts stay in memory and reset on reload.
 
@@ -295,6 +309,7 @@ The list, three-step request form and candidate queue belong to this feature. Cr
 ![Candidate queue mobile](../images/tuition_request_search/candidate_queue_mobile.png)
 
 ### 4.3. Class Board
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The board and public details show subjects, grade, public street/district/area, the selected tuition unit, sessions and duration, fixed/flexible time preferences, student information, tutor requirements, learning goals and teaching format. They lead to a confirmation to apply. No payment, trial scheduling or class assignment controls appear.
 
@@ -315,6 +330,7 @@ The board and public details show subjects, grade, public street/district/area, 
 ![Online class details mobile](../images/tuition_request_search/class_details_mobile.png)
 
 ### 4.4. My Applications
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The list shows a submitted application's recorded status and links back to its class. A Selected application additionally shows Schedule Reporting and Payment beside View Class. These remain disabled integration placeholders in the historical mockup. The production application list instead offers one read-only `Xem kết nối lớp học` link to `/transactions/{engagementId}` under the current contract in Section 6.3. The destination owns schedule/payment forms, action eligibility and outcomes; Tuition implements only navigation. A Waiting application does not show these entries. Selection never records payment or assignment. Use tutor-applied, tutor-selected and tutor-assigned to inspect the three separate statuses: Waiting (yellow), Selected (green), and Class Taken by Another Tutor (red). Never combine Waiting and Selected in one badge. The class-taken case is a read-only external-result fixture. Its class details show the same recruitment-closed status. The integration note below the controls is independent of the application status. Empty and duplicate-application cases remain within this feature.
 
@@ -339,6 +355,7 @@ The list shows a submitted application's recorded status and links back to its c
 ![Class taken by another Tutor mobile](../images/tuition_request_search/applications_assigned_mobile.png)
 
 ## 5. PA3 Review Checklist
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 * Review all named cases for the four feature areas; inspect normal, empty, validation, failure and uncertain-result states. Check the complete shared shell separately: consistent menus, sample role/account controls, mobile navigation and clearly marked cross-module handoffs.
 * Check that Grades 1–12, University and Other are distinct in both search and request creation, with relevant public fixture data.
@@ -351,10 +368,12 @@ The list shows a submitted application's recorded status and links back to its c
 ---
 
 ## 6. Functional Rules & Integration Limits
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The rules below describe the current feature boundary. Local fixture examples and application tests do not prove live persistence, authorization or direct database enforcement.
 
 ### 6.1. Feature Documents & Verification Navigation
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 The feature documents, contracts and verification commands are maintained under **`src/specs/003-tuition-requests/`**:
 - [Specification (`spec.md`)](../../src/specs/003-tuition-requests/spec.md) & [Requirements Checklist (`requirements.md`)](../../src/specs/003-tuition-requests/checklists/requirements.md)
 - [Implementation Plan (`plan.md`)](../../src/specs/003-tuition-requests/plan.md) & [Research & Gap Audit (`research.md`)](../../src/specs/003-tuition-requests/research.md)
@@ -363,21 +382,24 @@ The feature documents, contracts and verification commands are maintained under 
 - [Verification Quickstart (`quickstart.md`)](../../src/specs/003-tuition-requests/quickstart.md) & [E6 Demo Script (`demo-script-e6.md`)](../../src/specs/003-tuition-requests/demo-script-e6.md)
 
 ### 6.2. Current Functional Rules
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 1. **Public gender**: Public tutor profiles expose `approved_gender`. Absent values use `"Chưa cung cấp"`; `prefer_not_to_say` uses `"Không muốn chia sẻ"`. Private applicant gender must never be queried for discovery.
 2. **Tutor discovery**: UC-12/UC-13 exclude tutor pricing fields, price filters and price sorting. Display an honest empty-review state until verified review data is available.
 3. **Tuition units and schedules**: New requests use one class price per session (`VND/session`) and a uniform session duration across 1–7 weekly lessons. Fixed and flexible schedules describe official learning preferences without trial-slot booking. Legacy hourly records retain their stored unit; an application's proposed unit must match its target class.
 4. **Shared UI & Typography Conformance**: Production routes (`/tutors`, `/tutors/[id]`, `/classes`, `/classes/[id]`, `/requests`, `/requests/new`, `/requests/[id]/applications`, `/applications`) reuse `Header.tsx`, `navigation.ts`, `SignInRequired.tsx` (including guest apply in `PublicClassDetail`), `PrivateArea.tsx`, `Dialog.tsx`, `Inter` typography via `next/font/google`, and `>= 14 px` labels/actions/statuses/progress steps per [shared-ui-ux-guidelines.md](shared-ui-ux-guidelines.md).
 
 ### 6.3. Functional Ownership & Unverified Integration
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 | Boundary | Owner | Integration limit |
 |---|---|---|
 | **Schedule reporting (UC-17a), payments and insurance (UC-18–22)** | **Nguyễn Thúy Hiền** | Tuition displays external states. The read-only `/transactions/{engagementId}` handoff requires a selected/trial_scheduled/assigned application, nonblank server ID and known noncancelled server status (selected, awaiting_payment, trial_pending, awaiting_postpaid_fee, assigned, disputed). Missing/unknown/cancelled states and pending/withdrawn/closed applications get no link. Destination TutorAccessGuard and backend ownership/RLS decide all plan/payment/report actions. Opening a link never creates an engagement, pays, reports a schedule or releases contact. |
 | **Tutor verification, profile and teaching calendar (UC-07–UC-11)** | **Nguyễn Trần Trọng Nhân** | Tuition reads authorized public profiles. It does not implement credential approval or the teaching calendar. |
 | **Shared database enforcement** | **Shared data layer** | Migration 13 (`20261202150000_harden_tuition_schedule_and_unit_rules.sql`) enforces session defaults/fallbacks, equal fixed durations, and application unit parity. T009 tracks live verification on shared Supabase dev. |
-| **Live acceptance** | **Tuition** | Authenticated persistence and ownership/privacy checks against the shared environment remain unverified. Local fixtures and public/read-only checks do not constitute live acceptance. |
+| **Live acceptance** | **Tuition** | PA5 staging and DB/RPC functional acceptance (`UC-14`–`UC-16` & `X6`, `43/43` Pass, `5/5` Closed defects) is archived in [UC-14_UC-15_UC-16_test_cases.md](../test/UC-14_UC-15_UC-16_test_cases.md); local fixtures and automated suites remain supporting evidence separate from live staging runs. |
 | **Governance alignment** | **Full Team** | Constitution v1.1.0 alignment is source-verified; no constitution edit is required. Peer review, merge, tracking-board and live-acceptance DoD remain separate. |
 
 ### 6.4. Role-Tailored Homepage Integration
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
 The homepage (`/`) gates role-specific layout rendering and discovery API fetches behind authentication session resolution (`isLoading === true` shows a stable loading state and fires zero public discovery requests) and renders three distinct role-appropriate experiences:
 
