@@ -293,6 +293,7 @@ describe("T028: MyApplicationsList", () => {
     expect(
       within(withdrawnCard).getByRole("link", { name: "Xem lớp / Ứng tuyển lại" }),
     ).toHaveAttribute("href", "/classes/req-withdrawn-open");
+    expect(screen.queryByText(/Mã đơn:/i)).toBeNull();
   });
 
 });

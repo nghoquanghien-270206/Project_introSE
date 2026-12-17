@@ -648,11 +648,8 @@ function ApplicationsListBody() {
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <span className="text-sm text-muted">
-                      Mã đơn: <code>{item.id.slice(0, 8)}</code>
-                    </span>
-                    <div className="flex flex-wrap gap-2">
+                  {(classCanOpen || (item.can_withdraw && item.status === "pending")) && (
+                    <div className="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2 text-sm">
                       {classCanOpen && (
                         <Link href={`/classes/${item.request_id}`} className="shared-button secondary">
                           {item.status === "withdrawn" && !cls.recruitment_paused
@@ -676,7 +673,7 @@ function ApplicationsListBody() {
                         </button>
                       )}
                     </div>
-                  </div>
+                  )}
                 </article>
               );
             })}

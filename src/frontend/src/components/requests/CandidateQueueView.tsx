@@ -200,7 +200,7 @@ function CandidateQueueBody({
       setSelectingCandidate(null);
       setSuccessBanner(
         res.engagement_id
-          ? `Đã chọn gia sư ${selectingCandidate.tutor_display_name} (mã kết nối ${res.engagement_id}). Các ứng viên còn lại vẫn giữ ở hàng đợi dự phòng.`
+          ? `Đã chọn gia sư ${selectingCandidate.tutor_display_name}. Các ứng viên còn lại vẫn giữ ở hàng đợi dự phòng.`
           : `Đã chọn gia sư ${selectingCandidate.tutor_display_name}. Các ứng viên còn lại vẫn giữ ở hàng đợi dự phòng; bước lịch học/thanh toán chờ xử lý ở phân hệ tiếp theo.`,
       );
       await loadQueue();
@@ -433,11 +433,6 @@ function CandidateQueueBody({
           <p>
             Các ứng viên còn lại vẫn được giữ ở trạng thái Đang chờ (dự phòng). Lựa chọn này chưa tự giao lớp hay mở khóa thông tin liên hệ riêng tư.
           </p>
-          {queue.engagement_id && (
-            <p className="text-sm">
-              Mã phiên kết nối: <code>{queue.engagement_id}</code>
-            </p>
-          )}
         </div>
       ) : isPaused ? (
         <div
