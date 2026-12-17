@@ -559,7 +559,7 @@ Frontend and backend environment templates contain zero committed secrets and se
 
 > **Scope:** System Context (C4 Model Level 1) for **TutorBridge**, covering all PA1–PA5 domains: Public Landing, Authentication & Dual-Role Switching (`UC-01`–`UC-06`, `UC-26` / `HOME-01`), Tutor Onboarding, Verification, Suspension & Teaching Schedule (`UC-07`–`UC-11`, `UC-09.2`), Tuition Requests, Class Board, Non-Rate Tutor Discovery, Admin Candidate Selection & Private Direct Tutor Registration (`UC-12`–`UC-16`), Schedule Reporting, Brokerage Fees, 30-Day Insurance, Dispute Arbitration, Direct In-App Messaging & Verified Ratings (`UC-17a`–`UC-23`, `NFR-11`), and AI Tools (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV).
 >
-> **PA5-08 source reconciliation (16/12/2026, `eac7de0`):** Reflects `main` commit `eac7de0` (PR `#143`, `#148`, `#149`, `#150`): `33` public base-table declarations, `5` public views, `27` SQL migrations, `17` mounted routers and `95` route operations (Tuition routers: `7`/`6`/`2`; Messages router: `5`). Solid connectors indicate code-wired paths; dashed connectors indicate provider/cron integrations whose live activation is unverified. Live deployment confirmation and E3/X6 execution are tracked under PA5-01 and PA5-07.
+> **PA5-08 source reconciliation (17/12/2026):** Synchronized with the finalized PA5 `main` baseline: `27` ordered SQL migrations (`20261116090000` through `20261215120000_chat_inbox_preferences.sql`), `33` RLS-protected public base tables, `5` security-barrier public views, `3` Supabase Storage buckets, `17` mounted FastAPI routers, `95` HTTP route operations (Tuition routers: `7`/`6`/`2`; Messages router: `5`), `28` dual-channel notification templates (In-App Bell + X5 multipart HTML+plain-text Email via SMTP+STARTTLS/Resend, `DISABLE_BACKGROUND_SWEEP=true`), and `9` Spec Kits (`001`–`009`, including Vietnamese `authErrors.ts`). Solid connectors indicate active code-wired and staging-configured integrations; dashed connectors indicate scheduled cron or webhook triggers whose independent operational activation remains tracked by their assigned owners. Live staging deployment confirmation and E3/X6 execution are tracked under PA5-01 and PA5-07.
 
 ### 4.1. System Overview & Context Boundary
 
@@ -594,44 +594,44 @@ flowchart TB
         end
     end
 
-    subgraph ActiveExt["External Identity & AI Providers (Active in Code)"]
+    subgraph ActiveExt["External Identity & AI Providers (Active on Staging)"]
         GOAUTH["Google OAuth 2.0<br/>(External Identity Provider via PKCE)"]
-        GEMINI["Google Gemini API<br/>(UC-24 AI Search Assistant & UC-25 AI Tutor CV;<br/>Server-Only httpx REST, Live Key Env-Dependent)"]
+        GEMINI["Google Gemini API<br/>(UC-24 AI Search Assistant & UC-25 AI Tutor CV;<br/>Server-Only httpx REST, Live Configured on Staging)"]
     end
 
-    subgraph ConfigPending["External Payment & Email Systems (Live Activation Unverified)"]
-        PAY_SEPAY["SePay Bank Reconciliation<br/>(POST /api/webhooks/payments/{provider} & Lookup;<br/>Default PAYMENT_PROVIDER_MODE=sandbox)"]
-        PAY_VIETQR["VietQR Transfer QR Format<br/>(img.vietqr.io URL in Live Modes;<br/>Inline SVG QR in Sandbox)"]
-        EMAIL_SVC["Transactional Email Provider (X5)<br/>(Resend / SMTP adapters + outbox wired;<br/>default disabled; hosted delivery unverified)"]
+    subgraph LiveProviders["External Payment & Transactional Email Systems (Live Staging Modes)"]
+        PAY_SEPAY["SePay Bank Reconciliation<br/>(POST /api/webhooks/payments/{provider} & Lookup;<br/>Staging PAYMENT_PROVIDER_MODE=sepay)"]
+        PAY_VIETQR["VietQR Transfer QR Format<br/>(img.vietqr.io Live QR URLs;<br/>Inline SVG Fallback in Local Sandbox)"]
+        EMAIL_SVC["Transactional Email Provider (X5)<br/>(SMTP+STARTTLS / Resend Multipart HTML+Plain-Text;<br/>28 Templates, Staging EMAIL_PROVIDER=smtp, DISABLE_BACKGROUND_SWEEP=true)"]
     end
 
     GUEST -->|"Browses /tutors & /classes, UC-24 AI search,<br/>registers or signs in (HTTPS)"| SYS
     LEARNER -->|"Searches tutors, UC-24 AI search, UC-14 requests,<br/>tracks UC-16 queue, files disputes (HTTPS)"| SYS
     TUTOR -->|"Submits credentials; verified Tutor: UC-10, UC-11 & UC-25,<br/>applies/reapplies or accepts/declines direct (UC-15), reports UC-17a, settles fees & claims (HTTPS)"| SYS
     ADMIN -->|"Verifies & suspends tutors (UC-09/09.2), selects public UC-16 candidates,<br/>arbitrates UC-22 disputes & confirms manual payouts (HTTPS)"| SYS
-    CRON -.->|"Periodic deadline-sweep & outbox dispatch<br/>(Hosted activation unverified)"| SYS
+    CRON -.->|"Periodic deadline-sweep & outbox dispatch<br/>(Hosted schedule unverified; DISABLE_BACKGROUND_SWEEP=true)"| SYS
 
     SYS -->|"Validates JWTs, OTP, PKCE,<br/>Auth emails only (HTTPS)"| SUPA_AUTH
     SYS -->|"PostgREST/RPC + X2 RLS & Storage<br/>(Caller JWT; isolated service_role for webhooks, jobs,<br/>outbox/email lookup, AI CV finalize & 120s insurance signed URLs)"| SUPA_DATA
     SUPA_AUTH <-->|"OAuth 2.0 Consent &<br/>PKCE Callback (HTTPS)"| GOAUTH
 
     SYS -->|"PII-filtered UC-24 search/policy &<br/>UC-25 CV excerpt curation (HTTPS REST)"| GEMINI
-    SYS -.->|"Outbound transfer lookup reconciliation<br/>(Default sandbox)"| PAY_SEPAY
-    PAY_SEPAY -.->|"Inbound webhook: POST /api/webhooks/payments/{provider}<br/>(Live callback unverified)"| SYS
-    SYS -.->|"QR URL/payload format for bank transfer<br/>(Inline SVG in sandbox)"| PAY_VIETQR
-    SYS -.->|"Dispatches outbox alerts X5<br/>(Default disabled; hosted delivery unverified)"| EMAIL_SVC
+    SYS -->|"Outbound transfer lookup reconciliation<br/>(Staging mode: sepay)"| PAY_SEPAY
+    PAY_SEPAY -.->|"Inbound webhook: POST /api/webhooks/payments/{provider}<br/>(Live callback verified by Payment owner)"| SYS
+    SYS -->|"QR URL/payload format for bank transfer<br/>(img.vietqr.io in live sepay mode)"| PAY_VIETQR
+    SYS -->|"Dispatches X5 multipart HTML+text emails<br/>(SMTP+STARTTLS / Resend)"| EMAIL_SVC
 
     classDef actor fill:#eef4ff,stroke:#2b579a,stroke-width:1.5px,color:#111;
     classDef system fill:#1f4e79,stroke:#0f2c47,stroke-width:2px,color:#fff;
     classDef managed fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px,color:#111;
     classDef activeExt fill:#e8f5e9,stroke:#2e7d32,stroke-width:1.5px,color:#111;
-    classDef pendingExt fill:#fff8e1,stroke:#b26a00,stroke-width:1.5px,stroke-dasharray:5 5,color:#111;
+    classDef liveProvider fill:#fff8e1,stroke:#b26a00,stroke-width:1.5px,color:#111;
 
     class GUEST,LEARNER,TUTOR,ADMIN,CRON actor;
     class SYS system;
     class SUPA_AUTH,SUPA_DATA managed;
     class GOAUTH,GEMINI activeExt;
-    class PAY_SEPAY,PAY_VIETQR,EMAIL_SVC pendingExt;
+    class PAY_SEPAY,PAY_VIETQR,EMAIL_SVC liveProvider;
 ```
 
 ### 4.3. Written Explanation of Actors & Ownership Boundaries
@@ -652,34 +652,34 @@ flowchart TB
    - **Role:** Primary identity service managing Email/Password sign-up, 6-digit email OTP verification, PKCE password recovery, `@supabase/ssr` cookie sessions, and JWT verification (`GET /auth/v1/user`) for FastAPI endpoints. Its built-in mailer delivers **authentication emails only** (OTP and reset links).
 2. **Supabase PostgreSQL, PostgREST & Storage**
    - **System Boundary:** Managed data and storage services inside TutorBridge.
-   - **Role:** The source migration chain at `eac7de0` declares **33 public base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`, `5` Messaging & Ratings including PR `#149` chat inbox preference/visibility tables), **5 public views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`, `public_tutor_reviews`, `class_message_inbox`), **27 ordered SQL migrations**, atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
+   - **Role:** The finalized PA5 migration chain (`20261116090000` through `20261215120000_chat_inbox_preferences.sql`) declares **33 RLS-protected public base tables** (`1` Auth, `7` Tutor, `5` Tuition, `13` Managing/Insurance, `2` Shared Notifications: `email_notifications` & `user_notifications`, `5` Messaging & Ratings including chat inbox preference/visibility tables from Migration `#27`), **5 security-barrier public views** (`public_tutor_identities`, `public_tutors`, `tutor_schedule_overview`, `public_tutor_reviews`, `class_message_inbox`), **27 ordered SQL migrations** (including `#24` Direct Registration, `#25` Withdrawn Reapply, `#26` `paginate_public_classes_rpc`, and `#27` `chat_inbox_preferences`), atomic `SECURITY DEFINER`/`INVOKER` RPCs, and **3 Storage buckets** (`avatars` public 10 MB; `tutor-credentials` and `insurance-evidence` private 10 MB). **Cloudflare R2 is not used.**
    - **Security Boundary:** Ordinary user/Admin API operations forward the caller's Bearer JWT under `X2` RLS. Server-only `service_role` access is strictly isolated in `services/privileged_supabase.py` for inbound payment webhooks, deadline/outbox workers, `resolve_confirmed_account_email`, post-reservation AI CV finalization, and 120 s `insurance-evidence` signed URLs after User-JWT authorization.
 3. **Google OAuth 2.0**
    - **Role:** External identity provider connected via Supabase Auth PKCE flow (`/auth/callback` -> `exchangeCodeForSession`), hydrating `public.profiles`.
 4. **Google Gemini API (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV)**
-   - **Role:** External LLM service invoked strictly server-side from FastAPI over `httpx` REST (never directly from the browser). Both **`UC-25`** (`routers/tutor_cv.py`, `services/gemini_cv.py`, `GEMINI_MODEL`, atomic 3-success quota) and **`UC-24`** (`routers/ai_assistant.py`, `services/ai_assistant.py`, `services/ai_guardrails.py`, `GEMINI_CHAT_MODEL`, pre-Gemini PII blocker, read-only public tutor & policy grounding) are integrated on `main`. Live availability depends on `GEMINI_API_KEY` configuration in the hosted backend environment.
+   - **Role:** External LLM service invoked strictly server-side from FastAPI over `httpx` REST (never directly from the browser). Both **`UC-25`** (`routers/tutor_cv.py`, `services/gemini_cv.py`, `GEMINI_MODEL`, atomic 3-success quota) and **`UC-24`** (`routers/ai_assistant.py`, `services/ai_assistant.py`, `services/ai_guardrails.py`, `GEMINI_CHAT_MODEL`, pre-Gemini PII blocker, read-only public tutor & policy grounding) are integrated on `main` and configured live on staging (server-side API key managed exclusively in Vercel environment settings).
 5. **Cloud Hosting Runtime — Vercel Staging**
    - **Role:** Supersedes the earlier Cloudflare Pages / Railway draft. Staging deploys as two separate Vercel Hobby projects: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `APP_ENV=staging`), backed by Supabase Cloud (`tutorbridge-pa3-dev`). Next.js `next/font/google` self-hosts `Inter` fonts without external runtime font CDN requests.
 
-#### 4.4.2. Payment Reconciliation & Transactional Email Integrations (Sandbox / Disabled in PA4)
+#### 4.4.2. Payment Reconciliation & Transactional Email Integrations (PA5 Live Staging Configuration)
 
 6. **SePay Bank Reconciliation & VietQR Transfer QR Format**
-   - **Role Split:** **VietQR** provides the bank-transfer QR format (`img.vietqr.io` in live modes; inline SVG placeholder in `sandbox`), while **SePay** provides incoming-transfer lookup (`services/payment_provider.py`) and inbound webhook callbacks (`POST /api/webhooks/payments/{provider}` in `routers/payments.py`).
-   - **PA4 Runtime Status:** Integrated in code on `main`, defaulting to `PAYMENT_PROVIDER_MODE=sandbox` in development/staging; live SePay bank webhook activation is not yet verified, and all outgoing refunds/deposit returns remain manual Admin-confirmed transfers.
+   - **Role Split:** **VietQR** provides the bank-transfer QR format (`img.vietqr.io` in live modes; inline SVG placeholder in local `sandbox`), while **SePay** provides incoming-transfer lookup (`services/payment_provider.py`) and inbound webhook callbacks (`POST /api/webhooks/payments/{provider}` in `routers/payments.py`).
+   - **PA5 Staging Status:** While local development defaults to `PAYMENT_PROVIDER_MODE=sandbox`, staging is configured in live mode (**`PAYMENT_PROVIDER_MODE=sepay`** with VietQR image rendering and SePay API integration). Real bank transfers remain strictly excluded from Tuition/X6 QA runs, inbound webhook reconciliation is verified by the Payment owner (PA5-04), and all outgoing refunds/deposit returns remain manual Admin-confirmed transfers.
 7. **Transactional Email / SMTP Service (`X5`)**
-   - **Role:** Asynchronous business notification adapter (`services/notifications.py`) backed by `public.email_notifications` and `POST /api/internal/jobs/notifications-dispatch`.
-   - **Current Source Status:** Resend/SMTP adapters, retryable email outbox, serverless HTML dispatch (PR `#150`), and recipient-isolated In-App Notification Bell are implemented. Tuition publication dispatches matching alerts or a targeted direct invitation; Admin selection enqueues `candidate_selected`; closure notifies pending applicants on a best-effort basis. Core mutations remain committed if notification dispatch fails. PA4's disabled-provider observation is historical; hosted provider, sender, worker and actual inbox delivery require X5 verification and must not be inferred from source wiring.
+   - **Role:** Asynchronous dual-channel business notification service (`services/notifications.py`) supporting **28 notification templates** across In-App Notification Bell (`public.user_notifications`) and multipart **HTML + plain-text** email (`public.email_notifications` + `POST /api/internal/jobs/notifications-dispatch`).
+   - **PA5 Staging Status:** Both **SMTP+STARTTLS** (port `587`) and **Resend** adapters are implemented in source; staging operates with **`EMAIL_PROVIDER=smtp`** (Gmail SMTP+STARTTLS) and **`DISABLE_BACKGROUND_SWEEP=true`** for serverless safety. Tuition publication dispatches matching alerts or a targeted direct invitation (`direct_booking_invite`); Admin selection enqueues `candidate_selected`; closure notifies pending applicants on a best-effort basis. Core database mutations remain committed if email delivery fails. Historical PA4 `EMAIL_PROVIDER=disabled` observations apply only to earlier baseline passes; end-to-end X5 inbox acceptance remains tracked under PA5-04/SCRUM-17.
 
 #### 4.4.3. Alignment Across `B1`–`B4` Inventories
 
 | Section | Unified System Facts Aligned Across Section B |
 | :--- | :--- |
-| **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `37` App Router pages + `/auth/callback`, `16` component directories, `20` Vitest test suites + unit/script suites, full-width role-tailored `HomeMarketplace` (`FEATURED_LIMIT = 6` responsive portrait rail), centered `1,200 px` layout, Google Maps `/tutors/[id]` ratings below **Đăng ký học với gia sư này**, unified Shopee-style `<FloatingChatDock />` (`UC-24` AI pinned #1 in Guest/Learner + `UC-20` class chats + `/support/new`), 4-tab Admin Portal, and Direct Registration Class Board UI. |
-| **`B2` (Backend, DB, Auth & Storage)** | Source inventory at `eac7de0`: FastAPI over `httpx` (zero vendor SDKs), `17` mounted routers (`95` route operations), `24` services, `27` SQL migrations, `33` public base-table declarations, `5` public views, and `3` Storage buckets (10 MB). File counts indicate available coverage, not a new execution result. User-JWT `X2` RLS enforces Admin chat exclusion (`NFR-11`), direct-booking privacy (`#24`), guarded withdrawn reapplication (`#25`), and per-participant chat inbox isolation (`#27`); privileged operations remain isolated in `privileged_supabase.py`. |
-| **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`sandbox` default), and `X5` outbox (`EMAIL_PROVIDER=disabled` in PA4). |
+| **`B1` (Frontend Stack)** | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Tailwind `3.4.19`, `37` App Router pages + `/auth/callback`, `16` component directories, **`24` Vitest suites (`219+` tests) + `5` `node:test` `.mts` suites**, `9` Spec Kits (`001`–`009`, including Vietnamese `authErrors.ts`), full-width role-tailored `HomeMarketplace` (`FEATURED_LIMIT = 6` responsive portrait rail), centered `1,200 px` layout, Google Maps `/tutors/[id]` ratings below **Đăng ký học với gia sư này**, unified Shopee-style `<FloatingChatDock />` (`UC-24` AI pinned #1 in Guest/Learner + `UC-20` class chats + `/support/new`), 4-tab Admin Portal, and Direct Registration Class Board UI. |
+| **`B2` (Backend, DB, Auth & Storage)** | Synchronized PA5 source inventory: FastAPI over `httpx` (zero vendor SDKs), **`17` mounted routers (`95` HTTP endpoints)**, `24` services, **`24` backend unittest suites (`187+` tests)**, **`27` SQL migrations** (`20261116090000`–`20261215120000`), **`33` RLS-protected public base tables**, **`5` security-barrier public views**, **`16` PGlite DB/RLS suites**, `28` dual-channel notification templates, and **`3` Storage buckets** (10 MB). User-JWT `X2` RLS enforces Admin chat exclusion (`NFR-11`), direct-booking privacy (`#24`), guarded withdrawn reapplication (`#25`), paginated public class browsing (`#26`), and per-participant chat inbox isolation (`#27`); privileged operations remain isolated in `privileged_supabase.py`. |
+| **`B3` (Cloud & Third-Party Services)** | Dual-project Vercel staging (`tutorbridge-web` & `tutorbridge-api`), Supabase Auth/PostgreSQL/Storage (no Cloudflare R2, no external font CDNs), Google OAuth 2.0, live-configured Google Gemini API (`UC-24` & `UC-25`), SePay/VietQR (`PAYMENT_PROVIDER_MODE=sepay` on staging; `sandbox` default locally), and live-configured `X5` transactional email (`EMAIL_PROVIDER=smtp` via Gmail SMTP+STARTTLS alongside Resend adapter, multipart HTML+plain-text, `DISABLE_BACKGROUND_SWEEP=true`). |
 
 ### 4.5. Runtime Integration Boundaries & Traceability
 
-- **Source Code Fidelity vs. Operational Activation:** This B4 reconciliation reflects `main` commit `eac7de0`. Deployment owner Quang Hiển confirmed staging (`tutorbridge-web` & `tutorbridge-api`) runs `eac7de0` with `tutorbridge-pa3-dev` migrated through Migration `#27`; live SePay webhooks, Gemini keys/quotas, external cron triggers and X5 inbox delivery remain operational checks. PA5-01 owns deployment, PA5-07 owns E3/X6 execution, and PA5-08 maintains this architecture record; the same acceptance is not a separate PA4 E2E task.
+- **Source Code Fidelity vs. Operational Activation:** This B4 reconciliation reflects the finalized PA5 `main` baseline (`27` migrations, `17` routers, `95` endpoints, `9` Spec Kits `001`–`009`). Deployment owner Quang Hiển confirmed staging (`tutorbridge-web` & `tutorbridge-api`) runs the latest finalized `main` build with `tutorbridge-pa3-dev` migrated through Migration `#27` and live staging provider modes (`EMAIL_PROVIDER=smtp`, `PAYMENT_PROVIDER_MODE=sepay`, Gemini AI, `DISABLE_BACKGROUND_SWEEP=true`). PA5-01 owns deployment, PA5-07 owns E3/X6 execution (`50/50` core E3 Pass & `8/8` X6 Pass), PA5-04/PA5-10 own Payment/Email/AI operational verification, and PA5-08 maintains this architecture record; no separate PA4 E2E task is created.
 - **Key Domain Invariants Preserved:** Public tutor profiles and `UC-12`/`UC-13` search omit Tutor pricing and price filters; per-session tuition (`VND/session`) and uniform `session_minutes` belong solely to Learner tuition requests (`UC-14`); `UC-16` candidate selection is enforced strictly for Administrators on standard public requests while private Direct Tutor Registrations route strictly to the targeted Tutor; `UC-20` private class chats isolate strictly to the assigned Learner–Tutor pair (`NFR-11`, hard-deleting on cancellation).
 - **Companion PA4 Architecture Documents:** Section C Container & Component Diagrams (`architecture_container_and_component.md`), Section D Deployment Diagram & Verification (`architecture_deployment.md`), [X1 - Shared Database Schema](x1_shared_database_schema.md), and [X2 - RLS Access Control Audit](x2_rls_access_control_audit.md).

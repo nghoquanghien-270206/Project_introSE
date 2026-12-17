@@ -16,7 +16,7 @@ This directory contains architecture specifications, system models, and UI desig
 - [B3 - Cloud and third-party services inventory](architecture/b3_cloud_and_third_party_services.md)
 - [B4 - Current System Context](architecture/architecture_system_context.md#4-c4-model-level-1--system-context-diagram--explanation-b4)
 - [C2 - Current Tuition Component Map](architecture/architecture_container_and_component.md#3-domain-component-map-input-tuition-request--tutor-search-c2)
-- [D2 - Deployment Verification and PA5 Handoff](architecture/architecture_deployment.md#27-pa5-08-source-to-deployment-reconciliation--16122026)
+- [D2 - Deployment Verification and PA5 Handoff](architecture/architecture_deployment.md#27-pa5-08-source-to-deployment-reconciliation--17122026)
 - [PA5-08 reconciliation record](architecture/changes-architecture-av-pa5.md)
 
 ## Shared UI/UX review

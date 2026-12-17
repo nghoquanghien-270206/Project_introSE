@@ -1,7 +1,7 @@
 # B - Project Proposal: TutorBridge
-> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
+> **Author:** Ức Nguyễn Anh Võ | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Ức Nguyễn Anh Võ
 
-> **PA5-08 reconciliation, 16/12/2026:** Product behavior below is aligned with the [Vision](vision_document.md), current Tuition/Insurance specifications and `main` baseline `eac7de0`. This is a source/document update pending peer review; live deployment, provider delivery and final acceptance are tracked separately under PA5-01, PA5-07 and X5.
+> **PA5-08 reconciliation, 17/12/2026:** Product behavior below is aligned with the [Vision](vision_document.md), current Tuition/Insurance specifications, and the finalized PA5 `main` baseline. This is a source/document update pending peer review; live deployment, provider delivery and final acceptance are tracked separately under PA5-01, PA5-07 and X5.
 
 ## 1. Introduction
 In Vietnam, the demand for private tutoring has been growing rapidly. Many parents actively look for 1-on-1 tutors to help their children understand difficult school subjects, improve test scores, and prepare for important exams. At the same time, many university students and teachers want part-time tutoring jobs to earn extra income and gain valuable experience.

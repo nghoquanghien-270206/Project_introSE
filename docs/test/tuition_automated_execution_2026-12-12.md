@@ -3,9 +3,9 @@
 
 Execution date: **12 December 2026, ~17:49–17:52 (UTC+7)**.
 
-Source baseline: branch `feat/pa5-008-direct-messaging-and-ratings`, commit `2655237f3cf6` (with uncommitted documentation changes present in the workspace).
+Source baseline: pre-finalization PA5 local workspace snapshot (reconciled subsequently on live staging through Migration `#27` in `docs/test/tuition_e3_core50_execution.md`).
 
-**Result: 127 automated checks passed, 0 failed, 0 skipped.** This is the assertion count reported by the test runners, **not** 127 independent end-to-end (E2E) scenarios. No live Supabase E2E execution was performed in this offline run; live acceptance criteria (`T009`, `T049`, `T050`) are verified separately in the PA5-07 live staging execution register (`PA5_E3_core50_grouped_AV_2026-12-12.md`).
+**Result: 127 automated checks passed, 0 failed, 0 skipped.** This is the assertion count reported by the test runners, **not** 127 independent end-to-end (E2E) scenarios. No live Supabase E2E execution was performed in this offline run; live acceptance criteria (`T009`, `T049`, `T050`) are verified separately in the PA5-07 live staging execution register (`docs/test/tuition_e3_core50_execution.md`).
 
 ## 1. Scope and Data Isolation
 
@@ -36,13 +36,13 @@ Legacy browser script `verify-tuition-m1-m3.mjs` still simulates Learner-side ca
 
 | Live Acceptance Item | Status in Offline Run | Separate Live Verification |
 | --- | --- | --- |
-| `T009` | Not verified offline | Verified live via PA5-07 `X6-01` / `X6-06` (Quang Hiển confirmed staging `eac7de0` / DB Migration `#27`) |
-| `T049` | Not verified offline | Verified live on staging `eac7de0` in PA5-07 `TC-UC14-01/12`, `TC-UC15-05`, `TC-UC16-04/06..10` |
-| `T050` | Not verified offline | Verified live on staging `eac7de0` in PA5-07 `TC-UC12-01..10` and `TC-UC13-01..07` |
+| `T009` | Not verified offline | Verified live via PA5-07 `X6-01` / `X6-06` (deployment owner confirmed staging parity through DB Migration `#27`) |
+| `T049` | Not verified offline | Verified live on staging in PA5-07 `TC-UC14-01/12`, `TC-UC15-05`, `TC-UC16-04/06..10` |
+| `T050` | Not verified offline | Verified live on staging in PA5-07 `TC-UC12-01..10` and `TC-UC13-01..07` |
 
 ## 4. Handoff to PA5-07
 
-This log is supporting automated evidence for `SCRUM-6 / PA5-07` (`E3`/`X6`), not a separate PA4 E2E deliverable. Automated checks are never converted into Pass rows for manual browser test cases. The earlier duplicate manual checklist (`docs/test/tuition_e2e_manual_pa4.md`) was removed per the 12/12/2026 task alignment while preserving all acceptance requirements in the authoritative PA5-07 execution registers (`PA5_E3_core50_grouped_AV_2026-12-12.md` and `PA5_test_cases_E3_X6_AV_PR143_2026-12-12.md`).
+This log is supporting automated evidence for `SCRUM-6 / PA5-07` (`E3`/`X6`), not a separate PA4 E2E deliverable. Automated checks are never converted into Pass rows for manual browser test cases. The earlier duplicate manual checklist (`docs/test/tuition_e2e_manual_pa4.md`) was removed per the 12/12/2026 task alignment while preserving all acceptance requirements in the authoritative PA5-07 execution registers (`docs/test/tuition_e3_core50_execution.md` and `docs/test/tuition_e3_x6_test_plan_and_bugs.md`).
 
 ## 5. Logs and Reproduction Commands
 
