@@ -66,7 +66,7 @@ src/frontend/
 ├── scripts/                                21 Node & Playwright QA/verification scripts (including 3 .test.mjs suites)
 └── src/
     ├── app/                                37 App Router page.tsx routes, layout.tsx & auth/callback/route.ts
-    ├── components/                         17 domain & shared component directories (plus __tests__/):
+    ├── components/                         17 top-level component directories (18 listed branches: admin/ split into disputes/ & selections/; plus __tests__/):
     │   ├── admin/disputes/                 Admin dispute, transaction, exception & payout views
     │   ├── admin/selections/               Admin UC-16 candidate selection portal
     │   ├── ai/                             UC-24 AI Search Assistant conversation pane & motion CSS
@@ -155,12 +155,12 @@ No privileged secret keys exist in frontend configuration. When `NEXT_PUBLIC_SUP
 | Command (`src/frontend`) | Configured Behavior |
 | :--- | :--- |
 | `npm run dev` / `npm run build` / `npm start` / `npm run lint` | Turbopack development server (`next dev --turbo`), production build (`next build`), production server (`next start`), and Next.js linter (`next lint`). |
-| `npm run test:unit` | Runs Node test-runner checks for account mutations, UI scripts, and domain utility helpers (`5` `node:test` `.mts` suites under `src/frontend/src/lib/` plus `scripts/test-account-mutation.test.mjs`, `scripts/test-home-integration-lifecycle.test.mjs`, and `scripts/test-insurance-ui.test.mjs`). |
+| `npm run test:unit` | Runs the Tuition validation Node unit suite configured in `package.json` (`node --import ./src/lib/tuition/__tests__/ts-resolve-register.mjs --test ./src/lib/tuition/__tests__/tuitionValidation.test.mts`). The other `4` `node:test` `.mts` suites under `src/frontend/src/lib/` and `3` `.test.mjs` script suites under `src/frontend/scripts/` run directly via Node's test runner (`node --test` / `node --experimental-strip-types --test`). |
 | `npm run test:components` | Runs **28 Vitest suites (275 tests)** across Auth (`AuthFlows`, `AuthContext.dedupe`, `authErrors`, `PrivateArea`, `middleware`), Navigation/UI (`Header`, `NotificationBell`, `AvatarCropModal`, `PasswordInput`), Marketplace/Tuition (`HomePage`, `ClassBoard`, `PublicClassBoard.cache`, `PublicTutorSearch`, `RequestWizard`, `MyRequestsList`, `MyApplications`, `MyApplicationsList`, `CandidateQueue`, `VerificationStatusView`, `TutorProfileWorkspace`), Messaging/Reviews (`FloatingChatDock`, `DirectMessaging`, `ChatInboxTools`, `VisibleThreadReceipt`, `TutorReview`, `TutorAssistantConversationPane`), and Insurance/Admin (`TransactionsAndApplications`, `InsuranceSupportAndAdmin`). |
 | `npm run test:prototype` / `npm run test:home-integration` / `npm run test:history-proof` / `npm run test:wizard-navigation` | Executes specialized verification scripts under `src/frontend/scripts/` for shared prototype checks, live home API integration, browser history recovery, and wizard leave guards. |
 | `npm run test:e2e` / `npm run test:e2e:m4` | Runs Playwright / Node browser verification scripts for Auth and M4 Insurance/Booking UI flows. |
 
-In total, the frontend repository contains **28 Vitest suites (275 tests)** under `src/frontend/src/` (`.test.ts`/`.test.tsx`) and **5 `node:test` `.mts` unit suites** (`assistantGuard`, `tuitionValidation`, `requestRace`, `scheduleOverlap`, `validation`), alongside **21 QA, E2E, and browser verification scripts** under `src/frontend/scripts/` (including **`3` `.test.mjs` script test suites**: `test-account-mutation.test.mjs`, `test-home-integration-lifecycle.test.mjs`, and `test-insurance-ui.test.mjs`). Type safety is additionally checked via `npx tsc --noEmit`.
+In total, the frontend repository contains **28 Vitest suites (275 tests)** under `src/frontend/src/` (`.test.ts`/`.test.tsx`) and **5 `node:test` `.mts` unit suites** (`tuitionValidation` via `npm run test:unit`, plus `assistantGuard`, `requestRace`, `scheduleOverlap`, and `validation` run directly via `node --experimental-strip-types --test`), alongside **21 QA, E2E, and browser verification scripts** under `src/frontend/scripts/` (including **`3` `.test.mjs` script test suites** run directly via `node --test`: `test-account-mutation.test.mjs`, `test-home-integration-lifecycle.test.mjs`, and `test-insurance-ui.test.mjs`). Type safety is additionally checked via `npx tsc --noEmit`.
 
 ### 1.6. Frontend Deployment Inventory
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền

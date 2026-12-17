@@ -1,16 +1,17 @@
 # Changes Log: Verified Rating, Review & Featured Tutor Specifications (PA4 -> PA5)
-
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 ---
 
 ## 1. Overview
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
-This changelog records the PA4-to-PA5 synchronization note added to [rating_and_review_specifications.md](rating_and_review_specifications.md) (`UC-23`) prior to full-stack PA5 implementation.
+This changelog records the PA4-to-PA5 specification synchronization, full-stack `UC-23` implementation (`Migration #23`), and Vietnamese role-prefix reviewer masking refinement (`Migration #29`) applied to [rating_and_review_specifications.md](rating_and_review_specifications.md).
 
 ---
 
 ## 2. Itemized Changes (PA4 -> PA5)
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
 
 | No. | Area | PA4 Baseline | PA5 Synchronized Specification | Rationale |
 | :---: | :--- | :--- | :--- | :--- |
