@@ -487,6 +487,42 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(dupLink.getAttribute("href")).toBe("/support/tickets/tkt-dup-77");
   });
 
+  test("InsuranceEstimatorView caps session dropdown to 4-week scheduled maximum (8 for 2/wk class)", async () => {
+    const { container } = render(
+      <InsuranceEstimatorView
+        engagementId="eng-ins-cap"
+        transport={{
+          load: async () => ({
+            eligible: true,
+            fee_paid_vnd: 700000,
+            commission_rate: 0.35,
+            tuition_per_session_vnd: 250000,
+            max_sessions_in_coverage: 8,
+            engagement: {
+              id: "eng-ins-cap",
+              payment_plan: "postpaid",
+              fee_due_vnd: 700000,
+              sessions_per_week: 2,
+              official_start_date: "2026-12-02",
+            },
+            trial_reference_date: "2026-12-02",
+          }),
+          submit: vi.fn(),
+          lookup: async () => ({ found: false }),
+        }}
+      />,
+    );
+
+    const sessionsSelect = await waitFor(() => {
+      const el = container.querySelector("#ins-sessions") as HTMLSelectElement | null;
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    expect(Array.from(sessionsSelect.options).map((o) => o.value)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(screen.getByText(/Tối đa 8 buổi trong chu kỳ bảo hiểm 4 tuần của lớp/i)).toBeInTheDocument();
+  });
+
   test("TicketFormStepper hides Tutor-only categories in Learner Mode, populates engagement <select>, and redirects Tutor insurance selection", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(

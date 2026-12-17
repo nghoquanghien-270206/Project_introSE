@@ -838,6 +838,25 @@ async def _load_insurance_context(request: Request, token: str, tutor_id: UUID, 
     }
 
 
+def _max_sessions_in_coverage(ce: dict[str, Any]) -> int:
+    """Return 4-week session cap for a class engagement (0 if unavailable)."""
+    try:
+        per_week = int(ce.get("sessions_per_week") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return per_week * 4 if per_week > 0 else 0
+
+
+def _validate_sessions_taught_cap(ce: dict[str, Any], sessions_taught: int) -> None:
+    """Reject in-coverage insurance claims whose sessions_taught exceeds the 4-week cap."""
+    max_sessions = _max_sessions_in_coverage(ce)
+    if max_sessions > 0 and sessions_taught > max_sessions:
+        raise HTTPException(
+            422,
+            f"Số buổi đã dạy ({sessions_taught}) không được vượt quá tối đa {max_sessions} buổi trong chu kỳ bảo hiểm 4 tuần của lớp.",
+        )
+
+
 @router.get("/{engagement_id}/insurance")
 async def get_insurance_context(
     engagement_id: UUID,
@@ -867,6 +886,7 @@ async def get_insurance_context(
         "fee_paid_vnd": int(matched_fee["amount_received_vnd"]) if matched_fee else 0,
         "commission_rate": float(ce["commission_rate"]),
         "tuition_per_session_vnd": per_session,
+        "max_sessions_in_coverage": _max_sessions_in_coverage(ce),
         "trial_reference_date": trial_reference_date,
         "verified_payout_account": data["verified_payout_account"],
     }
@@ -920,6 +940,8 @@ async def estimate_insurance_refund(
     if not is_within_coverage_ict(start_date, payload.stop_date, now):
         raise HTTPException(422, "Ngày dừng lớp hoặc thời điểm gửi đã vượt quá thời hạn bảo hiểm 30 ngày (UTC+7).")
 
+    _validate_sessions_taught_cap(ce, payload.sessions_taught)
+
     estimated = calculate_insurance_refund_vnd(
         fee_paid,
         Decimal(str(ce["commission_rate"])),
@@ -946,6 +968,16 @@ async def submit_insurance_claim(
     context: VerifiedTutorAccount,
     request: Request,
 ) -> Any:
+    if payload.claim_kind == "in_coverage" and payload.sessions_taught > 0:
+        eng_rows = await user_rest_get(
+            request,
+            context.access_token,
+            "class_engagements",
+            {"id": f"eq.{engagement_id}", "tutor_id": f"eq.{context.user.id}", "select": "id,sessions_per_week", "limit": "1"},
+        )
+        if eng_rows:
+            _validate_sessions_taught_cap(eng_rows[0], payload.sessions_taught)
+
     try:
         result = await user_rpc(
             request,
