@@ -17,7 +17,7 @@ This directory contains architecture specifications, system models, and UI desig
 - [B4 - Current System Context](architecture/architecture_system_context.md#4-c4-model-level-1--system-context-diagram--explanation-b4)
 - [C2 - Current Tuition Component Map](architecture/architecture_container_and_component.md#3-domain-component-map-input-tuition-request--tutor-search-c2)
 - [D2 - Deployment Verification and PA5 Handoff](architecture/architecture_deployment.md#27-pa5-source-to-deployment-reconciliation--18122026)
-- [PA5 architecture reconciliation record](architecture/changes-architecture-av-pa5.md)
+- [B4, C2, D2 - PA5 architecture change log](architecture/changes-architecture-b4-c2-d2-pa5.md)
 
 ## Shared UI/UX review
 
