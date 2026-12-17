@@ -20,12 +20,26 @@ from services.notifications import enqueue_notification
 from services.supabase_client import user_rest_get, user_rpc
 
 
+_REVIEWER_ROLE_PREFIXES: dict[tuple[str, str], str] = {
+    ("phụ", "huynh"): "Phụ huynh",
+    ("học", "viên"): "Học viên",
+    ("học", "sinh"): "Học sinh",
+    ("người", "học"): "Người học",
+}
+
+
 def mask_reviewer_display_name(display_name: str | None) -> str:
     parts = [p for p in str(display_name or "").strip().split() if p]
     if not parts:
         return "Người học"
     if len(parts) == 1:
         return f"{parts[0][0]}***"
+    key = (parts[0].lower(), parts[1].lower())
+    if key in _REVIEWER_ROLE_PREFIXES:
+        prefix = _REVIEWER_ROLE_PREFIXES[key]
+        if len(parts) == 2:
+            return prefix
+        return " ".join([prefix, *[f"{p[0]}***" for p in parts[2:]]])
     return " ".join([parts[0], *[f"{p[0]}***" for p in parts[1:]]])
 
 

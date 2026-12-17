@@ -629,10 +629,37 @@ export function AdminDisputeDetail({
             </h1>
 
             <dl className="mt-4 grid gap-3 border-t border-[var(--line)] pt-4 text-[14px] sm:grid-cols-2">
-              <div>
-                <dt className="text-[var(--muted)]">Mã hồ sơ</dt>
-                <dd className="font-mono font-bold text-[var(--ink)]">{caseId}</dd>
-              </div>
+              {data.tuition_request?.id || data.tuition_request?.title ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Lớp học liên quan</dt>
+                  <dd className="font-bold text-[var(--ink)] break-words">
+                    {[
+                      data.tuition_request?.id ? `REQ-${String(data.tuition_request.id).slice(0, 6).toUpperCase()}` : null,
+                      data.tuition_request?.title,
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                  </dd>
+                </div>
+              ) : null}
+              {data.tutor_name ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Gia sư</dt>
+                  <dd className="font-bold text-[var(--ink)]">{data.tutor_name}</dd>
+                </div>
+              ) : null}
+              {excLedger?.provider_transaction_id ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Mã giao dịch ngân hàng</dt>
+                  <dd className="font-mono font-bold break-all text-[var(--ink)]">{excLedger.provider_transaction_id}</dd>
+                </div>
+              ) : null}
+              {!data.tuition_request?.id && !data.tuition_request?.title && !excLedger?.provider_transaction_id ? (
+                <div>
+                  <dt className="text-[var(--muted)]">Mã tham chiếu nội bộ</dt>
+                  <dd className="font-mono font-bold text-[var(--ink)]">#{caseId.slice(0, 8).toUpperCase()}</dd>
+                </div>
+              ) : null}
               {eng ? (
                 <div>
                   <dt className="text-[var(--muted)]">Học phí / Phí môi giới áp dụng</dt>
