@@ -257,7 +257,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
       : new Error("Failed"));
     render(<TuitionRequestWizard />);
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Pending publication");
-    await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
+    await user.selectOptions(screen.getByLabelText(/Môn học chính/i), "Toán");
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
     await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
     await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
@@ -301,7 +301,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     publishTuitionRequestMock.mockReturnValueOnce(new Promise((resolve) => { complete = resolve; }));
     render(<><a href="/tutors" onClick={(e) => { e.preventDefault(); pushMock("/tutors"); }}>Header destination</a><TuitionRequestWizard /></>);
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Pending publication");
-    await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
+    await user.selectOptions(screen.getByLabelText(/Môn học chính/i), "Toán");
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
     await user.selectOptions(screen.getByLabelText(/Hình thức học/i), "online");
     await user.type(screen.getByLabelText(/Học phí\/buổi/i), "250000");
@@ -342,7 +342,7 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
 
     // Verify Thông tin người học & Yêu cầu gia sư are mandatory
     await user.type(screen.getByLabelText(/Tiêu đề yêu cầu học/i), "Tìm gia sư Toán 12 luyện thi");
-    await user.type(screen.getByLabelText(/Môn học chính/i), "Toán");
+    await user.selectOptions(screen.getByLabelText(/Môn học chính/i), "Toán");
     await user.selectOptions(screen.getByLabelText(/Trình độ \/ Lớp/i), "grade_12");
     await user.type(budgetInput, "250000");
     await user.clear(screen.getByLabelText(/Thời lượng\/buổi \(phút\)/i));
@@ -749,5 +749,25 @@ describe("T011: TuitionRequestWizard & MyRequestsList", () => {
     const missingRender = render(<TuitionRequestWizard />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/không khả dụng hoặc không còn công khai/i);
     missingRender.unmount();
+  });
+
+  test("main subject is select-only (including IELTS) while additional subjects remain free-text input", async () => {
+    const user = userEvent.setup();
+    render(<TuitionRequestWizard />);
+
+    const mainSubject = screen.getByLabelText(/Môn học chính/i);
+    expect(mainSubject.tagName).toBe("SELECT");
+    expect(within(mainSubject).getByRole("option", { name: "Chọn môn học chính" })).toBeInTheDocument();
+    expect(within(mainSubject).getByRole("option", { name: "Toán" })).toBeInTheDocument();
+    expect(within(mainSubject).getByRole("option", { name: "IELTS" })).toBeInTheDocument();
+
+    await user.selectOptions(mainSubject, "IELTS");
+    expect(mainSubject).toHaveValue("IELTS");
+
+    const additionalSubjects = screen.getByLabelText(/Môn học bổ sung/i);
+    expect(additionalSubjects.tagName).toBe("INPUT");
+    expect(additionalSubjects).toHaveAttribute("type", "text");
+    await user.type(additionalSubjects, "Tiếng Anh giao tiếp, Luyện đề");
+    expect(additionalSubjects).toHaveValue("Tiếng Anh giao tiếp, Luyện đề");
   });
 });
