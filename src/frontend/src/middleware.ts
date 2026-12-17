@@ -9,6 +9,9 @@ export async function middleware(request: NextRequest) {
   let authenticated = false;
   let admin = false;
 
+  const pathname = request.nextUrl.pathname;
+  const needsAdminRole = ["/sign-in", "/register"].includes(pathname);
+
   if (url && key) {
     const supabase = createServerClient(url, key, {
       cookies: {
@@ -23,7 +26,7 @@ export async function middleware(request: NextRequest) {
     try {
       const { data } = await supabase.auth.getUser();
       authenticated = Boolean(data.user && data.user.email_confirmed_at);
-      if (authenticated && data.user) {
+      if (authenticated && data.user && needsAdminRole) {
         const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", data.user.id).single();
         admin = profile?.is_admin === true;
       }
@@ -33,11 +36,9 @@ export async function middleware(request: NextRequest) {
     try {
       const profile = JSON.parse(decodeURIComponent(request.cookies.get("tb_simulated_user")?.value || "null"));
       authenticated = Boolean(profile?.id && profile?.email);
-      admin = authenticated && profile.is_admin === true;
+      admin = authenticated && needsAdminRole && profile.is_admin === true;
     } catch { /* Ignore invalid demo state. */ }
   }
-
-  const pathname = request.nextUrl.pathname;
 
   // 1. Chặn khách chưa đăng nhập truy cập /account/* -> redirect 307 về /sign-in?next=...
   if (!authenticated && (pathname === "/account" || pathname.startsWith("/account/"))) {
@@ -48,8 +49,8 @@ export async function middleware(request: NextRequest) {
     return redirect;
   }
 
-  // 2. Chặn người dùng không có quyền admin truy cập /admin/* -> redirect 307 về /.
-  if ((!authenticated || !admin) && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+  // 2. Chuyển hướng khách chưa đăng nhập truy cập /admin/* về / (307); tài khoản đã đăng nhập nhưng không phải admin vào shell trang để PrivateArea hiện thông báo không có quyền mà không tải dữ liệu quản trị.
+  if (!authenticated && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
     const destination = new URL("/", request.url);
     const redirect = NextResponse.redirect(destination);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
@@ -57,7 +58,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // 3. Giữ nguyên redirect khi user đã đăng nhập vào /sign-in hoặc /register
-  if (authenticated && ["/sign-in", "/register"].includes(pathname)) {
+  if (authenticated && needsAdminRole) {
     const next = request.nextUrl.searchParams.get("next");
     const destination = new URL(next ? safeReturnPath(next) : admin ? "/admin" : "/", request.url);
     const redirect = NextResponse.redirect(destination);

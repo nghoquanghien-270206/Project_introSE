@@ -66,6 +66,7 @@ vi.mock("@/lib/ai/api", async () => {
 });
 
 import { FloatingChatDock } from "../FloatingChatDock";
+import { resetAssistantSessionForTests } from "@/components/ai/TutorSearchAssistantWidget";
 import { ApiClientError } from "@/lib/apiClient";
 import { openFloatingChatDock } from "@/lib/chat/dockBus";
 
@@ -88,6 +89,7 @@ const ACTIVE_THREAD = {
 describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAssistantSessionForTests();
     mockPathname = "/";
     authState.user = null;
     authState.profile = null;
@@ -314,5 +316,112 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
     openFloatingChatDock({ selection: { kind: "thread", threadId: "eng-dock-1" } });
     expect(await screen.findByTestId("floating-chat-dock")).toBeInTheDocument();
     expect(await within(await screen.findByTestId("dock-messages-log")).findByText("Chào bạn ạ")).toBeInTheDocument();
+  });
+
+  test("pinned AI row keeps name on one line without subtitle and matches conversation pin style", async () => {
+    const user = userEvent.setup();
+    render(<FloatingChatDock />);
+
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    const item = await screen.findByTestId("dock-pinned-ai-item");
+
+    const title = within(item).getByText("Trợ lý AI TutorBridge");
+    expect(title).toHaveClass("truncate", "whitespace-nowrap");
+    expect(item.querySelector("span.h-8.w-8")).not.toBeNull();
+    expect(within(item).queryByText(/Tìm gia sư & giải đáp chính sách/)).toBeNull();
+    const pin = within(item).getByRole("img", { name: "Đã ghim" });
+    expect(pin).toHaveClass("rotate-45", "text-[var(--muted)]");
+  });
+
+  test("guest clicking Mở kênh Hỗ trợ inside dock closes dock and shows Yêu cầu đăng nhập with next=/support/new", async () => {
+    sendAssistantMessageMock.mockResolvedValueOnce({
+      intent: "policy_answer",
+      status: "ok",
+      reply: "Mình chưa thể tự tính số tiền hoàn cho từng lớp học cụ thể được.",
+      criteria: {},
+      displayed_count: 0,
+      tutors: [],
+      handoff: { support_url: "/support/new" },
+      tools_invoked: ["search_policy_catalogue"],
+    });
+
+    const user = userEvent.setup();
+    render(<FloatingChatDock />);
+
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    await user.type(
+      await screen.findByLabelText("Nhắn cho trợ lý"),
+      "Tính giúp mình số tiền hoàn bảo hiểm nếu lớp học đã dạy 3 buổi rồi hủy?",
+    );
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn trợ lý" }));
+
+    await user.click(await screen.findByRole("button", { name: "Mở kênh Hỗ trợ" }));
+
+    expect(screen.queryByTestId("floating-chat-dock")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("next=%2Fsupport%2Fnew"),
+    );
+  });
+
+  test("navigating to /sign-in and returning to / does not reopen dock SignInRequired modal", async () => {
+    sendAssistantMessageMock.mockResolvedValueOnce({
+      intent: "policy_answer",
+      status: "ok",
+      reply: "Mình chưa thể tự tính số tiền hoàn.",
+      criteria: {},
+      displayed_count: 0,
+      tutors: [],
+      handoff: { support_url: "/support/new" },
+      tools_invoked: ["search_policy_catalogue"],
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = render(<FloatingChatDock />);
+
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    await user.type(await screen.findByLabelText("Nhắn cho trợ lý"), "Hoàn tiền giúp mình");
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn trợ lý" }));
+    await user.click(await screen.findByRole("button", { name: "Mở kênh Hỗ trợ" }));
+
+    expect(screen.getByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeInTheDocument();
+
+    mockPathname = "/sign-in";
+    rerender(<FloatingChatDock />);
+    expect(screen.queryByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeNull();
+
+    mockPathname = "/";
+    rerender(<FloatingChatDock />);
+    expect(screen.queryByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeNull();
+    expect(screen.getByTestId("floating-chat-launcher")).toBeInTheDocument();
+  });
+
+  test("closing dock SignInRequired with Quay lại restores focus to floating-chat-launcher", async () => {
+    sendAssistantMessageMock.mockResolvedValueOnce({
+      intent: "policy_answer",
+      status: "ok",
+      reply: "Mình chưa thể tự tính số tiền hoàn.",
+      criteria: {},
+      displayed_count: 0,
+      tutors: [],
+      handoff: { support_url: "/support/new" },
+      tools_invoked: ["search_policy_catalogue"],
+    });
+
+    const user = userEvent.setup();
+    render(<FloatingChatDock />);
+
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    await user.type(await screen.findByLabelText("Nhắn cho trợ lý"), "Hoàn tiền giúp mình");
+    await user.click(screen.getByRole("button", { name: "Gửi tin nhắn trợ lý" }));
+    await user.click(await screen.findByRole("button", { name: "Mở kênh Hỗ trợ" }));
+
+    await user.click(screen.getByRole("button", { name: "Quay lại" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("floating-chat-launcher")).toHaveFocus();
+    });
+    expect(screen.queryByRole("heading", { name: "Yêu cầu đăng nhập" })).toBeNull();
   });
 });

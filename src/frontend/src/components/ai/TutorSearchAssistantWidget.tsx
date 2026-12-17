@@ -10,6 +10,13 @@ import { AvatarImage } from "@/components/ui/AvatarImage";
 import { createLatestRequestController, isAbortError } from "@/lib/tutors/requestRace";
 import { AssistantApiError, sendAssistantMessage } from "@/lib/ai/api";
 import {
+  clearAssistantSession,
+  readAssistantSession,
+  resetAssistantSessionForTests,
+  writeAssistantSession,
+  type ChatTranscriptMessage,
+} from "@/lib/ai/session";
+import {
   buildFilterHandoffUrl,
   formatAssistantApplicantGroup,
   formatAssistantGender,
@@ -18,21 +25,10 @@ import {
   shouldHideAssistantWidget,
   validateAssistantMessage,
   type AssistantContext,
-  type AssistantHandoff,
-  type AssistantTutorCard,
 } from "@/lib/ai/types";
 import { ChatMarkdown } from "@/components/messages/ChatMarkdown";
 import { ChatComposer } from "@/components/messages/ChatComposer";
 import "./assistant-motion.css";
-
-interface ChatTranscriptMessage {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  tutors?: AssistantTutorCard[];
-  unfilteredNote?: string | null;
-  handoff?: AssistantHandoff;
-}
 
 const QUICK_PROMPTS = [
   { label: "Tìm sinh viên dạy Toán lớp 9", prompt: "Tìm sinh viên dạy Toán lớp 9" },
@@ -46,29 +42,72 @@ const INITIAL_ASSISTANT_MESSAGE: ChatTranscriptMessage = {
   text: "Chào bạn! Bạn muốn gia sư là sinh viên, giáo viên hay cả hai? Bạn cần học môn nào, lớp mấy, hoặc muốn hỏi chính sách gì?",
 };
 
+const SUPPORT_FALLBACK = "/support/new";
+
+function safeSupportUrl(raw?: string | null): string {
+  if (!raw || raw.includes("\\")) return SUPPORT_FALLBACK;
+  try {
+    const base = "https://tutorbridge.local";
+    const u = new URL(raw, base);
+    if (u.origin === base && u.pathname.startsWith("/support/")) return u.pathname + u.search;
+  } catch {
+    /* fallback to default support route */
+  }
+  return SUPPORT_FALLBACK;
+}
 
 
-export function TutorAssistantConversationPane({
-  embedded = false,
-  onClose,
-  onNavigateAway,
-  inputRef: externalInputRef,
-}: {
+
+export { resetAssistantSessionForTests };
+
+export function TutorAssistantConversationPane(props: {
   embedded?: boolean;
   onClose?: () => void;
   onNavigateAway?: () => void;
+  onRequireSignIn?: (nextUrl: string) => void;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
-  const { user, mode, isAdmin, isLoading } = useAuth();
-  const signedIn = Boolean(user);
+  const { user, profile } = useAuth();
+  const ownerId = user?.id ?? profile?.id ?? "guest";
+  return <AssistantConversationBody key={ownerId} ownerId={ownerId} {...props} />;
+}
 
-  const [messages, setMessages] = useState<ChatTranscriptMessage[]>([INITIAL_ASSISTANT_MESSAGE]);
-  const [context, setContext] = useState<AssistantContext>({});
-  const [areaAmbiguous, setAreaAmbiguous] = useState(false);
-  const [input, setInput] = useState("");
+function AssistantConversationBody({
+  ownerId,
+  embedded = false,
+  onClose,
+  onNavigateAway,
+  onRequireSignIn,
+  inputRef: externalInputRef,
+}: {
+  ownerId: string;
+  embedded?: boolean;
+  onClose?: () => void;
+  onNavigateAway?: () => void;
+  onRequireSignIn?: (nextUrl: string) => void;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+}) {
+  const { user, profile, mode, isAdmin, isLoading } = useAuth();
+  const signedIn = Boolean(user || profile);
+
+  const initialSnapshot = readAssistantSession(ownerId);
+  const [messages, setMessages] = useState<ChatTranscriptMessage[]>(
+    () => initialSnapshot?.messages ?? [INITIAL_ASSISTANT_MESSAGE],
+  );
+  const [context, setContext] = useState<AssistantContext>(
+    () => initialSnapshot?.context ?? {},
+  );
+  const [areaAmbiguous, setAreaAmbiguous] = useState<boolean>(
+    () => initialSnapshot?.areaAmbiguous ?? false,
+  );
+  const [input, setInput] = useState(() => initialSnapshot?.lastFailedText ?? "");
   const [inputError, setInputError] = useState<string | null>(null);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  const [lastFailedText, setLastFailedText] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(
+    () => initialSnapshot?.statusError ?? null,
+  );
+  const [lastFailedText, setLastFailedText] = useState<string | null>(
+    () => initialSnapshot?.lastFailedText ?? null,
+  );
   const [sending, setSending] = useState(false);
   const [pendingSupportUrl, setPendingSupportUrl] = useState<string | null>(null);
 
@@ -84,6 +123,18 @@ export function TutorAssistantConversationPane({
   }, [messages, sending]);
 
 
+
+  useEffect(() => {
+    if (isLoading || isAdmin || mode === "tutor" || sending) return;
+    writeAssistantSession({
+      ownerId,
+      messages,
+      context,
+      areaAmbiguous,
+      statusError,
+      lastFailedText,
+    });
+  }, [isLoading, isAdmin, mode, sending, ownerId, messages, context, areaAmbiguous, statusError, lastFailedText]);
 
   useEffect(() => {
     const ctrl = requestCtrlRef.current;
@@ -181,6 +232,7 @@ export function TutorAssistantConversationPane({
 
   const handleReset = () => {
     requestCtrlRef.current.abort();
+    clearAssistantSession();
     setSending(false);
     setContext({});
     setAreaAmbiguous(false);
@@ -189,6 +241,7 @@ export function TutorAssistantConversationPane({
     setInputError(null);
     setStatusError(null);
     setLastFailedText(null);
+    setPendingSupportUrl(null);
     inputRef.current?.focus();
   };
 
@@ -262,31 +315,36 @@ export function TutorAssistantConversationPane({
               </div>
             )}
 
-            {msg.handoff?.support_url && (
-              <div className="mt-2 pt-1">
-                {signedIn ? (
-                  <Link
-                    href={msg.handoff.support_url}
-                    onClick={closeAfterNav}
-                    className="text-sm font-bold text-[var(--accent)] underline"
-                  >
-                    Mở kênh Hỗ trợ
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const targetUrl = msg.handoff?.support_url || "/support/new";
-                      closeAfterNav();
-                      setPendingSupportUrl(targetUrl);
-                    }}
-                    className="text-sm font-bold text-[var(--accent)] underline"
-                  >
-                    Mở kênh Hỗ trợ
-                  </button>
-                )}
-              </div>
-            )}
+            {msg.handoff?.support_url && (() => {
+              const supportUrl = safeSupportUrl(msg.handoff.support_url);
+              return (
+                <div className="mt-2 pt-1">
+                  {signedIn ? (
+                    <Link
+                      href={supportUrl}
+                      onClick={closeAfterNav}
+                      className="text-sm font-bold text-[var(--accent)] underline"
+                    >
+                      Mở kênh Hỗ trợ
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onRequireSignIn) {
+                          onRequireSignIn(supportUrl);
+                          return;
+                        }
+                        setPendingSupportUrl(supportUrl);
+                      }}
+                      className="text-sm font-bold text-[var(--accent)] underline cursor-pointer"
+                    >
+                      Mở kênh Hỗ trợ
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         ))}
 

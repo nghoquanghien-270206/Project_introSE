@@ -188,3 +188,10 @@ description: "Task list for PA5 Wave 008 — Direct In-App Messaging (UC-20) & V
 - **Phase 5 (`T029`–`T034`)** connects Header navigation, `/bookings` & `/transactions/[id]` shortcuts, and end-to-end Playwright QA after Phases 3 & 4.
 - **Phase 6 (`T035`–`T039`)** synchronizes official PA5 docs in parallel.
 - **Phase 7 (`T040`–`T044`)** executes all verification gates, Live Visual Review Gate, Graphify update, and formal `/speckit-converge`.
+
+---
+
+## Phase 11: Convergence
+
+- [x] T086 Align pinned `Trợ lý AI TutorBridge` row in `src/frontend/src/components/chat/FloatingChatDock.tsx` (single-line title, no subtitle, `h-8 w-8` avatar, rotated muted **Đã ghim** pin, `md:grid-cols-[minmax(13.5rem,36%)_minmax(0,1fr)]` sidebar) and host guest `<SignInRequired>` outside the collapsible dock panel per `Wave 008 Floating Chat Dock contract` (resolved)
+- [x] T087 Expand `src/frontend/src/components/chat/__tests__/FloatingChatDock.test.tsx` (`resetAssistantSessionForTests()` in `beforeEach`, single-line/no-subtitle/avatar/pin assertions, and guest **Mở kênh Hỗ trợ** modal test preserving `next=%2Fsupport%2Fnew`) per `Constitution VII` (resolved)

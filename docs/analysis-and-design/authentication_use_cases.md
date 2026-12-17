@@ -1,7 +1,7 @@
 <!-- File: authentication_use_cases.md (Canonical Use-Case Specification for Subsystem 1: Public Landing, Authentication & Account Management; filename retained from PA3 baseline for cross-reference continuity) -->
 # Public Landing Portal, Authentication and Account Use Cases
 
-**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân
 
 The [Vision Document](../requirements/vision_document.md#511-authentication--dual-role-switching) is the baseline. Subsystem 1 delivers the **Public Landing Portal (Trang chủ)**, full **Authentication flows**, **Dual-Role Switching (Người học / Gia sư)**, and **Account Profile Management** for TutorBridge. The production frontend is built on Next.js 15 App Router (`src/frontend/`) backed by Supabase Auth and PostgreSQL, conforming strictly to the official [Shared UI/UX Guidelines](shared-ui-ux-guidelines.md).
 
@@ -116,7 +116,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 
 ## UC-02 / AUTH-02 · Sign In
 
-**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân
 
 **Actors:** Returning user (Learner, Verified Tutor, or Administrator), first-time Google user, Google as an external identity provider.
 
@@ -141,7 +141,7 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - **1d · Existing account needs confirmation.** Direct the user to verify ownership through an existing sign-in method before connecting identities. The identity-linking policy is a QH-03 design decision.
 - **3a · Previously active Tutor Mode is no longer allowed.** Continue in Learner Mode and display the current mode.
 - **3b · Unsafe or unauthorized return destination.** Open the account's authorized default destination (`/` for Learners/Tutors or `/admin` for Administrators). Reject external return URLs and keep private routes inaccessible until their permission checks succeed.
-- **3c · Authenticated administrator (`«extend»` Redirect to Admin Portal).** When an account with `is_admin = true` signs in with email and password without an explicit `next` return path (or opens `/sign-in` or `/register` while already authenticated without `next`), the system routes directly to the dedicated Admin Portal (`/admin`). The Header renders Admin area navigation (**Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**), omits the Learner/Tutor mode switcher, and provides **Quản trị** (`/admin`) in the account menu. Unauthenticated or non-admin requests to `/admin` or `/admin/*` are redirected to `/` (`307`) by middleware and withheld client-side.
+- **3c · Authenticated administrator (`«extend»` Redirect to Admin Portal).** When an account with `is_admin = true` signs in with email and password without an explicit `next` return path (or opens `/sign-in` or `/register` while already authenticated without `next`), the system routes directly to the dedicated Admin Portal (`/admin`). The Header renders Admin area navigation (**Xác minh gia sư**, **Chọn gia sư cho lớp**, **Giao dịch**, **Tranh chấp và hoàn phí**), omits the Learner/Tutor mode switcher, and provides **Quản trị** (`/admin`) in the account menu. Unauthenticated requests to `/admin` or `/admin/*` are redirected to `/` (`307`) by middleware. Signed-in non-admin accounts reach the page shell, where the client guard shows **Bạn không có quyền truy cập trang này** with a link to the home page and loads no Admin data.
 
 **Postconditions:** On success, an authenticated session exists for one account. Failed attempts leave the visitor signed out.
 
@@ -288,6 +288,6 @@ The Public Landing Page acts as the primary orientation hub and gateway into the
 - Validated TypeScript types (`npx tsc --noEmit`), Vitest suites (`PasswordInput.test.tsx`, `HomePage.test.tsx`), and production build (`npm run build`) passing with zero errors.
 
 ## Current screen behavior
-**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
+**Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân
 
-Sign-in describes email, password and Google access. Long account details and actions wrap on narrow screens. Session handling and access rules stay unchanged.
+Sign-in describes email, password and Google access. Long account details and actions wrap on narrow screens. Session handling remains unchanged; `/admin/*` access feedback displays **Bạn không có quyền truy cập trang này** for signed-in non-admin accounts while still redirecting unauthenticated guests to `/` (`307`).

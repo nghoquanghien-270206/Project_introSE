@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { TutorAssistantConversationPane } from "@/components/ai/TutorSearchAssistantWidget";
 import "@/components/ai/assistant-motion.css";
 import {
@@ -116,6 +117,9 @@ export function FloatingChatDock() {
   const [inbox, setInbox] = useState({ viewer: "", unread: 0 });
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [pendingSignInUrl, setPendingSignInUrl] = useState<string | null>(null);
+  const pendingSignInUrlRef = useRef<string | null>(null);
+  const restoreLauncherFocusRef = useRef(false);
   const holdRead = useRef<string | null>(null);
   const selectedRef = useRef("");
   const listSequence = useRef(0);
@@ -192,6 +196,8 @@ export function FloatingChatDock() {
     setDraft("");
     holdRead.current = null;
     pendingClientMsgIdRef.current = null;
+    pendingSignInUrlRef.current = null;
+    setPendingSignInUrl(null);
     const guestAssistant = !signedIn && showAiAssistant;
     setSelection(guestAssistant ? { kind: "ai" } : { kind: "thread", threadId: "" });
     setMobileView(guestAssistant ? "pane" : "list");
@@ -207,6 +213,9 @@ export function FloatingChatDock() {
   useEffect(() => {
     return subscribeFloatingChatDock((detail) => {
       if (isHidden) return;
+      pendingSignInUrlRef.current = null;
+      restoreLauncherFocusRef.current = false;
+      setPendingSignInUrl(null);
       setOpen(true);
       if (detail.selection?.kind === "ai" && showAiAssistant) {
         setSelection({ kind: "ai" });
@@ -293,7 +302,9 @@ export function FloatingChatDock() {
     if (!open) {
       if (wasOpenRef.current) {
         wasOpenRef.current = false;
-        launcherRef.current?.focus();
+        if (!pendingSignInUrlRef.current) {
+          launcherRef.current?.focus();
+        }
       }
       return;
     }
@@ -307,6 +318,18 @@ export function FloatingChatDock() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  useEffect(() => {
+    pendingSignInUrlRef.current = null;
+    setPendingSignInUrl(null);
+  }, [pathname, signedIn, isHidden]);
+
+  useEffect(() => {
+    if (!restoreLauncherFocusRef.current || pendingSignInUrl) return;
+    restoreLauncherFocusRef.current = false;
+    if (open || isHidden) return;
+    launcherRef.current?.focus();
+  }, [pendingSignInUrl, open, isHidden]);
 
   useEffect(() => {
     if (messages.length > 0 && logEndRef.current && typeof logEndRef.current.scrollIntoView === "function") {
@@ -598,7 +621,7 @@ export function FloatingChatDock() {
           </header>
 
           {/* Body Split: Left Conversation Sidebar + Right Active Conversation */}
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(12rem,34%)_minmax(0,1fr)]">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(13.5rem,36%)_minmax(0,1fr)]">
             {/* Left List Column */}
             <aside
               aria-label="Danh sách trò chuyện"
@@ -644,24 +667,17 @@ export function FloatingChatDock() {
                         : "border-transparent bg-transparent hover:bg-[var(--soft)]"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0">
                       <span
                         aria-hidden="true"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white"
                       >
-                        <Bot size={18} aria-hidden="true" />
+                        <Bot size={16} aria-hidden="true" />
                       </span>
-                      <span className="block min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-1">
-                          <span className="min-w-0 break-words text-sm font-bold text-[var(--ink)]">
-                            Trợ lý AI TutorBridge
-                          </span>
-                          <Pin size={13} aria-hidden="true" className="shrink-0 text-[var(--accent)]" />
-                        </span>
-                        <span className="block truncate text-sm text-[var(--muted)]">
-                          Tìm gia sư &amp; giải đáp chính sách
-                        </span>
+                      <span className="block min-w-0 flex-1 truncate whitespace-nowrap text-sm font-bold text-[var(--ink)]">
+                        Trợ lý AI TutorBridge
                       </span>
+                      <Pin size={15} role="img" aria-label="Đã ghim" className="shrink-0 rotate-45 text-[var(--muted)]" />
                     </span>
                   </button>
                 )}
@@ -779,6 +795,11 @@ export function FloatingChatDock() {
                   embedded
                   onClose={() => setOpen(false)}
                   onNavigateAway={() => setOpen(false)}
+                  onRequireSignIn={(nextUrl) => {
+                    pendingSignInUrlRef.current = nextUrl;
+                    setPendingSignInUrl(nextUrl);
+                    setOpen(false);
+                  }}
                 />
               ) : currentSummary ? (
                 <>
@@ -908,6 +929,18 @@ export function FloatingChatDock() {
           </div>
         </section>
       )}
+
+      {pendingSignInUrl && !signedIn ? (
+        <SignInRequired
+          action="gửi yêu cầu hỗ trợ và hoàn tiền"
+          next={pendingSignInUrl}
+          onClose={() => {
+            pendingSignInUrlRef.current = null;
+            restoreLauncherFocusRef.current = true;
+            setPendingSignInUrl(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }
