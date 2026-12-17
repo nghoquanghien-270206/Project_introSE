@@ -5,9 +5,9 @@
 ## 1. Frontend Technology Stack (`B1`)
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-> **PA5 Source Scope (`B1` — Nguyễn Thúy Hiền, 18/12/2026):** Synchronized strictly for Section `B1` (Frontend Technology Stack, `src/frontend/`) against the finalized PA5 codebase (`29` SQL migrations, `33` RLS-protected public tables, `5` public views, `3` Storage buckets, `17` FastAPI routers / `95` HTTP endpoints, `9` Spec Kits `001`–`009`, `28` Vitest suites [`275` tests] + `5` `node:test` `.mts` suites + `21` scripts incl. `3` `.test.mjs`). Itemized change log: [changes-architecture-b1-c4-pa5.md](changes-architecture-b1-c4-pa5.md).
+> **PA5 Source Scope (18/12/2026):** Frameworks, libraries, application structure, API communication, verification tooling, and frontend deployment inventory (`src/frontend/`) synchronized with the finalized PA5 codebase (`29` SQL migrations, `33` RLS-protected public tables, `5` public views, `3` Storage buckets, `17` FastAPI routers / `95` HTTP endpoints, `9` Spec Kits `001`–`009`, `28` Vitest suites [`275` tests] + `5` `node:test` `.mts` suites + `21` scripts incl. `3` `.test.mjs`). Change log: [changes-architecture-b1-c4-pa5.md](changes-architecture-b1-c4-pa5.md).
 
-### 1.1. [B1] Evidence and Scope Levels
+### 1.1. Evidence and Scope Levels
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 The frontend inventory distinguishes the following evidence levels:
@@ -20,7 +20,7 @@ The frontend inventory distinguishes the following evidence levels:
 
 The version table below records dependency ranges from [package.json](../../../src/frontend/package.json) and exact resolutions from [package-lock.json](../../../src/frontend/package-lock.json).
 
-### 1.2. [B1] Frameworks, Runtime Libraries, and Verification Packages
+### 1.2. Frameworks, Runtime Libraries, and Verification Packages
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Technology / Package | Category | Manifest Range | Locked Version | Verified Purpose and Code Evidence |
@@ -52,7 +52,7 @@ Although the root [README.md](../../../README.md) still mentions `shadcn/ui`, th
 
 The [shared UI/UX standards](../shared-ui-ux-guidelines.md) and [shared prototype](../prototype-shared-ui-ux.html) define presentation and interaction rules. [globals.css](../../../src/frontend/src/app/globals.css) (`663` lines) defines shared color, spacing, and radius tokens, suppresses browser-native duplicate password reveal buttons (`::-ms-reveal`), provides `15` `@keyframes` Motion UI transitions (`tb-dialog-in`, `tb-panel-in`, `tb-dropdown-in`, `tb-drawer-in`, `tb-toast-in`, `tb-msg-in`, `tb-pop-in`, `tb-launcher-in`, etc.) paired with [assistant-motion.css](../../../src/frontend/src/components/ai/assistant-motion.css) and `prefers-reduced-motion` overrides for dialogs, popovers, and the chat dock, and applies self-hosted **Inter** typography loaded via `next/font/google` in production (while offline HTML prototypes retain local [public/fonts](../../../src/frontend/public/fonts) `Bridge Sans` assets).
 
-### 1.3. [B1] Application Structure and Responsibilities
+### 1.3. Application Structure and Responsibilities
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 ```text
@@ -105,7 +105,7 @@ The [root layout](../../../src/frontend/src/app/layout.tsx) owns the document sh
 
 `UC-20` (`FloatingChatDock`, `ChatPopup`, `/messages`, [ChatComposer.tsx](../../../src/frontend/src/components/messages/ChatComposer.tsx) Enter-to-send / Shift+Enter newline parity, [ChatMarkdown.tsx](../../../src/frontend/src/components/messages/ChatMarkdown.tsx), compact 3-dot [ConversationTools.tsx](../../../src/frontend/src/components/messages/ConversationTools.tsx) popovers, and optimistic [useChatInbox.ts](../../../src/frontend/src/components/messages/useChatInbox.ts)), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings breakdown below **Đăng ký học với gia sư này**, and **★ Gia sư nổi bật** ordering), Private Direct Tutor Registration (`Migration #24`), Tuition QA hardening including `withdrawn -> pending` application reapply (`Migration #25`), server-side paginated Public Class Board (`Migration #26`), Chat Inbox Preferences (`Migration #27` pin/mute/mark-unread/hide/self-delete), Flexible Tutor Profile & Multi-Experience (`Migration #28`), Role-Prefix-Preserving Reviewer Name Masking (`Migration #29`), unambiguous obligation status formatting (`insuranceStatus.ts`), readable Admin metadata (hiding raw UUIDs), and Spec Kit `009` Vietnamese Supabase Auth error localization ([authErrors.ts](../../../src/frontend/src/lib/authErrors.ts)) are integrated across Migrations `#22`–`#29`.
 
-### 1.4. [B1] API Communication and Session Boundaries
+### 1.4. API Communication and Session Boundaries
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 1.4.1. Browser to FastAPI
@@ -147,7 +147,7 @@ flowchart LR
 
 No privileged secret keys exist in frontend configuration. When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are configured, `middleware.ts` completely ignores simulated local demo cookies (`tb_simulated_user`) and enforces fail-closed SSR verification.
 
-### 1.5. [B1] Run, Build, and Verification Tooling
+### 1.5. Run, Build, and Verification Tooling
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 [package.json](../../../src/frontend/package.json) defines **12 npm scripts**:
@@ -162,7 +162,7 @@ No privileged secret keys exist in frontend configuration. When `NEXT_PUBLIC_SUP
 
 In total, the frontend repository contains **28 Vitest suites (275 tests)** under `src/frontend/src/` (`.test.ts`/`.test.tsx`) and **5 `node:test` `.mts` unit suites** (`assistantGuard`, `tuitionValidation`, `requestRace`, `scheduleOverlap`, `validation`), alongside **21 QA, E2E, and browser verification scripts** under `src/frontend/scripts/` (including **`3` `.test.mjs` script test suites**: `test-account-mutation.test.mjs`, `test-home-integration-lifecycle.test.mjs`, and `test-insurance-ui.test.mjs`). Type safety is additionally checked via `npx tsc --noEmit`.
 
-### 1.6. [B1] Frontend Deployment Inventory
+### 1.6. Frontend Deployment Inventory
 > **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 Local development serves Next.js at `http://localhost:3000` paired with FastAPI at `http://localhost:8000`. In staging, the frontend is hosted on **Vercel** at `https://tutorbridge-web-chi.vercel.app` (Vercel project `tutorbridge-web`, root `src/frontend`), communicating with the separately deployed FastAPI staging backend at `https://tutorbridge-api-lake.vercel.app` (Vercel project `tutorbridge-api`, root `src/backend`). This dual-project Vercel staging architecture supersedes the earlier Cloudflare Pages / Railway draft. For payments, the frontend renders transfer QR codes and polls server-verified payment state through FastAPI; displayed QR images never assert payment completion independently of backend SePay reconciliation.
