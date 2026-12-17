@@ -13,12 +13,12 @@ section: Xác minh hồ sơ gia sư
 effective_date: 01/12/2026
 effective_from: 2026-12-01
 effective_until:
-version: PA4-v2
+version: PA5-v1
 keywords: xac minh, giay to, cccd, the sinh vien, bang cap, kinh nghiem, gia su da xac minh, lich ranh, duyet ho so
 <!-- policy:body -->
 Trước khi hồ sơ gia sư được công khai, quản trị viên của TutorBridge sẽ đối chiếu giấy tờ tùy thân (CCCD) cùng thẻ học sinh/sinh viên hoặc bằng cấp chuyên môn liên quan.
 
-- Phần kinh nghiệm giảng dạy trên hồ sơ công khai chỉ hiển thị từ thông tin đã được gia sư kê khai và quản trị viên phê duyệt; nếu chưa kê khai sẽ ghi rõ là chưa kê khai kinh nghiệm giảng dạy.
+- Khi đăng ký làm gia sư lần đầu, các thông tin định danh, học vấn, giấy tờ minh chứng và kinh nghiệm kê khai ban đầu đều do quản trị viên đối chiếu, phê duyệt trước khi mở hồ sơ; sau khi đã được xác minh, gia sư có thể chủ động cập nhật các mốc kinh nghiệm và thông tin giảng dạy trên hồ sơ công khai (nếu chưa kê khai sẽ hiển thị rõ là chưa kê khai kinh nghiệm giảng dạy), còn mọi thay đổi về ảnh thẻ đại diện, định danh CCCD, học vấn và giấy tờ xác minh vẫn phải qua quản trị viên xét duyệt.
 - Việc gia sư đã được xác minh danh tính và học vấn không bảo đảm gia sư đang rảnh lịch vào thời điểm hiện tại, vì vậy bạn nhớ trao đổi lịch học cụ thể sau khi mở khóa liên hệ nhé.
 <!-- policy:end -->
 

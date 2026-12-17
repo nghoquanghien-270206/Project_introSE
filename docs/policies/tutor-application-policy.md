@@ -4,7 +4,7 @@ Tài liệu áp dụng cho người dùng đăng ký làm gia sư trên TutorBri
 
 ## 1. Thông tin và nhóm ứng viên
 
-Cung cấp họ và tên theo CCCD (khác với tên tài khoản), số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Khai báo môn nhận dạy, khối/lớp, hình thức dạy, khu vực áp dụng, phần giới thiệu và phương pháp giảng dạy; điểm mạnh là thông tin tùy chọn. Giới tính là thông tin tùy chọn: Nam, Nữ, Khác hoặc Không muốn chia sẻ; để trống sẽ hiển thị Chưa cung cấp. Thông tin giới tính không tự cập nhật tài khoản và được giữ riêng tư khi hồ sơ đang chờ duyệt hoặc bị từ chối; chỉ sau khi được Admin phê duyệt, giới tính đã duyệt mới hiển thị trên hồ sơ công khai của gia sư. Chọn một nhóm phù hợp trước khi tải minh chứng:
+Cung cấp họ và tên theo CCCD (khác với tên tài khoản), số điện thoại, email, đơn vị liên quan và thông tin học tập hoặc chuyên môn. Khai báo môn nhận dạy, khối/lớp, hình thức dạy, khu vực áp dụng, phần giới thiệu và phương pháp giảng dạy; điểm mạnh là thông tin tùy chọn. Giới tính là thông tin tùy chọn: Nam, Nữ, Khác hoặc Không muốn chia sẻ; để trống sẽ hiển thị Chưa cung cấp. Thông tin giới tính không tự cập nhật tài khoản; ở hồ sơ đăng ký ban đầu, giá trị giới tính được giữ riêng tư khi hồ sơ đang chờ duyệt hoặc bị từ chối và chỉ hiển thị trên hồ sơ công khai sau khi hồ sơ đăng ký được Admin phê duyệt (sau khi đã trở thành gia sư xác minh, gia sư có thể cập nhật trực tiếp theo mục 5). Chọn một nhóm phù hợp trước khi tải minh chứng:
 
 - **Học sinh / sinh viên:** cung cấp trường đang theo học và thông tin học tập liên quan.
 - **Giáo viên / người đi làm / ứng viên khác:** cung cấp đơn vị hoặc nơi hoạt động và thông tin chuyên môn liên quan.
@@ -24,7 +24,7 @@ Hệ thống kiểm tra tính đầy đủ của hồ sơ. Admin đánh giá n�
 
 **Khi kê khai kinh nghiệm giảng dạy:** ứng viên thuộc nhóm giáo viên/người đi làm/ứng viên khác phải bổ sung nơi dạy, thời gian dạy (từ tháng/năm đến tháng/năm hoặc đang giảng dạy) và tệp xác nhận, hợp đồng hoặc tài liệu tương đương hỗ trợ thông tin đã khai. Nếu không kê khai kinh nghiệm, mục này không bắt buộc.
 
-Kinh nghiệm công khai chỉ lấy từ nội dung đã kê khai và được duyệt. Hồ sơ chưa kê khai hiển thị “Chưa kê khai kinh nghiệm giảng dạy”; hệ thống không tự thêm số năm hoặc nội dung kinh nghiệm mẫu.
+Ở bước xét duyệt hồ sơ đăng ký ban đầu, kinh nghiệm công khai lấy từ nội dung ứng viên đã kê khai và được Admin phê duyệt (sau khi trở thành gia sư đã xác minh, gia sư có thể chủ động cập nhật các mốc kinh nghiệm giảng dạy trực tiếp theo mục 5). Hồ sơ chưa kê khai hiển thị “Chưa kê khai kinh nghiệm giảng dạy”; hệ thống không tự thêm số năm hoặc nội dung kinh nghiệm mẫu.
 
 Trong cùng một mục, “hoặc” là các lựa chọn thay thế; các mục bắt buộc khác nhau đều phải được cung cấp. Chỉ nộp thẻ học sinh/sinh viên không thay thế được mục tài liệu học tập hoặc CCCD hai mặt.
 
@@ -46,15 +46,12 @@ Admin đối chiếu CCCD hai mặt với thông tin đã khai, kiểm tra tài 
 
 ## 5. Cập nhật hồ sơ đã được xác minh
 
-Nhóm ứng viên, giấy tờ thay thế, giới tính (tùy chọn), môn dạy, khối/cấp học, kinh nghiệm, phần giới thiệu, phương pháp và điểm mạnh cần được xét duyệt trước khi công khai bản cập nhật. Quy tắc này áp dụng cả khi chỉ sửa một trường lẫn khi sửa nhiều trường cùng lúc. Trong thời gian chờ duyệt hoặc khi bản cập nhật bị từ chối, trạng thái Đã xác minh và các nội dung công khai đã duyệt vẫn có hiệu lực. Trang trạng thái hiển thị riêng xác minh hiện tại và yêu cầu cập nhật, kèm phản hồi và thời điểm quyết định.
+Hồ sơ gia sư sau khi xác minh áp dụng quy tắc cập nhật hai tầng để gia sư linh hoạt chỉnh sửa thông tin giảng dạy hằng ngày mà vẫn đảm bảo an toàn định danh và học vấn:
 
-Nhãn nhóm ứng viên trên hồ sơ công khai luôn lấy từ bản đã được duyệt. Đổi nhóm trong bản đang chờ hoặc bị từ chối không thay đổi nhãn công khai; chỉ cập nhật sau khi Admin duyệt nhóm mới và giấy tờ tương ứng.
+- **Cập nhật có hiệu lực ngay khi lưu hợp lệ:** trạng thái hiển thị hồ sơ (`is_public`), hình thức dạy (`Trực tuyến` / `Trực tiếp`), khu vực dạy thuộc 17 quận/huyện TP.HCM, giới tính (tùy chọn), môn dạy (bao gồm thêm hoặc bỏ môn tự nhập), khối/cấp học, nhiều mốc kinh nghiệm giảng dạy (tối đa 5 mốc gồm nơi dạy, khoảng thời gian và mô tả), phần giới thiệu, phương pháp giảng dạy và điểm mạnh. Chỉ dạy trực tuyến thì khu vực công khai không áp dụng (nhưng giữ lại lựa chọn nháp); có dạy trực tiếp thì phải chọn ít nhất một khu vực.
+- **Gửi Quản trị viên xét duyệt trước khi công khai:** ảnh thẻ đại diện gia sư (`3:4`), họ và tên theo CCCD (lưu riêng tư), nhóm ứng viên, trường/đơn vị đào tạo, chi tiết học vấn/chuyên môn và các giấy tờ xác minh mới/thay thế (CCCD hai mặt, thẻ học sinh/sinh viên, bảng điểm, bằng cấp/chứng chỉ, giấy xác nhận công tác, bằng chứng dạy học). Trong thời gian chờ duyệt hoặc khi bản cập nhật bị từ chối, trạng thái Đã xác minh và các nội dung đã duyệt trước đó vẫn giữ nguyên hiệu lực; trang trạng thái hiển thị riêng kết quả xác minh ban đầu và yêu cầu cập nhật kèm phản hồi.
 
-Hình thức dạy và khu vực dạy được cập nhật ngay sau khi lưu hợp lệ, kể cả khi lần lưu đó có cả nội dung cần duyệt. Chỉ dạy trực tuyến thì khu vực không áp dụng; có dạy trực tiếp thì phải cung cấp khu vực. Khi Admin chấp thuận, hệ thống công khai đầy đủ các trường đã duyệt trước khi kết thúc bản chờ; không dùng bản chờ cũ để ghi đè hình thức hoặc khu vực vừa được cập nhật hợp lệ sau đó. Từ chối giữ nguyên nội dung chuyên môn đã được duyệt trước đó.
-
-Khi đã có bản cập nhật chờ duyệt, gia sư được chỉnh tiếp cùng bản đó. Màn chỉnh sửa mở lại nội dung chuyên môn đã gửi gần nhất và giữ các minh chứng đã nộp. Lưu thay đổi chuyên môn cập nhật phiên bản xét duyệt; chỉ sửa hình thức hoặc khu vực không xóa hay đặt lại bản chờ. Bỏ phần đang sửa chưa lưu không hủy nội dung đã gửi. Nếu đổi môn đề nghị lần nữa, giữ các tệp trước đó và bổ sung minh chứng phù hợp với môn mới trước khi duyệt.
-
-Thay giấy tờ và sửa thông tin giảng dạy dùng chung một bản cập nhật đang chờ, không ghi đè mất nội dung của nhau. Admin xét đúng phiên bản mới nhất và áp dụng đủ thông tin chuyên môn được duyệt, kể cả khi chúng được gửi kèm giấy tờ thay thế. Nội dung chưa lưu không nằm trong phiên bản xét duyệt.
+Nhãn nhóm ứng viên, ảnh thẻ gia sư và thông tin học vấn trên hồ sơ công khai luôn lấy từ bản đã được duyệt. Thay đổi những mục cần duyệt dùng chung một bản cập nhật đang chờ duy nhất; việc gia sư chỉnh sửa tiếp các thông tin giảng dạy cập nhật ngay trong lúc chờ duyệt sẽ được áp dụng tức thì mà không bị bản chờ duyệt cũ ghi đè khi Quản trị viên phê duyệt sau đó. Bỏ phần đang sửa chưa lưu không hủy nội dung đã gửi.
 
 Khi bổ sung minh chứng mà mất phản hồi, giữ mã đối chiếu và kiểm tra kết quả trước khi gửi lại. Chỉ báo thành công khi xác nhận đã lưu; không thêm trùng tệp hoặc tăng phiên bản nhiều lần cho cùng một lần bổ sung. Nếu vẫn chưa rõ kết quả, tiếp tục kiểm tra; chỉ thử lại khi hệ thống xác nhận chưa lưu.
 

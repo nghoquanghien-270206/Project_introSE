@@ -9,6 +9,7 @@ import {
   GRADE_LEVEL_LABELS,
   TEACHING_FORMAT_LABELS,
   formatGenderLabel,
+  resolveProfileExperienceItems,
   type PublicTutorSummary,
 } from "@/lib/tutors/types";
 import { SignInRequired } from "@/components/auth/SignInRequired";
@@ -319,13 +320,36 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
 
             <div>
               <h2 className="font-bold text-[var(--ink)]">Kinh nghiệm:</h2>
-              <p className="mt-1 text-[var(--muted)]">
-                {tutor.approved_has_experience
-                  ? `${tutor.approved_experience_workplace} (${tutor.approved_experience_period})${
-                      tutor.approved_experience_summary ? ` — ${tutor.approved_experience_summary}` : ""
-                    }`
-                  : "Chưa kê khai kinh nghiệm giảng dạy"}
-              </p>
+              {(() => {
+                const expItems = resolveProfileExperienceItems(tutor);
+                if (!tutor.approved_has_experience || expItems.length === 0) {
+                  return <p className="mt-1 text-[var(--muted)]">Chưa kê khai kinh nghiệm giảng dạy</p>;
+                }
+                if (expItems.length === 1) {
+                  const single = expItems[0];
+                  return (
+                    <p className="mt-1 whitespace-pre-line text-[var(--muted)]">
+                      {single.workplace} ({single.period})
+                      {single.summary
+                        ? single.summary.startsWith("• ")
+                          ? `\n${single.summary}`
+                          : ` — ${single.summary}`
+                        : ""}
+                    </p>
+                  );
+                }
+                return (
+                  <ul className="mt-1.5 list-disc space-y-1.5 pl-5 text-[var(--muted)]">
+                    {expItems.map((item, idx) => (
+                      <li key={`${item.workplace}-${idx}`} className="whitespace-pre-line">
+                        <strong className="font-semibold text-[var(--ink)]">{item.workplace}</strong>{" "}
+                        <span>({item.period})</span>
+                        {item.summary ? ` — ${item.summary}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })()}
             </div>
 
             <div>
