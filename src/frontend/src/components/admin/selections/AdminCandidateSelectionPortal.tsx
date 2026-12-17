@@ -202,15 +202,20 @@ export function AdminCandidateSelectionPortal() {
           <div className="tb-selection-list grid gap-3 tb-stagger-grid">
             {items.map((item) => {
               const statusMeta = TUITION_STATUS_META[item.status];
+              const statusLabel = item.recruitment_paused_at
+                ? item.status === "cancelled"
+                  ? "Đã hủy lượt · Tạm dừng tuyển"
+                  : "Đang tạm dừng tuyển"
+                : statusMeta.label;
               return (
                 <article
                   key={item.id}
                   className="tb-card-hover rounded-xl border border-line bg-surface p-4 shadow-xs space-y-3 flex flex-col justify-between"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <h2 className="text-lg font-bold text-ink">{item.title}</h2>
-                      <p className="text-sm text-muted">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h2 className="text-lg font-bold text-ink break-words">{item.title}</h2>
+                      <p className="text-sm text-muted break-words">
                         <code>REQ-{item.id.slice(0, 6).toUpperCase()}</code> · {item.subject} ·{" "}
                         {GRADE_LABEL_BY_VALUE[item.grade]} · {item.public_location}
                       </p>
@@ -223,22 +228,22 @@ export function AdminCandidateSelectionPortal() {
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <span
-                        className={`inline-flex items-center px-3 py-1 rounded-full border text-sm font-bold ${
+                        className={`inline-flex shrink-0 items-center px-3 py-1 rounded-full border text-sm font-bold ${
+                          statusLabel.length > 14
+                            ? "max-w-[175px] sm:max-w-none whitespace-normal text-center leading-snug sm:whitespace-nowrap"
+                            : "whitespace-nowrap"
+                        } ${
                           item.recruitment_paused_at
                             ? requestBadgeClasses.warning
                             : requestBadgeClasses[statusMeta.tone]
                         }`}
                       >
-                        {item.recruitment_paused_at
-                          ? item.status === "cancelled"
-                            ? "Đã hủy lượt · Tạm dừng tuyển"
-                            : "Đang tạm dừng tuyển"
-                          : statusMeta.label}
+                        {statusLabel}
                       </span>
                       {item.has_active_selection && (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full border text-sm font-bold bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-line)]">
+                        <span className="inline-flex shrink-0 items-center px-3 py-1 rounded-full border text-sm font-bold max-w-[175px] sm:max-w-none whitespace-normal text-center leading-snug sm:whitespace-nowrap bg-[var(--success-bg)] text-[var(--success)] border-[var(--success-line)]">
                           Đã có gia sư được chọn
                         </span>
                       )}
