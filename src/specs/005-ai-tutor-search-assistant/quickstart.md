@@ -22,9 +22,10 @@ backend\.venv\Scripts\python.exe -u -m unittest discover -s backend/tests -t bac
 # 2. Frontend TypeScript check
 frontend\node_modules\.bin\tsc.cmd -p frontend\tsconfig.json --noEmit --incremental false
 
-# 3. Frontend AI guardrail & tutor unit tests
+# 3. Frontend AI guardrail, session, & widget tests
 node --experimental-strip-types --test frontend/src/lib/ai/__tests__/*.test.mts
 node --experimental-strip-types --test frontend/src/lib/tutors/__tests__/*.test.mts
+npx --prefix frontend vitest run src/components/ai src/components/auth src/components/chat src/components/messages
 
 # 4. Production build check
 npm --prefix frontend run build
@@ -42,12 +43,12 @@ npm --prefix frontend run build
    - Test `"Tìm gia sư Toán lớp 9 tại Quận Cầu Giấy"` (non-HCMC Vietnamese area) → confirms `Quận Cầu Giấy` is preserved without entering an area clarification loop.
    - Verify exact/word-boundary matching: searching `"Lý"` never returns tutors teaching only `"Địa lý"`, and searching `"Lớp 1"` never returns tutors teaching only `"Lớp 10"`, `"Lớp 11"`, or `"Lớp 12"`.
    - Click a tutor tile → navigates to `/tutors/{profile_id}`.
-   - Click **Dùng bộ lọc** → navigates to `/tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5` with `subject`, `grade`, and `area` preselected, while widget discloses **only** `Nhóm gia sư` as unsupported for automatic preselection.
+   - Click **Dùng bộ lọc** → navigates to `/tutors?subject=To%C3%A1n&grade=grade_9&area=Qu%E1%BA%ADn+5` with `subject`, `grade`, and `area` preselected, while widget discloses **only** `Nhóm gia sư` as unsupported for automatic preselection; reopening the **Chat** dock preserves transcript & criteria in tab memory (cleared on **Bắt đầu lại**, sign-in, sign-out, account switch, or tab close/reload; closing mid-request leaves zero orphan user bubbles).
 2. **Grounded Policy Q&A Without Source Leaks**:
    - Ask `"Phí gia sư bên này như thế nào?"` and `"Ý của tôi là phí để thuê gia sư bên này như thế nào?"` → verify natural plain-Vietnamese replies open directly with the policy answer (zero repetitive `"Chào bạn"` prefix and zero trailing command-prompt instructions), clearly explain that learners use the platform free of charge and agree on tuition per session for 4 weeks directly with the tutor (`mức học phí mỗi buổi × số buổi/tuần × 4`, with zero hourly formula and zero fixed price tables), distinct from tutor connection fees, and expose zero internal document titles, file paths, versions, or raw Markdown markers in chat UI or HTTP JSON.
    - Ask about postpaid `100,000 VND` deposit return, 24h QR/schedule windows, insurance, and ticket evidence → verify answers accurately reflect manual 24-hour Administrator bank transfer with transfer reference and private proof (never automatic refund), separation of contact unlock after deposit vs official `Assigned` status, 24-hour QR and schedule reporting windows without an in-app trial booking wizard, 30-day insurance from the first paid lesson taught plus 100% pre-start refund via Administrator arbitration, and optional evidence for ordinary support/insurance tickets vs parent-fault deposit return claims.
    - With `APP_ENV=production`, send `reference_date` in the future → verify the server ignores the client override and evaluates policies against current Vietnam date.
-   - Ask `"Tính giúp mình tiền hoàn nếu học 3 buổi"` → verify refusal to compute personal refund + link to `/support/new`.
+   - Ask `"Tính giúp mình tiền hoàn nếu học 3 buổi"` → verify refusal to compute personal refund + **Mở kênh Hỗ trợ** action (opens `SignInRequired` on the current page for Guests preserving active URL/filters on **Quay lại** / `Escape` and `next=/support/new` on sign-in; navigates directly to `/support/new` for signed-in users).
    - Simulate unconfirmed/ungrounded/metadata-leaking synthesis output or conflicting policy versions → verify clean `policy_not_found` fallback directing to `/support/new` without exposing internal documents or conflict details.
 3. **Role Hiding, Token Resilience & Guardrails**:
    - Verify the floating launcher/panel is completely hidden while auth state is loading (`isLoading`), for System Administrators (`isAdmin`), in Tutor Mode, and on `/admin`, `/tutor/*`, `/tutors/schedule`, `/tutors/register`, `/verification-status`, `/applications`, and `/transactions`, while remaining visible for Guests and Learners on `/` and `/tutors`.

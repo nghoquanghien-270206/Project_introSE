@@ -20,7 +20,7 @@
 - `grade_level: GradeLevel | null` — canonical enum (`grade_1`..`grade_12`, `university`, `other`) used for DB filtering and `/tutors?subject=&grade=&area=` handoff (passing the `grade_level` enum value as the `grade` query param).
 - `applicant_groups: list[ApplicantGroupValue]` (`max_length=2`, items in `{"student", "professional"}`) — required criterion; empty list means clarification is required (omitted NEVER defaults to both).
 - `teaching_area: string | null` (`max_length=80`) — optional normalized public teaching area accepting HCMC aliases (e.g., `"Quận 5"`, `"Bình Thạnh"`) as well as concrete non-HCMC Vietnamese areas (e.g., `"Quận Cầu Giấy"`, `"Hà Nội"`), passed via `?area=` on `/tutors`; `null` means unrestricted by area.
-- **Lifecycle**: Stored only in React state for the active tab; replaced when new explicit values are supplied; `teaching_area` cleared independently via **Bỏ lọc khu vực**; all criteria cleared via **Bắt đầu lại** or closing the tab; never persisted in the database.
+- **Lifecycle**: Kept in client memory (`src/frontend/src/lib/ai/session.ts`, keyed by `(ownerId, sessionGeneration)`), surviving closing/reopening the `Chat` dock and same-tab navigation such as **Dùng bộ lọc** (without saving in-flight `sending = true` turns); replaced when new explicit values are supplied; `teaching_area` cleared independently via **Bỏ lọc khu vực**; all criteria, transcript, and retry state cleared via **Bắt đầu lại**, sign-in, sign-out, switching account, or closing/reloading the tab; never persisted in the database or browser storage.
 
 ### `AssistantChatRequest`
 - `message: string` — trimmed length MUST be `2..500` characters; MUST NOT contain Vietnamese phone numbers, email addresses, or 12-digit CCCD numbers.
