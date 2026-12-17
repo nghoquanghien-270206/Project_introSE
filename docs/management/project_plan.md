@@ -429,6 +429,8 @@ The following items are planned for PA5. Detailed assignments, deadlines and sta
 
 ##### 1. Mandatory PA5 Deliverables
 
+> **Instructor clarification (Discord reply dated 12/12/2026, supplied by the user on 16/12/2026):** Planning Report and Sprint Review Report are not required for PA5. The reply was to a question about those sprint-management reports. Test Plan/Test Cases/Bug Report in Part A and the separately named Reflective Report in Part C below are not explicitly waived by that screenshot. Do not add a separate Planning or Sprint Review report to the submission checklist.
+
 - Part A - Test Plan & Test Cases: Write a test plan, review Spec Kit test cases, design 50 test cases, run tests, and write bug reports.  
 - Part B - Final Product Live Demo: Live demo of the whole website in 15 minutes, with all members talking.  
 - Part C - Reflective Report: Write team reflections, Spec Kit feedback, AI tool review, and individual student reflections.  
