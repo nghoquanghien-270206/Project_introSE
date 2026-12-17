@@ -27,6 +27,7 @@ import {
   GRADE_LABEL_BY_VALUE,
   GRADE_OPTIONS,
   normalizeAreaName,
+  normalizeSubjectName,
   SUBJECT_OPTIONS,
   type DayOfWeek,
   type GradeLevel,
@@ -195,7 +196,7 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
               prev.subject.trim() === "" &&
               tutor.approved_subjects.length > 0
             ) {
-              next.subject = tutor.approved_subjects[0];
+              next.subject = normalizeSubjectName(tutor.approved_subjects[0]);
             }
             if (
               !touchedFieldsRef.current.has("grade") &&
@@ -288,6 +289,23 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
 
   const estimateSummary = useMemo(() => computeFourWeekEstimateFromDraft(draft), [draft]);
   const selectedSlots = useMemo(() => extractSelectedSlots(draft), [draft]);
+  const selectableSubjects = useMemo(() => {
+    const seen = new Set<string>();
+    const options: string[] = [];
+    for (const raw of [
+      ...SUBJECT_OPTIONS,
+      ...(preferredTutor?.approved_subjects ?? []),
+      draft.subject,
+    ]) {
+      const normalized = normalizeSubjectName(raw);
+      if (!normalized) continue;
+      const key = normalized.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push(normalized);
+    }
+    return options;
+  }, [draft.subject, preferredTutor?.approved_subjects]);
 
   if (mode !== "learner") {
     return (
@@ -855,20 +873,20 @@ function WizardBody({ preferredTutorProfileId }: { preferredTutorProfileId: stri
                 <label htmlFor="req-subject" className="block text-sm font-bold text-ink">
                   Môn học chính <span className="text-[var(--error)]" aria-hidden="true">*</span>
                 </label>
-                <input
+                <select
                   id="req-subject"
-                  list="tuition-subject-options"
                   value={draft.subject}
                   onChange={(e) => updateField("subject", e.target.value)}
                   {...fieldFeedback("subject")}
-                  placeholder="Ví dụ: Toán"
                   className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-line bg-surface text-base"
-                />
-                <datalist id="tuition-subject-options">
-                  {SUBJECT_OPTIONS.map((subj) => (
-                    <option key={subj} value={subj} />
+                >
+                  <option value="">Chọn môn học chính</option>
+                  {selectableSubjects.map((subj) => (
+                    <option key={subj} value={subj}>
+                      {subj}
+                    </option>
                   ))}
-                </datalist>
+                </select>
                 {errors.subject && <p id="req-subject-error" className="text-sm text-[var(--error)]">{errors.subject}</p>}
               </div>
 
