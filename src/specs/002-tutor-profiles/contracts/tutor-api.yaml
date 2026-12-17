@@ -376,7 +376,9 @@ components:
               items:
                 type: string
             gender:
-              $ref: '#/components/schemas/GenderOption'
+              type: string
+              nullable: true
+              enum: [male, female, other, prefer_not_to_say, ""]
             subjects:
               type: array
               minItems: 1
@@ -389,10 +391,15 @@ components:
                 $ref: '#/components/schemas/GradeLevel'
             bio:
               type: string
+              minLength: 10
+              maxLength: 3000
             teaching_methods:
               type: string
+              minLength: 10
+              maxLength: 3000
             strengths:
               type: string
+              maxLength: 2000
             has_experience:
               type: boolean
             experience_items:
@@ -414,7 +421,9 @@ components:
               type: string
               nullable: true
             proposed_applicant_group:
-              $ref: '#/components/schemas/ApplicantGroup'
+              allOf:
+                - $ref: '#/components/schemas/ApplicantGroup'
+              nullable: true
             proposed_declared_full_name:
               type: string
               nullable: true
@@ -780,7 +789,10 @@ components:
         moderated_only: { type: boolean }
         review_version: { type: integer }
         last_operation_id: { type: string, format: uuid, nullable: true }
-        proposed_applicant_group: { $ref: '#/components/schemas/ApplicantGroup' }
+        proposed_applicant_group:
+          allOf:
+            - $ref: '#/components/schemas/ApplicantGroup'
+          nullable: true
         proposed_declared_full_name: { type: string, nullable: true }
         proposed_gender: { $ref: '#/components/schemas/GenderOption' }
         proposed_institution: { type: string, nullable: true }
@@ -1257,6 +1269,10 @@ paths:
               schema: { $ref: '#/components/schemas/MyTutorProfileResponse' }
         '403':
           description: Not a verified tutor
+        '404':
+          description: Verified tutor profile not found
+        '503':
+          description: Upstream profile, application, or credential query unavailable
 
   /api/tutors/me/profile/save:
     post:
