@@ -433,47 +433,48 @@ flowchart LR
 ---
 
 ## 3. Cloud and Third-Party Services Inventory (`B3`)
-
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
 > **Audit Rule:** Services actively wired in the PA5 codebase and migrations are marked **Active in Code** (or **Deployed — Staging** where hosted staging infrastructure is live). Flag-gated adapters running in sandbox/disabled mode or reserved non-active providers are marked transparently so Sections B, C, and D remain 100% consistent.
 
 ### 3.1. Summary Inventory
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-| # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
+| # | Cloud / Third-Party Service | Category | Status in Finalized PA5 Codebase | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
-| **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, SSR route guards, and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
-| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(25 SQL migrations; 14 PGlite suites)* | Hosts **31 base tables**, **4 security-barrier views**, fail-closed `X2` RLS policies (`NFR-11` & single-tutor direct-booking privacy), and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition, Managing/Insurance, Dual-Channel Notifications, and `UC-20`/`UC-23` | `src/supabase/migrations/` (`#1`–`#25`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
+| **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, Vietnamese GoTrue error mapping, SSR route guards (`profiles.is_admin` queried only on `/sign-in` & `/register`), and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/components/auth/AuthShell.tsx`, `src/frontend/src/lib/authErrors.ts`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
+| **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(29 SQL migrations; 18 PGlite suites)* | Hosts **33 RLS-protected base tables** (`100%` RLS enabled), **5 `public` views** (`4` `security_barrier = true` + `1` `security_invoker = true` `class_message_inbox`), fail-closed `X2` RLS policies (`NFR-11` & single-tutor direct-booking privacy), and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition (`list_public_classes`), Managing/Insurance, Dual-Channel Notifications, and `UC-20`/`UC-23` | `src/supabase/migrations/` (`#1`–`#29`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
 | **3** | **Supabase Storage** *(3 Buckets: `avatars`, `tutor-credentials`, `insurance-evidence`)* | Object Storage | **Active in Code** *(all 3 buckets wired, 10 MB server limits)* | Public `avatars` bucket for cropped profile photos; private `tutor-credentials` and `insurance-evidence` buckets with 120 s signed-URL access and orphan-only delete guards | Migrations `#2`, `#3`, `#4`, `#6`, `#7`, `#8`, `#9`, `#10`; `accountMutation.ts`, `tutor_credentials.py`, `PrivateEvidenceUploader.tsx`, `privileged_supabase.py` |
 | **4** | **Google OAuth 2.0** *(via Supabase Auth Provider)* | External Identity Provider | **Active in Code** *(connected via Supabase Dashboard)* | One-click Google sign-in via server-side PKCE exchange and automatic `full_name`/`picture` sync into `public.profiles` | `src/frontend/src/components/ui/GoogleButton.tsx`, `src/frontend/src/app/auth/callback/route.ts`, `src/frontend/src/context/AuthContext.tsx` |
-| **5** | **Supabase Built-in Auth Mailer** | Auth Email Delivery | **Active via Supabase Auth** | Delivers 6-digit registration OTP emails and PKCE password recovery links (authentication flows only; not business workflow alerts) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
-| **6** | **Vercel Cloud Hosting** *(`tutorbridge-web` & `tutorbridge-api`)* | Cloud Hosting (Staging) | **Deployed — Staging** *(supersedes Cloudflare Pages / Railway)* | Hosts the Next.js 15 frontend (`https://tutorbridge-web-chi.vercel.app`, root `src/frontend`) and FastAPI backend (`https://tutorbridge-api-lake.vercel.app`, root `src/backend`, `APP_ENV=staging`) from one monorepo with TLS 1.3 | `src/frontend/next.config.mjs`, `src/backend/main.py`, [d1_deployment_diagram.md](d1_deployment_diagram.md), [d2_deployment_verification.md](d2_deployment_verification.md) |
-| **7** | **Google Gemini API** *(`generativelanguage.googleapis.com`)* | External AI Service | **Active in Code** *(requires `GEMINI_API_KEY` on hosted env)* | Server-only LLM REST inference via `httpx` for **`UC-25` AI Tutor CV** (`GEMINI_MODEL`) and **`UC-24` AI Tutor Search Assistant** (`GEMINI_CHAT_MODEL`) with pre-Gemini PII filtering | `src/backend/routers/tutor_cv.py`, `src/backend/services/gemini_cv.py`, `src/backend/routers/ai_assistant.py`, `src/backend/services/ai_assistant.py`, `src/backend/services/ai_guardrails.py` |
-| **8** | **SePay Payment Gateway & VietQR Image Format** | Payment Reconciliation & QR | **Active in Code** *(Default `PAYMENT_PROVIDER_MODE=sandbox`)* | VietQR builds transfer QR image URLs (`img.vietqr.io`; inline SVG in sandbox); SePay performs incoming-transfer lookup and inbound webhook reconciliation (`POST /api/webhooks/payments/{provider}`). Outgoing refunds/deposits remain manual Admin transfers. | `src/backend/routers/payments.py`, `src/backend/services/payment_provider.py`, `src/frontend/src/components/transactions/VietQrPaymentView.tsx` |
-| **9** | **Transactional Email / SMTP Service (`X5`)** | External Messaging (`X5`) | **Outbox Active in Code — Disabled in PA4 Runtime** | Deduplicated `email_notifications` outbox & Resend/SMTP adapters wired in backend (`EMAIL_PROVIDER=disabled` in PA4 runtime; Tutor `UC-09`/`UC-09.2` and Insurance enqueue outbox rows, Tuition `UC-16` records internal `tuition_request_events` only) | `src/backend/services/notifications.py`, `src/backend/routers/internal_jobs.py`, `src/backend/.env.example` |
-| **10** | **External Cron Scheduler** | Operational Automation | **Code Ready — Not Scheduled** | Triggers periodic `POST /api/internal/jobs/deadline-sweep` and `POST /api/internal/jobs/notifications-dispatch` authenticated with `X-Cron-Secret` | `src/backend/routers/internal_jobs.py`, `src/backend/services/deadline_sweep.py` |
+| **5** | **Supabase Built-in Auth Mailer** *(3 Synced Auth Email Templates)* | Auth Email Delivery | **Active via Supabase Auth** | Delivers **3 externally configured Supabase Dashboard templates** (`Confirm signup` 6-digit OTP `{{ .Token }}`, `Reset password` PKCE recovery, and `Change email address`) styled to match `X5`'s minimalist Vietnamese card (`#f6f9fc`/`#ffffff`; authentication flows only) | `src/frontend/src/context/AuthContext.tsx`, `src/supabase/config.toml` |
+| **6** | **Vercel Cloud Hosting** *(`tutorbridge-web` & `tutorbridge-api`)* | Cloud Hosting (Staging) | **Deployed — Staging** *(supersedes Cloudflare Pages / Railway)* | Hosts the Next.js 15.5 frontend (`https://tutorbridge-web-chi.vercel.app`, root `src/frontend`, `37` pages + `/auth/callback` + `/icon.svg`) and FastAPI backend (`https://tutorbridge-api-lake.vercel.app`, root `src/backend`, `17` routers / `95` endpoints / `89` OpenAPI paths, `APP_ENV=staging`) from one monorepo with TLS 1.3 | `src/frontend/next.config.mjs`, `src/backend/main.py`, [architecture_deployment.md](architecture_deployment.md) |
+| **7** | **Google Gemini API** *(`generativelanguage.googleapis.com`)* | External AI Service | **Active in Code** *(requires `GEMINI_API_KEY` on hosted env)* | Server-only LLM REST inference via `httpx` for **`UC-25` AI Tutor CV** (`GEMINI_MODEL` with automatic fallback to `GEMINI_CV_FALLBACK_MODEL=gemini-3.5-flash-lite`) and **`UC-24` AI Tutor Search Assistant** (`GEMINI_CHAT_MODEL`) with pre-Gemini PII filtering | `src/backend/routers/tutor_cv.py`, `src/backend/services/gemini_cv.py`, `src/backend/routers/ai_assistant.py`, `src/backend/services/ai_assistant.py`, `src/backend/services/ai_guardrails.py` |
+| **8** | **SePay Payment Gateway & VietQR Image Format** | Payment Reconciliation & QR | **Active in Code** *(Default `PAYMENT_PROVIDER_MODE=sandbox`)* | VietQR builds transfer QR image URLs (`img.vietqr.io`; inline SVG + `/sandbox-simulate` in sandbox); SePay performs incoming-transfer lookup and inbound webhook reconciliation (`POST /api/webhooks/payments/{provider}`). Outgoing refunds/deposits remain manual Admin transfers. | `src/backend/routers/payments.py`, `src/backend/services/payment_provider.py`, `src/frontend/src/components/transactions/VietQrPaymentView.tsx` |
+| **9** | **Transactional Email / SMTP Service (`X5`)** | External Messaging (`X5`) | **Active in Code — Live-Ready Dual-Channel (`smtp` \| `resend`)** | Dual-channel notification engine across **28 named templates** (`24` dual-channel In-App Bell `user_notifications` + Email Outbox `email_notifications`, plus `4` `in_app_only=True` for `UC-20` messaging & `UC-23` reviews); multipart `text/plain` + minimalist left-aligned HTML (`#f6f9fc`/`#ffffff`), strict TLS (`SMTP+STARTTLS` `587` / `SMTP_SSL` `465` or Resend HTTPS), and `DISABLE_BACKGROUND_SWEEP=true` serverless inline delivery + two-phase broadcast cap `10` (concurrency `5`) | `src/backend/services/notifications.py`, `src/backend/services/class_match_notifications.py`, `src/backend/routers/notifications.py`, `src/backend/routers/internal_jobs.py`, `src/backend/.env.example` |
+| **10** | **External Cron Scheduler** | Operational Automation | **Code Ready — Overflow & Sweep Endpoint** | Triggers periodic `POST /api/internal/jobs/deadline-sweep` and `POST /api/internal/jobs/notifications-dispatch` (draining `X5` broadcast overflow/retries) authenticated via `X-Cron-Secret` (`hmac.compare_digest`, failing closed with HTTP `503` on `APP_ENV in {"staging","production"}` or `VERCEL_ENV in {"preview","production"}`) | `src/backend/routers/internal_jobs.py`, `src/backend/services/deadline_sweep.py` |
 | **11** | **Cloudflare R2** | Object Storage (Future Option) | **Not Used** | Reserved only as a non-default check-constraint enum value (`storage_provider = 'cloudflare_r2'`) on `tutor_credentials`; zero R2 SDK or credentials exist | `src/supabase/migrations/20261126090000_create_tutor_foundation.sql` |
 | **12** | **External Font / Static Asset CDNs** | Static Delivery | **Not Used** | `Inter` is self-hosted locally via `next/font/google` compilation (offline prototypes retain `Bridge Sans` in `src/frontend/public/fonts/`) with zero runtime external font CDN requests | `src/frontend/src/app/layout.tsx`, `src/frontend/src/app/globals.css` |
 
 ### 3.2. Verified Runtime System-to-Cloud Data Flow
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-The diagram below shows all cloud and third-party integration paths wired on finalized `main`, distinguishing active runtime connections (solid) from flag-gated sandbox/disabled or unscheduled operational paths (dashed):
+The diagram below shows all cloud and third-party integration paths wired in the finalized PA5 codebase, distinguishing core browser/app/database runtime connections (solid) from env-configured external adapters and operational cron triggers (dashed):
 
 ```mermaid
 flowchart LR
     Browser["User Browser<br/>(Chrome / Edge / Safari / Firefox — Next.js 15 Client)"]
-    NextServer["Vercel Web Node: tutorbridge-web<br/>(Next.js 15.5.29 SSR, Middleware & /auth/callback)"]
-    FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 15 Routers, 85 Endpoints)"]
+    NextServer["Vercel Web Node: tutorbridge-web<br/>(Next.js 15.5.29 SSR, Middleware, /auth/callback & /icon.svg)"]
+    FastAPI["Vercel API Node: tutorbridge-api<br/>(FastAPI Backend — 17 Routers, 95 Endpoints / 89 Paths)"]
 
-    SupaAuth["Supabase Auth<br/>(/auth/v1/* & Built-in Auth Mailer)"]
-    SupaDB["Supabase PostgreSQL & PostgREST<br/>(31 Tables, 4 Views, 25 Migrations, X2 RLS)"]
+    SupaAuth["Supabase Auth<br/>(/auth/v1/* & 3 Synced Auth Email Templates)"]
+    SupaDB["Supabase PostgreSQL & PostgREST<br/>(33 Tables, 5 Views, 29 Migrations, X2 RLS)"]
     SupaStorage["Supabase Storage<br/>(avatars Public 10 MB; tutor-credentials & insurance-evidence Private 10 MB)"]
 
     GoogleOAuth["Google OAuth 2.0<br/>(Identity Provider)"]
-    Gemini["Google Gemini API<br/>(UC-24 AI Chatbot & UC-25 Tutor CV)"]
+    Gemini["Google Gemini API<br/>(UC-24 AI Chatbot & UC-25 Tutor CV + Fallback)"]
     SePay["SePay & VietQR<br/>(Incoming QR & Webhook — Default Sandbox)"]
-    EmailX5["Transactional Email / SMTP<br/>(X5 — EMAIL_PROVIDER=disabled in PA4)"]
-    Cron["External Cron Scheduler<br/>(X-Cron-Secret — Not Scheduled)"]
+    EmailX5["Transactional Email / SMTP (X5)<br/>(24 Dual-Channel + 4 In-App; SMTP+STARTTLS / Resend)"]
+    Cron["External Cron Scheduler<br/>(X-Cron-Secret — Fail-Closed 503 Guard)"]
 
     Browser -->|"HTTPS: Page Navigation & OAuth Return"| NextServer
     Browser -->|"HTTPS: signUp, verifyOtp, signIn, resetPassword, OAuth"| SupaAuth
@@ -483,91 +484,101 @@ flowchart LR
     Browser -.->|"HTTPS GET QR image (live modes)"| SePay
 
     NextServer -->|"exchangeCodeForSession(code) & getUser()"| SupaAuth
-    NextServer -->|"Read profiles.is_admin (SSR Guard)"| SupaDB
+    NextServer -->|"Read profiles.is_admin (/sign-in & /register SSR Guard)"| SupaDB
 
     FastAPI -->|"httpx: User-JWT verify & Auth Admin lookup"| SupaAuth
-    FastAPI -->|"httpx: PostgREST & RPC (User-JWT + isolated service_role)"| SupaDB
+    FastAPI -->|"httpx: PostgREST & RPC (User-JWT + 12-module service_role)"| SupaDB
     FastAPI -->|"httpx: tutor-credentials (User-JWT) & 120s insurance-evidence sign"| SupaStorage
 
     SupaAuth <-->|"OAuth 2.0 Consent & PKCE Callback"| GoogleOAuth
-    FastAPI -->|"HTTPS REST: x-goog-api-key (UC-24 & UC-25)"| Gemini
+    FastAPI -->|"HTTPS REST: x-goog-api-key (UC-24 & UC-25 + Fallback)"| Gemini
     FastAPI -.->|"HTTPS REST: SePay Transfer Lookup (Sandbox Default)"| SePay
     SePay -.->|"HTTPS POST /api/webhooks/payments/{provider}"| FastAPI
-    FastAPI -.->|"HTTPS REST / SMTP (Disabled in PA4)"| EmailX5
+    FastAPI -.->|"HTTPS REST (Resend) / SMTP+STARTTLS (Strict TLS; Inline + Outbox)"| EmailX5
     Cron -.->|"HTTPS POST /api/internal/jobs/* (X-Cron-Secret)"| FastAPI
 ```
 
 ### 3.3. Detailed Breakdown of Active Cloud Services
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 #### 3.3.1. Supabase Auth (GoTrue / PKCE / Email OTP)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 - **Status:** Active in Code.
-- **Purpose:** Manages canonical identities (`auth.users`) for email/password sign-up, 6-digit email OTP verification, password sign-in, Google OAuth, PKCE password recovery, resilient sign-out, Next.js SSR route guards (`/account/*`, `/admin/*`), and Bearer JWT verification (`email_confirmed_at` enforcement) on protected FastAPI routes.
-- **Data Flow:** Browser (`AuthContext.tsx`) calls GoTrue directly for interactive auth; `/auth/callback/route.ts` performs server-side PKCE `exchangeCodeForSession(code)`; `middleware.ts` calls `getUser()` on every matched request; FastAPI `dependencies/auth.py` validates Bearer JWTs via `GET /auth/v1/user`.
-- **Configuration & Code Locations:** `src/frontend/.env.example`, `src/backend/.env.example`, `src/supabase/config.toml`, `src/frontend/src/lib/supabase*.ts`, `src/frontend/src/middleware.ts`, `src/frontend/src/app/auth/callback/route.ts`, `src/backend/dependencies/auth.py`.
+- **Purpose:** Manages canonical identities (`auth.users`) for email/password sign-up, 6-digit email OTP verification, password sign-in, Google OAuth, PKCE password recovery, resilient sign-out, unified `AuthShell.tsx` (`/icon.svg`) & strict-precedence Vietnamese GoTrue error mapping (`lib/authErrors.ts`), Next.js SSR route guards, and Bearer JWT verification (`email_confirmed_at` enforcement) on protected FastAPI routes.
+- **Data Flow:** Browser (`AuthContext.tsx`) calls GoTrue directly for interactive auth; `/auth/callback/route.ts` performs server-side PKCE `exchangeCodeForSession(code)`; `middleware.ts` calls `getUser()` on matched requests and queries `profiles.is_admin` **only** on `/sign-in` and `/register` (redirecting unauthenticated guests `307 -> /sign-in?next=...` on `/account/*` and `307 -> /` on `/admin/*`, while allowing signed-in non-admin accounts on `/admin/*` to enter the page shell so `PrivateArea` renders `"Bạn không có quyền truy cập trang này"` with `0` Admin API calls); FastAPI `dependencies/auth.py` validates Bearer JWTs via `GET /auth/v1/user`.
+- **Configuration & Code Locations:** `src/frontend/.env.example`, `src/backend/.env.example`, `src/supabase/config.toml`, `src/frontend/src/lib/supabase*.ts`, `src/frontend/src/lib/authErrors.ts`, `src/frontend/src/components/auth/AuthShell.tsx`, `src/frontend/src/middleware.ts`, `src/frontend/src/app/auth/callback/route.ts`, `src/backend/dependencies/auth.py`.
 
 #### 3.3.2. Supabase PostgreSQL & PostgREST Data API
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-- **Status:** Active in Code (25 ordered SQL migrations verified across 14 PGlite suites / 42 tests).
-- **Purpose:** Single relational source of truth across all domains (**31 base tables**, **4 security-barrier views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` view), Tutor (`7` tables including `tutor_suspension_referrals`, `1` view), Tuition (`5` tables), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` view), Shared Notifications (`2` tables: `email_notifications` & `user_notifications`), and Messaging & Ratings (`3` tables: `class_conversations`, `class_messages`, `tutor_reviews`, plus `1` view: `public_tutor_reviews`).
-- **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py`. Next.js `middleware.ts` reads `profiles.is_admin`, and `AuthContext` retains read/role fallback paths for backend outages.
-- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#25`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
+- **Status:** Active in Code (**29 ordered SQL migrations** verified across **18 PGlite suites** / `56` Node test nodes / `52` leaf checks).
+- **Purpose:** Single relational source of truth across all domains (**33 RLS-protected base tables** with `100%` RLS enabled, **5 `public` views**, fail-closed `X2` RLS policies, and atomic RPCs) anchored on `public.profiles(id)`: Auth (`1` table, `1` security-barrier view: `public_tutor_identities`), Tutor (`7` tables including `tutor_suspension_referrals`, `1` security-barrier view: `public_tutors`, plus Migration `#28` two-tier flexible profile & multi-experience), Tuition (`5` tables plus Migration `#26` `SECURITY INVOKER` `list_public_classes` pagination RPC), Managing & 30-Day Insurance (`13` tables including `ticket_supplements`, `1` security-barrier view: `tutor_schedule_overview`), Shared Notifications (`2` tables: `email_notifications` & `user_notifications`), and Messaging & Ratings (`5` tables: `class_conversations`, `class_messages`, `class_chat_preferences`, `class_chat_hidden_messages`, `tutor_reviews`, plus `2` views: security-barrier `public_tutor_reviews` with Migration `#29` Vietnamese role-prefix masking and `security_invoker = true` `class_message_inbox` from Migration `#27`).
+- **Data Flow:** FastAPI accesses PostgREST and RPCs strictly over HTTPS (`httpx.AsyncClient`), forwarding caller Bearer JWTs by default (`supabase_client.py`, `supabase_proxy.py`, `tutor_profiles.py`) and restricting `SUPABASE_SERVICE_ROLE_KEY` exclusively to `privileged_supabase.py` (invoked across `12` audited backend modules). Next.js `middleware.ts` reads `profiles.is_admin` strictly on `/sign-in` and `/register`, and `AuthContext` retains read/role fallback paths for backend outages.
+- **Configuration & Code Locations:** `src/supabase/migrations/` (`#1`–`#29`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md).
 
 #### 3.3.3. Supabase Storage (3 Active Buckets)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 - **Status:** Active in Code across all three buckets with server-enforced 10 MB limits and strict MIME allowlists.
 
-| Bucket ID | Visibility | Server File Limit | Allowed MIME Types | Runtime Access Pattern on `main` |
+| Bucket ID | Visibility | Server File Limit | Allowed MIME Types | Runtime Access Pattern (Finalized PA5) |
 | :--- | :---: | :---: | :--- | :--- |
 | `avatars` | **Public** | **10 MB** (Migration `#8`) | `image/png`, `image/jpeg` | Direct Browser upload (`accountMutation.ts`) with owner-only RLS and orphan cleanup on definitive `400`/`403`/`422` rejections. |
 | `tutor-credentials` | **Private (`public = false`)** | **10 MB** | `application/pdf`, `image/png`, `image/jpeg` | Proxied via FastAPI (`POST /api/tutors/credentials/upload`) with magic-byte sniffing, SHA-256 checksum, rate limiting, `BEFORE INSERT` storage trigger verification, 120 s User-JWT signed URLs, and unreferenced-only `DELETE`. |
 | `insurance-evidence` | **Private (`public = false`)** | **10 MB** | `application/pdf`, `image/png`, `image/jpeg` | Direct Browser upload (`PrivateEvidenceUploader.tsx`) under user-scoped RLS; 120 s signed URLs issued via `privileged_supabase.py` strictly after User-JWT ownership/admin authorization; unreferenced-only `DELETE`. |
 
 #### 3.3.4. Google OAuth 2.0 (via Supabase Auth Provider)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 - **Status:** Active in Code (configured in Supabase Project Dashboard for local and Vercel staging origins).
 - **Purpose:** One-click Google authentication and automatic `display_name` / `avatar_url` hydration via `provision_account_profile()` on initial sign-in.
 - **Data Flow:** `GoogleButton` -> Supabase `signInWithOAuth` -> Google Consent -> Supabase `/auth/v1/callback` -> Next.js `/auth/callback?code=...` -> server-side `exchangeCodeForSession(code)` -> validated relative redirect.
 
-#### 3.3.5. Supabase Built-in Auth Mailer
+#### 3.3.5. Supabase Built-in Auth Mailer (3 Synchronized Auth Email Templates)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-- **Status:** Active via Supabase Auth.
-- **Purpose:** Sends 6-digit account verification OTP emails and PKCE password reset links strictly for authentication flows (`signUp`, `resend`, `resetPasswordForEmail`). Business workflow alerts are architecturally separated into `X5`.
+- **Status:** Active via Supabase Auth (configured externally on the Supabase Cloud Dashboard).
+- **Purpose:** Delivers **3 synchronized authentication email templates** — **`Confirm signup`** (6-digit OTP `{{ .Token }}`), **`Reset password`** (PKCE password recovery link), and **`Change email address`** — strictly for GoTrue authentication flows (`signUp`, `resend`, `resetPasswordForEmail`, email updates). All three Dashboard templates are styled to match `X5`'s minimalist left-aligned Vietnamese HTML card (`#f6f9fc` outer canvas, `#ffffff` card), while business workflow alerts remain architecturally separated in `X5`.
 
 #### 3.3.6. Vercel Cloud Hosting (Staging) & Google Gemini API (`UC-24` & `UC-25`)
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-- **Vercel Cloud Hosting (Staging):** Hosts two independent Vercel Hobby projects from the monorepo: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `APP_ENV=staging`), providing managed HTTPS (TLS 1.3) and CORS-restricted browser-to-API communication.
-- **Google Gemini API (`UC-24` & `UC-25`):** Accessed strictly server-side from FastAPI over `httpx` REST (`https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key`). `UC-25` (`services/gemini_cv.py`, `GEMINI_MODEL`) curates PII-stripped excerpts from approved tutor profiles under an atomic 3-success quota (`reserve_tutor_cv_generation`); `UC-24` (`services/ai_assistant.py`, `services/ai_guardrails.py`, `GEMINI_CHAT_MODEL`) provides read-only public tutor discovery and policy answers while blocking sensitive personal identifiers prior to calling Gemini.
+- **Vercel Cloud Hosting (Staging):** Hosts two independent Vercel Hobby projects from the monorepo: `tutorbridge-web` (`https://tutorbridge-web-chi.vercel.app`, `src/frontend`, `37` App Router pages + `/auth/callback` + static `/icon.svg`) and `tutorbridge-api` (`https://tutorbridge-api-lake.vercel.app`, `src/backend`, `17` routers / `95` endpoints / `89` OpenAPI paths, `APP_ENV=staging`), providing managed HTTPS (TLS 1.3) and CORS-restricted browser-to-API communication.
+- **Google Gemini API (`UC-24` & `UC-25`):** Accessed strictly server-side from FastAPI over `httpx` REST (`https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key`). `UC-25` (`services/gemini_cv.py`, primary `GEMINI_MODEL` with automatic fallback to `GEMINI_CV_FALLBACK_MODEL=gemini-3.5-flash-lite`) curates PII-stripped excerpts from approved tutor profiles under an atomic 3-success quota (`reserve_tutor_cv_generation`); `UC-24` (`services/ai_assistant.py`, `services/ai_guardrails.py`, `GEMINI_CHAT_MODEL`) provides read-only public tutor discovery and policy answers while blocking sensitive personal identifiers prior to calling Gemini.
 
 ### 3.4. Flag-Gated Adapters, Operational Dependencies, and Non-Active Services
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 | Service | Status | Current Implementation & Operational Boundary |
 | :--- | :---: | :--- |
-| **SePay Payment Gateway & VietQR** | **Active in Code (Default Sandbox)** | `routers/payments.py` and `services/payment_provider.py` implement transfer QR URL generation, SePay lookup reconciliation, and `POST /api/webhooks/payments/{provider}` with `Apikey`/`Bearer`/HMAC-SHA256 verification. Staging runs `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR); live bank webhook callbacks are not yet activated, and outgoing refunds/deposit returns remain manual Admin transfers. |
-| **Transactional Email / SMTP (`X5`)** | **Outbox Active in Code — Disabled in PA4 Runtime** | `services/notifications.py`, `public.email_notifications`, and `POST /api/internal/jobs/notifications-dispatch` support `resend` and `smtp` adapters, but PA4 runtime keeps `EMAIL_PROVIDER=disabled`. Tutor (`UC-09`/`UC-09.2`) and Insurance flows record outbox rows without sending external mail; Tuition `UC-16` records internal audit rows in `tuition_request_events` only. Live SMTP delivery is deferred to PA5. |
-| **External Cron Scheduler** | **Code Ready — Not Scheduled** | `/api/internal/jobs/deadline-sweep` and `/api/internal/jobs/notifications-dispatch` enforce `X-Cron-Secret` via `hmac.compare_digest`, awaiting external periodic scheduling in hosted environments. |
-| **Cloudflare R2** | **Not Used** | Reserved solely as an unused `tutor_credentials.storage_provider` enum value (`'cloudflare_r2'`); Supabase Storage hosts all files in PA4. |
+| **SePay Payment Gateway & VietQR** | **Active in Code (Default Sandbox)** | `routers/payments.py` (`4` endpoints including `POST /api/payments/sessions/{session_id}/sandbox-simulate`) and `services/payment_provider.py` implement transfer QR URL generation, SePay lookup reconciliation, and `POST /api/webhooks/payments/{provider}` with `Apikey`/`Bearer`/HMAC-SHA256 verification. Staging runs `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR); outgoing refunds/deposit returns remain manual Admin transfers. |
+| **Transactional Email / SMTP (`X5`)** | **Active in Code — Live-Ready Dual-Channel (`smtp` \| `resend`)** | `services/notifications.py`, `services/class_match_notifications.py`, `routers/notifications.py` (`3` endpoints), and `POST /api/internal/jobs/notifications-dispatch` power **28 named templates**: **24 dual-channel templates** persisting both Header In-App Bell rows (`public.user_notifications`) and deduplicated Email Outbox rows (`public.email_notifications`) plus **4 `in_app_only=True` templates** for `UC-20` direct messaging & `UC-23` tutor reviews. Supports `EMAIL_PROVIDER` = `smtp` (`SMTP+STARTTLS` port `587` / `SMTP_SSL` port `465` with strict TLS verification), `resend` (HTTPS REST), or `disabled` (local default), sending multipart `text/plain` + minimalist left-aligned `text/html` (`#f6f9fc`/`#ffffff`). On Vercel serverless (`DISABLE_BACKGROUND_SWEEP=true`), single-recipient alerts deliver inline immediately while two-phase `notify_matching_tutors` persists 100% of rows first and sends up to `10` confirmed emails inline (concurrency `5`). |
+| **External Cron Scheduler** | **Code Ready — Overflow & Sweep Endpoint** | `/api/internal/jobs/deadline-sweep` and `/api/internal/jobs/notifications-dispatch` enforce `X-Cron-Secret` via `hmac.compare_digest` — failing closed with HTTP `503` whenever `APP_ENV in {"staging", "production"}` or `VERCEL_ENV in {"preview", "production"}` uses an empty, default, or placeholder secret — to execute deadline sweeps and drain `X5` broadcast overflow/retries beyond the inline serverless cap. |
+| **Cloudflare R2** | **Not Used** | Reserved solely as an unused `tutor_credentials.storage_provider` enum value (`'cloudflare_r2'`); Supabase Storage hosts all files in PA5. |
 
 ### 3.5. Environment Variables and Configuration Map
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
 Frontend and backend environment templates contain zero committed secrets and separate public client variables from server-only credentials:
 
 | Template File | Variable Group | Exposure | Active Usage & Purpose |
 | :--- | :--- | :---: | :--- |
 | `src/frontend/.env.example` | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public (Browser & SSR) | Configures FastAPI origin and RLS-governed Supabase client/SSR connections. |
-| `src/backend/.env.example` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Server-only | Configures `app.state.supabase` User-JWT client and the strictly isolated `privileged_supabase.py` server-only boundary. |
-| `src/backend/.env.example` | `FRONTEND_ORIGIN`, `APP_ENV`, `CRON_SECRET` | Server-only | Configures fail-fast CORS allowlist, environment guards (`sandbox` blocked in `production`), and internal cron authentication. |
+| `src/backend/.env.example` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Server-only | Configures `app.state.supabase` User-JWT client and the strictly isolated `privileged_supabase.py` server-only boundary (`12` backend modules). |
+| `src/backend/.env.example` | `FRONTEND_ORIGIN`, `APP_ENV`, `CRON_SECRET` *(plus Vercel runtime `VERCEL_ENV`)* | Server-only | Configures fail-fast CORS allowlist, environment guards (`sandbox` blocked in `production`), and fail-closed `503` `X-Cron-Secret` enforcement when `APP_ENV in {"staging","production"}` or `VERCEL_ENV in {"preview","production"}`. |
 | `src/backend/.env.example` | `PAYMENT_PROVIDER_MODE`, `PAYMENT_WEBHOOK_SECRET`, `SEPAY_API_BASE_URL`, `SEPAY_API_TOKEN`, `VIETQR_API_BASE_URL`, `VIETQR_BANK_BIN`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME` | Server-only | Configures sandbox/SePay/VietQR mode, webhook signature validation, transfer lookup, and QR image parameters. |
-| `src/backend/.env.example` | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Server-only | Configures `X5` transactional email outbox adapter (`disabled` by default in PA4). |
-| `src/backend/.env.example` | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CHAT_MODEL` | Server-only | Configures server-side Gemini REST inference for `UC-25` AI Tutor CV (`gemini-3.6-flash`) and `UC-24` AI Search Assistant (`gemini-3.5-flash-lite`). |
+| `src/backend/.env.example` | `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `DISABLE_BACKGROUND_SWEEP` | Server-only | Configures live-ready PA5 `X5` email delivery (`smtp` \| `resend` \| `disabled`), strict TLS SMTP/Resend credentials, and serverless inline delivery (`DISABLE_BACKGROUND_SWEEP=true` on Vercel with broadcast inline cap `10`). |
+| `src/backend/.env.example` | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL` | Server-only | Configures server-side Gemini REST inference for `UC-25` AI Tutor CV (`gemini-3.6-flash` with fallback `gemini-3.5-flash-lite`) and `UC-24` AI Search Assistant (`gemini-3.5-flash-lite`). |
 
 ### 3.6. Architectural & Security Findings Verified from Code
+> **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-1. **Least-Privilege User-JWT APIs & Isolated `service_role` Boundary:** All ordinary user and Admin CRUD endpoints forward the caller's Bearer JWT + publishable/anon key so PostgreSQL `X2` RLS enforces ownership and Dual-Role isolation. `SUPABASE_SERVICE_ROLE_KEY` is declared in `src/backend/.env.example` and isolated exclusively inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) for webhooks, cron workers, outbox email/Auth Admin lookups, post-auth 120 s `insurance-evidence` signed URLs, and post-reservation AI CV finalization.
+1. **Least-Privilege User-JWT APIs & Isolated `service_role` Boundary:** All ordinary user and Admin CRUD endpoints forward the caller's Bearer JWT + publishable/anon key so PostgreSQL `X2` RLS enforces ownership and Dual-Role isolation. `SUPABASE_SERVICE_ROLE_KEY` is declared in `src/backend/.env.example` and isolated exclusively inside [privileged_supabase.py](../../../src/backend/services/privileged_supabase.py) across `12` audited backend modules for webhooks, cron workers, dual-channel notification recipient/Auth Admin lookups & two-phase broadcasts, post-auth 120 s `insurance-evidence` signed URLs, verified-tutor profile flag self-healing (`profiles.is_tutor`), and post-reservation AI CV finalization.
 2. **Unified Backend Write Path & Race-Safe Avatar Cleanup:** Account profile and role writes flow through FastAPI (`accountMutation.ts`) with `A -> B` session-switch and generation guards, cleaning up uploaded avatars only on definitive server rejections (`400`/`403`/`422`).
-3. **Hardened Multi-Origin CORS & Automated Backend Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **20 backend unit-test suites** under `src/backend/tests/` and **11 PGlite database/RLS suites** under `src/supabase/tests/`.
+3. **Hardened Multi-Origin CORS & Automated Full-Stack Verification:** `parse_allowed_origins` in [main.py](../../../src/backend/main.py) enforces strict origin validation (`GET`, `PATCH`, `POST`, `DELETE`, `OPTIONS`) and fails fast on wildcards or malformed URLs, backed by **534 unit, component, and script tests plus 18 PGlite database/RLS suites (56 Node test nodes / 52 leaf checks) across 78 automated test files**: **`24` backend `unittest` files (`200` tests)** under `src/backend/tests/`, **`18` PGlite database/RLS suites (`56` Node test nodes / `52` leaf checks)** replaying all `29` migrations under `src/supabase/tests/`, and **`36` frontend/script test files (`334` tests**: `28` Vitest files/`280` tests + `5` `src/lib` `.test.mts`/`32` tests + `3` `scripts/*.test.mjs`/`22` tests).
 4. **Private Storage Isolation & Pre-Gemini PII Guardrails:** `tutor-credentials` and `insurance-evidence` enforce `public = false`, 10 MB server limits, MIME/magic-byte validation, 120 s signed URLs, and unreferenced-only `DELETE`. Both `UC-24` (`ai_guardrails.py`) and `UC-25` (`gemini_cv.py`) strip or block private PII before calling Google Gemini API.
-5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, and `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
+5. **Fail-Closed SSR Guards & Zero External Font CDN Dependency:** `middleware.ts` ignores demo cookies whenever Supabase is configured, queries `profiles.is_admin` strictly on `/sign-in` and `/register`, and redirects only unauthenticated guests on `/admin/*` (`307 -> /`) so signed-in non-admins reach `PrivateArea` (`"Bạn không có quyền truy cập trang này"`) with `0` Admin API calls; `Inter` typography is self-hosted via `next/font/google` compilation (offline HTML prototypes retain `src/frontend/public/fonts/`).
 
 ---
 
