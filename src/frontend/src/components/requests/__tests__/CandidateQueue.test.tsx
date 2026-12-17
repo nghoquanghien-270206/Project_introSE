@@ -609,4 +609,45 @@ describe("T034: CandidateQueueView", () => {
     expect(activeSelectionPill.className).toContain("shrink-0");
     expect(pausedPill.parentElement?.className).toContain("items-end");
   });
+
+  test("omits raw engagement UUID from selection banner and selected summary box", async () => {
+    authState.isAdmin = true;
+    authState.profile.is_admin = true;
+    authState.mode = "learner";
+    const rawEngagementUuid = "2fbb0d29-ad62-4da7-8849-77f1fb9d9546";
+
+    fetchCandidateQueueMock
+      .mockResolvedValueOnce(makeQueue())
+      .mockResolvedValueOnce(
+        makeQueue({
+          has_active_selection: true,
+          selected_application_id: "app-a",
+          engagement_id: rawEngagementUuid,
+          engagement_status: "selected",
+          items: [
+            { ...makeQueue().items[0], status: "selected" },
+            { ...makeQueue().items[1], status: "pending" },
+          ],
+        }),
+      );
+    selectCandidateMock.mockResolvedValueOnce({
+      engagement_id: rawEngagementUuid,
+    });
+
+    const user = userEvent.setup();
+    render(<CandidateQueueView requestId="req-1" isAdminMode />);
+    await screen.findByText("Gia sư Lan");
+
+    await user.click(screen.getAllByRole("button", { name: /Chọn gia sư/ })[0]);
+    await user.click(screen.getByRole("button", { name: "Xác nhận chọn gia sư" }));
+
+    expect(
+      await screen.findByText(
+        "Đã chọn gia sư Gia sư Lan. Các ứng viên còn lại vẫn giữ ở hàng đợi dự phòng.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Đã chọn Gia sư Lan · Chờ gia sư hoàn tất các bước nhận lớp/)).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(rawEngagementUuid, "i"))).toBeNull();
+    expect(screen.queryByText(/Mã phiên kết nối|mã kết nối/i)).toBeNull();
+  });
 });
