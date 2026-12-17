@@ -1664,4 +1664,42 @@ describe("T036: PA5 InsuranceEstimatorView, TicketFormStepper, ScheduleReportFor
     expect(unappliedOption?.disabled).toBe(true);
     expect(container.querySelector("#exception-ledger-select")).toBeNull();
   });
+
+  test("AdminDisputeQueue hides raw internal UUIDs and shows readable class, tutor, and payment references", async () => {
+    currentAdminView = "disputes";
+    authState.isAdmin = true;
+    authState.mode = "tutor";
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          items: [
+            {
+              item_kind: "payment_exception",
+              case_id: "40c4ea91-0000-4000-8000-000000000001",
+              engagement_id: "eng-1",
+              category: "payment",
+              status: "completed",
+              exception_reason: "late",
+              amount_vnd: 540000,
+              created_at: "2026-12-08T16:16:00Z",
+              summary: "Ngoại lệ thanh toán (Chuyển khoản trễ hạn)",
+              request_code: "REQ-ABC123",
+              class_title: "Toán lớp 9",
+              tutor_name: "Gia sư Lan",
+              payment_reference: "SEPAY-540000",
+            },
+          ],
+          total: 1,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    render(<AdminDisputeQueue />);
+    expect(await screen.findByText(/Lớp: REQ-ABC123 — Toán lớp 9/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gia sư: Gia sư Lan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mã GD: SEPAY-540000/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Mã hồ sơ:/i)).toBeNull();
+  });
 });

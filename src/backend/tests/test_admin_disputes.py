@@ -87,11 +87,18 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/class_engagements":
             return httpx.Response(200, json=[{
                 "id": "eng-1",
+                "tuition_request_id": "req-1111-4111-8111-111111111111",
                 "tutor_id": str(TUTOR_ID),
                 "learner_id": str(LEARNER_ID),
                 "status": "disputed",
                 "monthly_tuition_vnd": 2_400_000,
                 "fee_due_vnd": 720_000,
+            }])
+        if path == "/rest/v1/tuition_requests":
+            return httpx.Response(200, json=[{
+                "id": "req-1111-4111-8111-111111111111",
+                "title": "Toán lớp 9 · Quận 1",
+                "status": "assigned",
             }])
         if path == "/rest/v1/tutor_suspension_referrals":
             self.referral_query_headers.append(dict(req.headers))
@@ -101,6 +108,7 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
         if path == "/rest/v1/payment_ledger":
             return httpx.Response(200, json=[{
                 "id": str(LED_ID), "obligation_id": "ob-1", "amount_received_vnd": 960_000,
+                "provider_transaction_id": "SEPAY-TX-998877",
                 "status": "exception", "exception_reason": "late", "created_at": "2026-12-10T00:00:00Z",
             }])
         if path == "/rest/v1/payment_obligations":
@@ -457,6 +465,26 @@ class AdminDisputesTest(unittest.IsolatedAsyncioTestCase):
             json={"operation_id": "55555555-5555-4555-8555-555555555558", "learner_consent": True},
         )
         self.assertEqual(reopen_tutor.status_code, 403)
+
+    async def test_dispute_queue_enriches_class_and_payment_reference_for_search(self):
+        res = await self.client.get(
+            "/api/admin/disputes?search=SEPAY-TX-998877",
+            headers={"Authorization": "Bearer admin-jwt"},
+        )
+        self.assertEqual(res.status_code, 200)
+        items = res.json()["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["item_kind"], "payment_exception")
+        self.assertEqual(items[0]["payment_reference"], "SEPAY-TX-998877")
+        self.assertEqual(items[0]["class_title"], "Toán lớp 9 · Quận 1")
+        self.assertEqual(items[0]["request_code"], "REQ-REQ-11")
+
+        by_class = await self.client.get(
+            "/api/admin/disputes?search=Quận 1",
+            headers={"Authorization": "Bearer admin-jwt"},
+        )
+        self.assertEqual(by_class.status_code, 200)
+        self.assertGreaterEqual(len(by_class.json()["items"]), 1)
 
 
 if __name__ == "__main__":

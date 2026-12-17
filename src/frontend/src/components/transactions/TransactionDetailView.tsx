@@ -359,8 +359,8 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
                     .map((ob) => {
                       const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
                       return (
-                        <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
-                          <div>
+                        <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
                             <p className="text-[14px] font-bold">
                               {ob.kind === "prepaid_fee" ? "Phí trả trước" : "Phí trả sau 35% (không trừ cọc)"}
                             </p>
@@ -368,7 +368,7 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
                               {formatVnd(ob.amount_due_vnd)} · Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}
                             </p>
                           </div>
-                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                          <Badge variant={badge.variant} className="shrink-0 whitespace-nowrap">{badge.label}</Badge>
                         </div>
                       );
                     })
@@ -385,14 +385,17 @@ export function TransactionDetailView({ engagementId }: { engagementId: string }
                     : obligations
                         .filter((o) => o.kind === "postpaid_deposit")
                         .map((ob) => {
-                          const badge = getStatusUi(PAYMENT_STATUS_UI, ob.status);
+                          const badge =
+                            ob.status === "paid"
+                              ? { label: "Đã nộp tiền cọc", variant: "success" as const }
+                              : getStatusUi(PAYMENT_STATUS_UI, ob.status);
                           return (
-                            <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex items-center justify-between gap-3">
-                              <div>
+                            <div key={ob.id} className="rounded-[var(--radius-control)] border border-[var(--line)] p-3 flex flex-wrap items-center justify-between gap-3">
+                              <div className="min-w-0">
                                 <p className="text-[14px] font-bold">Tiền cọc giữ chỗ 100.000 ₫ (tách biệt với phí 35%)</p>
                                 <p className="text-[14px] text-[var(--muted)]">Hạn mở QR: {formatVnDateTimeIct(ob.open_due_at)}</p>
                               </div>
-                              <Badge variant={badge.variant}>{badge.label}</Badge>
+                              <Badge variant={badge.variant} className="shrink-0 whitespace-nowrap">{badge.label}</Badge>
                             </div>
                           );
                         })}

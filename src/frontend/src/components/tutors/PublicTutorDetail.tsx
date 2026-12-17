@@ -73,6 +73,16 @@ function resolveBackTarget(sp: Readonly<URLSearchParams>): { href: string; label
   };
 }
 
+function formatReviewerDisplayName(name: string | null | undefined): string {
+  const clean = String(name || "").trim().replace(/\s+/g, " ");
+  if (!clean) return "Người học";
+  return clean
+    .replace(/^Phụ\s+h\*\*\*(\s|$)/i, "Phụ huynh$1")
+    .replace(/^Học\s+v\*\*\*(\s|$)/i, "Học viên$1")
+    .replace(/^Học\s+s\*\*\*(\s|$)/i, "Học sinh$1")
+    .replace(/^Người\s+h\*\*\*(\s|$)/i, "Người học$1");
+}
+
 export function PublicTutorDetail({ profileId }: { profileId: string }) {
   const router = useRouter();
   const { user, profile, mode, isAdmin, isLoading: authLoading, switchMode } = useAuth();
@@ -504,7 +514,9 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
 
                     {sortedReviews.length > 0 ? (
                       <div data-testid="tutor-public-reviews" className="space-y-3 tb-stagger-grid">
-                        {sortedReviews.map((rev) => (
+                        {sortedReviews.map((rev) => {
+                          const displayName = formatReviewerDisplayName(rev.reviewer_masked_name);
+                          return (
                           <article
                             key={rev.id}
                             className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2"
@@ -515,11 +527,11 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                                   aria-hidden="true"
                                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-sm font-bold text-[var(--accent)]"
                                 >
-                                  {rev.reviewer_masked_name.slice(0, 1).toUpperCase()}
+                                  {displayName.slice(0, 1).toUpperCase()}
                                 </span>
                                 <div className="min-w-0">
                                   <strong className="block text-sm text-[var(--ink)] truncate">
-                                    {rev.reviewer_masked_name}
+                                    {displayName}
                                   </strong>
                                   <span className="text-sm text-[var(--muted)]">
                                     {new Date(rev.created_at).toLocaleDateString("vi-VN")}
@@ -541,7 +553,8 @@ export function PublicTutorDetail({ profileId }: { profileId: string }) {
                               </p>
                             )}
                           </article>
-                        ))}
+                          );
+                        })}
                       </div>
                     ) : null}
                   </div>

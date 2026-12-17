@@ -34,6 +34,10 @@ interface DisputeQueueRow {
   amount_vnd?: number | null;
   created_at: string;
   summary: string;
+  class_title?: string | null;
+  request_code?: string | null;
+  tutor_name?: string | null;
+  payment_reference?: string | null;
 }
 
 interface TransactionMonitorRow {
@@ -365,7 +369,7 @@ export function AdminDisputeQueue() {
             <div className="grid gap-3 md:grid-cols-3">
               <div>
                 <label htmlFor="admin-dispute-search" className="mb-1 block text-sm font-bold text-[var(--ink)]">
-                  Tìm mã hồ sơ hoặc nội dung
+                  Tìm kiếm hồ sơ
                 </label>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
@@ -375,7 +379,7 @@ export function AdminDisputeQueue() {
                     value={search}
                     onChange={(e) => changeSearch(e.target.value)}
                     onKeyDown={handleSearchKeyDown}
-                    placeholder="Nhập mã hồ sơ, mã lớp hoặc tóm tắt..."
+                    placeholder="Nhập tên lớp, mã giao dịch hoặc nội dung..."
                     className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] pl-9 pr-3 text-base sm:text-sm text-[var(--ink)]"
                   />
                 </div>
@@ -520,9 +524,17 @@ export function AdminDisputeQueue() {
                         </p>
                       ) : null}
                       <p className="text-sm text-[var(--muted)] tb-tabular">
-                        Mã hồ sơ: <span className="font-mono">{row.case_id.slice(0, 8)}</span>
-                        {row.amount_vnd != null ? ` · Giá trị liên quan: ${formatVnd(row.amount_vnd)}` : ""}
-                        {` · Tạo lúc ${formatVnDateTimeIct(row.created_at)}`}
+                        {[
+                          row.request_code || row.class_title
+                            ? `Lớp: ${[row.request_code, row.class_title].filter(Boolean).join(" — ")}`
+                            : null,
+                          row.tutor_name ? `Gia sư: ${row.tutor_name}` : null,
+                          row.payment_reference ? `Mã GD: ${row.payment_reference}` : null,
+                          row.amount_vnd != null ? `Giá trị liên quan: ${formatVnd(row.amount_vnd)}` : null,
+                          `Tạo lúc ${formatVnDateTimeIct(row.created_at)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                     <Link

@@ -13,7 +13,11 @@ from fastapi import HTTPException
 
 from dependencies.auth import AuthContext, get_auth_context
 from main import app
-from services.reviews import compute_review_lifecycle_state, mask_reviewer_display_name
+from services.reviews import (
+    compute_review_lifecycle_state,
+    mask_reviewer_display_name,
+    normalize_masked_reviewer_name,
+)
 
 
 def _make_context(user_id: str, *, active_role: str = "learner", is_tutor: bool = False, is_admin: bool = False) -> AuthContext:
@@ -45,6 +49,11 @@ class TutorReviewsApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(mask_reviewer_display_name("Lê Hoàng"), "Lê H***")
         self.assertEqual(mask_reviewer_display_name("Lan"), "L***")
         self.assertEqual(mask_reviewer_display_name("   "), "Người học")
+        self.assertEqual(mask_reviewer_display_name("Phụ huynh Gia Huy"), "Phụ huynh G*** H***")
+        self.assertEqual(mask_reviewer_display_name("Phụ huynh"), "Phụ huynh")
+        self.assertEqual(mask_reviewer_display_name("Học viên Minh Khang"), "Học viên M*** K***")
+        self.assertEqual(normalize_masked_reviewer_name("Phụ h*** G*** H***"), "Phụ huynh G*** H***")
+        self.assertEqual(normalize_masked_reviewer_name("Học v*** A***"), "Học viên A***")
 
         now = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
         assigned_recent = (now - timedelta(days=5)).isoformat()

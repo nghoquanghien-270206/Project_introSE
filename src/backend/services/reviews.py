@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import re
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -20,12 +21,43 @@ from services.notifications import enqueue_notification
 from services.supabase_client import user_rest_get, user_rpc
 
 
+_REVIEWER_ROLE_PREFIXES: dict[tuple[str, str], str] = {
+    ("phụ", "huynh"): "Phụ huynh",
+    ("học", "viên"): "Học viên",
+    ("học", "sinh"): "Học sinh",
+    ("người", "học"): "Người học",
+}
+
+_MASKED_ROLE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^phụ\s+h\*\*\*(\s|$)", re.IGNORECASE), r"Phụ huynh\1"),
+    (re.compile(r"^học\s+v\*\*\*(\s|$)", re.IGNORECASE), r"Học viên\1"),
+    (re.compile(r"^học\s+s\*\*\*(\s|$)", re.IGNORECASE), r"Học sinh\1"),
+    (re.compile(r"^người\s+h\*\*\*(\s|$)", re.IGNORECASE), r"Người học\1"),
+)
+
+
+def normalize_masked_reviewer_name(masked_name: str | None) -> str:
+    clean = " ".join(str(masked_name or "").strip().split())
+    if not clean:
+        return "Người học"
+    for pattern, repl in _MASKED_ROLE_PATTERNS:
+        updated = pattern.sub(repl, clean, count=1)
+        if updated != clean:
+            return updated
+    return clean
+
+
 def mask_reviewer_display_name(display_name: str | None) -> str:
     parts = [p for p in str(display_name or "").strip().split() if p]
     if not parts:
         return "Người học"
     if len(parts) == 1:
         return f"{parts[0][0]}***"
+    if len(parts) >= 2 and (parts[0].lower(), parts[1].lower()) in _REVIEWER_ROLE_PREFIXES:
+        prefix = f"{parts[0]} {parts[1]}"
+        if len(parts) == 2:
+            return prefix
+        return " ".join([prefix, *[f"{p[0]}***" for p in parts[2:]]])
     return " ".join([parts[0], *[f"{p[0]}***" for p in parts[1:]]])
 
 
