@@ -27,7 +27,6 @@ from schemas.tutor_profiles import (
     ApplicationRecord,
     CreateSuspensionReferralRequest,
     CredentialMetadata,
-    ExperienceItem,
     ExperienceItemRecord,
     MyTutorProfileResponse,
     OperationStatusResponse,
@@ -1933,7 +1932,10 @@ async def save_my_tutor_profile(
         fields_set = imm.model_fields_set
         immediate_dict = {}
 
-        if {"is_public", "teaching_formats", "teaching_areas", "draft_teaching_areas"} & fields_set:
+        if any(
+            getattr(imm, field) is not None
+            for field in ("is_public", "teaching_formats", "teaching_areas", "draft_teaching_areas")
+        ):
             next_formats = imm.teaching_formats if imm.teaching_formats is not None else prof.teaching_formats
             raw_areas = imm.teaching_areas if imm.teaching_areas is not None else prof.teaching_areas
             if "in_person" in next_formats and not raw_areas:

@@ -2284,6 +2284,24 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(ws_res.status_code, 422, ws_res.text)
 
+        # Mixed payload with null immediate flags -> p_immediate must remain None (immediate_applied=False)
+        null_imm_res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {"is_public": None},
+                "reviewed_changes": {
+                    "revision_kind": "profile_update",
+                    "proposed_institution": "ĐH Khoa học Xã hội & Nhân văn TP.HCM",
+                },
+            },
+        )
+        self.assertEqual(null_imm_res.status_code, 200, null_imm_res.text)
+        self.assertFalse(null_imm_res.json()["immediate_applied"])
+        null_imm_rpc = next(b for fn, b in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertIsNone(null_imm_rpc["p_immediate"])
+
     async def test_get_my_tutor_profile_fails_closed_on_subquery_errors_and_loads_beyond_25_revisions(self):
         self._seed_verified_profile(tutor_mode=True)
         self.profiles[0]["declared_full_name"] = None
