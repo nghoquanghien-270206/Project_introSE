@@ -94,7 +94,10 @@ def build_tutor_cv_card(
     if has_exp and (exp_place or exp_sum):
         parts = [p for p in [exp_place, exp_period] if p]
         prefix = " · ".join(parts)
-        experience_summary = f"{prefix}: {exp_sum}" if prefix and exp_sum else (prefix or exp_sum)
+        if prefix and exp_sum:
+            experience_summary = f"{prefix}\n{exp_sum}" if exp_sum.startswith("• ") else f"{prefix}: {exp_sum}"
+        else:
+            experience_summary = prefix or exp_sum
     else:
         experience_summary = "Chưa khai báo kinh nghiệm giảng dạy."
 

@@ -14,6 +14,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from main import app  # noqa: E402
 from services.tutor_credentials import reset_upload_rate_limits  # noqa: E402
+from services.tutor_cv import build_tutor_cv_card  # noqa: E402
 
 OWNER_ID = UUID("11111111-1234-4123-8123-111111111111")
 OTHER_ID = UUID("22222222-1234-4123-8123-222222222222")
@@ -2104,6 +2105,248 @@ class TutorProfilesApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("institution", changed)
         self.assertIn("academic_details", changed)
         self.assertNotIn("subjects", changed)
+
+    async def test_legacy_experience_normalization_across_endpoints_and_cv_bullets(self):
+        self._seed_verified_profile(tutor_mode=True)
+        long_summary = ("Kinh nghiệm luyện thi Toán ĐH " * 70).strip()  # > 1800 chars
+        self.assertGreater(len(long_summary), 1800)
+        self.profiles[0]["approved_has_experience"] = True
+        self.profiles[0]["approved_experience_items"] = []
+        self.profiles[0]["approved_experience_workplace"] = None
+        self.profiles[0]["approved_experience_period"] = ""
+        self.profiles[0]["approved_experience_summary"] = long_summary
+        self.applications.append(
+            {
+                "id": str(APP_ID),
+                "application_code": "APP-20261216-LEG01",
+                "account_id": str(OWNER_ID),
+                "declared_full_name": "Nguyễn Thúy Hiền",
+                "application_phone": "0348167447",
+                "application_email": "hien@example.test",
+                "gender": None,
+                "applicant_group": "student",
+                "institution": "ĐH KHTN TP.HCM",
+                "academic_details": "Sinh viên năm 3 CNTT",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_10"],
+                "teaching_formats": ["online"],
+                "teaching_areas": [],
+                "bio": self.profiles[0]["approved_bio"],
+                "teaching_methods": self.profiles[0]["approved_teaching_methods"],
+                "strengths": "",
+                "has_experience": True,
+                "experience_workplace": None,
+                "experience_period": "",
+                "experience_summary": long_summary,
+                "status": "approved",
+                "review_version": 1,
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        self.revisions.append(
+            {
+                "id": str(REV_ID),
+                "tutor_profile_id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "revision_kind": "profile_update",
+                "moderated_only": True,
+                "review_version": 1,
+                "proposed_institution": "ĐH KHTN TP.HCM",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_10"],
+                "proposed_bio": self.profiles[0]["approved_bio"],
+                "proposed_teaching_methods": self.profiles[0]["approved_teaching_methods"],
+                "proposed_strengths": "",
+                "proposed_has_experience": False,
+                "status": "pending",
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+
+        # 1. GET /api/tutors/me/profile normalizes legacy item cleanly
+        me_res = await self.local.get("/api/tutors/me/profile", headers={"Authorization": "Bearer owner"})
+        self.assertEqual(me_res.status_code, 200, me_res.text)
+        me_items = me_res.json()["profile"]["approved_experience_items"]
+        self.assertEqual(len(me_items), 1)
+        self.assertEqual(me_items[0]["workplace"], "Kinh nghiệm giảng dạy")
+        self.assertEqual(me_items[0]["period"], "Đã kê khai")
+        self.assertLessEqual(len(me_items[0]["summary"]), 500)
+
+        # 2. POST /api/tutors/me/profile/save accepts Step 1 immediate multi-item save and uses "\n• " bullet formatting
+        save_res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {
+                    "has_experience": True,
+                    "experience_items": [
+                        {"workplace": "CLB Toán", "period": "2023 - 2024", "summary": "Ôn HSG"},
+                        {"workplace": "Trung tâm B", "period": "2024 - nay", "summary": "Dạy Toán 9"},
+                    ],
+                },
+            },
+        )
+        self.assertEqual(save_res.status_code, 200, save_res.text)
+        rpc_body = next(b for fn, b in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertEqual(rpc_body["p_immediate"]["experience_workplace"], "CLB Toán")
+        self.assertIn("\n• Trung tâm B (2024 - nay): Dạy Toán 9", rpc_body["p_immediate"]["experience_summary"])
+
+        # Verify build_tutor_cv_card joins bullet-only summary cleanly with newline
+        cv_card = build_tutor_cv_card(
+            display_name="Nguyễn Thúy Hiền",
+            avatar_url="",
+            record={
+                **self.profiles[0],
+                "approved_has_experience": True,
+                "approved_experience_workplace": "CLB Toán",
+                "approved_experience_period": "2023 - 2024",
+                "approved_experience_summary": "• Trung tâm B (2024 - nay): Dạy Toán 9",
+            },
+            source_context="profile_edit",
+        )
+        self.assertEqual(
+            cv_card.experience_summary,
+            "CLB Toán · 2023 - 2024\n• Trung tâm B (2024 - nay): Dạy Toán 9",
+        )
+
+        # 3. Verification status, Admin revision detail & Admin profile queue all succeed
+        vs_res = await self.local.get("/api/tutors/verification-status", headers={"Authorization": "Bearer owner"})
+        self.assertEqual(vs_res.status_code, 200, vs_res.text)
+        self.assertEqual(vs_res.json()["tutor_profile"]["approved_experience_items"][0]["workplace"], "Kinh nghiệm giảng dạy")
+
+        rev_detail_res = await self.local.get(
+            f"/api/tutors/admin/revisions/{REV_ID}",
+            headers={"Authorization": "Bearer admin"},
+        )
+        self.assertEqual(rev_detail_res.status_code, 200, rev_detail_res.text)
+        self.assertEqual(
+            rev_detail_res.json()["approved_profile"]["approved_experience_items"][0]["workplace"],
+            "Kinh nghiệm giảng dạy",
+        )
+
+        queue_res = await self.local.get(
+            "/api/tutors/admin/queue?kind=profile",
+            headers={"Authorization": "Bearer admin"},
+        )
+        self.assertEqual(queue_res.status_code, 200, queue_res.text)
+        self.assertEqual(len(queue_res.json()["suspended_profiles"]), 1)
+        self.assertEqual(
+            queue_res.json()["suspended_profiles"][0]["approved_experience_items"][0]["workplace"],
+            "Kinh nghiệm giảng dạy",
+        )
+
+    async def test_server_overrides_forged_moderated_only_and_rejects_empty_or_whitespace_payloads(self):
+        self._seed_verified_profile(tutor_mode=True)
+
+        # Client tries to forge moderated_only=False on Step 2-only payload -> server forces True
+        res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "reviewed_changes": {
+                    "revision_kind": "profile_update",
+                    "moderated_only": False,
+                    "proposed_institution": "ĐH Bách khoa TP.HCM",
+                },
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        rpc_body = next(b for fn, b in reversed(self.rpc_calls) if fn == "save_tutor_profile_changes")
+        self.assertIs(rpc_body["p_revision"]["moderated_only"], True)
+
+        # {"immediate_changes": {"bio": null}} normalizes to empty -> 422
+        empty_res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "immediate_changes": {"bio": None},
+            },
+        )
+        self.assertEqual(empty_res.status_code, 422, empty_res.text)
+        self.assertIn("Chưa có thay đổi nào để lưu.", json.dumps(empty_res.json(), ensure_ascii=False))
+
+        # Whitespace-only proposed_institution -> 422 Pydantic validation error
+        ws_res = await self.local.post(
+            "/api/tutors/me/profile/save",
+            headers={"Authorization": "Bearer owner"},
+            json={
+                "operation_id": str(uuid4()),
+                "reviewed_changes": {
+                    "revision_kind": "profile_update",
+                    "proposed_institution": "   ",
+                },
+            },
+        )
+        self.assertEqual(ws_res.status_code, 422, ws_res.text)
+
+    async def test_get_my_tutor_profile_fails_closed_on_subquery_errors_and_loads_beyond_25_revisions(self):
+        self._seed_verified_profile(tutor_mode=True)
+        self.profiles[0]["declared_full_name"] = None
+
+        # Fail closed when tutor_applications fails
+        self.fail_paths["/rest/v1/tutor_applications"] = 500
+        app_err = await self.local.get("/api/tutors/me/profile", headers={"Authorization": "Bearer owner"})
+        self.assertEqual(app_err.status_code, 503, app_err.text)
+        self.fail_paths.pop("/rest/v1/tutor_applications", None)
+
+        # Fail closed when tutor_credentials fails
+        self.fail_paths["/rest/v1/tutor_credentials"] = 500
+        cred_err = await self.local.get("/api/tutors/me/profile", headers={"Authorization": "Bearer owner"})
+        self.assertEqual(cred_err.status_code, 503, cred_err.text)
+        self.fail_paths.pop("/rest/v1/tutor_credentials", None)
+
+        # Seed 27 revisions with an approved revision beyond position 25; verify no limit=25 truncation
+        for idx in range(26):
+            self.revisions.append(
+                {
+                    "id": str(uuid4()),
+                    "tutor_profile_id": str(PROFILE_ID),
+                    "account_id": str(OWNER_ID),
+                    "revision_kind": "profile_update",
+                    "moderated_only": True,
+                    "review_version": idx + 1,
+                    "proposed_subjects": ["Toán"],
+                    "proposed_grade_levels": ["grade_10"],
+                    "proposed_bio": self.profiles[0]["approved_bio"],
+                    "proposed_teaching_methods": self.profiles[0]["approved_teaching_methods"],
+                    "proposed_strengths": "",
+                    "proposed_has_experience": False,
+                    "status": "rejected",
+                    "created_at": NOW_ISO,
+                    "updated_at": NOW_ISO,
+                }
+            )
+        older_approved_id = str(uuid4())
+        self.revisions.append(
+            {
+                "id": older_approved_id,
+                "tutor_profile_id": str(PROFILE_ID),
+                "account_id": str(OWNER_ID),
+                "revision_kind": "profile_update",
+                "moderated_only": True,
+                "review_version": 99,
+                "proposed_declared_full_name": "Nguyễn Thúy Hiền (Approved #27)",
+                "proposed_subjects": ["Toán"],
+                "proposed_grade_levels": ["grade_10"],
+                "proposed_bio": self.profiles[0]["approved_bio"],
+                "proposed_teaching_methods": self.profiles[0]["approved_teaching_methods"],
+                "proposed_strengths": "",
+                "proposed_has_experience": False,
+                "status": "approved",
+                "created_at": NOW_ISO,
+                "updated_at": NOW_ISO,
+            }
+        )
+        me_res = await self.local.get("/api/tutors/me/profile", headers={"Authorization": "Bearer owner"})
+        self.assertEqual(me_res.status_code, 200, me_res.text)
+        rev_req = next(r for r in reversed(self.requests) if r.url.path == "/rest/v1/tutor_profile_revisions")
+        self.assertIsNone(rev_req.url.params.get("limit"))
+        self.assertEqual(me_res.json()["declared_full_name"], "Nguyễn Thúy Hiền (Approved #27)")
 
 
 

@@ -305,6 +305,30 @@ class ExperienceItem(BaseModel):
         return value.strip()
 
 
+class ExperienceItemRecord(BaseModel):
+    """Read-resilient experience milestone normalizing legacy student or pre-Migration-28 rows."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    workplace: str = "Kinh nghiệm giảng dạy"
+    period: str = "Đã kê khai"
+    summary: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_legacy_item(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return {"workplace": "Kinh nghiệm giảng dạy", "period": "Đã kê khai", "summary": ""}
+        wp = str(data.get("workplace") or "").strip() or "Kinh nghiệm giảng dạy"
+        per = str(data.get("period") or "").strip() or "Đã kê khai"
+        sum_txt = str(data.get("summary") or "").strip()
+        return {
+            "workplace": wp[:200],
+            "period": per[:120],
+            "summary": sum_txt[:500],
+        }
+
+
 def sync_legacy_experience_from_items(
     items: list[ExperienceItem],
 ) -> tuple[bool, str | None, str | None, str | None, list[dict[str, str]]]:
@@ -314,7 +338,7 @@ def sync_legacy_experience_from_items(
     period = items[0].period
     extra_lines: list[str] = []
     for it in items[1:]:
-        line = f"{it.workplace} ({it.period})"
+        line = f"• {it.workplace} ({it.period})"
         if it.summary:
             line = f"{line}: {it.summary}"
         extra_lines.append(line)
@@ -322,8 +346,8 @@ def sync_legacy_experience_from_items(
     if items[0].summary:
         parts.append(items[0].summary)
     if extra_lines:
-        parts.append("\n• ".join(extra_lines))
-    combined = "\n• ".join(parts).strip()
+        parts.extend(extra_lines)
+    combined = "\n".join(parts).strip()
     if len(combined) > 2000:
         combined = combined[:1997] + "..."
     return True, workplace, period, (combined or None), [it.model_dump() for it in items]
@@ -394,7 +418,7 @@ class TutorProfileRecord(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
-    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
+    approved_experience_items: list[ExperienceItemRecord] = Field(default_factory=list)
     suspended_reason: str | None = None
     suspended_at: datetime | None = None
     suspended_by: UUID | None = None
@@ -404,6 +428,27 @@ class TutorProfileRecord(BaseModel):
     last_suspension_op_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode="after")
+    def populate_legacy_experience_items(self) -> "TutorProfileRecord":
+        if (
+            self.approved_has_experience
+            and not self.approved_experience_items
+            and (
+                (self.approved_experience_workplace or "").strip()
+                or (self.approved_experience_period or "").strip()
+                or (self.approved_experience_summary or "").strip()
+            )
+        ):
+            self.approved_experience_items = [
+                ExperienceItemRecord(
+                    workplace=(self.approved_experience_workplace or "Kinh nghiệm giảng dạy").strip()
+                    or "Kinh nghiệm giảng dạy",
+                    period=(self.approved_experience_period or "Đã kê khai").strip() or "Đã kê khai",
+                    summary=(self.approved_experience_summary or "").strip(),
+                )
+            ]
+        return self
 
 
 class TutorSuspensionState(BaseModel):
@@ -521,6 +566,33 @@ class ReviewedProfileChanges(BaseModel):
     proposed_experience_summary: Annotated[str | None, Field(max_length=2000)] = None
     proposed_tutor_avatar_url: Annotated[str | None, Field(max_length=2048)] = None
 
+    @field_validator("proposed_declared_full_name", "proposed_institution", "proposed_academic_details")
+    @classmethod
+    def strip_reviewed_identity_strings(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("Trường thông tin này cần ít nhất 2 ký tự.")
+        return cleaned
+
+    @field_validator("proposed_bio", "proposed_teaching_methods")
+    @classmethod
+    def strip_reviewed_prose_strings(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise ValueError("Nội dung cần ít nhất 10 ký tự.")
+        return cleaned
+
+    @field_validator("proposed_strengths")
+    @classmethod
+    def strip_reviewed_strengths(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip()
+
     @field_validator("proposed_tutor_avatar_url")
     @classmethod
     def validate_proposed_tutor_avatar_url(cls, value: str | None) -> str | None:
@@ -560,7 +632,10 @@ class ProfileSaveRequest(BaseModel):
     def require_at_least_one_change(self) -> "ProfileSaveRequest":
         has_immediate = (
             self.immediate_changes is not None
-            and bool(self.immediate_changes.model_fields_set)
+            and (
+                "gender" in self.immediate_changes.model_fields_set
+                or bool(self.immediate_changes.model_dump(exclude_none=True, exclude={"gender"}))
+            )
         )
         has_reviewed = (
             self.reviewed_changes is not None
@@ -628,7 +703,7 @@ class PublicTutorSummary(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
-    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
+    approved_experience_items: list[ExperienceItemRecord] = Field(default_factory=list)
     verified_at: datetime | None = None
     updated_at: datetime | None = None
     rating_avg: float | None = None
@@ -687,7 +762,7 @@ class AdminTutorProfileSummary(BaseModel):
     approved_experience_workplace: str | None = None
     approved_experience_period: str | None = None
     approved_experience_summary: str | None = None
-    approved_experience_items: list[ExperienceItem] = Field(default_factory=list)
+    approved_experience_items: list[ExperienceItemRecord] = Field(default_factory=list)
     suspended_reason: str | None = None
     suspended_at: datetime | None = None
     suspended_by_display: str | None = None

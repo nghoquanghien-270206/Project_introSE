@@ -28,6 +28,7 @@ from schemas.tutor_profiles import (
     CreateSuspensionReferralRequest,
     CredentialMetadata,
     ExperienceItem,
+    ExperienceItemRecord,
     MyTutorProfileResponse,
     OperationStatusResponse,
     ProfileSaveRequest,
@@ -742,11 +743,31 @@ def _build_admin_profile_summary(
     acc_id = str(row["account_id"])
     susp_by = str(row["suspended_by"]) if row.get("suspended_by") else None
     rein_by = str(row["reinstated_by"]) if row.get("reinstated_by") else None
+    raw_items = list(row.get("approved_experience_items") or [])
+    normalized_items = [ExperienceItemRecord.model_validate(item) for item in raw_items]
+    if (
+        bool(row.get("approved_has_experience", False))
+        and not normalized_items
+        and (
+            (row.get("approved_experience_workplace") or "").strip()
+            or (row.get("approved_experience_period") or "").strip()
+            or (row.get("approved_experience_summary") or "").strip()
+        )
+    ):
+        normalized_items = [
+            ExperienceItemRecord(
+                workplace=(row.get("approved_experience_workplace") or "Kinh nghiệm giảng dạy").strip()
+                or "Kinh nghiệm giảng dạy",
+                period=(row.get("approved_experience_period") or "Đã kê khai").strip() or "Đã kê khai",
+                summary=(row.get("approved_experience_summary") or "").strip(),
+            )
+        ]
     return AdminTutorProfileSummary(
         id=row["id"],
         account_id=row["account_id"],
         tutor_code=row.get("tutor_code"),
         tutor_avatar_url=row.get("tutor_avatar_url"),
+        declared_full_name=row.get("declared_full_name"),
         account_display_name=name_map.get(acc_id, ""),
         verification_status=row["verification_status"],
         is_public=bool(row.get("is_public", False)),
@@ -765,6 +786,7 @@ def _build_admin_profile_summary(
         approved_experience_workplace=row.get("approved_experience_workplace"),
         approved_experience_period=row.get("approved_experience_period"),
         approved_experience_summary=row.get("approved_experience_summary"),
+        approved_experience_items=normalized_items,
         suspended_reason=row.get("suspended_reason"),
         suspended_at=row.get("suspended_at"),
         suspended_by_display=(name_map.get(susp_by) or "Quản trị viên TutorBridge") if susp_by else None,
@@ -1781,7 +1803,6 @@ async def get_my_tutor_profile(
                 params={
                     "tutor_profile_id": f"eq.{profile.id}",
                     "order": "created_at.desc",
-                    "limit": "25",
                 },
             ),
             client.get(
@@ -1802,9 +1823,13 @@ async def get_my_tutor_profile(
         )
         if not rev_res.is_success:
             raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải trạng thái bản cập nhật.")
+        if not app_res.is_success:
+            raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải thông tin đơn đăng ký gốc.")
+        if not cred_res.is_success:
+            raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải danh sách minh chứng gia sư.")
         rev_rows = rev_res.json()
-        app_rows = app_res.json() if app_res.is_success and isinstance(app_res.json(), list) else []
-        cred_rows = cred_res.json() if cred_res.is_success and isinstance(cred_res.json(), list) else []
+        app_rows = app_res.json() if isinstance(app_res.json(), list) else []
+        cred_rows = cred_res.json() if isinstance(cred_res.json(), list) else []
     except httpx.RequestError as exc:
         raise api_error(503, "SERVICE_UNAVAILABLE", "Không thể tải hồ sơ gia sư.") from exc
 
@@ -1818,7 +1843,7 @@ async def get_my_tutor_profile(
         )
     ):
         profile.approved_experience_items = [
-            ExperienceItem(
+            ExperienceItemRecord(
                 workplace=(profile.approved_experience_workplace or "Kinh nghiệm giảng dạy").strip() or "Kinh nghiệm giảng dạy",
                 period=(profile.approved_experience_period or "Đã kê khai").strip() or "Đã kê khai",
                 summary=(profile.approved_experience_summary or "").strip(),
@@ -2002,14 +2027,14 @@ async def save_my_tutor_profile(
     reviewed_dict: dict[str, Any] | None = None
     if payload.reviewed_changes is not None:
         rev_data = payload.reviewed_changes.model_dump(exclude_none=True)
-        if set(rev_data.keys()) - {"revision_kind", "moderated_only"}:
+        rev_data.pop("moderated_only", None)
+        if set(rev_data.keys()) - {"revision_kind"}:
             has_legacy_teaching = bool(set(rev_data.keys()) & _LEGACY_TEACHING_KEYS)
-            if "moderated_only" not in rev_data:
-                rev_data["moderated_only"] = (
-                    False
-                    if (has_legacy_teaching or (pending is not None and not pending.moderated_only))
-                    else True
-                )
+            rev_data["moderated_only"] = (
+                False
+                if (has_legacy_teaching or (pending is not None and not pending.moderated_only))
+                else True
+            )
             if has_legacy_teaching:
                 eff_group = rev_data.get("proposed_applicant_group") or (
                     pending.proposed_applicant_group if pending else prof.approved_applicant_group
@@ -2044,6 +2069,9 @@ async def save_my_tutor_profile(
             "revision_kind": "credential_update",
             "moderated_only": False if (pending is not None and not pending.moderated_only) else True,
         }
+
+    if immediate_dict is None and reviewed_dict is None and not prepared_creds:
+        raise api_error(422, "EMPTY_PROFILE_SAVE", "Cần ít nhất một thay đổi hợp lệ để lưu.")
 
     try:
         rpc_res = await client.post(
