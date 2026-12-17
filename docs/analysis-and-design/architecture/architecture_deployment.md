@@ -29,7 +29,7 @@ flowchart TB
         direction TB
 
         subgraph VercelWS["Vercel Cloud — Hobby Workspace (Tutor Bridge)"]
-            VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>37 App Router Pages + /auth/callback | Source: GitHub main (src/frontend)"]
+            VercelFE["Web Application (Vercel Node: tutorbridge-web)<br/>URL: https://tutorbridge-web-chi.vercel.app<br/>Runtime: Next.js 15.5.29 SSR + Middleware + Edge CDN<br/>37 App Router Pages + /auth/callback | Source: GitHub (src/frontend)"]
             VercelBE["Backend API Service (Vercel Node: tutorbridge-api)<br/>URL: https://tutorbridge-api-lake.vercel.app<br/>Runtime: Python 3.12+ FastAPI Serverless Functions<br/>17 Routers / 95 Endpoints | Env: APP_ENV=staging | Source: GitHub (src/backend)"]
         end
 
@@ -45,7 +45,7 @@ flowchart TB
     %% FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES
     subgraph ConfigPending["FLAG-GATED / SANDBOX / DISABLED / PLANNED NODES"]
         direction TB
-        GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV Integrated on main;<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CV_FALLBACK_MODEL, GEMINI_CHAT_MODEL)"]
+        GeminiNode["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV (Finalized PA5);<br/>Server-Only httpx REST (GEMINI_API_KEY, GEMINI_MODEL, GEMINI_CV_FALLBACK_MODEL, GEMINI_CHAT_MODEL)"]
         PaymentLive["SePay / VietQR Payment Gateway<br/>Code Integrated (POST /api/webhooks/payments/{provider});<br/>Staging runs PAYMENT_PROVIDER_MODE=sandbox (inline SVG QR)"]
         EmailLive["Transactional Email / SMTP Service (X5)<br/>Multipart HTML + Plain-Text Outbox (notifications.py / email_notifications);<br/>Supports Gmail SMTP+STARTTLS (strict TLS) & Resend; serverless inline send via DISABLE_BACKGROUND_SWEEP=true"]
         CronLive["External Scheduler / Cron<br/>POST /api/internal/jobs/deadline-sweep & /notifications-dispatch (X-Cron-Secret);<br/>Drains pending/retryable email outbox overflow beyond inline cap"]
@@ -89,7 +89,7 @@ flowchart TB
 | **Supabase Database Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase PostgreSQL + PostgREST`** (`33` base tables, `5` views, `29` SQL migrations, `X2` RLS & RPCs) | HTTPS PostgREST (`/rest/v1/*`, `/rest/v1/rpc/*`) — zero direct SQL sockets from app nodes | `https://wxiagktdwuojjbstjarr.supabase.co/rest/v1` | **Live & Verified** |
 | **Supabase Storage Node** | Supabase Cloud (Free — `tutorbridge-pa3-dev`) | **`Supabase Storage`** (`avatars` public `10 MB`; `tutor-credentials` & `insurance-evidence` private `10 MB`) | HTTPS Storage REST (`/storage/v1/*`, User-JWT & 120 s signed URLs) | `https://wxiagktdwuojjbstjarr.supabase.co/storage/v1` | **Live & Verified** |
 | **Google OAuth 2.0 Provider** | Google Cloud Identity | External Identity Provider | HTTPS OAuth 2.0 / PKCE (`/auth/v1/callback`) | `https://accounts.google.com` | **Connected** |
-| **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated on `main`) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
+| **Google Gemini API** | Google AI Studio | External AI Service (`UC-24` AI Search Assistant & `UC-25` AI Tutor CV — integrated in finalized PA5 codebase) | Outbound HTTPS REST (`x-goog-api-key`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL`) | `https://generativelanguage.googleapis.com` | **Integrated in Code / Key Env-Dependent** |
 | **SePay / VietQR Payment Gateway** | External Payment & QR Services | External Payment Reconciliation & QR Format (`POST /api/webhooks/payments/{provider}`) | HTTPS REST lookup, Webhook `POST` (`Apikey`/`Bearer`/HMAC-SHA256), `GET` QR image | `PAYMENT_PROVIDER_MODE=sandbox` (inline SVG QR) | **Sandbox Mode on Staging** |
 | **Transactional Email / SMTP (`X5`)** | External Email Provider (Gmail SMTP / Resend) | Outbox Adapter (`notifications.py` / `email_notifications`) — multipart `text/plain` + minimalist left-aligned `text/html`; Auth OTP/reset runs via Supabase Auth Mailer with matching Vietnamese HTML templates | HTTPS REST (Resend) or `SMTP + STARTTLS` / `SMTPS` with verified TLS certificate validation | `EMAIL_PROVIDER=smtp` or `resend` (`disabled` locally) | **Live-Ready (`X5` Active on Staging Env)** |
 | **External Scheduler / Cron** | External HTTP Cron Trigger | Operational Trigger for `POST /api/internal/jobs/deadline-sweep` & `POST /api/internal/jobs/notifications-dispatch` (drains broadcast outbox rows exceeding the `10`-email serverless inline cap & retries failed deliveries) | Inbound HTTPS `POST` with `X-Cron-Secret` (UTF-8 constant-time compare; fails closed `503` when `APP_ENV=staging\|production` or `VERCEL_ENV=production\|preview` uses empty/default/placeholder secret) | Configured via external cron trigger | **Endpoint Ready / Recommended for Overflow Drain** |
@@ -114,7 +114,7 @@ flowchart TB
 | **`DISABLE_BACKGROUND_SWEEP`** | `false` (in-process 60 s background sweep enabled) | `true` (Vercel Serverless: single-recipient emails send inline; broadcasts persist 100% of in-app/outbox rows first, deliver up to `10` confirmed emails inline with bounded concurrency, and drain overflow via `POST /api/internal/jobs/notifications-dispatch`) | `true` on serverless (paired with external cron calling `POST /api/internal/jobs/notifications-dispatch`) |
 | **Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL`)** | Backend `.env` (optional locally) | Backend Vercel Env (server-only for `UC-24` & `UC-25` with `gemini-3.5-flash-lite` CV fallback; never exposed to Frontend) | Backend secret manager |
 | **Supabase `service_role` Key** | Optional locally; Backend `.env` only | **Backend Vercel Env only** (isolated in `privileged_supabase.py`) | Backend secret manager only |
-| **GitHub CI/CD Trigger** | Manual local `npm run dev` / `uvicorn` | Automatic deploy on owner push to `main` or Vercel Deploy Hooks | Protected release branch / tags |
+| **GitHub CI/CD Trigger** | Manual local `npm run dev` / `uvicorn` | Automatic deploy on repository push or Vercel Deploy Hooks | Protected release branch / tags |
 
 ---
 

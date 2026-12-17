@@ -422,7 +422,7 @@ flowchart LR
 ### 3.1. Summary Inventory
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-| # | Cloud / Third-Party Service | Category | Status on Finalized `main` | Primary Purpose | Primary Code / Config Evidence |
+| # | Cloud / Third-Party Service | Category | Status in Finalized PA5 Codebase | Primary Purpose | Primary Code / Config Evidence |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | **1** | **Supabase Auth** *(GoTrue, PKCE, Email OTP)* | Identity & Authentication | **Active in Code** | Email/password sign-up, 6-digit OTP verification, sign-in, PKCE password recovery, Vietnamese GoTrue error mapping, SSR route guards (`profiles.is_admin` queried only on `/sign-in` & `/register`), and Bearer JWT validation | `src/frontend/src/context/AuthContext.tsx`, `src/frontend/src/components/auth/AuthShell.tsx`, `src/frontend/src/lib/authErrors.ts`, `src/frontend/src/middleware.ts`, `src/backend/dependencies/auth.py` |
 | **2** | **Supabase PostgreSQL & PostgREST** | Managed Database & Data API | **Active in Code** *(29 SQL migrations; 18 PGlite suites)* | Hosts **33 RLS-protected base tables** (`100%` RLS enabled), **5 `public` views** (`4` `security_barrier = true` + `1` `security_invoker = true` `class_message_inbox`), fail-closed `X2` RLS policies (`NFR-11` & single-tutor direct-booking privacy), and atomic `SECURITY DEFINER`/`INVOKER` RPCs across Auth, Tutor, Tuition (`list_public_classes`), Managing/Insurance, Dual-Channel Notifications, and `UC-20`/`UC-23` | `src/supabase/migrations/` (`#1`–`#29`), `src/supabase/migrations/README.md`, [x1_shared_database_schema.md](x1_shared_database_schema.md), [x2_rls_access_control_audit.md](x2_rls_access_control_audit.md) |
@@ -440,7 +440,7 @@ flowchart LR
 ### 3.2. Verified Runtime System-to-Cloud Data Flow
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-The diagram below shows all cloud and third-party integration paths wired on finalized `main`, distinguishing core browser/app/database runtime connections (solid) from env-configured external adapters and operational cron triggers (dashed):
+The diagram below shows all cloud and third-party integration paths wired in the finalized PA5 codebase, distinguishing core browser/app/database runtime connections (solid) from env-configured external adapters and operational cron triggers (dashed):
 
 ```mermaid
 flowchart LR
@@ -504,7 +504,7 @@ flowchart LR
 
 - **Status:** Active in Code across all three buckets with server-enforced 10 MB limits and strict MIME allowlists.
 
-| Bucket ID | Visibility | Server File Limit | Allowed MIME Types | Runtime Access Pattern on `main` |
+| Bucket ID | Visibility | Server File Limit | Allowed MIME Types | Runtime Access Pattern (Finalized PA5) |
 | :--- | :---: | :---: | :--- | :--- |
 | `avatars` | **Public** | **10 MB** (Migration `#8`) | `image/png`, `image/jpeg` | Direct Browser upload (`accountMutation.ts`) with owner-only RLS and orphan cleanup on definitive `400`/`403`/`422` rejections. |
 | `tutor-credentials` | **Private (`public = false`)** | **10 MB** | `application/pdf`, `image/png`, `image/jpeg` | Proxied via FastAPI (`POST /api/tutors/credentials/upload`) with magic-byte sniffing, SHA-256 checksum, rate limiting, `BEFORE INSERT` storage trigger verification, 120 s User-JWT signed URLs, and unreferenced-only `DELETE`. |

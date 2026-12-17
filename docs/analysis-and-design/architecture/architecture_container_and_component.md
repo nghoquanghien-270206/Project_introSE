@@ -34,7 +34,7 @@ flowchart TB
         end
     end
 
-    %% External Systems (code-wired on main)
+    %% External Systems (code-wired in finalized PA5)
     GoogleOAuth["Google OAuth 2.0<br/>(External Identity Provider)"]
     GeminiAPI["Google Gemini API<br/>(generativelanguage.googleapis.com)<br/>UC-24 AI Search Assistant & UC-25 AI Tutor CV (+ Fallback Model)"]
     PaymentGW["SePay / VietQR Payment Gateway<br/>(payment_provider.py; default PAYMENT_PROVIDER_MODE=sandbox)"]
@@ -82,7 +82,7 @@ flowchart TB
 ### 1.3. External Services & Communication Protocols
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
 
-| External System | Protocol & Direction | Auth / Security Mechanism | Current Runtime State on `main` | Code Evidence |
+| External System | Protocol & Direction | Auth / Security Mechanism | Current Runtime State (Finalized PA5) | Code Evidence |
 | :--- | :--- | :--- | :--- | :--- |
 | **Google OAuth 2.0** | `Supabase Auth <-> Google` (HTTPS / OAuth 2.0 PKCE) | OAuth Client ID/Secret in Supabase Dashboard; PKCE code exchanged server-side at `/auth/callback` | **Active in Code** *(configured in Supabase Dashboard)* | [GoogleButton.tsx](../../../src/frontend/src/components/ui/GoogleButton.tsx), [auth/callback/route.ts](../../../src/frontend/src/app/auth/callback/route.ts) |
 | **Google Gemini API** | Outbound `Backend -> generativelanguage.googleapis.com` (`HTTPS POST /v1beta/models/{model}:generateContent`) | Server-only `x-goog-api-key` (`GEMINI_API_KEY`); model env vars (`GEMINI_MODEL` with automatic fallback `GEMINI_CV_FALLBACK_MODEL=gemini-3.5-flash-lite` for `UC-25`, `GEMINI_CHAT_MODEL` for `UC-24`); pre-Gemini PII blocker (`ai_guardrails.py`) for `UC-24` and PII-stripped excerpts + atomic 3-success quota (`reserve_tutor_cv_generation`, Migrations `#12` & `#14`) for `UC-25` | **Active in Code** *(requires `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_CV_FALLBACK_MODEL`, `GEMINI_CHAT_MODEL` in hosted backend env)* | [ai_assistant.py](../../../src/backend/routers/ai_assistant.py), [services/ai_assistant.py](../../../src/backend/services/ai_assistant.py), [mcp_assistant_tools.py](../../../src/backend/services/mcp_assistant_tools.py), [tutor_cv.py](../../../src/backend/routers/tutor_cv.py), [gemini_cv.py](../../../src/backend/services/gemini_cv.py), [20261204120000_count_only_succeeded_cv_generations.sql](../../../src/supabase/migrations/20261204120000_count_only_succeeded_cv_generations.sql) |
@@ -103,7 +103,7 @@ flowchart TB
 ## 2. C4 Model Level 3 — Consolidated Frontend & Backend Component Diagrams
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Ức Nguyễn Anh Võ | **Editor:** Nguyễn Hồ Quang Hiển
 
-This section zooms inside the two application containers defined in Section 1 (`Web Application` and `Backend API Service`), unifying all PA5 domains — Shared Shell, Auth & Notifications, Public Marketplace, Unified Chat Dock & Direct Messaging (`UC-20` & `UC-24`), Tutor & Verified Reviews (`C3`, `UC-23`), `UC-25` AI Tutor CV, Tuition (`C2`), and Managing, Payouts & 30-Day Insurance (`C4`) — directly against the finalized `main` codebase.
+This section zooms inside the two application containers defined in Section 1 (`Web Application` and `Backend API Service`), unifying all PA5 domains — Shared Shell, Auth & Notifications, Public Marketplace, Unified Chat Dock & Direct Messaging (`UC-20` & `UC-24`), Tutor & Verified Reviews (`C3`, `UC-23`), `UC-25` AI Tutor CV, Tuition (`C2`), and Managing, Payouts & 30-Day Insurance (`C4`) — directly against the finalized PA5 codebase.
 
 ### 2.1. Frontend Container — Unified Component Diagram (Next.js 15 App Router)
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Hồ Quang Hiển
