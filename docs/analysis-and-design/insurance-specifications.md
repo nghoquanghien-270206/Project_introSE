@@ -1,12 +1,12 @@
 # Schedule Reporting, Insurance and Transactions — Use-Case Specifications
-**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Scope:** UC-17 (including UC-17a, UC-17b and UC-17c), UC-18, UC-19, UC-21 and UC-22, owned by Nguyễn Thúy Hiền. This deliverable documents schedule reporting and post-trial decisions, Transactions, brokerage fees, deposits, insurance, support claims and Admin refunds. The **Thông báo lịch học** form and reporting flow belong to Nguyễn Thúy Hiền's UC-17a; an entry point passes the authorized class context to that flow. Recorded first-trial times and assignment outcomes are integration inputs to the financial flows. This revision aligns with the [Use-Case Model, §§3 and 5.4](use_case_model.md) and [Vision Document, §§5.1.3–5.1.7 and 5.2.2](../requirements/vision_document.md).
 
 **Artifacts:** [Schedule-reporting HTML prototype](prototype-schedule-report.html), [Insurance HTML prototype](prototype-insurance.html), [screenshot catalog below](#prototype-and-screenshot-catalog), [shared UI/UX standards](shared-ui-ux-guidelines.md). Insurance screenshots are in `../images/insurance/`; schedule-reporting screenshots are in `../images/schedule-report/`.
 
 ## UC-17 / CONF-01 · Report Schedule & Confirm Class Assignment
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actor:** Verified Tutor for the selected class. The Learner receives recorded schedule and assignment outcomes; Admin handles disputes under UC-22.
 
@@ -21,7 +21,7 @@
 **Postconditions:** UC-17a records the report, UC-17b may lead to assignment only after UC-18 verifies timely full payment, and UC-17c records cancellation with a reason. These outcomes remain separate in the audit history.
 
 ## UC-17a / CONF-02 · Report Teaching Schedule & First Trial Date
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Verified Tutor; Learner receives the recorded-schedule notification.
 
@@ -56,6 +56,7 @@
 **Traceability clarification:** Every flexible weekly report includes a weekday and time range for each session. The first-lesson date and time range remain separate and mandatory for postpaid classes. The HTML is a local interaction preview using sample class/payment records and in-memory submission. It does not implement real source-feature routing, payment callbacks, persistence or notification delivery.
 
 ### Schedule-reporting screens and selector examples
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 Open [the reporting prototype](prototype-schedule-report.html). The review controls below the footer switch payment/schedule scenarios and the three-session fixture; these controls are hidden in report screenshots.
 
 **Weekday selector detail:** lists all weekdays from the Learner's published availability windows inside **1. Lịch học hàng tuần** alongside **Khung giờ rảnh người học đã đăng** and the agreed session duration badge, auto-suggests matching end times (`+ session_duration`), disables already-chosen weekdays as **Đã chọn** when `available_weekdays.length >= sessions_per_week`, and rejects duplicate or overlapping time slots on the same weekday.
@@ -147,7 +148,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 
 
 ## UC-17b / CONF-03 · Confirm Class Continuation & Settle Fee
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actor:** Verified Tutor with a selected launch-postpaid match. UC-18 verifies the fee; UC-16 records assignment and closes reserve applications after verified full settlement.
 
@@ -163,7 +164,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 **Postconditions:** Successful continuation is recorded as Assigned only after verified full settlement. Admin later transfers an owed deposit manually and records its reference/private proof under UC-18; UC-17b does not execute that outward transfer.
 
 ## UC-17c / CONF-04 · Cancel Class Assignment with Reason
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actor:** Verified Tutor with a selected launch-postpaid match.
 
@@ -179,7 +180,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 **Postconditions:** The Tutor's refusal and reason remain auditable; contact access is revoked for a cancelled match. Deposit disposition, refund and recruitment reopening remain separate decisions.
 
 ## UC-18 / FEE-01 · Settle Brokerage Fee via SePay
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Verified Tutor, Learner, authorized Administrator for exceptions, and SePay for incoming payment QR codes and reconciliation. SePay supplies the inbound QR using TutorBridge's configured receiving bank account, amount and payment reference, with webhook notifications and transaction lookup for reconciliation. A QR image alone does not execute or verify a transfer; Administrators handle outgoing returns separately.
 
@@ -190,6 +191,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 **UC-16 selection email handoff:** After an Administrator selects a Tutor, UC-16 records `candidate_selected` and the selected Tutor receives an email identifying the class, the four-week tuition estimate (`tuition per session × sessions/week × 4`), eligible fee plan(s), each applicable payable amount and the deadline `selected_at + 24 hours` to open the initial QR. This email does not state that the class is already assigned or that payment succeeded. UC-16 supplies the selected match and committed quote; UC-18 supplies the fee-plan amounts and payment deadline; X5 delivers the email separately so a mail failure cannot undo selection.
 
 ### Fee policy and launch eligibility
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Policy | Eligible period or condition | Brokerage fee | Deposit and contact release |
 |---|---|---|---|
@@ -205,6 +207,7 @@ Open [the reporting prototype](prototype-schedule-report.html). The review contr
 - Example: 400.000 VND/session × 2 sessions/week × 4 = 3.200.000 VND per four weeks. The brokerage fee is 960.000 VND at 30% or 1.120.000 VND at 35%. Launch postpaid requires a separate 100.000 VND deposit plus the full 1.120.000 VND fee; the deposit is not deducted from the fee.
 
 ### Authoritative timestamps and deadlines
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and application reconciliation are separate events.
 
@@ -224,6 +227,7 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 **Timing examples:** A QR created at 10:00 expires at 10:15. Bank-recorded success at 10:14 with application reconciliation at 10:16 is on time; bank success at 10:16 is late. In both cases the session ended at 10:15. If the initial QR is opened 23 hours 59 minutes after selection, it still has a full 15-minute session. If a trial ends 05/12/2026 at 19:00 and the continuation fee QR is opened 06/12 at 18:59, its deadline is 19:14. If timely full fee receipt is verified at 19:20, the normal deposit return is due by 19:20 the next day.
 
 ### Basic flow: launch-postpaid plan
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 1. From the selected match and payment-request email, the Tutor opens **Phương án phí nhận lớp**. Show the fee basis/unit, plan eligibility, full 35% fee, separate 100.000 VND deposit, selected-at + 24-hour initial QR-opening deadline and full 15-minute payment session. State that postpaid has a first trial at normal tuition; prepaid has no trial.
 2. The Tutor selects **Trả sau 35% · Cọc 100.000 ₫**, reviews the payout account and opens the deposit QR by `initial_payment_open_due_at`. Record its creation time, exact amount/reference and 15-minute expiry. Keep protected learner contacts locked until eligible full deposit receipt is verified.
@@ -236,6 +240,7 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 9. An Administrator transfers the deposit manually to the verified payout account, records the transfer reference and private proof, and marks **Đã hoàn cọc** only after confirming the actual transfer. Then queue a deposit-return completion email to the Tutor; approval or an attempted transfer alone must not trigger a completion email. Protect against duplicate returns. A qualifying later brokerage-insurance claim is processed separately under UC-19/UC-22.
 
 ### Alternative flows and exception handling
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 - **18-A1 · Prepaid plan.** During the pilot use 30%; new commitments from 01/02/2027 use 35%. Open the initial full-fee QR by selection + 24 hours; its full 15-minute session starts at QR creation. Only verified eligible timely full payment records Assigned, releases contacts and closes/emails reserve applicants. No trial or postpaid deposit applies. Fixed requests retain the posted schedule; flexible requests report weekly teaching weekdays and start/end times under UC-17a by `fee_paid_at + 24 hours`. A later eligible early stop follows insurance/support rules.
 - **18-A2 · Deposit not paid, mismatched or ineligible.** Keep contacts locked and reserve applicants Pending until an eligible full deposit, completed within its session, is verified. A partial, mismatched, actually late or out-of-pilot transfer goes to transaction/Admin review. Generating a QR during the pilot does not itself establish postpaid eligibility; a valid pilot deposit retains postpaid terms even if the first lesson occurs later.
@@ -252,12 +257,14 @@ All times use Asia/Ho_Chi_Minh (UTC+7). Bank-recorded successful completion and 
 - **18-A13 · Notification fails.** Preserve the verified deposit, payment, default or refund result and its receipt/status in **Giao dịch** and in the **In-App Notification Bell** (`public.user_notifications`). Retry outbound email delivery separately (up to maximum attempts with exponential backoff before marking `'abandoned'`); it must not repeat the transfer, alter a deadline or change the recorded cause.
 
 ### PA5 Dual-Channel Notifications, Exception Copy & Admin/Tutor Surface Refinements
-- **Dual-Channel Persistence:** All `UC-16` (`candidate_selected`, issued by Administrator), `UC-17a` (`schedule_report_submitted`, `schedule_report_overdue`), `UC-18` (`payment_receipt`, `class_assigned_reserve_closed`, role-split `selection_expired_cancelled_tutor`/`_learner`, `payout_completed`), `UC-21` (`ticket_submitted`), and `UC-22` (`arbitration_decided`, `payout_completed`) events enqueue simultaneously to `public.user_notifications` (In-App Bell) and `public.email_notifications` (Email). When an Administrator records a `UC-22` arbitration decision or clarification request, notifications are dispatched to **both** engagement participants (Tutor and Learner, using role-separated wording that omits Tutor brokerage fee and deposit details from Learner notifications); when a Learner closes an unassigned tuition request that still has pending Tutor applications, those pending applicants receive an in-app and email closure notice routed to **Ứng tuyển của tôi**.
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+- **Dual-Channel Persistence (`28` Templates & `X5` Email Delivery):** Across the platform's `28` notification templates (`notifications.py`), all `UC-16` (`candidate_selected`, issued by Administrator), `UC-17a` (`schedule_report_submitted`, `schedule_report_overdue`), `UC-18` (`payment_receipt`, `class_assigned_reserve_closed`, role-split `selection_expired_cancelled_tutor`/`_learner`, `payout_completed`), `UC-21` (`ticket_submitted`), and `UC-22` (`arbitration_decided`, `payout_completed`) events enqueue simultaneously to `public.user_notifications` (In-App Bell) and `public.email_notifications` (`multipart/alternative` HTML + plain-text email dispatched via `SMTP+STARTTLS` or `Resend`, supporting `DISABLE_BACKGROUND_SWEEP=true` for immediate serverless Vercel dispatch). When an Administrator records a `UC-22` arbitration decision or clarification request, notifications are dispatched to **both** engagement participants (Tutor and Learner, using role-separated wording that omits Tutor brokerage fee and deposit details from Learner notifications); when a Learner closes an unassigned tuition request that still has pending Tutor applications, those pending applicants receive an in-app and email closure notice routed to **Ứng tuyển của tôi**.
 - **Vietnamese Exception Labels (`UX-01`):** Ledger `exception_reason` codes (`underpaid`, `overpaid`, `wrong_reference`, `late`, `duplicate`, `unknown`) must render exclusively with standardized Vietnamese labels in customer-facing VietQR and Admin queues/details.
 - **Admin Payout Account Verification & Full Beneficiary Visibility (`UC-18` / `UC-22`):** Administrators review pending Tutor refund/payout bank accounts inside the **Tài khoản nhận hoàn của gia sư** sub-tab on **Quản trị giao dịch** (`Giao dịch` menu), approving or rejecting (`Bị từ chối` with mandatory reason). Whereas Learner views never expose Tutor bank details and Tutor self-service views display masked `****last4`, authorized Admin transaction-monitor, refund-queue, case-detail, and manual-disbursement views must display the **full unmasked Tutor bank account number, bank name/code, and account holder name** so Administrators can verify and execute manual transfers accurately (using masked `****last4` only as a legacy fallback when no full account record exists). When a Tutor's active payout account is still awaiting verification (**Chờ duyệt**), Admin case-detail views still display its full unmasked bank name/code, account number, and holder name alongside a **Chờ xác minh tài khoản** warning and direct link to **Quản trị giao dịch** so an Administrator can verify the account before executing manual disbursement.
 - **Admin Screen Separation & Simplified Tutor Transaction Header:** The top Admin menu keeps **Giao dịch** (page heading **Quản trị giao dịch**, preserving **Danh sách dòng tiền & nghĩa vụ** and **Tài khoản nhận hoàn của gia sư**) and **Tranh chấp và hoàn phí** (page heading **Bảo hiểm & tranh chấp**); both Admin screens keep **Làm mới dữ liệu** and omit the umbrella eyebrow label, umbrella description paragraph, and duplicate two-button view switcher without leaving blank header space. On the Tutor **Giao dịch** screen, display the **Giao dịch** title and **Làm mới** button directly above the category tabs, search/filter controls, and list items, omitting the introductory sentence and the four summary statistic cards (and their loading skeleton cards) while retaining all transaction data and rules.
 
 ### Financial boundaries and recorded outcomes
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Event | Deposit outcome | Brokerage fee and assignment outcome |
 |---|---|---|
@@ -280,7 +287,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 **Prototype captures required:** Pilot and standard offers; protected contacts; per-session tuition and four-week fee basis; separate deposit and full fee; initial 24-hour opening deadline; prepaid/deposit 15-minute QR sessions; reported schedule context; postpaid continuation/payment deadlines; timely bank success with delayed application reconciliation; actual late transfer; Assigned/reserve-notification outcome; evidence or verified Admin parent-contact record; separate deposit return and insurance; pending/failed/uncertain manual transfers.
 
 ## UC-19 / FEE-02 · Claim 30-Day Insurance Refund
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Verified Tutor. **Description:** A Tutor checks whether a Learner-caused early class stop or refusal to continue may qualify for a brokerage fee refund and submits one claim for review. A held-deposit return is a separate UC-18/UC-21 process.
 
@@ -315,7 +322,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 **Prototype captures required:** Coverage detail, in-coverage estimate, pre-start cancellation, expired coverage, missing or unpaid transaction, and existing claim link.
 
 ## UC-21 / DISP-01 · Submit Dispute / Support Ticket
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Learner or Verified Tutor. A Tutor initiates an insurance claim through UC-19.
 
@@ -347,7 +354,7 @@ Deposit receipt, held amount, forfeiture decision, deposit-return obligation, ou
 **Prototype captures required:** Ticket-type selection; Tutor refusal with required reason; learner report to Admin; text-only insurance/support submission; deposit evidence or an Admin parent-contact record; optional/required attachment errors; pending deposit review; late-transfer reference; receipt/status and clarification/resubmission.
 
 ## UC-22 / DISP-02 · Arbitrate Dispute & Complete Manual Refund
-**Author:** Nguyễn Thúy Hiền · **Reviewer:** Nguyễn Hồ Quang Hiển · **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Actors:** Administrator, Learner for verification, and Verified Tutor as the affected party. SePay only reconciles incoming payments and does not execute approved outgoing transfers.
 
@@ -387,8 +394,10 @@ For a failed normal deposit return, inspect the existing UC-18 obligation and pa
 
 
 ## Prototype and screenshot catalog
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
-### PA4 specification clarification captures
+### Specification clarification captures
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 These fresh local-fixture captures show the related screens at desktop (1,440 px) and mobile (390 px) widths. The email screens show message content without sending mail. The UC-09 screen records a local handoff state without suspending a Tutor or creating a production UC-09 case. No real transfer occurs.
 
@@ -593,6 +602,7 @@ Open [prototype-insurance.html](prototype-insurance.html) directly in a browser.
 The footer's **Công cụ xem prototype** selector opens each case below. A case link sets that fixture directly. Service outcomes are explicitly simulated in reviewer controls; clicking an end-user payment check does not itself prove receipt. Screenshots hide reviewer controls. All names, evidence, bank references and amounts are fictional; the payment-code illustration is deliberately non-payable and is not a genuine bank transfer QR. No real payment, notification, stored claim or provider call occurs.
 
 ### Frontend alignment and validation
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 - Uses the team's existing `shared-ui/shared.css` and local Bridge Sans regular/bold assets unchanged. The supplied standards and all 32 shared reference images were reviewed.
 - Uses the shared role-specific header, navigation, tokens, typography, controls, badges, alerts, dialogs, form widths and responsive behavior. Financial data and actions are withheld for unauthenticated or unauthorized fixtures.
@@ -603,10 +613,12 @@ The footer's **Công cụ xem prototype** selector opens each case below. A case
 - Production identity, receipt timestamps, ownership, idempotency, durable storage and outbound payments require backend enforcement. This static prototype does not claim those integrations are implemented.
 
 ### How to review the images
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 Each case below displays its caption and desktop/mobile PNGs directly. Select an image to open its original full-resolution file. The case code matches the prototype selector; `TX-*` cases cover shared Transactions states. No Booking, chat, rating or AI screens are included here.
 
 ### Transactions — shared entry and access
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### TX-01 — Transaction list
 
@@ -801,6 +813,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 
 
 ### UC-18 — fee, deposit and payment handling
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 18-B1 — Select fee plan during launch pilot
 
@@ -1435,6 +1448,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 
 
 ### UC-19 — insurance and refund eligibility
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 19-B1 — Insurance coverage scope and refund estimate
 
@@ -1629,6 +1643,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 
 
 ### UC-21 — support and claim submission
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 21-B1 — Select request type and enter details
 
@@ -1919,6 +1934,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 
 
 ### UC-22 — Admin decisions and payouts
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 22-B1 — Admin queue filtered by type and status
 
@@ -2337,6 +2353,7 @@ Each case below displays its caption and desktop/mobile PNGs directly. Select an
 ---
 
 ### PA5 review remediation captures
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 The captures below illustrate the PA5 post-review behavior for unified VietQR paid confirmation (deposit and brokerage fee) and auto-resolved payment-exception ticket closure.
 
@@ -2383,7 +2400,7 @@ The captures below illustrate the PA5 post-review behavior for unified VietQR pa
 [![22-PA5-EXC-CLOSED — Payment exception completed & ticket auto-resolved — Mobile](../images/insurance/uc22-pa5-exc-closed-mobile.png)](../images/insurance/uc22-pa5-exc-closed-mobile.png)
 
 ## Current screen behavior
-**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 Only the latest query updates queue rows, totals, loading and errors. Typing waits 300 ms. Enter flushes pending input once. A failed read offers retry. A late payout decision cannot publish feedback into a different tab or filter. An unresolved fee plan retains its choice and operation identifier in the active view until reconciliation.
 

@@ -3,24 +3,25 @@
 ---
 
 ## 1. Frontend Technology Stack (`B1`)
-
-> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 **Scope:** Frameworks, libraries, application structure, API communication, verification tooling, and frontend deployment evidence for the PA5 frontend (`src/frontend/`). This inventory reflects the integrated source code and lockfile configuration.
 
 ### 1.1. Evidence and Scope Levels
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 The frontend inventory distinguishes the following evidence levels:
 
 | Evidence Level | Meaning in This Document |
 | :--- | :--- |
-| **Implemented in Source** | Present in the integrated `main` codebase under `src/frontend/` (`package.json`, `package-lock.json`, App Router pages, feature components, API clients, and automated tests). |
+| **Implemented in Source** | Present in the integrated repository codebase under `src/frontend/` (`package.json`, `package-lock.json`, App Router pages, feature components, API clients, and automated tests). |
 | **Staging Deployment** | Vercel serves the Next.js frontend (`tutorbridge-web`) and FastAPI backend (`tutorbridge-api`) as two separate projects. Public endpoint reachability and CORS behavior are recorded separately in Section D (`D1`/`D2`/`X6`); full live authenticated workflow verification remains outside source-only inspection. |
-| **Implemented in Source (PA5)** | Delivered in the repository (`UC-01`–`UC-26`, including `UC-20` Direct Messaging via Shopee-style `FloatingChatDock` & `/messages`, `UC-23` Verified Ratings & Featured Tutor, and Migration `#24` Private Direct Tutor Registration) with full PGlite, FastAPI, Vitest, and Playwright verification. |
+| **Implemented in Source (PA5)** | Delivered across all `9` Spec Kits (`001`–`009`, including `authErrors.ts` Vietnamese Auth error localization), `UC-01`–`UC-26` (including `UC-20` Direct Messaging via `FloatingChatDock` & `/messages`, `UC-23` Verified Ratings & Featured Tutor, `UC-24`/`UC-25` AI flows), `X5` dual-channel In-App + Email notification polish, Private Direct Tutor Registration (`Migration #24`), server-side public class pagination (`Migration #26`), and Chat Inbox Preferences (`Migration #27`: pin, mute, mark-unread, hide-thread, and self-message delete) with full PGlite, FastAPI, Vitest, Node, and Playwright verification. |
 
 The version table below records dependency ranges from [package.json](../../../src/frontend/package.json) and exact resolutions from [package-lock.json](../../../src/frontend/package-lock.json).
 
 ### 1.2. Frameworks, Runtime Libraries, and Verification Packages
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 | Technology / Package | Category | Manifest Range | Locked Version | Verified Purpose and Code Evidence |
 | :--- | :---: | :---: | :---: | :--- |
@@ -34,6 +35,7 @@ The version table below records dependency ranges from [package.json](../../../s
 | React Hook Form | Runtime | `^7.53.2` | `7.92.0` | Form state and validation handling in authentication and account-settings flows. See [account/settings/page.tsx](../../../src/frontend/src/app/account/settings/page.tsx). |
 | Zod | Runtime | `^3.23.8` | `3.25.76` | Client-side validation schemas in [validations/auth.ts](../../../src/frontend/src/lib/validations/auth.ts) and tutor onboarding/profile modules. Backend Pydantic validation remains authoritative. |
 | Hook Form Resolvers | Runtime | `^3.9.1` | `3.10.0` | Connects Zod schemas to React Hook Form via `zodResolver`. |
+| `react-markdown` / `remark-breaks` | Runtime | `10.1.0` / `4.0.0` | `10.1.0` / `4.0.0` | Safe sanitized Markdown and line-break rendering for `UC-20` direct chat and `UC-24` AI responses. See [ChatMarkdown.tsx](../../../src/frontend/src/components/messages/ChatMarkdown.tsx). |
 | Lucide React | Runtime | `^0.460.0` | `0.460.0` | Application icon set used in navigation, password toggles, and feature views. See [Header.tsx](../../../src/frontend/src/components/navigation/Header.tsx) and [PasswordInput.tsx](../../../src/frontend/src/components/ui/PasswordInput.tsx). |
 | `clsx` / `tailwind-merge` | Runtime | `^2.1.1` / `^2.5.4` | `2.1.1` / `2.6.1` | Conditional Tailwind class merging through `cn()` in [utils.ts](../../../src/frontend/src/lib/utils.ts). |
 | Vitest & `@vitejs/plugin-react` | Test (Dev) | `^5.1.2` / `^6.3.0` | `5.1.2` / `6.3.0` | Component and frontend unit test runner with React/JSDOM support. |
@@ -48,9 +50,10 @@ The shared UI layer consists of local React primitives under `src/frontend/src/c
 
 Although the root [README.md](../../../README.md) still mentions `shadcn/ui`, the implemented frontend has no `components.json` or Radix UI dependency and relies on local React components with Tailwind utilities (`src/README.md`, `constitution.md`, and `vision_document.md` have already removed `shadcn/ui`).
 
-The [shared UI/UX standards](../shared-ui-ux-guidelines.md) and [shared prototype](../prototype-shared-ui-ux.html) define presentation and interaction rules. [globals.css](../../../src/frontend/src/app/globals.css) defines shared color, spacing, and radius tokens, suppresses browser-native duplicate password reveal buttons (`::-ms-reveal`), includes `prefers-reduced-motion` overrides, and applies self-hosted **Inter** typography loaded via `next/font/google` in production (while offline HTML prototypes retain local [public/fonts](../../../src/frontend/public/fonts) `Bridge Sans` assets).
+The [shared UI/UX standards](../shared-ui-ux-guidelines.md) and [shared prototype](../prototype-shared-ui-ux.html) define presentation and interaction rules. [globals.css](../../../src/frontend/src/app/globals.css) (`667` lines) defines shared color, spacing, and radius tokens, suppresses browser-native duplicate password reveal buttons (`::-ms-reveal`), provides `15` `@keyframes` Motion UI transitions (`tb-dialog-in`, `tb-panel-in`, `tb-dropdown-in`, `tb-drawer-in`, `tb-toast-in`, `tb-msg-in`, `tb-pop-in`, `tb-launcher-in`, etc.) paired with [assistant-motion.css](../../../src/frontend/src/components/ai/assistant-motion.css) and `prefers-reduced-motion` overrides for dialogs, popovers, and the chat dock, and applies self-hosted **Inter** typography loaded via `next/font/google` in production (while offline HTML prototypes retain local [public/fonts](../../../src/frontend/public/fonts) `Bridge Sans` assets).
 
 ### 1.3. Application Structure and Responsibilities
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 ```text
 src/frontend/
@@ -60,19 +63,21 @@ src/frontend/
 ├── tailwind.config.ts                      Tailwind source scan and token aliases
 ├── postcss.config.mjs                      PostCSS / Autoprefixer configuration
 ├── public/fonts/                           Prototype Bridge Sans font assets and license (production uses next/font/google Inter)
-├── scripts/                                17 Node & Playwright QA/verification scripts
+├── scripts/                                21 Node & Playwright QA/verification scripts (including 3 .test.mjs suites)
 └── src/
     ├── app/                                37 App Router page.tsx routes, layout.tsx & auth/callback/route.ts
-    ├── components/                         16 domain & shared component directories:
+    ├── components/                         17 domain & shared component directories (plus __tests__/):
     │   ├── admin/disputes/                 Admin dispute, transaction, exception & payout views
     │   ├── admin/selections/               Admin UC-16 candidate selection portal
-    │   ├── ai/                             UC-24 AI Search Assistant conversation pane
+    │   ├── ai/                             UC-24 AI Search Assistant conversation pane & motion CSS
     │   ├── applications/                   Tutor My Applications list & withdraw dialog
     │   ├── auth/                           AuthShell, AuthToggle, PrivateArea, SignInRequired
     │   ├── bookings/                       Class overview, schedule reporting & reopen UI
-    │   ├── chat/                           Shopee-style bottom-right FloatingChatDock & /messages UI (`UC-20`)
+    │   ├── chat/                           Shopee-style bottom-right FloatingChatDock launcher (`UC-20` + `UC-24`)
     │   ├── classes/                        Public Class Board & class detail / direct-response / apply views
-    │   ├── home/                           Role-tailored full-width HomeMarketplace (avatar-only Featured Tutors + Tutor/Class tabs, Tutor Class Board, Admin banner)
+    │   ├── home/                           Role-tailored full-width HomeMarketplace (Featured Tutors + Tutor/Class tabs, Tutor Class Board, Admin banner)
+    │   ├── layout/                         MainShell layout container
+    │   ├── messages/                       UC-20 DirectMessagingWorkspace, ChatPopup, ChatComposer, ChatMarkdown, ConversationTools & useChatInbox (#27)
     │   ├── navigation/                     Shared sticky Header, NotificationBell, Footer & role navigation
     │   ├── requests/                       3-step UC-14 TuitionRequestWizard, MyRequests & read-only queue
     │   ├── reviews/                        UC-23 TutorReviewWorkspace (`/bookings/[engagementId]/review`)
@@ -81,7 +86,7 @@ src/frontend/
     │   ├── tutors/                         Public directory/detail (Google Maps ratings), onboarding, profile, schedule, AI CV & Admin verification/suspension
     │   └── ui/                             Shared UI primitives (Dialog, Alert, PasswordInput, GoogleButton, Avatar*)
     ├── context/AuthContext.tsx             Auth session, profile resolution, role switching & Admin detection
-    ├── lib/                                Typed API clients & helpers (apiClient, accountMutation, supabase*, ai/, chat/, messages/, reviews/, tuition/, tutors/, validations/)
+    ├── lib/                                Typed API clients & helpers (apiClient, accountMutation, authErrors, supabase*, ai/, chat/, messages/, notifications/, reviews/, tuition/, tutors/, validations/)
     └── middleware.ts                       SSR session checks, email confirmation enforcement & /account/*, /admin/* guards
 ```
 
@@ -90,7 +95,7 @@ The [root layout](../../../src/frontend/src/app/layout.tsx) owns the document sh
 | Route Group / Path (`37` Pages + `1` Route Handler) | Responsibility and Implemented Behavior |
 | :--- | :--- |
 | `/` | Role-tailored full-width homepage (`HomeMarketplace.tsx`) gated behind session resolution (`isLoading`): Guest/Learner sees the search, featured tutors and directory; Tutor sees class cards and a search panel that filters them in place; Administrator stays on `/` with a welcome banner only (`0` public fetches). |
-| `/sign-in`, `/register`, `/verify`, `/forgot-password`, `/reset-password` | Authentication flows under `app/(auth)/` with shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, validated relative `next` return paths, and direct Administrator redirect to `/admin`. |
+| `/sign-in`, `/register`, `/verify`, `/forgot-password`, `/reset-password` | Authentication flows under `app/(auth)/` with shared `PasswordInput` visibility toggles, stacked 2-tier Google OAuth layout, [authErrors.ts](../../../src/frontend/src/lib/authErrors.ts) Vietnamese Auth error localization (Spec Kit `009`), validated relative `next` return paths, and direct Administrator redirect to `/admin`. |
 | `/auth/callback` | Next.js server Route Handler (`route.ts`) performing server-side PKCE `exchangeCodeForSession(code)` for Google OAuth and password recovery. |
 | `/account/settings` | Account profile editing (`display_name`, `contact_phone`) and client-side avatar cropping/upload (`avatars` bucket, PNG/JPEG up to 10 MB). |
 | `/tutors`, `/tutors/[id]`, `/tutors/register`, `/verification-status`, `/tutor/profile`, `/tutors/schedule`, `/tutor/ai-cv` | Public verified-tutor discovery (non-rate filters, `approved_gender`), 5-step tutor onboarding (`UC-07`), verification status (`UC-08`), two-tier profile management (`UC-10`), read-only UTC+7 teaching calendar (`UC-11`), and AI Tutor CV generation workspace (`UC-25`). |
@@ -98,16 +103,17 @@ The [root layout](../../../src/frontend/src/app/layout.tsx) owns the document sh
 | `/bookings`, `/bookings/[engagementId]/schedule-report`, `/bookings/[engagementId]/review`, `/messages`, `/transactions`, `/transactions/[engagementId]/*`, `/support/new`, `/support/tickets/[ticketId]` | Class overview, post-contact-release schedule reporting (`UC-17a`), verified tutor review form (`UC-23`, 30-day submit & 7-day edit window), full-screen `UC-20` direct messaging fallback (`/messages`, complementing bottom-right `FloatingChatDock` with strict Admin `NFR-11` denial), recruitment reopening, brokerage fee plan selection (`30%` prepaid / `35%` postpaid + `100,000 VND` deposit), SePay/VietQR payment views (`UC-18`), post-trial continuation (`UC-17b`), 30-day insurance claim estimator (`UC-19`), and support tickets with private evidence upload (`UC-21`). *(Two local preview helper routes, `/preview/insurance` and `/preview/schedule-report`, also exist under `app/preview/`.)* |
 | `/admin`, `/admin/disputes/[caseId]` | Protected Administrator Portal (`is_admin = true`) hosting four views: `?view=verification` (credential verification, `UC-09.2` tutor suspension/reinstatement, and `UC-22` suspension referral queue), `?view=selections` (`UC-16` Admin candidate selection excluding direct bookings), `?view=transactions`, and `?view=disputes` (`UC-22` arbitration & manual payout completion). |
 
-`UC-20` (`FloatingChatDock` + `/messages`), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings breakdown below **Đăng ký học với gia sư này**, and **★ Gia sư nổi bật** ordering), Private Direct Tutor Registration (`Migration #24`), and Tuition QA hardening including `withdrawn -> pending` application reapply (`Migration #25`) are fully integrated across Migrations `#22`–`#25`.
+`UC-20` (`FloatingChatDock`, `ChatPopup`, `/messages`, [ChatComposer.tsx](../../../src/frontend/src/components/messages/ChatComposer.tsx) Enter-to-send / Shift+Enter newline parity, [ChatMarkdown.tsx](../../../src/frontend/src/components/messages/ChatMarkdown.tsx), compact 3-dot [ConversationTools.tsx](../../../src/frontend/src/components/messages/ConversationTools.tsx) popovers, and optimistic [useChatInbox.ts](../../../src/frontend/src/components/messages/useChatInbox.ts)), `UC-23` (Verified Ratings, Google Maps `/tutors/[id]` ratings breakdown below **Đăng ký học với gia sư này**, and **★ Gia sư nổi bật** ordering), Private Direct Tutor Registration (`Migration #24`), Tuition QA hardening including `withdrawn -> pending` application reapply (`Migration #25`), server-side paginated Public Class Board (`Migration #26`), Chat Inbox Preferences (`Migration #27` pin/mute/mark-unread/hide/self-delete), and Spec Kit `009` Vietnamese Supabase Auth error localization ([authErrors.ts](../../../src/frontend/src/lib/authErrors.ts)) are integrated across Migrations `#22`–`#27`.
 
 ### 1.4. API Communication and Session Boundaries
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 #### 1.4.1. Browser to FastAPI
 
 The browser communicates with FastAPI directly through native `fetch`, targeting `NEXT_PUBLIC_API_BASE_URL` (defaulting locally to `http://localhost:8000`) with no Next.js API rewrite proxy in [next.config.mjs](../../../src/frontend/next.config.mjs).
 
 - **Account & Role APIs:** [AuthContext.tsx](../../../src/frontend/src/context/AuthContext.tsx) reads `GET /api/auth/me` with a Supabase Bearer JWT; [accountMutation.ts](../../../src/frontend/src/lib/accountMutation.ts) handles `PATCH /api/account/profile` and `PATCH /api/account/role` with session-generation abort guards and safe avatar cleanup.
-- **Domain API Clients:** [lib/tuition/api.ts](../../../src/frontend/src/lib/tuition/api.ts), [lib/tutors/api.ts](../../../src/frontend/src/lib/tutors/api.ts), [lib/ai/api.ts](../../../src/frontend/src/lib/ai/api.ts), and [lib/apiClient.ts](../../../src/frontend/src/lib/apiClient.ts) call FastAPI endpoints across `/api/requests/*`, `/api/classes/*`, `/api/applications/*`, `/api/tutors/*`, `/api/ai/*`, `/api/bookings/*`, `/api/transactions/*`, `/api/payments/*`, `/api/support/*`, and `/api/admin/*` (`cache: "no-store"` on private calls; omitting Bearer JWT on public discovery and Guest AI queries).
+- **Domain API Clients:** [lib/tuition/api.ts](../../../src/frontend/src/lib/tuition/api.ts), [lib/tutors/api.ts](../../../src/frontend/src/lib/tutors/api.ts), [lib/ai/api.ts](../../../src/frontend/src/lib/ai/api.ts), [lib/messages/api.ts](../../../src/frontend/src/lib/messages/api.ts), [lib/reviews/api.ts](../../../src/frontend/src/lib/reviews/api.ts), [lib/notifications/api.ts](../../../src/frontend/src/lib/notifications/api.ts), and [lib/apiClient.ts](../../../src/frontend/src/lib/apiClient.ts) call FastAPI endpoints across `/api/requests/*`, `/api/classes/*`, `/api/applications/*`, `/api/tutors/*`, `/api/ai/*`, `/api/bookings/*`, `/api/messages/*`, `/api/reviews/*`, `/api/notifications/*`, `/api/transactions/*`, `/api/payments/*`, `/api/support/*`, and `/api/admin/*` (`cache: "no-store"` on private calls; omitting Bearer JWT on public discovery and Guest AI queries).
 
 FastAPI remains the authoritative boundary for business validation, RBAC enforcement, financial calculations, and persisted state transitions. Browser-to-API origins are governed by backend `FRONTEND_ORIGIN` CORS allowlists in [main.py](../../../src/backend/main.py).
 
@@ -142,20 +148,22 @@ flowchart LR
 No privileged secret keys exist in frontend configuration. When `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are configured, `middleware.ts` completely ignores simulated local demo cookies (`tb_simulated_user`) and enforces fail-closed SSR verification.
 
 ### 1.5. Run, Build, and Verification Tooling
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 [package.json](../../../src/frontend/package.json) defines **12 npm scripts**:
 
 | Command (`src/frontend`) | Configured Behavior |
 | :--- | :--- |
 | `npm run dev` / `npm run build` / `npm start` / `npm run lint` | Turbopack development server (`next dev --turbo`), production build (`next build`), production server (`next start`), and Next.js linter (`next lint`). |
-| `npm run test:unit` | Runs Node test-runner checks for account mutations and domain utility helpers (`scripts/test-account-mutation.test.mjs`, `lib/tuition/__tests__/tuitionValidation.test.mts`, `lib/tutors/__tests__/*.test.mts`, `lib/ai/__tests__/assistantGuard.test.mts`). |
-| `npm run test:components` | Runs Vitest + Testing Library suites across UI & feature components (`HomePage`, `PasswordInput`, `ClassBoard`, `MyApplications`, `CandidateQueue`, `RequestWizard`, `PublicTutorSearch`). |
+| `npm run test:unit` | Runs Node test-runner checks for account mutations, UI scripts, and domain utility helpers (`5` `node:test` `.mts` suites under `src/frontend/src/lib/` plus `scripts/test-account-mutation.test.mjs`, `scripts/test-home-integration-lifecycle.test.mjs`, and `scripts/test-insurance-ui.test.mjs`). |
+| `npm run test:components` | Runs **24 Vitest + Testing Library suites (219+ tests)** across Auth (`AuthFlows`, `AuthContext.dedupe`, `authErrors`), Navigation/UI (`Header`, `NotificationBell`, `AvatarCropModal`, `PasswordInput`), Marketplace/Tuition (`HomePage`, `ClassBoard`, `PublicClassBoard.cache`, `PublicTutorSearch`, `RequestWizard`, `MyRequestsList`, `MyApplications`, `MyApplicationsList`, `CandidateQueue`, `VerificationStatusView`), Messaging/Reviews (`FloatingChatDock`, `DirectMessaging`, `ChatInboxTools`, `VisibleThreadReceipt`, `TutorReview`), and Insurance/Admin (`TransactionsAndApplications`, `InsuranceSupportAndAdmin`). |
 | `npm run test:prototype` / `npm run test:home-integration` / `npm run test:history-proof` / `npm run test:wizard-navigation` | Executes specialized verification scripts under `src/frontend/scripts/` for shared prototype checks, live home API integration, browser history recovery, and wizard leave guards. |
 | `npm run test:e2e` / `npm run test:e2e:m4` | Runs Playwright / Node browser verification scripts for Auth and M4 Insurance/Booking UI flows. |
 
-In total, the frontend repository contains **12 unit/component test files** under `src/frontend/src/` (`7` `.test.tsx` Vitest suites and `5` `.test.mts` unit suites) alongside **17 QA and browser verification scripts** under `src/frontend/scripts/`. Type safety is additionally checked via `npx tsc --noEmit`.
+In total, the frontend repository contains **24 Vitest suites (`219+` tests)** under `src/frontend/src/` (`.test.ts`/`.test.tsx`) and **5 `node:test` `.mts` unit suites** (`assistantGuard`, `tuitionValidation`, `requestRace`, `scheduleOverlap`, `validation`), alongside **21 QA, E2E, and browser verification scripts** under `src/frontend/scripts/` (including **`3` `.test.mjs` script test suites**: `test-account-mutation.test.mjs`, `test-home-integration-lifecycle.test.mjs`, and `test-insurance-ui.test.mjs`). Type safety is additionally checked via `npx tsc --noEmit`.
 
 ### 1.6. Frontend Deployment Inventory
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển | **Editor:** Nguyễn Thúy Hiền
 
 Local development serves Next.js at `http://localhost:3000` paired with FastAPI at `http://localhost:8000`. In staging, the frontend is hosted on **Vercel** at `https://tutorbridge-web-chi.vercel.app` (Vercel project `tutorbridge-web`, root `src/frontend`), communicating with the separately deployed FastAPI staging backend at `https://tutorbridge-api-lake.vercel.app` (Vercel project `tutorbridge-api`, root `src/backend`). This dual-project Vercel staging architecture supersedes the earlier Cloudflare Pages / Railway draft. For payments, the frontend renders transfer QR codes and polls server-verified payment state through FastAPI; displayed QR images never assert payment completion independently of backend SePay reconciliation.
 

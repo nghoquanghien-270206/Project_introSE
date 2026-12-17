@@ -1,12 +1,12 @@
-# PA4 — UC-23 / RATE-01: Verified Rating, Review & Featured Tutor
-
-**Author:** Nguyễn Thúy Hiền | **Reviewer:** Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân, Ức Nguyễn Anh Võ | **Editor:** Nguyễn Thúy Hiền
+# UC-23 / RATE-01: Verified Rating, Review & Featured Tutor
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 **Sources:** [Use-Case Model UC-23](use_case_model.md), [UC-13 Public Tutor Profile & Existing Reviews](tuition_request_search_specifications.md), and [Shared UI/UX standards](shared-ui-ux-guidelines.md).
 
 ---
 
 ## Scope, preconditions, and business rules
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 After a class is officially assigned, the owning Learner can submit a 1-to-5 star rating and written review of the Tutor. The feature enforces strict time windows, cancellation revocation, reputation recalculation (**Featured Tutor** at `>= 4.00` stars), and partial privacy masking of the Learner's name on public Tutor profiles.
 
@@ -23,6 +23,7 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 ---
 
 ## Basic flow
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 1. Within **30 days** of successful class assignment, the Learner opens **Đánh giá gia sư** from the assigned class view.
 2. TutorBridge verifies authentication, Learner ownership, non-cancelled assigned class state, the 30-day submission window, and whether a review already exists for that class.
@@ -35,6 +36,7 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 ---
 
 ## Alternative and exception flows
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 - **23-A1 · Missing star rating or over-length comment.** Highlight the missing star group with an inline error and accessible summary (`Vui lòng chọn số sao đánh giá`), retaining any entered comment text for retry.
 - **23-A2 · Review window not open yet (`selected`, `awaiting_payment`, `trial_pending`, `awaiting_postpaid_fee`).** Block review submission until the class has completed assignment (`assigned`).
@@ -46,6 +48,7 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 ---
 
 ## Implemented data model & API contract (PA5 — Migration `#23`)
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 - **`public.tutor_profiles` extensions**: Added `rating_avg numeric(3,2)`, `rating_count integer`, and `is_featured_tutor boolean` (`true` iff `rating_count >= 1 AND rating_avg >= 4.00`), computed exclusively by `recalculate_tutor_rating_stats()`.
 - **`public.tutor_reviews`**: Enforces one review per engagement (`engagement_id UNIQUE`), `stars BETWEEN 1 AND 5`, `char_length(btrim(comment)) <= 1000`, `edit_deadline_at` (`created_at + interval '7 days'`), `is_edited`, `is_revoked`, and `revoked_at`, with base-table `SELECT` RLS restricted to the owning Learner and Admin.
@@ -56,10 +59,12 @@ After a class is officially assigned, the owning Learner can submit a 1-to-5 sta
 ---
 
 ## Prototype and review evidence
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 Open [prototype-rating-and-review.html](prototype-rating-and-review.html) to test star selection, validation, 7-day editing, 7-day lock, cancellation revocation, 30-day expiry, and public profile display with masked names. Screenshots were captured via [capture-rating-and-review.cjs](../../src/frontend/scripts/capture-rating-and-review.cjs) with zero horizontal overflow at `1440 px` and `390 px`:
 
 ### Submitting and editing a review
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 ![Eligible submit within 30 days](../images/rating-and-review/01-eligible-submit-desktop.png)
 
@@ -70,6 +75,7 @@ Open [prototype-rating-and-review.html](prototype-rating-and-review.html) to tes
 ![Editing review within 7 days](../images/rating-and-review/04-editing-review-desktop.png)
 
 ### Lock, cancellation revocation, expiry, and public profile display
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 ![Locked after 7 days](../images/rating-and-review/05-locked-after-7days-desktop.png)
 
@@ -80,6 +86,7 @@ Open [prototype-rating-and-review.html](prototype-rating-and-review.html) to tes
 ![Public tutor profile with Featured badge and masked learner names](../images/rating-and-review/08-public-profile-featured-desktop.png)
 
 ### Mobile responsive views (390 px)
+> **Author:** Nguyễn Thúy Hiền | **Reviewer:** Ức Nguyễn Anh Võ, Nguyễn Hồ Quang Hiển, Nguyễn Trần Trọng Nhân | **Editor:** Nguyễn Thúy Hiền
 
 ![Submit review mobile 390px](../images/rating-and-review/09-submit-mobile.png)
 
