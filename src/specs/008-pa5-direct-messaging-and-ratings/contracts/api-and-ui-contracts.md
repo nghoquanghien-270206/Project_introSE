@@ -194,8 +194,8 @@ All endpoints require a valid Bearer JWT (`Authenticated`). **System Administrat
 - **Floating Chat Dock (`FloatingChatDock.tsx`)**:
   - Anchored bottom-right globally (`layout.tsx`), hidden on `isAdmin`, `isLoading`, `/messages`, and auth routes.
   - Place the collapsed launcher at the right edge of an opaque sticky bottom row in document flow. Include the safe area, reserve space above the on-screen keyboard and keep the last action reachable. When focus or the visible viewport changes, reveal controls obscured by the launcher. Respect reduced motion when scrolling conversations.
-  - Left column: search bar + (Guest/Learner only) pinned #1 `Trợ lý AI TutorBridge` + (Learner/Tutor) searchable `UC-20` class conversations + `Hỗ trợ từ Quản trị viên` link (`/support/new`).
-  - Right column: active AI Tutor-Search panel or full text-only `UC-20` conversation panel (`max 2.000` chars, Realtime + 5s polling fallback, expand link to `/messages?thread=...`).
+  - Left column (`md:grid-cols-[minmax(13.5rem,36%)_minmax(0,1fr)]`): search bar + (Guest/Learner only) pinned #1 `Trợ lý AI TutorBridge` (single-line unclipped title, no subtitle line, `h-8 w-8` circular avatar, and rotated muted pin labelled **Đã ghim** matching `UC-20` threads) + (Learner/Tutor) searchable `UC-20` class conversations + `Hỗ trợ từ Quản trị viên` link (`/support/new`).
+  - Right column: active AI Tutor-Search panel or full text-only `UC-20` conversation panel (`max 2.000` chars, Realtime + 5s polling fallback, expand link to `/messages?thread=...`); `FloatingChatDock` hosts the Guest `<SignInRequired action="gửi yêu cầu hỗ trợ và hoàn tiền" next={pendingSignInUrl} />` dialog outside the collapsible panel so **Mở kênh Hỗ trợ** collapses the dock while preserving the current page and filters on **Quay lại** / `Escape`.
 - **Google Maps Ratings & Direct CTA (`/tutors/[id]`)**:
   - Remove `"Thông tin xác minh & quyền riêng tư"` `<aside>`.
   - CTA button renamed **`Đăng ký học với gia sư này`** rendered ABOVE the Ratings section.

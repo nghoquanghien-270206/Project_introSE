@@ -150,6 +150,7 @@ export const SUBJECT_OPTIONS: readonly string[] = [
   "Tin học",
   "Lịch sử",
   "Địa lý",
+  "IELTS",
 ];
 
 export const CITY_OPTIONS: readonly string[] = [

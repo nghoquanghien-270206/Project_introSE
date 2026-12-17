@@ -186,7 +186,7 @@ export function validateStep1(draft: RequestWizardDraft): Record<string, string>
     errors.title = "Nhập tiêu đề yêu cầu học từ 5 đến 200 ký tự.";
   }
   if (subject.length < 2) {
-    errors.subject = "Vui lòng chọn hoặc nhập môn học chính.";
+    errors.subject = "Vui lòng chọn môn học chính.";
   }
   if (!draft.grade) {
     errors.grade = "Vui lòng chọn trình độ / lớp học.";

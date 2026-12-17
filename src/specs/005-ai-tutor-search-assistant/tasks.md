@@ -103,3 +103,10 @@ description: "Task list for 005-ai-tutor-search-assistant (UC-24 / AI-01)"
 - **Backend chain**: `T057` → `T058` (`policy_catalogue.py`); then `T058`, `T059`, `T060` → `T061` (`services/ai_assistant.py`) → `T064` (`test_ai_assistant.py`).
 - **Frontend chain**: `T062` (`types.ts`) → `T063` (`api.ts`, `TutorSearchAssistantWidget.tsx`) and `T065` (`assistantGuard.test.mts`) in parallel.
 - **Final verification**: `T066` depends on `T063`, `T064`, and `T065`.
+
+---
+
+## Phase 14: Convergence
+
+- [x] T067 Extract session-scoped in-memory snapshot store into `src/frontend/src/lib/ai/session.ts` keyed by `(ownerId, sessionGeneration)`, call `clearAssistantSession()` across `src/frontend/src/context/AuthContext.tsx` sign-in/sign-out/account-switch paths and `handleReset()`, skip persisting in-flight (`sending`) turns, restore error-retry state across remounts, sanitize `support_url` to internal `/support/...` routes, and delegate guest **Mở kênh Hỗ trợ** prompts via `onRequireSignIn` without losing the current page/filters per `US1/AC5`, `US2/AC2`, `FR-006`, `FR-013`, and `Constitution III` (resolved)
+- [x] T068 Add Vitest coverage in `src/frontend/src/components/ai/__tests__/TutorAssistantConversationPane.test.tsx` verifying tab-memory persistence, `clearAssistantSession()` isolation on sign-out/re-login, zero orphan bubbles on mid-request unmount, error-banner restoration, guest `SignInRequired` handoff, and external `support_url` sanitization per `SC-004`, `SC-006`, and `Constitution VII` (resolved)

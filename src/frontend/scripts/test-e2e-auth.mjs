@@ -262,11 +262,11 @@ async function runTests() {
   try {
     // Middleware simulation logic
     function simulateMiddleware(pathname, isAuthenticated, isAdmin) {
-      if (pathname.startsWith("/account")) {
+      if (pathname === "/account" || pathname.startsWith("/account/")) {
         if (!isAuthenticated) return { status: 307, redirect: `/sign-in?next=${encodeURIComponent(pathname)}` };
       }
       if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-        if (!isAuthenticated || !isAdmin) return { status: 307, redirect: "/" };
+        if (!isAuthenticated) return { status: 307, redirect: "/" };
       }
       if (pathname === "/sign-in" || pathname === "/register") {
         if (isAuthenticated) return { status: 307, redirect: isAdmin ? "/admin" : "/" };
@@ -276,8 +276,12 @@ async function runTests() {
 
     // 1. Unauthenticated visiting /account/settings -> /sign-in?next=/account/settings
     const r1 = simulateMiddleware("/account/settings", false, false);
-    // 2. Regular learner visiting /admin -> /
+    // 1b. Unauthenticated visiting /admin and /admin/disputes/123 -> /
+    const r1Admin = simulateMiddleware("/admin", false, false);
+    const r1Dispute = simulateMiddleware("/admin/disputes/123", false, false);
+    // 2. Regular learner visiting /admin and /admin/disputes/123 -> 200 OK (PrivateArea renders unauthorized notice)
     const r2 = simulateMiddleware("/admin", true, false);
+    const r2Dispute = simulateMiddleware("/admin/disputes/123", true, false);
     // 3. Admin visiting /admin -> 200 OK
     const r3 = simulateMiddleware("/admin", true, true);
     // 4. Authenticated user visiting /sign-in -> /
@@ -287,7 +291,10 @@ async function runTests() {
 
     const guardsPass =
       r1.redirect.startsWith("/sign-in?next=") &&
-      r2.redirect === "/" &&
+      r1Admin.redirect === "/" &&
+      r1Dispute.redirect === "/" &&
+      r2.status === 200 &&
+      r2Dispute.status === 200 &&
       r3.status === 200 &&
       r4.redirect === "/" &&
       r5.redirect === "/admin";
@@ -296,7 +303,7 @@ async function runTests() {
       "TC-08",
       "Chặn truy cập URL trái phép qua Middleware Route Guards",
       guardsPass,
-      "/account/* yêu cầu login, /admin/* yêu cầu is_admin==true, /sign-in redirect user đã login."
+      "/account/* và khách vào /admin/* yêu cầu login, non-admin vào /admin/* thấy thông báo từ chối ở PrivateArea, /sign-in redirect user đã login."
     );
   } catch (err) {
     record("TC-08", "Chặn truy cập URL trái phép", false, err.message);

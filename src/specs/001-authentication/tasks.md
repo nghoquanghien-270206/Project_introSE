@@ -155,6 +155,13 @@
 | **FR-013, FR-014**: Password Recovery & Anti-Enumeration | Full | T018, T022, T023, T028 | T018: PASS (Dev); full browser/cloud acceptance pending T028 |
 | **FR-015**: Safe Sign-Out | Full | T002, T026, T032 | UI & state cleanup: PASS (local); live token revocation pending T028 |
 | **FR-016**: Public Tutor Identity View (`public_tutor_identities`) | Full | T001, T005, T017 | PASS (Dev baseline evidence retained; exposes `id, display_name, avatar_url`) |
-| **FR-017**: Administrator Portal Redirect & `/admin/*` Guard | Full | T022, T027 | PASS (Implemented in `sign-in/page.tsx`, `middleware.ts`, `Header.tsx`, and `PrivateArea`) |
+| **FR-017**: Administrator Portal Redirect & `/admin/*` Guard | Full | T022, T027, T034, T035 | PASS (Implemented in `sign-in/page.tsx`, `middleware.ts`, `Header.tsx`, and `PrivateArea`) |
 | **SC-001 through SC-006**: Security & Access Criteria | Full | T004, T010-T017 | PASS (Unit tests & Dev RLS) |
 | **SC-007**: Reject Expired / Reused OTP & Recovery Tokens | Full | T018, T023 | T018: PASS (Dev 4/4 scenarios); T023: PASS (UI Build) |
+
+---
+
+## Phase 7: Convergence
+
+- [x] T034 Update `src/frontend/src/middleware.ts` (query `profiles.is_admin` only for `/sign-in` and `/register`, keep `307 -> /` for unauthenticated `/admin/*` guests, and allow signed-in non-admin accounts into the shell) and `src/frontend/src/components/auth/PrivateArea.tsx` (render **Bạn không có quyền truy cập trang này** with a link home without rendering Admin children) per `FR-017` and `US2/AC8` (resolved)
+- [x] T035 Add direct Vitest middleware coverage (`src/frontend/src/components/auth/__tests__/middleware.test.tsx`), expand `PrivateArea.test.tsx` (`isLoading`, guest `SignInRequired`, `profile === null` retry, zero child `useEffect` execution on non-admin), and align `src/frontend/scripts/test-e2e-auth.mjs` (`TC-08`) per `FR-017` and `Constitution VII` (resolved)

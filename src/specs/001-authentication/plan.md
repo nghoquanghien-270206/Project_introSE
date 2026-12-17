@@ -211,13 +211,14 @@ src/
 
 ### Protected Routes & SSR Middleware Contract (QH-05 Bridge)
 
-Next.js middleware refreshes and validates the Supabase session and handles authenticated visitors to Auth pages. `PrivateArea` withholds client page contents and supplies the shared sign-in prompt. Backend authorization and database RLS remain independent enforcement boundaries; client presentation is not a replacement for them. Simulation cookies are accepted only in the isolated unconfigured local demo.
+Next.js middleware refreshes and validates the Supabase session (querying `profiles.is_admin` only for authenticated visitors on `/sign-in` and `/register`) and handles authenticated visitors to Auth pages. `PrivateArea` withholds client page contents and supplies the shared sign-in prompt and authorization notice. Backend authorization and database RLS remain independent enforcement boundaries; client presentation is not a replacement for them. Simulation cookies are accepted only in the isolated unconfigured local demo.
 
 | Route Pattern | Required Authorization | Presentation / Navigation |
 | :--- | :--- | :--- |
 | `/account/settings` | Authenticated session and loaded profile | Withhold contents and open the sign-in-required dialog with a safe return destination; closing a direct-route prompt returns home |
+| `/admin/*` | Authenticated Administrator (`is_admin = true`) | Middleware redirects unauthenticated requests (`307` -> `/`) without querying `profiles.is_admin`; signed-in non-admin accounts reach the shell where `PrivateArea` displays **Bạn không có quyền truy cập trang này** with a link to `/` and renders zero Admin components or fetches |
 | Future private Tutor routes | Authenticated session + approved Tutor permission | Owning module must supply its guard and server authorization; the navigation label does not implement the route |
-| `/sign-in`, `/register` | Guest | Authenticated users open a validated local `next`, or `/` otherwise; Auth destinations are rejected as `next` |
+| `/sign-in`, `/register` | Guest | Authenticated users open a validated local `next`, or `/` (or `/admin` for `is_admin = true`) otherwise; Auth destinations are rejected as `next` |
 
 ---
 

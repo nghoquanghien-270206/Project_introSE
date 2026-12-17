@@ -12,7 +12,7 @@ Implement `UC-24 / AI-01` (**Trợ lý tìm gia sư & Giải đáp chính sách 
 
 **Storage**: Existing Supabase PostgreSQL & PostgREST (`public.public_tutors`) + static server-only policy file bundled at `src/backend/data/learner-public-policy-catalogue.md` (synchronized with `docs/policies/learner-public-policy-catalogue.md`; **zero new migrations**, zero DB chat-history persistence)
 
-**Testing**: `unittest` (`backend\.venv\Scripts\python.exe -u -m unittest discover -s backend/tests -t backend -v`), `tsc --noEmit --incremental false`, `node --experimental-strip-types --test`, `npm --prefix frontend run build`
+**Testing**: `unittest` (`backend\.venv\Scripts\python.exe -u -m unittest discover -s backend/tests -t backend -v`), `npx --prefix frontend vitest run src/components/ai src/components/auth src/components/chat src/components/messages`, `tsc --noEmit --incremental false`, `node --experimental-strip-types --test`, `npm --prefix frontend run build`
 
 **Target Platform**: Web application (Windows/Linux FastAPI server + Next.js App Router on desktop 1024–1440px & mobile 390–768px)
 
@@ -77,10 +77,13 @@ src/frontend/src/
 ├── components/
 │   ├── ai/
 │   │   ├── assistant-motion.css         # Panel rise animation + prefers-reduced-motion
-│   │   └── TutorSearchAssistantWidget.tsx # Floating launcher, fixed 420x580 panel, uses shouldHideAssistantWidget (isLoading, isAdmin, mode === "tutor", segment-aware /admin, /tutor, /tutors/schedule, /tutors/register, /verification-status, /applications, /transactions), <=3 tutor tiles, Bỏ lọc khu vực, Dùng bộ lọc disclosure
+│   │   ├── TutorSearchAssistantWidget.tsx # Conversation pane, floating launcher, validates /support/... internal URLs, preserves transcript/criteria/retry state via lib/ai/session.ts (omitting in-flight turns), delegates Guest SignInRequired via onRequireSignIn
+│   │   └── __tests__/
+│   │       └── TutorAssistantConversationPane.test.tsx # Tab memory, clearAssistantSession on sign-out, mid-request no-orphan-bubble, error restore, guest SignInRequired, external support_url sanitization tests
 │   └── tutors/
 │       └── PublicTutorDirectory.tsx     # Unchanged from main; already parses ?subject=, ?grade=, ?area=
 └── lib/ai/
+    ├── session.ts                       # Session-generation-scoped in-memory tab snapshot store cleared on reset/Auth transitions
     ├── types.ts                         # TypeScript contracts matching ai-assistant-api.yaml, buildFilterHandoffUrl (?subject=&grade=&area=), formatUnsupportedPrefillNotice (only applicant_groups), pure shouldHideAssistantWidget helper
     ├── api.ts                           # Fetch client sending public JSON request without unnecessary Authorization header lookup + latest-request-wins race controller
     └── __tests__/

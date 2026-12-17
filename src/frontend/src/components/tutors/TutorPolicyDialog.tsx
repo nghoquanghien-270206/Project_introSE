@@ -21,9 +21,10 @@ export function TutorPolicyDialog({
           <p className="text-[14px] text-[var(--muted)]">
             Ứng viên cung cấp họ và tên theo CCCD (tách riêng với tên hiển thị và ảnh đại diện
             tài khoản), số điện thoại, email liên hệ, đơn vị đang học hoặc công tác và thông tin
-            chuyên môn. Giới tính là thông tin tùy chọn; giá trị giới tính chỉ hiển thị công khai
-            sau khi được Quản trị viên phê duyệt, còn các đề xuất đang chờ duyệt hoặc bị từ chối
-            luôn được giữ riêng tư và không tự động ghi đè hồ sơ tài khoản.
+            chuyên môn. Giới tính là thông tin tùy chọn khi đăng ký ban đầu; giá trị giới tính trên
+            đơn đăng ký ban đầu chỉ hiển thị công khai sau khi được Quản trị viên phê duyệt, còn các
+            đề xuất đang chờ duyệt hoặc bị từ chối luôn được giữ riêng tư và không tự động ghi đè
+            hồ sơ tài khoản (sau khi xác minh, gia sư có thể tự cập nhật mục này tại Mục 4).
           </p>
           <ul className="list-disc pl-5 text-[14px] space-y-1 text-[var(--muted)]">
             <li>
@@ -51,8 +52,9 @@ export function TutorPolicyDialog({
             </li>
             <li>
               <strong>Nhóm giáo viên / người đi làm / ứng viên khác:</strong> cần có Bằng cấp, chứng
-              chỉ <em>hoặc</em> Giấy xác nhận công tác. Nếu có kê khai kinh nghiệm giảng dạy thì
-              cần bổ sung nơi dạy, thời gian dạy và tệp xác nhận kinh nghiệm.
+              chỉ <em>hoặc</em> Giấy xác nhận công tác. Khi đăng ký ban đầu, nếu có kê khai kinh nghiệm
+              giảng dạy thì cần bổ sung nơi dạy, thời gian dạy và tệp xác nhận kinh nghiệm (sau khi
+              xác minh, bạn có thể tự thêm hoặc cập nhật nhiều mốc kinh nghiệm theo Mục 4).
             </li>
           </ul>
         </section>
@@ -78,10 +80,12 @@ export function TutorPolicyDialog({
         <section className="space-y-2">
           <h3 className="text-[20px] font-bold">4. Quy trình cập nhật sau khi xác minh</h3>
           <p className="text-[14px] text-[var(--muted)]">
-            Sau khi được xác minh, thay đổi về hình thức dạy và khu vực dạy có hiệu lực ngay. Thay
-            đổi nhóm ứng viên, giới tính, đơn vị công tác/học tập, môn dạy, khối lớp, kinh nghiệm,
-            giới thiệu, phương pháp và điểm mạnh được lưu thành một bản cập nhật chờ duyệt; hồ sơ
-            công khai đã duyệt vẫn giữ nguyên hiệu lực trong thời gian chờ xét duyệt.
+            Sau khi được xác minh, các thông tin giảng dạy (chế độ hiển thị, hình thức, khu vực dạy,
+            giới tính tùy chọn, môn dạy, khối lớp, các mốc kinh nghiệm giảng dạy, giới thiệu, phương
+            pháp và điểm mạnh) được áp dụng trực tiếp ngay khi lưu hợp lệ. Các thay đổi về ảnh thẻ
+            đại diện 3×4, họ tên theo CCCD, nhóm ứng viên, trường/đơn vị đào tạo, chi tiết học vấn và
+            giấy tờ xác minh được gửi thành một bản cập nhật chờ Quản trị viên xét duyệt mà không
+            làm gián đoạn hồ sơ công khai hiện tại.
           </p>
         </section>
 

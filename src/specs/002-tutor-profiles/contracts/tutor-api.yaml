@@ -60,6 +60,38 @@ components:
         - employment_proof
         - experience_proof
         - new_subject_proof
+        - teaching_proof
+    ExperienceItemInput:
+      type: object
+      required: [workplace, period]
+      properties:
+        workplace:
+          type: string
+          minLength: 1
+          maxLength: 200
+        period:
+          type: string
+          minLength: 1
+          maxLength: 120
+        summary:
+          type: string
+          maxLength: 500
+          default: ""
+    ExperienceItemRecord:
+      type: object
+      description: Read-resilient experience milestone normalizing legacy student or pre-Migration-28 rows safely.
+      required: [workplace, period]
+      properties:
+        workplace:
+          type: string
+          maxLength: 200
+        period:
+          type: string
+          maxLength: 120
+        summary:
+          type: string
+          maxLength: 500
+          default: ""
     ReviewStatus:
       type: string
       enum: [pending, approved, rejected]
@@ -149,10 +181,16 @@ components:
         account_id:
           type: string
           format: uuid
+        tutor_code:
+          type: string
+          nullable: true
         display_name:
           type: string
         avatar_url:
           type: string
+        tutor_avatar_url:
+          type: string
+          nullable: true
         approved_applicant_group:
           $ref: '#/components/schemas/ApplicantGroup'
         approved_gender:
@@ -194,10 +232,35 @@ components:
         approved_experience_summary:
           type: string
           nullable: true
+        approved_experience_items:
+          type: array
+          description: Multi-entry milestones when read directly from tutor_profiles; always [] on the 26-column public_tutors wire projection.
+          items:
+            $ref: '#/components/schemas/ExperienceItemRecord'
+          default: []
         verified_at:
           type: string
           format: date-time
           nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        rating_avg:
+          type: number
+          nullable: true
+        rating_count:
+          type: integer
+          default: 0
+        is_featured_tutor:
+          type: boolean
+          default: false
+        reviews:
+          type: array
+          nullable: true
+          items:
+            type: object
+            additionalProperties: true
 
     SubmitApplicationRequest:
       type: object
@@ -312,6 +375,38 @@ components:
               type: array
               items:
                 type: string
+            gender:
+              type: string
+              nullable: true
+              enum: [male, female, other, prefer_not_to_say, ""]
+            subjects:
+              type: array
+              minItems: 1
+              items:
+                type: string
+            grade_levels:
+              type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/GradeLevel'
+            bio:
+              type: string
+              minLength: 10
+              maxLength: 3000
+            teaching_methods:
+              type: string
+              minLength: 10
+              maxLength: 3000
+            strengths:
+              type: string
+              maxLength: 2000
+            has_experience:
+              type: boolean
+            experience_items:
+              type: array
+              maxItems: 5
+              items:
+                $ref: '#/components/schemas/ExperienceItemInput'
         reviewed_changes:
           type: object
           nullable: true
@@ -319,8 +414,16 @@ components:
             revision_kind:
               type: string
               enum: [profile_update, credential_update, combined]
+            moderated_only:
+              type: boolean
+              description: Server-derived; any client-supplied value is ignored in favor of server and SQL rules.
+            proposed_tutor_avatar_url:
+              type: string
+              nullable: true
             proposed_applicant_group:
-              $ref: '#/components/schemas/ApplicantGroup'
+              allOf:
+                - $ref: '#/components/schemas/ApplicantGroup'
+              nullable: true
             proposed_declared_full_name:
               type: string
               nullable: true
@@ -538,22 +641,49 @@ components:
       required:
         - id
         - account_id
-        - display_name
-        - applicant_group
+        - approved_applicant_group
+        - approved_institution
+        - approved_academic_details
+        - approved_bio
+        - approved_teaching_methods
         - verification_status
         - is_public
         - suspension_version
       properties:
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid }
-        display_name: { type: string }
-        applicant_group: { $ref: '#/components/schemas/ApplicantGroup' }
-        approved_gender: { type: string, nullable: true }
-        institution: { type: string }
-        subjects: { type: array, items: { type: string } }
+        tutor_code: { type: string, nullable: true }
+        tutor_avatar_url: { type: string, nullable: true }
+        declared_full_name: { type: string, nullable: true }
+        account_display_name: { type: string }
         verification_status: { $ref: '#/components/schemas/TutorVerificationStatus' }
         is_public: { type: boolean }
-        verified_at: { type: string, format: date-time, nullable: true }
+        teaching_formats:
+          type: array
+          items: { $ref: '#/components/schemas/TeachingFormat' }
+        teaching_areas:
+          type: array
+          items: { type: string }
+        approved_applicant_group: { $ref: '#/components/schemas/ApplicantGroup' }
+        approved_gender: { $ref: '#/components/schemas/GenderOption' }
+        approved_institution: { type: string }
+        approved_academic_details: { type: string }
+        approved_subjects:
+          type: array
+          items: { type: string }
+        approved_grade_levels:
+          type: array
+          items: { $ref: '#/components/schemas/GradeLevel' }
+        approved_bio: { type: string }
+        approved_teaching_methods: { type: string }
+        approved_strengths: { type: string }
+        approved_has_experience: { type: boolean }
+        approved_experience_workplace: { type: string, nullable: true }
+        approved_experience_period: { type: string, nullable: true }
+        approved_experience_summary: { type: string, nullable: true }
+        approved_experience_items:
+          type: array
+          items: { $ref: '#/components/schemas/ExperienceItemRecord' }
         suspended_reason: { type: string, nullable: true }
         suspended_at: { type: string, format: date-time, nullable: true }
         suspended_by_display: { type: string, nullable: true }
@@ -562,6 +692,157 @@ components:
         reinstated_note: { type: string, nullable: true, description: Admin-only internal note }
         suspension_version: { type: integer, minimum: 0 }
         last_suspension_op_id: { type: string, format: uuid, nullable: true }
+        latest_application_id: { type: string, format: uuid, nullable: true }
+        has_pending_revision: { type: boolean }
+
+    TutorProfileRecord:
+      type: object
+      required:
+        - id
+        - account_id
+        - verification_status
+        - teaching_formats
+        - teaching_areas
+        - approved_applicant_group
+        - approved_institution
+        - approved_academic_details
+        - approved_subjects
+        - approved_grade_levels
+        - approved_bio
+        - approved_teaching_methods
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        tutor_code: { type: string, nullable: true }
+        tutor_avatar_url: { type: string, nullable: true }
+        declared_full_name: { type: string, nullable: true }
+        verification_status: { $ref: '#/components/schemas/TutorVerificationStatus' }
+        current_application_id: { type: string, format: uuid, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
+        verified_by: { type: string, format: uuid, nullable: true }
+        is_public: { type: boolean }
+        teaching_formats:
+          type: array
+          items: { $ref: '#/components/schemas/TeachingFormat' }
+        teaching_areas:
+          type: array
+          items: { type: string }
+        draft_teaching_areas:
+          type: array
+          items: { type: string }
+        last_immediate_save_op_id: { type: string, format: uuid, nullable: true }
+        approved_applicant_group: { $ref: '#/components/schemas/ApplicantGroup' }
+        approved_gender: { $ref: '#/components/schemas/GenderOption' }
+        approved_institution: { type: string }
+        approved_academic_details: { type: string }
+        approved_subjects:
+          type: array
+          items: { type: string }
+        approved_grade_levels:
+          type: array
+          items: { $ref: '#/components/schemas/GradeLevel' }
+        approved_bio: { type: string }
+        approved_teaching_methods: { type: string }
+        approved_strengths: { type: string }
+        approved_has_experience: { type: boolean }
+        approved_experience_workplace: { type: string, nullable: true }
+        approved_experience_period: { type: string, nullable: true }
+        approved_experience_summary: { type: string, nullable: true }
+        approved_experience_items:
+          type: array
+          items: { $ref: '#/components/schemas/ExperienceItemRecord' }
+        suspended_reason: { type: string, nullable: true }
+        suspended_at: { type: string, format: date-time, nullable: true }
+        suspended_by: { type: string, format: uuid, nullable: true }
+        reinstated_at: { type: string, format: date-time, nullable: true }
+        reinstated_by: { type: string, format: uuid, nullable: true }
+        suspension_version: { type: integer }
+        last_suspension_op_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    RevisionRecord:
+      type: object
+      required:
+        - id
+        - tutor_profile_id
+        - account_id
+        - revision_kind
+        - moderated_only
+        - review_version
+        - proposed_subjects
+        - proposed_grade_levels
+        - proposed_bio
+        - proposed_teaching_methods
+        - status
+        - created_at
+        - updated_at
+      properties:
+        id: { type: string, format: uuid }
+        tutor_profile_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        revision_kind:
+          type: string
+          enum: [profile_update, credential_update, combined]
+        moderated_only: { type: boolean }
+        review_version: { type: integer }
+        last_operation_id: { type: string, format: uuid, nullable: true }
+        proposed_applicant_group:
+          allOf:
+            - $ref: '#/components/schemas/ApplicantGroup'
+          nullable: true
+        proposed_declared_full_name: { type: string, nullable: true }
+        proposed_gender: { $ref: '#/components/schemas/GenderOption' }
+        proposed_institution: { type: string, nullable: true }
+        proposed_academic_details: { type: string, nullable: true }
+        proposed_subjects:
+          type: array
+          items: { type: string }
+        proposed_grade_levels:
+          type: array
+          items: { $ref: '#/components/schemas/GradeLevel' }
+        proposed_bio: { type: string }
+        proposed_teaching_methods: { type: string }
+        proposed_strengths: { type: string }
+        proposed_has_experience: { type: boolean }
+        proposed_experience_workplace: { type: string, nullable: true }
+        proposed_experience_period: { type: string, nullable: true }
+        proposed_experience_summary: { type: string, nullable: true }
+        proposed_tutor_avatar_url: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/ReviewStatus' }
+        decision_operation_id: { type: string, format: uuid, nullable: true }
+        reviewer_id: { type: string, format: uuid, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        rejection_feedback: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        credentials:
+          type: array
+          items: { $ref: '#/components/schemas/CredentialMetadata' }
+
+    MyTutorProfileResponse:
+      type: object
+      required: [display_name, avatar_url, profile]
+      properties:
+        display_name: { type: string }
+        avatar_url: { type: string }
+        declared_full_name: { type: string, default: "" }
+        application_phone: { type: string, default: "" }
+        application_email: { type: string, default: "" }
+        verified_credentials:
+          type: array
+          items: { $ref: '#/components/schemas/CredentialMetadata' }
+        profile: { $ref: '#/components/schemas/TutorProfileRecord' }
+        pending_revision:
+          oneOf:
+            - $ref: '#/components/schemas/RevisionRecord'
+            - type: 'null'
+        latest_rejected_revision:
+          oneOf:
+            - $ref: '#/components/schemas/RevisionRecord'
+            - type: 'null'
 
     AdminTutorProfileDetailResponse:
       type: object
@@ -979,12 +1260,19 @@ paths:
 
   /api/tutors/me/profile:
     get:
-      summary: Read verified tutor's effective profile and any active pending revision (UC-10)
+      summary: Read verified tutor's effective profile, private identity/contact, verified credentials, and any active pending revision (UC-10)
       responses:
         '200':
-          description: Effective profile + pending revision snapshot + retained evidence
+          description: Effective profile + private identity/credentials + pending/rejected revision snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyTutorProfileResponse' }
         '403':
           description: Not a verified tutor
+        '404':
+          description: Verified tutor profile not found
+        '503':
+          description: Upstream profile, application, or credential query unavailable
 
   /api/tutors/me/profile/save:
     post:

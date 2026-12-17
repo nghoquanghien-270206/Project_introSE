@@ -206,3 +206,21 @@ src/
 ## Complexity Tracking
 
 No Constitution Check violations require exception tracking. Domain routes strictly use Caller User-JWT, X5 outbox reuse stays isolated inside `notifications.py`, CORS methods remain `GET`/`POST`/`PATCH`, and the 14 existing SQL migrations on `main` remain untouched.
+
+---
+
+## PA5 Phase 14 Addendum & Post-Review Constitution Re-Check (Migration #28)
+
+### Phase 14 Scope Summary
+- **Database (`20261216120000_flexible_tutor_profile_and_multi_experience.sql`, Migration `#28`):** Additive `declared_full_name` and `approved_experience_items` (`jsonb`, `0–5` milestones validated by immutable `is_valid_tutor_experience_items()`), `'teaching_proof'` credential category, `tutor_profile_revisions.moderated_only` flag, `save_tutor_profile_changes` hardened to `SECURITY DEFINER`, and `approve_tutor_profile_revision` updated with a non-clobbering `moderated_only` branch and aligned `tutor_profiles -> tutor_profile_revisions` `FOR UPDATE` lock ordering. Migrations `#1–#27` and the 26-column `public.public_tutors` view remain untouched.
+- **Backend (`schemas/tutor_profiles.py`, `services/tutor_profiles.py`, `services/tutor_cv.py`):** Split strict input `ExperienceItem` from read-resilient `ExperienceItemRecord`, compute `moderated_only` strictly server-side (never trusting client values), enforce fail-closed `503` on profile/credential fetch errors, remove the `limit=25` revision cap in `get_my_tutor_profile`, populate `AdminTutorProfileSummary.declared_full_name` / `approved_experience_items`, reject no-op saves (`422`), and format bullet multi-experience lines cleanly.
+- **Frontend (`TutorProfileWorkspace.tsx`, `VerificationStatusView.tsx`, `AdminVerificationPortal.tsx`, `PublicTutorDetail.tsx`, `TutorPolicyDialog.tsx`, `types.ts`):** Five-card View Mode + private identity rail (Card 5 compact private rows with **Xem** modal preview), 3-step wizard with Step 2 inline signed-URL thumbnails (TTL eviction, retry, `onError` refresh) and confirmed pending-file removal, strict cross-account reset + `URL.revokeObjectURL` cleanup + recovery of staged `new_credentials`, `moderated_only`-aware receipt/comparison views without exposing CCCD as public, and `COMMON_TUTOR_INSTITUTIONS` / `formatFileSizeBytes` fixes.
+
+### Constitution Check Re-Verification (Migration #28 Write Boundary — Governance §4)
+
+| Principle | Migration #28 Write-Boundary Evaluation | Status |
+| :--- | :--- | :---: |
+| **I. Decoupled Multi-Tier Architecture & Separation of Concerns** | Direct `authenticated` `UPDATE` grants on `approved_*` columns (`tutor_profiles`) and `INSERT`/`UPDATE` grants on `moderated_only` (`tutor_profile_revisions`) are **revoked** so clients cannot bypass FastAPI/RPC validation via PostgREST `PATCH`. All Step 1 & Step 2 profile mutations flow through `save_tutor_profile_changes` (`SECURITY DEFINER`, `set search_path = ''`) invoked via Caller JWT from FastAPI, reinforced by table-level `CHECK (public.is_valid_tutor_experience_items(approved_experience_items))`. | **PASS** |
+| **II. Role-Based Access Control & Dual-Role Isolation** | `save_tutor_profile_changes` explicitly enforces `auth.uid() IS NOT NULL`, `profiles.is_tutor = true`, `profiles.active_role = 'tutor'`, and `tutor_profiles.verification_status = 'verified'` before acquiring locks or mutating rows; `moderated_only` is derived solely on the server/SQL (`not has_legacy_teaching and (pending is null or pending.moderated_only)`). | **PASS** |
+| **III. Credential, PII & System Secrets Protection** | `declared_full_name`, `application_phone`, `application_email`, `tutor_credentials`, and `moderated_only` pending revisions remain excluded from `public.public_tutors`; View Mode keeps CCCD rows behind explicit **Xem** modal previews with 120 s owner-scoped signed URLs and `Cache-Control: private, no-store`; `AdminVerificationPortal` explicitly distinguishes private CCCD identity from public fields. | **PASS** |
+| **VII. Test-Driven Verification & Peer Review** | Covered by all 5 PGlite suites (`pa5_migration_28`, `rls_x2_audit`, `pa5_migration_22`, `tutor_credential_storage_guard`, `cv_generation_quota`), backend `unittest` (`test_tutor_profiles`, `test_tutor_cv`, `test_ai_assistant`), and frontend `tsc` + `validation.test.mts` + `TutorProfileWorkspace.test.tsx`. | **PASS** |

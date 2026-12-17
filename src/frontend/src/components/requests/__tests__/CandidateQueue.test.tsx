@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -527,5 +527,86 @@ describe("T034: CandidateQueueView", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("DEF-AV-05: Admin selection card header keeps status pills pinned top-right beside long titles and locations", async () => {
+    authState.isAdmin = true;
+    authState.profile.is_admin = true;
+    authState.mode = "learner";
+
+    fetchAdminTuitionQueueMock.mockResolvedValueOnce([
+      {
+        id: "4f667d00-0000-4000-8000-000000000001",
+        user_id: "learner-1",
+        title: "[Test #50] Gia sư IELTS Người đi làm / Học thêm - Tổng ôn 4 kỹ năng IELTS 7.0+ chuẩn bị du học (Online)",
+        subject: "IELTS",
+        grade: "other",
+        learning_mode: "in_person",
+        schedule_type: "fixed",
+        sessions_per_week: 2,
+        session_minutes: 90,
+        budget: 250000,
+        price_unit: "session",
+        four_week_estimate_vnd: 2000000,
+        status: "available",
+        public_location: "Đường Nguyễn Văn Cừ, Phường 4, Quận 5, TP. Hồ Chí Minh",
+        application_count: 2,
+        pending_count: 2,
+        has_active_selection: false,
+        created_at: "2026-12-12T08:00:00Z",
+      },
+      {
+        id: "247d4c00-0000-4000-8000-000000000002",
+        user_id: "learner-2",
+        title: "Lớp Toán nâng cao tạm dừng do hết hạn 24 giờ thanh toán",
+        subject: "Toán",
+        grade: "grade_10",
+        learning_mode: "online",
+        schedule_type: "fixed",
+        sessions_per_week: 2,
+        session_minutes: 90,
+        budget: 200000,
+        price_unit: "session",
+        four_week_estimate_vnd: 1600000,
+        status: "available",
+        recruitment_paused_at: "2026-12-17T07:12:00Z",
+        public_location: "Trực tuyến (Online)",
+        application_count: 1,
+        pending_count: 1,
+        has_active_selection: true,
+        created_at: "2026-12-16T07:12:00Z",
+      },
+    ]);
+
+    render(<AdminCandidateSelectionPortal />);
+    const longTitleHeading = await screen.findByRole("heading", {
+      name: /Tổng ôn 4 kỹ năng IELTS 7\.0\+/,
+    });
+    const firstCard = longTitleHeading.closest("article");
+    expect(firstCard).not.toBeNull();
+    const headerRow = firstCard!.firstElementChild as HTMLElement;
+    expect(headerRow.className).toContain("flex");
+    expect(headerRow.className).toContain("justify-between");
+    expect(headerRow.className).not.toContain("flex-wrap");
+
+    const titleColumn = longTitleHeading.parentElement as HTMLElement;
+    expect(titleColumn.className).toContain("min-w-0");
+    expect(titleColumn.className).toContain("flex-1");
+
+    const recruitingPill = within(firstCard!).getByText("Đang tuyển");
+    expect(recruitingPill.className).toContain("shrink-0");
+    expect(recruitingPill.className).toContain("whitespace-nowrap");
+    expect(recruitingPill.parentElement?.className).toContain("shrink-0");
+
+    const pausedHeading = screen.getByRole("heading", {
+      name: /Lớp Toán nâng cao tạm dừng/,
+    });
+    const secondCard = pausedHeading.closest("article");
+    expect(secondCard).not.toBeNull();
+    const pausedPill = within(secondCard!).getByText("Đang tạm dừng tuyển");
+    const activeSelectionPill = within(secondCard!).getByText("Đã có gia sư được chọn");
+    expect(pausedPill.className).toContain("shrink-0");
+    expect(activeSelectionPill.className).toContain("shrink-0");
+    expect(pausedPill.parentElement?.className).toContain("items-end");
   });
 });
