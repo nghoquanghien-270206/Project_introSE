@@ -84,7 +84,7 @@ describe("Chat inbox controls", () => {
     await user.click(screen.getByRole("button", { name: "Xóa tin nhắn ở phía bạn" }));
     expect(hide).not.toHaveBeenCalled();
     expect(screen.getByText("Chỉ xóa ở phía bạn.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Xóa tin", exact: true }));
+    await user.click(screen.getByRole("button", { name: /^Xóa tin$/ }));
     expect(hide).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.getByRole("button", { name: "Xóa tin nhắn ở phía bạn" })).toBeInTheDocument());
   });

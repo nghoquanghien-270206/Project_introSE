@@ -117,6 +117,8 @@ export function ThreadActions({ thread, onAction, busy }: PreferenceProps) {
     { Icon: BellOff, label: thread.is_muted ? "Bật thông báo" : "Tắt thông báo", action: thread.is_muted ? "unmute" : "mute" },
     { Icon: Trash2, label: "Xóa cuộc trò chuyện", action: "hide" },
   ] as const;
+  const cancelled = thread.chat_state === "cancelled_deleted";
+  const visibleActions = cancelled ? actions.filter(({ action }) => action === "hide") : actions;
   const label = `Tùy chọn cuộc trò chuyện với ${thread.counterpart_name}`;
 
   return (
@@ -133,12 +135,16 @@ export function ThreadActions({ thread, onAction, busy }: PreferenceProps) {
           {confirmHide ? (
             <div className="space-y-2 px-2 py-1.5 text-sm">
               <p className="font-bold">Xóa cuộc trò chuyện khỏi hộp thư của bạn?</p>
-              <p className="text-[var(--muted)]">Người kia vẫn giữ lịch sử. Có tin nhắn mới thì cuộc trò chuyện sẽ xuất hiện lại.</p>
+              <p className="text-[var(--muted)]">
+                {cancelled
+                  ? "Thao tác này chỉ ẩn lớp đã hủy khỏi hộp thư của bạn."
+                  : "Người kia vẫn giữ lịch sử. Có tin nhắn mới thì cuộc trò chuyện sẽ xuất hiện lại."}
+              </p>
               <button ref={confirmation} type="button" onClick={() => close(true)} className={actionRow}>Giữ lại</button>
               <button type="button" disabled={busy} onClick={() => void apply("hide")}
                 className={`${actionRow} text-[var(--error)]`}>Xóa khỏi hộp thư</button>
             </div>
-          ) : actions.map(({ Icon, label: actionLabel, action }) => (
+          ) : visibleActions.map(({ Icon, label: actionLabel, action }) => (
             <button key={action} type="button" disabled={busy}
               onClick={() => action === "hide" ? setConfirmHide(true) : void apply(action)}
               className={`${actionRow} ${action === "hide" ? "text-[var(--error)]" : ""}`}>
