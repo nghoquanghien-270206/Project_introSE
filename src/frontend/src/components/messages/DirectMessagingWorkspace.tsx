@@ -507,7 +507,7 @@ export function DirectMessagingWorkspace() {
                       </span>
                       <ThreadStatusBadge thread={item} />
                     </button>
-                    {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
+                    {item.conversation_id || item.chat_state === "cancelled_deleted" ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                   </li>
                 );
               })}

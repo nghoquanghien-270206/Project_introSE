@@ -101,6 +101,24 @@ describe("DirectMessagingWorkspace (UC-20)", () => {
     mockSearchParams.delete("thread");
   });
 
+  it.each(["learner", "tutor"] as const)("dismiss a cancelled row in /messages as %s", async (mode) => {
+    const user = userEvent.setup();
+    mockAuth.mode = mode;
+    listThreadsMock.mockResolvedValue({ role: mode, items: [CANCELLED_THREAD] });
+    getThreadMock.mockResolvedValue({ thread: CANCELLED_THREAD, messages: [] });
+    preferenceMock.mockResolvedValueOnce({ thread: null, total_unread_count: 0 });
+    render(<DirectMessagingWorkspace />);
+    const list = within(await screen.findByTestId("messages-thread-list"));
+    await user.click(list.getByRole("button", { name: /Tùy chọn cuộc trò chuyện/ }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Xóa cuộc trò chuyện" }));
+    expect(screen.getByText(/chỉ ẩn lớp đã hủy/)).toBeInTheDocument();
+    listThreadsMock.mockResolvedValue({ role: mode, items: [] });
+    await user.click(screen.getByRole("button", { name: "Xóa khỏi hộp thư" }));
+    expect(preferenceMock).toHaveBeenCalledWith("eng-cancelled", "hide");
+    await waitFor(() => expect(screen.queryByText(/REQ-CANC01/)).toBeNull());
+  });
+
   it("moves a pinned row immediately and rolls back only the preference on failure", async () => {
     const user = userEvent.setup();
     const newer = { ...ACTIVE_THREAD, engagement_id: "newer", counterpart_name: "Trang", updated_at: "2026-12-12T10:00:00Z" };
