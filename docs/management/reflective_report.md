@@ -121,14 +121,16 @@ In PA5, I authored the master RUP Test Plan (`docs/test/test-plan.md`), executed
 
 Through this project, I learned how to model real-world financial and arbitration rules into idempotent state transitions, safeguard production LLM outputs against timeouts and hallucinations, and bridge full-stack delivery with rigorous quality assurance across a four-person team.
 
-**Git contribution summary.** At the start of this report (`a9a23c2`), I had authored **134 commits** out of **884 commits** in the project history, including merge commits. Git recorded my work under three author names, so counting only one name understated my contribution. I also had `38` merged pull requests and reviewed `32` pull requests from teammates. I often tested changes locally before grouping them into larger commits. In future projects, I will use a single verified Git email and make smaller commits so the team can trace my progress more easily.
+**Git contribution summary.** When we began this report (`a9a23c2`), Git attributed **97 commits** to my primary author name (`24127364-Nguyễn Thúy Hiền`) out of **884 commits** in the project history, including merges. I had 38 pull requests merged and reviewed 32 pull requests from my teammates.
+
+I maintained the project documentation that guided our implementation. During each review, I compared the proposed changes with our agreed requirements and gave feedback on any gaps. My teammates committed their revisions, and I reviewed them again until we resolved the outstanding issues. This helps explain why my teammates had higher commit counts. Git credited each revision to its author, while much of my contribution to those revisions was recorded in the review discussions.
 
 ### 5.2. Nguyễn Hồ Quang Hiển (24127366 — Technical & DevOps Lead, Full-Stack Developer)
 > **Author:** Nguyễn Hồ Quang Hiển | **Reviewer:** Nguyễn Thúy Hiền | **Editor:** Nguyễn Hồ Quang Hiển
 
 As Technical and DevOps Lead, I established our Git Pull Request workflow, managed Vercel and Supabase staging deployments across the 29-migration database chain, and owned full-stack implementation of the authentication, dual-role session routing, account settings, and role-tailored home marketplace subsystem. I also maintained the shared database schema and Row-Level Security audit baseline, consolidated the system's C4 architecture documentation (external services, container view, unified frontend/backend component diagrams, and deployment mapping), finalized the authentication specification, and presented the Technical Overview during the final product demo.
 
-In PA5, I supported Thúy Hiền’s work on Direct In-App Messaging (`UC-20`) by finalizing the specification and testing the feature on staging. I ran 10 manual test cases for messaging and 10 for Sign-In (`UC-02`). I verified and fixed ten UI and session-routing defects, then coordinated the final documentation updates, PDF exports and submission packaging.
+In PA5, I ran 10 manual test cases for Sign-In (`UC-02`) on staging. I verified and fixed ten UI and session-routing defects, then coordinated the final documentation updates, PDF exports and submission packaging.
 
 Through this project, I learned how to balance strict multi-layer access control—from Next.js server-side guards and FastAPI JWT dependencies down to PostgreSQL Row-Level Security—with smooth team collaboration, disciplined Pull Request reviews, and reliable deployment parity across a four-person full-stack codebase.
 
