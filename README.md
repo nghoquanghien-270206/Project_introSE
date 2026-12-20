@@ -8,8 +8,10 @@
   </p>
 
   <p align="center">
-    <img src="https://img.shields.io/badge/Commits-654-blue?style=flat-square&logo=git&logoColor=white" height="24" />
-    <img src="https://img.shields.io/badge/Last%20Commit-08%2F12%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" height="24" />
+    <img src="https://img.shields.io/badge/Status-Completed%20(PA1%E2%80%93PA5)-success?style=flat-square&logo=checkmarx&logoColor=white" alt="Project Completed" height="24" />
+    <img src="https://img.shields.io/badge/Commits-895-blue?style=flat-square&logo=git&logoColor=white" alt="895 Commits" height="24" />
+    <img src="https://img.shields.io/badge/Last%20Updated-20%2F12%2F2026-brightgreen?style=flat-square&logo=github&logoColor=white" alt="Last Updated 20/12/2026" height="24" />
+    <img src="https://img.shields.io/badge/Tests-146%2F146%20Pass-success?style=flat-square&logo=checkmarx&logoColor=white" alt="146/146 Manual TCs Pass" height="24" />
   </p>
 
   <p align="center">
@@ -31,8 +33,8 @@
 
 ---
 
-> 📌 **Giai đoạn hoàn thiện:** **Đang điều chỉnh, rà soát và sửa các lỗi tích hợp còn tồn đọng sau PA4 trước khi bước sang kiểm thử toàn diện PA5**  
-> 🕒 **Cập nhật lần cuối:** **10:00 – 08/12/2026**
+> 📌 **Giai đoạn hoàn thiện:** **Đã hoàn thành toàn bộ dự án (PA01 – PA05)** — Đã chốt code, đồng bộ kiến trúc C4, hoàn tất kiểm thử PA5 (`146/146` Pass), demo sản phẩm cuối kỳ và báo cáo Reflective Report  
+> 🕒 **Cập nhật lần cuối:** **15:10 – 20/12/2026**
 
 ---
 
@@ -42,7 +44,8 @@
 
 * **Xác thực hồ sơ gia sư:** Kiểm duyệt CCCD 2 mặt cùng thẻ sinh viên, văn bằng hoặc giấy xác nhận giảng dạy/công tác theo từng nhóm ứng viên nhằm đảm bảo thông tin học thuật chính xác, minh bạch, kết hợp cơ chế tạm ngưng/gỡ tạm ngưng (`UC-09.2`) do Quản trị viên kiểm soát.
 * **Bảo hiểm lớp học 30 ngày:** Hỗ trợ phương án phí nhận lớp 30% trả trước hoặc 35% trả sau (kèm cọc riêng 100.000đ trong giai đoạn ra mắt) với đối soát chuyển khoản đến qua **SePay** và hoàn tiền/hoàn cọc thủ công minh bạch qua Quản trị viên. Nếu lớp bị dừng sớm trong 30 ngày kể từ buổi học có trả phí đầu tiên, hệ thống tính phí theo số buổi thực dạy và hoàn phần chênh lệch (hoặc hoàn 100% qua trọng tài Admin nếu hủy trước buổi học đầu).
-* **Hỗ trợ bằng AI:** Tích hợp **AI Smart Consultant (`UC-24`)** hỗ trợ người học tìm gia sư đã xác minh bằng ngôn ngữ tự nhiên (nhóm gia sư, môn, lớp, khu vực) và giải đáp chính sách nền tảng; cùng **AI Tutor CV Generator (`UC-25`)** giúp gia sư đã xác minh tạo và tải ảnh CV định dạng PNG từ hồ sơ đã duyệt.
+* **Hỗ trợ bằng AI:** Tích hợp **AI Smart Consultant (`UC-24`)** hỗ trợ người học tìm gia sư đã xác minh bằng ngôn ngữ tự nhiên (nhóm gia sư, môn, lớp, khu vực) và giải đáp chính sách nền tảng; cùng **AI Tutor CV Generator (`UC-25`)** giúp gia sư đã xác minh tạo và tải ảnh CV định dạng PNG từ hồ sơ đã duyệt (kèm cơ chế fallback model tự động khi quá tải).
+* **Nhắn tin trực tiếp, Đánh giá xác thực & Thông báo kép:** Tích hợp **Direct In-App Messaging (`UC-20`)** qua `FloatingChatDock` và `/messages` (cô lập tuyệt đối Admin theo `NFR-11`), **Verified Ratings & Featured Tutor (`UC-23`)**, đăng ký gia sư trực tiếp riêng tư (`Migration #24`), và **28 mẫu thông báo** (`24` dual-channel In-App Bell + Email `X5` và `4` chỉ In-App cho chat/đánh giá).
 
 ---
 
@@ -65,6 +68,7 @@
 | **13** | **03/12/2026** | **Họp tập trung triển khai task PA4:** Cả nhóm phối hợp thực hiện và rà soát song song hệ thống sơ đồ kiến trúc C4 (`B1`–`D2`), các gói Spec Kit (`E1`–`E2`), tích hợp 2 tính năng AI (`X3` Chatbot AI, `X4` AI Tutor CV) và đồng bộ tài liệu với source code thực tế. | Hoàn thành |
 | **14** | **05/12/2026 – 06/12/2026** | **Họp ngày deadline hoàn thiện, review chéo & quay video PA4 (13:30 05/12 – 01:30 06/12):** Cả nhóm làm việc liên tục để xử lý các lỗi phút chót, review chéo tài liệu và Pull Request cho nhau, quay và nghiệm thu 2 video demo thuyết minh (**Tuition Request & Tutor Search** và **AI Search Assistant**), chốt `Changes.md`, xuất đầy đủ 79 file PDF kèm sơ đồ Mermaid và hoàn tất đóng gói nộp bài PA4. | Hoàn thành |
 | **15** | **07/12/2026** | **Họp tập trung rà soát & sửa lỗi tồn đọng sau PA4:** Cả nhóm ngồi làm việc cùng nhau để tổng kiểm tra mã nguồn tích hợp, review chéo Pull Request, điều chỉnh giao diện, đồng bộ tài liệu nền và khắc phục các lỗi còn tồn đọng sau đợt nộp PA4 trước khi chuyển sang giai đoạn kiểm thử PA5. | Hoàn thành |
+| **16+** | **08/12/2026 – 20/12/2026** | **Các buổi họp bổ sung trong Sprint 5 (khoảng 2–4 buổi chưa ghi nhận ngày giờ cụ thể):** Trao đổi chốt phạm vi kiểm thử PA5 (`146` test cases), tích hợp các migration cuối (`#23`–`#29`) và thông báo `X5`, review chéo tài liệu kiến trúc C4 (`#152`, `#156`, `#164`, `#165`), chuẩn bị & tập dợt demo 15 phút, tổng hợp Reflective Report (`#166`), AI Usage, Git Log và đóng gói hoàn tất bài nộp cuối kỳ. | Hoàn thành |
 
 ---
 
@@ -82,10 +86,12 @@
 ## 🛠️ CÔNG NGHỆ & QUY TRÌNH PHÁT TRIỂN (TECH STACK & WORKFLOW)
 
 * **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS.
-* **Backend:** Python FastAPI (REST API — 13 routers, 76 endpoints).
-* **Database & BaaS:** Supabase (PostgreSQL — 16 SQL migrations / 26 base tables / RLS, Supabase Auth, Object Storage).
-* **Cloud Hosting & Deployment:** Vercel (`tutorbridge-web` & `tutorbridge-api` staging projects) kết nối Supabase.
-* **AI Engine:** Google Gemini API (`UC-24` AI Smart Consultant & `UC-25` AI Tutor CV).
+* **Backend:** Python FastAPI (REST API — `17` routers, `95` HTTP endpoints / `89` OpenAPI paths, `24` services, `12` schemas).
+* **Database & BaaS:** Supabase (PostgreSQL — `29` SQL migrations / `33` bảng có bật RLS / `5` public views [`4` `security_barrier` + `1` `security_invoker`] / `3` Storage buckets, Supabase Auth).
+* **Notifications & Integrations:** SePay / VietQR (đối soát phí nhận lớp), `28` mẫu thông báo (`24` dual-channel In-App Bell + Email `X5` qua SMTP+STARTTLS / Resend, `4` In-App-only cho chat/đánh giá).
+* **Cloud Hosting & Deployment:** Vercel (`tutorbridge-web` & `tutorbridge-api` staging projects) kết nối Supabase (`tutorbridge-pa3-dev`).
+* **AI Engine:** Google Gemini API (`UC-24` AI Smart Consultant & `UC-25` AI Tutor CV với model fallback).
+* **Spec-Driven Development:** `9` bộ Spec Kit (`001`–`009`) và `constitution.md` trong `src/`.
 * **AI Coding Environment:** Google Antigravity IDE (Gemini Pro, gói khuyến mãi 18 tháng Reliance Jio).
 * **Quy trình làm việc nhóm:**
   * Áp dụng quy trình Scrum xuyên suốt dự án, mỗi PA tương ứng một Sprint (2 tuần).
@@ -141,21 +147,22 @@ Dự án được triển khai theo mô hình Scrum qua 5 Sprints (mỗi Sprint 
     - [x] **AI Tutor CV Generator (`X4` – `UC-25`):** Tích hợp công cụ tạo ảnh CV định dạng PNG từ hồ sơ gia sư đã duyệt với giới hạn 3 lần tạo thành công theo 3 bố cục khác nhau.
     - [x] **Cloud Staging Setup:** Triển khai và kết nối bản staging trên Vercel (`tutorbridge-web`, `tutorbridge-api`) và Supabase (`tutorbridge-pa3-dev`).
 
-- [ ] **PA05 – Sprint 5 (06/12/2026 – 19/12/2026): Kiểm thử toàn diện, Báo cáo tổng kết & Live Demo (`Build 3 RC & Build 4 Final`)**
+- [x] **PA05 – Sprint 5 (06/12/2026 – 20/12/2026): Kiểm thử toàn diện, Báo cáo tổng kết & Live Demo (`Build 3 RC & Build 4 Final`)** *(Đã hoàn thành)*
   - **1. Hạng mục bắt buộc PA5 (Mandatory PA5 Deliverables):**
-    - [ ] **Part A – Test Plan & Test Cases:** Viết kế hoạch kiểm thử, rà soát test cases do Spec Kit tạo, thiết kế 50 test cases, chạy test và viết Bug Reports.
-    - [ ] **Part B – Final Product Live Demo:** Demo trực tiếp toàn bộ website hoàn chỉnh trong 15 phút trên lớp với sự tham gia trình bày của tất cả thành viên.
-    - [ ] **Part C – Reflective Report:** Viết báo cáo tổng kết nhóm, đánh giá việc sử dụng Spec Kit, đánh giá công cụ AI và cảm nghĩ cá nhân từng sinh viên.
-    - [ ] **Part D – Final Submission:** Đóng gói toàn bộ tài liệu cập nhật từ PA1 đến PA5, source code và bộ kiểm thử vào `PA5-Group10.zip`.
+    - [x] **Part A – Test Plan & Test Cases:** Hoàn thiện Master Test Plan (`docs/test/test-plan.md`), rà soát/tinh chỉnh test cases từ Spec Kit (`001`–`009`), viết và chạy thực tế **`146/146` test cases Pass** (`UC-02`, `UC-20`, `UC-07`, `UC-09`, `UC-24`, `UC-14`–`UC-16`, `UC-18`, `UC-19`, `UC-25`, `UC-17` & `X6`) kèm bảng Defect/Bug Report chi tiết.
+    - [x] **Part B – Final Product Live Demo:** Demo trực tiếp toàn bộ website TutorBridge hoàn chỉnh trong 15 phút trên lớp (giới thiệu, 3 luồng demo thực tế và Technical Overview kiến trúc C4 + Spec Kit) với sự tham gia của cả 4 thành viên.
+    - [x] **Part C – Reflective Report:** Hoàn tất và merge báo cáo tổng kết `docs/management/reflective_report.md` (PR `#166`) gồm Team Experience, Spec Kit Experience, AI Tools Usage, SDLC Feedback và đóng góp cá nhân của cả 4 thành viên.
+    - [x] **Part D – Final Submission:** Đồng bộ toàn bộ tài liệu kiến trúc C4 (`#152`, `#156`, `#164`, `#165`), specs, AI Usage, Git Log và chuẩn bị đóng gói cuối cùng (`Group10.zip` & `PA5-Group10.zip`).
   - **2. Công việc làm thêm & Hạng mục chuyển tiếp từ PA4 (Extra Work & Carryover Tasks from PA4):**
-    - [ ] **`E3` — Test end-to-end Tuition** *(Chuyển tiếp từ PA4)*: Kiểm thử end-to-end toàn bộ luồng đăng yêu cầu học, tìm/lọc gia sư, ứng tuyển và Admin chọn ứng viên.
-    - [ ] **`E4` — Test end-to-end Insurance** *(Chuyển tiếp từ PA4)*: Kiểm thử end-to-end luồng báo lịch học, thanh toán phí SePay, bảo hiểm 30 ngày, tranh chấp và hoàn phí thủ công.
-    - [ ] **`E5` — Kiểm tra dữ liệu xuyên hai luồng** *(Chuyển tiếp từ PA4)*: Kiểm tra tính nhất quán dữ liệu, trạng thái và phân quyền RLS xuyên suốt giữa Tuition, Tutor và Insurance.
-    - [ ] **`X5` — Email Notifications (Booking, Payment & Class Matching)** *(Chuyển tiếp từ PA4)*: Hoàn thiện kích hoạt dịch vụ gửi email nghiệp vụ dùng chung (đặt lịch, xác nhận thanh toán/hoàn tiền và thông báo khớp lớp; trong PA4 email live đang giới hạn ở Auth OTP & đặt lại mật khẩu).
-    - [ ] **`X6` — Smoke test bản staging** *(Chuyển tiếp từ PA4)*: Chạy kiểm thử smoke test có xác thực trên URL staging Vercel (`tutorbridge-web`, `tutorbridge-api`) và Supabase.
-    - [ ] **Test AI Edge Cases:** Kiểm tra các tình huống biên xem AI Chatbot (`UC-24`) và AI Tutor CV (`UC-25`) có trả lời sai, rò rỉ PII hoặc vượt ra ngoài chủ đề quy định hay không.
-    - [ ] **Practice the Demo:** Tập dợt bài thuyết trình 15 phút cùng nhau để đảm bảo luồng demo trôi chảy.
-    - [ ] **Fix UI Bugs:** Kiểm tra hiển thị giao diện và sửa các lỗi CSS/responsive phát sinh trước bản chốt cuối.
+    - [x] **Final Feature & Migration Completion (`#23`–`#29`):** Hoàn thiện `UC-20` Direct Messaging & hộp thư cá nhân (`#27`), `UC-23` Verified Ratings & ẩn tên theo vai trò (`#29`), đăng ký gia sư trực tiếp riêng tư (`#24`), ứng tuyển lại đơn đã rút (`#25`), phân trang bảng tin lớp `list_public_classes` (`#26`) và hồ sơ gia sư linh hoạt nhiều kinh nghiệm (`#28`).
+    - [x] **`E3` — Test end-to-end Tuition** *(Chuyển tiếp từ PA4)*: Hoàn tất kiểm thử E2E luồng `UC-14`–`UC-16` (`35/35` core TCs + `8/8` `X6` = `43/43` Pass, `5/5` Closed defects).
+    - [x] **`E4` — Test end-to-end Insurance** *(Chuyển tiếp từ PA4)*: Hoàn tất kiểm thử luồng `UC-17`, `UC-18`, `UC-19`, `UC-25` (`45/45` Pass) kèm sửa lỗi validate số buổi tối đa 4 tuần và timer polling VietQR.
+    - [x] **`E5` — Kiểm tra dữ liệu xuyên hai luồng** *(Chuyển tiếp từ PA4)*: Kiểm tra tính nhất quán dữ liệu, trạng thái và phân quyền RLS xuyên suốt Tuition, Tutor (`UC-07`/`UC-09`/`UC-24`, `38/38` Pass) và Insurance.
+    - [x] **`X5` — Dual-Channel Notifications (Email & In-App Bell)** *(Chuyển tiếp từ PA4)*: Hoàn thiện `28` mẫu thông báo (`24` dual-channel In-App Bell + Email `X5` qua SMTP+STARTTLS / Resend và `4` chỉ In-App cho chat/đánh giá).
+    - [x] **`X6` — Smoke test bản staging** *(Chuyển tiếp từ PA4)*: Kiểm thử trên URL staging Vercel (`tutorbridge-web`, `tutorbridge-api`) và xác nhận parity chuỗi `29` migrations trên Supabase (`tutorbridge-pa3-dev`).
+    - [x] **Test AI Edge Cases:** Đã kiểm thử tình huống biên, lọc PII và fallback cho AI Chatbot (`UC-24`) và AI Tutor CV (`UC-25`).
+    - [x] **Practice the Demo:** Đã chốt kịch bản 15 phút (`docs/demo/pa5_live_demo_plan.md`) và hoàn thành buổi demo cuối kỳ.
+    - [x] **Fix UI Bugs:** Đã sửa và kiểm chứng lại các lỗi giao diện/responsive phát sinh trước bản chốt cuối (`DEF-QH-*`, `DEF-TN-*`, `DEF-AV-*`, `DEF-TH-*`).
 
 ---
 
