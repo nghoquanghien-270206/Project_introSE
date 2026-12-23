@@ -1,0 +1,175 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TutorBridge Authentication & Account Contract",
+    "version": "1.0.0",
+    "description": "FastAPI current account endpoint and identity contract consumed by Next.js frontend and internal services."
+  },
+  "paths": {
+    "/api/auth/me": {
+      "get": {
+        "summary": "Read Current Account Profile",
+        "description": "Authenticates the caller's Supabase Bearer access token, checks email verification status, and returns the caller's private account profile with active role.",
+        "operationId": "read_current_user",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated user profile successfully returned.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, no-store"
+                },
+                "description": "Directs proxies and clients not to store private profile data in shared caches."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired bearer token, or unverified email.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "Bearer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "detail": "Sign in with a verified account."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Identity verified in auth.users, but associated profile row has not been provisioned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "detail": "The account profile has not been provisioned."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase service unavailable or identity mismatch detected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "detail": "The account service is temporarily unavailable."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Supabase Auth access token passed as 'Authorization: Bearer <access_token>'."
+      }
+    },
+    "schemas": {
+      "CurrentUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "contact_phone",
+          "avatar_url",
+          "is_parent",
+          "is_tutor",
+          "is_admin",
+          "active_role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique account identifier matching auth.users.id."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Verified primary email address of the account owner."
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Public user display name."
+          },
+          "contact_phone": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Private contact phone number."
+          },
+          "avatar_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "URL to user's profile picture."
+          },
+          "is_parent": {
+            "type": "boolean",
+            "description": "Baseline learner access flag (always true)."
+          },
+          "is_tutor": {
+            "type": "boolean",
+            "description": "Flag indicating administrative approval for tutoring."
+          },
+          "is_admin": {
+            "type": "boolean",
+            "description": "Flag indicating administrative privileges."
+          },
+          "active_role": {
+            "type": "string",
+            "enum": [
+              "learner",
+              "tutor"
+            ],
+            "description": "Current active mode. Can only be 'tutor' if is_tutor is true."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Human-readable error explanation."
+          }
+        }
+      }
+    }
+  }
+}

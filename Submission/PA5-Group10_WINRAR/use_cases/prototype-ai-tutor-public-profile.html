@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hồ sơ gia sư · TutorBridge</title>
+  <link rel="stylesheet" href="../share-ui-ux-guidelines/shared-ui/shared.css">
+  <style>
+    .profile-demo{max-width:760px;margin:48px auto;padding:28px}
+    .profile-demo h1{margin:10px 0}.profile-demo p{margin:12px 0}
+  </style>
+</head>
+<body>
+  <main class="container main">
+    <a href="prototype-ai-tutor-search-chatbot.html">← Về trang có trợ lý</a>
+    <article class="panel profile-demo">
+      <div class="eyebrow">Hồ sơ công khai · dữ liệu mẫu</div>
+      <h1 id="tutor-name"></h1>
+      <p id="tutor-subject"></p>
+      <p>Gia sư đã xác minh. Lịch học được trao đổi theo yêu cầu học cụ thể.</p>
+    </article>
+  </main>
+  <script>
+    const tutors = {
+      'minh-khoi': ['Nguyễn Minh Khôi', 'Sinh viên · Toán · lớp 6–9 · Quận 5, Quận 10'],
+      'ngoc-ha': ['Trần Ngọc Hà', 'Giáo viên · Toán · lớp 8–10 · Quận 5, Quận 3'],
+      'gia-bao': ['Lê Gia Bảo', 'Sinh viên · Tiếng Anh · lớp 6–9 · Quận 5'],
+      'hoang-nam': ['Phạm Hoàng Nam', 'Sinh viên · Toán · lớp 8–9 · Quận 3'],
+      'thu-trang': ['Võ Thu Trang', 'Sinh viên · Toán · lớp 6–9 · Quận 5'],
+      'quoc-huy': ['Đặng Quốc Huy', 'Giáo viên · Toán · lớp 9–10 · Quận 10'],
+      'mai-lan': ['Bùi Mai Lan', 'Giáo viên · Toán · lớp 8–9 · Bình Thạnh']
+    };
+    const tutor = tutors[new URLSearchParams(location.search).get('tutor')];
+    document.getElementById('tutor-name').textContent = tutor ? tutor[0] : 'Không tìm thấy gia sư';
+    document.getElementById('tutor-subject').textContent = tutor ? tutor[1] : 'Vui lòng quay lại kết quả tìm kiếm.';
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 500" role="img" aria-labelledby="title desc">
+  <title id="title">Bản giới thiệu được đưa vào trường hồ sơ</title>
+  <desc id="desc">Minh họa trạng thái sau khi chọn Dùng bản này: phần giới thiệu trong hồ sơ nhận nội dung từ bản nháp, người dùng vẫn có thể sửa rồi lưu.</desc>
+  <rect width="980" height="500" fill="#fbf5eb"/>
+  <rect width="980" height="60" fill="#fbf5eb" stroke="#dfc993"/>
+  <rect x="44" y="15" width="32" height="32" rx="7" fill="#2250b0"/>
+  <path d="M50 39h20M52 37V23m16 14V23m-18 12c4 0 7-3 10-7 3 4 6 7 10 7" fill="none" stroke="#fff" stroke-width="1.6"/>
+  <g font-family="Arial,sans-serif" fill="#14294b">
+    <text x="86" y="38" font-size="22" font-weight="700">TutorBridge</text>
+    <text x="44" y="104" font-size="14">Hồ sơ gia sư / Viết giới thiệu</text>
+    <rect x="44" y="126" width="892" height="326" rx="16" fill="#fff" stroke="#cdd8ea"/>
+    <text x="72" y="169" font-size="24" font-weight="700">Giới thiệu trong hồ sơ</text>
+    <text x="72" y="195" font-size="14" fill="#5b6980">Bản nháp đã được điền. Bạn có thể sửa trước khi lưu hồ sơ.</text>
+    <text x="72" y="237" font-size="15" font-weight="700">Phần giới thiệu của bạn</text>
+    <rect x="72" y="252" width="834" height="115" rx="10" fill="#fff" stroke="#9eb4dd"/>
+    <text x="90" y="282" font-size="15">Tôi có chuyên môn Sư phạm Toán và mong muốn đồng hành cùng học sinh</text>
+    <text x="90" y="307" font-size="15">học Toán lớp 6–9. Tôi thích giải thích bằng ví dụ gần gũi, ôn kiến thức</text>
+    <text x="90" y="332" font-size="15">nền và theo dõi tiến bộ sau từng buổi học.</text>
+    <rect x="72" y="390" width="133" height="42" rx="12" fill="#2250b0"/>
+    <text x="96" y="417" font-size="15" font-weight="700" fill="#fff">Lưu hồ sơ</text>
+    <text x="228" y="417" font-size="14" fill="#66758c">Chưa lưu lên máy chủ · trạng thái mô phỏng</text>
+  </g>
+</svg>
