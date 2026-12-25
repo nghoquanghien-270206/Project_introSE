@@ -164,7 +164,8 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
         app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)
         profile_id = str(uuid4())
         pinned, hidden = str(uuid4()), str(uuid4())
-        threads = [self.eng_id, pinned, hidden]
+        dismissed = str(uuid4())
+        threads = [self.eng_id, pinned, hidden, dismissed]
 
         async def fake_rest_get(_req, token, table, params):
             self.assertEqual(token, "test-token")
@@ -172,7 +173,7 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(params["learner_id"], f"eq.{self.learner_id}")
                 return [
                     {"id": engagement_id, "tuition_request_id": self.req_id, "tutor_id": self.tutor_id,
-                     "learner_id": self.learner_id, "status": "assigned"}
+                     "learner_id": self.learner_id, "status": "cancelled" if engagement_id == dismissed else "assigned"}
                     for engagement_id in threads
                 ]
             if table == "class_message_inbox":
@@ -180,8 +181,8 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
                     {"id": str(uuid4()), "engagement_id": engagement_id, "is_hidden": engagement_id == hidden,
                      "unread_count": count, "is_pinned": engagement_id == pinned, "is_muted": True,
                      "counterpart_public_tutor_profile_id": profile_id, "last_message_preview": "Hello"}
-                    for engagement_id, count in zip(threads, [3, 1, 0])
-                ]
+                    for engagement_id, count in zip(threads[:3], [3, 1, 0])
+                ] + [{"id": None, "engagement_id": dismissed, "is_hidden": True}]
             if table == "public_tutor_identities":
                 return [{"id": self.tutor_id, "display_name": "Tutor"}]
             if table == "tuition_requests":
@@ -211,6 +212,11 @@ class DirectMessagingApiTest(unittest.IsolatedAsyncioTestCase):
                 }))
                 hide = await client.patch(f"{url}/{hidden}/preferences", json={"action": "hide"})
                 self.assertEqual(hide.json(), {"thread": None, "total_unread_count": 4})
+                dismiss = await client.patch(f"{url}/{dismissed}/preferences", json={"action": "hide"})
+                self.assertEqual(dismiss.json(), {"thread": None, "total_unread_count": 4})
+                self.assertEqual(rpc.await_args.args[3], {
+                    "p_engagement_id": dismissed, "p_action": "hide", "p_message_id": None,
+                })
 
     async def test_preference_validation_and_self_delete_do_not_accept_an_actor(self):
         app.dependency_overrides[get_auth_context] = lambda: _make_context(self.learner_id)

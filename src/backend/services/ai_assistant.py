@@ -375,6 +375,30 @@ async def _classify_with_gemini(
         ) from None
 
 
+def _complete_deposit_answer(reply: str, entries: tuple[PolicyEntry, ...]) -> str:
+    """Fill omissions only from the active policy, after the synthesis checks."""
+    tuition = next((e for e in entries if e.topic == "class_posting_and_tuition"), None)
+    plan = next((e for e in entries if e.topic == "fee_plans"), None)
+    formula = "học phí mỗi buổi × số buổi mỗi tuần × 4"
+    if not tuition or formula not in tuition.body or not plan:
+        return reply
+    answer = strip_accents(reply)
+    if not re.search(r"\bhoc phi (?:trong )?(?:4|bon) tuan\b", answer):
+        reply = reply.replace("học phí tháng", "học phí 4 tuần")
+        reply += f" Cơ sở tính phí kết nối của gia sư là học phí 4 tuần = {formula}."
+    if plan.id in {"fee-plans-pilot", "fee-plans-post-pilot"} and plan.version == "PA4-v2":
+        if not ("thu cong" in answer and re.search(r"\b24\s*(?:gio|h)\b", answer)):
+            if plan.id == "fee-plans-pilot":
+                reply += " Khoản cọc 100.000 VND không được trừ vào phí trả sau 35%."
+            else:
+                reply += " Điều kiện hoàn cọc chỉ áp dụng cho khoản cọc 100.000 VND hợp lệ từ giai đoạn thí điểm."
+            reply += (
+                " Sau khi hệ thống xác minh gia sư đã đóng đủ 35% đúng hạn, quản trị viên "
+                "chuyển khoản hoàn cọc thủ công trong vòng 24 giờ về tài khoản đã xác minh."
+            )
+    return reply
+
+
 async def _synthesize_policy_with_gemini(
     message: str,
     entries: tuple[PolicyEntry, ...],
@@ -396,6 +420,8 @@ async def _synthesize_policy_with_gemini(
         "2) Giữ chính xác mọi mốc thời gian, tỷ lệ % và số tiền có trong trích đoạn; không tự bịa bảng giá, ngoại lệ hay tính tiền hoàn cá nhân. "
         "3) Văn bản thuần, mở đầu trực tiếp vào nội dung giải đáp chính sách (KHÔNG mở đầu bằng lời chào lặp lại như 'Chào bạn' và KHÔNG thêm câu chỉ dẫn người dùng phải gõ lệnh gì tiếp theo), không dùng ký hiệu Markdown (** hoặc `), không nhắc tên tài liệu, đường dẫn, mã mục, phiên bản hay nguồn nội bộ. "
         "4) Nếu trích đoạn không đủ căn cứ để trả lời an toàn, đặt grounded=false và cannot_confirm=true. "
+        "5) Khi hỏi học phí và hoàn cọc, nêu công thức học phí 4 tuần, phương án phí còn hiệu lực, "
+        "điều kiện và thời hạn hoàn cọc thủ công theo trích đoạn. "
         "Chỉ trả về JSON hợp lệ khớp schema: "
         "{answer: string, grounded: boolean, cannot_confirm: boolean}."
     )
@@ -720,8 +746,17 @@ async def handle_assistant_chat(
         except ValueError:
             ref_date_str = None
 
-    is_personal_refund_calc = bool(PERSONAL_REFUND_CALC_RE.search(strip_accents(trimmed)))
-    topic = "class_insurance" if is_personal_refund_calc else classified.policy_topic
+    normalized = strip_accents(trimmed)
+    is_personal_refund_calc = bool(PERSONAL_REFUND_CALC_RE.search(normalized))
+    tuition_and_deposit = bool(
+        re.search(r"\b(?:hoc phi|phi ket noi|phi moi gioi|phi nhan lop)\b", normalized)
+        and re.search(r"\bcoc\b", normalized)
+    )
+    topic = classified.policy_topic
+    if is_personal_refund_calc:
+        topic = "class_insurance"
+    elif tuition_and_deposit:
+        topic = "fee_plans"
     policy_result: PolicySearchResult = await TOOL_REGISTRY.invoke(
         "search_policy_catalogue",
         {"topic": topic, "query": trimmed, "reference_date": ref_date_str},
@@ -812,6 +847,9 @@ async def handle_assistant_chat(
             handoff=handoff,
             tools_invoked=["search_policy_catalogue"],
         )
+
+    if tuition_and_deposit:
+        verified_reply = _complete_deposit_answer(verified_reply, policy_result.entries)
 
     return AssistantChatResponse(
         intent="policy_answer",

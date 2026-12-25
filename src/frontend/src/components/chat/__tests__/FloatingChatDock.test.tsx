@@ -1,4 +1,5 @@
 import React from "react";
+import { SignInRequired } from "@/components/auth/SignInRequired";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -21,6 +22,7 @@ const authState: {
 const listMessageThreadsMock = vi.fn();
 const getMessageThreadMock = vi.fn();
 const sendClassMessageMock = vi.fn();
+const updatePreferenceMock = vi.fn();
 const sendAssistantMessageMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
@@ -53,6 +55,7 @@ vi.mock("@/lib/messages/api", async () => {
     ...actual,
     listMessageThreads: (...args: unknown[]) => listMessageThreadsMock(...args),
     getMessageThread: (...args: unknown[]) => getMessageThreadMock(...args),
+    updateMessagePreference: (...args: unknown[]) => updatePreferenceMock(...args),
     sendClassMessage: (...args: unknown[]) => sendClassMessageMock(...args),
   };
 });
@@ -112,6 +115,57 @@ describe("FloatingChatDock (Shopee-style bottom-right unified chat)", () => {
         },
       ],
     });
+  });
+
+  test.each(["learner", "tutor"] as const)("dismiss a cancelled class in the dock as %s", async (mode) => {
+    const user = userEvent.setup();
+    authState.user = authState.profile = { id: mode + "-1" };
+    authState.mode = mode;
+    const cancelled = {
+      ...ACTIVE_THREAD, engagement_id: "cancel", conversation_id: null, engagement_status: "cancelled",
+      chat_state: "cancelled_deleted", status_label: "Lớp đã hủy · Đã xóa chat", last_message_preview: null,
+    };
+    listMessageThreadsMock.mockResolvedValue({ role: mode, items: [ACTIVE_THREAD, cancelled] });
+    updatePreferenceMock.mockResolvedValue({ thread: null, total_unread_count: 0 });
+    render(<FloatingChatDock />);
+    await user.click(screen.getByTestId("floating-chat-launcher"));
+    const row = await screen.findByTestId("dock-thread-item-cancel");
+    await user.click(within(row.closest("li")!).getByRole("button", { name: /Tùy chọn cuộc trò chuyện/ }));
+    expect(screen.queryByRole("button", { name: "Ghim" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Xóa cuộc trò chuyện" }));
+    expect(updatePreferenceMock).not.toHaveBeenCalled();
+    listMessageThreadsMock.mockResolvedValue({ role: mode, items: [ACTIVE_THREAD] });
+    await user.click(screen.getByRole("button", { name: "Xóa khỏi hộp thư" }));
+    expect(updatePreferenceMock).toHaveBeenCalledWith("cancel", "hide");
+    await waitFor(() => expect(row).not.toBeInTheDocument());
+    expect(screen.getByTestId("dock-thread-item-eng-dock-1")).toBeInTheDocument();
+  });
+
+  test.each(["/bookings", "/transactions", "/transactions/123/insurance", "/support/new", "/tutor/ai-cv"])(
+    "hide chat behind the guest sign-in gate on %s and restore it after sign-in", async (path) => {
+      mockPathname = path;
+      const { rerender } = render(<>
+        <SignInRequired action="tiếp tục" next={path} onClose={() => {}} />
+        <FloatingChatDock />
+      </>);
+      expect(await screen.findByText("Yêu cầu đăng nhập")).toBeInTheDocument();
+      expect(screen.queryByTestId("floating-chat-launcher")).toBeNull();
+      authState.user = authState.profile = { id: "learner-1" };
+      rerender(<FloatingChatDock />);
+      expect(screen.getByTestId("floating-chat-launcher")).toBeInTheDocument();
+    },
+  );
+
+  test.each(["/sign-in", "/messages"])("keep the launcher hidden on %s", (path) => {
+    mockPathname = path;
+    render(<FloatingChatDock />);
+    expect(screen.queryByTestId("floating-chat-launcher")).toBeNull();
+  });
+
+  test.each(["/", "/tutors", "/tutors/123"])("keep guest chat on %s", (path) => {
+    mockPathname = path;
+    render(<FloatingChatDock />);
+    expect(screen.getByTestId("floating-chat-launcher")).toBeInTheDocument();
   });
 
   test("reveals a focused control under the launcher without smooth motion", async () => {

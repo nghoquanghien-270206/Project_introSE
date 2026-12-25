@@ -626,6 +626,28 @@ class AiAssistantTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["displayed_count"], 1)
             self.assertEqual(data["tutors"][0]["gender"], "prefer_not_to_say")
 
+    async def test_tuition_and_deposit_answer_includes_four_week_basis(self) -> None:
+        # The simulated provider classifies "hoàn" as insurance and says only "học phí tháng".
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "APP_ENV": "", "VERCEL_ENV": ""}):
+            for day, pilot in (("2026-12-17", True), ("2027-02-01", False)):
+                with self.subTest(day=day):
+                    res = await self.client.post(
+                        "/api/ai/assistant",
+                        json={"message": "Học phí và hoàn cọc hoạt động thế nào?", "reference_date": day},
+                    )
+                    self.assertEqual(res.status_code, 200)
+                    self.assertEqual(res.json()["status"], "ok")
+                    reply = res.json()["reply"]
+                    self.assertIn("học phí 4 tuần", reply)
+                    self.assertIn("học phí mỗi buổi × số buổi mỗi tuần × 4", reply)
+                    self.assertIn("35%", reply)
+                    self.assertIn("100.000 VND", reply)
+                    self.assertIn("thủ công", reply)
+                    self.assertIn("24 giờ", reply)
+                    self.assertEqual("30%" in reply, pilot)
+                    self.assertEqual("không được trừ" in reply, pilot)
+                    self.assertEqual("từ giai đoạn thí điểm" in reply, not pilot)
+
     async def test_policy_answers_hide_internal_sources_handle_dates_and_conflict(self) -> None:
         with patch.dict(
             os.environ,

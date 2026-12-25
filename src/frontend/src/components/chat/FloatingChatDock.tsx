@@ -55,16 +55,17 @@ const AUTH_HIDDEN_PREFIXES = [
   "/reset-password",
 ] as const;
 
+const GUEST_HIDDEN_PREFIXES = ["/bookings", "/transactions", "/support/new", "/tutor/ai-cv"] as const;
+
 export function FloatingChatDock() {
   const { user, profile, mode, isAdmin, isLoading } = useAuth();
   const pathname = usePathname() || "/";
   const signedIn = Boolean(user || profile);
   const showAiAssistant = !isAdmin && mode !== "tutor";
 
-  const isHiddenRoute = AUTH_HIDDEN_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-  const isHidden = isLoading || isAdmin || isHiddenRoute;
+  const matchesRoute = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+  const isHidden = isLoading || isAdmin || AUTH_HIDDEN_PREFIXES.some(matchesRoute)
+    || (!signedIn && GUEST_HIDDEN_PREFIXES.some(matchesRoute));
 
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -730,7 +731,7 @@ export function FloatingChatDock() {
                                 </span>
                                 <ThreadStatusBadge thread={item} />
                               </button>
-                              {item.conversation_id ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
+                              {item.conversation_id || item.chat_state === "cancelled_deleted" ? <ThreadActions thread={item} busy={actionBusy} onAction={(action) => handlePreference(item, action)} /> : null}
                             </li>
                           );
                         })}
